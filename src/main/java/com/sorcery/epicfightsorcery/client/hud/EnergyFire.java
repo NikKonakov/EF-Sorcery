@@ -22,8 +22,6 @@ final class EnergyFire {
     /** Tunes the smallest tongues, and what the fastest spending adds, in pixels. */
     private static final float TONGUE = 4.0F;
     private static final float TALLER_TONGUE = 7.7F;
-    /** The tallest the small fire at the end of a bar gets: there is no more room. */
-    static final int TALLEST_FLAME = 6;
     /** Tunes the dark gap between the fill and a piece that broke off. */
     private static final float GAP = 1.5F;
 
@@ -109,32 +107,6 @@ final class EnergyFire {
             for (int column = from; column < to; column++) {
                 canvas.fill(x + column, y + row, x + column + 1, y + row + 1,
                     at(column + 0.5F - level, row, fill.applyAsInt(row), empty, width, flow, calm));
-            }
-        }
-    }
-
-    /** The fire over the end of a bar, standing on the row above {@code y}: small at rest, tall for a moment when energy came. */
-    static void flame(Canvas canvas, int x, int y, int width, EnergyFlow.Now flow, float seconds, boolean calm) {
-        float level = flow.level() * width;
-        if (level <= 0.5F) {
-            return;
-        }
-        float moves = calm ? 0.0F : seconds;
-        float light = calm ? flow.light() * 0.4F : flow.light();
-        float middle = Math.min(width - 3.0F, level - 2.0F);
-        for (int column = Math.max(0, (int) middle - 6); column < Math.min(width, (int) middle + 7); column++) {
-            float height = 0.0F;
-            for (int tongue = -1; tongue <= 1; tongue++) {
-                float tall = (tongue == 0 ? 2.9F : 1.7F) * (0.65F + 0.6F * noise(tongue * 3.7F + 5.0F, moves * 2.6F)) * (1.0F + 0.8F * light);
-                float swing = 0.7F * (float) Math.sin(moves * 2.6F + tongue * 2.0F);
-                tall = Math.min(tall, TALLEST_FLAME + 0.4F - 1.3F * Math.abs(tongue));
-                height = Math.max(height, tall - Math.abs(column - middle - tongue * 3.0F - swing) * (1.6F - 0.3F * light));
-            }
-            int top = Math.min(TALLEST_FLAME, Math.round(height));
-            for (int up = 0; up < top; up++) {
-                float part = (up + 0.5F) / top;
-                int color = part < 0.35F ? GateArt.ENERGY_LIGHT : part < 0.75F ? GateArt.ENERGY_BASE : GateArt.ENERGY_DEEP;
-                canvas.fill(x + column, y - up - 1, x + column + 1, y - up, PixelGrid.mix(color, GateArt.ENERGY_BRIGHT, 0.4F * light));
             }
         }
     }

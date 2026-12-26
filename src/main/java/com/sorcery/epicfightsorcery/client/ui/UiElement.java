@@ -50,7 +50,8 @@ public final class UiElement {
 
     /** Which look it has, counted from 0: the player's choice, or the first when they made none or the mod no longer has it. */
     int lookIndex() {
-        String chosen = HudPositions.look(this.id());
+        String saved = HudPositions.look(this.id());
+        String chosen = this.made.formerLooks.getOrDefault(saved, saved);
         for (int i = 0; i < this.made.looks.size(); i++) {
             if (this.made.looks.get(i).id().equals(chosen)) {
                 return i;

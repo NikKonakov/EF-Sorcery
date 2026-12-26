@@ -1,62 +1,66 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
-import java.util.ArrayList;
-import java.util.List;
+import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
 
 /**
  * Draws the round looks of the energy display into a {@link PixelGrid}: the fire in its ring, the
  * two rings with the fist, and the two arcs by the crosshair. Plain arithmetic on an
  * {@link EnergyStatus}, so {@code RoundPicturesTest} can look at every pixel.
  * <p>
- * All three speak one language:
+ * All three speak the language of the gates:
  * <ul>
- *   <li>Violet is cursed energy, bright as far as the pool is full.</li>
- *   <li>Blue is the Focus, cut into the punches it pays for. A dark notch is where a punch fires.</li>
- *   <li>A bright part of the Focus pays for a punch, a dim one is still filling. Ice blue is a full Focus.</li>
- *   <li>A lit diamond, or the lit fist: a punch is ready.</li>
- *   <li>The golden line beside an activated Focus is what the next blow takes, as on the gates.</li>
- *   <li>A white piece is what the last blow took, a piece in the color of paper is what a refused press is short of.</li>
- *   <li>While the Focus is activated the fire burns high and blue, the fist stands in blue flames, and by the
+ *   <li>Violet is cursed energy. It burns outwards, away from the middle, the higher the faster it is spent.
+ *       A paper charm stands at the reserve.</li>
+ *   <li>Blue is the Focus, cut by cords into the blows it pays for. A hatched part is still filling, a blue one
+ *       pays for a blow, and the ice-colored one is what the next blow takes.</li>
+ *   <li>The golden line beside an activated Focus is what the next blow takes.</li>
+ *   <li>A white piece is what the last blow took, a gray one in paper is what a refused press is short of.</li>
+ *   <li>While the Focus is activated the bowl burns high and blue, the fist stands in blue flames, and by the
  *       crosshair three points show inwards. Each differs by its shape too from the same look with a full Focus.</li>
- *   <li>The metal of the frame and the ends of the arcs show the player's steps ({@link GateFrame}).</li>
+ *   <li>The damage is cut into a plate under a ring ({@link MetalNumber}); by the crosshair there is none.</li>
+ *   <li>The metal of the frame, the ends of the plate and the ends of the arcs show the player's steps.</li>
  * </ul>
  */
 final class RoundPictures {
     private RoundPictures() {}
 
-    /** A ring's picture is 44 x 44. The ring in it is about 40 wide; round the fire ring lies the glow of a full Focus. */
+    /** The ring in a box of this size, with its middle in the box's middle. */
     static final int RING_SIZE = 44;
+    /** The plate under a ring: its first row, and the first one below it. */
+    static final int PLATE_TOP = 40;
+    static final int PLATE_BOTTOM = PLATE_TOP + 13;
     /** The arcs' picture. The crosshair is in its middle. */
     static final int ARCS_WIDTH = 92;
     static final int ARCS_HEIGHT = 44;
+    /** How far the fire and the glow may reach over the edge of a picture. */
+    private static final int MARGIN = 12;
 
     private static final float FULL_TURN = (float) (2.0 * Math.PI);
     private static final float RING_CENTER = RING_SIZE / 2.0F;
 
     // Colors that only these looks have. The ones shared with the gates are in GateArt.
 
-    private static final int IRON_OUTLINE = 0xFF120B22;
-    private static final int IRON_DIM = 0xFF372759;
-    private static final int IRON = 0xFF4A3970;
-    private static final int INSIDE = 0xFF12101C;
-    private static final int ENERGY_EMPTY = 0xFF2B2145;
-    private static final int ENERGY_EMPTY_RIM = 0xFF5B5088;
-    private static final int ENERGY_DARK = 0xFF43209A;
-    private static final int FOCUS_EMPTY = 0xFF263A63;
-    private static final int FOCUS_EMPTY_RIM = 0xFF4A6CA6;
-    private static final int FOCUS_NIGHT = 0xFF04122C;
+    private static final int OUTLINE = GateArt.IRON_DARK;
+    /** The upper edge of an empty band, so that it reads as a hollow. */
+    private static final int TRACK_RIM = 0xFF3D3560;
     private static final int FOCUS_DARK = 0xFF123C86;
-    private static final int FOCUS_TIP = 0xFFA9DAFF;
     private static final int FOCUS_PALE = 0xFFEAF8FF;
-    private static final int FULL_NIGHT = 0xFF06323F;
-    private static final int FULL_DARK = 0xFF1089B4;
-    private static final int FULL_BASE = 0xFF2FD0F5;
-
-    /** The one line on the band of the energy: where it begins. */
-    private static final float[] START = {0.0F};
-
-    /** Which side of a band a pixel lies on: the light outer edge, the middle, the darker inner edge. */
-    private enum Lane { OUTER, MIDDLE, INNER }
+    private static final int HATCH_DARK = 0xFF0C295E;
+    private static final int HATCH_LIGHT = 0xFF1E55AE;
+    private static final int READY_DARK = 0xFF205CB8;
+    private static final int NEXT_LIGHT = 0xFF51DBF8;
+    private static final int NEXT_BASE = 0xFF2FD0F5;
+    private static final int NEXT_DARK = 0xFF1089B4;
+    /** The mist in the bowl where there is no energy, dark to light: never black. */
+    private static final int[] MIST = {0xFF221A3E, 0xFF2A204A, 0xFF33275A};
+    private static final int BOWL_DARK = 0xFF6632CE;
+    private static final int TONGUE_TIP = 0xFF5A2FC0;
+    /** The window behind the fist: asleep below and above, and with a full Focus. */
+    private static final int FIST_NIGHT = 0xFF0C1230;
+    private static final int FIST_LOW = 0xFF111838;
+    private static final int FIST_HIGH = 0xFF17204A;
+    private static final int FIST_FULL = 0xFF06323F;
+    private static final int HAND_ASLEEP = 0xFF6B5A92;
 
     /** How a pixel of a picture lies to a center: to the right, down, how far away, and the turn, 0 at the top and clockwise to 1. */
     private record Spot(float dx, float dy, float distance, float turn) {
@@ -76,80 +80,105 @@ final class RoundPictures {
     }
 
     // =====================================================================
-    // The fire in its ring: energy is a fire in layers, the Focus goes round it
+    // The fire in its ring: energy is a fire in a bowl, the Focus goes round it
     // =====================================================================
 
+    /** Where the ring of the bowl ends; its glow begins there. */
+    private static final float BOWL_EDGE = 18.8F;
+    /** The inside of the bowl. */
+    private static final float BOWL_WALL = 11.6F;
+
     static PixelGrid fire(EnergyStatus status) {
-        PixelGrid grid = new PixelGrid(RING_SIZE, RING_SIZE);
-        float[] notches = notches(status.blows());
+        PixelGrid grid = new PixelGrid(RING_SIZE, RING_SIZE, MARGIN);
+        glow(grid, BOWL_EDGE, status);
+        // It breaks out behind the ring, so the ring hides its feet.
+        burnOutwards(grid, status, 17.5F, RoundPictures::overTheBowl);
         for (int y = 0; y < RING_SIZE; y++) {
             for (int x = 0; x < RING_SIZE; x++) {
                 Spot spot = Spot.of(x, y, RING_CENTER, RING_CENTER);
                 float distance = spot.distance();
-                if (distance > 18.8F) {
-                    glow(grid, x, y, distance, status);
-                } else if (distance > 16.7F) {
-                    // The golden line lies on the frame, so the ring stays as small as it is.
-                    grid.set(x, y, covers(status.golden(), spot.turn()) && distance <= 17.9F
-                        ? GateArt.GOLD : frameColor(spot, 17.6F, status));
-                } else if (distance > 12.3F && isNotch(notches, spot, status.blows())) {
-                    grid.set(x, y, GateArt.DARK);
-                } else if (distance > 12.7F) {
-                    Lane lane = distance > 15.3F ? Lane.OUTER : distance < 13.6F ? Lane.INNER : Lane.MIDDLE;
-                    grid.set(x, y, isTip(status, notches, spot, 14.7F) ? FOCUS_TIP : focusColor(status, spot.turn(), lane));
-                } else {
-                    grid.set(x, y, distance > 12.0F ? IRON_OUTLINE : INSIDE);
+                if (distance > BOWL_EDGE) {
+                    continue;
                 }
+                int color;
+                if (distance > 16.7F) {
+                    // The golden line lies on the frame, so the ring stays as small as it is.
+                    color = distance <= 17.9F && covers(status.golden(), spot.turn()) ? GateArt.GOLD
+                        : distance > 17.9F || distance <= 16.9F ? OUTLINE : metal(spot, status);
+                } else if (distance > 12.4F) {
+                    color = distance < 12.8F ? OUTLINE : focusColor(status, spot.turn(), (16.7F - distance) / 3.9F, x, y);
+                    int cord = cord(status.blows(), spot);
+                    color = cord == 0 ? color : cord;
+                } else {
+                    color = distance > BOWL_WALL ? OUTLINE : bowl(x, y, spot, status);
+                }
+                grid.set(x, y, color);
             }
         }
-        burn(grid, status);
         if (status.isArmed()) {
             burnBlue(grid, status);
         }
-        diamonds(grid, status, turn -> new float[] {
-            RING_CENTER + (float) Math.sin(turn * FULL_TURN) * 17.5F, RING_CENTER - (float) Math.cos(turn * FULL_TURN) * 17.5F});
+        float reserve = reserveShare(status);
+        if (reserve > 0.0F) {
+            // The paper hangs on the wall of the bowl.
+            int row = BOWL_BOTTOM + 1 - Math.round(reserve * FIRE_ROWS);
+            float beside = row - RING_CENTER;
+            int column = (int) RING_CENTER - (int) Math.sqrt(Math.max(0.0F, BOWL_WALL * BOWL_WALL - beside * beside));
+            Stamp.draw(grid::fill, column - 2, row - 2, false, 0.0F, "oooooo", "obbbbbo", "obrbbo.", "obbbo..", "oooo...");
+        }
         if (status.motion().charging()) {
             streams(grid, status, 7.0F, 15.0F);
         }
         return grid;
     }
 
-    /** The rows of the fire, counted from the bottom of the ring's inside. */
+    /** The lowest row of the bowl, and how many rows of fire it holds. */
+    private static final int BOWL_BOTTOM = 33;
     private static final int FIRE_ROWS = 24;
     /** Tunes the three tongues of the fire: where they stand beside the middle, and how tall they are. */
     private static final float[][] TONGUES = {{-6.5F, 3.6F}, {-0.5F, 5.4F}, {5.5F, 4.2F}};
+    /** Tunes how much taller they get while energy is spent as fast as it can be. */
+    private static final float TONGUES_LEAP = 2.4F;
 
-    /**
-     * The fire is as high as the pool is full, and a light line marks the level. The tongues above it
-     * are darker than the fill, or they would make the energy look higher than it is.
-     */
-    private static void burn(PixelGrid grid, EnergyStatus status) {
+    /** The fire is as high as the pool is full; where there is none, mist rises. */
+    private static int bowl(int x, int y, Spot spot, EnergyStatus status) {
         float share = status.flow().level();
         int top = fireTop(share);
         boolean burning = top > 0 && top < FIRE_ROWS;
         float seconds = status.seconds();
-        for (int y = 0; y < RING_SIZE; y++) {
-            int row = (int) RING_CENTER + 11 - y;
-            for (int x = 0; x < RING_SIZE; x++) {
-                Spot spot = Spot.of(x, y, RING_CENTER, RING_CENTER);
-                if (row < 0 || row >= FIRE_ROWS || spot.distance() > 11.6F) {
-                    continue;
-                }
-                float glimmer = noise(x / 2.4F, (y + seconds * 15.0F) / 3.6F, 2);
-                float tongue = burning ? tongue(spot.dx(), row - top, seconds, share, status.effort()) : 0.0F;
-                int color = INSIDE;
-                if (row < top) {
-                    color = glimmer > 0.68F ? GateArt.ENERGY_LIGHT : glimmer > 0.26F ? GateArt.ENERGY_BASE
-                        : PixelGrid.mix(ENERGY_DARK, GateArt.ENERGY_BASE, 0.6F);
-                } else if (row < top + tongue) {
-                    color = PixelGrid.mix(ENERGY_DARK, GateArt.ENERGY_BASE, row - top < tongue / 2.0F ? 0.45F : 0.1F);
-                }
-                int living = EnergyFire.at(row + 0.5F - (burning ? share * FIRE_ROWS : top), x, color, color, FIRE_ROWS, status.flow(), status.calm());
-                if (living != INSIDE) {
-                    grid.set(x, y, living);
-                }
-            }
+        float mist = noise(x / 3.4F, (y + seconds * 4.0F) / 2.6F, 4);
+        int empty = MIST[mist > 0.62F ? 2 : mist > 0.3F ? 1 : 0];
+        int row = BOWL_BOTTOM - y;
+        if (row < 0 || row >= FIRE_ROWS) {
+            return empty;
         }
+        int color = empty;
+        if (row < top) {
+            float glimmer = noise(x / 2.4F, (y + seconds * 15.0F) / 3.6F, 2);
+            color = glimmer > 0.68F ? GateArt.ENERGY_LIGHT : glimmer > 0.26F ? GateArt.ENERGY_BASE : BOWL_DARK;
+        } else if (burning) {
+            // The tongues are darker than the fill, or they would make the energy look higher than it is.
+            float tongue = tongue(spot.dx(), row - top, seconds, share, status.effort());
+            color = row - top < tongue ? PixelGrid.mix(TONGUE_TIP, GateArt.ENERGY_LIGHT, 0.7F * (1.0F - (row - top) / tongue)) : empty;
+        }
+        return EnergyFire.at(row + 0.5F - (burning ? share * FIRE_ROWS : top), x, color, color, FIRE_ROWS, status.flow(), status.calm());
+    }
+
+    /** The first row above the fill. A pool that holds anything shows a row, and one that is not full leaves one free. */
+    static int fireTop(float share) {
+        return share <= 0.0F ? 0 : share >= 1.0F ? FIRE_ROWS : Math.max(1, Math.min(FIRE_ROWS - 1, Math.round(share * FIRE_ROWS)));
+    }
+
+    /** How high the fire stands above its level at this distance from the middle, in rows. With little energy it is low. */
+    private static float tongue(float beside, int above, float seconds, float share, float heat) {
+        float highest = 0.0F;
+        for (int number = 0; number < TONGUES.length; number++) {
+            float tall = TONGUES[number][1] * (1.0F + TONGUES_LEAP * heat) * (0.7F + 0.5F * noise(number * 5.3F, seconds * 3.2F, 7)) * Math.min(1.0F, 0.45F + share * 1.1F);
+            // Its tip swings from side to side, its foot stands still.
+            float swing = 0.8F * (float) Math.sin(seconds * 4.0F + number * 3.0F + above * 0.45F) * Math.min(1.0F, above / 3.0F);
+            highest = Math.max(highest, tall - Math.abs(beside - TONGUES[number][0] - swing) * 1.75F);
+        }
+        return highest;
     }
 
     /** Tunes how high the blue fire of an activated Focus stands in the middle, and the lowest row it is seen from, in rows. */
@@ -170,8 +199,8 @@ final class RoundPictures {
             float moves = status.calm() ? 1.0F : 0.85F + 0.15F * (float) Math.sin(status.seconds() * 7.0F + x * 1.9F);
             float tall = BLUE_FIRE * grown * point * moves * (1.0F - beside * beside / 150.0F);
             for (int above = 0; above < tall; above++) {
-                int y = (int) RING_CENTER + 11 - foot - above;
-                if (Spot.of(x, y, RING_CENTER, RING_CENTER).distance() <= 11.6F) {
+                int y = BOWL_BOTTOM - foot - above;
+                if (Spot.of(x, y, RING_CENTER, RING_CENTER).distance() <= BOWL_WALL) {
                     grid.set(x, y, blueFire(above / tall));
                 }
             }
@@ -180,24 +209,7 @@ final class RoundPictures {
 
     /** White at the foot, then ice, then darker blue up to the tips. */
     private static int blueFire(float up) {
-        return up < 0.2F ? GateArt.WHITE : up < 0.42F ? GateArt.ICE : up < 0.65F ? FULL_BASE : up < 0.88F ? GateArt.FOCUS_BLUE : FOCUS_DARK;
-    }
-
-    /** The first row above the fill. A pool that holds anything shows a row, and one that is not full leaves one free. */
-    static int fireTop(float share) {
-        return share <= 0.0F ? 0 : share >= 1.0F ? FIRE_ROWS : Math.max(1, Math.min(FIRE_ROWS - 1, Math.round(share * FIRE_ROWS)));
-    }
-
-    /** How high the fire stands above its level at this distance from the middle, in rows. With little energy it is low, and a blow that costs much makes it leap up. */
-    private static float tongue(float beside, int above, float seconds, float share, float effort) {
-        float highest = 0.0F;
-        for (int number = 0; number < TONGUES.length; number++) {
-            float tall = TONGUES[number][1] * (1.0F + effort) * (0.7F + 0.5F * noise(number * 5.3F, seconds * 3.2F, 7)) * Math.min(1.0F, 0.45F + share * 1.1F);
-            // Its tip swings from side to side, its foot stands still.
-            float swing = 0.8F * (float) Math.sin(seconds * 4.0F + number * 3.0F + above * 0.45F) * Math.min(1.0F, above / 3.0F);
-            highest = Math.max(highest, tall - Math.abs(beside - TONGUES[number][0] - swing) * 1.75F);
-        }
-        return highest;
+        return up < 0.2F ? GateArt.WHITE : up < 0.42F ? GateArt.ICE : up < 0.65F ? NEXT_BASE : up < 0.88F ? GateArt.FOCUS_BLUE : FOCUS_DARK;
     }
 
     // =====================================================================
@@ -217,48 +229,44 @@ final class RoundPictures {
         "...wwwwww...",
         "...wwwwww..."};
 
+    private static final float FIST_EDGE = 19.8F;
+    private static final float ENERGY_RADIUS = 16.0F;
+
     static PixelGrid fist(EnergyStatus status) {
-        PixelGrid grid = new PixelGrid(RING_SIZE, RING_SIZE);
-        float[] notches = notches(status.blows());
-        boolean ready = status.isReady();
+        PixelGrid grid = new PixelGrid(RING_SIZE, RING_SIZE, MARGIN);
+        float reserve = reserveShare(status);
+        glow(grid, FIST_EDGE, status);
         for (int y = 0; y < RING_SIZE; y++) {
             for (int x = 0; x < RING_SIZE; x++) {
                 Spot spot = Spot.of(x, y, RING_CENTER, RING_CENTER);
                 float distance = spot.distance();
-                if (distance > 19.8F) {
+                if (distance > FIST_EDGE) {
                     continue;
                 }
                 int color;
-                if (distance > 17.7F) {
-                    color = frameColor(spot, 18.6F, status);
+                if (distance > 17.9F) {
+                    color = distance > 18.9F ? OUTLINE : metal(spot, status);
                 } else if (distance > 14.1F) {
-                    Lane lane = distance > 16.5F ? Lane.OUTER : distance < 14.9F ? Lane.INNER : Lane.MIDDLE;
-                    color = spot.beside(0.0F) < 0.95F ? GateArt.DARK
-                        : energyColor(status, spot.turn(), lane, ENERGY_EMPTY, 15.85F * FULL_TURN);
-                } else if (distance > 13.2F) {
-                    color = covers(status.golden(), spot.turn()) ? GateArt.GOLD : IRON_OUTLINE;
-                } else if (distance > 8.2F) {
-                    Lane lane = distance > 12.1F ? Lane.OUTER : distance < 9.2F ? Lane.INNER : Lane.MIDDLE;
-                    color = isNotch(notches, spot, status.blows()) ? GateArt.DARK
-                        : isTip(status, notches, spot, 10.7F) ? FOCUS_TIP : focusColor(status, spot.turn(), lane);
-                } else if (distance > 7.8F) {
-                    color = IRON_OUTLINE;
+                    color = spot.beside(0.0F) < 0.95F ? OUTLINE
+                        : reserve > 0.0F && spot.beside(reserve) < 0.71F ? GateArt.PAPER
+                        : energyColor(status, spot.turn(), (17.9F - distance) / 3.8F, ENERGY_RADIUS * FULL_TURN);
+                } else if (distance > 13.1F) {
+                    color = covers(status.golden(), spot.turn()) ? GateArt.GOLD : OUTLINE;
+                } else if (distance > 8.6F) {
+                    int cord = cord(status.blows(), spot);
+                    color = cord == 0 ? focusColor(status, spot.turn(), (13.1F - distance) / 4.5F, x, y) : cord;
                 } else {
-                    color = !ready ? INSIDE : status.isArmed() ? fistFire(spot, status) : status.isFull() ? FULL_NIGHT : FOCUS_NIGHT;
+                    color = distance > 7.9F ? OUTLINE : behindTheFist(spot, status);
                 }
                 grid.set(x, y, color);
             }
         }
-        int hand = !ready ? IRON : status.isArmed() || status.isFull() || status.motion().flash() && !status.calm() ? GateArt.WHITE : FOCUS_PALE;
-        int wrist = !ready ? IRON_DIM : status.isFull() ? FULL_BASE : GateArt.FOCUS_LIGHT;
-        for (int row = 0; row < FIST.length; row++) {
-            for (int column = 0; column < FIST[row].length(); column++) {
-                char sign = FIST[row].charAt(column);
-                if (sign != '.') {
-                    grid.set((int) RING_CENTER - 6 + column, (int) RING_CENTER - 5 + row,
-                        sign == '#' ? hand : sign == 'w' ? wrist : IRON_OUTLINE);
-                }
-            }
+        burnOutwards(grid, status, 17.6F, RoundPictures::alongTheRing);
+        hand(grid, status);
+        if (reserve > 0.0F) {
+            int column = Math.round(RING_CENTER + 20.5F * (float) Math.sin(reserve * FULL_TURN));
+            int row = Math.round(RING_CENTER - 20.5F * (float) Math.cos(reserve * FULL_TURN));
+            Stamp.draw(grid::fill, column - 2, row - 2, false, 0.0F, "oooo.", "obbbo", "obrbo", "obbbo", ".ooo.");
         }
         if (status.motion().charging()) {
             streams(grid, status, 17.0F, 9.5F);
@@ -266,12 +274,54 @@ final class RoundPictures {
         return grid;
     }
 
-    /** The flames round the fist of an activated Focus: tongues from the edge of the window inwards, light at their feet. */
-    private static int fistFire(Spot spot, EnergyStatus status) {
+    private static void hand(PixelGrid grid, EnergyStatus status) {
+        boolean ready = status.isReady();
+        int hand = !ready ? HAND_ASLEEP : status.isArmed() || status.isFull() || status.motion().flash() && !status.calm() ? GateArt.WHITE : FOCUS_PALE;
+        int wrist = !ready ? GateFrame.METAL[0][1] : status.isFull() ? NEXT_BASE : GateArt.FOCUS_LIGHT;
+        for (int row = 0; row < FIST.length; row++) {
+            for (int column = 0; column < FIST[row].length(); column++) {
+                char sign = FIST[row].charAt(column);
+                if (sign != '.') {
+                    grid.set((int) RING_CENTER - 6 + column, (int) RING_CENTER - 5 + row, sign == '#' ? hand : sign == 'w' ? wrist : OUTLINE);
+                }
+            }
+        }
+    }
+
+    /** The window behind the fist: night, cold light with a full Focus, and tongues from its edge inwards while the Focus is activated. */
+    private static int behindTheFist(Spot spot, EnergyStatus status) {
+        if (!status.isArmed()) {
+            return status.isFull() ? FIST_FULL : spot.dy() < -2.0F ? FIST_HIGH : FIST_LOW;
+        }
         float moves = status.calm() ? 0.0F : status.seconds() * 0.6F;
         float tongue = 0.5F + 0.5F * (float) Math.sin((spot.turn() * 7.0F + moves) * FULL_TURN);
-        float inwards = (7.8F - spot.distance()) / (1.2F + 2.8F * tongue);
-        return inwards < 0.3F ? GateArt.ICE : inwards < 0.55F ? FULL_BASE : inwards < 0.85F ? GateArt.FOCUS_BLUE : FOCUS_NIGHT;
+        return PixelGrid.mix(NEXT_BASE, FIST_NIGHT, Math.min(1.0F, (7.9F - spot.distance()) / (2.0F + 3.0F * tongue)));
+    }
+
+    // =====================================================================
+    // The plate under a ring
+    // =====================================================================
+
+    /** What grows at the left end of the plate at each step of the energy; the right end has the same, mirrored. */
+    private static final String[][] PLATE_ENDS = {
+        {},
+        {"oo....", "olo...", "okloo.", ".okklo", "..ojjo", "...ooo"},
+        {".o.....", "oxo.o..", "oxwoxo.", "owwowvo", ".owvvyo", "..ovyyo", "...oooo"},
+        {".o......", "oxo..o..", "oxwooxo.", "owwvowvo", ".owvvyyo", ".ofggggo", "..ohhhho", "...oooo."}};
+
+    /** The damage, cut into the ring's own metal under it, and the step of the energy at both ends. */
+    static void plate(Canvas canvas, EnergyStatus status) {
+        int middle = (int) RING_CENTER;
+        int half = MetalNumber.plateHalf(status.blows().damageText());
+        Growth.Rung energy = status.growth().energy();
+        String[] end = PLATE_ENDS[energy.shown(status.calm())];
+        if (end.length > 0) {
+            int top = PLATE_BOTTOM - end.length - 1;
+            float light = energy.light(status.calm());
+            Stamp.draw(canvas, middle - half - end[0].length() + 1, top, false, light, end);
+            Stamp.draw(canvas, middle + half - 1, top, true, light, end);
+        }
+        MetalNumber.plate(canvas, middle - half, PLATE_TOP, middle + half, PLATE_BOTTOM, middle, status);
     }
 
     // =====================================================================
@@ -281,33 +331,95 @@ final class RoundPictures {
     /** How much of a full turn one arc is, and between which distances from its center it lies. */
     private static final float ARC = 0.138F;
     private static final float ARC_INNER = 35.0F;
-    private static final float ARC_OUTER = 38.6F;
-    private static final float ARC_LENGTH = ARC * FULL_TURN * 36.8F;
+    private static final float ARC_OUTER = 38.8F;
+    private static final float ARC_RADIUS = 36.9F;
+    private static final float ARC_LENGTH = ARC * FULL_TURN * ARC_RADIUS;
+    /** The dark edge round an arc. */
+    private static final float ARC_EDGE = 1.1F;
     /** The player's own figure stands left of the crosshair, so the left arc is this much nearer to it. */
     private static final float LEFT_NEARER = 3.0F;
 
     static PixelGrid arcs(EnergyStatus status) {
-        PixelGrid grid = new PixelGrid(ARCS_WIDTH, ARCS_HEIGHT);
-        arc(grid, true, null, START, (share, lane) ->
-            energyColor(status, share, lane, lane == Lane.OUTER ? ENERGY_EMPTY_RIM : ENERGY_EMPTY, ARC_LENGTH));
-        float[] notches = notches(status.blows());
-        float focus = Math.min(1.0F, status.focus());
-        arc(grid, false, status.golden(), notches, (share, lane) ->
-            focus > 0.0F && isLevel(share, focus, status.isFull(), notches) ? FOCUS_TIP
-                : lane == Lane.OUTER && share >= Math.max(focus, status.motion().spentUpTo()) ? FOCUS_EMPTY_RIM
-                : focusColor(status, share, lane));
-        diamonds(grid, status, share -> new float[] {
-            ARCS_WIDTH / 2.0F + (float) Math.cos((share - 0.5F) * ARC * FULL_TURN) * 42.4F,
-            ARCS_HEIGHT / 2.0F - (float) Math.sin((share - 0.5F) * ARC * FULL_TURN) * 42.4F});
+        PixelGrid grid = new PixelGrid(ARCS_WIDTH, ARCS_HEIGHT, MARGIN);
+        arc(grid, true, status);
+        arc(grid, false, status);
+        burnBesideTheArc(grid, status);
+        float reserve = reserveShare(status);
+        if (reserve > 0.0F) {
+            // The paper stands outside, away from the crosshair.
+            int[] place = onArc(reserve, true, 41.0F);
+            Stamp.draw(grid::fill, place[0] - 2, place[1] - 2, false, 0.0F, "ooooo", "obbbo", "obrbo", "ooooo");
+        }
         if (status.isArmed()) {
             points(grid, status);
         }
         if (status.motion().charging()) {
             arcStreams(grid, status);
         }
-        ends(grid, true, status.growth().energy(), status.calm());
-        ends(grid, false, status.growth().style(), status.calm());
+        ends(grid, true, LEFT_ENDS, status.growth().energy(), status.calm());
+        ends(grid, false, RIGHT_ENDS, status.growth().style(), status.calm());
         return grid;
+    }
+
+    /** One arc: its band, the golden line on its outer edge, and the light of a full Focus outside it. */
+    private static void arc(PixelGrid grid, boolean left, EnergyStatus status) {
+        float centerX = arcCenter(left);
+        float reserve = reserveShare(status);
+        for (int y = -MARGIN; y < ARCS_HEIGHT + MARGIN; y++) {
+            for (int x = -MARGIN; x < ARCS_WIDTH + MARGIN; x++) {
+                Spot spot = Spot.of(x, y, centerX, ARCS_HEIGHT / 2.0F);
+                float distance = spot.distance();
+                if ((left ? -spot.dx() : spot.dx()) <= 0.0F || distance <= ARC_INNER - ARC_EDGE || distance > ARC_OUTER + 3.0F) {
+                    continue;
+                }
+                float share = arcShare(spot, left);
+                float beyond = Math.max(-share, share - 1.0F) * ARC_LENGTH;
+                boolean onBand = beyond <= 0.0F && distance > ARC_INNER && distance <= ARC_OUTER;
+                if (onBand) {
+                    float in = (ARC_OUTER - distance) / (ARC_OUTER - ARC_INNER);
+                    grid.set(x, y, !left ? focusOnArc(status, share, in, x, y)
+                        : reserve > 0.0F && Math.abs(share - reserve) * ARC_LENGTH < 0.55F ? GateArt.PAPER
+                        : energyColor(status, share, in, ARC_LENGTH));
+                } else if (beyond < ARC_EDGE && distance <= ARC_OUTER + ARC_EDGE) {
+                    boolean gold = !left && beyond <= 0.0F && distance > ARC_OUTER && covers(status.golden(), share);
+                    grid.set(x, y, gold ? GateArt.GOLD : OUTLINE);
+                } else if (!left && status.isFull() && !status.calm() && beyond < 1.0F && distance > ARC_OUTER) {
+                    grid.set(x, y, (distance < ARC_OUTER + 2.0F ? 0x77 : 0x33) << 24 | NEXT_BASE & 0xFFFFFF);
+                }
+            }
+        }
+    }
+
+    private static int focusOnArc(EnergyStatus status, float share, float in, int x, int y) {
+        int color = focusColor(status, share, in, x, y);
+        for (float mark : status.blows().marks()) {
+            float apart = Math.abs(share - mark) * ARC_LENGTH;
+            if (apart < 0.55F) {
+                return GateArt.CORD_LIGHT;
+            }
+            if (apart < 1.5F && status.blows().parts() > 1) {
+                color = GateArt.CORD_DARK;
+            }
+        }
+        return color;
+    }
+
+    private static float arcCenter(boolean left) {
+        return ARCS_WIDTH / 2.0F + (left ? LEFT_NEARER : 0.0F);
+    }
+
+    /** How far up its arc a pixel lies: 0 is the lower end, 1 the upper one, outside of that it is not on the arc. */
+    private static float arcShare(Spot spot, boolean left) {
+        float outwards = left ? -spot.dx() : spot.dx();
+        return outwards <= 0.0F ? -1.0F : ((float) Math.atan2(-spot.dy(), outwards) / FULL_TURN + ARC / 2.0F) / ARC;
+    }
+
+    /** The pixel at a place of an arc, at this distance from its center. */
+    private static int[] onArc(float share, boolean left, float distance) {
+        double angle = (share - 0.5) * ARC * FULL_TURN;
+        return new int[] {
+            (int) Math.floor(arcCenter(left) + (left ? -1 : 1) * Math.cos(angle) * distance),
+            (int) Math.floor(ARCS_HEIGHT / 2.0F - Math.sin(angle) * distance)};
     }
 
     /** Tunes where the three points of an activated Focus stand beside the right arc, and how long they are. */
@@ -324,255 +436,202 @@ final class RoundPictures {
             for (int out = 0; out < length; out++) {
                 int half = (length - 1 - out) / 2;
                 for (int dy = -half - 1; dy <= half + 1; dy++) {
-                    grid.set(foot - out, y + dy, Math.abs(dy) > half ? GateArt.DARK : out < length / 2 ? GateArt.ICE : GateArt.WHITE);
+                    grid.set(foot - out, y + dy, Math.abs(dy) > half ? OUTLINE : out < length / 2 ? GateArt.ICE : GateArt.WHITE);
                 }
             }
-            grid.set(foot - length, y, GateArt.DARK);
+            grid.set(foot - length, y, OUTLINE);
         }
     }
 
-    /** Tunes how far the end pieces of an arc reach beyond it at each step. */
-    private static final float[] END_LENGTH = {0.0F, 3.0F, 4.0F, 5.0F};
-    /** The color of the end pieces at each step: bone, bone with a red root, gold. */
-    private static final int[] END_COLOR = {0, GateArt.PAPER, GateArt.PAPER, GateFrame.METAL[3][1]};
-    private static final int[] END_ROOT = {0, GateFrame.METAL[1][1], 0xFFD63640, GateFrame.METAL[3][0]};
+    /** What stands at the upper end of an arc at each step; the lower end has the same upside down. Energy: a horn, a crystal, one in gold. */
+    private static final String[][] LEFT_ENDS = {
+        {},
+        {"......o", ".....ol", "...ookl", "..okklo", ".okjjo.", ".oooo.."},
+        {"......oo", "....ooxo", "...oxwwo", "..oxwvo.", ".oowvyo.", ".oyvyo..", "..ooo..."},
+        {"......oo", ".....oxo", "...ooxwo", "..oxwvo.", ".owwvyo.", "oofgggo.", "oghhho..", ".oooo..."}};
+    /** Style, drawn for the left side: a bone, a bone in the red thread, gold with a red stone. */
+    private static final String[][] RIGHT_ENDS = {
+        {},
+        {"......o", ".....ob", "...oobb", "..obbbo", ".obcco.", ".oooo.."},
+        {"......o", ".....ob", "...oobb", "..obbbo", ".otrro.", ".osso..", "..oo..."},
+        {"......oo", ".....ofo", "...ooggo", "..ofggo.", ".ogtrho.", "oogrsho.", ".ohhho..", "..ooo..."}};
 
-    /** The points at both ends of an arc, which grow with the player's step on one ladder. */
-    private static void ends(PixelGrid grid, boolean left, Growth.Rung rung, boolean calm) {
-        int step = rung.shown(calm);
-        float length = END_LENGTH[step];
-        if (length <= 0.0F) {
+    private static void ends(PixelGrid grid, boolean left, String[][] drawings, Growth.Rung rung, boolean calm) {
+        String[] end = drawings[rung.shown(calm)];
+        if (end.length == 0) {
             return;
         }
-        float centerX = ARCS_WIDTH / 2.0F + (left ? LEFT_NEARER : 0.0F);
-        for (int y = 0; y < ARCS_HEIGHT; y++) {
-            for (int x = 0; x < ARCS_WIDTH; x++) {
-                Spot spot = Spot.of(x, y, centerX, ARCS_HEIGHT / 2.0F);
-                float share = arcShare(spot, left);
-                float beyond = Math.max(-share, share - 1.0F) * ARC_LENGTH;
-                // On the other side of the crosshair the share says nothing.
-                if (beyond < 0.0F || beyond > length + 1.2F || (left ? spot.dx() > 0.0F : spot.dx() < 0.0F)) {
-                    continue;
-                }
-                float beside = Math.abs(spot.distance() - (ARC_INNER + ARC_OUTER) / 2.0F);
-                float half = 2.9F * (1.0F - beyond / (length + 1.2F)) + 0.3F;
-                if (beside <= half) {
-                    grid.set(x, y, GateBars.mix(beyond < 1.4F ? END_ROOT[step] : END_COLOR[step], GateArt.WHITE, rung.light(calm)));
-                } else if (beside <= half + 1.0F && grid.at(x, y) == 0) {
-                    grid.set(x, y, GateArt.DARK);
-                }
-            }
-        }
+        int[] upper = onArc(1.0F, left, ARC_RADIUS);
+        int[] lower = onArc(0.0F, left, ARC_RADIUS);
+        int width = end[0].length();
+        int beside = left ? -3 : 4 - width;
+        Stamp.draw(grid::fill, upper[0] + beside, upper[1] - end.length + 3, !left, rung.light(calm), end);
+        Stamp.hanging(grid::fill, lower[0] + beside, lower[1] - 2, !left, rung.light(calm), end);
     }
 
-    /** The color of a pixel of an arc by how far up it lies, 0 to 1, and its lane. */
+    // =====================================================================
+    // The energy burns outwards
+    // =====================================================================
+
+    /** How much of a tongue is left at a place round a ring, by how it lies there and how far along the band: 0 to 1. */
     @FunctionalInterface
-    private interface ArcColor {
-        int at(float share, Lane lane);
+    private interface Burns {
+        float at(Spot spot, float along, float length, EnergyStatus status);
     }
 
-    /** One arc: its band, the golden line outside it, a dark rim round both, and dark lines across. */
-    private static void arc(PixelGrid grid, boolean left, FocusBlows.Share golden, float[] lines, ArcColor color) {
-        float centerX = ARCS_WIDTH / 2.0F + (left ? LEFT_NEARER : 0.0F);
-        boolean[] drawn = new boolean[ARCS_WIDTH * ARCS_HEIGHT];
-        for (int y = 0; y < ARCS_HEIGHT; y++) {
-            for (int x = 0; x < ARCS_WIDTH; x++) {
-                Spot spot = Spot.of(x, y, centerX, ARCS_HEIGHT / 2.0F);
-                float share = arcShare(spot, left);
-                if (share < 0.0F || share > 1.0F || spot.distance() <= ARC_INNER || spot.distance() > ARC_OUTER + 1.1F) {
-                    continue;
-                }
-                if (spot.distance() <= ARC_OUTER) {
-                    Lane lane = spot.distance() > ARC_OUTER - 1.1F ? Lane.OUTER : spot.distance() < ARC_INNER + 1.0F ? Lane.INNER : Lane.MIDDLE;
-                    grid.set(x, y, color.at(share, lane));
-                    drawn[y * ARCS_WIDTH + x] = true;
-                } else if (covers(golden, share)) {
-                    grid.set(x, y, GateArt.GOLD);
-                    drawn[y * ARCS_WIDTH + x] = true;
-                }
-            }
-        }
-        for (int y = 0; y < ARCS_HEIGHT; y++) {
-            for (int x = 0; x < ARCS_WIDTH; x++) {
-                boolean band = drawn[y * ARCS_WIDTH + x];
-                if (!band && !touches(drawn, x, y)) {
-                    continue;
-                }
-                float share = arcShare(Spot.of(x, y, centerX, ARCS_HEIGHT / 2.0F), left);
-                if (!band || isLine(share, lines)) {
-                    grid.set(x, y, GateArt.DARK);
+    /** Tongues that stand on a ring and point away from its middle. */
+    private static void burnOutwards(PixelGrid grid, EnergyStatus status, float from, Burns burns) {
+        float heat = status.effort();
+        float length = from * FULL_TURN;
+        for (int y = -MARGIN; y < RING_SIZE + MARGIN; y++) {
+            // On the right it ends before the hotbar's side: there are the hearts.
+            for (int x = -MARGIN; x < RING_SIZE + CeHudLayout.GAP; x++) {
+                Spot spot = Spot.of(x, y, RING_CENTER, RING_CENTER);
+                float out = spot.distance() - from;
+                if (out >= 0.0F) {
+                    float along = spot.turn() * length;
+                    lick(grid, x, y, out, EnergyFire.tongue(along, moves(status), heat) * burns.at(spot, along, length, status), status);
                 }
             }
         }
     }
 
-    /** How far up its arc a pixel lies: 0 is the lower end, 1 the upper one, outside of that it is not on the arc. */
-    private static float arcShare(Spot spot, boolean left) {
-        float outwards = left ? -spot.dx() : spot.dx();
-        return outwards <= 0.0F ? -1.0F : ((float) Math.atan2(-spot.dy(), outwards) / FULL_TURN + ARC / 2.0F) / ARC;
+    /** The bowl's fire breaks out over the upper half of its ring only, and most in the middle. */
+    private static float overTheBowl(Spot spot, float along, float length, EnergyStatus status) {
+        return spot.dy() > 0.0F ? 0.0F : 1.2F * Math.min(1.0F, -spot.dy() / 12.0F) * Math.max(0.3F, 1.0F - Math.abs(spot.dx()) / 26.0F);
     }
 
-    private static boolean isLine(float share, float[] lines) {
-        for (float line : lines) {
-            if (line > 0.0F && Math.abs(share - line) * ARC_LENGTH < 0.95F) {
-                return true;
-            }
-        }
-        return false;
+    /** A band burns along its fill; the last pixels stay calm, because the end is the amount. */
+    private static float alongTheRing(Spot spot, float along, float length, EnergyStatus status) {
+        float level = status.flow().level();
+        return along < 1.0F ? 0.0F : 0.85F * (level >= 1.0F ? 1.0F : upToTheEnd(level * length - along));
     }
 
-    /** The light tick at the end of a fill. Not on or beside a dark line, where it would be a speck. */
-    private static boolean isLevel(float share, float level, boolean full, float[] lines) {
-        if (full || Math.abs(share - level) * ARC_LENGTH >= 0.52F) {
-            return false;
-        }
-        for (float line : lines) {
-            if (Math.abs(level - line) * ARC_LENGTH <= 1.9F) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static boolean touches(boolean[] drawn, int x, int y) {
-        for (int row = Math.max(0, y - 1); row <= Math.min(ARCS_HEIGHT - 1, y + 1); row++) {
-            for (int column = Math.max(0, x - 1); column <= Math.min(ARCS_WIDTH - 1, x + 1); column++) {
-                if (drawn[row * ARCS_WIDTH + column]) {
-                    return true;
+    private static void burnBesideTheArc(PixelGrid grid, EnergyStatus status) {
+        for (int y = -MARGIN; y < ARCS_HEIGHT + MARGIN; y++) {
+            for (int x = -MARGIN; x < ARCS_WIDTH / 2; x++) {
+                Spot spot = Spot.of(x, y, arcCenter(true), ARCS_HEIGHT / 2.0F);
+                float share = arcShare(spot, true);
+                float out = spot.distance() - ARC_OUTER + 0.6F;
+                if (share >= 0.0F && out >= 0.0F) {
+                    float along = share * ARC_LENGTH;
+                    lick(grid, x, y, out, 0.95F * EnergyFire.tongue(along, moves(status), status.effort())
+                        * upToTheEnd(status.flow().level() * ARC_LENGTH - along), status);
                 }
             }
         }
-        return false;
+    }
+
+    private static float upToTheEnd(float left) {
+        return Math.max(0.0F, Math.min(1.0F, (left - 2.0F) / 5.0F));
+    }
+
+    private static float moves(EnergyStatus status) {
+        return status.calm() ? 0.0F : status.seconds();
+    }
+
+    private static void lick(PixelGrid grid, int x, int y, float out, float tall, EnergyStatus status) {
+        float height = status.calm() ? tall * 0.5F : tall;
+        if (out < height) {
+            grid.set(x, y, EnergyFire.tongueColor(out / height, status.effort()));
+        }
     }
 
     // =====================================================================
     // What the looks share
     // =====================================================================
 
-    /** The Focus at one place of its band, 0 to 1 from the empty end. */
-    private static int focusColor(EnergyStatus status, float at, Lane lane) {
+    /** Where the paper charm stands, 0 to 1, or -1 for no charm; by the same rule as on a bar. */
+    private static float reserveShare(EnergyStatus status) {
+        return CeHudLayout.reserveMarkColumn(status.reserve(), status.capacity(), 2) > 0 ? status.reserve() / status.capacity() : -1.0F;
+    }
+
+    /**
+     * The Focus at one place of its band in the colors of the gates' bars.
+     *
+     * @param at 0 to 1 from the empty end
+     * @param in 0 at the outer edge of the band to 1 at the inner one
+     */
+    private static int focusColor(EnergyStatus status, float at, float in, int x, int y) {
         if (!status.isFull() && at >= status.focus()) {
             return at < status.motion().spentUpTo() ? spentColor(status)
-                : !covers(status.missing(), at) ? FOCUS_EMPTY : lane == Lane.MIDDLE ? GateArt.GREY : GateArt.PAPER;
+                : covers(status.missing(), at) ? in < 0.25F || in > 0.75F ? GateArt.PAPER : GateArt.GREY
+                : in < 0.24F ? TRACK_RIM : GateArt.TRACK;
         }
         FocusBlows blows = status.blows();
-        if (Math.min(blows.parts() - 1, (int) (at * blows.parts())) >= blows.ready()) {
-            return lane == Lane.INNER ? FOCUS_DARK : PixelGrid.mix(FOCUS_DARK, GateArt.FOCUS_BLUE, lane == Lane.OUTER ? 0.55F : 0.12F);
+        int part = Math.min(blows.parts() - 1, (int) (at * blows.parts()));
+        if (part >= blows.ready()) {
+            return in < 0.24F ? GateArt.FOCUS_BLUE : Math.floorMod(x + y, 4) < 2 ? HATCH_DARK : HATCH_LIGHT;
         }
-        if (status.isFull()) {
-            return lane == Lane.OUTER ? GateArt.ICE : lane == Lane.MIDDLE ? FULL_BASE : PixelGrid.mix(FULL_DARK, FULL_BASE, 0.45F);
+        if (part == blows.ready() - 1) {
+            return in < 0.24F ? GateArt.ICE : in < 0.55F ? NEXT_LIGHT : in < 0.8F ? NEXT_BASE : NEXT_DARK;
         }
-        return lane == Lane.OUTER ? GateArt.FOCUS_LIGHT : lane == Lane.MIDDLE ? GateArt.FOCUS_BLUE
-            : PixelGrid.mix(FOCUS_DARK, GateArt.FOCUS_BLUE, 0.45F);
+        return in < 0.24F ? GateArt.FOCUS_LIGHT : in < 0.8F ? GateArt.FOCUS_BLUE : READY_DARK;
     }
 
     /** White for a moment, then it melts into the empty band. Without flashes it only fades from blue. */
     private static int spentColor(EnergyStatus status) {
         float fading = status.motion().fading();
         if (status.calm()) {
-            return PixelGrid.mix(GateArt.FOCUS_BLUE, FOCUS_EMPTY, 0.4F + 0.6F * fading);
+            return PixelGrid.mix(GateArt.FOCUS_BLUE, GateArt.TRACK, 0.4F + 0.6F * fading);
         }
-        return PixelGrid.mix(PixelGrid.mix(GateArt.WHITE, GateArt.FOCUS_BLUE, fading * 0.6F), FOCUS_EMPTY, fading * 0.5F);
+        return status.motion().flash() ? GateArt.WHITE : PixelGrid.mix(GateArt.ICE, GateArt.TRACK, fading);
     }
 
-    /** The cursed energy at one place of its band. */
-    private static int energyColor(EnergyStatus status, float at, Lane lane, int empty, float length) {
-        int full = lane == Lane.OUTER ? GateArt.ENERGY_LIGHT : lane == Lane.MIDDLE ? GateArt.ENERGY_BASE
-            : PixelGrid.mix(ENERGY_DARK, GateArt.ENERGY_BASE, 0.5F);
-        return EnergyFire.at((at - status.flow().level()) * length, lane.ordinal() * 2, full, empty, length, status.flow(), status.calm());
+    /** The cursed energy at one place of its band, with its streaks of heat. */
+    private static int energyColor(EnergyStatus status, float at, float in, float length) {
+        int full = in < 0.28F ? GateArt.ENERGY_LIGHT : in < 0.75F ? GateArt.ENERGY_BASE : GateArt.ENERGY_DEEP;
+        if (EnergyFire.isStreak(at * length, in * 4.0F, moves(status), status.effort())) {
+            full = PixelGrid.mix(full, GateArt.ENERGY_BRIGHT, 0.2F + 0.4F * status.effort());
+        }
+        return EnergyFire.at((at - status.flow().level()) * length, (int) (in * 4.0F) * 2, full, in < 0.28F ? TRACK_RIM : GateArt.TRACK,
+            length, status.flow(), status.calm());
     }
 
-    /** The metal of the frame, lit from above. */
-    private static int frameColor(Spot spot, float radius, EnergyStatus status) {
-        if (spot.distance() > radius + 0.3F || spot.distance() <= radius - 0.9F) {
-            return IRON_OUTLINE;
+    /** The cords across a ring where a blow fires, as on a gate; 0 where there is none. */
+    private static int cord(FocusBlows blows, Spot spot) {
+        boolean parted = blows.parts() > 1;
+        float start = spot.beside(0.0F);
+        if (parted && start < 0.71F) {
+            return GateArt.CORD_LIGHT;
         }
+        // The start of an undivided Focus is only a dark gap: no blow fires there.
+        int color = start < 1.4F ? GateArt.CORD_DARK : 0;
+        for (float mark : blows.marks()) {
+            float beside = spot.beside(mark);
+            if (beside < 0.71F) {
+                return GateArt.CORD_LIGHT;
+            }
+            if (parted && beside < 1.4F) {
+                color = GateArt.CORD_DARK;
+            }
+        }
+        return color;
+    }
+
+    /** The metal of a ring, lit from above. */
+    private static int metal(Spot spot, EnergyStatus status) {
         float slope = Math.abs(spot.dx()) * 0.4F;
         return GateFrame.ringMetal(status.growth(), spot.dy() < -slope ? 2 : spot.dy() > slope ? 0 : 1, spot.turn(), status.calm());
     }
 
     /** The light round the ring of a full Focus. */
-    private static void glow(PixelGrid grid, int x, int y, float distance, EnergyStatus status) {
-        if (status.isFull() && !status.calm() && distance < 22.0F) {
-            grid.set(x, y, (distance < 21.0F ? 0x55 : 0x1E) << 24 | FULL_BASE & 0xFFFFFF);
+    private static void glow(PixelGrid grid, float edge, EnergyStatus status) {
+        if (!status.isFull() || status.calm()) {
+            return;
         }
-    }
-
-    /** Where a punch fires from: the start of the Focus, and each mark of the blows. */
-    private static float[] notches(FocusBlows blows) {
-        float[] marks = blows.marks();
-        float[] notches = new float[marks.length + 1];
-        System.arraycopy(marks, 0, notches, 1, marks.length);
-        return notches;
-    }
-
-    private static float nearest(float[] turns, Spot spot) {
-        float nearest = Float.MAX_VALUE;
-        for (float turn : turns) {
-            nearest = Math.min(nearest, spot.beside(turn));
-        }
-        return nearest;
-    }
-
-    private static boolean isNotch(float[] notches, Spot spot, FocusBlows blows) {
-        // The start of an undivided Focus is a thin line: no punch fires there.
-        return blows.parts() == 1 && spot.beside(0.0F) < 1.05F ? spot.beside(0.0F) < 0.6F : nearest(notches, spot) < 1.05F;
-    }
-
-    /** The light end of the Focus on a ring. */
-    private static boolean isTip(EnergyStatus status, float[] notches, Spot spot, float radius) {
-        return status.focus() > 0.0F && !status.isFull() && spot.beside(status.focus()) < 0.6F && clear(status.focus(), notches, radius);
-    }
-
-    /** True when a tick at this turn stands free of every line, so it is not cut to a speck. */
-    private static boolean clear(float turn, float[] lines, float radius) {
-        for (float line : lines) {
-            float apart = Math.abs(turn - line);
-            if (Math.min(apart, 1.0F - apart) * FULL_TURN * radius <= 1.9F) {
-                return false;
+        for (int y = -MARGIN; y < RING_SIZE + MARGIN; y++) {
+            for (int x = -MARGIN; x < RING_SIZE + MARGIN; x++) {
+                float beyond = Spot.of(x, y, RING_CENTER, RING_CENTER).distance() - edge;
+                if (beyond > 0.0F && beyond < 3.2F) {
+                    grid.set(x, y, (beyond < 1.6F ? 0x66 : 0x26) << 24 | NEXT_BASE & 0xFFFFFF);
+                }
             }
         }
-        return true;
     }
 
     private static boolean covers(FocusBlows.Share share, float at) {
         return share != null && at >= share.from() && at < share.to();
-    }
-
-    @FunctionalInterface
-    private interface OnBand {
-        float[] at(float share);
-    }
-
-    /** Where the lit diamonds stand on the Focus, 0 to 1: one for each punch that is ready. A weapon has none. */
-    static List<Float> diamondsAt(FocusBlows blows) {
-        List<Float> places = new ArrayList<>();
-        if (blows.parts() == 1) {
-            if (blows.ready() > 0 && blows.firesFrom() > 0.0F) {
-                places.add(blows.firesFrom());
-            }
-            return places;
-        }
-        for (int punch = 1; punch <= blows.ready(); punch++) {
-            places.add((float) punch / blows.parts());
-        }
-        return places;
-    }
-
-    private static void diamonds(PixelGrid grid, EnergyStatus status, OnBand band) {
-        for (float share : diamondsAt(status.blows())) {
-            float[] place = band.at(share);
-            int x = (int) Math.floor(place[0] + 0.001F);
-            int y = (int) Math.floor(place[1] + 0.001F);
-            for (int dy = -3; dy <= 3; dy++) {
-                for (int dx = -3; dx <= 3; dx++) {
-                    int away = Math.abs(dx) + Math.abs(dy);
-                    if (away <= 3) {
-                        grid.set(x + dx, y + dy, away == 3 ? GateArt.DARK : away == 2 ? GateArt.ICE : GateArt.WHITE);
-                    }
-                }
-            }
-        }
     }
 
     /** Sparks on a ring that run from the energy to the Focus while the Charge key is held. */
@@ -589,7 +648,7 @@ final class RoundPictures {
     /** The same beside the arcs: down along the energy, up along the Focus. */
     private static void arcStreams(PixelGrid grid, EnergyStatus status) {
         for (int side = -1; side <= 1; side += 2) {
-            float centerX = ARCS_WIDTH / 2.0F + (side < 0 ? LEFT_NEARER : 0.0F);
+            float centerX = arcCenter(side < 0);
             for (int spark = 0; spark < 3; spark++) {
                 float way = part(status.seconds() * 1.5F + spark * 0.37F);
                 float angle = ((side > 0 ? way : 1.0F - way) - 0.5F) * ARC * FULL_TURN;

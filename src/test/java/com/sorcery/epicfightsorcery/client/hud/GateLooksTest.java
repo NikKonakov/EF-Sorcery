@@ -39,7 +39,7 @@ class GateLooksTest {
                 for (UiSize size : List.of(GateLooks.lowSizeFor(room),
                         GateLooks.sizeFor(room, GateLooks.ROUND_SMALLEST, GateLooks.ROUND_WIDTH, GateLooks.ROUND_HEIGHT),
                         GateLooks.sizeFor(room, EyeLook.WIDTH, EyeLook.WIDTH, EyeLook.HEIGHT),
-                        GateLooks.sizeFor(room, GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST, GateLooks.GATE_HEIGHT))) {
+                        GateLooks.sizeFor(room, GateLooks.WIDE_WIDTH, GateLooks.WIDE_WIDTH, GateLooks.GATE_HEIGHT))) {
                     assertTrue(size.width() == 0 || size.width() <= room, size + " in " + room);
                 }
             }
@@ -53,11 +53,12 @@ class GateLooksTest {
             int room = CeHudLayout.room(gui, false);
             assertEquals(new UiSize(GateLooks.ROUND_WIDTH, GateLooks.ROUND_HEIGHT),
                 GateLooks.sizeFor(room, GateLooks.ROUND_SMALLEST, GateLooks.ROUND_WIDTH, GateLooks.ROUND_HEIGHT));
-            assertEquals(GateLooks.GATE_HEIGHT, GateLooks.sizeFor(room, GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST, GateLooks.GATE_HEIGHT).height());
+            assertEquals(GateLooks.GATE_HEIGHT, GateLooks.sizeFor(room, GateLooks.WIDE_WIDTH, GateLooks.WIDE_WIDTH, GateLooks.GATE_HEIGHT).height());
         }
         // The narrowest screen of the game: the low gate stands in, and beside the offhand slot its narrowest form.
         assertEquals(GateLooks.LOW_HEIGHT, GateLooks.sizeFor(CeHudLayout.room(320, false), 106, 106, GateLooks.ROUND_HEIGHT).height());
-        assertTrue(GateLooks.LOW_HEIGHT != GateLooks.ROUND_HEIGHT && GateLooks.LOW_HEIGHT != EyeLook.HEIGHT, "a gate knows by its height that the low one stands in");
+        assertTrue(GateLooks.LOW_HEIGHT != GateLooks.ROUND_HEIGHT && GateLooks.LOW_HEIGHT != EyeLook.HEIGHT
+            && GateLooks.LOW_HEIGHT != GateLooks.GATE_HEIGHT, "a gate knows by its height that the low one stands in");
         assertTrue(GateLooks.lowSizeFor(CeHudLayout.room(320, false)).width() >= GateLooks.LOW_SMALLEST + GateLooks.LOW_FREE);
         assertTrue(GateLooks.lowSizeFor(CeHudLayout.room(320, true)).width() > 0);
         assertEquals(0, GateLooks.lowSizeFor(10).width());
@@ -92,19 +93,19 @@ class GateLooksTest {
         assertEquals(GateArt.PICTURE_HEIGHT, picture.getHeight());
 
         everyDrawing(picture, 1, GateArt.WIDE, GateArt.WIDE_ARCH_LIT, GateArt.ROUND_WINDOW, GateArt.ROUND_WINDOW_LIT,
-            GateArt.LOW_LEFT, GateArt.LOW_RIGHT, GateArt.LOW_MIDDLE, GateArt.CHARM, GateArt.CHARM_SMALL, GateArt.ENERGY,
+            GateArt.CHARM, GateArt.CHARM_SMALL, GateArt.ENERGY,
             GateArt.FOCUS_HIGH, GateArt.FOCUS_LOW);
         everyDrawing(picture, GateArt.EYE_FLASH + 1, GateArt.EYE);
         everyDrawing(picture, GateArt.KEYSTONE_FLASH + 1, GateArt.KEYSTONE);
-        everyDrawing(picture, 2, GateArt.SPARK);
         // The three states of the Focus stand below each other.
         for (GateArt fill : List.of(GateArt.FOCUS_HIGH, GateArt.FOCUS_LOW)) {
             for (int state = 0; state <= GateArt.FOCUS_NEXT; state++) {
                 assertTrue(drawn(picture, fill.u(), fill.v() + state * fill.height(), fill.width(), fill.height()) == fill.width() * fill.height());
             }
         }
-        // A fill has to be as long as the longest bar it is cut from: the low gate's.
-        assertTrue(GateArt.FOCUS_LOW.width() >= GateLooks.LOW_LARGEST - 13);
+        // A fill has to be as long as the longest bar it is cut from.
+        assertTrue(GateArt.FOCUS_LOW.width() >= GateLooks.LOW_WITH_NUMBER, "the low gate without its plate");
+        assertTrue(GateArt.FOCUS_HIGH.width() >= GateLooks.WIDE_WIDTH - 40 && GateArt.ENERGY.width() >= PlainLook.WIDTH);
     }
 
     private static void everyDrawing(BufferedImage picture, int count, GateArt... parts) {
@@ -160,11 +161,11 @@ class GateLooksTest {
     @Test
     void theOrnamentsAreOnTheScreenBesideAndUnderAGate() {
         for (GateFrame.Part part : GateFrame.ALL) {
-            assertTrue(part.left() >= -GateFrame.BESIDE - 1 || part == GateFrame.RING || part == GateFrame.RING_ORNAMENTS, part.toString());
+            assertTrue(part.left() >= -GateFrame.BESIDE - 1 || part == GateFrame.RING || part == GateFrame.RING_BODY, part.toString());
         }
         for (int gui = 360; gui <= 1000; gui++) {
             int room = CeHudLayout.room(gui, false);
-            assertTrue(GateLooks.sizeFor(room, GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST, GateLooks.GATE_HEIGHT).width() + GateFrame.BESIDE <= room, "at " + gui);
+            assertTrue(GateLooks.sizeFor(room, GateLooks.WIDE_WIDTH, GateLooks.WIDE_WIDTH, GateLooks.GATE_HEIGHT).width() + GateFrame.BESIDE <= room, "at " + gui);
             assertTrue(GateLooks.lowSizeFor(room).width() + GateFrame.BESIDE <= room, "at " + gui);
         }
         assertTrue(GateFrame.BESIDE <= GateLooks.LOW_FREE + CeHudLayout.GAP, "the right post's ornaments stay beside the hotbar");
@@ -282,48 +283,5 @@ class GateLooksTest {
         assertEquals(0, at(FocusRing.pixels(still(0.3F, none)), 0.4, 12.7), "without a press nothing is marked");
         // The Focus has grown enough since the press: nothing is missing any more.
         assertEquals(null, pressed(0.6F, ONE_OF_TWO, new FocusPress.Now(-1.0F, 0.2F, 0.0F), false).missing());
-    }
-
-    // ---------------------------------------------------------------
-    // The damage
-    // ---------------------------------------------------------------
-
-    /** The cut-out as pixels, 30 wide and two rows higher than it is. */
-    private static int[] cutOut(FocusPress.Now press, boolean calm) {
-        int[] pixels = new int[30 * (DamageNiche.HEIGHT + 2)];
-        DamageNiche.cutOut((x0, y0, x1, y1, color) -> {
-            for (int y = y0; y < y1; y++) {
-                for (int x = x0; x < x1; x++) {
-                    pixels[y * 30 + x] = color;
-                }
-            }
-        }, 0, 0, 30, pressed(0.8F, ONE_OF_TWO, press, calm));
-        return pixels;
-    }
-
-    @Test
-    void theCutOutIsFullOfLightOnlyWhileTheNextBlowBringsTheDamage() {
-        int middle = 5 * 30 + 15;
-        int dark = cutOut(FocusPress.Now.NOTHING, false)[middle];
-        int lit = cutOut(new FocusPress.Now(1.0F, -1.0F, 0.0F), false)[middle];
-        assertTrue((lit >> 8 & 255) - (dark >> 8 & 255) > 150, "a number that is always there must not read as always ready");
-        // It lights up from the left; a player who wants no flashes gets it at once.
-        assertEquals(dark, cutOut(new FocusPress.Now(0.0F, -1.0F, 0.0F), false)[5 * 30 + 28]);
-        assertTrue(cutOut(new FocusPress.Now(0.0F, -1.0F, 0.0F), true)[5 * 30 + 28] != dark);
-    }
-
-    @Test
-    void theLineUnderTheDamageBurnsDownUntilTheSecondImpactLands() {
-        int before = 31;
-        for (float left : new float[] {1.0F, 0.6F, 0.3F, 0.01F, 0.0F}) {
-            int[] pixels = cutOut(new FocusPress.Now(-1.0F, -1.0F, left), false);
-            int length = 0;
-            while (length < 30 && pixels[DamageNiche.HEIGHT * 30 + length] == GateArt.GOLD) {
-                length++;
-            }
-            assertTrue(length < before, "at " + left);
-            assertEquals(left > 0.0F, length > 0);
-            before = length;
-        }
     }
 }

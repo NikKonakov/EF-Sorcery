@@ -6,17 +6,29 @@ import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
  * A small picture that is worked out pixel by pixel and then drawn as short rows of rectangles.
  * The round looks of the energy display are made this way: no edge is ever blurred, and a unit
  * test can look at every pixel without a game window. Colors are 0xAARRGGBB, 0 is "nothing here".
+ * <p>
+ * It can have a margin round it for what reaches over the edge, such as a flame: places are counted from the
+ * picture's own corner, so in the margin they are below 0 or beyond the width.
  */
 final class PixelGrid {
 
     private final int width;
     private final int height;
+    private final int margin;
+    /** The length of a row, both margins included. */
+    private final int row;
     private final int[] pixels;
 
     PixelGrid(int width, int height) {
+        this(width, height, 0);
+    }
+
+    PixelGrid(int width, int height, int margin) {
         this.width = width;
         this.height = height;
-        this.pixels = new int[width * height];
+        this.margin = margin;
+        this.row = width + 2 * margin;
+        this.pixels = new int[this.row * (height + 2 * margin)];
     }
 
     int width() {
@@ -27,14 +39,26 @@ final class PixelGrid {
         return this.height;
     }
 
-    int at(int x, int y) {
-        return this.pixels[y * this.width + x];
+    int margin() {
+        return this.margin;
     }
 
-    /** Colors one pixel. Outside the picture nothing happens, so a sign may reach over its edge. */
+    int at(int x, int y) {
+        return this.pixels[this.index(x, y)];
+    }
+
+    private int index(int x, int y) {
+        return (y + this.margin) * this.row + x + this.margin;
+    }
+
+    private boolean holds(int x, int y) {
+        return x >= -this.margin && x < this.width + this.margin && y >= -this.margin && y < this.height + this.margin;
+    }
+
+    /** Colors one pixel. Outside the picture and its margin nothing happens, so a sign may reach over its edge. */
     void set(int x, int y, int color) {
-        if (x >= 0 && x < this.width && y >= 0 && y < this.height) {
-            this.pixels[y * this.width + x] = color;
+        if (this.holds(x, y)) {
+            this.pixels[this.index(x, y)] = color;
         }
     }
 
@@ -49,7 +73,7 @@ final class PixelGrid {
 
     /** Lays a color over what is there, 0 = not at all, 1 = fully. */
     void over(int x, int y, int color, float share) {
-        if (x >= 0 && x < this.width && y >= 0 && y < this.height) {
+        if (this.holds(x, y)) {
             int below = this.at(x, y);
             this.set(x, y, below == 0 ? Math.round(share * 255.0F) << 24 | color & 0xFFFFFF : mix(below, color, share));
         }
@@ -57,12 +81,12 @@ final class PixelGrid {
 
     /** Paints the picture with its top left corner at (left, top): one rectangle for each run of one color in a row. */
     void draw(Canvas canvas, int left, int top) {
-        for (int y = 0; y < this.height; y++) {
-            int start = 0;
-            while (start < this.width) {
+        for (int y = -this.margin; y < this.height + this.margin; y++) {
+            int start = -this.margin;
+            while (start < this.width + this.margin) {
                 int color = this.at(start, y);
                 int end = start + 1;
-                while (end < this.width && this.at(end, y) == color) {
+                while (end < this.width + this.margin && this.at(end, y) == color) {
                     end++;
                 }
                 if (color != 0) {

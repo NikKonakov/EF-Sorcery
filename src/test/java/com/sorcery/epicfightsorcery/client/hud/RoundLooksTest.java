@@ -20,6 +20,13 @@ class RoundLooksTest {
     }
 
     @Test
+    void theRingIsWholeOverItsPlateAndWhatHangsFromItIsOnTheScreen() {
+        assertEquals(RoundPictures.PLATE_BOTTOM + 1, RoundLooks.RING.height());
+        // Its own frame ends 41 rows below the top of the box; the plate begins behind it.
+        assertTrue(RoundPictures.PLATE_TOP < RoundPictures.RING_SIZE - 2 && RoundPictures.PLATE_TOP > RoundPictures.RING_SIZE / 2 + 17);
+    }
+
+    @Test
     void theRingNeverLiesOnTheHotbarOrTheOffhandSlot() {
         for (int width = 320; width <= 1000; width++) {
             for (boolean offhand : new boolean[] {false, true}) {

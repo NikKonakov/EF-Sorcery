@@ -2,9 +2,10 @@ package com.sorcery.epicfightsorcery.client.hud;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.client.ui.UiPlace;
+import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import org.junit.jupiter.api.Test;
 
 /** Where the cursed energy bar and the Focus bar sit and how far they are filled. */
@@ -15,57 +16,40 @@ class CeHudLayoutTest {
     private static final int GUI_HEIGHT = 240;
     private static final int HOTBAR_LEFT = GUI_WIDTH / 2 - 91;
 
-    /** The inner width of a bar at full size. */
-    private static final int INNER = CeHudLayout.MAX_WIDTH - 2;
+    /** The inner width of a bar. */
+    private static final int INNER = 70;
 
     // ---------------------------------------------------------------
     // Place
     // ---------------------------------------------------------------
 
     @Test
-    void theBarsStandJustLeftOfTheHotbarAtFullWidth() {
-        int width = CeHudLayout.width(GUI_WIDTH, false);
-        int x = CeHudLayout.x(GUI_WIDTH, false);
-        assertEquals(CeHudLayout.MAX_WIDTH, width);
-        assertEquals(HOTBAR_LEFT - 3, x + width);
-        assertTrue(x + width < HOTBAR_LEFT, "the bars must not touch the hotbar");
-        assertTrue(x >= 1, "the bars leave the screen");
+    void thePlainBarsStandJustLeftOfTheHotbarOrTheOffhandSlot() {
+        UiSize screen = new UiSize(GUI_WIDTH, GUI_HEIGHT);
+        for (boolean offhand : new boolean[] {false, true}) {
+            UiSize bars = PlainLook.sizeFor(CeHudLayout.room(GUI_WIDTH, offhand));
+            UiPlace.Corner place = CeHudLayout.place(screen, bars, offhand);
+            // Vanilla's offhand slot is 29 wide and ends where the hotbar starts.
+            assertEquals(HOTBAR_LEFT - (offhand ? 29 : 0) - 3, place.left() + bars.width());
+            assertTrue(place.left() >= GateFrame.BESIDE, "the ornaments leave the screen");
+            assertEquals(GUI_HEIGHT - 1 - GateFrame.BELOW, place.top() + PlainLook.HEIGHT);
+            assertEquals(PlainLook.WIDTH, bars.width());
+        }
     }
 
     @Test
-    void withAnItemInTheOffhandTheBarsMoveOutsideTheOffhandSlot() {
-        int width = CeHudLayout.width(GUI_WIDTH, true);
-        int x = CeHudLayout.x(GUI_WIDTH, true);
-        // Vanilla's offhand slot is 29 wide and ends where the hotbar starts.
-        int slotLeft = HOTBAR_LEFT - 29;
-        assertTrue(x + width < slotLeft, "the bars cover the offhand slot");
-        assertEquals(CeHudLayout.MAX_WIDTH, width);
-    }
-
-    @Test
-    void onANarrowScreenTheBarsShrinkAndStayOnTheScreen() {
+    void onANarrowScreenThePlainBarsShrinkAndGoWithoutTheirNumbers() {
         // 1280 wide at GUI scale 4 is 320 GUI pixels: 69 pixels are free left of the hotbar.
-        int width = CeHudLayout.width(320, false);
-        int x = CeHudLayout.x(320, false);
-        assertEquals(65, width);
-        assertEquals(1, x);
-
+        assertEquals(59, PlainLook.sizeFor(CeHudLayout.room(320, false)).width());
+        assertTrue(59 >= PlainLook.WITH_NUMBERS);
         // With the offhand slot shown only 36 are left.
-        assertEquals(36, CeHudLayout.width(320, true));
-        assertEquals(1, CeHudLayout.x(320, true));
-    }
-
-    @Test
-    void whereNothingUsefulFitsNothingIsDrawn() {
+        assertEquals(36, PlainLook.sizeFor(CeHudLayout.room(320, true)).width());
         // 240 GUI pixels wide: 29 free pixels left of the hotbar, none with the offhand slot.
-        assertEquals(25, CeHudLayout.width(240, false));
-        assertEquals(0, CeHudLayout.width(240, true));
-    }
-
-    @Test
-    void theTwoPlainBarsAreAsTallAsTheHotbarAndEndJustAboveTheScreensEdge() {
-        assertEquals(22, 2 * CeHudLayout.BAR_HEIGHT);
-        assertEquals(GUI_HEIGHT - 1 - GateFrame.BELOW, CeHudLayout.bottomEdge(GUI_HEIGHT));
+        assertEquals(25, PlainLook.sizeFor(CeHudLayout.room(240, false)).width());
+        assertEquals(0, PlainLook.sizeFor(CeHudLayout.room(240, true)).width());
+        for (int room = -10; room < 300; room++) {
+            assertTrue(PlainLook.sizeFor(room).width() <= Math.max(0, room));
+        }
     }
 
     // ---------------------------------------------------------------
@@ -178,14 +162,5 @@ class CeHudLayoutTest {
         assertEquals(99, CeHudLayout.percent(0.999F));
         assertEquals(100, CeHudLayout.percent(1.0F));
         assertEquals(0, CeHudLayout.percent(Float.NaN));
-    }
-
-    @Test
-    void aLabelIsCenteredAndLeftOutWhenTheBarIsTooNarrowForIt() {
-        // "Focus 100%" is about 60 pixels wide in Minecraft's font.
-        assertTrue(CeHudLayout.textFits(60, CeHudLayout.MAX_WIDTH));
-        assertFalse(CeHudLayout.textFits(60, 36));
-        assertEquals(100 + 6, CeHudLayout.textX(100, 72, 60));
-        assertEquals(202, CeHudLayout.textY(200));
     }
 }

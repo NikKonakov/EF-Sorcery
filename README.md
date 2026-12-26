@@ -197,7 +197,7 @@ Colors, frames and the look of buttons are in `UiTheme`, the signs on buttons in
 | A window with a title bar and buttons on it: size, reset, shorten, minimize, hide | `.window()`, and `.hasShortView()` when it can be shorter |
 | A rule of its own for how large it is drawn | `.fit(...)` instead of a size |
 | In the middle of the width, its middle at 27% of the height | `.place(UiPlace.middle(0.27F))` |
-| Several looks the player can choose from | `.look(...)` once for each, instead of a size and `draw` |
+| Several looks the player can choose from | `.look(...)` once for each, instead of a size and `draw`; `.formerLook(old, instead)` for one that was taken out |
 
 ### Looks
 

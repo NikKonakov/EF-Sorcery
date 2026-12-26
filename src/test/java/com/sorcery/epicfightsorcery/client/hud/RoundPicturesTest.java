@@ -46,8 +46,8 @@ class RoundPicturesTest {
 
     private static int count(PixelGrid grid, int color) {
         int found = 0;
-        for (int y = 0; y < grid.height(); y++) {
-            for (int x = 0; x < grid.width(); x++) {
+        for (int y = -grid.margin(); y < grid.height() + grid.margin(); y++) {
+            for (int x = -grid.margin(); x < grid.width() + grid.margin(); x++) {
                 if (grid.at(x, y) == color) {
                     found++;
                 }
@@ -73,6 +73,69 @@ class RoundPicturesTest {
         }
     }
 
+    /** The author, Dec 26: "by the flame one can tell how fast it is spent". */
+    @Test
+    void theFasterEnergyIsSpentTheMoreBurnsOutsideTheBand() {
+        for (Function<EnergyStatus, PixelGrid> look : ALL) {
+            PixelGrid rest = look.apply(burning(0.0F, 0L, false));
+            int before = 0;
+            for (float heat : new float[] {0.3F, 0.6F, 1.0F}) {
+                int more = 0;
+                for (long millis = 0L; millis < 2000L; millis += 100L) {
+                    more += differing(look.apply(burning(heat, millis, false)), look.apply(burning(0.0F, millis, false)));
+                }
+                assertTrue(more > before, "heat " + heat);
+                before = more;
+            }
+            // Lower and without a flicker for a player who wants no flashes; at the edge of the picture nothing is cut off.
+            int calm = drawn(look.apply(burning(1.0F, 500L, true))) - drawn(rest);
+            assertTrue(calm >= 0 && calm < drawn(look.apply(burning(1.0F, 500L, false))) - drawn(rest));
+        }
+    }
+
+    @Test
+    void theFireStaysOffTheHeartsAndAwayFromTheEndOfTheBand() {
+        for (long millis = 0L; millis < 3000L; millis += 70L) {
+            for (Function<EnergyStatus, PixelGrid> look : List.<Function<EnergyStatus, PixelGrid>>of(RoundPictures::fire, RoundPictures::fist)) {
+                PixelGrid ring = look.apply(burning(1.0F, millis, false));
+                for (int y = -ring.margin(); y < ring.height() + ring.margin(); y++) {
+                    for (int x = ring.width() + CeHudLayout.GAP; x < ring.width() + ring.margin(); x++) {
+                        assertEquals(0, ring.at(x, y), "on the hearts at " + millis);
+                    }
+                }
+            }
+            // The fist's energy is at 57%: nothing burns on the left above that.
+            assertEquals(0, ringAt(RoundPictures.fist(burning(1.0F, millis, false)), 0.7F, 21.5F));
+        }
+    }
+
+    private static EnergyStatus burning(float heat, long millis, boolean calm) {
+        return new EnergyStatus(57.0F, 100.0F, 30.0F, 0.4F, FocusBlows.NONE, new EnergyMotion.Now(false, false, 0.4F, 1.0F),
+            FocusPress.Now.NOTHING, millis, calm, true, Growth.settled(1, 1), EnergyFlow.Now.still(0.57F), heat);
+    }
+
+    private static int drawn(PixelGrid grid) {
+        return (grid.width() + 2 * grid.margin()) * (grid.height() + 2 * grid.margin()) - count(grid, 0);
+    }
+
+    @Test
+    void thePaperStandsAtTheReserveAndIsGoneWithoutOne() {
+        for (Function<EnergyStatus, PixelGrid> look : ALL) {
+            // The paper has a red sign; at the first step nothing else is red.
+            for (float reserve : new float[] {0.0F, 100.0F}) {
+                assertEquals(0, count(look.apply(reserve(reserve)), 0xFFD63640), "a reserve of " + reserve);
+            }
+            for (float reserve = 5.0F; reserve < 100.0F; reserve += 5.0F) {
+                assertEquals(1, count(look.apply(reserve(reserve)), 0xFFD63640), "a reserve of " + reserve);
+            }
+        }
+    }
+
+    private static EnergyStatus reserve(float reserve) {
+        return new EnergyStatus(57.0F, 100.0F, reserve, 0.0F, FocusBlows.NONE, new EnergyMotion.Now(false, false, 0.0F, 1.0F),
+            FocusPress.Now.NOTHING, 1234L, false, true, Growth.settled(0, 0), EnergyFlow.Now.still(0.57F), 0.0F);
+    }
+
     /** The author, Dec 26: "if there is much of it, it gets lighter". A half full pool is not dim, as it was for a while. */
     @Test
     void theMoreEnergyTheLighterItIs() {
@@ -82,20 +145,22 @@ class RoundPicturesTest {
             float before = 0.0F;
             for (int amount : amounts) {
                 float light = lightOfWhatDiffers(look.apply(status(amount, 0.0F, FocusBlows.NONE)), empty);
-                assertTrue(light > before, amount + " is not lighter: " + light + " after " + before);
+                assertTrue(light > before, amount + " is not lighter in look " + ALL.indexOf(look) + ": " + light + " after " + before);
                 before = light;
             }
         }
     }
 
-    /** The mean brightness of the pixels that are not the same in the two pictures. */
+    private static final int END = PixelGrid.mix(GateArt.ENERGY_LIGHT, GateArt.ENERGY_BRIGHT, 0.35F);
+
+    /** The mean brightness of the pixels that are not the same in the two pictures, without the line at the end of the energy: that is as light at every amount. */
     private static float lightOfWhatDiffers(PixelGrid grid, PixelGrid empty) {
         float sum = 0.0F;
         int pixels = 0;
         for (int y = 0; y < grid.height(); y++) {
             for (int x = 0; x < grid.width(); x++) {
                 int color = grid.at(x, y);
-                if (color != empty.at(x, y)) {
+                if (color != empty.at(x, y) && color != END) {
                     sum += (color >> 16 & 0xFF) + (color >> 8 & 0xFF) + (color & 0xFF);
                     pixels++;
                 }
@@ -136,8 +201,8 @@ class RoundPicturesTest {
 
     private static int differing(PixelGrid one, PixelGrid other) {
         int count = 0;
-        for (int y = 0; y < one.height(); y++) {
-            for (int x = 0; x < one.width(); x++) {
+        for (int y = -one.margin(); y < one.height() + one.margin(); y++) {
+            for (int x = -one.margin(); x < one.width() + one.margin(); x++) {
                 count += one.at(x, y) == other.at(x, y) ? 0 : 1;
             }
         }
@@ -148,21 +213,31 @@ class RoundPicturesTest {
     // The punches
     // ---------------------------------------------------------------
 
-    @Test
-    void thereIsOneDiamondForEachPunchThatIsReady() {
-        assertEquals(List.of(), RoundPictures.diamondsAt(fists(StyleStep.LAG, 0.89F)));
-        assertEquals(List.of(0.9F), RoundPictures.diamondsAt(fists(StyleStep.LAG, 0.95F)));
-        assertEquals(List.of(0.5F), RoundPictures.diamondsAt(fists(StyleStep.ECHO, 0.85F)));
-        assertEquals(List.of(0.25F, 0.5F, 0.75F, 1.0F), RoundPictures.diamondsAt(fists(StyleStep.MASTERY, 1.0F)));
-        assertEquals(List.of(), RoundPictures.diamondsAt(WEAPON));
+    /** The Focus of the round looks at one place of its band, by the color it has on the outer third. */
+    private static int ringAt(PixelGrid ring, float turn, float distance) {
+        int x = (int) Math.floor(RoundPictures.RING_SIZE / 2.0F + Math.sin(turn * 2.0 * Math.PI) * distance);
+        int y = (int) Math.floor(RoundPictures.RING_SIZE / 2.0F - Math.cos(turn * 2.0 * Math.PI) * distance);
+        return ring.at(x, y);
+    }
 
-        // Every diamond is a cross of five white pixels, in the ring and on the arc.
-        for (StyleStep step : StyleStep.values()) {
-            for (float focus = 0.05F; focus <= 1.0F; focus += 0.05F) {
-                FocusBlows blows = fists(step, focus);
-                EnergyStatus status = status(57.0F, focus, blows);
-                assertEquals(5 * blows.ready(), count(RoundPictures.fire(status), GateArt.WHITE), step + " at " + focus);
-                assertEquals(5 * blows.ready(), count(RoundPictures.arcs(status), GateArt.WHITE), step + " at " + focus);
+    @Test
+    void readyNextAndNotYetHaveTheirOwnColorsAsOnTheGates() {
+        // 85% on Rhythm: two of three are ready, the third is still filling.
+        PixelGrid ring = RoundPictures.fire(status(57.0F, 0.85F, fists(StyleStep.RHYTHM, 0.85F)));
+        int ready = ringAt(ring, 0.17F, 14.7F);
+        int next = ringAt(ring, 0.52F, 14.7F);
+        int notYet = ringAt(ring, 0.77F, 14.7F);
+        int empty = ringAt(ring, 0.93F, 14.7F);
+        assertEquals(GateArt.FOCUS_BLUE, ready);
+        assertTrue((next >> 8 & 0xFF) > (ready >> 8 & 0xFF) + 50, "what the next blow takes is the lightest");
+        assertTrue((notYet >> 16 & 0xFF) + (notYet >> 8 & 0xFF) + (notYet & 0xFF) < (ready >> 16 & 0xFF) + (ready >> 8 & 0xFF) + (ready & 0xFF));
+        assertEquals(GateArt.TRACK, empty);
+        // A cord stands where each blow fires.
+        for (StyleStep step : new StyleStep[] {StyleStep.ECHO, StyleStep.RHYTHM, StyleStep.MASTERY}) {
+            FocusBlows blows = fists(step, 0.0F);
+            PixelGrid none = RoundPictures.fire(status(57.0F, 0.0F, blows));
+            for (float mark : blows.marks()) {
+                assertEquals(GateArt.CORD_LIGHT, ringAt(none, mark, 14.7F), step + " at " + mark);
             }
         }
     }
@@ -252,20 +327,16 @@ class RoundPicturesTest {
     void whatIsPaintedIsThePicture() {
         for (Function<EnergyStatus, PixelGrid> look : ALL) {
             PixelGrid grid = look.apply(moving(1.0F, new EnergyMotion.Now(true, false, 1.0F, 1.0F), false));
-            int[] painted = new int[grid.width() * grid.height()];
+            PixelGrid painted = new PixelGrid(grid.width(), grid.height(), grid.margin());
             List<Integer> widths = new ArrayList<>();
             grid.draw((x0, y0, x1, y1, color) -> {
                 widths.add(x1 - x0);
                 for (int x = x0; x < x1; x++) {
-                    assertEquals(0, painted[y0 * grid.width() + x], "nothing is painted twice");
-                    painted[y0 * grid.width() + x] = color;
+                    assertEquals(0, painted.at(x, y0), "nothing is painted twice");
                 }
+                painted.fill(x0, y0, x1, y1, color);
             }, 0, 0);
-            for (int y = 0; y < grid.height(); y++) {
-                for (int x = 0; x < grid.width(); x++) {
-                    assertEquals(grid.at(x, y), painted[y * grid.width() + x]);
-                }
-            }
+            assertEquals(0, differing(grid, painted));
             assertTrue(widths.size() < 1200, widths.size() + " rectangles for one frame");
         }
     }

@@ -11,7 +11,6 @@ class EnergyFireTest {
 
     private static final int WIDTH = 56;
     private static final int HEIGHT = 7;
-    private static final int ROOM = 10;
     private static final int EMPTY = GateArt.TRACK;
 
     private static PixelGrid bar(EnergyFlow.Now flow, boolean calm) {
@@ -104,22 +103,6 @@ class EnergyFireTest {
         assertEquals(EMPTY, bar(EnergyFlow.Now.still(0.0F), false).at(1, 3));
         PixelGrid full = bar(EnergyFlow.Now.still(1.0F), false);
         assertEquals(full.at(WIDTH - 1, 3), full.at(WIDTH, 3), "no light edge where nothing is missing");
-    }
-
-    @Test
-    void theFireOverTheBarStaysInItsRoom() {
-        int highest = 0;
-        for (float level = 0.02F; level <= 1.0F; level += 0.07F) {
-            for (int step = 0; step < 60; step++) {
-                int[] top = {ROOM};
-                EnergyFire.flame((x0, y0, x1, y1, color) -> {
-                    assertTrue(x0 >= 0 && x1 <= WIDTH && y1 <= ROOM);
-                    top[0] = Math.min(top[0], y0);
-                }, 0, ROOM, WIDTH, new EnergyFlow.Now(level, 0.0F, 1.0F, level, 1.0F, -1.0F), step * 0.13F, false);
-                highest = Math.max(highest, ROOM - top[0]);
-            }
-        }
-        assertEquals(EnergyFire.TALLEST_FLAME, highest);
     }
 
     @Test

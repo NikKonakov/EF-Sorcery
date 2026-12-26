@@ -20,12 +20,6 @@ import com.sorcery.epicfightsorcery.client.ui.UiSize;
 public final class CeHudLayout {
     private CeHudLayout() {}
 
-    /** Tunes the height of one bar, frame included. Two bars are 22, the height of the hotbar. */
-    public static final int BAR_HEIGHT = 11;
-
-    /** Tunes the width of the bars, frame included, where the screen has room for it. */
-    static final int MAX_WIDTH = 72;
-
     /** Narrower than this, the bars are not drawn at all: they would say nothing. */
     static final int MIN_WIDTH = 24;
 
@@ -40,33 +34,9 @@ public final class CeHudLayout {
     static final int OFFHAND_SLOT_WIDTH = 29;
     static final int OFFHAND_SLOT_HEIGHT = 24;
 
-    /** Free pixels a label keeps on each side inside the frame. */
-    static final int TEXT_PADDING = 2;
-
-    /**
-     * The width of the bars: {@link #MAX_WIDTH} where there is room, less on a narrow screen,
-     * and 0 (draw nothing) where not even {@link #MIN_WIDTH} fits.
-     *
-     * @param guiWidth          the width of the screen in GUI pixels
-     * @param offhandSlotOnLeft true while vanilla draws the offhand slot left of the hotbar:
-     *                          a right-handed player with an item in the offhand
-     */
-    public static int width(int guiWidth, boolean offhandSlotOnLeft) {
-        int available = room(guiWidth, offhandSlotOnLeft);
-        if (available < MIN_WIDTH) {
-            return 0;
-        }
-        return Math.min(MAX_WIDTH, available);
-    }
-
     /** How wide a look of the energy display can be at most between the edge of the screen and the hotbar; may be negative. */
     static int room(int guiWidth, boolean offhandSlotOnLeft) {
         return rightEdge(guiWidth, offhandSlotOnLeft) - SCREEN_MARGIN;
-    }
-
-    /** The left edge of both bars. */
-    public static int x(int guiWidth, boolean offhandSlotOnLeft) {
-        return rightEdge(guiWidth, offhandSlotOnLeft) - width(guiWidth, offhandSlotOnLeft);
     }
 
     /** Where the bars end on the right: a gap away from the hotbar, or from the offhand slot. */
@@ -191,20 +161,5 @@ public final class CeHudLayout {
             return 100;
         }
         return Math.max(1, Math.min(99, (int) (focus * 100.0F)));
-    }
-
-    /** True when a label of this width fits inside a bar of this width with room to spare. */
-    public static boolean textFits(int textWidth, int barWidth) {
-        return textWidth + 2 * TEXT_PADDING + 2 <= barWidth;
-    }
-
-    /** The left edge of a label centered in a bar. */
-    public static int textX(int barX, int barWidth, int textWidth) {
-        return barX + (barWidth - textWidth) / 2;
-    }
-
-    /** The top edge of a label inside a bar. Minecraft's letters are 7 high, 8 with a tail below the line. */
-    public static int textY(int barY) {
-        return barY + 2;
     }
 }

@@ -233,6 +233,18 @@ class UiBuilderTest {
     }
 
     @Test
+    void aFormerLookLeadsToTheOneThatTookItsPlace() {
+        UiElement element = withLooks().formerLook("taken_out", "low").build();
+        HudPositions.setLook(ID, "taken_out");
+        assertEquals(1, element.lookIndex());
+        // The next press of an arrow goes on from there and saves a look that exists.
+        element.changeLook(false);
+        assertEquals(0, element.lookIndex());
+        assertThrows(IllegalStateException.class, () -> withLooks().formerLook("taken_out", "nowhere").build());
+        assertThrows(IllegalStateException.class, () -> withLooks().formerLook("low", "wide").build());
+    }
+
+    @Test
     void anElementWithOneDrawingHasNoLooksToChoose() {
         assertFalse(simple().build().hasLooks());
         assertFalse(UiBuilder.element(ID).name("a").place(UiPlace.topLeft(0, 0))

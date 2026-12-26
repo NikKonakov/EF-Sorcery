@@ -45,11 +45,13 @@ final class GateFrame {
     static final Part POST = new Part(216, 0, 5, 17, 1, 17);
     /** Hangs from the lower beam; drawn at its middle column. */
     static final Part DROP = new Part(236, 0, 7, 5, -3, 0);
-    /** The ring of the round window with its ornaments, and the ornaments alone; drawn at the ring's middle. */
+    /** The ring of the round window with its ornaments; drawn at the ring's middle, as the next three. */
     static final Part RING = new Part(0, 24, 46, 57, -23, -31);
-    static final Part RING_ORNAMENTS = new Part(184, 24, 46, 57, -23, -31);
-    /** Only those above the ring: for a look with something else under it. */
+    /** Only the ornaments above the ring: for a look with something else round it and under it. */
     static final Part RING_TOP = new Part(184, 24, 46, 14, -23, -31);
+    /** For a ring that a look paints itself, with a plate under it: what stands on the ring, and what hangs from the lowest metal. */
+    static final Part RING_BODY = new Part(184, 24, 46, 47, -23, -31);
+    static final Part RING_TAIL = new Part(184, 73, 46, 8, -23, 18);
     /** Drawn at the left upper corner of the arch and of the keystone. */
     static final Part ARCH = new Part(0, 84, 37, 54, -5, -6);
     static final Part KEYSTONE = new Part(270, 0, 31, 18, -2, -5);
@@ -57,7 +59,7 @@ final class GateFrame {
     static final Part HORN_LEFT = new Part(150, 84, 8, 7, -4, -6);
     static final Part HORN_RIGHT = new Part(184, 84, 8, 7, -4, -6);
     static final Part CREST = new Part(218, 84, 9, 5, -4, -5);
-    static final Part[] ALL = {CORNER_TOP, CORNER_TOP_RIGHT, CORNER_BOTTOM, CORNER_BOTTOM_RIGHT, POST, DROP, RING, RING_ORNAMENTS, ARCH, KEYSTONE,
+    static final Part[] ALL = {CORNER_TOP, CORNER_TOP_RIGHT, CORNER_BOTTOM, CORNER_BOTTOM_RIGHT, POST, DROP, RING, RING_BODY, ARCH, KEYSTONE,
         HORN_LEFT, HORN_RIGHT, CREST};
 
     /** The row of the lower beam that the corner pieces are drawn for. */

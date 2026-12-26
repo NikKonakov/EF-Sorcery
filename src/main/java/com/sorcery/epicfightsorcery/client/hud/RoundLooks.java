@@ -1,14 +1,12 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * The round looks of the energy display (the author's ask of Dec 23: a round status that says
- * everything by itself, without the old values on a plate beside it): the fire in its ring, with
- * or without a number, the two rings with the fist, and the two arcs by the crosshair.
+ * everything by itself, without the old values on a plate beside it): the fire in its ring,
+ * the two rings with the fist, and the two arcs by the crosshair.
  * <p>
  * This class gives them their size and puts them on the screen; what they look like is
  * in {@link RoundPictures}.
@@ -16,38 +14,21 @@ import net.minecraft.client.gui.GuiGraphics;
 final class RoundLooks {
     private RoundLooks() {}
 
-    static final UiSize RING = new UiSize(RoundPictures.RING_SIZE, RoundPictures.RING_SIZE);
+    /** A ring and the plate under it. */
+    static final UiSize RING = new UiSize(RoundPictures.RING_SIZE, RoundPictures.PLATE_BOTTOM + 1);
     static final UiSize ARCS = new UiSize(RoundPictures.ARCS_WIDTH, RoundPictures.ARCS_HEIGHT);
+
+    /** The lowest metal of a ring without a plate, below its middle: what hangs from the ring hangs this far lower from the plate. */
+    private static final int RING_FOOT = 19;
 
     static void drawFire(GuiGraphics graphics, UiSize size) {
         EnergyStatus status = EnergyStatus.now();
-        show(graphics, RoundPictures.fire(status));
-        ornaments(graphics, status);
-    }
-
-    static void drawFireWithNumber(GuiGraphics graphics, UiSize size) {
-        EnergyStatus status = EnergyStatus.now();
-        show(graphics, RoundPictures.fire(status));
-        ornaments(graphics, status);
-        Font font = Minecraft.getInstance().font;
-        String energy = Integer.toString(CeHudLayout.wholeNumber(status.energy()));
-        // The font counts one free pixel behind the last letter.
-        int left = Math.round((size.width() - (font.width(energy) - 1)) / 2.0F);
-        int top = size.height() / 2 + 1;
-        for (int dy = -1; dy <= 1; dy++) {
-            for (int dx = -1; dx <= 1; dx++) {
-                if (dx != 0 || dy != 0) {
-                    graphics.drawString(font, energy, left + dx, top + dy, GateArt.DARK, false);
-                }
-            }
-        }
-        graphics.drawString(font, energy, left, top, GateArt.WHITE, false);
+        drawRing(graphics, RoundPictures.fire(status), status);
     }
 
     static void drawFist(GuiGraphics graphics, UiSize size) {
         EnergyStatus status = EnergyStatus.now();
-        show(graphics, RoundPictures.fist(status));
-        ornaments(graphics, status);
+        drawRing(graphics, RoundPictures.fist(status), status);
     }
 
     /** The arcs are in the middle of the view, so they are there only while they are of use. */
@@ -58,9 +39,13 @@ final class RoundLooks {
         }
     }
 
-    /** What stands on the ring's frame at the player's step of the style; the metal itself is in the picture. */
-    private static void ornaments(GuiGraphics graphics, EnergyStatus status) {
-        GateFrame.style(graphics, GateFrame.RING_ORNAMENTS, status.growth(), RING.width() / 2, RING.height() / 2, status.calm());
+    /** A ring, what stands on its frame and hangs under its plate at the player's step of the style, and the plate itself. */
+    private static void drawRing(GuiGraphics graphics, PixelGrid ring, EnergyStatus status) {
+        show(graphics, ring);
+        int middle = RoundPictures.RING_SIZE / 2;
+        GateFrame.style(graphics, GateFrame.RING_BODY, status.growth(), middle, middle, status.calm());
+        GateFrame.style(graphics, GateFrame.RING_TAIL, status.growth(), middle, RoundPictures.PLATE_BOTTOM - RING_FOOT, status.calm());
+        graphics.drawManaged(() -> RoundPictures.plate(graphics::fill, status));
     }
 
     private static void show(GuiGraphics graphics, PixelGrid picture) {

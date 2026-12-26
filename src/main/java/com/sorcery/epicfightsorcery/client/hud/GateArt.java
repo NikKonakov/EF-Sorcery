@@ -28,11 +28,6 @@ record GateArt(int u, int v, int width, int height) {
     /** The round window, and the same in the light of a full Focus. Their middles are their own. */
     static final GateArt ROUND_WINDOW = new GateArt(65, 48, 40, 40);
     static final GateArt ROUND_WINDOW_LIT = new GateArt(107, 47, 42, 42);
-    /** The low gate in three pieces, so that it can be as wide as there is room: the middle one is repeated. */
-    static final GateArt LOW_LEFT = new GateArt(150, 51, 10, 34);
-    static final GateArt LOW_RIGHT = new GateArt(161, 51, 10, 34);
-    static final GateArt LOW_MIDDLE = new GateArt(172, 51, 16, 34);
-
     // Rows of drawings of one size: number 0 is the first from the left (or from the top).
 
     /** The eye: closed, two that open, open, open in the light of a full Focus, and the flash of a blow. */
@@ -45,8 +40,6 @@ record GateArt(int u, int v, int width, int height) {
     static final int KEYSTONE_OPEN = 2;
     static final int KEYSTONE_FULL = 3;
     static final int KEYSTONE_FLASH = 4;
-    /** The sign beside the damage of a blow: ready, not ready. */
-    static final GateArt SPARK = new GateArt(190, 51, 9, 9);
     /** The paper charm at the reserve, and its small form for the low gate. */
     static final GateArt CHARM = new GateArt(210, 51, 7, 7);
     static final GateArt CHARM_SMALL = new GateArt(219, 51, 7, 6);

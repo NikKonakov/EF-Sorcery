@@ -1,7 +1,9 @@
 package com.sorcery.epicfightsorcery.client.ui;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -76,6 +78,8 @@ public final class UiBuilder {
     ButtonGrid grid;
     /** The looks in the order the arrows go through them; empty for an element with one drawing only. */
     final List<UiLook> looks = new ArrayList<>();
+    /** The ids of looks the mod no longer has, and the look that took the place of each. */
+    final Map<String, String> formerLooks = new HashMap<>();
     ResourceLocation above;
     boolean wholeScreen;
     /** The id of the part whose strip has the switch of this one. Only for one that covers the screen. */
@@ -195,6 +199,18 @@ public final class UiBuilder {
         return this.look(lookId, nameKey, screen -> size, how);
     }
 
+    /**
+     * A look the mod no longer has. Whoever chose it sees another one from now on, instead of the first. A place they
+     * dragged the old one to is not kept.
+     *
+     * @param lookId  the id it had
+     * @param instead the id of the look that takes its place
+     */
+    public UiBuilder formerLook(String lookId, String instead) {
+        this.formerLooks.put(lookId, instead);
+        return this;
+    }
+
     /** Draws it right above this layer of the HUD, see {@code VanillaGuiLayers}. Not called: over everything. */
     public UiBuilder above(ResourceLocation layer) {
         this.above = layer;
@@ -299,6 +315,10 @@ public final class UiBuilder {
         this.require(this.painter == null && this.designedSize == null && this.fitter == null && !this.wholeScreen,
             "either looks or a size and draw(...) of its own, not both");
         this.require(this.looks.stream().map(UiLook::id).distinct().count() == this.looks.size(), "a different id for each look");
+        for (Map.Entry<String, String> former : this.formerLooks.entrySet()) {
+            this.require(this.looks.stream().noneMatch(look -> look.id().equals(former.getKey())), "a former look that is not one of its looks");
+            this.require(this.looks.stream().anyMatch(look -> look.id().equals(former.getValue())), "the look \"" + former.getValue() + "\" in place of a former one");
+        }
         for (UiLook look : this.looks) {
             this.require(look.nameKey() != null && look.designedSize() != null && look.painter() != null,
                 "a name, a size and a drawing for its look \"" + look.id() + "\"");
