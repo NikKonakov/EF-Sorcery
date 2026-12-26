@@ -1,10 +1,10 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.CooldownsShown.Cooling;
 import com.sorcery.epicfightsorcery.client.book.CooldownArt;
 import com.sorcery.epicfightsorcery.client.book.CooldownArt.Place;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.special.SpecialIcons;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -20,9 +20,6 @@ import net.minecraft.resources.ResourceLocation;
  */
 final class SpecialCooldownView {
     private SpecialCooldownView() {}
-
-    private static final ResourceLocation SMALL_WINDOW = ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID,
-        "textures/gui/skills/weapon_innate/special_window_small.png");
 
     /** How bright the icon behind the chains is: darker, but in color, unlike a move that is not possible now. */
     static final float BEHIND_CHAINS = 0.8F;
@@ -69,22 +66,24 @@ final class SpecialCooldownView {
      * The moves that wait and that the slot does not show, in a row above it, or below it when the
      * player has moved the slot to the upper edge. The newest stands at the right.
      *
+     * @param style  whose color the windows have
      * @param others the newest first
      * @param x      the left edge of the slot's icon; y its upper edge
      */
-    static void drawOthers(GuiGraphics graphics, List<Cooling> others, int x, int y) {
+    static void drawOthers(GuiGraphics graphics, FightingStyle style, List<Cooling> others, int x, int y) {
+        ResourceLocation window = SpecialWindow.smallPicture(style);
         int right = x + ICON + CHAINS_OVER;
         int over = y - SpecialWindow.ICON - GAP_TO_SLOT - SMALL;
         int row = over >= 0 ? over : y - SpecialWindow.ICON + SpecialWindow.SIZE + GAP_TO_SLOT;
         for (int i = 0; i < Math.min(AT_MOST, others.size()); i++) {
-            drawSmall(graphics, others.get(i), right - SMALL - i * (SMALL + GAP), row);
+            drawSmall(graphics, window, others.get(i), right - SMALL - i * (SMALL + GAP), row);
         }
     }
 
-    private static void drawSmall(GuiGraphics graphics, Cooling cooling, int x, int y) {
+    private static void drawSmall(GuiGraphics graphics, ResourceLocation window, Cooling cooling, int x, int y) {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        graphics.blit(SMALL_WINDOW, x, y, 0.0F, 0.0F, SMALL, SMALL, SMALL, SMALL);
+        graphics.blit(window, x, y, 0.0F, 0.0F, SMALL, SMALL, SMALL, SMALL);
         float light = cooling.waits() ? SMALL_BEHIND_CHAINS : 1.0F;
         graphics.setColor(light, light, light, 1.0F);
         graphics.pose().pushPose();

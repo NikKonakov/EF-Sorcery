@@ -1,13 +1,18 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * The window around the icon of a special move: lacquered wood held by red thread, the author's pick
+ * The window around the icon of a special move: lacquered wood held by thread, the author's pick
  * of Dec 26. It has its own dark ground, so the sign is readable on grass, stone and lava. Whatever
  * shows a special in a window asks here.
+ * <p>
+ * Thread and wood have the color of the fighting style (the author's wish of Dec 26), a muted
+ * shade of the style's {@link com.sorcery.epicfightsorcery.client.ui.UiAccent}, in which its page
+ * of the book is. The pictures are painted in it, one for each style: a new color needs new pictures.
  */
 public final class SpecialWindow {
     private SpecialWindow() {}
@@ -21,9 +26,6 @@ public final class SpecialWindow {
         /** The move has just begun: the frame lights up. */
         USED
     }
-
-    private static final ResourceLocation PICTURE = ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID,
-        "textures/gui/skills/weapon_innate/special_window.png");
 
     /** One window. The thread at its corners reaches two pixels over the frame of 40. */
     static final int SIZE = 44;
@@ -45,8 +47,22 @@ public final class SpecialWindow {
         return works ? State.READY : State.OFF;
     }
 
+    /** The large window of a style, its three states side by side. */
+    static ResourceLocation picture(FightingStyle style) {
+        return file("textures/gui/skills/weapon_innate/special_window_", style);
+    }
+
+    /** The small window of a move that waits. */
+    static ResourceLocation smallPicture(FightingStyle style) {
+        return file("textures/gui/skills/weapon_innate/special_window_small_", style);
+    }
+
+    private static ResourceLocation file(String start, FightingStyle style) {
+        return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, start + style.commandWord() + ".png");
+    }
+
     /** @param x the left edge of the icon, not of the window; y its upper edge */
-    public static void draw(GuiGraphics graphics, State state, int x, int y) {
-        graphics.blit(PICTURE, x - ICON, y - ICON, state.ordinal() * SIZE, 0.0F, SIZE, SIZE, State.values().length * SIZE, SIZE);
+    public static void draw(GuiGraphics graphics, FightingStyle style, State state, int x, int y) {
+        graphics.blit(picture(style), x - ICON, y - ICON, state.ordinal() * SIZE, 0.0F, SIZE, SIZE, State.values().length * SIZE, SIZE);
     }
 }

@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.client.CooldownsShown.Cooling;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -18,7 +19,7 @@ import yesman.epicfight.skill.SkillContainer;
 /**
  * Draws the slot of the special moves: the icon of the move a press gives now, with the movement
  * key that is held, in its own colors while a press works and gray while it does not. It stands in
- * a window of its own ({@link SpecialWindow}), which lights up for a moment when the move begins.
+ * a window in the color of the style ({@link SpecialWindow}), which lights up for a moment when the move begins.
  * <p>
  * Epic Fight's own drawing is not used. In 21.17.3 it paints a skill that is ready blue, which makes
  * the four styles look alike, and leaves one that is not in full color. Since nothing of it is
@@ -61,6 +62,7 @@ public final class SpecialSlotIcon {
     public static void draw(SkillContainer slot, GuiGraphics graphics, int x, int y, float partialTick) {
         // None for the moment between a weapon leaving the hand and the slot being emptied: the skill's own icon.
         Optional<SpecialMove> shown = SpecialMoves.moveShown(slot.getExecutor(), HeldKeys.now());
+        FightingStyle style = SpecialMoves.styleInHand(slot.getExecutor()).orElse(FightingStyle.DEFAULT);
         ResourceLocation icon = shown.map(SpecialIcons::of).orElseGet(slot.getSkill()::getSkillTexture);
         List<Cooling> cooling = cooling(slot.getExecutor().getOriginal(), partialTick);
         Optional<Cooling> onSlot = cooling.stream().filter(one -> shown.filter(one.move()::equals).isPresent()).findFirst();
@@ -69,7 +71,7 @@ public final class SpecialSlotIcon {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         int since = slot.getExecutor().getOriginal().tickCount - begunAt;
-        SpecialWindow.draw(graphics, SpecialWindow.stateOf(since, works), x - SIGN_OVER, y - SIGN_OVER);
+        SpecialWindow.draw(graphics, style, SpecialWindow.stateOf(since, works), x - SIGN_OVER, y - SIGN_OVER);
         float light = waits ? SpecialCooldownView.BEHIND_CHAINS : works ? 1.0F : GRAY_LIGHT;
         graphics.setColor(light, light, light, 1.0F);
         ResourceLocation sign = works || waits ? icon : DerivedTexture.of(icon, "gray", SpecialSlotIcon::gray);
@@ -77,7 +79,7 @@ public final class SpecialSlotIcon {
         graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.disableBlend();
         onSlot.ifPresent(one -> SpecialCooldownView.drawOnSlot(graphics, one, x - SIGN_OVER, y - SIGN_OVER));
-        SpecialCooldownView.drawOthers(graphics, cooling.stream().filter(one -> !onSlot.filter(one::equals).isPresent()).toList(),
+        SpecialCooldownView.drawOthers(graphics, style, cooling.stream().filter(one -> !onSlot.filter(one::equals).isPresent()).toList(),
             x - SIGN_OVER, y - SIGN_OVER);
     }
 
