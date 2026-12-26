@@ -36,7 +36,7 @@ public final class GuardWalk {
             return;
         }
         StyleDodgeSkill.styleOf(patch).ifPresent(style -> {
-            float walk = SorceryConfig.defense(style).guardWalk();
+            float walk = SorceryConfig.STYLE.defense(style).guardWalk();
             // The event still holds the keys from before the guard's change.
             PlayerInputState keys = event.getInputState();
             InputManager.setInputState(keys

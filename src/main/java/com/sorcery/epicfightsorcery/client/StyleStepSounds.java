@@ -21,8 +21,8 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
- * The step of a Sorcerer in the walk and run of his fighting style is heard when the foot comes down in the clip (the
- * author, Dec 26), with the sound of the block and as loud as the game's own. The clip goes faster with the player, and
+ * The step of a Sorcerer in the walk and run of his fighting style is heard when the foot comes down in the clip,
+ * with the sound of the block and as loud as the game's own. The clip goes faster with the player, and
  * the steps with it.
  * <p>
  * Every client does it for every player it draws, from the clip it shows, so nobody has to send anything and the sound

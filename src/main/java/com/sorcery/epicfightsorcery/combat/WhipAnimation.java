@@ -19,7 +19,7 @@ import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
- * Whoever a wide blow has met goes with it: his body whips the way the fist went (the author, Dec 26, on Todo's series:
+ * Whoever a wide blow has met goes with it: his body whips the way the fist went (the author on the Powerhouse's series:
  * the blows are wide, "but no impact is felt"). It is the picture of a stun and nothing else: how long that lasts is
  * decided where every other stun's length is ({@link Stuns}), and the clip fills it ({@link StunPace}). Epic Fight's own
  * stagger can be played like this too, by whoever must not be stunned a moment longer than asked.
@@ -70,7 +70,7 @@ public final class WhipAnimation extends LongHitAnimation {
 
     /** Real seconds of that wait after the blend. */
     private float waits() {
-        return this.waitsFor == null ? 0.0F : Math.max(TICK, SorceryConfig.impactSeconds(this.waitsFor) - StunPace.BLEND_TICKS * TICK);
+        return this.waitsFor == null ? 0.0F : Math.max(TICK, SorceryConfig.HIT_STOP.impactSeconds(this.waitsFor) - StunPace.BLEND_TICKS * TICK);
     }
 
     private float secondsLeftAt(StunPace pace, float time) {

@@ -17,7 +17,7 @@ class BalanceProfileTest {
     private static final float PUNCH = 3.75F;
     /** {@code focus.ceCostFull}: what charging an empty Focus to full costs. */
     private static final float CE_COST_OF_FULL_FOCUS = 20.0F;
-    /** The largest {@code fistDamage} of a fighting style: Todo's Braced style. */
+    /** The largest {@code fistDamage} of a fighting style: the Powerhouse's Braced style. */
     private static final float STRONGEST_STYLE_FIST = 1.25F;
 
     @Test
@@ -33,7 +33,7 @@ class BalanceProfileTest {
     void theDefaultNumbersAreTheOnesOfThePlan() {
         BalanceProfile.Numbers balanced = BalanceProfile.BALANCED.defaults();
         assertEquals(6.0F, balanced.energyLag());
-        // 9 since 2026-12-22: the author asked for a little more after his test 1 (it was 8).
+        // The author asked for a little more than 8 after his first test.
         assertEquals(9.0F, balanced.energyEcho());
         assertEquals(10.0F, balanced.energyRhythm());
         assertEquals(12.0F, balanced.energyMastery());

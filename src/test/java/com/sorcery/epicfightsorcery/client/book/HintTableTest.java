@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 /** The texts of the Moves page are written by hand: here they keep the form of a table, and the room there is for them. */
 class HintTableTest {
 
-    /** The author, Dec 26: as few words as possible. A hint that needs more rows says how a move looks, and that he sees. */
+    /** As few words as possible. A hint that needs more rows says how a move looks, and that he sees. */
     private static final int MOST_ROWS = 4;
 
     @Test

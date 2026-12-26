@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 /**
- * Todo's lariat as plain arithmetic: how high and how far he flies, and whom the arm meets on the way. The numbers are those its
+ * The Powerhouse's lariat as plain arithmetic: how high and how far he flies, and whom the arm meets on the way. The numbers are those its
  * clip was drawn to. No Minecraft import, so {@code LariatRulesTest} proves them without the game.
  */
 public final class LariatRules {
@@ -68,8 +68,8 @@ public final class LariatRules {
     /** So far above and below the arm somebody is still met. More than an arm is thick, or whoever stands near and beside him is passed before it is down at his neck. */
     private static final double THICK = 0.5;
     /**
-     * Blocks from his middle to the edge of a body, ahead and to each side. That is more than the arm: up to the fist it is 1.0, and his chest is at 0.0 (the author, Dec 26:
-     * the lariat is hard to land). He flies 0.36 to the left of the line he aims along, so it is about as far to both sides of that line.
+     * Blocks from his middle to the edge of a body, ahead and to each side. That is more than the arm: up to the fist it is 1.0, and his chest is at 0.0
+     * (the lariat is hard to land). He flies 0.36 to the left of the line he aims along, so it is about as far to both sides of that line.
      */
     private static final double REACH = 1.3;
     private static final double TO_THE_RIGHT = 1.4;

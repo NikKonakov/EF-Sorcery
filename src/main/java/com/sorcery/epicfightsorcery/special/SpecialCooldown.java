@@ -6,7 +6,7 @@ import java.util.List;
 /**
  * One special that has to wait before it may be used again: which one, since when, and for how long.
  * <p>
- * The author, Dec 26: the specials that prolong a combo get a cooldown, each its own, so that no combo goes on for ever. It takes
+ * The specials that prolong a combo get a cooldown, each its own, so that no combo goes on for ever. It takes
  * the place of the rules "once in a series" and "a new chase has to wait". The two that wait for a blow have one since they come from
  * neutral too: nothing gets at him in their answer. It starts with the move, whatever becomes of the move.
  * {@link SpecialCooldowns} keeps them in the running game, on the server and on the player's own client.

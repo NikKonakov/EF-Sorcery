@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.special.SpecialCooldown;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
@@ -43,7 +44,7 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the movement keys from standing (the author, Dec 26): "sneak" gives the Brawler and the Powerhouse their counter, and
+ * GameTests of the movement keys from standing: "sneak" gives the Brawler and the Powerhouse their counter, and
  * "back" and a side key give everybody the special without a key.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -105,7 +106,7 @@ public final class NeutralKeyGameTests {
 
     /**
      * Every style, every movement key: the slot shows the move, the press begins it, and while it has to wait the same key gives the special without
-     * a key. Only "sneak" has a move of its own, in two styles: whoever walks round his enemy or away from him gets the special he always has (the author, Dec 26).
+     * a key. Only "sneak" has a move of its own, in two styles: whoever walks round his enemy or away from him gets the special he always has.
      */
     @GameTest(template = "empty")
     public static void aKeyHasItsMoveFromStandingAndIsNeverADeadKey(GameTestHelper helper) {
@@ -117,15 +118,15 @@ public final class NeutralKeyGameTests {
                 Optional<SpecialMove> plain = SpecialRules.pick(style, Situation.STANDING);
                 ServerPlayerPatch patch = stands(helper, style);
                 ServerPlayer player = patch.getOriginal();
-                Optional<SpecialMove> alone = SpecialMoves.moveShown(patch, held);
+                Optional<SpecialMove> alone = SpecialPress.moveShown(patch, held);
                 Mob enemy = zombie(helper, 2.4);
-                Optional<SpecialMove> shown = SpecialMoves.moveShown(patch, held);
+                Optional<SpecialMove> shown = SpecialPress.moveShown(patch, held);
                 boolean pressed = ChaseGameTests.press(patch, held);
                 Optional<SpecialMove> began = SpecialMoves.moveRunning(player);
                 boolean waits = expected.filter(SpecialCooldown.MOVES::contains).isPresent();
-                Optional<SpecialMove> again = SpecialMoves.moveShown(patch, held);
+                Optional<SpecialMove> again = SpecialPress.moveShown(patch, held);
                 patch.setStamina(0.0F);
-                Optional<SpecialMove> tired = SpecialMoves.moveShown(patch, held);
+                Optional<SpecialMove> tired = SpecialPress.moveShown(patch, held);
                 if (!alone.equals(expected) || !expected.equals(theirs(style, held).or(() -> plain)) || !shown.equals(expected) || !pressed || !began.equals(expected)
                         || !again.equals(waits ? plain : expected) || !tired.equals(waits ? plain : expected)) {
                     wrong.add(style + " with " + held + ", expected " + expected + ": with nobody there " + alone + ", shown " + shown + ", pressed " + pressed + ", began "
@@ -167,7 +168,7 @@ public final class NeutralKeyGameTests {
         return stands ? ticks : 0;
     }
 
-    /** The author, Dec 26: from neutral an empty wait costs him something, about half a second in which he is open. In the series it goes on as before. */
+    /** From neutral an empty wait costs him something, about half a second in which he is open. In the series it goes on as before. */
     @GameTest(template = "empty")
     public static void anEmptyWaitFromNeutralLeavesThePowerhouseOpen(GameTestHelper helper) {
         int inTheSeries = ticksOfTheStand(helper, true);

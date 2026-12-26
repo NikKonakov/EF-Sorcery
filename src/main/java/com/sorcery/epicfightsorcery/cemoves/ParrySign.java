@@ -12,7 +12,7 @@ import yesman.epicfight.particle.HitParticleType;
 import yesman.epicfight.registry.entries.EpicFightParticles;
 
 /**
- * How everybody near hears and sees that a blow was really parried (the author, Dec 26: a sound of its own, "so that it can be heard
+ * How everybody near hears and sees that a blow was really parried (a sound of its own, "so that it can be heard
  * clearly", and small particles). Once for each parry, at the moment the blow meets the arm, and never for the mere press of the key.
  */
 final class ParrySign {
@@ -33,7 +33,7 @@ final class ParrySign {
     }
 
     /**
-     * The one place for the sound of a parry: wood and iron (the author's pick of Dec 26), and a smaller one for a shot. It rings, a block
+     * The one place for the sound of a parry: wood and iron, and a smaller one for a shot. It rings, a block
      * never does, so the two are told apart at once.
      */
     private static void sound(ServerPlayer player, Entity offender) {

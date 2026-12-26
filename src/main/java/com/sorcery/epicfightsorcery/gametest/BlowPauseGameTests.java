@@ -71,7 +71,7 @@ public final class BlowPauseGameTests {
     /** Ticks a click is on its way, a quarter of a second. */
     private static final int SLOW_CONNECTION = 5;
     private static final float TICKS_PER_SECOND = 20.0F;
-    /** The author's word of Dec 24: half a second after every ordinary hit. A tick is 0.05 s. */
+    /** The author's word: half a second after every ordinary hit. A tick is 0.05 s. */
     private static final float SHORTEST_PAUSE = 0.45F;
     private static final float LONGEST_PAUSE = 0.60F;
     /** Blocks. Less than half a pixel of the player's skin. */
@@ -190,12 +190,12 @@ public final class BlowPauseGameTests {
             faults.add("never ended");
         }
         // Out of a sprint he first has to wait: such a hit opens no series at once.
-        float rest = hit.get() instanceof SprintHit ? SorceryConfig.STYLE_SPRINT_NEXT_HIT_SECONDS.get().floatValue() : 0.0F;
+        float rest = hit.get() instanceof SprintHit ? SorceryConfig.STYLE.sprintNextHitSeconds.get().floatValue() : 0.0F;
         if (seconds < SHORTEST_PAUSE || seconds > LONGEST_PAUSE + rest) {
             faults.add("stood for " + seconds + " s");
         }
         // The last hit of a series costs him the first part of the pose (SeriesEndGameTests).
-        int costs = hit.get() instanceof SeriesEnd ? Math.round(SorceryConfig.STYLE_SERIES_ENDLAG_SECONDS.get().floatValue() * TICKS_PER_SECOND) : 0;
+        int costs = hit.get() instanceof SeriesEnd ? Math.round(SorceryConfig.STYLE.seriesEndlagSeconds.get().floatValue() * TICKS_PER_SECOND) : 0;
         if (!free || stoodFree < (stood - costs) / 2) {
             faults.add("of " + stood + " ticks he was free in " + stoodFree + ", all the time: " + free);
         }
@@ -347,7 +347,7 @@ public final class BlowPauseGameTests {
     }
 
     /**
-     * The author, Dec 26: an attack can be broken off in its wind-up, before it goes through. So nobody stops an ordinary hit while its blow
+     * An attack can be broken off in its wind-up, before it goes through. So nobody stops an ordinary hit while its blow
      * is under way, from the moment its window opens until it closes, and before and after that anybody does ({@code special/Protection}).
      */
     @GameTest(template = "empty")
@@ -479,9 +479,9 @@ public final class BlowPauseGameTests {
     }
 
     /**
-     * The two ways out of the pause (the author's rule of Dec 24): go on with the series, or end it with a
+     * The two ways out of the pause: go on with the series, or end it with a
      * special. The special really begins, out of every hit of every style, already at the first step. Before
-     * the hit window has closed nothing may follow. Itadori's slow special comes from neutral only, so out of his series he asks for his
+     * the hit window has closed nothing may follow. The Brawler's slow special comes from neutral only, so out of his series he asks for his
      * counter with "sneak": it needs nobody, and the blow to the side goes round somebody.
      */
     @GameTest(template = "empty")

@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
  * {@code /sorcery test} ({@code command/TestCommand}) and a button in the test menu on F7
  * ({@code client/testui/TestTools}), and both take their words from here.
  * <p>
- * <b>A new switch is one value here and one button there</b> (the author, 2026-12-26: everything in the
+ * <b>A new switch is one value here and one button there</b> (everything in the
  * menu can be typed too). The feature keeps the switch itself, starts with it off, and does not ask this
  * class. The values travel as their place in the list, so a new one goes to the end.
  */
@@ -31,7 +31,7 @@ public enum TestSwitch {
     /** Every Cursed mob the player kills says a line. */
     VOICES("voices", "The voice of every Cursed mob", "Every Cursed mob you kill says a line",
         LastWords::isAlways, LastWords::toggleAlways),
-    /** Todo's blows on the floor count as charged, at no price. */
+    /** The Powerhouse's blows on the floor count as charged, at no price. */
     CHARGED("charged", "The charged blow on the ground", "The Powerhouse's blows on the ground are charged, for free",
         SpecialCharge::isCharged, SpecialCharge::toggleForTest),
     /** The window "Enemy" says what the enemy the player fights does right now, and whether he is stunned ({@link EnemyWatch}). */

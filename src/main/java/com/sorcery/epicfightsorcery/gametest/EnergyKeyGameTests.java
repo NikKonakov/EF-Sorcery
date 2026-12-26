@@ -24,13 +24,13 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The energy key and a special move (the new rules of the Focus, Dec 25): a special asks the key when it begins.
+ * The energy key and a special move: a special asks the key when it begins.
  * Without the key it is plain however full the Focus is, and letting the key go after the beginning changes
  * nothing. With too little in the Focus, and when its blow meets nobody, nothing is taken. That only Mastery gives energy
  * to a special at all is checked by {@code SpecialMoveGameTests.onlyAtMasteryASpecialCarriesEnergy}.
  * <p>
  * What a press is, is checked by {@code EnergyKeyTest}; the key and real punches are in
- * {@code RealEventGameTests}, Mahito's leaps in {@code ChaseGameTests}.
+ * {@code RealEventGameTests}, the Trickster's leaps in {@code ChaseGameTests}.
  * <p>
  * The first Focus of a new Sorcerer, the gift, has its test here too.
  */
@@ -90,7 +90,7 @@ public final class EnergyKeyGameTests {
         // Nothing is taken. The special stays plain, and a plain special may fill the Focus like one blow.
         float little = 0.2F;
         special(helper, patch, wrong, "the key and too little Focus", little, true, false, little,
-            little + SorceryConfig.focusGainTuning().blow(), 0);
+            little + SorceryConfig.ENERGY.focusGainTuning().blow(), 0);
 
         special(helper, patch, wrong, "the key and nobody in reach", 1.0F, false, false, 1.0F, 1.0F, 0);
 

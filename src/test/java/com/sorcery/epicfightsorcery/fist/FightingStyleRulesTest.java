@@ -87,7 +87,7 @@ class FightingStyleRulesTest {
         // The styles: four ground hits, the dash attack, the air attack.
         assertEquals(FightingStyleRules.GROUND_COMBO_HITS - 1, FightingStyleRules.finisherIndex(FightingStyleRules.GROUND_COMBO_HITS + 2));
         assertEquals(3, FightingStyleRules.finisherIndex(6));
-        // Three ground hits, as it was until Dec 23.
+        // Three ground hits.
         assertEquals(2, FightingStyleRules.finisherIndex(5));
         // One ground hit is its own finisher.
         assertEquals(0, FightingStyleRules.finisherIndex(3));

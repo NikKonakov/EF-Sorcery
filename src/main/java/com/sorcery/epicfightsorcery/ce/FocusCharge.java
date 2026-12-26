@@ -12,7 +12,8 @@ import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryEntries;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialBlows;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.Map;
@@ -44,7 +45,7 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
 import yesman.epicfight.world.capabilities.item.WeaponCategory;
 
 /**
- * The Focus in the running game. Since Dec 25 (the new rules of the Focus) it is earned in the fight
+ * The Focus in the running game. It is earned in the fight
  * ({@link FocusGain}) and no longer charged with a key. The key that used to charge puts the energy into the
  * next blow instead, from Mastery on into a special too ({@link EnergyKey}, {@code special/SpecialCharge}): without it everything is plain and the Focus stays.
  * <p>
@@ -127,8 +128,8 @@ public final class FocusCharge {
             key.up();
             return;
         }
-        EnergyKey.Press press = key.down(player.level().getGameTime(), SorceryConfig.energyKeyPressTicks(),
-            OncePerSwing.isSwinging(player), SorceryConfig.ENERGY_KEY_TOGGLE.get());
+        EnergyKey.Press press = key.down(player.level().getGameTime(), SorceryConfig.ENERGY.energyKeyPressTicks(),
+            OncePerSwing.isSwinging(player), SorceryConfig.ENERGY.keyToggle.get());
         FightLog.note(player, press == EnergyKey.Press.ON
             ? "Energy key: on. The next blow gets energy."
             : "Energy key: taken back. The next blow is plain.");
@@ -145,7 +146,7 @@ public final class FocusCharge {
      */
     public static boolean asksEnergy(ServerPlayer player) {
         return player.isAlive() && !player.isSpectator() && key(player).isOn(player.level().getGameTime(),
-            SorceryConfig.energyKeyPressTicks(), SorceryConfig.ENERGY_KEY_TOGGLE.get());
+            SorceryConfig.ENERGY.energyKeyPressTicks(), SorceryConfig.ENERGY.keyToggle.get());
     }
 
     /** For the test panel: "held", "a press waits", "switch on" or "up". */
@@ -157,7 +158,7 @@ public final class FocusCharge {
         if (key.isHeld()) {
             return "held";
         }
-        return key.isWaiting(player.level().getGameTime(), SorceryConfig.energyKeyPressTicks()) ? "a press waits" : "up";
+        return key.isWaiting(player.level().getGameTime(), SorceryConfig.ENERGY.energyKeyPressTicks()) ? "a press waits" : "up";
     }
 
     private static EnergyKey key(ServerPlayer player) {
@@ -213,7 +214,7 @@ public final class FocusCharge {
      * ({@link StanceWindup#mayBegin}).
      * <p>
      * With nothing to give, because the Focus already holds {@code focus.battleModeCharge} or more, it is only
-     * shown outside a fight: half as long, half as slow, and whatever he does ends it (the author, Dec 26). In a
+     * shown outside a fight: half as long, half as slow, and whatever he does ends it. In a
      * fight there is none then, and none when the fight has had its charge.
      *
      * @return true when the wind-up started; false for a Human, a dead player or a spectator, when the config
@@ -224,7 +225,7 @@ public final class FocusCharge {
         if (!data.isSorcerer() || !player.isAlive() || player.isSpectator()) {
             return false;
         }
-        float level = SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue();
+        float level = SorceryConfig.ENERGY.focusBattleModeCharge.get().floatValue();
         boolean inCombat = CombatTracker.isInCombat(player);
         boolean gives = CeModel.raiseTo(data.getFocus(), level) > data.getFocus();
         if (!(level > 0.0F) || !gives && inCombat) {
@@ -296,7 +297,7 @@ public final class FocusCharge {
         setSlowed(player, false);
         if (step == StanceWindup.Step.DONE) {
             float before = data.getFocus();
-            float after = CeModel.raiseTo(before, SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue());
+            float after = CeModel.raiseTo(before, SorceryConfig.ENERGY.focusBattleModeCharge.get().floatValue());
             if (stance.gives() && after > before) {
                 data.setFocus(after);
                 hold(player).charged(after, player.level().getGameTime());
@@ -332,7 +333,7 @@ public final class FocusCharge {
         }
         // Taken off first in every case: adding a modifier that is already there is an error.
         speed.removeModifier(STANCE_SLOW_ID);
-        double slow = SorceryConfig.FOCUS_BATTLE_MODE_SLOW.get() * stance(player).share();
+        double slow = SorceryConfig.ENERGY.focusBattleModeSlow.get() * stance(player).share();
         if (slowed && slow > 0.0) {
             // ADD_MULTIPLIED_TOTAL with -0.8 leaves 20% of the final speed, whatever else changed it.
             speed.addTransientModifier(
@@ -341,13 +342,13 @@ public final class FocusCharge {
     }
 
     private static int stanceWindupTicks(StanceWindup stance) {
-        return stance.lasts((int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND));
+        return stance.lasts((int) Math.round(SorceryConfig.ENERGY.focusBattleModeWindupSeconds.get() * CeTuning.TICKS_PER_SECOND));
     }
 
     /** The style of his bare hands; empty with a weapon. */
     private static Optional<FightingStyle> styleInHand(ServerPlayer player) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-        return patch == null ? Optional.empty() : SpecialMoves.styleInHand(patch);
+        return patch == null ? Optional.empty() : SpecialPress.styleInHand(patch);
     }
 
     /** A blow, a special, a dodge, or a block that he holds. */
@@ -366,7 +367,7 @@ public final class FocusCharge {
     }
 
     private static int holdTicks() {
-        return (int) Math.round(SorceryConfig.FOCUS_HOLD_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+        return (int) Math.round(SorceryConfig.ENERGY.focusHoldSeconds.get() * CeTuning.TICKS_PER_SECOND);
     }
 
     /**
@@ -476,7 +477,7 @@ public final class FocusCharge {
      * @return the damage the Focus adds to the blow itself; 0 for a fist, whose energy is the second impact
      */
     private static float energyOfBlow(ServerPlayer player, LivingEntity target, ItemStack usedItem) {
-        boolean asked = SpecialMoves.isStriking(player) ? SpecialMoves.beganWithEnergy(player) : asksEnergy(player);
+        boolean asked = SpecialBlows.isStriking(player) ? SpecialBlows.beganWithEnergy(player) : asksEnergy(player);
         if (!asked) {
             return 0.0F;
         }
@@ -519,7 +520,7 @@ public final class FocusCharge {
      * here: whoever calls this has decided that the blow gets energy ({@link #energyOfBlow}).
      * <p>
      * A weapon turns the whole Focus into extra damage and wears faster (step 2.7); an almost full Focus is
-     * enough, and with less it takes nothing. Until Dec 25 it took whatever was there, and cursed energy on top.
+     * enough, and with less it takes nothing.
      * <p>
      * A fist adds nothing to the punch. Its charge is the second impact of Divergent Fist, so
      * Divergent Fist decides how much of the Focus the punch takes (steps 3.2 and 3.3): the share

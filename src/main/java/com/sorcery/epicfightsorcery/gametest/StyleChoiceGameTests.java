@@ -80,7 +80,7 @@ public final class StyleChoiceGameTests {
         ServerPlayer player = sorcererAt(helper, "sorcery-style-stay-test", StyleStep.RHYTHM);
         choose(helper, player, FightingStyle.DIVERGENT, Answer.FREE);
         has(helper, player, FightingStyle.DIVERGENT, true, 0);
-        if (SorceryConfig.STYLE_CHANGE_RELICS.get() > 0) {
+        if (SorceryConfig.STYLE.changeRelics.get() > 0) {
             choose(helper, player, FightingStyle.BRACED, Answer.NO_RELIC);
             has(helper, player, FightingStyle.DIVERGENT, true, 0);
         }
@@ -105,7 +105,7 @@ public final class StyleChoiceGameTests {
     /** A change uses up its price once, from any slot, and nothing else; the same style again takes nothing. */
     @GameTest(template = "empty")
     public static void aChangeTakesTheRelicOnce(GameTestHelper helper) {
-        int price = SorceryConfig.STYLE_CHANGE_RELICS.get();
+        int price = SorceryConfig.STYLE.changeRelics.get();
         ServerPlayer player = sorcererAt(helper, "sorcery-style-change-test", StyleStep.MASTERY);
         SorceryPlayers.get(player).setStyleChosen(true);
         ItemStack bread = new ItemStack(Items.BREAD, 3);
@@ -133,7 +133,7 @@ public final class StyleChoiceGameTests {
     @GameTest(template = "empty")
     public static void nobodyChangesTheStyleInAFight(GameTestHelper helper) {
         ServerPlayer player = sorcererAt(helper, "sorcery-style-fight-test", StyleStep.RHYTHM);
-        int price = SorceryConfig.STYLE_CHANGE_RELICS.get();
+        int price = SorceryConfig.STYLE.changeRelics.get();
         giveRelics(player, Math.max(1, price));
         int relics = StyleChoice.relics(player);
         player.getData(SorceryAttachments.COMBAT_STATE).opponentAttacked(UUID.randomUUID());

@@ -28,7 +28,7 @@ record ClientEnergy(float held, float capacity, float focus) {
             return NONE;
         }
         SorceryView view = SorceryPlayers.view(player);
-        float capacity = SorceryConfig.SPEC.isLoaded() ? SorceryConfig.CE_CAPACITY.get().floatValue() : 0.0F;
+        float capacity = SorceryConfig.SPEC.isLoaded() ? SorceryConfig.ENERGY.capacity.get().floatValue() : 0.0F;
         return new ClientEnergy(view.cursedEnergy(), capacity, view.focus());
     }
 

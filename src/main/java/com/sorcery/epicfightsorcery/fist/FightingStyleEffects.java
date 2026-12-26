@@ -67,7 +67,7 @@ import yesman.epicfight.world.damagesource.StunType;
  *       <p>
  *       It used to be Epic Fight's base-damage hook. That hook runs for every damage a player
  *       causes and does not say which, so the multiplier also reached thorns and a thrown
- *       trident (review finding F-1 of 2026-12-21). The hooks used now name the damage.</li>
+ *       trident. The hooks used now name the damage.</li>
  *   <li><b>The second impact.</b> {@code technique/DivergentFist.strike} asks
  *       {@link #impactDamage} for its damage.</li>
  *   <li><b>The last hit of the ground combo</b> stuns and pushes the target by the style's own
@@ -101,7 +101,7 @@ public final class FightingStyleEffects {
         COUNTER("Counter", "Counter"),
         /** The sweep out of a block. It stuns like a punch, for a time of its own ({@link HoldStun}), and pushes. */
         ZONE("Zone", "Zone"),
-        /** Todo's ram that meets somebody late ({@link SorceryStyleHits#RAM_DRAG}). */
+        /** The Powerhouse's ram that meets somebody late ({@link SorceryStyleHits#RAM_DRAG}). */
         LATE_RAM("Late ram", "Ram that came late");
 
         private final String word;
@@ -143,7 +143,7 @@ public final class FightingStyleEffects {
         }
         FightingStyle style = inUse.get();
         FightingStyleRules.Modifiers numbers = SorceryConfig.styleModifiers(style);
-        FightingStyleRules.Finisher finisher = SorceryConfig.styleFinisher(style);
+        FightingStyleRules.Finisher finisher = SorceryConfig.STYLE.finisher(style);
         String last = "none yet";
         LastFinisher done = player.getData(SorceryAttachments.LAST_FINISHER).orElse(null);
         if (done != null) {
@@ -225,10 +225,10 @@ public final class FightingStyleEffects {
         Kind kind = outsideTheSeries.map(hit -> hit == OrdinaryHit.COUNTER ? Kind.COUNTER : hit == OrdinaryHit.ZONE ? Kind.ZONE : null)
             .orElseGet(() -> isLastGroundHit(patch, source.getAnimation()) ? Kind.LAST_HIT : null);
         if (SorceryStyleHits.isLateRam(source.getAnimation()) && source.getAnimation().get() instanceof SprintHit drag) {
-            source.attachDamageModifier(ValueModifier.multiplier(SorceryConfig.damage(DamageKey.RAM_LATE)));
+            source.attachDamageModifier(ValueModifier.multiplier(SorceryConfig.BALANCE.damage(DamageKey.RAM_LATE)));
             // He keeps him no longer than he is busy himself, or to come late would be the better choice.
             FightingStyleRules.Finisher pushed = new FightingStyleRules.Finisher(drag.secondsUntilFree(patch),
-                SorceryConfig.STYLE_TODO_RAM_LATE_PUSH_BLOCKS.get().floatValue());
+                SorceryConfig.STYLE.bracedRamLatePushBlocks.get().floatValue());
             source.setStunType(StunType.NONE);
             pending = new Pending(player, event.getTarget(), style.get(), pushed,
                 (target, seconds) -> Stuns.whip(target, seconds, SorceryStyleHits.SHAKEN), Kind.LATE_RAM, player.level().getGameTime());
@@ -237,16 +237,16 @@ public final class FightingStyleEffects {
         // A splash comes with the clip of the last hit and has a number of its own. A special is in no list: SpecialAnimation has its number.
         if (!HitSplash.isStriking()) {
             Optional<OrdinaryHit> hit = outsideTheSeries.or(() -> ordinaryHit(patch, source.getAnimation()));
-            hit.map(which -> SorceryConfig.damage(DamageKey.of(style.get(), which))).filter(damage -> damage != 1.0F)
+            hit.map(which -> SorceryConfig.BALANCE.damage(DamageKey.of(style.get(), which))).filter(damage -> damage != 1.0F)
                 .ifPresent(damage -> source.attachDamageModifier(ValueModifier.multiplier(damage)));
         }
         if (kind == null || HitSplash.isStriking()) {
             return;
         }
         FightingStyleRules.Finisher finisher = switch (kind) {
-            case COUNTER -> SorceryConfig.defense(style.get()).answer();
-            case ZONE -> new FightingStyleRules.Finisher(0.0F, SorceryConfig.STYLE_ZONE_PUSH_BLOCKS.get().floatValue());
-            default -> SorceryConfig.styleFinisher(style.get());
+            case COUNTER -> SorceryConfig.STYLE.defense(style.get()).answer();
+            case ZONE -> new FightingStyleRules.Finisher(0.0F, SorceryConfig.STYLE.zonePushBlocks.get().floatValue());
+            default -> SorceryConfig.STYLE.finisher(style.get());
         };
         if (finisher.isNone()) {
             return;

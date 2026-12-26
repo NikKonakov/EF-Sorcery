@@ -19,8 +19,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * The {@code /sorcery} command: the admin's and the developer's way to set what the game
  * otherwise only changes by play.
  * <p>
- * One word per subject (the author's scheme of 2026-12-22), and what is only for testing apart from the rest
- * (his ask of 2026-12-25), and everything on the test menu can be typed (his ask of 2026-12-26).
+ * One word per subject, and what is only for testing apart from the rest,
+ * and everything on the test menu can be typed.
  * <pre>
  * /sorcery                                          the list below
  * /sorcery path &lt;human|sorcerer&gt; [player]
@@ -46,7 +46,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery test cooldowns [player]                  no special has to wait before it can be used again
  * /sorcery test goals [player]                      the book shows the goal of every step of the style ladder
  * /sorcery test voices [player]                     every Cursed mob the player kills says a line
- * /sorcery test charged [player]                    Todo's blows on the floor count as charged: wider, and with the wave
+ * /sorcery test charged [player]                    the Powerhouse's blows on the floor count as charged: wider, and with the wave
  * /sorcery test enemy [player]                      a window says what the enemy does, and whether he is stunned
  * /sorcery test set <word> <number>|usual           a number to tune while playing, the same as on the tab "Config" of the test menu (testui/TestDial);
  *                                                   set usual: all of them as the mod has them
@@ -103,7 +103,7 @@ public final class SorceryCommand {
     }
 
     /**
-     * The words for testing, test and dummy, exist only in the development run (the author's scheme of 2026-12-22): a
+     * The words for testing, test and dummy, exist only in the development run: a
      * built jar has no way to switch debug mode on, so the test panel and the fight log stay
      * off there. "Production" is NeoForge's word for a built jar in a normal game.
      */

@@ -6,13 +6,13 @@ import java.util.function.IntUnaryOperator;
 
 /**
  * The dodges a style has left, as slanted strokes in the plate on the stamina's frame ({@link StaminaFrame}): one stroke
- * for each (the author's wish and his pick of Dec 26). A stroke in the color of the style is there, a dark one is spent
+ * for each (the author's wish and his pick). A stroke in the color of the style is there, a dark one is spent
  * until it is back; then it shines once.
  * <p>
  * A dash forward that has a rest of its own has a mark of its own: an arrow head a little apart.
  * <p>
  * The mark that comes back next is a number instead: the seconds until then, as over a special that waits. With a rest of 4 to 5
- * seconds the filling alone does not say when to press (the author's numbers of Dec 26).
+ * seconds the filling alone does not say when to press.
  * <p>
  * With too little stamina for a dodge the strokes are gray: the bar is red then, and the two must not contradict each other.
  * <p>

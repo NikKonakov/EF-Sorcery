@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.special;
 
-import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
@@ -13,7 +12,6 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -73,10 +71,10 @@ public final class SpecialPaths {
      */
     private record WayRound(float widest, float lowest, List<Vec3> places) {}
 
-    /** Mahito's: beside him, half behind him, and behind him, where he stands a little further away after the kick. A spider is too wide, a baby zombie too small. */
+    /** The Trickster's: beside him, half behind him, and behind him, where he stands a little further away after the kick. A spider is too wide, a baby zombie too small. */
     private static final WayRound ALL_ROUND = new WayRound(1.0F, 1.2F,
         List.of(new Vec3(1.07, 0.0, 0.0), new Vec3(0.8, 0.0, 0.8), new Vec3(0.0, 0.0, BEHIND_THE_ENEMY + 0.2)));
-    /** Itadori's ends straight beside him. An iron golem or a spider is just not too wide for it. */
+    /** The Brawler's ends straight beside him. An iron golem or a spider is just not too wide for it. */
     private static final WayRound TO_HIS_SIDE = new WayRound(1.4F, 0.0F, List.of(new Vec3(1.05, 0.0, -0.1)));
 
     /** Nobody of this height or more is small, and what a zombie takes up, seen from the front, in square blocks. */
@@ -162,7 +160,7 @@ public final class SpecialPaths {
 
     /**
      * Like {@link #endsInFront}, but after the hit he moves on as drawn, and an enemy who is further away than the clip travels is
-     * reached too, up to {@code most} blocks more: the leaps of Mahito's chase go after somebody who has just been
+     * reached too, up to {@code most} blocks more: the leaps of the Trickster's chase go after somebody who has just been
      * pushed away. For a villager or a pet nobody goes further than drawn.
      *
      * @param most asked while the move plays, because it is a config value
@@ -265,6 +263,25 @@ public final class SpecialPaths {
         return new TransformSheet(keys);
     }
 
+    /** How many blocks ahead one tick takes him, from one moment of the clip to the next. */
+    private interface OneTick {
+        float blocks(ActionAnimation clip, LivingEntityPatch<?> patch, float from, float to);
+    }
+
+    /** A way that is worked out anew in every tick: to the side and up as drawn. While he blends into the clip he stays where he is. */
+    private static MoveCoordSetter tickByTick(OneTick way) {
+        return (self, patch, sheet) -> {
+            AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+            if (!(self.getRealAnimation().get() instanceof ActionAnimation clip)) {
+                return;
+            }
+            float from = playing.getPrevElapsedTime();
+            float to = playing.getElapsedTime();
+            float blocks = !self.isLinkAnimation() && to > from ? way.blocks(clip, patch, from, to) : 0.0F;
+            sheet.readFrom(RunUp.oneTick(clip, self.isLinkAnimation(), from, to, blocks));
+        };
+    }
+
     /** However near he is, he never goes back further than this so that the kick fits. */
     private static final float MAKES_ROOM = 0.5F;
     /** After the kick he may come so much nearer to somebody who was not thrown. */
@@ -280,31 +297,19 @@ public final class SpecialPaths {
      * @param most     blocks he goes further than drawn at most
      */
     public static MoveCoordSetter kicksWhomHeTouched(float arrives, float standOff, float most) {
-        return (self, patch, sheet) -> {
-            AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
-            if (!(self.getRealAnimation().get() instanceof ActionAnimation clip)) {
-                return;
+        return tickByTick((clip, patch, from, to) -> {
+            LivingEntity mover = patch.getOriginal();
+            float blocks = drawn(clip, from, to);
+            float left = from < arrives ? drawn(clip, from, arrives) : 0.0F;
+            // Whoever the kick has killed is still in the way: he folds over the soles before he flies.
+            Ahead somebody = first(mover, mover.position(), patch.getYRot(), Math.max(0.0F, left) + standOff + most + 1.0,
+                other -> other.isAlive() || to > arrives);
+            float room = somebody == null ? Float.MAX_VALUE : (float) somebody.blocks() - standOff;
+            if (somebody != null && from < arrives) {
+                blocks += Mth.clamp(room - left, -MAKES_ROOM, most) * (Math.min(to, arrives) - from) / (arrives - from);
             }
-            float from = playing.getPrevElapsedTime();
-            float to = playing.getElapsedTime();
-            float blocks = 0.0F;
-            if (!self.isLinkAnimation() && to > from) {
-                LivingEntity mover = patch.getOriginal();
-                blocks = drawn(clip, from, to);
-                float left = from < arrives ? drawn(clip, from, arrives) : 0.0F;
-                // Whoever the kick has killed is still in the way: he folds over the soles before he flies.
-                Ahead somebody = first(mover, mover.position(), patch.getYRot(), Math.max(0.0F, left) + standOff + most + 1.0,
-                    other -> other.isAlive() || to > arrives);
-                float room = somebody == null ? Float.MAX_VALUE : (float) somebody.blocks() - standOff;
-                if (somebody != null && from < arrives) {
-                    blocks += Mth.clamp(room - left, -MAKES_ROOM, most) * (Math.min(to, arrives) - from) / (arrives - from);
-                }
-                if (to > arrives) {
-                    blocks = Math.min(blocks, Math.max(0.0F, room + LEANS_IN));
-                }
-            }
-            sheet.readFrom(RunUp.oneTick(clip, self.isLinkAnimation(), from, to, blocks));
-        };
+            return to > arrives ? Math.min(blocks, Math.max(0.0F, room + LEANS_IN)) : blocks;
+        });
     }
 
     /** He runs so much faster than drawn at most, to be at somebody who is far away. */
@@ -318,26 +323,16 @@ public final class SpecialPaths {
      * @param standOff blocks between the player and the enemy's middle at that moment, as drawn
      */
     public static MoveCoordSetter runsUpTo(float arrives, float standOff) {
-        return (self, patch, sheet) -> {
-            AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
-            if (!(self.getRealAnimation().get() instanceof ActionAnimation clip)) {
-                return;
+        return tickByTick((clip, patch, from, to) -> {
+            LivingEntity mover = patch.getOriginal();
+            float blocks = drawn(clip, from, to);
+            float left = from < arrives ? drawn(clip, from, arrives) : 0.0F;
+            double room = distanceToFirst(mover, mover.position(), patch.getYRot(), left * RUNS_FASTER + standOff + 1.0, other -> true) - standOff;
+            if (left > 0.0F && !Double.isInfinite(room)) {
+                blocks *= Mth.clamp((float) room / left, 0.0F, RUNS_FASTER);
             }
-            float from = playing.getPrevElapsedTime();
-            float to = playing.getElapsedTime();
-            float blocks = 0.0F;
-            if (!self.isLinkAnimation() && to > from) {
-                LivingEntity mover = patch.getOriginal();
-                blocks = drawn(clip, from, to);
-                float left = from < arrives ? drawn(clip, from, arrives) : 0.0F;
-                double room = distanceToFirst(mover, mover.position(), patch.getYRot(), left * RUNS_FASTER + standOff + 1.0, other -> true) - standOff;
-                if (left > 0.0F && !Double.isInfinite(room)) {
-                    blocks *= Mth.clamp((float) room / left, 0.0F, RUNS_FASTER);
-                }
-                blocks = (float) Math.min(blocks, Math.max(0.0, room));
-            }
-            sheet.readFrom(RunUp.oneTick(clip, self.isLinkAnimation(), from, to, blocks));
-        };
+            return (float) Math.min(blocks, Math.max(0.0, room));
+        });
     }
 
     /** So wide is one look at the floor on the way to somebody. */
@@ -464,8 +459,8 @@ public final class SpecialPaths {
         return places.getLast();
     }
 
-    /** Blocks ahead between two moments of the clip, as drawn. */
-    private static float drawn(ActionAnimation clip, float from, float to) {
+    /** Blocks ahead between two moments of the clip, as drawn. In a loaded clip "forward" is minus z. */
+    static float drawn(ActionAnimation clip, float from, float to) {
         return clip.getCoord().getInterpolatedTranslation(from).z - clip.getCoord().getInterpolatedTranslation(to).z;
     }
 
@@ -517,7 +512,7 @@ public final class SpecialPaths {
     }
 
     /**
-     * May Mahito go all the way round the enemy in front of him? Somebody has to be there, about as big as the
+     * May the Trickster go all the way round the enemy in front of him? Somebody has to be there, about as big as the
      * drawing takes him for: a wide one would stand in the way, and the kick goes over a small one.
      * And beside him, behind him and between the two there has to be room, with a floor. Asked on the server at the press, and on the
      * client for the icon in the slot.
@@ -531,12 +526,12 @@ public final class SpecialPaths {
 
     /** The same for somebody who takes no notice of whoever does not count. */
     public static boolean mayGoRound(LivingEntity mover, float yaw, boolean left, Predicate<LivingEntity> counts) {
-        return isFree(ALL_ROUND, first(mover, mover.position(), yaw, SorceryConfig.SPECIAL_ROUND_REACH.get(), counts.and(LivingEntity::isAlive)), mover, yaw, left);
+        return isFree(ALL_ROUND, first(mover, mover.position(), yaw, SorceryConfig.SPECIAL.roundReach.get(), counts.and(LivingEntity::isAlive)), mover, yaw, left);
     }
 
     /**
      * Is there room for the way of this special to the side, and the enemy it goes round? The two that end far from where he stood ask: with nobody there
-     * the view would turn for nothing (the author, Dec 26). Every other move may always begin.
+     * the view would turn for nothing. Every other move may always begin.
      *
      * @param comesUp he steps up to the enemy first, out of a dodge: then that one may stand further away than the blow reaches
      */
@@ -547,10 +542,10 @@ public final class SpecialPaths {
         if (move != SpecialMove.LIVER_BLOW) {
             return true;
         }
-        double reach = comesUp ? SorceryConfig.SPECIAL_ROUND_REACH.get() : SorceryConfig.SPECIAL_CLOSE_REACH.get() + TO_HIS_SIDE.widest() / 2.0;
+        double reach = comesUp ? SorceryConfig.SPECIAL.roundReach.get() : SorceryConfig.SPECIAL.closeReach.get() + TO_HIS_SIDE.widest() / 2.0;
         Ahead enemy = first(mover, mover.position(), yaw, reach, LivingEntity::isAlive);
         return isFree(TO_HIS_SIDE, enemy, mover, yaw, left)
-            && (comesUp || enemy.blocks() - enemy.who().getBbWidth() / 2.0 <= SorceryConfig.SPECIAL_CLOSE_REACH.get());
+            && (comesUp || enemy.blocks() - enemy.who().getBbWidth() / 2.0 <= SorceryConfig.SPECIAL.closeReach.get());
     }
 
     private static boolean isFree(WayRound way, @Nullable Ahead enemy, LivingEntity mover, float yaw, boolean left) {
@@ -569,7 +564,7 @@ public final class SpecialPaths {
 
     /** Whoever stands in front of this place, near enough to be gone round. */
     static Optional<LivingEntity> whomHeGoesRound(LivingEntity mover, Vec3 start, float yaw, Predicate<LivingEntity> counts) {
-        return Optional.ofNullable(first(mover, start, yaw, SorceryConfig.SPECIAL_ROUND_REACH.get(), counts.and(LivingEntity::isAlive))).map(Ahead::who);
+        return Optional.ofNullable(first(mover, start, yaw, SorceryConfig.SPECIAL.roundReach.get(), counts.and(LivingEntity::isAlive))).map(Ahead::who);
     }
 
     /** The place on the line he looked along at the beginning of a clip that has taken him aside from it since, as drawn up to this moment. */
@@ -690,7 +685,7 @@ public final class SpecialPaths {
     }
 
     /**
-     * Where Itadori stands after a move that goes on with his series. The cartwheel ends as drawn, counted from where it began; with something in
+     * Where the Brawler stands after a move that goes on with his series. The cartwheel ends as drawn, counted from where it began; with something in
      * that place he is held up, and stays about where he is. The others are over but for a few pixels when their blow lands.
      */
     static Vec3 whereItEnds(Player player, SpecialCast cast, float yaw) {

@@ -39,14 +39,14 @@ public final class LastWords {
     }
 
     private static void onDeath(LivingDeathEvent event) {
-        if (!SorceryConfig.HINTS_ENABLED.get()
+        if (!SorceryConfig.WORLD.hintsEnabled.get()
                 || !event.getEntity().getType().is(SorceryTags.CURSED_MOBS)
                 // getEntity() is whoever caused the damage: the archer, not the arrow.
                 || !(event.getSource().getEntity() instanceof ServerPlayer player)) {
             return;
         }
         RandomSource random = player.getRandom();
-        state(player).killed(SorceryConfig.HINTS_LAST_WORDS_CHANCE.get(), random.nextDouble(), random.nextInt(1000));
+        state(player).killed(SorceryConfig.WORLD.hintsLastWordsChance.get(), random.nextDouble(), random.nextInt(1000));
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
@@ -84,14 +84,14 @@ public final class LastWords {
     private static void panelRows(ServerPlayer player, TestPanel.Builder panel) {
         LastWordsState state = state(player);
         String next;
-        if (!SorceryConfig.HINTS_ENABLED.get()) {
+        if (!SorceryConfig.WORLD.hintsEnabled.get()) {
             next = "never: hints are off in the config";
         } else if (state.always()) {
             next = "every time (test voices)";
         } else if (state.restLeft() > 0) {
             next = "not for " + (state.restLeft() + 19) / 20 + " s";
         } else {
-            next = "chance " + TestPanel.percent(SorceryConfig.HINTS_LAST_WORDS_CHANCE.get().floatValue());
+            next = "chance " + TestPanel.percent(SorceryConfig.WORLD.hintsLastWordsChance.get().floatValue());
         }
         panel.section("Hints").row("Next Cursed mob speaks", next);
     }

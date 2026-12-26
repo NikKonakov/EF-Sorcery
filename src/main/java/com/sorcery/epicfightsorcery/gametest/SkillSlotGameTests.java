@@ -36,8 +36,8 @@ import yesman.epicfight.world.entity.DeathHarvestOrb;
 
 /**
  * GameTests of the skills that come and go with the path ({@code cemoves/SorcererSkills}): what a
- * Sorcerer is given, and that a Human has what was equipped before (the author's request of
- * Dec 25). They ask Epic Fight's own object for a player what its slots hold and which skills it
+ * Sorcerer is given, and that a Human has what was equipped before.
+ * They ask Epic Fight's own object for a player what its slots hold and which skills it
  * lists as learned. The rule for every case is in {@code SkillSlotRulesTest}.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -333,13 +333,13 @@ public final class SkillSlotGameTests {
         helper.assertTrue(slot.getSkill() == ofTheSword && !slot.isDisabled(), "Human again, the sword has " + slot.getSkill());
 
         // Set for this test only. Tests share the server's one thread, so no other test sees it.
-        SorceryConfig.SKILLS_WEAPON_SKILLS.set(true);
+        SorceryConfig.GUARD.skillsWeaponSkills.set(true);
         try {
             becomeSorcerer(player);
             helper.assertFalse(SpecialSlot.settle(player), "the skill was taken although the config allows it");
             helper.assertTrue(slot.getSkill() == ofTheSword, "the sword lost its skill although the config allows it");
         } finally {
-            SorceryConfig.SKILLS_WEAPON_SKILLS.set(false);
+            SorceryConfig.GUARD.skillsWeaponSkills.set(false);
         }
         becomeHuman(player);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);

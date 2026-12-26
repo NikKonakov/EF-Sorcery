@@ -62,11 +62,11 @@ public class EpicFightSorcery {
         // Milestone M2: fight rules and cursed energy.
         SorceryFightSetup.init();
 
-        // The test UI (the author's request of Dec 21): debug mode and the panel with the mod's values.
+        // The test UI: debug mode and the panel with the mod's values.
         // It only reads; no rule of the mod depends on it.
         TestUi.init();
 
-        // The mod's own sounds (the author's picks of Dec 25). Before the clips, which name them.
+        // The mod's own sounds. Before the clips, which name them.
         SorcerySounds.REGISTRY.register(modEventBus);
 
         // Divergent Fist animations, moveset and weapon preset.
@@ -77,25 +77,25 @@ public class EpicFightSorcery {
         // Milestone M3, step 3.1: a Sorcerer's empty main hand uses the Divergent Fist moveset.
         // The swap itself is the mixin mixin/LivingEntityPatchMixin; this is its helper.
         SorcererFist.init();
-        // The bare-hand fighting styles (the author's request of Dec 20): one moveset and preset per
+        // The bare-hand fighting styles: one moveset and preset per
         // style, and the three numbers a style changes.
         SorceryFightingStyles.MOVESETS.register(modEventBus);
         SorceryFightingStyles.PRESETS.register(modEventBus);
         FightingStyleEffects.init();
-        // An enemy is held in a stun while the answer to him runs (the author's request of Dec 24).
+        // An enemy is held in a stun while the answer to him runs.
         Stuns.init();
         HoldStun.init();
-        // Todo's last ground hit cracks the floor (the author's wish of Dec 24).
+        // The Powerhouse's last ground hit cracks the floor.
         HitSplash.init();
         OncePerSwing.init();
         // The special moves of the four styles (build plan block 3): one skill in
         // Epic Fight's slot for a weapon's skill, so on Epic Fight's own key.
         SpecialMoves.init();
         SpecialSlot.init();
-        // Hit-stop (the author's request of Dec 23): a hit holds the picture of both fighters for a
+        // Hit-stop: a hit holds the picture of both fighters for a
         // moment, longer for a heavier hit. It changes only what is seen, no rule of a fight.
         HitStop.init();
-        // A blow that meets several enemies is heard once in full (the author's yes of Dec 26).
+        // A blow that meets several enemies is heard once in full.
         CrowdSound.init();
         LaterSound.init();
 
@@ -110,7 +110,7 @@ public class EpicFightSorcery {
         // A Sorcerer can hold Epic Fight's guard with bare hands or a plain item. The bare hands show the block of
         // their fighting style, a plain item that of the plain style.
         BareHandGuard.init();
-        // Each fighting style defends itself in its own way: block, answer, dash and dodge (the author's pick of Dec 24).
+        // Each fighting style defends itself in its own way: block, answer, dash and dodge.
         StyleDefense.init();
         // CE Guard as a skill of its own, with a parry in the first moment of the block. A Sorcerer
         // always has it in Epic Fight's guard slot and cannot swap it; a Human never has it.
@@ -120,10 +120,5 @@ public class EpicFightSorcery {
         SorcererSkills.init();
         // Test help: the guard check of /sorcery test guard, and what the test panel and the fight log say about blocks.
         GuardDebug.init();
-
-        // TODO: register entity patches (EntityPatchRegistryEvent)
-        // on modEventBus as the addon grows. See
-        // docs/universal_docs/Starting.en.md in the Epic Fight repository for
-        // the exact event hooks.
     }
 }

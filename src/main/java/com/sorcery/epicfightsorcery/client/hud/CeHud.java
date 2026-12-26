@@ -50,7 +50,7 @@ public final class CeHud {
             .look("gate_low", "ui.epicfight_sorcery.bars.look.gate_low",
                 screen -> GateLooks.lowSizeFor(room(screen)), FocusSignsMark.over(GateLooks::drawLow))
             .look("ring_fire", "ui.epicfight_sorcery.bars.look.ring_fire", screen -> RoundLooks.RING, FocusSignsMark.over(RoundLooks::drawFire))
-            // Until Dec 26 there was a fire ring with the energy as a number; the author took it out.
+            // There was a fire ring with the energy as a number; whoever had chosen it gets this one.
             .formerLook("ring_fire_number", "ring_fire")
             .look("ring_fist", "ui.epicfight_sorcery.bars.look.ring_fist", screen -> RoundLooks.RING, FocusSignsMark.over(RoundLooks::drawFist))
             // The only one that stands somewhere else: round the crosshair.

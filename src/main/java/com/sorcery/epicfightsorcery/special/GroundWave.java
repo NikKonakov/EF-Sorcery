@@ -19,7 +19,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The wave of cursed energy that a charged blow on the floor sends out (the author's picks of 2026-12-24): a
+ * The wave of cursed energy that a charged blow on the floor sends out: a
  * ring that starts where the fists came down and runs outward. Each enemy is hit once, when its front gets to
  * him: energy damage of the second impact's own type, its stagger, and a push away from the middle. It is the late
  * second impact of Divergent Fist, spread over the ground.
@@ -93,7 +93,7 @@ final class GroundWave {
         if (age == 0) {
             leave(player);
         }
-        int lasts = Math.max(1, (int) Math.round(SorceryConfig.SPECIAL_CHARGED_WAVE_SECONDS.get() * TICKS_PER_SECOND));
+        int lasts = Math.max(1, (int) Math.round(SorceryConfig.SPECIAL.chargedWaveSeconds.get() * TICKS_PER_SECOND));
         double front = SpecialRules.frontOfWave(reach, age, lasts);
         for (LivingEntity other : enemiesWithin(player, middle, front)) {
             if (met.add(other)) {
@@ -108,7 +108,7 @@ final class GroundWave {
     /** The parts are fixed now: whoever walks into the wave later gets only what is left. */
     private void leave(ServerPlayer player) {
         int others = (int) enemiesWithin(player, middle, reach).stream().filter(other -> other != main).count();
-        shareOfEach = SpecialRules.shareOfOthers(Math.max(1, others), SorceryConfig.damage(DamageKey.WAVE_OTHERS_SHARE));
+        shareOfEach = SpecialRules.shareOfOthers(Math.max(1, others), SorceryConfig.BALANCE.damage(DamageKey.WAVE_OTHERS_SHARE));
         FloorWave.crack(player, middle, reach);
     }
 
@@ -128,7 +128,7 @@ final class GroundWave {
         DivergentFist.Impact impact = DivergentFist.strikeInAWave(player, other, step, energy * share, !killed);
         killed |= impact.killed() && counts;
         if (impact.landed() && other.isAlive() && !lies) {
-            SpecialMoves.push(other, SorceryConfig.SPECIAL_CHARGED_PUSH_BLOCKS.get().floatValue(), middle);
+            SpecialEffects.push(other, SorceryConfig.SPECIAL.chargedPushBlocks.get().floatValue(), middle);
         }
         HoldStun.seriesOver(other);
     }

@@ -4,7 +4,7 @@ import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
- * The round looks of the energy display (the author's ask of Dec 23: a round status that says
+ * The round looks of the energy display (a round status that says
  * everything by itself, without the old values on a plate beside it): the fire in its ring,
  * the two rings with the fist, and the two arcs by the crosshair.
  * <p>

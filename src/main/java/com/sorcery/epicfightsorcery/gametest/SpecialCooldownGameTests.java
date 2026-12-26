@@ -11,8 +11,8 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
-import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
+import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.FollowUps;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
@@ -21,6 +21,7 @@ import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialCooldownsPayload;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
@@ -47,7 +48,7 @@ import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the cooldown of the specials that prolong a combo ({@link SpecialCooldowns}, the author's wish of Dec 26). That a press for
+ * GameTests of the cooldown of the specials that prolong a combo ({@link SpecialCooldowns}, the author's wish). That a press for
  * nothing leaves the click for the next hit alone is decided on the player's own client and shows only in the game: here the press is refused
  * and the series stays where it was.
  */
@@ -124,7 +125,7 @@ public final class SpecialCooldownGameTests {
             tick(patch);
             if (!landed && zombie.getHealth() < before) {
                 landed = true;
-                shown = SpecialMoves.moveShown(patch, one.held);
+                shown = SpecialPress.moveShown(patch, one.held);
                 // Not sooner: a hit out of a run begins the series anew by itself.
                 punches.getDataManager().setData(EpicFightSkillDataKeys.COMBO_COUNTER, NEXT_HIT);
             }
@@ -220,7 +221,7 @@ public final class SpecialCooldownGameTests {
         ServerPlayer player = sorcerer(helper, "sorcery_test_cooldown_ends", FightingStyle.FOLDING);
         ServerPlayerPatch patch = patchOf(helper, player);
         SorceryData data = SorceryPlayers.get(player);
-        ModConfigSpec.DoubleValue setting = SorceryConfig.SPECIAL_COOLDOWNS.get(SpecialMove.CHASE_FORWARD);
+        ModConfigSpec.DoubleValue setting = SorceryConfig.SPECIAL.cooldowns.get(SpecialMove.CHASE_FORWARD);
         double before = setting.get();
         List<String> wrong = new ArrayList<>();
         try {

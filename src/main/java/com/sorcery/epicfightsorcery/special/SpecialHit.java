@@ -12,7 +12,7 @@ import javax.annotation.Nullable;
  * them calculated first guesses.
  * <p>
  * Damage is a multiplier of the player's plain punch, so Reinforcement, the fighting style and
- * strength effects count in a special too. The defaults keep one rule (Dec 25, 2026): a special that
+ * strength effects count in a special too. The defaults keep one rule: a special that
  * lands is worth as much as the punches its style lands in the same time, from the press until he is free again,
  * and at most a third more. Nobody loses by using one, and a miss still costs its endlag. A high fall adds to
  * the elbow drop, and a splash or the sweep hurts more than one enemy.
@@ -51,7 +51,7 @@ public enum SpecialHit {
     FINAL_BLOW("finalBlowWeight", 9.4, 2.4, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /**
      * The slide's sole at the shin: hardly any damage, the target bends forward over the feet and stays where he is for the kick. Not
-     * "slideTouch": that one pushed, and a small slime, twenty times lighter than a zombie, flew out of reach (the author, Dec 26).
+     * "slideTouch": that one pushed, and a small slime, twenty times lighter than a zombie, flew out of reach.
      */
     SLIDE_TOUCH("slideStop", 0.5, 0.0, 0.55F),
     /**
@@ -67,7 +67,7 @@ public enum SpecialHit {
      */
     KNEE_UP("kneeUp", 2.7, 0.3, SpecialHit.STAGGER_SECONDS, SpecialHit.BREAKS),
     /**
-     * The leg of the cartwheel at the side of the head: he tips over sideways and flies about three blocks the way Itadori went
+     * The leg of the cartwheel at the side of the head: he tips over sideways and flies about three blocks the way the Brawler went
      * ({@link #throwsToHisSide}). A block stops it, because he comes at it out of a dodge.
      */
     CARTWHEEL_KICK("cartwheelKick", 4.0, 1.8, SpecialHit.KNOCKDOWN),
@@ -79,21 +79,21 @@ public enum SpecialHit {
     COUNTER_PUNCH("counterPunch", 0.22, 0.0, 0.15F),
     COUNTER_LAST("counterLast", 2.8, 2.4, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /**
-     * Itadori's fist under the chin, with the whole leap behind it. The push is small, so that {@link #AIR_KICK} finds the enemy above. Not
+     * The Brawler's fist under the chin, with the whole leap behind it. The push is small, so that {@link #AIR_KICK} finds the enemy above. Not
      * "risingUppercut": a file with the damage of the shorter one of before would make this too weak.
      */
     RISING_UPPERCUT("uppercutFromBelow", 3.4, 0.15, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /**
-     * The shin across, with all of his weight turning: he flies five to six blocks, from the floor or out of the air, so that a dash catches up with him (the author, Dec 25).
-     * A raised guard stops it and pays double, because it comes out of any jump at once (the author, Dec 26); whoever has been thrown up cannot
+     * The shin across, with all of his weight turning: he flies five to six blocks, from the floor or out of the air, so that a dash catches up with him.
+     * A raised guard stops it and pays double, because it comes out of any jump at once; whoever has been thrown up cannot
      * hold it off ({@link #throwsOutOfTheAir}).
      */
     AIR_KICK("airKick", 4.4, 2.7, SpecialHit.KNOCKDOWN, 2.0),
-    /** Todo's joined fists on the floor: whoever stands right there. */
+    /** The Powerhouse's joined fists on the floor: whoever stands right there. */
     GROUND_BLOW("groundBlow", 3.0, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Its splash, all around. */
     GROUND_SPLASH("groundSplash", 1.0, 1.5, 0.5F, 2.0),
-    /** Both soles. When it breaks a block the enemy staggers far back on his feet, and Todo runs after him ({@link RunsAfter}). */
+    /** Both soles. When it breaks a block the enemy staggers far back on his feet, and the Powerhouse runs after him ({@link RunsAfter}). */
     DROPKICK("dropkick", 3.6, 6.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** The end of that run: both hands from above, into the floor. */
     DROPKICK_CHASE("dropkickChase", 2.0, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
@@ -101,12 +101,12 @@ public enum SpecialHit {
     HAMMER("hammer", 1.65, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** The floor around such a blow with both hands ({@link SpecialAims#hammer}). */
     HAMMER_SPLASH("hammerSplash", 0.6, 1.0, 0.5F, 2.0),
-    /** Put aside ({@link PutAside}). Before the elbow, on an enemy close by: Todo lands on his head with both feet. It holds him for the elbow ({@link AirDrop}). */
+    /** Put aside ({@link PutAside}). Before the elbow, on an enemy close by: the Powerhouse lands on his head with both feet. It holds him for the elbow ({@link AirDrop}). */
     ELBOW_STOMP("elbowStomp", 1.3, 0.0, SpecialHit.STAGGER_SECONDS),
     /** Grows with the fall, see {@link SpecialRules#elbowDamage}. After the stomp it counts as a fall of four blocks. */
     ELBOW_DROP("elbowDrop", 2.0, 0.0, SpecialHit.KNOCKDOWN, 2.0),
     ELBOW_SPLASH("elbowSplash", 0.75, 1.5, 0.5F),
-    /** The arm at the neck, for each one it meets: he turns over it onto his back, his feet to Todo, and slides on a little the way Todo flies. */
+    /** The arm at the neck, for each one it meets: he turns over it onto his back, his feet to the Powerhouse, and slides on a little the way the Powerhouse flies. */
     AIR_LARIAT("airLariat", 2.0, 1.4, SpecialHit.KNOCKDOWN, 2.0),
     /** The shoulder: far away and still on his feet. A wall behind him stops him, and then he stands stunned ({@link #stunsAtAWall}). */
     SHOULDER_SHOVE("shoulderShove", 1.3, 4.5, SpecialHit.STAGGER_SECONDS, 1.5),
@@ -115,7 +115,7 @@ public enum SpecialHit {
     /** The answer to a blow he has taken: twice the shoulder and a little more, and no block holds it. */
     BRACE_ANSWER("braceAnswer", 2.8, 5.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /**
-     * The three kicks of Mahito's chase. Each one is weak; three of them do about as much as one big blow
+     * The three kicks of the Trickster's chase. Each one is weak; three of them do about as much as one big blow
      * of another style. The enemy stumbles but keeps his feet, so that the next one can
      * land; only the last of a chase lays him down ({@link ChaseRules#laysDown}).
      */
@@ -129,8 +129,8 @@ public enum SpecialHit {
     CHASE_STORM_KICK("chaseStormKick", 0.3, 0.2, 0.4F),
     CHASE_STORM_HEEL("chaseStormHeel", 2.3, 0.0, SpecialHit.STAGGER_SECONDS),
     /**
-     * The three a movement key chooses. The kick in the back sends the enemy past where Mahito came from, and goes through a
-     * shield: it is there for whoever hides behind one (the author, Dec 25). The push-off parts the two; the sweep hits everybody
+     * The three a movement key chooses. The kick in the back sends the enemy past where the Trickster came from, and goes through a
+     * shield: it is there for whoever hides behind one. The push-off parts the two; the sweep hits everybody
      * round him, each of them once. Not "chaseRound": a file with the numbers of the way round on both hands would let a shield stop it.
      */
     CHASE_ROUND("chaseSideKick", 2.5, 2.0, SpecialHit.STAGGER_SECONDS, SpecialHit.BREAKS),
@@ -141,16 +141,16 @@ public enum SpecialHit {
     /** The first leap of a chase no hit has opened: the kick of {@link #CHASE_FORWARD} after a wind-up one can see. */
     CHASE_START("chaseStart", 3.0, 2.0, SpecialHit.STAGGER_SECONDS),
     /**
-     * Mahito's forehead, the end of his series: heavy as the kick of the slide, and with the lift he flies as far. It breaks a
+     * The Trickster's forehead, the end of his series: heavy as the kick of the slide, and with the lift he flies as far. It breaks a
      * block, and then he falls where he stands ({@link #fellsWhoeverBlocks}).
      */
     CHASE_HEADBUTT("chaseHeadbutt", 3.6, 2.8, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
-    /** Mahito comes down on the floor with everything: whoever stands right there. A block breaks ({@link #staggersWhoeverBlocks}). */
+    /** The Trickster comes down on the floor with everything: whoever stands right there. A block breaks ({@link #staggersWhoeverBlocks}). */
     CHASE_STOMP("chaseStomp", 3.7, 2.8, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Its splash, all around. */
     CHASE_STOMP_SPLASH("chaseStompSplash", 1.5, 1.2, 0.5F, 2.0),
     /**
-     * Mahito's spinning top: five of these and one last kick count as one special, for everybody round him. The quick ones push
+     * The Trickster's spinning top: five of these and one last kick count as one special, for everybody round him. The quick ones push
      * nobody, or he would be out of reach of the last ({@link #leadsOn}). That one breaks a block ({@link #staggersWhoeverBlocks}).
      */
     CHASE_TOP_KICK("chaseTopKick", 0.4, 0.0, 0.4F),
@@ -282,7 +282,7 @@ public enum SpecialHit {
 
     /**
      * Whoever has his guard up when this blow breaks it is not thrown: he staggers on his feet, open for the next hit.
-     * For how long is {@code SorceryConfig.brokenBlockSeconds}.
+     * For how long is {@code SorceryConfig.SPECIAL.brokenBlockSeconds}.
      */
     public boolean staggersWhoeverBlocks() {
         return this == CHASE_STOMP || this == CHASE_TOP || this == CHASE_ROUND || this == DROPKICK || this == COUNTER_LAST
@@ -294,7 +294,7 @@ public enum SpecialHit {
         return this == DROPKICK;
     }
 
-    /** The same, but he falls over on the spot, and the floor breaks further round him (the author, Dec 25). */
+    /** The same, but he falls over on the spot, and the floor breaks further round him. */
     public boolean fellsWhoeverBlocks() {
         return this == CHASE_HEADBUTT;
     }
@@ -304,7 +304,7 @@ public enum SpecialHit {
         return this == CHASE_HEADBUTT;
     }
 
-    /** Drawn for somebody who is off his feet already: he is thrown on, though nobody else is thrown twice in a row, and his guard does not count ({@link SpecialMoves#goesThroughAGuard}). */
+    /** Drawn for somebody who is off his feet already: he is thrown on, though nobody else is thrown twice in a row, and his guard does not count ({@link SpecialBlows#goesThroughAGuard}). */
     public boolean throwsOutOfTheAir() {
         return this == AIR_KICK;
     }
@@ -349,7 +349,7 @@ public enum SpecialHit {
         return this == LIVER_BLOW || this == KNEE_UP;
     }
 
-    /** The push goes ahead and to the side Itadori wheels to; the target tips over that way, in a fall drawn for it. */
+    /** The push goes ahead and to the side the Brawler wheels to; the target tips over that way, in a fall drawn for it. */
     public boolean throwsToHisSide() {
         return this == CARTWHEEL_KICK;
     }
@@ -363,8 +363,8 @@ public enum SpecialHit {
     }
 
     /**
-     * In the middle of a series it leaves him on his feet, and it stuns longer than the other staggers (the author, Dec 26:
-     * "should stun the enemy a little longer"): {@code special.powerhouseStunSeconds}.
+     * In the middle of a series it leaves him on his feet, and it stuns longer than the other staggers
+     * (the author: "should stun the enemy a little longer"): {@code special.powerhouseStunSeconds}.
      */
     public boolean stunsLonger() {
         return this == SHOULDER_SHOVE || this == SIDE_SWEEP;
@@ -377,7 +377,7 @@ public enum SpecialHit {
 
     /**
      * Only the first enemy of the move gets it in full: the others get a share ({@code special.crowdShare}) and are not thrown.
-     * Mahito's round blows reach everybody near him, but a crowd is Todo's work (the author, Dec 25).
+     * The Trickster's round blows reach everybody near him, but a crowd is the Powerhouse's work.
      */
     public boolean weakensInACrowd() {
         return this == CHASE_STOMP || this == CHASE_STOMP_SPLASH || this == CHASE_TOP_KICK || this == CHASE_TOP;
@@ -400,7 +400,7 @@ public enum SpecialHit {
 
     /**
      * Everybody it meets is pushed straight to the side the blow goes to, wherever he stood, and nobody ahead or back: a crowd ends
-     * up at one side, and the way ahead is free (the author, Dec 26).
+     * up at one side, and the way ahead is free.
      */
     public boolean sweepsAside() {
         return this == SIDE_SWEEP;
@@ -413,7 +413,7 @@ public enum SpecialHit {
 
     /**
      * False for a splash that says nothing about the move: whoever was next to the heel has felt the floor, but the kick has
-     * gone past, with the ending and the price of a miss (the author, Dec 25).
+     * gone past, with the ending and the price of a miss.
      */
     public boolean countsAsAHit() {
         return this != AXE_SPLASH;

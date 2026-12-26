@@ -15,18 +15,22 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
+import com.sorcery.epicfightsorcery.registry.FoldingSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.registry.SpecialClips;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
+import com.sorcery.epicfightsorcery.special.SpecialEffects;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
-import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
@@ -80,7 +84,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of Mahito's chase ({@code special/Chasing}): a hit lands, the key is pressed, and the
+ * GameTests of the Trickster's chase ({@code special/Chasing}): a hit lands, the key is pressed, and the
  * right leap follows. Everything of a test but one happens within one tick of the server, so the pause
  * between two chases is not seen here; {@code ChaseRulesTest} has it.
  * <p>
@@ -100,7 +104,7 @@ public final class ChaseGameTests {
     /** From here all ten reach: the knee and the kick in the air are the shortest. */
     private static final double NEAR = 0.8;
 
-    /** Somebody in Mahito's style, with no chase behind him, no Focus, at the first step of the ladder. */
+    /** Somebody in the Trickster's style, with no chase behind him, no Focus, at the first step of the ladder. */
     private static ServerPlayerPatch mahito(GameTestHelper helper, String name) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, name, FightingStyle.FOLDING);
         SorceryData data = SorceryPlayers.get(player);
@@ -113,7 +117,7 @@ public final class ChaseGameTests {
         return SpecialMoveGameTests.patchOf(helper, player);
     }
 
-    /** A full Focus, at the step from which cursed energy goes into the specials (the author, Dec 25). */
+    /** A full Focus, at the step from which cursed energy goes into the specials. */
     private static void readyToPay(ServerPlayer player) {
         SorceryData data = SorceryPlayers.get(player);
         data.setStyleStep(StyleStep.MASTERY);
@@ -231,10 +235,10 @@ public final class ChaseGameTests {
             Mob zombie = toughZombie(helper);
             if (!hitLands(patch, hit, zombie)) {
                 wrong.add(name + " did not land");
-            } else if (SpecialMoves.moveNow(patch).orElse(null) != expected || !SpecialMoves.mayFollow(patch)) {
-                wrong.add(name + " opens " + SpecialMoves.moveNow(patch) + ", may follow: " + SpecialMoves.mayFollow(patch));
+            } else if (SpecialPress.moveNow(patch).orElse(null) != expected || !SpecialPress.mayFollow(patch)) {
+                wrong.add(name + " opens " + SpecialPress.moveNow(patch) + ", may follow: " + SpecialPress.mayFollow(patch));
             } else if (!pressUntilItLeaps(patch, hit)
-                    || !plays(patch, expected == SpecialMove.CHASE_STORM ? SorcerySpecials.CHASE_STORM_HOP : SorcerySpecials.of(expected))) {
+                    || !plays(patch, expected == SpecialMove.CHASE_STORM ? SorcerySpecials.CHASE_STORM_HOP : SpecialClips.firstOf(expected))) {
                 wrong.add(name + ": the key did not give " + expected);
             }
             zombie.discard();
@@ -260,8 +264,8 @@ public final class ChaseGameTests {
         boolean leapOffered = false;
         // Until the pause after the hit: out of it a special may start whatever the hit met.
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, hit) && !BlowPause.hasBegun(patch); tick++) {
-            followed |= SpecialMoves.mayFollow(patch);
-            leapOffered |= SpecialMoves.moveNow(patch).orElse(null) != SpecialMove.CHASE_TOP;
+            followed |= SpecialPress.mayFollow(patch);
+            leapOffered |= SpecialPress.moveNow(patch).orElse(null) != SpecialMove.CHASE_TOP;
             tick(patch);
         }
         leave(patch);
@@ -279,7 +283,7 @@ public final class ChaseGameTests {
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP; tick++) {
             tick(patch);
         }
-        SpecialMove now = SpecialMoves.moveNow(patch).orElse(null);
+        SpecialMove now = SpecialPress.moveNow(patch).orElse(null);
         zombie.discard();
         leave(patch);
         helper.assertTrue(landed && now == SpecialMove.CHASE_TOP, "landed: " + landed + ", the key gives " + now);
@@ -307,11 +311,11 @@ public final class ChaseGameTests {
         for (SpecialMove leap : List.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN)) {
             float before = zombie.getHealth();
             zombie.setDeltaMovement(0.0, 0.0, 0.0);
-            if (!landed || !pressUntilItLeaps(patch, clip) || !plays(patch, SorcerySpecials.of(leap))) {
+            if (!landed || !pressUntilItLeaps(patch, clip) || !plays(patch, SpecialClips.firstOf(leap))) {
                 seen.add(leap + " did not follow");
                 break;
             }
-            clip = SorcerySpecials.of(leap);
+            clip = SpecialClips.firstOf(leap);
             for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, clip) && zombie.getHealth() == before; tick++) {
                 tick(patch);
             }
@@ -443,7 +447,7 @@ public final class ChaseGameTests {
 
     /**
      * After a low and a high jump alike the storm finds its height, and all eight blows meet the same husk. The heel makes him
-     * bounce off the floor and does not knock him down: he can do nothing until Mahito stands, and Mahito's next punch hits him.
+     * bounce off the floor and does not knock him down: he can do nothing until the Trickster stands, and the Trickster's next punch hits him.
      */
     @GameTest(template = "empty")
     public static void theStormOfKicksBouncesHimAndTheNextPunchLands(GameTestHelper helper) {
@@ -461,7 +465,7 @@ public final class ChaseGameTests {
     }
 
     /**
-     * The same storm out of the knee, from the floor (the author, Dec 25): pressed as soon as the knee has landed, and in the
+     * The same storm out of the knee, from the floor: pressed as soon as the knee has landed, and in the
      * pause after it. The enemy is held from the knee to the punch that comes after everything.
      */
     @GameTest(template = "empty")
@@ -481,7 +485,7 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    /** The seven kicks of the storm and the five of the spinning top leave half a heart; the heel and the last kick kill (the author, Dec 26). */
+    /** The seven kicks of the storm and the five of the spinning top leave half a heart; the heel and the last kick kill. */
     @GameTest(template = "empty")
     public static void onlyTheLastKickKills(GameTestHelper helper) {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 12, null);
@@ -603,7 +607,7 @@ public final class ChaseGameTests {
     private record Rushed(boolean far, boolean rushed, boolean missed, double flippedTo, double end, double toHisRight, boolean thrown,
                           boolean freeBefore, int blows, float focusLeft, double fell, List<String> went) {}
 
-    /** What the enemy does while Mahito gathers for the rush. */
+    /** What the enemy does while the Trickster gathers for the rush. */
     private enum Meanwhile { STAYS, WALKS_AWAY }
 
     /**
@@ -774,7 +778,7 @@ public final class ChaseGameTests {
         List<AnimationAccessor<? extends StaticAnimation>> clips = new ArrayList<>();
         clips.add(SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(opener));
         for (SpecialMove leap : leaps) {
-            clips.add(SorcerySpecials.of(leap));
+            clips.add(SpecialClips.firstOf(leap));
         }
         ChaseState chase = player.getData(SorceryAttachments.CHASE);
         List<String> story = new ArrayList<>();
@@ -859,7 +863,7 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    /** The author's rule of Dec 25: before Mastery he has the plain leaps only, whatever the key and the Focus say. */
+    /** The author's rule: before Mastery he has the plain leaps only, whatever the key and the Focus say. */
     @GameTest(template = "empty")
     public static void beforeMasteryOnlyOnePlainLeapFollows(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -940,7 +944,7 @@ public final class ChaseGameTests {
         guard.preTick();
         CeGuardSkill.announce(blocker, true);
         boolean up = guard.getSkill(SkillSlots.GUARD).requestHold(guard, null) && guard.isHoldingAny();
-        SpecialMoves.staysOnTheSpot(blocker, SpecialHit.CHASE_HEADBUTT);
+        SpecialEffects.staysOnTheSpot(blocker, SpecialHit.CHASE_HEADBUTT);
         guard.preTick();
         boolean holds = guard.isHoldingAny();
         boolean falls = plays(guard, SorcerySpecials.THROWN_AFTER);
@@ -974,7 +978,7 @@ public final class ChaseGameTests {
     }
 
     /**
-     * The headbutt that ends the series, the stomp and the last kick of the spinning top (the author, Dec 25). Without a block they
+     * The headbutt that ends the series, the stomp and the last kick of the spinning top. Without a block they
      * throw the enemy away, and no leap follows. A raised shield breaks, and he keeps his place: under the headbutt he falls over
      * there, and the chase is over; the other two let him stagger for the config's time, and Leap Forward follows.
      */
@@ -994,7 +998,7 @@ public final class ChaseGameTests {
                 Vec3 stood = zombie.position();
                 patch.preTick();
                 SpecialMoves.start(patch, blow);
-                AnimationAccessor<? extends StaticAnimation> clip = SorcerySpecials.of(blow);
+                AnimationAccessor<? extends StaticAnimation> clip = SpecialClips.firstOf(blow);
                 // The quick kicks of the spinning top come first. They hurt too, but the shield stops them.
                 float last = before;
                 int blows = 0;
@@ -1005,7 +1009,7 @@ public final class ChaseGameTests {
                     last = zombie.getHealth();
                 }
                 // Until the impact is over: only then does he fly.
-                for (int tick = 0; tick < Math.round(SorceryConfig.impactSeconds(SpecialHit.CHASE_HEADBUTT) * 20.0F) + 5; tick++) {
+                for (int tick = 0; tick < Math.round(SorceryConfig.HIT_STOP.impactSeconds(SpecialHit.CHASE_HEADBUTT) * 20.0F) + 5; tick++) {
                     tick(patch);
                 }
                 boolean staggers = plays(hurt, SorcerySpecials.STAGGERED);
@@ -1061,8 +1065,8 @@ public final class ChaseGameTests {
 
     /**
      * The spinning top meets everybody round him, in front, behind and at his side: five quick kicks, which leave them where they
-     * are, and one that drives each of them away from him. Only the nearest gets all of it and is thrown (the author, Dec 25: a crowd
-     * is Todo's work). Whoever stands further off feels nothing, and no leap follows.
+     * are, and one that drives each of them away from him. Only the nearest gets all of it and is thrown (a crowd
+     * is the Powerhouse's work). Whoever stands further off feels nothing, and no leap follows.
      */
     @GameTest(template = "empty")
     public static void theSpinningTopMeetsEverybodyAndThrowsTheNearest(GameTestHelper helper) {
@@ -1097,7 +1101,7 @@ public final class ChaseGameTests {
             boolean nearest = index == 0;
             float lost = (200.0F - health[index]) / (200.0F - health[0]);
             boolean right = nearest ? falls && speed.dot(ways.get(index)) > 0.3 && speed.y > 0.1
-                : !falls && speed.dot(ways.get(index)) > 0.05 && Math.abs(lost - SorceryConfig.crowdShare()) < 0.1F;
+                : !falls && speed.dot(ways.get(index)) > 0.05 && Math.abs(lost - SorceryConfig.SPECIAL.crowdShare()) < 0.1F;
             if (kicks[index] != 6 || !right) {
                 wrong.add(ways.get(index) + ": " + kicks[index] + " kicks, " + lost + " of the health the nearest lost, down " + falls + ", speed " + speed);
             }
@@ -1114,7 +1118,7 @@ public final class ChaseGameTests {
 
     /**
      * In a crowd only the nearest enemy gets the stomp in full. A second one under the fists and one beside them lose only the
-     * config's share of what each would alone, stagger shorter and keep their feet (the author, Dec 25: a crowd is Todo's work).
+     * config's share of what each would alone, stagger shorter and keep their feet (a crowd is the Powerhouse's work).
      */
     @GameTest(template = "empty")
     public static void theStompIsWeakerInACrowd(GameTestHelper helper) {
@@ -1127,7 +1131,7 @@ public final class ChaseGameTests {
             Stomped one = alone.get(index);
             Stomped amongOthers = together.get(index);
             // The armor of a husk takes a little more of a weak hit than of a strong one.
-            right &= Math.abs(amongOthers.lost() / one.lost() - SorceryConfig.crowdShare()) < 0.1F && !amongOthers.down()
+            right &= Math.abs(amongOthers.lost() / one.lost() - SorceryConfig.SPECIAL.crowdShare()) < 0.1F && !amongOthers.down()
                 && amongOthers.stunTicks() > 0 && amongOthers.stunTicks() < one.stunTicks();
         }
         helper.assertTrue(right, "alone: " + alone + "; together: " + together);
@@ -1156,7 +1160,7 @@ public final class ChaseGameTests {
         return stomped;
     }
 
-    /** The author, Dec 25: his special in the air, as in the other styles. A hit in the air that has just landed gives the storm of kicks as before. */
+    /** His special in the air, as in the other styles. A hit in the air that has just landed gives the storm of kicks as before. */
     @GameTest(template = "empty")
     public static void theStompIsTheSpecialInTheAir(GameTestHelper helper) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_stomp_key");
@@ -1167,7 +1171,7 @@ public final class ChaseGameTests {
         boolean landed = hitLands(patch, SorceryStyleHits.of(FightingStyle.FOLDING).air(), zombie);
         Vec3 stood = player.position();
         hangs(player, stood.add(0.0, 1.2, 0.0));
-        Optional<SpecialMove> afterTheHit = SpecialMoves.moveNow(patch);
+        Optional<SpecialMove> afterTheHit = SpecialPress.moveNow(patch);
         zombie.discard();
         player.setPos(stood);
         player.setOnGround(true);
@@ -1323,7 +1327,7 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    /** He misses clumsily, each leap with an ending of its own (the author, Dec 25); and whichever leap it was, the chase is over. */
+    /** He misses clumsily, each leap with an ending of its own; and whichever leap it was, the chase is over. */
     @GameTest(template = "empty")
     public static void aLeapAtNobodyEndsTheChase(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -1333,7 +1337,7 @@ public final class ChaseGameTests {
             }
             ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_miss");
             boolean[] past = {false};
-            SpecialMoveGameTests.play(patch, leap, time -> past[0] |= SorcerySpecials.missOf(leap, false).filter(miss -> plays(patch, miss.clip())).isPresent());
+            SpecialMoveGameTests.play(patch, leap, time -> past[0] |= SpecialClips.missOf(leap, false, false).filter(miss -> plays(patch, miss.clip())).isPresent());
             // The leap off the enemy carries him back all the same.
             boolean expected = leap != SpecialMove.CHASE_OFF;
             ChaseState chase = patch.getOriginal().getData(SorceryAttachments.CHASE);
@@ -1346,7 +1350,7 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    /** The author, Dec 25: whoever misses out of a run loses his balance. After the leap from standing he flies past as before. */
+    /** Whoever misses out of a run loses his balance. After the leap from standing he flies past as before. */
     @GameTest(template = "empty")
     public static void aLeapOutOfARunAtNobodyThrowsHimOffBalance(GameTestHelper helper) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_run_miss");
@@ -1423,11 +1427,11 @@ public final class ChaseGameTests {
         target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
         target.setHealth(200.0F);
         boolean landed = hitLands(patch, hit, target);
-        SpecialMove shown = SpecialMoves.moveShown(patch, held).orElse(null);
+        SpecialMove shown = SpecialPress.moveShown(patch, held).orElse(null);
         String got = !landed ? "the hit did not land" : !pressUntilItLeaps(patch, hit, held) ? "nothing"
             : patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName().getPath();
         boolean leftSide = shown == SpecialMove.CHASE_ROUND && held == ChaseRules.Held.LEFT;
-        if (landed && (shown == null || !(leftSide ? SorcerySpecials.CHASE_ROUND_LEFT : SorcerySpecials.of(shown)).registryName().getPath().equals(got))) {
+        if (landed && (shown == null || !(leftSide ? SorcerySpecials.CHASE_ROUND_LEFT : SpecialClips.firstOf(shown)).registryName().getPath().equals(got))) {
             got += ", but the slot shows " + shown;
         }
         target.discard();
@@ -1465,7 +1469,7 @@ public final class ChaseGameTests {
             ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_round");
             readyToPay(patch.getOriginal());
             Mob zombie = SpecialMoveGameTests.putBeforeTheSideKick(helper, EntityType.ZOMBIE);
-            // He looks away from the kick, as somebody does whom Mahito has gone round.
+            // He looks away from the kick, as somebody does whom the Trickster has gone round.
             zombie.setYRot(180.0F);
             zombie.setYBodyRot(180.0F);
             LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
@@ -1509,7 +1513,7 @@ public final class ChaseGameTests {
     private record WentRound(boolean kicked, double behind, double beside, boolean turned, double looksPast, double looksPastAtTheEnd,
                              boolean punched) {
 
-        /** All the way, the author's "full turn" of Dec 26: on the line, and turned to him. */
+        /** All the way, the author's "full turn": on the line, and turned to him. */
         private boolean endsBehindHim() {
             return kicked && turned && Math.abs(behind - SpecialPaths.BEHIND_THE_ENEMY) < 0.25 && beside < 0.25 && looksPast <= 5.0;
         }
@@ -1517,7 +1521,7 @@ public final class ChaseGameTests {
 
     /**
      * After the way round his body looks at the enemy where he really is, also when that one has moved since the kick, and his next punch
-     * lands (the author, Dec 26: the move held him so fast that he could not turn). The player's own view is a client's
+     * lands (the move held him so fast that he could not turn). The player's own view is a client's
      * ({@code client/RoundCamera}, {@code special/EyesOnHim}): here it is put where the body looks.
      */
     @GameTest(template = "empty")
@@ -1587,7 +1591,7 @@ public final class ChaseGameTests {
         double looksPast = 180.0;
         SpecialMoves.start(patch, SpecialMove.CHASE_ROUND, left);
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, clip); tick++) {
-            boolean goes = playing.getAnimation().get() == clip.get() && playing.getElapsedTime() > SorcerySpecials.ROUND_KICK_ARRIVES + 0.05F;
+            boolean goes = playing.getAnimation().get() == clip.get() && playing.getElapsedTime() > FoldingSpecials.ROUND_KICK_ARRIVES + 0.05F;
             husk.setPos(goes ? place.add(moves, 0.0, 0.0) : place);
             husk.setDeltaMovement(Vec3.ZERO);
             if (goes && gone && !husk.isRemoved()) {
@@ -1664,10 +1668,10 @@ public final class ChaseGameTests {
                     faces = chestFaces(patch);
                 }
             }
-            Vec3 ends = Vec3.directionFromRotation(0.0F, view + (left ? SorcerySpecials.ROUND_TURNS : -SorcerySpecials.ROUND_TURNS));
+            Vec3 ends = Vec3.directionFromRotation(0.0F, view + (left ? FoldingSpecials.ROUND_TURNS : -FoldingSpecials.ROUND_TURNS));
             double drawnAway = Math.toDegrees(Math.acos(Mth.clamp(faces.dot(ends), -1.0, 1.0)));
             // Half a circle from where he looked at the start.
-            if (turns != 1 || Math.abs(turned - SorcerySpecials.ROUND_TURNS) > 2.0F || drawnAway > 60.0) {
+            if (turns != 1 || Math.abs(turned - FoldingSpecials.ROUND_TURNS) > 2.0F || drawnAway > 60.0) {
                 wrong.add(miss.registryName().getPath() + ": turned " + turns + " times, stands " + turned + " degrees from his view "
                     + viewed + ", and the chest looks along " + faces);
             }
@@ -1678,8 +1682,8 @@ public final class ChaseGameTests {
     }
 
     /**
-     * A hit that a raised shield has stopped opens the kick from behind, for a side key and nothing else (the author, Dec 25:
-     * it is there for whoever hides behind his shield). After the last hit too, and then it does not wait until he is free.
+     * A hit that a raised shield has stopped opens the kick from behind, for a side key and nothing else
+     * (it is there for whoever hides behind his shield). After the last hit too, and then it does not wait until he is free.
      */
     @GameTest(template = "empty")
     public static void aBlockedHitOpensTheKickFromBehindForASideKey(GameTestHelper helper) {
@@ -1860,7 +1864,7 @@ public final class ChaseGameTests {
     }
 
     /**
-     * Every leap is paid for itself (found by the check before review, Dec 25): one short press of the energy key
+     * Every leap is paid for itself: one short press of the energy key
      * goes into one leap. That leap takes its third and sends its impact; the next one does not open until the key
      * is pressed again.
      */

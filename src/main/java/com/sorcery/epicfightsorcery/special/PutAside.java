@@ -4,7 +4,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 /**
- * Finished moves that nobody can do: taken out of the game, not thrown away (the author, Dec 25). No key gives one, the book
+ * Finished moves that nobody can do: taken out of the game, not thrown away. No key gives one, the book
  * and the slot do not name it, and the config has no number for it: its blows and phases have their start values. Its key
  * does what the special does without a key.
  * <p>

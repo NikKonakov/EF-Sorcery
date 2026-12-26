@@ -14,8 +14,8 @@ import yesman.epicfight.api.ex_cap.data.Moveset;
 import yesman.epicfight.gameasset.Armatures;
 
 /**
- * How a fighter of each style gets ready when he enters battle mode with bare hands (the author's words and his yes of
- * Dec 26). The plain style goes down low and lets the cursed energy burst out of his fists. The Brawler loosens his
+ * How a fighter of each style gets ready when he enters battle mode with bare hands (the author's words and his yes).
+ * The plain style goes down low and lets the cursed energy burst out of his fists. The Brawler loosens his
  * wrists, pulls one arm across his chest and sinks into his stance out of it. The Powerhouse claps, and the Trickster
  * cracks his neck. The Brawler has two of these, one for each arm, and the server draws which one, so that everybody
  * sees the same arm.

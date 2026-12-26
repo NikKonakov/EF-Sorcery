@@ -46,18 +46,18 @@ public final class CurseTraits {
      * again when it loads from disk.
      */
     public static void applyTo(Mob mob) {
-        scaleAttribute(mob, Attributes.MAX_HEALTH, SorceryConfig.CURSED_MOB_HEALTH_MULTIPLIER.get());
-        scaleAttribute(mob, Attributes.ATTACK_DAMAGE, SorceryConfig.CURSED_MOB_DAMAGE_MULTIPLIER.get());
-        scaleAttribute(mob, Attributes.MOVEMENT_SPEED, SorceryConfig.CURSED_MOB_SPEED_MULTIPLIER.get());
+        scaleAttribute(mob, Attributes.MAX_HEALTH, SorceryConfig.WORLD.cursedMobHealthMultiplier.get());
+        scaleAttribute(mob, Attributes.ATTACK_DAMAGE, SorceryConfig.WORLD.cursedMobDamageMultiplier.get());
+        scaleAttribute(mob, Attributes.MOVEMENT_SPEED, SorceryConfig.WORLD.cursedMobSpeedMultiplier.get());
         // Raising max health does not heal, so fill the bar by hand.
         mob.setHealth(mob.getMaxHealth());
 
-        ResourceLocation effectId = ResourceLocation.tryParse(SorceryConfig.CURSED_MOB_BUFF_EFFECT.get());
+        ResourceLocation effectId = ResourceLocation.tryParse(SorceryConfig.WORLD.cursedMobBuffEffect.get());
         if (effectId != null) {
             BuiltInRegistries.MOB_EFFECT.getHolder(effectId).ifPresent(effect -> mob.addEffect(new MobEffectInstance(
                     effect,
                     MobEffectInstance.INFINITE_DURATION,
-                    SorceryConfig.CURSED_MOB_BUFF_AMPLIFIER.get(),
+                    SorceryConfig.WORLD.cursedMobBuffAmplifier.get(),
                     false,    // not "ambient" (that flag is for beacon-style effects)
                     false))); // no potion swirls: the aura is the visible sign
         }

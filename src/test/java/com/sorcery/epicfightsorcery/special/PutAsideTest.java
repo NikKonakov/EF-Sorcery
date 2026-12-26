@@ -64,6 +64,6 @@ class PutAsideTest {
         }
         assertNull(DamageKey.of(SpecialHit.CHASE_LOW));
         assertTrue(Arrays.stream(SpecialMove.values()).filter(move -> !PutAside.is(move) && move != SpecialMove.CHASE_START)
-            .map(SpecialPhases::of).noneMatch(PutAside::is));
+            .map(SpecialMove::phases).noneMatch(PutAside::is));
     }
 }

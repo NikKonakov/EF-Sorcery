@@ -133,7 +133,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     private PhaseClock clock(LivingEntityPatch<?> patch, float leftOut) {
         PhaseClock whole = timing.clock(patch);
         if (hits.getLast().isHeavy()) {
-            whole = whole.withImpact(SorceryConfig.impactSeconds(hits.getLast()));
+            whole = whole.withImpact(SorceryConfig.HIT_STOP.impactSeconds(hits.getLast()));
         } else {
             whole = whole.freeAfterThePicture(pictureSeconds(patch));
         }
@@ -145,7 +145,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
 
     /** Real seconds the picture is held when the (last) blow of this clip hits. */
     float pictureSeconds(LivingEntityPatch<?> patch) {
-        return SorceryConfig.hitStopSeconds(kindOf(hits.getLast()), styleOf(patch).map(SorceryConfig::styleHitStopStrength).orElse(1.0F));
+        return SorceryConfig.HIT_STOP.hitStopSeconds(kindOf(hits.getLast()), styleOf(patch).map(SorceryConfig.STYLE::hitStopStrength).orElse(1.0F));
     }
 
     /**
@@ -231,8 +231,8 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     }
 
     /**
-     * Hyper armor, as in For Honor (the author, Dec 25): from the press until its last blow has landed or gone past, whoever strikes him
-     * hurts him and breaks nothing off. No stun, no push, only his shoulders give for a moment ({@link SpecialMoves#cannotBeBrokenOff}).
+     * Hyper armor, as in For Honor: from the press until its last blow has landed or gone past, whoever strikes him
+     * hurts him and breaks nothing off. No stun, no push, only his shoulders give for a moment ({@link SpecialProtection#cannotBeBrokenOff}).
      * Every other special has that only from the beginning of its attack ({@link Protection}). After a miss he can be stunned like anybody.
      */
     public SpecialAnimation withHyperArmor() {
@@ -269,7 +269,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         return later != null && patch.getAnimator().getVariables().getOrDefault(RunUp.LEFT_OUT, getAccessor()) == later.skips();
     }
 
-    /** In this part of the clip nothing gets at him ({@link SpecialMoves#isUntouchable}). */
+    /** In this part of the clip nothing gets at him ({@link SpecialProtection#isUntouchable}). */
     public SpecialAnimation untouchable(Untouchable when) {
         this.untouchable = when;
         return this;
@@ -310,7 +310,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         }
         PhaseClock clock = clock(patch);
         // As with the endlag: what begins behind the held picture nobody sees.
-        float after = Math.max(SorceryConfig.specialGoesOnSeconds(timing.phases()), hits.getLast().isHeavy() ? 0.0F : pictureSeconds(patch));
+        float after = Math.max(SorceryConfig.SPECIAL.goesOnSeconds(timing.phases()), hits.getLast().isHeavy() ? 0.0F : pictureSeconds(patch));
         return !clock.isFree(time) && clock.isPast(time, after) ? goesOn : null;
     }
 
@@ -320,7 +320,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     }
 
     /**
-     * The player himself may break the wind-up off with the block key (the author, Dec 26), or he has pressed a slow special and can only stand
+     * The player himself may break the wind-up off with the block key, or he has pressed a slow special and can only stand
      * there until it is over. Up to a moment before the attack begins ({@code special.finalBlowBreakOffSeconds}); after that the blow comes.
      */
     public SpecialAnimation givesWayToTheGuard() {
@@ -331,7 +331,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     /** Both sides. Would the block key break it off at this moment of the clip? */
     boolean givesWayToTheGuardAt(LivingEntityPatch<?> patch, float time) {
         return givesWayToTheGuard && time >= 0.0F && time < timing.strikes()
-            && clock(patch).secondsBetween(time, timing.strikes()) > SorceryConfig.SPECIAL_FINAL_BLOW_BREAK_OFF_SECONDS.get() - 0.001;
+            && clock(patch).secondsBetween(time, timing.strikes()) > SorceryConfig.SPECIAL.finalBlowBreakOffSeconds.get() - 0.001;
     }
 
     /** Is he past stopping at this moment of the clip, as long as the blow has not landed? */
@@ -370,7 +370,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
 
     /** Server, at the press. Seconds at the beginning of the clip that are left out this time. */
     float leavesOut() {
-        // A clip that leaves something out says so in its timing. A run-up is never cut (the author, Dec 26).
+        // A clip that leaves something out says so in its timing. A run-up is never cut.
         return timing.start().skips();
     }
 
@@ -420,7 +420,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
 
     /** How long the picture is held when the blow that is landing hits: which kind of the hit-stop's list it is. */
     public HitKind hitStopKind() {
-        return kindOf(SpecialMoves.hitOfBlow().orElse(hits.get(0)));
+        return kindOf(SpecialBlows.hitOfBlow().orElse(hits.get(0)));
     }
 
     private static HitKind kindOf(SpecialHit hit) {
@@ -443,7 +443,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
      */
     @Override
     public SoundEvent getHitSound(LivingEntityPatch<?> patch, Phase phase) {
-        SpecialHit hit = SpecialMoves.hitOfBlow().orElse(hitOf(phase));
+        SpecialHit hit = SpecialBlows.hitOfBlow().orElse(hitOf(phase));
         HitKind kind = hit.isSplash() ? HitKind.COMBO : kindOf(hit);
         return styleOf(patch)
             .map(style -> LandingSound.own(hit).orElseGet(() -> BlowSounds.hit(style, kind)))
@@ -514,7 +514,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
             aim.strike(player, this, phase);
             return;
         }
-        SpecialMoves.during(player, hitOf(phase), () ->
+        SpecialBlows.during(player, hitOf(phase), () ->
             super.hurtCollidingEntities(patch, prevElapsedTime, elapsedTime, prevState, state, phase));
     }
 
@@ -526,15 +526,15 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     @Override
     public EpicFightDamageSource getEpicFightDamageSource(LivingEntityPatch<?> patch, Entity target, Phase phase) {
         EpicFightDamageSource source = super.getEpicFightDamageSource(patch, target, phase)
-            .attachDamageModifier(ValueModifier.multiplier(SpecialMoves.damageOfBlow(target)));
+            .attachDamageModifier(ValueModifier.multiplier(SpecialBlows.damageOfBlow(target)));
         if (HitSplash.isStriking()) {
             return source; // As light as that of an ordinary hit: a block stops it, and it has a number of its own.
         }
         // The splash of a blow on the ground is a blow of its own, in the same phase.
-        SpecialHit hit = SpecialMoves.hitOfBlow().orElse(hitOf(phase));
+        SpecialHit hit = SpecialBlows.hitOfBlow().orElse(hitOf(phase));
         // The setting is a multiple of an ordinary punch, and that one has this impact.
-        source.attachImpactModifier(ValueModifier.multiplier(SorceryAnimations.COMBO_IMPACT_MULTIPLIER * SorceryConfig.specialBlockDamage(hit)));
-        if (SpecialMoves.goesThroughAGuard(hit, target)) {
+        source.attachImpactModifier(ValueModifier.multiplier(SorceryAnimations.COMBO_IMPACT_MULTIPLIER * SorceryConfig.SPECIAL.blockDamage(hit)));
+        if (SpecialBlows.goesThroughAGuard(hit, target)) {
             source.addRuntimeTag(EpicFightDamageTypeTags.GUARD_PUNCTURE);
             // The same for a plain shield, which asks Minecraft's own tag.
             source.addRuntimeTag(DamageTypeTags.BYPASSES_SHIELD);

@@ -12,7 +12,7 @@ class EyesOnHimTest {
 
     private static final float PICTURE = 1.0F / 60.0F;
     private static final float ENDS = 1.11F;
-    /** To the left, as when Mahito goes round on the right: half a circle in half a second. */
+    /** To the left, as when the Trickster goes round on the right: half a circle in half a second. */
     private static final float ROUND = -180.0F;
     /** Seconds from the beginning to the end of the view as drawn. */
     private static final float VIEW = 0.37F;
@@ -85,7 +85,7 @@ class EyesOnHimTest {
         assertTrue(seen.letGo() && Math.abs(seen.misses()) > 60.0F, "ends " + seen.misses() + " degrees away from the enemy");
     }
 
-    /** Mahito's dash round an enemy: half a circle, most of it in a quarter of a second. His hand may still be turning when it ends: until Dec 26 he looked 170 degrees past the enemy then. */
+    /** The Trickster's dash round an enemy: half a circle, most of it in a quarter of a second. His hand may still be turning when it ends, and still he looks at the enemy. */
     @Test
     void inTheDashTheViewIsThereInTimeToo() {
         for (float mouse : new float[] {0.0F, -180.0F / 0.4F}) {

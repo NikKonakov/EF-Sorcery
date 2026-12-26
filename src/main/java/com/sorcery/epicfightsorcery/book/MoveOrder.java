@@ -8,7 +8,7 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
- * The orders the guide to the moves can have (the author, Dec 26). Each one asks another question about a move and gathers those with
+ * The orders the guide to the moves can have. Each one asks another question about a move and gathers those with
  * the same answer under one heading. How many a move meets has no order of its own: its sign says it in every one.
  */
 public enum MoveOrder {

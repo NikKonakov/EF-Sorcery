@@ -20,7 +20,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
- * The guide to the moves on the Style page (the author's request of Dec 24: "a guide for the
+ * The guide to the moves on the Style page (the author: "a guide for the
  * moveset is missing"): what each fighting style can do and with which key.
  * <p>
  * The specials come from the rules in {@code special/}. So a move that is new there, gone or at

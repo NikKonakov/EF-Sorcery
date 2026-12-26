@@ -101,29 +101,29 @@ public final class TechniqueGameTests {
     public static void theFistNumbersComeFromTheLoadedConfig(GameTestHelper helper) {
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
         StyleLadderRules.Tuning ladder = tuning.ladder();
-        helper.assertTrue(ladder.equals(SorceryConfig.styleLadderTuning()),
+        helper.assertTrue(ladder.equals(SorceryConfig.DIVERGENT.styleLadderTuning()),
             "Divergent Fist and the style ladder read two different sets of step numbers");
-        helper.assertTrue(ladder.lagMinFocus() == SorceryConfig.STEPS_LAG_MIN_FOCUS.get().floatValue(),
+        helper.assertTrue(ladder.lagMinFocus() == SorceryConfig.DIVERGENT.lagMinFocus.get().floatValue(),
             "steps.lagMinFocus did not reach the ladder's numbers");
-        helper.assertTrue(ladder.impactsLag() == SorceryConfig.STEPS_IMPACTS_LAG.get()
-                && ladder.impactsEcho() == SorceryConfig.STEPS_IMPACTS_ECHO.get()
-                && ladder.impactsRhythm() == SorceryConfig.STEPS_IMPACTS_RHYTHM.get()
-                && ladder.impactsMastery() == SorceryConfig.STEPS_IMPACTS_MASTERY.get(),
+        helper.assertTrue(ladder.impactsLag() == SorceryConfig.DIVERGENT.impactsLag.get()
+                && ladder.impactsEcho() == SorceryConfig.DIVERGENT.impactsEcho.get()
+                && ladder.impactsRhythm() == SorceryConfig.DIVERGENT.impactsRhythm.get()
+                && ladder.impactsMastery() == SorceryConfig.DIVERGENT.impactsMastery.get(),
             "the impacts per step did not reach the ladder's numbers");
-        helper.assertTrue(ladder.echoKills() == SorceryConfig.STEPS_ECHO_KILLS.get()
-                && ladder.killsPerSpecial() == SorceryConfig.STEPS_RHYTHM_KILLS_PER_SPECIAL.get()
-                && ladder.specialKillSeconds() == SorceryConfig.STEPS_RHYTHM_KILL_SECONDS.get().floatValue()
-                && ladder.masteryCleanKills() == SorceryConfig.STEPS_MASTERY_CLEAN_KILLS.get()
-                && ladder.combatMinutes() == SorceryConfig.STEPS_COMBAT_MINUTES.get(),
+        helper.assertTrue(ladder.echoKills() == SorceryConfig.DIVERGENT.echoKills.get()
+                && ladder.killsPerSpecial() == SorceryConfig.DIVERGENT.rhythmKillsPerSpecial.get()
+                && ladder.specialKillSeconds() == SorceryConfig.DIVERGENT.rhythmKillSeconds.get().floatValue()
+                && ladder.masteryCleanKills() == SorceryConfig.DIVERGENT.masteryCleanKills.get()
+                && ladder.combatMinutes() == SorceryConfig.DIVERGENT.combatMinutes.get(),
             "the goals of the steps did not reach the ladder's numbers");
-        helper.assertTrue(tuning.profile().equals(SorceryConfig.profileNumbers(SorceryConfig.profile())),
+        helper.assertTrue(tuning.profile().equals(SorceryConfig.BALANCE.profileNumbers(SorceryConfig.BALANCE.profile())),
             "the numbers of the balance profile in use did not reach the fist's numbers");
         helper.assertTrue(SorceryConfig.ceTuning().gainPerDamageDealt() == tuning.profile().ceGainOnHitDealt()
                 && SorceryConfig.ceTuning().gainPerDamageTaken() == tuning.profile().ceGainOnHitTaken(),
             "the cursed energy gains of the balance profile in use did not reach the CE numbers");
-        helper.assertTrue(tuning.stunSeconds() == SorceryConfig.DIVERGENT_STUN_SECONDS.get().floatValue(),
+        helper.assertTrue(tuning.stunSeconds() == SorceryConfig.DIVERGENT.stunSeconds.get().floatValue(),
             "divergent.impactStunSeconds did not reach the fist's numbers");
-        helper.assertTrue(tuning.delaySeconds() == SorceryConfig.DIVERGENT_DELAY_SECONDS.get().floatValue(),
+        helper.assertTrue(tuning.delaySeconds() == SorceryConfig.DIVERGENT.delaySeconds.get().floatValue(),
             "divergent.impactDelaySeconds did not reach the fist's numbers");
         helper.succeed();
     }
@@ -234,7 +234,7 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * The hold of a charged Focus (the author's word of 2026-12-21): for {@code focus.holdSeconds}
+     * The hold of a charged Focus: for {@code focus.holdSeconds}
      * after charging the Focus keeps its level, and only then the leak starts. Time "passes" by
      * telling the rule a later game time, so the test does not wait 20 seconds.
      */
@@ -243,7 +243,7 @@ public final class TechniqueGameTests {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-hold-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning ce = SorceryConfig.ceTuning();
-        int hold = (int) Math.round(SorceryConfig.FOCUS_HOLD_SECONDS.get() * 20.0);
+        int hold = (int) Math.round(SorceryConfig.ENERGY.focusHoldSeconds.get() * 20.0);
         long now = player.level().getGameTime();
 
         data.awaken();
@@ -285,7 +285,7 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * What Divergent Fist is for (the author's word of 2026-12-21): the second impact comes
+     * What Divergent Fist is for: the second impact comes
      * clearly after the punch, takes health and stuns. Here a second impact that takes health
      * from a real zombie puts it into Epic Fight's "hurt" state, which is the stun.
      */
@@ -300,7 +300,7 @@ public final class TechniqueGameTests {
         data.setStyleStep(StyleStep.LAG);
 
         // The wait between the punch and the impact is the configured seconds, 20 ticks to a second.
-        int expectedDelay = Math.max(1, Math.round(SorceryConfig.DIVERGENT_DELAY_SECONDS.get().floatValue() * 20.0F));
+        int expectedDelay = Math.max(1, Math.round(SorceryConfig.DIVERGENT.delaySeconds.get().floatValue() * 20.0F));
         helper.assertTrue(DivergentFistRules.delayTicks(tuning) == expectedDelay,
             "the second impact waits " + DivergentFistRules.delayTicks(tuning) + " ticks, expected " + expectedDelay);
 
@@ -412,8 +412,8 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * The dummy that can die ({@code /sorcery dummy mortal}, the author's request of
-     * 2026-12-22): it has a husk's ordinary health, a player's hit on it opens a real fight
+     * The dummy that can die ({@code /sorcery dummy mortal}, the author's request):
+     * it has a husk's ordinary health, a player's hit on it opens a real fight
      * although it never attacks, a kill of it by the second impact counts toward Echo, and
      * a second and a half after its death a new one stands at the same place. That time is
      * made to "pass" by handing the respawn list a later tick.
@@ -479,7 +479,7 @@ public final class TechniqueGameTests {
 
     /**
      * The dev-only mod MmmMmmMmmMmm (mod id {@code dummmmmmy}, added to the test build on the
-     * author's word of 2026-12-21) brings its own target dummy. The mod is not compiled against,
+     * author's word) brings its own target dummy. The mod is not compiled against,
      * so the test finds the dummy's entity type by the mod's namespace. It proves that the mod
      * loads next to Epic Fight on a server and that a second impact counts as landed on its
      * dummy, which shows damage instead of dying. Without the mod there is nothing to test.
@@ -576,7 +576,7 @@ public final class TechniqueGameTests {
     public static void killsByTheSecondImpactOpenEcho(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-echo-test");
         SorceryData data = SorceryPlayers.get(player);
-        StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
+        StyleLadderRules.Tuning ladder = SorceryConfig.DIVERGENT.styleLadderTuning();
         BlockPos middle = new BlockPos(1, 1, 1);
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
 
@@ -621,7 +621,7 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * Echo to Rhythm (the author's rule of Dec 26): kills with each special of the style, so many with each one.
+     * Echo to Rhythm: kills with each special of the style, so many with each one.
      * A kill is a special's when that special hit the enemy last and he died soon after it, in a real fight. A kill
      * nobody's special made, one outside a real fight, one that came too late, and one more than a special needs
      * count for nothing; the last kill that is missing opens Rhythm. The count is marked to be sent to the
@@ -631,7 +631,7 @@ public final class TechniqueGameTests {
     public static void killsWithEachSpecialOpenRhythm(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-rhythm-test");
         SorceryData data = SorceryPlayers.get(player);
-        StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
+        StyleLadderRules.Tuning ladder = SorceryConfig.DIVERGENT.styleLadderTuning();
         BlockPos middle = new BlockPos(1, 1, 1);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, middle);
         Zombie bystander = helper.spawn(EntityType.ZOMBIE, middle);
@@ -781,7 +781,7 @@ public final class TechniqueGameTests {
     public static void theKillThatOpensRhythmDoesNotOpenMasteryToo(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-one-step-per-punch-test");
         SorceryData data = SorceryPlayers.get(player);
-        StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
+        StyleLadderRules.Tuning ladder = SorceryConfig.DIVERGENT.styleLadderTuning();
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
@@ -823,7 +823,7 @@ public final class TechniqueGameTests {
     public static void aCleanKillOfACursedMobOpensMastery(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-mastery-test");
         SorceryData data = SorceryPlayers.get(player);
-        StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
+        StyleLadderRules.Tuning ladder = SorceryConfig.DIVERGENT.styleLadderTuning();
         BlockPos middle = new BlockPos(1, 1, 1);
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
 
@@ -887,7 +887,7 @@ public final class TechniqueGameTests {
     public static void combatMinutesOpenTheNextStepAndAStyleChangeKeepsIt(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-minutes-test");
         SorceryData data = SorceryPlayers.get(player);
-        StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
+        StyleLadderRules.Tuning ladder = SorceryConfig.DIVERGENT.styleLadderTuning();
 
         data.awaken();
         int minutes = StyleLadderRules.combatMinutesGoal(StyleStep.LAG, ladder);
@@ -1091,7 +1091,7 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * The command scheme of 2026-12-22 (plan decisions 0.16 and 0.17): each of the words sets
+     * The command scheme (plan decisions 0.16 and 0.17): each of the words sets
      * what it names, only for a source with operator rights, and the words of the old scheme
      * do nothing any more. The lines are typed through the server's own command dispatcher,
      * with the stand-in player as the one who types, so no player name is needed.
@@ -1252,8 +1252,8 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * Plan decision 1.10: {@code /sorcery config profile} ({@code /sorcery set profile} until the
-     * command scheme of 2026-12-22) changes the numbers of the whole world at once. The command is typed here through the server's own command dispatcher: an operator's
+     * Plan decision 1.10: {@code /sorcery config profile}
+     * changes the numbers of the whole world at once. The command is typed here through the server's own command dispatcher: an operator's
      * line switches the profile and the next second impact is stronger; the same line from a
      * source without operator rights changes nothing; a profile that is not built yet cannot
      * be picked (decision 1.16). The profile the server started with is put back at the end,
@@ -1267,14 +1267,14 @@ public final class TechniqueGameTests {
         // The server's own command source has every right; withPermission lowers it.
         CommandSourceStack operator = server.createCommandSourceStack().withPermission(2).withSuppressedOutput();
         CommandSourceStack plainPlayer = server.createCommandSourceStack().withPermission(0).withSuppressedOutput();
-        BalanceProfile before = SorceryConfig.profile();
+        BalanceProfile before = SorceryConfig.BALANCE.profile();
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
         try {
             data.awaken();
             data.setStyleStep(StyleStep.LAG);
 
             server.getCommands().performPrefixedCommand(operator, "sorcery config profile balanced");
-            helper.assertTrue(SorceryConfig.profile() == BalanceProfile.BALANCED, "an operator could not set the profile balanced");
+            helper.assertTrue(SorceryConfig.BALANCE.profile() == BalanceProfile.BALANCED, "an operator could not set the profile balanced");
             float balancedImpact = fullImpact(StyleStep.LAG);
             float balancedGain = SorceryConfig.ceTuning().gainPerDamageDealt();
             zombie.setHealth(zombie.getMaxHealth());
@@ -1282,13 +1282,13 @@ public final class TechniqueGameTests {
             float lostInBalanced = zombie.getMaxHealth() - zombie.getHealth();
 
             server.getCommands().performPrefixedCommand(plainPlayer, "sorcery config profile canon");
-            helper.assertTrue(SorceryConfig.profile() == BalanceProfile.BALANCED, "a source without operator rights changed the profile");
+            helper.assertTrue(SorceryConfig.BALANCE.profile() == BalanceProfile.BALANCED, "a source without operator rights changed the profile");
             server.getCommands().performPrefixedCommand(operator, "sorcery config profile hardcore");
-            helper.assertTrue(SorceryConfig.profile() == BalanceProfile.BALANCED, "a profile that is not built yet was picked");
+            helper.assertTrue(SorceryConfig.BALANCE.profile() == BalanceProfile.BALANCED, "a profile that is not built yet was picked");
 
             server.getCommands().performPrefixedCommand(operator, "sorcery config profile canon");
-            helper.assertTrue(SorceryConfig.profile() == BalanceProfile.CANON, "an operator could not set the profile canon");
-            helper.assertTrue(SorceryConfig.divergentTuning().profile().equals(SorceryConfig.profileNumbers(BalanceProfile.CANON)),
+            helper.assertTrue(SorceryConfig.BALANCE.profile() == BalanceProfile.CANON, "an operator could not set the profile canon");
+            helper.assertTrue(SorceryConfig.divergentTuning().profile().equals(SorceryConfig.BALANCE.profileNumbers(BalanceProfile.CANON)),
                 "the second impact does not use Canon's numbers right after the switch");
             float canonImpact = fullImpact(StyleStep.LAG);
             zombie.setHealth(zombie.getMaxHealth());
@@ -1300,13 +1300,13 @@ public final class TechniqueGameTests {
                 helper.assertTrue(lostInCanon > lostInBalanced,
                     "after the switch to Canon the impact took " + lostInCanon + " health, in Balanced " + lostInBalanced);
             }
-            if (SorceryConfig.profileNumbers(BalanceProfile.CANON).ceGainOnHitDealt() != balancedGain) {
+            if (SorceryConfig.BALANCE.profileNumbers(BalanceProfile.CANON).ceGainOnHitDealt() != balancedGain) {
                 helper.assertTrue(SorceryConfig.ceTuning().gainPerDamageDealt() != balancedGain,
                     "the cursed energy for a hit did not change with the profile");
             }
         } finally {
-            SorceryConfig.useProfile(before);
-            SorceryConfig.saveProfile();
+            SorceryConfig.BALANCE.useProfile(before);
+            SorceryConfig.BALANCE.saveProfile();
             zombie.discard();
             data.reset();
         }

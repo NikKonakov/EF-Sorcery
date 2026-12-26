@@ -17,7 +17,6 @@ import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.HiddenCreativeTab;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -55,10 +54,10 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem.WeaponCategories;
 import yesman.epicfight.world.capabilities.item.WeaponCategory;
 
 /**
- * CE Guard as a skill of its own: the block of every Sorcerer (the author's request of Dec 23).
+ * CE Guard as a skill of its own: the block of every Sorcerer.
  * Held, it is Epic Fight's plain Guard. In its first moment it parries: the hit costs nothing,
  * and a melee attacker staggers and is pushed away. A parry also moves cursed energy into the
- * Focus, and a special move may follow it at once (his pick of Dec 24).
+ * Focus, and a special move may follow it at once.
  * <p>
  * It extends Epic Fight's Parrying skill for three things: the parry clips of the weapons, the
  * values Epic Fight keeps per skill class (they are found through the parent class), and that
@@ -232,7 +231,7 @@ public final class CeGuardSkill extends ParryingSkill {
         // For an arrow the offender is the arrow, so a shooter far away feels nothing.
         boolean punishes = StyleDefense.parryPunishes(patch, offender);
         if (offender instanceof LivingEntity attacker) {
-            repel(attacker, player, punishes ? 0.0F : SorceryConfig.GUARD_PARRY_PUSH_BLOCKS.get().floatValue());
+            repel(attacker, player, punishes ? 0.0F : SorceryConfig.GUARD.parryPushBlocks.get().floatValue());
         }
 
         AnimationAccessor<? extends StaticAnimation> clip = StyleDefense.stopsFromFar(patch, offender, true).orElse(null);
@@ -260,7 +259,7 @@ public final class CeGuardSkill extends ParryingSkill {
      * @param clip     the recoil that plays, for the picture
      */
     private static void fillFocus(ServerPlayer player, @Nullable Entity opponent, Optional<ResourceLocation> clip) {
-        if (!SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.get()) {
+        if (!SorceryConfig.GUARD.parryChargesFocus.get()) {
             FightLog.note(player, "This parry does not fill the Focus: switched off.");
             return;
         }
@@ -285,7 +284,7 @@ public final class CeGuardSkill extends ParryingSkill {
             return; // Epic Fight does not animate this kind of entity.
         }
         if (attackerPatch.getStunShield() <= 0.0F) {
-            HoldStun.afterParry(player, attacker, SorceryConfig.GUARD_PARRY_STUN_SECONDS.get().floatValue());
+            HoldStun.afterParry(player, attacker, SorceryConfig.GUARD.parryStunSeconds.get().floatValue());
         }
         // Something heavier than a zombie slides less far. Something lighter does not fly further,
         // or the punch after the parry could never reach it.
@@ -296,11 +295,11 @@ public final class CeGuardSkill extends ParryingSkill {
     }
 
     static int windowTicks() {
-        return ticks(SorceryConfig.GUARD_PARRY_WINDOW_SECONDS);
+        return ticks(SorceryConfig.GUARD.parryWindowSeconds);
     }
 
     static int restTicks() {
-        return ticks(SorceryConfig.GUARD_PARRY_REST_SECONDS);
+        return ticks(SorceryConfig.GUARD.parryRestSeconds);
     }
 
     private static int ticks(ModConfigSpec.DoubleValue seconds) {

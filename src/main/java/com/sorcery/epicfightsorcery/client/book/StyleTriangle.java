@@ -8,7 +8,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
- * The picture of the four styles in {@link StyleChoiceScreen} and in {@link StylesView} (the author's design of Dec 25): Base in the middle, the other
+ * The picture of the four styles in {@link StyleChoiceScreen} and in {@link StylesView}: Base in the middle, the other
  * three at the corners of a triangle, as in rock, paper, scissors. From each corner an arrow with two swords goes to the
  * style it beats: Trickster beats Powerhouse, Powerhouse beats Brawler, Brawler beats Trickster. The arrows are drawn into
  * the texture, so the other way round needs a new one. Beside each corner hangs a charm with the enemy it is good against.

@@ -29,8 +29,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * is noted in the fight log's file. Nothing here changes how a block works.
  * <p>
  * The lines about a blocked hit and about who paid for a block are written by {@link CeGuard}
- * into the fight log ({@code fightlog/FightLog}), for a player with debug mode on. Until
- * 2026-12-22 they were chat lines with a switch of their own.
+ * into the fight log ({@code fightlog/FightLog}), for a player with debug mode on.
  */
 public final class GuardDebug {
     private GuardDebug() {}
@@ -136,9 +135,9 @@ public final class GuardDebug {
         LastParryCheck last = player.getData(SorceryAttachments.LAST_PARRY_CHECK).orElse(null);
         panel.row("Last hit on the guard", last == null ? "none yet" : GuardDebugText.parryCheck(last.result()));
         panel.row("Parry values", String.format(Locale.ROOT, "window %.2f s, wait %.2f s, stagger %.2f s, push %.1f blocks, fills the Focus: %s",
-            SorceryConfig.GUARD_PARRY_WINDOW_SECONDS.get(), SorceryConfig.GUARD_PARRY_REST_SECONDS.get(),
-            SorceryConfig.GUARD_PARRY_STUN_SECONDS.get(), SorceryConfig.GUARD_PARRY_PUSH_BLOCKS.get(),
-            SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.get() ? "yes" : "no"));
+            SorceryConfig.GUARD.parryWindowSeconds.get(), SorceryConfig.GUARD.parryRestSeconds.get(),
+            SorceryConfig.GUARD.parryStunSeconds.get(), SorceryConfig.GUARD.parryPushBlocks.get(),
+            SorceryConfig.GUARD.parryChargesFocus.get() ? "yes" : "no"));
     }
 
     /**

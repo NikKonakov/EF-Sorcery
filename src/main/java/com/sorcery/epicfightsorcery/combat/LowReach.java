@@ -44,7 +44,7 @@ public final class LowReach {
                 other -> other != player && other.isAlive() && other.getBoundingBox().maxY < head);
             for (LivingEntity other : near) {
                 AABB body = other.getBoundingBox();
-                double top = LowReachRules.top(floor, head, SorceryConfig.STYLE_HITS_DOWN_TO.get(), body.minY, body.maxY, ceilingOver(other, body, head));
+                double top = LowReachRules.top(floor, head, SorceryConfig.STYLE.hitsDownTo.get(), body.minY, body.maxY, ceilingOver(other, body, head));
                 if (top > body.maxY) {
                     bodies.put(other, body);
                     other.setBoundingBox(body.setMaxY(top));

@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.client.book.window;
 
 /**
  * How much of the Trials page's frame burns golden, from 0 to 1 each. It follows what the player has
- * done (the author's wishes of 2026-12-25): the page itself stays a black sky, and the gold is on the
+ * done: the page itself stays a black sky, and the gold is on the
  * frame. It climbs a side with every deed of that side's branch, a finished branch sets its side on
  * fire, and when everything is done the whole frame burns.
  *

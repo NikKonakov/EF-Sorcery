@@ -37,8 +37,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * The training dummy: a target that stands still, never fights back and, in its first kind, never dies, so that one
- * combo move or Divergent Fist's second impact can be tested alone (asked for by the author on
- * 2026-12-21). It is a testing tool. Only an operator can make one, with
+ * combo move or Divergent Fist's second impact can be tested alone.
+ * It is a testing tool. Only an operator can make one, with
  * {@code /sorcery dummy}; nothing in the game spawns it.
  * <p>
  * The dummy is a vanilla husk and not a new kind of entity, for three reasons. Epic Fight
@@ -62,8 +62,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * On Peaceful difficulty Minecraft removes every monster, a dummy too; the command refuses to
  * make one there.
  * <p>
- * <b>The dummy that can die</b> (asked for by the author on 2026-12-22, after his test 1: the
- * steps of the style ladder are earned by kills, and a dummy that never dies cannot show that).
+ * <b>The dummy that can die</b> (the steps
+ * of the style ladder are earned by kills, and a dummy that never dies cannot show that).
  * {@code /sorcery dummy mortal} makes a husk with a husk's ordinary health that is not
  * healed, and {@code /sorcery dummy cursed} the same as a Cursed husk, the kind of mob the
  * step Mastery asks for. Such a dummy still stands still and never attacks. Three things make

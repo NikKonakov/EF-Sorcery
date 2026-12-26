@@ -14,7 +14,7 @@ import yesman.epicfight.api.ex_cap.data.Moveset;
 import yesman.epicfight.gameasset.Armatures;
 
 /**
- * What a fighter of each style does when the player lets him stand (the author's words and his yes of 2026-12-25):
+ * What a fighter of each style does when the player lets him stand (the author's words and his yes):
  * two short habits in the guard (the Brawler hops from side to side, the Powerhouse clenches his fists), and another
  * way of standing for a player who is away. Then the plain style folds its arms and waits, the Brawler has his hands
  * behind his head, the Powerhouse his on his belt, and the Trickster squats.

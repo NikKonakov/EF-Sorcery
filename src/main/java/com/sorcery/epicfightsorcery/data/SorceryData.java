@@ -51,7 +51,7 @@ public final class SorceryData {
      */
     private HumanSkills humanSkills;
     /**
-     * Only in a save from before {@link #humanSkills} (December 2026): the guard skill, the one
+     * Only in a save from before {@link #humanSkills}: the guard skill, the one
      * thing such a save remembers. Null otherwise, and as soon as {@link #setHumanSkills} was called.
      */
     private ResourceLocation guardBeforeCeGuard;
@@ -147,7 +147,7 @@ public final class SorceryData {
         this.styleStep = savedStyle.stepId().flatMap(StyleStep::byId).orElseGet(() -> StyleStep.fromOldStage(techniqueStage));
         this.styleChosen = savedStyle.chosen().orElse(false);
         if (savedStyle.chosen().isEmpty() && this.styleStep.isAtLeast(StyleStep.RHYTHM)) {
-            // A save from before styles were chosen in the book (December 2026): the player keeps the
+            // A save from before styles were chosen in the book: the player keeps the
             // style, the first choice is still open, and the book says that it has something new.
             this.unseenProgress = true;
         }
@@ -210,7 +210,7 @@ public final class SorceryData {
     private static final MapCodec<SavedFocus> FOCUS_FIELDS = RecordCodecBuilder.mapCodec(instance -> instance.group(
         MAYBE_FLOAT.lenientOptionalFieldOf("focus", Optional.empty()).forGetter(SavedFocus::focus),
         MAYBE_FLOAT.lenientOptionalFieldOf("buffer", Optional.<Float>empty()).forGetter(SavedFocus::savedAsBuffer),
-        // The two yes or no of the new rules of the Focus (Dec 25) stand with it, for the reason given above.
+        // The two yes or no of the new rules of the Focus stand with it, for the reason given above.
         Codec.BOOL.lenientOptionalFieldOf("focus_gift", false).forGetter(SavedFocus::gift),
         Codec.BOOL.lenientOptionalFieldOf("knows_energy_key", false).forGetter(SavedFocus::knowsEnergyKey)
     ).apply(instance, SavedFocus::new));
@@ -252,8 +252,8 @@ public final class SorceryData {
      * ladder, the counter toward the next step, the combat time at each step, and whether the
      * player has chosen the style in the book.
      *
-     * @param stepId empty in a save written before the style ladder existed (December 2026)
-     * @param chosen empty in a save written before the book offered the choice (December 2026)
+     * @param stepId empty in a save written before the style ladder existed
+     * @param chosen empty in a save written before the book offered the choice
      */
     private record SavedStyle(FightingStyle fightingStyle, Optional<String> stepId, int count,
                               Map<String, Integer> combatTicksByStepId, Optional<Boolean> chosen, Map<String, Integer> specialKills) {
@@ -710,8 +710,8 @@ public final class SorceryData {
     }
 
     /**
-     * The first Focus of a new Sorcerer: full, and it does not drain until it is used (the new rules of the
-     * Focus, Dec 25). A first fight would show no late hit without it: one zombie does not fill the bar.
+     * The first Focus of a new Sorcerer: full, and it does not drain until it is used.
+     * A first fight would show no late hit without it: one zombie does not fill the bar.
      */
     public void giveFirstFocus() {
         focus = 1.0F;

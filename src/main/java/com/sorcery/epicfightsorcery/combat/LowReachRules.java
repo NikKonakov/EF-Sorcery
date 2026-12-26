@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.combat;
 
 /**
- * How far down the hit boxes of the bare hands reach (the author, Dec 26: "in third person it is hard to hit small things, so all hit boxes have to
+ * How far down the hit boxes of the bare hands reach (the author: "in third person it is hard to hit small things, so all hit boxes have to
  * be a little longer downwards"). The box of a fist or a foot stays as wide and as long as it is, and goes down to just above the floor.
  * <p>
  * Plain Java without a Minecraft import; {@link LowReach} asks it in the running game. Heights are those of the world.

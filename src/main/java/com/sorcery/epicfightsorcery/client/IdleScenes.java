@@ -81,7 +81,7 @@ public final class IdleScenes {
     private static void onBaseMotion(ModifyPlayerLivingMotionEvent.BaseLayer event) {
         AbstractClientPlayerPatch<?> patch = event.getPlayerPatch();
         Standing standing = STANDING.computeIfAbsent(patch, player -> new Standing());
-        if (event.getMotion() != LivingMotions.IDLE || !SorceryConfig.STYLE_IDLE_SCENES.get()) {
+        if (event.getMotion() != LivingMotions.IDLE || !SorceryConfig.STYLE.idleScenes.get()) {
             standing.isOver();
             return;
         }
@@ -120,7 +120,7 @@ public final class IdleScenes {
         standing.roundPlayedUntil = played;
         standing.scene = standing.clock.tick(roundIsOver, times);
 
-        if (Mth.degreesDifferenceAbs(standing.looksTo, player.getYHeadRot()) > SorceryConfig.STYLE_IDLE_LOOK_DEGREES.get()) {
+        if (Mth.degreesDifferenceAbs(standing.looksTo, player.getYHeadRot()) > SorceryConfig.STYLE.idleLookDegrees.get()) {
             standing.looksTo = player.getYHeadRot();
             standing.scene = standing.clock.lookedRound(times);
         }
@@ -129,7 +129,7 @@ public final class IdleScenes {
     private static boolean hasSomethingToDo(AbstractClientPlayerPatch<?> patch, Standing standing) {
         Player player = patch.getOriginal();
         if (player.tickCount % LOOK_EVERY == 0) {
-            double near = SorceryConfig.STYLE_IDLE_ENEMY_BLOCKS.get();
+            double near = SorceryConfig.STYLE.idleEnemyBlocks.get();
             standing.enemyIsNear = !player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(2.0 * near),
                 mob -> mob instanceof Enemy && mob.isAlive() && (mob.isAggressive() || mob.distanceTo(player) <= near)).isEmpty();
         }
@@ -143,7 +143,7 @@ public final class IdleScenes {
     }
 
     private static IdleClock.Times times() {
-        return new IdleClock.Times(SorceryConfig.STYLE_IDLE_VARIATION_ROUND.get(), SorceryConfig.STYLE_IDLE_AFK_SECONDS.get(),
-            SorceryConfig.STYLE_IDLE_AFK_SCENE_ROUND.get());
+        return new IdleClock.Times(SorceryConfig.STYLE.idleVariationRound.get(), SorceryConfig.STYLE.idleAfkSeconds.get(),
+            SorceryConfig.STYLE.idleAfkSceneRound.get());
     }
 }

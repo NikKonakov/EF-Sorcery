@@ -36,7 +36,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * or "you are not", so that it can show the combat indicator; nobody is told about other players.
  * It travels in the synced state ({@code SorceryView.inCombat}).
  * <p>
- * Debug mode lifts the limits of a real fight (the author, 2026-12-25), and only here:
+ * Debug mode lifts the limits of a real fight, and only here:
  * {@link #debugLifts}. Every feature that asks this class gets that with it.
  */
 public final class CombatTracker {
@@ -295,7 +295,7 @@ public final class CombatTracker {
         if (!(dead.level() instanceof ServerLevel level) || dead instanceof Player) {
             return;
         }
-        int lingerTicks = (int) Math.round(SorceryConfig.COMBAT_LINGER_AFTER_KILL_SECONDS.get() * TICKS_PER_SECOND);
+        int lingerTicks = (int) Math.round(SorceryConfig.ENERGY.combatLingerAfterKillSeconds.get() * TICKS_PER_SECOND);
         for (ServerPlayer player : level.players()) {
             // opponentDied does nothing for a player who was not fighting this mob.
             state(player).opponentDied(dead.getUUID(), lingerTicks);
@@ -326,9 +326,9 @@ public final class CombatTracker {
             state.endFightsOfDebugMode();
         }
 
-        double radius = SorceryConfig.COMBAT_NEAR_RADIUS.get();
-        int memoryTicks = (int) Math.round(SorceryConfig.COMBAT_MEMORY_SECONDS.get() * TICKS_PER_SECOND);
-        double threatRadius = SorceryConfig.COMBAT_THREAT_RADIUS.get();
+        double radius = SorceryConfig.ENERGY.combatNearRadius.get();
+        int memoryTicks = (int) Math.round(SorceryConfig.ENERGY.combatMemorySeconds.get() * TICKS_PER_SECOND);
+        double threatRadius = SorceryConfig.ENERGY.combatThreatRadius.get();
         ServerLevel level = player.serverLevel();
         state.tick(memoryTicks,
             opponent -> isNear(level, player, opponent, radius),

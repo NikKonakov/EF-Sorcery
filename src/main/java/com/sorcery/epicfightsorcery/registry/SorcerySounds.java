@@ -7,7 +7,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * The mod's own sounds, the author's picks of Dec 25. Which files an event plays, one of them at random,
+ * The mod's own sounds, the author's picks. Which files an event plays, one of them at random,
  * is in {@code assets/epicfight_sorcery/sounds.json}.
  * <p>
  * Epic Fight plays a hit always at the same volume and pitch, so what varies has to be the files: an

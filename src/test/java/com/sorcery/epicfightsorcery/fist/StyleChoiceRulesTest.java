@@ -10,7 +10,7 @@ import com.sorcery.epicfightsorcery.fist.StyleChoiceRules.Answer;
 import com.sorcery.epicfightsorcery.fist.StyleChoiceRules.Situation;
 import org.junit.jupiter.api.Test;
 
-/** The author's design of Dec 25: at Rhythm the first choice is free, and every change after it uses up a relic. */
+/** The author's design: at Rhythm the first choice is free, and every change after it uses up a relic. */
 class StyleChoiceRulesTest {
 
     private static Situation at(StyleStep step, boolean chosen, int relics) {

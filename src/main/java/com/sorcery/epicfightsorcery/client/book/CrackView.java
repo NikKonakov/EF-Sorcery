@@ -69,7 +69,7 @@ final class CrackView {
 
     /** A server config has no values before the server has sent them. */
     static boolean allowed() {
-        return !GhostTab.calm() && SorceryConfig.SPEC.isLoaded() && SorceryConfig.HINTS_ENABLED.get();
+        return !GhostTab.calm() && SorceryConfig.SPEC.isLoaded() && SorceryConfig.WORLD.hintsEnabled.get();
     }
 
     /** The lightning on the page: after the page's ground, and before the texts, the steps and the tabs. */

@@ -10,8 +10,8 @@ import java.util.function.Supplier;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * The numbers a tester sets while he plays: the tab "Config" of the test menu on F7 and {@code /sorcery test set} (the author,
- * Dec 26: tabs, "for example Set, Config"). Each stands for one or more settings of the mod's config file, all of them read anew
+ * The numbers a tester sets while he plays: the tab "Config" of the test menu on F7 and {@code /sorcery test set}
+ * (tabs, "for example Set, Config"). Each stands for one or more settings of the mod's config file, all of them read anew
  * whenever they are needed, so a change counts at once; it is written into the file and is still there after a restart.
  * <p>
  * No damage here: that is the balance profile's, and its turn comes later.
@@ -21,19 +21,19 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public enum TestDial {
     /** The styles rest for different times, so this one is the multiplier on all of them. */
     DODGE_REST("rest", "Dodge rest", "How long a dash and a dodge need to come back, from the next one on. All four styles change together, each keeps its own share",
-        Unit.TIMES, () -> List.of(SorceryConfig.STYLE_DODGE_REST_TIMES), 0.0, 2.0, 0.1),
+        Unit.TIMES, () -> List.of(SorceryConfig.STYLE.dodgeRestTimes), 0.0, 2.0, 0.1),
     SPECIAL_COOLDOWN("cooldown", "Special cooldown", "How long until the same special may be used again. Counts for one that waits already",
-        Unit.SECONDS, () -> List.copyOf(SorceryConfig.SPECIAL_COOLDOWNS.values()), 0.0, 30.0, 1.0),
+        Unit.SECONDS, () -> List.copyOf(SorceryConfig.SPECIAL.cooldowns.values()), 0.0, 30.0, 1.0),
     HIT_STUN("stun", "Stun after a hit", "How long an ordinary hit holds a mob. Specials keep their own stun",
-        Unit.SECONDS, () -> List.of(SorceryConfig.HOLD_AFTER_HIT_SECONDS), 0.0, 2.0, 0.1),
+        Unit.SECONDS, () -> List.of(SorceryConfig.DIVERGENT.holdAfterHitSeconds), 0.0, 2.0, 0.1),
     HIT_BOX("hitbox", "Hit box size", "How far round the fist or the foot an ordinary hit meets somebody, in every style. F3 + B shows the boxes. Of the specials only the Lariat follows",
-        Unit.TIMES, () -> List.of(SorceryConfig.STYLE_HIT_BOX_TIMES), 0.75, 1.5, 0.05),
+        Unit.TIMES, () -> List.of(SorceryConfig.STYLE.hitBoxTimes), 0.75, 1.5, 0.05),
     THROW("throw", "Throw distance", "How far the last hit of a series, the Zone and every special send an enemy",
         Unit.TIMES, SorceryConfig::throwDistances, 0.0, 2.0, 0.1),
     BLOCK_ANSWER("window", "Punish, Zone time", "How long after a blocked blow a press gives the Punish or the Zone",
-        Unit.SECONDS, () -> List.of(SorceryConfig.STYLE_BLOCK_ANSWER_SECONDS), 0.0, 1.0, 0.05),
+        Unit.SECONDS, () -> List.of(SorceryConfig.STYLE.blockAnswerSeconds), 0.0, 1.0, 0.05),
     ZONE_SIZE("zone", "Zone size", "How far round you the Zone reaches",
-        Unit.BLOCKS, () -> List.of(SorceryConfig.STYLE_ZONE_REACH), 1.0, 6.0, 0.5);
+        Unit.BLOCKS, () -> List.of(SorceryConfig.STYLE.zoneReach), 1.0, 6.0, 0.5);
 
     /** Typed in place of a number, it gives back the mod's own. */
     public static final String USUAL = "usual";
@@ -169,7 +169,7 @@ public enum TestDial {
                 return false;
             }
         }
-        return SorceryConfig.hitStopSet().filter(HitStopSet.START::equals).isPresent();
+        return SorceryConfig.HIT_STOP.hitStopSet().filter(HitStopSet.START::equals).isPresent();
     }
 
     /**
@@ -179,7 +179,7 @@ public enum TestDial {
      */
     public String words(double number, FightingStyle style) {
         if (this == DODGE_REST) {
-            return NumberText.oneDecimal((float) (number * SorceryConfig.defense(style).dashRestSeconds())) + Unit.SECONDS.after;
+            return NumberText.oneDecimal((float) (number * SorceryConfig.STYLE.defense(style).dashRestSeconds())) + Unit.SECONDS.after;
         }
         String shown = this.step >= 1.0 ? String.valueOf(Math.round(number)) : this.step < 0.1 ? NumberText.twoDecimals((float) number) : NumberText.oneDecimal((float) number);
         return this.unit == Unit.TIMES ? "x" + shown : shown + this.unit.after;
@@ -191,7 +191,7 @@ public enum TestDial {
      */
     public static String changed(FightingStyle style) {
         List<String> lines = new ArrayList<>();
-        SorceryConfig.hitStopSet().ifPresentOrElse(set -> {
+        SorceryConfig.HIT_STOP.hitStopSet().ifPresentOrElse(set -> {
             if (set != HitStopSet.START) {
                 lines.add("Freeze: " + set.word() + " (usual " + HitStopSet.START.word() + ")");
             }

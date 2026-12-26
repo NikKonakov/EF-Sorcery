@@ -29,7 +29,7 @@ class RunUpRulesTest {
         return speeds;
     }
 
-    /** The author, Dec 25: he shuffled his feet and then burst forward. */
+    /** He shuffled his feet and then burst forward. */
     @Test
     void theSpeedHasNoSteps() {
         for (float[] way : new float[][] {{1.9F, 0.70F}, {2.4F, 0.70F}, {2.4F, 0.75F}, {3.5F, 0.75F}, {4.7F, 0.75F}}) {
@@ -43,7 +43,7 @@ class RunUpRulesTest {
         }
     }
 
-    /** The slide at 3, 3.5, 4.4, 5.7 and 7 blocks (the author, Dec 26): from the run on he only gets faster. */
+    /** The slide at 3, 3.5, 4.4, 5.7 and 7 blocks: from the run on he only gets faster. */
     @Test
     void withLongStridesHeNeverBrakes() {
         for (float[] way : new float[][] {{2.05F, 0.34F}, {2.55F, 0.34F}, {3.45F, 0.45F}, {4.75F, 0.62F}, {6.05F, 0.85F}}) {

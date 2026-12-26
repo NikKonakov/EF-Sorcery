@@ -11,7 +11,7 @@ import com.sorcery.epicfightsorcery.defense.ZoneReady;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Optional;
@@ -85,7 +85,7 @@ public final class SpecialSlotIcon {
     public static void draw(SkillContainer slot, GuiGraphics graphics, int x, int y, float partialTick) {
         List<Cooling> cooling = cooling(slot.getExecutor().getOriginal(), partialTick);
         Optional<ZoneReady> zone = slot.isDisabled() ? Optional.empty() : ZoneReady.of(slot.getExecutor(), partialTick);
-        FightingStyle style = SpecialMoves.styleInHand(slot.getExecutor()).orElse(FightingStyle.DEFAULT);
+        FightingStyle style = SpecialPress.styleInHand(slot.getExecutor()).orElse(FightingStyle.DEFAULT);
         int since = slot.getExecutor().getOriginal().tickCount - begunAt;
         if (zone.isPresent()) {
             drawZone(graphics, style, zone.get(), since, x - SIGN_OVER, y - SIGN_OVER);
@@ -93,12 +93,12 @@ public final class SpecialSlotIcon {
             return;
         }
         // None for the moment between a weapon leaving the hand and the slot being emptied: the skill's own icon.
-        Optional<SpecialMove> shown = SpecialMoves.moveShown(slot.getExecutor(), HeldKeys.now());
+        Optional<SpecialMove> shown = SpecialPress.moveShown(slot.getExecutor(), HeldKeys.now());
         ResourceLocation icon = shown.map(SpecialIcons::of).orElseGet(slot.getSkill()::getSkillTexture);
         Optional<Cooling> onSlot = cooling.stream().filter(one -> shown.filter(one.move()::equals).isPresent()).findFirst();
         boolean waits = onSlot.filter(Cooling::waits).isPresent();
         // In the block and after a parry the key is the Zone or the counter, and not this move.
-        boolean works = !slot.isDisabled() && !StyleDefense.takesTheSpecialKey(slot.getExecutor()) && SpecialMoves.moveNow(slot.getExecutor(), HeldKeys.now()).isPresent();
+        boolean works = !slot.isDisabled() && !StyleDefense.takesTheSpecialKey(slot.getExecutor()) && SpecialPress.moveNow(slot.getExecutor(), HeldKeys.now()).isPresent();
         drawWindow(graphics, style, SpecialWindow.stateOf(since, works), icon, works, waits, x - SIGN_OVER, y - SIGN_OVER);
         onSlot.ifPresent(one -> SpecialCooldownView.drawOnSlot(graphics, one.since(), one.left(), x - SIGN_OVER, y - SIGN_OVER));
         SpecialCooldownView.drawOthers(graphics, style, cooling.stream().filter(one -> !onSlot.filter(one::equals).isPresent()).toList(),
@@ -118,7 +118,7 @@ public final class SpecialSlotIcon {
     }
 
     /**
-     * The Zone of the style (the author's yes of Dec 26): gray while he waits behind his guard for a blow, in color with a lit frame and a short
+     * The Zone of the style: gray while he waits behind his guard for a blow, in color with a lit frame and a short
      * flash while the key gives it, behind chains while it rests. {@code hud/ZoneArrows} says the same at the crosshair.
      */
     private static void drawZone(GuiGraphics graphics, FightingStyle style, ZoneReady zone, int sinceBegun, int x, int y) {

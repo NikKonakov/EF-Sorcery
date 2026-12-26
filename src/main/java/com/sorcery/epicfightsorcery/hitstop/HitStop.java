@@ -17,8 +17,8 @@ import com.sorcery.epicfightsorcery.hitstop.HitStopPayload.From;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.List;
@@ -45,7 +45,7 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
 
 /**
  * Hit-stop: when a hit lands, the picture of both fighters stands still for a moment, and the
- * heavier the hit, the longer it stands (the author's request of 2026-12-23). This class is the
+ * heavier the hit, the longer it stands. This class is the
  * server's half: it sees the hit, asks {@link HitStopRules} how long, and tells the clients.
  * <p>
  * <b>Only the picture stops.</b> The game itself runs on: the clips' own clocks, damage, stuns,
@@ -118,7 +118,7 @@ public final class HitStop {
      * @param charged the hit spent Focus
      */
     public static void playerHitLanded(ServerPlayer player, LivingEntity target, float damage, boolean charged) {
-        if (!(damage > 0.0F) || SpecialMoves.hitOfBlow().filter(SpecialHit::holdsNoPicture).isPresent()) {
+        if (!(damage > 0.0F) || SpecialBlows.hitOfBlow().filter(SpecialHit::holdsNoPicture).isPresent()) {
             return;
         }
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
@@ -136,10 +136,10 @@ public final class HitStop {
             return;
         }
         CapabilityItem weapon = patch.getHoldingItemCapability(patch.getPrimaryHand());
-        // The splash of Todo's last hit is played with that hit's clip, but it is a light one.
+        // The splash of the Powerhouse's last hit is played with that hit's clip, but it is a light one.
         HitKind kind = player.isPassenger() || HitSplash.isStriking() ? HitKind.COMBO : kindOf(clip, weapon.getAutoAttackMotion(patch));
-        if (SpecialMoves.laysDown(player)) {
-            // The last leap of Mahito's chase is played with the same clip as the lighter ones.
+        if (SpecialBlows.laysDown(player)) {
+            // The last leap of the Trickster's chase is played with the same clip as the lighter ones.
             kind = HitKind.SPECIAL;
         }
         // One clip can hold several strikes; Epic Fight calls each a "phase". Time 0 while it still blends into the clip.
@@ -198,9 +198,9 @@ public final class HitStop {
     /** @param reportTo the player whose test panel and fight log show this hit */
     private static void play(ServerPlayer reportTo, LivingEntity attacker, LivingEntity target, HitKind kind, boolean charged,
                              boolean holdAttacker, float styleStrength, From from) {
-        float seconds = HitStopRules.seconds(kind, charged, styleStrength, SorceryConfig.hitStopTuning());
+        float seconds = HitStopRules.seconds(kind, charged, styleStrength, SorceryConfig.HIT_STOP.hitStopTuning());
         // The impact of a blow with weight is as long as the picture of its kind is held.
-        boolean heavy = SpecialMoves.hitOfBlow().map(SpecialHit::impact).filter(kind::equals).isPresent();
+        boolean heavy = SpecialBlows.hitOfBlow().map(SpecialHit::impact).filter(kind::equals).isPresent();
         reportTo.setData(SorceryAttachments.LAST_HIT_STOP, Optional.of(
             new LastHitStop(kind, charged, holdAttacker, seconds, from, reportTo.level().getGameTime())));
         if (!(seconds > 0.0F)) {
@@ -242,7 +242,7 @@ public final class HitStop {
 
     /** The style's multiplier on every hold; 1 when no style swings (a weapon, a Human). */
     private static float styleStrength(Optional<FightingStyle> style) {
-        return style.map(SorceryConfig::styleHitStopStrength).orElse(1.0F);
+        return style.map(SorceryConfig.STYLE::hitStopStrength).orElse(1.0F);
     }
 
     // =====================================================================
@@ -250,7 +250,7 @@ public final class HitStop {
     // =====================================================================
 
     private static void panelRows(ServerPlayer player, TestPanel.Builder panel) {
-        HitStopRules.Tuning tuning = SorceryConfig.hitStopTuning();
+        HitStopRules.Tuning tuning = SorceryConfig.HIT_STOP.hitStopTuning();
         String last = "none yet";
         LastHitStop done = player.getData(SorceryAttachments.LAST_HIT_STOP).orElse(null);
         if (done != null) {

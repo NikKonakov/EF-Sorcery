@@ -16,7 +16,7 @@ public final class DashRules {
      * The recoil clips are 0.4 to 0.8 s long, and with Epic Fight's default the whole clip locks walking
      * and turning. A mob that stays in touch, such as a slime, lands a blocked hit every 0.5 s
      * (Epic Fight gives 10 ticks without a hit after a block), so one recoil ran into the next
-     * and the player could neither walk away nor turn (the author's report of Dec 22). Epic
+     * and the player could neither walk away nor turn. Epic
      * Fight uses 0.2 s for the recoils of its own Parrying skill; the same value here leaves
      * about half of every half second free (the short blend into the clip counts as locked too).
      * <p>

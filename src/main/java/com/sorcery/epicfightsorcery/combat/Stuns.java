@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.combat;
 
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.HeavyImpact;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialProtection;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -124,7 +124,7 @@ public final class Stuns {
     }
 
     private static boolean flinch(LivingEntity target, Wanted stun) {
-        if (target.hasEffect(EpicFightMobEffects.STUN_IMMUNITY) || SpecialMoves.cannotBeBrokenOff(target)) {
+        if (target.hasEffect(EpicFightMobEffects.STUN_IMMUNITY) || SpecialProtection.cannotBeBrokenOff(target)) {
             return false;
         }
         // Null when Epic Fight does not animate this kind of entity and its rule "globalStun" is off.

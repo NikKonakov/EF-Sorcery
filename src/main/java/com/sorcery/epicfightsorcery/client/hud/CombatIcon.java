@@ -20,9 +20,7 @@ import org.slf4j.Logger;
 
 /**
  * The combat icon: three cow skulls, one looking at the player and one to each side, with cursed
- * marks painted on the face of the middle one. The author asked for it on 2026-12-22 in place of the
- * label in the corner of the screen; the words "IN COMBAT" below it are gone since 2026-12-26, because
- * the skulls say it.
+ * marks painted on the face of the middle one. It has no words: the skulls say it.
  * <p>
  * It stands in the middle of the screen's width, between the crosshair and the top edge.
  * {@link CombatIndicator} says when there is a fight, {@link CombatIconMotion} how the icon

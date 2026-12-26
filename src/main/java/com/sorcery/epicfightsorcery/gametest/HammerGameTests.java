@@ -22,9 +22,11 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
@@ -47,7 +49,7 @@ import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Todo's hammer: the special after the last hit of his series, both hands from above (the author's pick of Dec 25). That hit
+ * The Powerhouse's hammer: the special after the last hit of his series, both hands from above. That hit
  * has thrown the enemy back, so where it matters both of them move, as in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -92,7 +94,7 @@ public final class HammerGameTests {
             ServerPlayerPatch patch = patchOf(helper, player);
             Mob zombie = ChaseGameTests.toughZombie(helper);
             boolean landed = ChaseGameTests.hitLands(patch, hit, zombie);
-            boolean opened = SpecialMoves.moveNow(patch).filter(move -> move == SpecialMove.HAMMER).isPresent();
+            boolean opened = SpecialPress.moveNow(patch).filter(move -> move == SpecialMove.HAMMER).isPresent();
             if (!landed || opened != (hit == last)) {
                 wrong.add(hit.registryName().getPath() + ": landed " + landed + ", opened the hammer " + opened);
             }
@@ -106,7 +108,7 @@ public final class HammerGameTests {
         for (int tick = 0; tick < TICKS && plays(patch, last); tick++) {
             patch.preTick();
             SpecialMoves.tick(patch);
-            if (SpecialMoves.moveNow(patch).filter(move -> move == SpecialMove.HAMMER).isPresent()) {
+            if (SpecialPress.moveNow(patch).filter(move -> move == SpecialMove.HAMMER).isPresent()) {
                 wrong.add("a hit at nobody opened the hammer");
                 break;
             }
@@ -176,7 +178,7 @@ public final class HammerGameTests {
                 free += blows == 1 && !TrainingDummy.isStunned(enemy) ? 1 : 0;
             }
         }
-        boolean energy = SpecialMoves.beganWithEnergy(player);
+        boolean energy = SpecialBlows.beganWithEnergy(player);
         enemy.discard();
         // To the end of the clip: out of the middle of it the next hit of this stand-in would meet nobody.
         for (int tick = 0; tick < TICKS; tick++) {
@@ -191,7 +193,7 @@ public final class HammerGameTests {
     }
 
     /**
-     * The last hit throws the enemy three blocks back, and Todo goes after him: at once and at the end of the pause the hammer
+     * The last hit throws the enemy three blocks back, and the Powerhouse goes after him: at once and at the end of the pause the hammer
      * still meets him, he cannot do anything before that, and he lies. Before Mastery it is a plain one.
      */
     @GameTest(template = "empty")

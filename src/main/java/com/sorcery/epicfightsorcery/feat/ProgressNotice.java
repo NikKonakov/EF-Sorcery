@@ -18,7 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
  * It is a title in the middle of the screen, sent by the server with vanilla's own means, so the
  * client needs no code: the name of what was gained in large letters, and under it what it gives.
  * <p>
- * It is told once (the author's request of 2026-12-26; before that a toast and a line in the chat
+ * It is told once (before that a toast and a line in the chat
  * said the same): whoever misses it finds the "!" on the book. A trial that opens nothing has the
  * toast in place of the title.
  * <p>

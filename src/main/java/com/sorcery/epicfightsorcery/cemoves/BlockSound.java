@@ -8,7 +8,7 @@ import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import yesman.epicfight.registry.entries.EpicFightSounds;
 
 /**
- * The sound of a blow stopped with the bare forearms (the author's picks of Dec 25): bone on bone, or another
+ * The sound of a blow stopped with the bare forearms: bone on bone, or another
  * one when cursed energy pays for the block.
  * <p>
  * Epic Fight's guard plays the clash of two weapons for every block, in the middle of its own method and before

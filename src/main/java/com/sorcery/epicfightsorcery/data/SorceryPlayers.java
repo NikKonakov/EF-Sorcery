@@ -65,7 +65,7 @@ public final class SorceryPlayers {
      */
     private static SorceryView fullView(ServerPlayer player) {
         SorceryData data = get(player);
-        StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
+        StyleLadderRules.Tuning ladder = SorceryConfig.DIVERGENT.styleLadderTuning();
         StyleStep step = data.getStyleStep();
         // Rhythm asks for kills with each special of the style; the book shows them one by one.
         List<SpecialKills.Row> specials = SpecialKills.rows(SpecialRules.all(data.getFightingStyle()), data.getSpecialKills(),

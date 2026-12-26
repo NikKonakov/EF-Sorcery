@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.defense;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.registry.HiddenCreativeTab;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
@@ -42,7 +42,7 @@ public final class StyleDodgeSkill extends DodgeSkill {
 
     /** The bare-hand style whose moves the key gives now; empty with a weapon in hand and for a Human. */
     public static Optional<FightingStyle> styleOf(PlayerPatch<?> patch) {
-        return SpecialMoves.styleInHand(patch);
+        return SpecialPress.styleInHand(patch);
     }
 
     /**
@@ -92,8 +92,8 @@ public final class StyleDodgeSkill extends DodgeSkill {
 
     /** As Epic Fight does it for its own price: heavy armor makes a dodge dearer. The second of a pair costs more. */
     private static float priceOf(PlayerPatch<?> patch, FightingStyle style, DefenseMove move, boolean second) {
-        float times = second ? SorceryConfig.STYLE_MAHITO_SECOND_STAMINA.get().floatValue() : 1.0F;
-        return patch.getModifiedStaminaConsume(SorceryConfig.defense(style).stamina(move) * times);
+        float times = second ? SorceryConfig.STYLE.foldingSecondStamina.get().floatValue() : 1.0F;
+        return patch.getModifiedStaminaConsume(SorceryConfig.STYLE.defense(style).stamina(move) * times);
     }
 
     /**

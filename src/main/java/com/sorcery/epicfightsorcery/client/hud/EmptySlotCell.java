@@ -28,7 +28,7 @@ public final class EmptySlotCell {
 
     /**
      * The picture: two cells, one below the other, first at rest and then chosen. A fist in a red
-     * thread, in the colors of the book and the paper talisman (the author's pick of 2026-12-25).
+     * thread, in the colors of the book and the paper talisman.
      */
     private static final ResourceLocation PICTURE =
         ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "textures/gui/hud/empty_slot.png");

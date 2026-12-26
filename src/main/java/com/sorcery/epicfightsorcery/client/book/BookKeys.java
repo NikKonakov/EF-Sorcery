@@ -9,7 +9,7 @@ public final class BookKeys {
 
     /**
      * Default: H. Epic Fight 21.17.3 uses K, Y, R, G and Left Alt, and vanilla
-     * leaves H free. The first default was B; the author changed it on Dec 20,
+     * leaves H free. The first default was B; the author changed it
      * after playing, because Minecraft toggles its narrator on Ctrl+B and Left
      * Ctrl is the sprint key, so the book opened while sprinting switched the
      * narrator on (docs/checks.md, section 2).

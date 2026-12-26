@@ -160,7 +160,7 @@ public final class StyleHitGameTests {
 
     /**
      * The ground combo flows: in every style Epic Fight takes the next punch from the moment the hit
-     * window of the one before it closes, and not earlier. Only the last hit keeps the player longer. Todo's fists first go on
+     * window of the one before it closes, and not earlier. Only the last hit keeps the player longer. The Powerhouse's fists first go on
      * through the enemy for about a tenth of a second.
      */
     @GameTest(template = "empty")
@@ -280,7 +280,7 @@ public final class StyleHitGameTests {
         ChunkPos field = new ChunkPos(BlockPos.containing(FIELD));
         helper.getLevel().setChunkForced(field.x, field.z, true);
         helper.getLevel().getChunk(field.x, field.z);
-        double before = SorceryConfig.STYLE_HIT_BOX_TIMES.get();
+        double before = SorceryConfig.STYLE.hitBoxTimes.get();
         List<Mob> row = new ArrayList<>();
         List<String> wrong = new ArrayList<>();
         try {
@@ -297,7 +297,7 @@ public final class StyleHitGameTests {
                     double[] behind = new double[3];
                     double[] sizes = {0.75, 1.0, 1.5};
                     for (int size = 0; size < sizes.length; size++) {
-                        SorceryConfig.STYLE_HIT_BOX_TIMES.set(sizes[size]);
+                        SorceryConfig.STYLE.hitBoxTimes.set(sizes[size]);
                         for (Entity met : inTheBox(patch, hit.get())) {
                             double away = met.getZ() - player.getZ();
                             ahead[size] = Math.max(ahead[size], away);
@@ -307,12 +307,12 @@ public final class StyleHitGameTests {
                     if (!(ahead[0] < ahead[1] && ahead[1] < ahead[2] && ahead[2] < ahead[1] + 0.8) || behind[2] > behind[1]) {
                         wrong.add(hit.registryName().getPath() + " at 0.75, 1 and 1.5 reaches " + Arrays.toString(ahead) + " ahead and " + Arrays.toString(behind) + " behind him");
                     }
-                    SorceryConfig.STYLE_HIT_BOX_TIMES.set(1.0);
+                    SorceryConfig.STYLE.hitBoxTimes.set(1.0);
                     for (AttackAnimation.JointColliderPair limb : hit.get().phases[0].colliders) {
                         Collider drawn = limb.getSecond();
-                        SorceryConfig.STYLE_HIT_BOX_TIMES.set(1.25);
+                        SorceryConfig.STYLE.hitBoxTimes.set(1.25);
                         boolean changes = limb.getSecond() != drawn;
-                        SorceryConfig.STYLE_HIT_BOX_TIMES.set(1.0);
+                        SorceryConfig.STYLE.hitBoxTimes.set(1.0);
                         if (!changes || limb.getSecond() != drawn) {
                             wrong.add(hit.registryName().getPath() + " has not the box as drawn at 1, or the same one at 1.25");
                         }
@@ -320,7 +320,7 @@ public final class StyleHitGameTests {
                 }
             }
         } finally {
-            SorceryConfig.STYLE_HIT_BOX_TIMES.set(before);
+            SorceryConfig.STYLE.hitBoxTimes.set(before);
             row.forEach(Entity::discard);
             helper.getLevel().setChunkForced(field.x, field.z, false);
             data.reset();
@@ -340,7 +340,7 @@ public final class StyleHitGameTests {
     }
 
     /**
-     * Todo is slow, so his fists have the biggest boxes. Every ground hit of his and his air attack hurt two
+     * The Powerhouse is slow, so his fists have the biggest boxes. Every ground hit of his and his air attack hurt two
      * zombies who stand side by side in front of him; of the other styles' ground hits only the wide swing of the
      * plain style does. Nobody behind his back is hurt, and nobody behind a wall. The sprint attack is not part of this.
      */
@@ -455,7 +455,7 @@ public final class StyleHitGameTests {
     private record Charge(FightingStyle style, double opens, double arrives, double standOff, double goes, double[] standing, double[] walking) {}
 
     /**
-     * The author, Dec 25, of all four: he shuffled his feet and then burst forward, too fast and not far enough. He runs on
+     * The author of all four: he shuffled his feet and then burst forward, too fast and not far enough. He runs on
      * from the click, with somebody near too, hits as the limb arrives, and stops at an edge and at a wall.
      */
     @GameTest(template = "empty")
@@ -489,7 +489,7 @@ public final class StyleHitGameTests {
     private static final float LOOKS_DOWN_AT_IT = 40.0F;
 
     /**
-     * Found by reading the clips, Dec 26: a fist out of a run passed over a silverfish, however he looked at it. With a look down
+     * A fist out of a run passed over a silverfish, however he looked at it. With a look down
      * the chest bends as in the series, and the hit of Base, of the Brawler and of the Powerhouse meets a silverfish and a small
      * slime. The Trickster's knee does not hang at the chest: {@link #theKneeOutOfARunMeetsWhoeverIsLowBesideHimOrWalks}.
      */
@@ -528,7 +528,7 @@ public final class StyleHitGameTests {
     }
 
     /**
-     * The author, Dec 26: the Trickster's hit out of a run "is often hard to hit the enemy with". The knee alone passed over everything
+     * The Trickster's hit out of a run "is often hard to hit the enemy with". The knee alone passed over everything
      * low and beside somebody a block from his line, and he could not turn after one who walked across. Nobody has to look down for it.
      */
     @GameTest(template = "empty")
@@ -592,7 +592,7 @@ public final class StyleHitGameTests {
     }
 
     /**
-     * The author, Dec 26: the ram has stages. It lunges, then he fights for his balance and drags himself on, and if that meets
+     * The ram has stages. It lunges, then he fights for his balance and drags himself on, and if that meets
      * nobody either he rolls over his shoulder and lies open. A wall or an edge ends it after the lunge, and whoever he hits, or
      * blocks with a shield, stops him in the lunge.
      */
@@ -605,7 +605,7 @@ public final class StyleHitGameTests {
         Ram open = ram(patch, () -> { });
         // He drags himself on for 1.9 blocks. The stand-in is not moved in the tick in which the next clip takes over.
         if (open.dragged() < 1.4 || open.dragged() > 2.2 || open.rolled() < 2.6 || open.rolled() > 3.8
-                || Math.abs(open.busy() - SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.get()) > 0.11) {
+                || Math.abs(open.busy() - SorceryConfig.STYLE.bracedRamMissSeconds.get()) > 0.11) {
             wrong.add("with nobody there " + open);
         }
         for (boolean shield : new boolean[] {false, true}) {
@@ -639,8 +639,8 @@ public final class StyleHitGameTests {
     }
 
     /**
-     * The author, Dec 26: whoever the ram meets at once gets all of it, and whoever it meets late gets less, on his body and on his
-     * block. The first stuns him as every hit out of a sprint, the second only as long as Todo is busy himself.
+     * Whoever the ram meets at once gets all of it, and whoever it meets late gets less, on his body and on his
+     * block. The first stuns him as every hit out of a sprint, the second only as long as the Powerhouse is busy himself.
      */
     @GameTest(template = "empty")
     public static void aRamThatComesLateIsWeak(GameTestHelper helper) {
@@ -662,14 +662,14 @@ public final class StyleHitGameTests {
                 }
             });
             lost[late] = lostBy(husk);
-            int stands = (int) Math.round(SorceryConfig.sprintOf(FightingStyle.BRACED).stun().get() * 20.0);
+            int stands = (int) Math.round(SorceryConfig.STYLE.sprintOf(FightingStyle.BRACED).stun().get() * 20.0);
             boolean asItShould = late == 0 ? !thrown[0] && ram.dragged() < 0.0 && Math.abs(stunned[0] - stands) <= 2
                 : !thrown[0] && ram.dragged() > 0.5 && push[0] > 0.1 && stunned[0] > 8 && Math.abs(stunned[0] - ram.waits()) <= 2;
             if (!asItShould || ram.rolled() >= 0.0) {
                 wrong.add((late == 0 ? "at once: " : "late: ") + ram + ", thrown " + thrown[0] + ", stunned for " + stunned[0] + " ticks, pushed " + push[0]);
             }
         }
-        double share = SorceryConfig.damage(DamageKey.RAM_LATE) / SorceryConfig.damage(DamageKey.of(FightingStyle.BRACED, OrdinaryHit.SPRINT));
+        double share = SorceryConfig.BALANCE.damage(DamageKey.RAM_LATE) / SorceryConfig.BALANCE.damage(DamageKey.of(FightingStyle.BRACED, OrdinaryHit.SPRINT));
         if (Math.abs(lost[1] / lost[0] - share) > 0.03) {
             wrong.add("the late one takes " + lost[1] + ", the other one " + lost[0]);
         }
@@ -679,7 +679,7 @@ public final class StyleHitGameTests {
         float ram = impact(patch, SorceryStyleHits.of(FightingStyle.BRACED).sprint().get(), blocks) / punch;
         float drag = impact(patch, SorceryStyleHits.RAM_DRAG.get(), blocks) / punch;
         blocks.discard();
-        if (Math.abs(ram - SorceryConfig.STYLE_TODO_RAM_BLOCK_DAMAGE.get()) > 0.01 || Math.abs(drag - SorceryConfig.STYLE_TODO_RAM_LATE_BLOCK_DAMAGE.get()) > 0.01) {
+        if (Math.abs(ram - SorceryConfig.STYLE.bracedRamBlockDamage.get()) > 0.01 || Math.abs(drag - SorceryConfig.STYLE.bracedRamLateBlockDamage.get()) > 0.01) {
             wrong.add("to block it costs as much as " + ram + " punches, and late " + drag);
         }
         SpecialMoveGameTests.runway(helper, Blocks.AIR, 12, null);
@@ -883,8 +883,8 @@ public final class StyleHitGameTests {
             swing(player, patch, hit);
             byItsNumber[0] = lostBy(bare);
         });
-        float expected = 0.8F * (1.0F + SorceryConfig.damage(DamageKey.FIST_BONUS)) * SorceryConfig.damage(DamageKey.FIST_MULTIPLIER)
-            * SorceryConfig.damage(DamageKey.everyBlow(FightingStyle.BRACED));
+        float expected = 0.8F * (1.0F + SorceryConfig.BALANCE.damage(DamageKey.FIST_BONUS)) * SorceryConfig.BALANCE.damage(DamageKey.FIST_MULTIPLIER)
+            * SorceryConfig.BALANCE.damage(DamageKey.everyBlow(FightingStyle.BRACED));
 
         floor.forEach(block -> level.setBlockAndUpdate(block, Blocks.AIR.defaultBlockState()));
         Mob overTheAir = put(helper, EntityType.HUSK, new Vec3(-1.65, 0.0, 1.2));
@@ -1057,7 +1057,7 @@ public final class StyleHitGameTests {
         }
     }
 
-    /** Mahito's knee and his kick in the air: they reach an enemy at 1.2 blocks only with the way he runs or flies. */
+    /** The Trickster's knee and his kick in the air: they reach an enemy at 1.2 blocks only with the way he runs or flies. */
     private static boolean needsHimClose(FightingStyle style, AnimationAccessor<? extends AttackAnimation> hit) {
         SorceryStyleHits.Hits own = SorceryStyleHits.of(style);
         return style == FightingStyle.FOLDING && (hit == own.sprint() || hit == own.air());

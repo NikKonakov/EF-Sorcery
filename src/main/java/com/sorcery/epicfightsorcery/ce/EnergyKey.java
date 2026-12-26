@@ -1,8 +1,8 @@
 package com.sorcery.epicfightsorcery.ce;
 
 /**
- * One player's energy key on the server (the second step of the new rules of the Focus, the author's idea of
- * Dec 24 and 25). The key has one meaning: "put energy into it". It is today's Charge key, mouse button 4.
+ * One player's energy key on the server (the second step of the new rules of the Focus, the author's idea).
+ * The key has one meaning: "put energy into it". It is today's Charge key, mouse button 4.
  * <ul>
  *   <li>A short press: the next blow gets energy, from Mastery on a special too ({@code special/SpecialCharge}). The press waits for a few seconds
  *       ({@code energyKey.pressLastsSeconds}) and then goes out.</li>

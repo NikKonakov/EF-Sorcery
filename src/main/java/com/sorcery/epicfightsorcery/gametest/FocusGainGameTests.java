@@ -86,7 +86,7 @@ public final class FocusGainGameTests {
         ServerPlayer player = sorcerer(helper, "sorcery_gain_series");
         SorceryData data = SorceryPlayers.get(player);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
-        FocusGainRules.Tuning gains = SorceryConfig.focusGainTuning();
+        FocusGainRules.Tuning gains = SorceryConfig.ENERGY.focusGainTuning();
         List<String> wrong = new ArrayList<>();
 
         for (int number = 1; number <= 4; number++) {
@@ -119,7 +119,7 @@ public final class FocusGainGameTests {
         Zombie first = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
         Husk second = helper.spawn(EntityType.HUSK, new BlockPos(2, 1, 2));
         Husk third = helper.spawn(EntityType.HUSK, new BlockPos(0, 1, 2));
-        FocusGainRules.Tuning gains = SorceryConfig.focusGainTuning();
+        FocusGainRules.Tuning gains = SorceryConfig.ENERGY.focusGainTuning();
         List<String> wrong = new ArrayList<>();
 
         // One swing meets three: the first fills, the others are the same blow.
@@ -165,7 +165,7 @@ public final class FocusGainGameTests {
         Cow cow = helper.spawn(EntityType.COW, new BlockPos(1, 1, 2));
         Villager villager = helper.spawn(EntityType.VILLAGER, new BlockPos(2, 1, 2));
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(0, 1, 2));
-        FocusGainRules.Tuning gains = SorceryConfig.focusGainTuning();
+        FocusGainRules.Tuning gains = SorceryConfig.ENERGY.focusGainTuning();
         List<String> wrong = new ArrayList<>();
 
         expect(wrong, "a blow on a cow", blow(player, cow, ItemStack.EMPTY), 0.0F);
@@ -199,7 +199,7 @@ public final class FocusGainGameTests {
     public static void ofTheBlowsOneDodgeSlipsOnlyTheFirstCounts(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_gain_dodge");
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
-        FocusGainRules.Tuning gains = SorceryConfig.focusGainTuning();
+        FocusGainRules.Tuning gains = SorceryConfig.ENERGY.focusGainTuning();
         float alone = gains.dodge() * gains.defenceOnly();
         List<String> wrong = new ArrayList<>();
 
@@ -226,9 +226,9 @@ public final class FocusGainGameTests {
         ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
         DamageSource hit = player.damageSources().mobAttack(zombie);
-        FocusGainRules.Tuning gains = SorceryConfig.focusGainTuning();
+        FocusGainRules.Tuning gains = SorceryConfig.ENERGY.focusGainTuning();
         float alone = gains.block() * gains.defenceOnly();
-        int window = (int) Math.round(SorceryConfig.GUARD_PARRY_WINDOW_SECONDS.get() * 20.0);
+        int window = (int) Math.round(SorceryConfig.GUARD.parryWindowSeconds.get() * 20.0);
         List<String> wrong = new ArrayList<>();
 
         for (int guard = 1; guard <= 2; guard++) {

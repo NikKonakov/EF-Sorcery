@@ -6,7 +6,7 @@ import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 
 /**
  * How a place that is closed for a Sorcerer looks in Epic Fight's skill screen: dark, in chains,
- * with a padlock, and burning with cursed energy. The author's request of Dec 25: the same chain
+ * with a padlock, and burning with cursed energy. The author's request: the same chain
  * and padlock as on a closed path card, so that a player connects the two. No Minecraft classes.
  * <p>
  * Two shapes. The square of a slot is only 18 pixels wide: the card's chain would show one link

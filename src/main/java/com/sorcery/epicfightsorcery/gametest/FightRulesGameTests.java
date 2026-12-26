@@ -91,9 +91,9 @@ public final class FightRulesGameTests {
             "cursed energy strength at armor.fullPenaltyPoints is " + weakest + ", expected " + expected);
         helper.assertTrue(CeModel.armorStrength(0, tuning) == 1.0F, "cursed energy is not at full strength without armor");
 
-        helper.assertTrue(tuning.capacity() == SorceryConfig.CE_CAPACITY.get().floatValue(), "ce.capacity did not reach the CE numbers");
-        helper.assertTrue(tuning.reserve() == SorceryConfig.CE_RESERVE.get().floatValue(), "ce.reserve did not reach the CE numbers");
-        helper.assertTrue(tuning.focusLeakPerSecond() == SorceryConfig.FOCUS_LEAK_PER_SECOND.get().floatValue(),
+        helper.assertTrue(tuning.capacity() == SorceryConfig.ENERGY.capacity.get().floatValue(), "ce.capacity did not reach the CE numbers");
+        helper.assertTrue(tuning.reserve() == SorceryConfig.ENERGY.reserve.get().floatValue(), "ce.reserve did not reach the CE numbers");
+        helper.assertTrue(tuning.focusLeakPerSecond() == SorceryConfig.ENERGY.focusLeakPerSecond.get().floatValue(),
             "focus.leakPerSecond did not reach the CE numbers");
         helper.succeed();
     }
@@ -225,7 +225,7 @@ public final class FightRulesGameTests {
         float slowlyMore = Math.min(tuning.capacity(), above + tuning.regenPerSecond());
         helper.assertTrue(Math.abs(data.getCursedEnergy() - slowlyMore) < 0.001F,
             "one second of regeneration above the reserve gave " + data.getCursedEnergy() + ", expected " + slowlyMore);
-        helper.assertTrue(tuning.fastRegenPerSecond() == SorceryConfig.CE_REGEN_TO_RESERVE.get().floatValue(),
+        helper.assertTrue(tuning.fastRegenPerSecond() == SorceryConfig.ENERGY.regenToReserve.get().floatValue(),
             "ce.regenToReserve did not reach the CE numbers");
 
         zombie.discard();
@@ -283,10 +283,10 @@ public final class FightRulesGameTests {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-focus-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
-        helper.assertTrue(tuning.chargedHitDamage() == SorceryConfig.damage(DamageKey.WEAPON_ENERGY),
+        helper.assertTrue(tuning.chargedHitDamage() == SorceryConfig.BALANCE.damage(DamageKey.WEAPON_ENERGY),
             "chargedHitDamage of the balance profile did not reach the CE numbers");
 
-        // The energy key is remembered. Holding it charges nothing: since Dec 25 there is no charging.
+        // The energy key is remembered. Holding it charges nothing.
         TestPlayers.letTheEnergyKeyGo(player);
         helper.assertTrue(!FocusCharge.isKeyHeld(player) && !FocusCharge.asksEnergy(player), "a key that is up asks for energy");
         FocusCharge.setKeyHeld(player, true);
@@ -329,7 +329,7 @@ public final class FightRulesGameTests {
      * Fists stay the best carrier of cursed energy (step 2.7), with real items in a running
      * server: Epic Fight tells a sword from a fist, a sword hit with the Focus adds less than the
      * second impact the same Focus gives a fist and wears the sword, and an unbreakable sword does
-     * not wear. Since Dec 25 a weapon takes no cursed energy on top, and only an almost full Focus.
+     * not wear. A weapon takes no cursed energy on top, and only an almost full Focus.
      * <p>
      * No punch is thrown: the test calls the method Epic Fight's hook calls, with the item the
      * stand-in player holds.
@@ -340,7 +340,7 @@ public final class FightRulesGameTests {
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
         WeaponTuning weapon = SorceryConfig.weaponTuning();
-        helper.assertTrue(weapon.extraDurabilityLoss() == SorceryConfig.WEAPON_EXTRA_DURABILITY_LOSS.get(),
+        helper.assertTrue(weapon.extraDurabilityLoss() == SorceryConfig.ENERGY.weaponExtraDurabilityLoss.get(),
             "weapon.extraDurabilityLoss did not reach the weapon numbers");
 
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
@@ -385,7 +385,7 @@ public final class FightRulesGameTests {
                 "a charged sword hit adds " + withSword + " damage, not less than the second impact of a fist (" + fist + ")");
         }
         helper.assertTrue(withSword >= 0.0F, "a charged sword hit is weaker than an ordinary hit");
-        // Until Dec 25 a weapon took cursed energy on top. The Focus has no price any more, so nothing is owed.
+        // The Focus has no price, so nothing is owed.
         helper.assertTrue(swordPaid == 0.0F, "a sword hit with the Focus took " + swordPaid + " cursed energy");
         helper.assertTrue(sword.getDamageValue() == weapon.extraDurabilityLoss(),
             "the sword lost " + sword.getDamageValue() + " durability, expected " + weapon.extraDurabilityLoss());
@@ -444,9 +444,9 @@ public final class FightRulesGameTests {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-stance-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
-        float level = SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue();
+        float level = SorceryConfig.ENERGY.focusBattleModeCharge.get().floatValue();
         int windupTicks = stanceTicks(data.getFightingStyle(), 1.0F);
-        boolean slows = SorceryConfig.FOCUS_BATTLE_MODE_SLOW.get() > 0.0;
+        boolean slows = SorceryConfig.ENERGY.focusBattleModeSlow.get() > 0.0;
         player.setHealth(player.getMaxHealth());
 
         helper.assertTrue(!FocusCharge.beginStance(player) && !FocusCharge.isInStanceWindup(player),
@@ -515,7 +515,7 @@ public final class FightRulesGameTests {
     }
 
     /**
-     * The author, Dec 26: he saw the stance once and then never again, because the Focus was full. Now he sees it every
+     * The author saw the stance once and then never again, because the Focus was full. Now a player sees it every
      * time he enters battle mode outside a fight. It holds nobody up: his own blow ends it at once, and in a fight there is none.
      */
     @GameTest(template = "empty")
@@ -526,8 +526,8 @@ public final class FightRulesGameTests {
         player.setData(SorceryAttachments.STANCE_WINDUP, new StanceWindup());
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
         data.awaken();
-        int windupTicks = (int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
-        if (!(SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get() > 0.0) || windupTicks < 4) {
+        int windupTicks = (int) Math.round(SorceryConfig.ENERGY.focusBattleModeWindupSeconds.get() * CeTuning.TICKS_PER_SECOND);
+        if (!(SorceryConfig.ENERGY.focusBattleModeCharge.get() > 0.0) || windupTicks < 4) {
             // The config switched the stance off or made it instant: nothing to check here.
             data.reset();
             helper.succeed();
@@ -558,7 +558,7 @@ public final class FightRulesGameTests {
     }
 
     /**
-     * The author, Dec 26: the Brawler gets ready with his right arm or with his left one, "50/50". The server draws it,
+     * The Brawler gets ready with his right arm or with his left one, "50/50". The server draws it,
      * the stance lasts until the clip has run, and everybody is told which one it is. A weapon has no such clip.
      */
     @GameTest(template = "empty")
@@ -617,7 +617,7 @@ public final class FightRulesGameTests {
 
     /** How long a stance with bare hands takes: this share of the config's time, or the style's first way into the stance when that is longer. */
     static int stanceTicks(FightingStyle style, float share) {
-        int ticks = (int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+        int ticks = (int) Math.round(SorceryConfig.ENERGY.focusBattleModeWindupSeconds.get() * CeTuning.TICKS_PER_SECOND);
         return ticks <= 0 ? 0 : Math.max(Math.round(ticks * share), SorceryEntries.ticks(style, 1));
     }
 
@@ -663,7 +663,7 @@ public final class FightRulesGameTests {
     }
 
     /**
-     * In one fight the stance gives its charge once (the new rules of the Focus, Dec 25): battle mode off and
+     * In one fight the stance gives its charge once: battle mode off and
      * on five times brings the quarter one time. The next fight has its own.
      * <p>
      * The fight is opened directly on the stand-in player's combat state, and the stance is taken by the call
@@ -673,7 +673,7 @@ public final class FightRulesGameTests {
     public static void inOneFightTheStanceChargesOnce(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-stance-once-test");
         SorceryData data = SorceryPlayers.get(player);
-        float level = SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue();
+        float level = SorceryConfig.ENERGY.focusBattleModeCharge.get().floatValue();
         int windupTicks = stanceTicks(data.getFightingStyle(), 1.0F);
         player.setHealth(player.getMaxHealth());
         // The game keeps a stand-in player between tests, and with it what its last stance remembers.
@@ -734,8 +734,8 @@ public final class FightRulesGameTests {
         data.awaken();
         ValueModifier modifier = Reinforcement.fistModifier(player);
         helper.assertTrue(modifier != null, "a Sorcerer's bare fist was not reinforced");
-        float bonus = SorceryConfig.damage(DamageKey.FIST_BONUS);
-        float multiplier = SorceryConfig.damage(DamageKey.FIST_MULTIPLIER);
+        float bonus = SorceryConfig.BALANCE.damage(DamageKey.FIST_BONUS);
+        float multiplier = SorceryConfig.BALANCE.damage(DamageKey.FIST_MULTIPLIER);
         float fist = ValueModifier.calculator().attach(modifier).getResult(1.0F);
         float expected = (1.0F + bonus) * multiplier;
         helper.assertTrue(Math.abs(fist - expected) < 0.0001F,

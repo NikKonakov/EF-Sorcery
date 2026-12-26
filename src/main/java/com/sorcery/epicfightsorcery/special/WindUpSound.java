@@ -10,7 +10,7 @@ import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * One hears when a special can be broken off and when it can't any more (the author, Dec 26: "a player has to be able to see all the
+ * One hears when a special can be broken off and when it can't any more (the author: "a player has to be able to see all the
  * time what can be broken off and what cannot").
  * <ol>
  *   <li><b>The wind-up:</b> a quiet breath and cloth that rise, and stop dead where the blow begins.</li>
@@ -93,7 +93,7 @@ final class WindUpSound {
             return;
         }
         begun = true;
-        if (left >= TOO_SHORT && (hum || SpecialMoves.protectionOf(player) == Protection.NONE)) {
+        if (left >= TOO_SHORT && (hum || SpecialProtection.protectionOf(player) == Protection.NONE)) {
             float pitch = Mth.clamp(lasts / left, 1.0F, FASTEST);
             rises = hum ? BlowSounds.gathersAllHisPower() : BlowSounds.windsUp(lasts == LONG);
             isOverAt = player.level().getGameTime() + Math.round(lasts / pitch / TICK);

@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.defense;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
+import com.sorcery.epicfightsorcery.special.SpecialProtection;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -21,9 +22,9 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The Zone: the small sweep out of the raised guard with which he makes room in a crowd (the author, Dec 26). It meets everybody close
+ * The Zone: the small sweep out of the raised guard with which he makes room in a crowd. It meets everybody close
  * around him, the same area for every style, however long the limb is that is drawn: so it asks who stands there, not what the limb touches.
- * Until it has landed a blow only hurts him and breaks nothing off ({@code special/SpecialMoves.cannotBeBrokenOff}).
+ * Until it has landed a blow only hurts him and breaks nothing off ({@code special/SpecialProtection.cannotBeBrokenOff}).
  * When it comes is decided in {@link StyleDefense}, how long it stuns in {@code combat/HoldStun}, how far it pushes in
  * {@code fist/FightingStyleEffects}.
  */
@@ -59,8 +60,8 @@ public final class GuardZone extends ComboAttackAnimation {
     /** Everybody the Zone of this player meets now: enemies, or the nearest other one when there is none. */
     private static List<LivingEntity> met(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
-        double toEachSide = Math.toRadians(SorceryConfig.STYLE_ZONE_DEGREES.get() / 2.0);
-        List<LivingEntity> there = FloorWave.inFrontOf(player, player.position(), patch.getYRot(), SorceryConfig.STYLE_ZONE_REACH.get(),
+        double toEachSide = Math.toRadians(SorceryConfig.STYLE.zoneDegrees.get() / 2.0);
+        List<LivingEntity> there = FloorWave.inFrontOf(player, player.position(), patch.getYRot(), SorceryConfig.STYLE.zoneReach.get(),
             Math.cos(toEachSide) - ON_THE_EDGE);
         List<LivingEntity> enemies = there.stream().filter(other -> FloorWave.isEnemyOf(player, other)).toList();
         return enemies.isEmpty() ? there.stream().limit(1).toList() : enemies;

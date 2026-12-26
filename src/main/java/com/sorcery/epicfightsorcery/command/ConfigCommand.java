@@ -49,7 +49,7 @@ final class ConfigCommand {
         say(context, "The mod's numbers are in the file config/" + SorceryConfig.FILE_NAME + " of the game or server folder; "
             + "the game reads it again when it is saved. In a singleplayer world the same values are on a screen: "
             + "type /sorcery config in the game, or open Mods > Epic Fight: Sorcery > Config.\n"
-            + "Balance profile in use: " + BalanceProfile.describe(SorceryConfig.profile(), SorceryConfig.profileNumbers(SorceryConfig.profile()))
+            + "Balance profile in use: " + BalanceProfile.describe(SorceryConfig.BALANCE.profile(), SorceryConfig.BALANCE.profileNumbers(SorceryConfig.BALANCE.profile()))
             + " Switch it with /sorcery config profile balanced|canon.");
         return 1;
     }
@@ -65,8 +65,8 @@ final class ConfigCommand {
         if (profile.isEmpty()) {
             return fail(context, "Unknown profile \"" + id + "\". Use balanced or canon.");
         }
-        SorceryConfig.useProfile(profile.get());
-        SorceryConfig.saveProfile();
+        SorceryConfig.BALANCE.useProfile(profile.get());
+        SorceryConfig.BALANCE.saveProfile();
         say(context, "The balance profile of this world is " + profile.get().id() + ".");
         return 1;
     }

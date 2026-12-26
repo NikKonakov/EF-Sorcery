@@ -1,0 +1,177 @@
+package com.sorcery.epicfightsorcery.registry;
+
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.BLEND;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.LEAPS_FURTHER;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.RUNNING_BLEND;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.body;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.charge;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.endsTurned;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.fist;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.foot;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.stopsAtEdges;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.strike;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.struck;
+
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.fist.RunUp;
+import com.sorcery.epicfightsorcery.fist.StruckPicture;
+import com.sorcery.epicfightsorcery.special.MissAnimation;
+import com.sorcery.epicfightsorcery.special.SideAfterDodge;
+import com.sorcery.epicfightsorcery.special.SpecialAims;
+import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.special.SpecialTiming;
+import com.sorcery.epicfightsorcery.special.TurnRound;
+import com.sorcery.epicfightsorcery.special.Untouchable;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.world.InteractionHand;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
+import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
+import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
+import yesman.epicfight.api.animation.property.MoveCoordFunctions;
+import yesman.epicfight.api.animation.types.AttackAnimation.JointColliderPair;
+import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
+import yesman.epicfight.api.collider.Collider;
+import yesman.epicfight.api.collider.MultiOBBCollider;
+import yesman.epicfight.api.utils.math.ValueModifier;
+
+/**
+ * The special moves of the plain style ({@link com.sorcery.epicfightsorcery.data.FightingStyle#DIVERGENT}, Base for the player): how each clip is put together, and the
+ * times in it, in seconds on the clip's own timeline. {@link SorcerySpecials} registers them.
+ */
+public final class PlainSpecials {
+    private PlainSpecials() {}
+
+    /** In {@link #backKick}: from here to there he rolls and no blow finds him; and the kick is over, where the miss goes on. */
+    private static final float ROLLS_FROM = 0.050F;
+    private static final float ROLLS_UNTIL = 0.396F;
+    private static final float KICKED_BACK = 0.667F;
+    /** The sole is in his chest, and so many blocks he is away from him then. */
+    private static final float BACK_KICK_ARRIVES = 0.600F;
+    private static final float BACK_KICKS_FROM = 0.76F;
+    /** He comes back at him from there along this line, and ends turned to him. */
+    public static final float BACK_KICK_TURNS = 45.0F;
+    /** So many blocks further than drawn the roll takes him, towards an enemy whom the hit before has pushed away. */
+    private static final float ROLLS_FURTHER = 1.10F;
+
+    /** With somebody up to so many blocks away {@link SorcerySpecials#TWO_HAND_PUSH_NEAR} plays: for less he only steps. */
+    public static final float PUSH_WITH_ONE_STEP = 2.6F;
+    /** Blocks its one step goes further than drawn at most, up to somebody that far away. */
+    static final float ONE_STEP_FURTHER = 1.0F;
+    /** In {@link SorcerySpecials#TWO_HAND_PUSH} and {@link SorcerySpecials#TWO_HAND_PUSH_NEAR}: the arms are out; with nobody hit {@link SorcerySpecials#TWO_HAND_PUSH_MISS} goes on from here. */
+    static final float PUSHED = 0.917F;
+    static final float PUSHED_NEAR = 0.583F;
+
+    /** In {@link SorcerySpecials#FLYING_KICK}: the kick is over, and with nobody hit {@link SorcerySpecials#FLYING_KICK_MISS} goes on from this picture. */
+    static final float FLYING_KICKED = 1.133F;
+    /** In {@link SorcerySpecials#AXE_KICK}: the leg is up beside the head; the heel is on the floor; and with nobody hit {@link SorcerySpecials#AXE_KICK_MISS} goes on. */
+    private static final float AXE_WAITS = 0.465F;
+    private static final float AXE_LANDS = 0.600F;
+    static final float AXE_KICKED = 0.700F;
+    /** In {@link SorcerySpecials#GUARD_CRASH}: with nobody hit by now, {@link SorcerySpecials#GUARD_CRASH_MISS} goes on from this picture. */
+    public static final float CRASH_MISSED = 1.800F;
+    /** In {@link SorcerySpecials#GUARD_CRASH}: the forearms open and whoever they carried flies ahead. */
+    public static final float CRASH_THROWS = 1.887F;
+    /** The foot of the flying kick is at the height of a chest, and it meets a wolf too. */
+    private static final Collider WIDE_FOOT = new MultiOBBCollider(3, 0.65D, 0.4D, 0.65D, 0.0D, 0.3D, 0.0D);
+
+    /**
+     * Forearms up from 0.15 to 0.50 (SpecialMove), then right jab, left jab, and a straight from the hip. He steps with every blow,
+     * and his way ends in front of the enemy, or he would stand inside one who was a step away. It follows a hit that has pushed
+     * the enemy away, so the first step goes after him.
+     */
+    static SpecialAnimation returnBlow(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.RETURN_BLOW, 0.500F, 0.600F, 1.600F, 1.700F, 1.950F);
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.catchesUpAndEndsInFront(new SpecialPaths.OffTheFloor(0.440F, 0.650F),
+            0.700F, 1.20F, timing.stands(), 0.95F, SorceryConfig.SPECIAL::returnCatchUp);
+        return new SpecialAnimation(BLEND, clip, timing,
+            List.of(SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_STRAIGHT), null,
+            new Phase(0.0F, 0.60F, 0.667F, 0.780F, 0.800F, 0.800F, InteractionHand.MAIN_HAND, fist(body().toolR)),
+            new Phase(0.800F, 0.800F, 0.967F, 1.080F, 1.100F, 1.100F, InteractionHand.MAIN_HAND, fist(body().toolL)),
+            strike(timing, 1.100F, 1.100F, 1.500F, fist(body().toolR))).untouchable(Untouchable.withSomebodyThereFrom(0.500F))
+            .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+    }
+
+    /**
+     * One charge: runs, gathers behind both forearms (shut from 0.40 on), pushes off, and the forearms go out as the
+     * window opens. It meets everybody in the way once, and whoever is hit goes along.
+     */
+    static SpecialAnimation guardCrash(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.GUARD_CRASH, 0.900F, 1.000F, CRASH_MISSED, 1.917F, 2.067F);
+        return new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.CRASH_RAM), null,
+            strike(timing, 0.0F, timing.loads(), timing.strikes(), fist(body().handR), fist(body().handL))
+                .addProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.setter(3.0F)))
+            .outOfASprint(charge(SpecialPhases.GUARD_CRASH, 1.1F, timing.strikes(), timing.strikes()))
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+    }
+
+    /**
+     * He runs, jumps off the right foot at 0.733 and lies in the air with his back up when the left foot goes out at 1.05. It is
+     * 0.75 blocks ahead of him then, on one line with his body and the enemy.
+     */
+    static SpecialAnimation flyingKick(AnimationAccessor<SpecialAnimation> clip, @Nullable RunUp.Brakes brakes) {
+        float jumps = 0.733F;
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.FLYING_KICK, jumps, jumps, FLYING_KICKED, 1.720F, 2.150F);
+        return new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.FLYING_KICK), null,
+            strike(timing, 0.0F, jumps, 1.050F, JointColliderPair.of(body().legL, WIDE_FOOT)))
+            .outOfASprint(charge(SpecialPhases.FLYING_KICK, 1.10F, jumps, 1.080F).braking(brakes))
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+    }
+
+    /**
+     * He falls as the game lets him fall, and in the fall he goes up to one block further than drawn, so that an enemy stands under
+     * his heel. The leg waits beside his head until the floor is near: the heel meets it at the clip's own moment.
+     */
+    static SpecialAnimation axeKick(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.AXE_KICK, AXE_WAITS, AXE_LANDS - 0.017F, AXE_KICKED, 0.750F, 1.250F).down();
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.050F, AXE_WAITS), AXE_LANDS, 0.90F, () -> LEAPS_FURTHER);
+        return struck(StruckPicture.DOWN, new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.AXE_KICK), SpecialAims::axeKick,
+            SpecialPaths.waitsForTheFall(AXE_WAITS, AXE_LANDS), strike(timing, 0.0F, AXE_WAITS, AXE_LANDS, foot(body().legR))))
+            .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0));
+    }
+
+    /**
+     * Sinks onto the rear foot with both palms at his ribs, and as the front foot stamps the whole body goes through them.
+     *
+     * @param commits from here on the player cannot turn any more
+     */
+    static SpecialAnimation push(AnimationAccessor<SpecialAnimation> clip, SpecialTiming timing, float commits, MoveCoordFunctions.MoveCoordSetter way) {
+        return stopsAtEdges(new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.TWO_HAND_PUSH), SpecialAims::pushEverybodyAhead,
+            strike(timing, 0.0F, commits, timing.strikes(), fist(body().toolR), fist(body().toolL))), way);
+    }
+
+    /**
+     * The two clips of the back kick to one side. The roll ends a block beside the enemy's line, with the back to him, and from there hands and leg push
+     * him at that one, half across the line. His player's own client moves him, and the server sees it a little late: so the box at the
+     * foot is wide. After a miss the leg pulls him off his hands and he falls on his belly.
+     *
+     * @param file of the kick; the name of the other one begins with it
+     */
+    static SpecialClips.Side backKick(AnimationBuilder builder, String file, boolean toTheLeft) {
+        float turns = toTheLeft ? BACK_KICK_TURNS : -BACK_KICK_TURNS;
+        AnimationAccessor<SpecialAnimation> kick = builder.nextAccessor(file, clip -> {
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.BACK_KICK, ROLLS_FROM, 0.583F, KICKED_BACK, 1.267F, 1.317F);
+            SpecialAnimation blow = stopsAtEdges(struck(StruckPicture.UP, new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.BACK_KICK), null,
+                strike(timing, 0.0F, 0.0F, timing.strikes(), JointColliderPair.of(toTheLeft ? body().legL : body().legR, WIDE_FOOT))).slipsBlows(ROLLS_FROM, ROLLS_UNTIL)),
+                SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.100F, ROLLS_UNTIL), BACK_KICK_ARRIVES, BACK_KICKS_FROM, () -> ROLLS_FURTHER));
+            TurnRound.addTo(blow, new TurnRound.Turn(1.110F, turns, 0.100F, 0.700F));
+            TurnRound.maySetOutAt(blow, 0.375F);
+            // He turns his back and drops onto his hands, and the leg comes.
+            return blow.mayFollowADodge(new SideAfterDodge.Later(0.355F, 0.455F, BACK_KICK_ARRIVES, 1.066F, BACK_KICKS_FROM));
+        });
+        AnimationAccessor<MissAnimation> miss = builder.nextAccessor(file + "_miss", clip ->
+            // He falls first and turns on the floor.
+            endsTurned(new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.BACK_KICK, 1.000F, 1.050F).down().movingOn()),
+                new TurnRound.Turn(0.930F, turns, 0.100F - KICKED_BACK, 0.700F - KICKED_BACK)));
+        return new SpecialClips.Side(kick, new SpecialClips.Miss(miss, KICKED_BACK));
+    }
+}

@@ -137,7 +137,7 @@ class TrialsPageTest {
         return page.nodes().get(page.nearest()).step().nameKey();
     }
 
-    /** The author's wish of 2026-12-25: each deed makes the page a little more golden, on its own side. */
+    /** The author's wish: each deed makes the page a little more golden, on its own side. */
     @Test
     void theLightOfABranchGrowsWithEachDeedAndIsFullAtItsEnd() {
         double before = -1.0;

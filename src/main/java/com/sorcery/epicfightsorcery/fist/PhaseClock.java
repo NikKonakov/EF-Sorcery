@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.fist;
 
 /**
- * The phases of a heavy blow: a special move or the hit out of a sprint. The author's rule of 2026-12-24: a
+ * The phases of a heavy blow: a special move or the hit out of a sprint. The author's rule: a
  * wind-up the enemy can see, the attack itself, and the endlag, in which whoever struck stands open. How long
  * each one lasts is a config value; the clip is drawn once and played slower or faster to fit.
  * <pre>

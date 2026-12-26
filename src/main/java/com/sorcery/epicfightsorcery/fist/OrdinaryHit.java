@@ -21,9 +21,9 @@ public enum OrdinaryHit {
     /** Half as much again: the number Epic Fight has for every attack in the air. */
     AIR("airHit", 1.5),
     COUNTER("counter", 1.0),
-    /** Quick and safe, the guard stays up: a third of a punch (the author, Dec 26). */
+    /** Quick and safe, the guard stays up: a third of a punch. */
     PUNISH("punish", 0.33),
-    /** For everybody around him. A way out and no attack: half a punch (the author, Dec 26: small damage). */
+    /** For everybody around him. A way out and no attack: half a punch (small damage). */
     ZONE("zone", 0.5);
 
     private final String key;

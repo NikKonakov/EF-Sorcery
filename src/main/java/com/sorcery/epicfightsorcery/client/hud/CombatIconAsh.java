@@ -8,7 +8,7 @@ import java.util.Random;
 /**
  * The end of the combat icon: it burns away from right to left, and every pixel of it breaks off
  * as a glowing flake that the wind carries to the right while it cools down to grey ash and thins
- * out (the author's request of 2026-12-25).
+ * out.
  * <p>
  * Where a flake is depends only on how far the burning has come, and not on the frames before. So
  * it looks the same at every frame rate, and running it backwards gathers the ash into the icon

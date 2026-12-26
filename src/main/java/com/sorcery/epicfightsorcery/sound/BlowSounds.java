@@ -7,7 +7,7 @@ import java.util.Optional;
 import net.minecraft.sounds.SoundEvent;
 
 /**
- * Which sound a blow of the bare hands makes. The author's rule of Dec 25: the light, fast styles share one set
+ * Which sound a blow of the bare hands makes. The author's rule: the light, fast styles share one set
  * of sounds and the heavy ones another. Within a set the kind of the blow decides, the same kind that decides how
  * long the picture is held ({@link HitKind}), so that what sounds heavy also feels heavy.
  */
@@ -17,7 +17,7 @@ public final class BlowSounds {
     /** How strong a blow sounds. */
     enum Strength { LIGHT, HEAVY, SPECIAL }
 
-    /** The light, fast styles: Itadori's and Mahito's. The plain style and Todo's are the heavy ones. */
+    /** The light, fast styles: the Brawler's and the Trickster's. The plain style and the Powerhouse's are the heavy ones. */
     static boolean isQuick(FightingStyle style) {
         return switch (style) {
             case STEP_IN, FOLDING -> true;
@@ -43,12 +43,12 @@ public final class BlowSounds {
         }).get();
     }
 
-    /** A special with a sound of its own: Braced's answer into the belly (the author's wish of Dec 26: "stronger and more serious"). */
+    /** A special with a sound of its own: Braced's answer into the belly (the author: "stronger and more serious"). */
     public static SoundEvent intoTheBelly() {
         return SorcerySounds.HIT_MASSIVE_BODY.get();
     }
 
-    /** Another one: Braced's arm to the side (Dec 26: it had only his ordinary heavy hit, once for each enemy). {@link CrowdSound} makes the later ones quieter and lower. */
+    /** Another one: Braced's arm to the side ({@link CrowdSound} makes the later ones quieter and lower. */
     public static SoundEvent acrossTheChest() {
         return SorcerySounds.HIT_MASSIVE_SWEEP.get();
     }

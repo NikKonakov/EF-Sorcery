@@ -20,7 +20,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Todo's special out of a jump (the author, Dec 26): the arm goes far back, he flies stretched behind it and takes everybody in front of
+ * The Powerhouse's special out of a jump: the arm goes far back, he flies stretched behind it and takes everybody in front of
  * him by the neck. {@link LariatRules} has the numbers.
  * <p>
  * The first half runs on the player's own client, which moves him; the second one on the server, which asks whom the arm meets.
@@ -83,7 +83,7 @@ public final class Lariat {
         double feet = player.getY() - (lands ? above(player) : 0.0);
         Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
         Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
-        double times = SorceryConfig.STYLE_HIT_BOX_TIMES.get();
+        double times = SorceryConfig.STYLE.hitBoxTimes.get();
         double toGo = lands && cast.tookOff != null && cast.lastPlace != null
             ? LariatRules.stillToGo(player.position().subtract(cast.tookOff).dot(ahead), player.position().subtract(cast.lastPlace).dot(ahead)) : 0.0;
         List<LivingEntity> near = FloorWave.inFrontOf(player, player.position(), patch.getYRot(), LariatRules.furthest(toGo, times), -1.0);
@@ -98,7 +98,7 @@ public final class Lariat {
             boolean first = cast.target == null || cast.target == other;
             cast.target = first ? other : cast.target;
             if (first || FloorWave.isEnemyOf(player, other)) {
-                SpecialMoves.during(patch, clip.hitOf(phase), SorceryConfig.specialDamage(clip.hitOf(phase)), null, first, () -> SpecialAims.hit(patch, clip, phase, other));
+                SpecialBlows.during(patch, clip.hitOf(phase), SorceryConfig.BALANCE.damage(clip.hitOf(phase)), null, first, () -> SpecialAims.hit(patch, clip, phase, other));
             }
         }
     }

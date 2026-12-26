@@ -13,7 +13,7 @@ import java.util.stream.Stream;
  * and the icon in the slot all ask this table ({@link FollowUpChoice}).
  * <p>
  * With a key that has no row the row of {@link Held#NONE} counts. Without that one too the key gives what it gives without a
- * hit ({@link SpecialRules#pick}), so a style changes only what it names. How many leaps Mahito's chase has, and what
+ * hit ({@link SpecialRules#pick}), so a style changes only what it names. How many leaps the Trickster's chase has, and what
  * follows one of them, is not decided here ({@link ChaseRules}, {@link ChaseState}).
  * <p>
  * Plain Java without a Minecraft import.
@@ -46,7 +46,7 @@ public final class FollowUps {
         new Row(FightingStyle.BRACED, Opening.COMBO, Held.LEFT, SpecialMove.SIDE_SWEEP),
         new Row(FightingStyle.BRACED, Opening.COMBO, Held.RIGHT, SpecialMove.SIDE_SWEEP),
         new Row(FightingStyle.BRACED, Opening.COMBO, Held.SNEAK, SpecialMove.BRACE_ANSWER),
-        // Itadori waits for the enemy's blow, and after the last hit he leaps up with his fist. Final Blow is for neutral only
+        // The Brawler waits for the enemy's blow, and after the last hit he leaps up with his fist. Final Blow is for neutral only
         // (SpecialRules.onlyFromNeutral), so inside the series it has no row.
         new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.SNEAK, SpecialMove.COUNTER_BARRAGE),
         new Row(FightingStyle.STEP_IN, Opening.LAST, Held.NONE, SpecialMove.RISING_UPPERCUT),
@@ -62,16 +62,16 @@ public final class FollowUps {
         new Row(FightingStyle.FOLDING, Opening.LAST, Held.RIGHT, SpecialMove.CHASE_ROUND),
         new Row(FightingStyle.FOLDING, Opening.LAST, Held.BACK, SpecialMove.CHASE_OFF),
         new Row(FightingStyle.FOLDING, Opening.LAST, Held.SNEAK, SpecialMove.CHASE_LOW),
-        // Whoever hides behind his shield is kicked in the back (the author, Dec 25). Nothing else follows a hit that was stopped.
+        // Whoever hides behind his shield is kicked in the back. Nothing else follows a hit that was stopped.
         new Row(FightingStyle.FOLDING, Opening.BLOCKED, Held.LEFT, SpecialMove.CHASE_ROUND),
         new Row(FightingStyle.FOLDING, Opening.BLOCKED, Held.RIGHT, SpecialMove.CHASE_ROUND),
-        // Out of a run and out of the air it is the same storm of kicks (the author, Dec 25).
+        // Out of a run and out of the air it is the same storm of kicks.
         new Row(FightingStyle.FOLDING, Opening.SPRINT, Held.NONE, SpecialMove.CHASE_STORM),
         new Row(FightingStyle.FOLDING, Opening.AIR, Held.NONE, SpecialMove.CHASE_STORM),
-        // The knee opens a guard, so it comes out of a hit that was stopped too: then with every key (the author, Dec 26).
+        // The knee opens a guard, so it comes out of a hit that was stopped too: then with every key.
         new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.NONE, SpecialMove.KNEE_UP),
         new Row(FightingStyle.STEP_IN, Opening.BLOCKED, Held.NONE, SpecialMove.KNEE_UP),
-        // Itadori slips to that side, and the hook comes back. The enemy stays in reach, and before the last hit the series goes on
+        // The Brawler slips to that side, and the hook comes back. The enemy stays in reach, and before the last hit the series goes on
         // (extendsTheSeries).
         new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.LEFT, SpecialMove.LIVER_BLOW),
         new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.RIGHT, SpecialMove.LIVER_BLOW),

@@ -13,7 +13,7 @@ package com.sorcery.epicfightsorcery.book;
 public record BookMove(String id, Group group, When when, Key key, Press press) {
 
     /**
-     * What a move is. The specials stand by what they do in a combo (the author, Dec 25). Every special has one of the
+     * What a move is. The specials stand by what they do in a combo. Every special has one of the
      * four: it needs no hit before it, or it comes after one and the enemy stays near, or it waits for a blow, or it ends the series.
      */
     public enum Group {

@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.client.hud;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
 
 /**
- * The stamina of a Sorcerer, drawn at the place of Epic Fight's own bar (the author's yes of Dec 26), in its frame
+ * The stamina of a Sorcerer, drawn at the place of Epic Fight's own bar, in its frame
  * ({@link StaminaFrame}). It says two things more than how much there is:
  * <ul>
  *   <li>a mark stands on it at the price of one dodge, so it can be seen before the key is pressed whether it can be paid;</li>

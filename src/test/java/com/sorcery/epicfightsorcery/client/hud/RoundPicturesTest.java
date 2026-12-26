@@ -73,7 +73,7 @@ class RoundPicturesTest {
         }
     }
 
-    /** The author, Dec 26: "by the flame one can tell how fast it is spent". */
+    /** The author: "by the flame one can tell how fast it is spent". */
     @Test
     void theFasterEnergyIsSpentTheMoreBurnsOutsideTheBand() {
         for (Function<EnergyStatus, PixelGrid> look : ALL) {
@@ -136,7 +136,7 @@ class RoundPicturesTest {
             FocusPress.Now.NOTHING, 1234L, false, true, Growth.settled(0, 0), EnergyFlow.Now.still(0.57F), 0.0F);
     }
 
-    /** The author, Dec 26: "if there is much of it, it gets lighter". A half full pool is not dim, as it was for a while. */
+    /** The author: "if there is much of it, it gets lighter". A half full pool is not dim, as it was for a while. */
     @Test
     void theMoreEnergyTheLighterItIs() {
         int[] amounts = {10, 50, 90, 100};
@@ -180,7 +180,7 @@ class RoundPicturesTest {
     // The steps
     // ---------------------------------------------------------------
 
-    /** The author, Dec 24: "I go to another step and the interface does not change." */
+    /** The author: "I go to another step and the interface does not change." */
     @Test
     void everyStepOfTheStyleHasItsOwnMetalOnAnEmptyFocus() {
         for (Function<EnergyStatus, PixelGrid> look : ALL) {

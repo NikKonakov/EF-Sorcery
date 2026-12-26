@@ -45,7 +45,7 @@ final class AgainstTheWall {
         if (!isAtAWall()) {
             return true;
         }
-        float seconds = SorceryConfig.SPECIAL_SHOVE_WALL_SECONDS.get().floatValue();
+        float seconds = SorceryConfig.SPECIAL.shoveWallSeconds.get().floatValue();
         HoldStun.goesOn(player, target, seconds);
         // Whoever cannot be stunned, or has to get his turn, only stands at the wall.
         if (Stuns.stagger(target, seconds)) {
