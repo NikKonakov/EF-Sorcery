@@ -204,7 +204,7 @@ Folding's chase has `gametest/ChaseGameTests.java`, which presses the key throug
 - `everyLeapTakesAThirdOfTheFocus`, at Mastery. `beforeMasteryOnlyOnePlainLeapFollows`: a full Focus and the held key open no second leap at Lag, Echo and Rhythm. `theStaggerIsEpicFightsOwnClip`.
 
 - `theStompIsTheSpecialInTheAir`, `theStompHopsUpOutOfAnyHeightAndComesDown`, `theFallBeforeTheStompStillCounts`: the stomp from just above the floor, from the top of a jump and from nine blocks, with its way; a low ceiling; and what of the fall counts.
-- `aBlockedHitOpensTheKickFromBehindForASideKey`: a hit at a zombie behind a shield, then the special with each movement key. Only "left" and "right" give the kick from behind.
+- `aBlockedHitOpensTheKickFromBehindForASideKey`: a hit at a zombie behind a shield, then the special with each movement key. Only "left" and "right" give the kick from behind. `aBlockedLastHitOpensItBeforeHeIsFree`: the same after the last hit of the series, before its endlag is over.
 - `theKickFromBehindGoesThroughAShield`: both sides, at a zombie who has turned to face him. With a shield it breaks and he staggers where he stands, without one he is pushed away; a leap may follow in both cases.
 - `theShortStepBeforeTheKickSlipsABlow`: only the first ticks of the kick from behind are safe.
 - `aRaisedShieldStopsAnOrdinaryHit`: each hit of the series at a zombie behind a plain shield, with the energy key held. No health is lost, the shield stays up, the Focus stays. That only the last kick of the spinning top gets through one stands in `aHeavySpecialThrowsAndBehindABrokenBlockHeKeepsHisPlace`.

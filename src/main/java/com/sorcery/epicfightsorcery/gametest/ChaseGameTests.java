@@ -197,6 +197,19 @@ public final class ChaseGameTests {
         return false;
     }
 
+    /** The same, but only until he is free after the last hit of a series. */
+    private static boolean pressInTheEndlag(ServerPlayerPatch patch, AnimationAccessor<? extends StaticAnimation> during, ChaseRules.Held held) {
+        // Epic Fight works out what he may do once a tick, not when the clip begins.
+        tick(patch);
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, during) && !patch.getEntityState().canUseSkill(); tick++) {
+            if (press(patch, held)) {
+                return true;
+            }
+            tick(patch);
+        }
+        return false;
+    }
+
     // =====================================================================
     // The hit that landed opens the leap
     // =====================================================================
@@ -1518,21 +1531,31 @@ public final class ChaseGameTests {
 
     /**
      * A hit that a raised shield has stopped opens the kick from behind, for a side key and nothing else (the author, Dec 25:
-     * it is there for whoever hides behind his shield).
+     * it is there for whoever hides behind his shield). After the last hit too, and then it does not wait until he is free.
      */
     @GameTest(template = "empty")
     public static void aBlockedHitOpensTheKickFromBehindForASideKey(GameTestHelper helper) {
+        blockedHitOpensTheKick(helper, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void aBlockedLastHitOpensItBeforeHeIsFree(GameTestHelper helper) {
+        blockedHitOpensTheKick(helper, true);
+    }
+
+    private static void blockedHitOpensTheKick(GameTestHelper helper, boolean last) {
         List<String> wrong = new ArrayList<>();
         for (ChaseRules.Held held : ChaseRules.Held.values()) {
             ServerPlayerPatch patch = mahito(helper, "sorcery_test_blocked_opens");
             floor(patch, true);
             Mob zombie = zombieBehindAShield(helper);
-            AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
+            List<? extends AnimationAccessor<? extends AttackAnimation>> series = SorceryStyleHits.of(FightingStyle.FOLDING).combo();
+            AnimationAccessor<? extends AttackAnimation> hit = last ? series.getLast() : series.getFirst();
             float before = zombie.getHealth();
             patch.preTick();
             patch.playAnimationInstantly(hit);
             // For any other key it is the special for no hit, once the pause has begun.
-            SpecialMove got = pressUntilItLeaps(patch, hit, held) ? SpecialMoves.moveRunning(patch.getOriginal()).orElse(null) : null;
+            SpecialMove got = (last ? pressInTheEndlag(patch, hit, held) : pressUntilItLeaps(patch, hit, held)) ? SpecialMoves.moveRunning(patch.getOriginal()).orElse(null) : null;
             boolean side = held == ChaseRules.Held.LEFT || held == ChaseRules.Held.RIGHT;
             boolean right = zombie.getHealth() == before && zombie.isBlocking()
                 && (side ? got == SpecialMove.CHASE_ROUND && plays(patch, held == ChaseRules.Held.LEFT ? SorcerySpecials.CHASE_ROUND_LEFT : SorcerySpecials.CHASE_ROUND_RIGHT)
