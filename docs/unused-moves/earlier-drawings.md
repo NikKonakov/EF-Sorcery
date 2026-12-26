@@ -27,6 +27,7 @@ No moves of their own, only older pictures of moves the game still has. The clip
 | Hit out of a sprint | `combat/divergent_fist_b_dash`, Base | `2e9e50f` | The body did not follow |
 | | `combat/divergent_fist_b_dash_follow`, `combat/compact_b_dash`, `combat/chase_b_dash` | `b9f5524` | Too fast, too short, no wind-up |
 | | `combat/planted_b_dash`, Todo | `bf648c0` | Too short |
+| Todo, his ram | `combat/planted_b_dash_charge`, `combat/planted_b_dash_charge_miss` | `36fe27e` | Two small steps before the blow; half a roll |
 | Todo, his series | `combat/planted_b_auto_1`, `_2`, `_3_follow`, `_4` | `36fe27e` | The fist braked in front of the enemy: no impact |
 | Base, hits 3 and 4 | `combat/divergent_fist_b_auto_3`, `combat/divergent_fist_b_auto_4` | `2e9e50f` | The body did not follow; see [the first series](base-first-series.md) |
 | Todo, hit 3 | `combat/planted_b_auto_3` | `1b1ba31` | The body did not follow |

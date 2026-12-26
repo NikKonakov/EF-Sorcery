@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.gametest;
 import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.book.StyleStrengths;
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -48,6 +49,7 @@ import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
+import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.api.animation.types.DashAttackAnimation;
@@ -447,41 +449,45 @@ public final class StyleHitGameTests {
     }
 
     /**
-     * The author, Dec 25: after a ram that met nobody Todo rolls over his shoulder. It carries him on, he can do nothing until
-     * he is on his knee again, and it stops at an edge. Whoever he hits, or blocks with a shield, stops him as before.
+     * The author, Dec 26: the ram has stages. It lunges, then he fights for his balance and drags himself on, and if that meets
+     * nobody either he rolls over his shoulder and lies open. A wall or an edge ends it after the lunge, and whoever he hits, or
+     * blocks with a shield, stops him in the lunge.
      */
     @GameTest(template = "empty")
-    public static void aRamThatMeetsNobodyBecomesARoll(GameTestHelper helper) {
+    public static void aRamThatMeetsNobodyDragsHimOnAndBecomesARoll(GameTestHelper helper) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_ram_roll", FightingStyle.BRACED);
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
-        SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, null);
-        Roll open = roll(patch);
-        if (Math.abs(open.busy() - SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.get()) > 0.11 || open.blocks() < 2.6 || open.blocks() > 3.6) {
-            wrong.add("with nobody there he " + open);
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 12, null);
+        Ram open = ram(patch, () -> { });
+        if (open.dragged() < 1.6 || open.dragged() > 2.2 || open.rolled() < 2.6 || open.rolled() > 3.8
+                || Math.abs(open.busy() - SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.get()) > 0.11) {
+            wrong.add("with nobody there " + open);
         }
         for (boolean shield : new boolean[] {false, true}) {
-            Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0);
-            husk.goalSelector.removeAllGoals(goal -> true);
-            husk.targetSelector.removeAllGoals(goal -> true);
-            husk.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, 2.4));
+            Mob husk = stands(helper, 2.4);
             if (shield) {
                 DropkickChaseGameTests.raisesAShield(helper, husk, 2.4);
             }
-            Roll met = roll(patch);
+            Ram met = ram(patch, () -> { });
             husk.discard();
-            if (met.busy() >= 0.0) {
-                wrong.add("with somebody there, shield " + shield + ", he " + met);
+            if (met.dragged() >= 0.0 || met.rolled() >= 0.0) {
+                wrong.add("with somebody there, shield " + shield + ", " + met);
             }
         }
-        SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, null);
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 12, null);
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 4, null);
-        Roll edge = roll(patch);
-        double at = player.getZ() - SpecialMoveGameTests.RUNWAY.z;
+        Ram edge = ram(patch, () -> { });
         SpecialMoveGameTests.runway(helper, Blocks.AIR, 4, null);
         // The last floor block ends half a block further, and his feet are 0.3 to each side.
-        if (edge.busy() < 0.0 || at > 4.85) {
-            wrong.add("with an edge at 4.5 he " + edge + " and ends at " + at);
+        if (edge.dragged() >= 0.0 || edge.rolled() < 0.0 || edge.ends() > 4.85) {
+            wrong.add("with an edge at 4.5 " + edge);
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, 4);
+        Ram wall = ram(patch, () -> { });
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, 4);
+        if (wall.dragged() >= 0.0 || wall.rolled() < 0.0 || wall.ends() > 3.25) {
+            wrong.add("with a wall at 3.5 " + wall);
         }
         SorceryPlayers.get(player).reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
@@ -489,29 +495,106 @@ public final class StyleHitGameTests {
     }
 
     /**
-     * What came after the ram.
-     *
-     * @param busy   seconds of the roll in which he could not punch; -1 = no roll
-     * @param blocks how far it carried him
+     * The author, Dec 26: whoever the ram meets at once gets all of it, and whoever it meets late gets less, on his body and on his
+     * block. The first stuns him as every hit out of a sprint, the second only as long as Todo is busy himself.
      */
-    private record Roll(double busy, double blocks) {}
-
-    private static Roll roll(ServerPlayerPatch patch) {
-        charge(patch, FightingStyle.BRACED, null);
-        if (!SpecialMoveGameTests.plays(patch, SorceryStyleHits.RAM_MISS)) {
-            return new Roll(-1.0, 0.0);
-        }
-        double from = patch.getOriginal().getZ();
-        int busy = 0;
-        SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
-        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && SpecialMoveGameTests.plays(patch, SorceryStyleHits.RAM_MISS); tick++) {
-            busy += patch.getEntityState().canBasicAttack() ? 0 : 1;
-            patch.preTick();
-            if (SpecialMoveGameTests.plays(patch, SorceryStyleHits.RAM_MISS)) {
-                traveller.go(patch, SorceryStyleHits.RAM_MISS.get());
+    @GameTest(template = "empty")
+    public static void aRamThatComesLateIsWeak(GameTestHelper helper) {
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_ram_late", FightingStyle.BRACED);
+        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 12, null);
+        float[] lost = {0.0F, 0.0F};
+        for (int late = 0; late < 2; late++) {
+            Mob husk = stands(helper, late == 0 ? 3.2 : 5.2);
+            boolean[] thrown = {false};
+            int[] stunned = {-1};
+            double[] push = {0.0};
+            Ram ram = ram(patch, () -> {
+                if (stunned[0] < 0 && husk.getHealth() < husk.getMaxHealth()) {
+                    thrown[0] = Stuns.isKnockedDown(husk);
+                    stunned[0] = HoldStun.stunLeft(husk);
+                    push[0] = husk.getDeltaMovement().z;
+                }
+            });
+            lost[late] = lostBy(husk);
+            int stands = (int) Math.round(SorceryConfig.sprintOf(FightingStyle.BRACED).stun().get() * 20.0);
+            boolean asItShould = late == 0 ? !thrown[0] && ram.dragged() < 0.0 && Math.abs(stunned[0] - stands) <= 2
+                : !thrown[0] && ram.dragged() > 0.5 && push[0] > 0.1 && stunned[0] > 8 && Math.abs(stunned[0] - ram.waits()) <= 2;
+            if (!asItShould || ram.rolled() >= 0.0) {
+                wrong.add((late == 0 ? "at once: " : "late: ") + ram + ", thrown " + thrown[0] + ", stunned for " + stunned[0] + " ticks, pushed " + push[0]);
             }
         }
-        return new Roll(busy / 20.0, patch.getOriginal().getZ() - from);
+        double share = SorceryConfig.damage(DamageKey.RAM_LATE) / SorceryConfig.damage(DamageKey.of(FightingStyle.BRACED, OrdinaryHit.SPRINT));
+        if (Math.abs(lost[1] / lost[0] - share) > 0.03) {
+            wrong.add("the late one takes " + lost[1] + ", the other one " + lost[0]);
+        }
+        // What a guard has to pay is the impact.
+        Mob blocks = stands(helper, 2.0);
+        float punch = impact(patch, SorceryStyleHits.of(FightingStyle.BRACED).combo().getFirst().get(), blocks);
+        float ram = impact(patch, SorceryStyleHits.of(FightingStyle.BRACED).sprint().get(), blocks) / punch;
+        float drag = impact(patch, SorceryStyleHits.RAM_DRAG.get(), blocks) / punch;
+        blocks.discard();
+        if (Math.abs(ram - SorceryConfig.STYLE_TODO_RAM_BLOCK_DAMAGE.get()) > 0.01 || Math.abs(drag - SorceryConfig.STYLE_TODO_RAM_LATE_BLOCK_DAMAGE.get()) > 0.01) {
+            wrong.add("to block it costs as much as " + ram + " punches, and late " + drag);
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 12, null);
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static float impact(ServerPlayerPatch patch, AttackAnimation clip, Mob target) {
+        return clip.getEpicFightDamageSource(patch, target, clip.phases[0]).calculateImpact();
+    }
+
+    /** Somebody who stays where he is, so many blocks along the runway. */
+    private static Mob stands(GameTestHelper helper, double ahead) {
+        Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0);
+        husk.goalSelector.removeAllGoals(goal -> true);
+        husk.targetSelector.removeAllGoals(goal -> true);
+        husk.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, ahead));
+        return husk;
+    }
+
+    /**
+     * A ram from the press until he can punch again.
+     *
+     * @param dragged blocks he dragged himself on; -1 = he did not
+     * @param rolled  blocks of the roll; -1 = there was none
+     * @param busy    seconds of the roll in which he could not punch
+     * @param waits   ticks in which he could not punch after the drag had met somebody
+     * @param ends    how far along the runway he is at the end
+     */
+    private record Ram(double dragged, double rolled, double busy, int waits, double ends) {}
+
+    private static Ram ram(ServerPlayerPatch patch, Runnable eachTick) {
+        charge(patch, FightingStyle.BRACED, clipTime -> eachTick.run());
+        int[] waits = {0};
+        double dragged = goesOn(patch, SorceryStyleHits.RAM_DRAG, () -> {
+            eachTick.run();
+            waits[0] += patch.getCurrentlyAttackTriedEntities().isEmpty() || patch.getEntityState().canBasicAttack() ? 0 : 1;
+        });
+        int[] busy = {0};
+        double rolled = goesOn(patch, SorceryStyleHits.RAM_MISS, () -> busy[0] += patch.getEntityState().canBasicAttack() ? 0 : 1);
+        return new Ram(dragged, rolled, busy[0] / 20.0, waits[0], patch.getOriginal().getZ() - SpecialMoveGameTests.RUNWAY.z);
+    }
+
+    /** Plays this clip to its end, if it is the one he is in. How far did it carry him? -1 when he is in another one. */
+    private static double goesOn(ServerPlayerPatch patch, AnimationAccessor<? extends ActionAnimation> clip, Runnable eachTick) {
+        if (!SpecialMoveGameTests.plays(patch, clip)) {
+            return -1.0;
+        }
+        double from = patch.getOriginal().getZ();
+        SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && SpecialMoveGameTests.plays(patch, clip); tick++) {
+            eachTick.run();
+            patch.preTick();
+            if (SpecialMoveGameTests.plays(patch, clip)) {
+                traveller.go(patch, clip.get());
+            }
+        }
+        return patch.getOriginal().getZ() - from;
     }
 
     /** With nobody there, at somebody who stands, and at somebody who walks towards him. */

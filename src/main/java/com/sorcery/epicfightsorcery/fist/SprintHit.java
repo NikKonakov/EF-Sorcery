@@ -5,26 +5,32 @@ import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Moments;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Start;
+import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
-import com.sorcery.epicfightsorcery.special.MissAnimation;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
+import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
 import yesman.epicfight.api.animation.types.DashAttackAnimation;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.api.animation.types.EntityState.StateFactor;
 import yesman.epicfight.api.animation.types.LinkAnimation;
+import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.utils.datastructure.ParameterizedHashMap;
+import yesman.epicfight.api.utils.math.ValueModifier;
 import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
  * The hit out of a sprint of a bare-hand fighting style. It closes the distance and opens no series at once
@@ -40,7 +46,9 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
     private final Supplier<Float> windUp;
     @Nullable
     private RunUp run;
-    private Supplier<Optional<AnimationAccessor<MissAnimation>>> miss = Optional::empty;
+    private Function<ServerPlayerPatch, Optional<? extends AnimationAccessor<? extends StaticAnimation>>> miss = patch -> Optional.empty();
+    @Nullable
+    private Supplier<Double> blockDamage;
 
     /**
      * @param stands seconds in the clip at which he stands in the struck pose
@@ -68,13 +76,43 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
     }
 
     /**
-     * For a hit that has a clip of its own for a miss. That one goes on when the hit window closes and nobody was met.
+     * For a hit that goes on in another clip after a miss: his ending, or a second try. That one begins when the hit window
+     * closes and nobody was met.
      *
      * @param ending asked at that moment; empty = he comes to stand in the pose of the blow, as after a hit
      */
-    public SprintHit missesInto(Supplier<Optional<AnimationAccessor<MissAnimation>>> ending) {
+    public SprintHit missesInto(Function<ServerPlayerPatch, Optional<? extends AnimationAccessor<? extends StaticAnimation>>> ending) {
         this.miss = ending;
         return this;
+    }
+
+    /**
+     * What it costs whoever blocks it, in place of Epic Fight's own number.
+     *
+     * @param punches as many times what blocking an ordinary punch costs; asked at every hit, because it is a config value
+     */
+    public SprintHit costsABlock(Supplier<Double> punches) {
+        this.blockDamage = punches;
+        // Else Epic Fight's 1.4 for every attack out of a sprint would come on top.
+        this.addProperty(AttackPhaseProperty.IMPACT_MODIFIER, ValueModifier.multiplier(1.0F));
+        return this;
+    }
+
+    @Override
+    public EpicFightDamageSource getEpicFightDamageSource(LivingEntityPatch<?> patch, Entity target, Phase phase) {
+        EpicFightDamageSource source = super.getEpicFightDamageSource(patch, target, phase);
+        if (this.blockDamage != null) {
+            // An ordinary punch has this impact.
+            source.attachImpactModifier(ValueModifier.multiplier(SorceryAnimations.COMBO_IMPACT_MULTIPLIER * this.blockDamage.get().floatValue()));
+        }
+        return source;
+    }
+
+    /** Seconds from now on until he can do something again after he has met somebody. */
+    public float secondsUntilFree(LivingEntityPatch<?> patch) {
+        PhaseClock clock = clock(patch);
+        float now = patch.getAnimator().getPlayerFor(getAccessor()).getElapsedTime();
+        return clock.secondsBetween(Math.min(now, clock.drawn().closes()), clock.drawn().closes()) + clock.endlag();
     }
 
     @Override
@@ -82,7 +120,7 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
         super.tick(patch);
         // The hits of this tick are dealt by now.
         if (patch instanceof ServerPlayerPatch player && windowHasJustClosed(player) && player.getCurrentlyAttackTriedEntities().isEmpty()) {
-            this.miss.get().ifPresent(ending -> {
+            this.miss.apply(player).ifPresent(ending -> {
                 player.playAnimationInstantly(ending);
                 FightLog.note(player.getOriginal(), "The hit out of a sprint met nobody.");
             });
@@ -105,8 +143,9 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
             patch.getAnimator().getVariables().put(RunUp.LEFT_OUT, getAccessor(), leftOut);
         }
         super.begin(patch);
-        // Heard when he sets off and not when the fist is already there, as Epic Fight's rush was: it warns the enemy.
-        if (patch instanceof ServerPlayerPatch player) {
+        // Heard when he sets off and not when the fist is already there, as Epic Fight's rush was: it warns the enemy. A clip
+        // that goes on where another one stopped has been heard already.
+        if (this.start.blend() > 0.0F && patch instanceof ServerPlayerPatch player) {
             player.playSound(SorcerySounds.SWING_RUSH.get(), 0.0F, 0.0F);
         }
     }

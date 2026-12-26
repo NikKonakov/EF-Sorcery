@@ -58,6 +58,8 @@ class DamageKeyTest {
             }
             assertEquals(3.6, profile.damage(DamageKey.WEAPON_ENERGY) * profile.damage(DamageKey.WEAPON_SHARE), CLOSE);
             assertEquals(1.875, start(profile, FightingStyle.BRACED, DamageKey.LAST_HIT_SPLASH), CLOSE);
+            // Half of the ram that meets him at once.
+            assertEquals(4.6875 * 0.55, start(profile, FightingStyle.BRACED, DamageKey.RAM_LATE), CLOSE);
             assertEquals(0.25, profile.damage(DamageKey.ELBOW_PER_BLOCK), CLOSE);
             assertEquals(4.0, profile.damage(DamageKey.ELBOW_MOST), CLOSE);
             assertEquals(0.5, profile.damage(DamageKey.WAVE_OTHERS_SHARE), CLOSE);

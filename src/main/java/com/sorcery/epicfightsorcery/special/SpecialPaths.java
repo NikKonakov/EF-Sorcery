@@ -352,6 +352,15 @@ public final class SpecialPaths {
         return true;
     }
 
+    /** So deep a hole stops whoever goes on ({@link #stopsAtEdges}). */
+    private static final double TOO_DEEP = 2.5;
+
+    /** Has he room for so many blocks ahead, or up to the first one in the way? No wall, and no edge. */
+    public static boolean canGoOn(LivingEntity mover, float yaw, double blocks, double standOff) {
+        double way = Math.min(blocks, distanceToFirst(mover, mover.position(), yaw, blocks + standOff, other -> true) - standOff);
+        return way <= 0.0 || canRunTo(mover, mover.position().add(ahead(yaw).scale(way)), TOO_DEEP);
+    }
+
     private static boolean fits(LivingEntity mover, Vec3 place, double height) {
         AABB body = mover.getDimensions(Pose.STANDING).makeBoundingBox(place.x, height, place.z).deflate(0.05, 0.0, 0.05).move(0.0, 0.05, 0.0);
         return mover.level().noCollision(mover, body);

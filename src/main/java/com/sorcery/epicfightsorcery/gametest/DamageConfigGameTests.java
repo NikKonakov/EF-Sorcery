@@ -65,8 +65,8 @@ public final class DamageConfigGameTests {
     private static final float HEALTH = 100.0F;
     private static final float CLOSE = 0.002F;
 
-    /** The numbers no single blow shows: a splash, a fall and a wave have to be played. {@link #theFloorTheFallAndTheWaveHaveTheirNumbers}. */
-    private static final Set<String> PLAYED = Set.of(DamageKey.LAST_HIT_SPLASH.path(), DamageKey.ELBOW_PER_BLOCK.path(),
+    /** The numbers no single blow shows: a splash, a fall and a wave have to be played ({@link #theFloorTheFallAndTheWaveHaveTheirNumbers}), and so has a ram that comes late ({@link StyleHitGameTests#aRamThatComesLateIsWeak}). */
+    private static final Set<String> PLAYED = Set.of(DamageKey.LAST_HIT_SPLASH.path(), DamageKey.RAM_LATE.path(), DamageKey.ELBOW_PER_BLOCK.path(),
         DamageKey.ELBOW_MOST.path(), DamageKey.WAVE_OTHERS_SHARE.path());
 
     // =====================================================================
@@ -88,6 +88,8 @@ public final class DamageConfigGameTests {
                 style.id() + " has " + ordinary.size() + " ordinary hits, and OrdinaryHit names " + OrdinaryHit.values().length + ": add the new one there");
             ordinary.forEach(clip -> known.add(clip.getRegistryName()));
         }
+        // The second half of the ram has DamageKey.RAM_LATE.
+        known.add(SorceryStyleHits.RAM_DRAG.registryName());
         List<String> without = new ArrayList<>();
         AnimationManager.getInstance().getAnimations(clip -> clip.registryName().getNamespace().equals(EpicFightSorcery.MOD_ID)
                 && clip.get() instanceof AttackAnimation && !(clip.get() instanceof SpecialAnimation))

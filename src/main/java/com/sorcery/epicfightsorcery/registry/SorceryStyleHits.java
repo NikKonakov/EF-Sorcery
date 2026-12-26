@@ -47,6 +47,7 @@ import yesman.epicfight.gameasset.ColliderPreset;
 import yesman.epicfight.model.armature.HumanoidArmature;
 import yesman.epicfight.registry.entries.EpicFightParticles;
 import yesman.epicfight.registry.entries.EpicFightSounds;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.StunType;
 
 /**
@@ -164,8 +165,20 @@ public final class SorceryStyleHits {
 
     private static final Map<FightingStyle, Hits> HITS = new EnumMap<>(FightingStyle.class);
 
-    /** Braced's ram met nobody: half a roll over the shoulder that hit nothing (the author, Dec 25). */
+    /** Braced's ram met nobody, not even late: a roll over the shoulder (the author, Dec 25 and 26). */
     public static AnimationAccessor<MissAnimation> RAM_MISS;
+    /**
+     * Before that he "drags himself on" (the author, Dec 26): two heavy steps in which he fights for his balance and can still meet
+     * somebody. It begins in the picture in which the ram's hit window closes and ends in it, so what follows the ram follows this too.
+     */
+    public static AnimationAccessor<DashAttackAnimation> RAM_DRAG;
+    /** Whoever that late blow meets: Epic Fight's stagger, as long as the stun and no longer. Only the push takes him back. */
+    public static AnimationAccessor<WhipAnimation> SHAKEN;
+    /** An id without a file of ours: it plays Epic Fight's. */
+    private static final String SHAKEN_ID = "biped/skill/shaken";
+    /** Blocks of that drag, and between him and the enemy's middle when the elbow is at him. */
+    private static final float DRAG_BLOCKS = 1.88F;
+    private static final float DRAG_STAND_OFF = 1.0F;
 
     /** What the four hits of Braced's series do to a human's body, in their order. */
     private static List<AnimationAccessor<WhipAnimation>> whips = List.of();
@@ -247,10 +260,11 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/planted_b_auto_2", clip -> wide(combo(clip, 0.225F, 0.310F, 0.410F, 0.410F, BRACED_RIGHT))),
             builder.nextAccessor("biped/combat/planted_b_auto_3_follow", clip -> wide(combo(clip, 0.235F, 0.330F, 0.430F, 0.430F, BRACED_LEFT))),
             builder.nextAccessor("biped/combat/planted_b_auto_4", clip -> wide(last(clip, 0.370F, 0.460F, 0.750F, 0.750F, BRACED_RIGHT)))),
-            // A ram with shoulder and elbow, drawn as one charge from the run on. With nobody there it becomes RAM_MISS.
+            // A ram with shoulder and elbow, drawn as one charge from the run on. With nobody there he goes on in afterTheRam.
+            // One stride of the run and no small steps before the blow (the author, Dec 26).
             builder.nextAccessor("biped/combat/planted_b_dash_charge", clip -> sprintCharge(clip, FightingStyle.BRACED,
                 0.390F, 0.440F, 0.510F, 0.640F, 0.740F, LEFT_ELBOW, 1.10F, 0.67F, new RunUp.Later(2.45F, 0.270F, 0.400F), new RunUp.Later(3.1F, 0.150F, 0.667F))
-                .missesInto(() -> SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.get() > 0.0 ? Optional.of(RAM_MISS) : Optional.empty())),
+                .costsABlock(SorceryConfig.STYLE_TODO_RAM_BLOCK_DAMAGE).missesInto(SorceryStyleHits::afterTheRam)),
             // A hammer with both fists side by side. The floor cracks where they come down.
             builder.nextAccessor("biped/combat/planted_b_air", clip ->
                 HitSplash.cracksTheFloor(wide(air(clip, 0.360F, 0.450F, 0.550F, 0.650F, BRACED_BOTH)), 0.450F, 0.85))));
@@ -276,11 +290,11 @@ public final class SorceryStyleHits {
 
     /** Called once, after every other clip of the mod, so that none of their ids moves. */
     static void buildEndings(AnimationBuilder builder) {
-        // Goes on from the picture in which the ram's hit window closes. He is on one knee and a fist at 0.76 and free
-        // while he gets up from there; the clip moves all the time.
+        // Goes on from the picture in which the ram's hit window closes, or that of the drag after it. He is over his shoulder and
+        // on his feet at 1.00; the clip moves all the time.
         RAM_MISS = builder.nextAccessor("biped/combat/planted_b_dash_charge_miss", clip -> {
-            float caught = 0.880F;
-            PhaseClock.Moments drawn = new PhaseClock.Moments(PhaseClock.Start.AT_ONCE, 0.0F, 0.0F, 0.0F, caught, 0.900F, true);
+            float caught = 1.000F;
+            PhaseClock.Moments drawn = new PhaseClock.Moments(PhaseClock.Start.AT_ONCE, 0.0F, 0.0F, 0.0F, caught, 1.020F, true);
             return new MissAnimation(clip, caught, true, patch -> {
                 float endlag = SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.get().floatValue();
                 return new PhaseClock(drawn, new PhaseClock.Lengths(0.0F, 0.0F, endlag, endlag, endlag), BlowOutcome.MISSED,
@@ -294,6 +308,42 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/skill/whip_right", clip -> new WhipAnimation(clip, WHIP_MOVES)),
             builder.nextAccessor("biped/skill/whip_up", clip -> new WhipAnimation(clip, WHIP_MOVES)),
             builder.nextAccessor("biped/skill/whip_down", clip -> new WhipAnimation(clip, 0.0F)));
+        RAM_DRAG = builder.nextAccessor("biped/combat/planted_b_dash_charge_drag", SorceryStyleHits::drag);
+        SHAKEN = builder.nextAccessor(SHAKEN_ID, clip -> new WhipAnimation(clip, 0.0F)
+            .setResourceLocation(Animations.BIPED_HIT_LONG.registryName().getNamespace(), Animations.BIPED_HIT_LONG.registryName().getPath()));
+    }
+
+    /** A hit that begins in the middle of another one: no blend, no wind-up, and the elbow is out from its first picture on. */
+    private static SprintHit drag(AnimationAccessor<DashAttackAnimation> clip) {
+        float closes = 0.500F;
+        float stands = 0.630F;
+        SprintHit hit = new SprintHit(0.0F, clip, stands, 0.730F, () -> 0.0F, strike(0.0F, 0.0F, closes, stands, stands + PhasedClip.A_MOMENT, LEFT_ELBOW));
+        hit.goes(new RunUp(() -> RunUp.SPRINT, () -> DRAG_BLOCKS, DRAG_BLOCKS, DRAG_STAND_OFF, 0.0F, 0.0F, List.of()).stayingAtHim())
+            .costsABlock(SorceryConfig.STYLE_TODO_RAM_LATE_BLOCK_DAMAGE).missesInto(patch -> Optional.of(RAM_MISS));
+        hit.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        // As the ram before it, or the chest would jump up between the two.
+        hit.addProperty(StaticAnimationProperty.POSE_MODIFIER, LOOKS_DOWN);
+        // The stun is FightingStyleEffects', not that of every hit out of a sprint.
+        hit.addProperty(AttackPhaseProperty.STUN_TYPE, StunType.NONE);
+        hit.addProperty(AttackPhaseProperty.HIT_SOUND, BlowSounds.hit(FightingStyle.BRACED, HitKind.COMBO));
+        hit.addProperty(AttackPhaseProperty.SWING_SOUND, BlowSounds.swing(FightingStyle.BRACED, HitKind.COMBO));
+        damageFromTheProfile(hit);
+        return hit;
+    }
+
+    /** Braced's ram met nobody. With room ahead he drags himself on; a wall or an edge ends it at once. Off with the roll. */
+    private static Optional<? extends AnimationAccessor<? extends StaticAnimation>> afterTheRam(ServerPlayerPatch patch) {
+        if (!(SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.get() > 0.0)) {
+            return Optional.empty();
+        }
+        AnimationAccessor<? extends StaticAnimation> next =
+            SpecialPaths.canGoOn(patch.getOriginal(), patch.getYRot(), DRAG_BLOCKS, DRAG_STAND_OFF) ? RAM_DRAG : RAM_MISS;
+        return Optional.of(next);
+    }
+
+    /** Is this the clip in which the ram may still meet somebody? */
+    public static boolean isLateRam(@Nullable AssetAccessor<? extends StaticAnimation> clip) {
+        return clip != null && RAM_DRAG.registryName().equals(clip.registryName());
     }
 
     /** Which way this hit takes the body of whoever it meets; empty = he only flinches. Only Braced's series is that wide. */

@@ -19,7 +19,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 /**
  * Whoever a wide blow has met goes with it: his body whips the way the fist went (the author, Dec 26, on Todo's series:
  * the blows are wide, "but no impact is felt"). It is the picture of a stun and nothing else: how long that lasts is
- * decided where every other stun's length is ({@link Stuns}), and the clip fills it ({@link StunPace}).
+ * decided where every other stun's length is ({@link Stuns}), and the clip fills it ({@link StunPace}). Epic Fight's own
+ * stagger can be played like this too, by whoever must not be stunned a moment longer than asked.
  * <p>
  * The number Epic Fight hands on from the server to everybody who watches is the seconds this clip should take. Below 0 it
  * goes on from where he is in it, because his stun was made longer. Everywhere else in Epic Fight that number makes the

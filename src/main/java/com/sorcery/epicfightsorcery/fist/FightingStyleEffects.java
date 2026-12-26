@@ -85,12 +85,28 @@ public final class FightingStyleEffects {
     }
 
     /**
-     * A last hit of the combo, or a counter, that is on its way: noted before the damage, used right after it.
+     * A last hit of the combo, a counter or a late ram that is on its way: noted before the damage, used right after it.
      * Epic Fight calls the two hooks one after the other inside the same hit, so one slot is
      * enough. Server thread only.
      */
     private record Pending(ServerPlayer attacker, LivingEntity target, FightingStyle style,
-                           FightingStyleRules.Finisher finisher, Reaction reaction, boolean isAnswer, long gameTime) {}
+                           FightingStyleRules.Finisher finisher, Reaction reaction, Kind kind, long gameTime) {}
+
+    /** Which blow brings a stun and a push of the style's own. */
+    private enum Kind {
+        LAST_HIT("Last hit", "Last hit of the combo"),
+        COUNTER("Counter", "Counter"),
+        /** Todo's ram that meets somebody late ({@link SorceryStyleHits#RAM_DRAG}). */
+        LATE_RAM("Late ram", "Ram that came late");
+
+        private final String word;
+        private final String words;
+
+        Kind(String word, String words) {
+            this.word = word;
+            this.words = words;
+        }
+    }
 
     /** How the target takes the stun of a finisher: he flinches, bends over, or goes the way of the blow ({@link Stuns}). */
     @FunctionalInterface
@@ -201,6 +217,16 @@ public final class FightingStyleEffects {
         }
 
         boolean isAnswer = source.getAnimation() != null && SorceryDefense.isAnswer(source.getAnimation().registryName());
+        if (SorceryStyleHits.isLateRam(source.getAnimation()) && source.getAnimation().get() instanceof SprintHit drag) {
+            source.attachDamageModifier(ValueModifier.multiplier(SorceryConfig.damage(DamageKey.RAM_LATE)));
+            // He keeps him no longer than he is busy himself, or to come late would be the better choice.
+            FightingStyleRules.Finisher pushed = new FightingStyleRules.Finisher(drag.secondsUntilFree(patch),
+                SorceryConfig.STYLE_TODO_RAM_LATE_PUSH_BLOCKS.get().floatValue());
+            source.setStunType(StunType.NONE);
+            pending = new Pending(player, event.getTarget(), style.get(), pushed,
+                (target, seconds) -> Stuns.whip(target, seconds, SorceryStyleHits.SHAKEN), Kind.LATE_RAM, player.level().getGameTime());
+            return;
+        }
         // A splash comes with the clip of the last hit and has a number of its own. A special is in no list: SpecialAnimation has its number.
         if (!HitSplash.isStriking()) {
             Optional<OrdinaryHit> hit = isAnswer ? Optional.of(OrdinaryHit.COUNTER) : ordinaryHit(patch, source.getAnimation());
@@ -217,7 +243,7 @@ public final class FightingStyleEffects {
             source.setStunType(StunType.NONE);
         }
         pending = new Pending(player, event.getTarget(), style.get(), finisher,
-            isAnswer ? Stuns::apply : reactionTo(style.get(), source.getAnimation()), isAnswer, player.level().getGameTime());
+            isAnswer ? Stuns::apply : reactionTo(style.get(), source.getAnimation()), isAnswer ? Kind.COUNTER : Kind.LAST_HIT, player.level().getGameTime());
     }
 
     private static Reaction reactionTo(FightingStyle style, @Nullable AnimationAccessor<? extends StaticAnimation> lastHit) {
@@ -242,7 +268,7 @@ public final class FightingStyleEffects {
         }
         Vec3 from = event.getDamageSource().getInitialPosition();
         FightingStyleRules.Finisher finisher = noted.finisher();
-        if (finisher.stuns()) {
+        if (finisher.stuns() && noted.kind() != Kind.LATE_RAM) {
             float held = HoldStun.beforeLastHit(noted.attacker(), noted.target());
             finisher = new FightingStyleRules.Finisher(Math.max(finisher.stunSeconds(), held), finisher.knockbackBlocks());
         }
@@ -255,9 +281,9 @@ public final class FightingStyleEffects {
         if (FightLog.reaches(noted.attacker())) {
             boolean pushed = done.pushStrength() > 0.0F;
             FightLog.add(noted.attacker(),
-                FightLogText.finisher(noted.isAnswer() ? "Counter" : "Last hit", noted.target().getName().getString(), finisher.stuns(), done.stunned(),
+                FightLogText.finisher(noted.kind().word, noted.target().getName().getString(), finisher.stuns(), done.stunned(),
                     finisher.stunSeconds(), finisher.pushes(), pushed, finisher.knockbackBlocks()),
-                FightingStyleText.finished(noted.isAnswer() ? "Counter" : "Last hit of the combo", noted.style(), finisher, done.stunned(), pushed,
+                FightingStyleText.finished(noted.kind().words, noted.style(), finisher, done.stunned(), pushed,
                     TrainingDummy.isDummy(noted.target())));
         }
     }

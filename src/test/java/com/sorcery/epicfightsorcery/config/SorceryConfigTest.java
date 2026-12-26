@@ -172,7 +172,8 @@ class SorceryConfigTest {
                 keys.put("style." + style + ".defense." + key, null);
             }
         }
-        for (String key : List.of("todo.shoveBlocks", "todo.shoveRestSeconds", "todo.bargeBlocks", "todo.ramMissSeconds", "mahito.giveWayBlocks")) {
+        for (String key : List.of("todo.shoveBlocks", "todo.shoveRestSeconds", "todo.bargeBlocks", "todo.ramMissSeconds", "todo.ram.blockDamage",
+                "todo.ram.lateBlockDamage", "todo.ram.latePushBlocks", "mahito.giveWayBlocks")) {
             keys.put("style." + key, null);
         }
         // The hit out of a sprint (his words of Dec 24: a dash goes several blocks and opens no series at once). First guesses.

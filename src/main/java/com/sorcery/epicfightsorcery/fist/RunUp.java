@@ -37,7 +37,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * @param standOff     blocks between the player and the enemy's middle when the limb arrives
  * @param takesOff     seconds in the clip at which he leaves the floor; {@code arrives} for a move that stays on it
  * @param arrives      seconds in the clip at which the limb arrives; the hit window is open then
- * @param later        the later beginnings, the one for the nearest enemy first
+ * @param later        the later beginnings, the one for the nearest enemy first; empty for a clip that always begins at its beginning
  * @param staysAtHim   from the arrival on he goes no further than up to the first one in the way
  * @param keeps        what is left of his speed when he kicks somebody in the air, 0 to 1
  * @param quickens     up to somebody he gets faster from step to step, in place of arriving at the speed of his run
@@ -217,6 +217,9 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
      * @param whole the clock of the clip with nothing left out
      */
     public float leavesOut(LivingEntityPatch<?> patch, PhaseClock whole) {
+        if (later.isEmpty()) {
+            return 0.0F;
+        }
         float furthest = later.getLast().upTo() + FASTEST_ENEMY * whole.secondsUntil(arrives);
         SpecialPaths.Ahead enemy = SpecialPaths.whoIsAhead(patch.getOriginal(), patch.getYRot(), furthest).orElse(null);
         if (enemy == null) {

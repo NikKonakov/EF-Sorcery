@@ -53,6 +53,8 @@ public final class DamageKey {
     private static final Map<SpecialHit, DamageKey> SPECIAL = new EnumMap<>(SpecialHit.class);
     /** The splash of Todo's last ground hit, for whom the fist itself did not meet. */
     public static final DamageKey LAST_HIT_SPLASH;
+    /** Todo's ram that meets somebody only when he has nearly lost his balance. */
+    public static final DamageKey RAM_LATE;
     public static final DamageKey ELBOW_PER_BLOCK;
     public static final DamageKey ELBOW_MOST;
     public static final DamageKey WAVE_OTHERS_SHARE;
@@ -77,6 +79,8 @@ public final class DamageKey {
         }
         LAST_HIT_SPLASH = new DamageKey(FightingStyle.BRACED, "lastHitSplash", 0.4, 0.0, 10.0,
             "The small splash of hit 4, for enemies the fist itself did not meet.");
+        RAM_LATE = new DamageKey(FightingStyle.BRACED, "sprintHitLate", 0.55, 0.0, 100.0,
+            "The ordinary hit out of a sprint that meets the enemy late, while he drags himself on.");
         ELBOW_PER_BLOCK = new DamageKey(FightingStyle.BRACED, "elbowDamagePerBlock", 0.25, 0.0, 100.0,
             "What each block of the fall adds to the elbow drop, in plain punches.");
         ELBOW_MOST = new DamageKey(FightingStyle.BRACED, "elbowMostDamage", 4.0, 0.0, 100.0,
@@ -212,7 +216,7 @@ public final class DamageKey {
 
     /** True for a blow of the bare hands, whose number counts plain punches. */
     private boolean isBlow() {
-        return ORDINARY.values().stream().anyMatch(hits -> hits.containsValue(this)) || SPECIAL.containsValue(this) || this == LAST_HIT_SPLASH;
+        return ORDINARY.values().stream().anyMatch(hits -> hits.containsValue(this)) || SPECIAL.containsValue(this) || this == LAST_HIT_SPLASH || this == RAM_LATE;
     }
 
     /**

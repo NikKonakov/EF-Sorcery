@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
+import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.fist.StruckPicture;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload.From;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -217,6 +218,10 @@ public final class HitStop {
         }
         if (clip.get() instanceof SpecialAnimation special) {
             return special.hitStopKind();
+        }
+        if (clip.get() instanceof SprintHit) {
+            // In no list: the second half of the Powerhouse's ram, which meets somebody late and weakly.
+            return HitKind.COMBO;
         }
         // In no list. A weapon's style can change in the middle of a swing, and the list with it;
         // Epic Fight still knows the clip as a hit of a combo. Anything else is a special move.

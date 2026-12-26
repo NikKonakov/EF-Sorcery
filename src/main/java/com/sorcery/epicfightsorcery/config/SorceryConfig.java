@@ -233,6 +233,9 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_TODO_SHOVE_REST_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_BARGE_BLOCKS;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_RAM_MISS_SECONDS;
+    public static final ModConfigSpec.DoubleValue STYLE_TODO_RAM_BLOCK_DAMAGE;
+    public static final ModConfigSpec.DoubleValue STYLE_TODO_RAM_LATE_BLOCK_DAMAGE;
+    public static final ModConfigSpec.DoubleValue STYLE_TODO_RAM_LATE_PUSH_BLOCKS;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_ATTACK_SPEED;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FINISHER_KNOCKBACK;
@@ -768,9 +771,18 @@ public final class SorceryConfig {
             .defineInRange("shoveRestSeconds", 2.0, 0.0, 60.0));
         STYLE_TODO_BARGE_BLOCKS = track(builder.comment("His dash pushes whoever stands in its way aside: how many blocks. 0 = no push.")
             .defineInRange("bargeBlocks", 1.5, 0.0, 10.0));
-        STYLE_TODO_RAM_MISS_SECONDS = track(builder.comment("His hit out of a sprint met nobody: he rolls over his shoulder and can do nothing for so many seconds.",
-                "0 = no roll, he stops in the pose of the blow as after a hit.")
-            .defineInRange("ramMissSeconds", 0.9, 0.0, BlowPauseRules.LONGEST));
+        builder.comment("His hit out of a sprint has three stages: the ram, which throws; if that meets nobody he drags himself on for half a second and",
+            "can still meet somebody, late and weakly; and if that meets nobody either he rolls over his shoulder and lies open.").push("ram");
+        STYLE_TODO_RAM_BLOCK_DAMAGE = track(builder.comment("What the ram costs whoever blocks it: as many times what blocking an ordinary punch costs.")
+            .defineInRange("blockDamage", 3.0, 0.0, 20.0));
+        STYLE_TODO_RAM_LATE_BLOCK_DAMAGE = track(builder.comment("The same when it meets him late.")
+            .defineInRange("lateBlockDamage", 1.2, 0.0, 20.0));
+        STYLE_TODO_RAM_LATE_PUSH_BLOCKS = track(builder.comment("How many blocks a late one pushes him away. He keeps his feet, and is stunned until the Powerhouse can move again himself.")
+            .defineInRange("latePushBlocks", 1.3, 0.0, 10.0));
+        builder.pop();
+        STYLE_TODO_RAM_MISS_SECONDS = track(builder.comment("His hit out of a sprint met nobody, not even late: he rolls over his shoulder and can do nothing for so many seconds.",
+                "0 = no roll, and no second try before it: he stops in the pose of the blow as after a hit.")
+            .defineInRange("ramMissSeconds", 1.02, 0.0, BlowPauseRules.LONGEST));
         sprint(builder, FightingStyle.BRACED, 0.45, 3.0);
         defense(builder, FightingStyle.BRACED);
         builder.pop();
