@@ -233,6 +233,8 @@ public final class SorcerySpecials {
     public static AnimationAccessor<LongHitAnimation> DIES_THROWN;
     /** The same without the wait, for whoever another closing blow has killed ({@code combat/KillingBlow}). */
     public static AnimationAccessor<LongHitAnimation> DIES_THROWN_AT_ONCE;
+    /** {@link #THROWN} for whom somebody else has run into: he falls at once and goes no further than the push says. */
+    public static AnimationAccessor<KnockdownAnimation> KNOCKED_OVER;
     /** {@link #THROWN_AFTER} and {@link #DIES_THROWN} for a blow from below: his head is thrown back in place of folding over. */
     public static AnimationAccessor<KnockdownAnimation> THROWN_UP;
     public static AnimationAccessor<LongHitAnimation> DIES_THROWN_UP;
@@ -505,6 +507,7 @@ public final class SorcerySpecials {
     private static final String DIES_FOLDED_ID = "biped/skill/dies_folded";
     private static final String DIES_THROWN_ID = "biped/skill/dies_thrown";
     private static final String DIES_THROWN_AT_ONCE_ID = "biped/skill/dies_thrown_at_once";
+    private static final String KNOCKED_OVER_ID = "biped/skill/knocked_over";
     private static final String THROWN_UP_ID = "biped/skill/thrown_up_after_an_impact";
     private static final String DIES_THROWN_UP_ID = "biped/skill/dies_thrown_up";
     private static final String THROWN_LAST_ID = "biped/skill/thrown_after_the_heaviest_impact";
@@ -1061,6 +1064,9 @@ public final class SorcerySpecials {
         });
         DRIVEN_INTO_THE_FLOOR = builder.nextAccessor("biped/skill/driven_into_the_floor", clip ->
             HeavyImpact.foldsFirst(staysAtTheFist(dies(new LongHitAnimation(BLEND, clip, Armatures.BIPED))), HANGS_AT_THE_BROW, SpecialHit.CHASE_HEADBUTT));
+
+        // --- Whoever a flying body has met ---
+        KNOCKED_OVER = builder.nextAccessor(KNOCKED_OVER_ID, clip -> staysAtTheFist(thrown(clip)));
     }
 
     /** The two drawings of a run-up for somebody near. */

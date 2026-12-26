@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.combat;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.HashSet;
@@ -72,7 +73,7 @@ final class FlyingBody {
             if (Stuns.isKnockedDown(other)) {
                 return;
             }
-            if (!(HoldStun.mayBeThrown(other) ? Stuns.knockDown(other) : Stuns.stagger(other, SpecialHit.STAGGER_SECONDS))) {
+            if (!(HoldStun.mayBeThrown(other) ? Stuns.knockDown(other, SorcerySpecials.KNOCKED_OVER) : Stuns.stagger(other, SpecialHit.STAGGER_SECONDS))) {
                 return; // Nothing of the mod throws a golem or a boss.
             }
             if (!(other instanceof Player)) {
