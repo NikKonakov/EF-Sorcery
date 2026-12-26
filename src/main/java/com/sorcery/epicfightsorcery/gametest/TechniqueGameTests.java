@@ -1193,13 +1193,14 @@ public final class TechniqueGameTests {
         server.getCommands().performPrefixedCommand(operator, "sorcery test off");
         helper.assertTrue(!TestUi.isOn(player), "/sorcery test off left test mode on");
         for (TestSwitch each : TestSwitch.values()) {
+            boolean was = each.isOn(player);
             server.getCommands().performPrefixedCommand(operator, "sorcery test " + each.word());
-            helper.assertTrue(each.isOn(player) && TestUi.isOn(player), "/sorcery test " + each.word() + " did not switch it on");
+            helper.assertTrue(each.isOn(player) != was && TestUi.isOn(player), "/sorcery test " + each.word() + " did not switch it");
         }
         server.getCommands().performPrefixedCommand(operator, "sorcery test");
         helper.assertTrue(!TestUi.isOn(player), "/sorcery test did not switch test mode off");
         for (TestSwitch each : TestSwitch.values()) {
-            helper.assertTrue(!each.isOn(player), "with test mode off " + each + " is still on");
+            helper.assertTrue(!each.isChanged(player), "with test mode off " + each + " is not as usual");
         }
         server.getCommands().performPrefixedCommand(operator, "sorcery test");
         helper.assertTrue(TestUi.isOn(player), "/sorcery test typed again did not switch test mode on");

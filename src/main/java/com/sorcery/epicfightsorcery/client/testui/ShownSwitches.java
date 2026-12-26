@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.testui;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
+import com.sorcery.epicfightsorcery.fist.PauseBalance;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -44,6 +45,7 @@ final class ShownSwitches {
                 TestPanelHud.askFor();
             }
         });
+        PauseBalance.worksWhen(TestTools.BALANCE::isOn);
         NeoForge.EVENT_BUS.addListener(ShownSwitches::onClientTick);
         NeoForge.EVENT_BUS.addListener(ShownSwitches::registerCommand);
     }

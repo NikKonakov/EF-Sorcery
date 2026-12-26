@@ -90,17 +90,23 @@ public final class TestUiGameTests {
     public static void everyTestSwitchGoesOnAndOffAndTheClientHearsOfIt(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-test-switches");
         for (TestSwitch each : TestSwitch.values()) {
-            helper.assertTrue(!each.isOn(player), each + " is on for a player who never pressed it");
-            helper.assertTrue(each.flip(player), each + " did not go on");
+            helper.assertTrue(!each.isChanged(player), each + " is not as usual for a player who never pressed it");
+        }
+        TestPanel.Snapshot usual = TestPanelSources.snapshot(player);
+        for (TestSwitch each : TestSwitch.values()) {
+            boolean was = each.isOn(player);
+            helper.assertTrue(each.flip(player) != was && each.isChanged(player), each + " did not go the other way");
             TestPanel.Snapshot sent = TestPanelSources.snapshot(player);
             for (TestSwitch other : TestSwitch.values()) {
-                helper.assertTrue(other.isOnIn(sent) == (other == each), "with " + each + " on the client is told a wrong state of " + other);
+                helper.assertTrue(other.isOnIn(sent) == (other.isOnIn(usual) != (other == each)), "with " + each + " pressed the client is told a wrong state of " + other);
             }
-            helper.assertTrue(!each.flip(player), each + " did not go off");
+            helper.assertTrue(each.flip(player) == was && !each.isChanged(player), each + " did not come back");
         }
+        // One tool of the tester and one part of the game: both are as usual again.
         TestSwitch.VOICES.flip(player);
+        TestSwitch.OUTBURST.flip(player);
         TestUi.setOn(player, false);
-        helper.assertTrue(!TestSwitch.VOICES.isOn(player), "a switch stays on when debug mode goes off");
+        helper.assertTrue(!TestSwitch.VOICES.isOn(player) && TestSwitch.OUTBURST.isOn(player), "a switch stays as pressed when debug mode goes off");
         helper.succeed();
     }
 

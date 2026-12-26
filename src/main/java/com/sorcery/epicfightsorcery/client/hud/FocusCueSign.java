@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.hud;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.FocusCue;
 import com.sorcery.epicfightsorcery.ce.FocusSigns;
+import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
@@ -21,8 +22,11 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  * The Zone's arrows lie on the same pixels of the diagonals. The two are never there together: the arrows come out of his guard,
  * the ring out of a leap that has landed.
  */
-final class FocusCueSign {
+public final class FocusCueSign {
     private FocusCueSign() {}
+
+    /** A tester can take the ring away to see a special without it. */
+    public static final ClientSwitch SHOWN = ClientSwitch.of("focuscue", "Energy ring", "The ring at the crosshair while the energy key opens the next leap");
 
     static void registerLayer(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "focus_cue"), FocusCueSign::render);
@@ -30,7 +34,7 @@ final class FocusCueSign {
 
     private static void render(GuiGraphics graphics, DeltaTracker time) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.options.hideGui) {
+        if (minecraft.player == null || minecraft.options.hideGui || !SHOWN.isOn()) {
             return;
         }
         FocusSigns signs = minecraft.player.getData(SorceryAttachments.FOCUS_SIGNS);

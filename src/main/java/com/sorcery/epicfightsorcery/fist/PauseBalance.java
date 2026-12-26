@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.fist;
 
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import java.util.function.BooleanSupplier;
 import org.joml.Vector3f;
 
 /**
@@ -42,6 +43,19 @@ public record PauseBalance(Vector3f weight, Vector3f hips, Vector3f chest, Vecto
     private static final float FOLDING_SWING = 0.48F;
     private static final float ONE_ROW = 0.46F;
 
+    /** Whether he works for his balance at all. The test menu asks to take it away, so that a tester sees the pause without it. */
+    private static BooleanSupplier works = () -> true;
+
+    /** Called once by the test UI of the client, in the development run. */
+    public static void worksWhen(BooleanSupplier asked) {
+        works = asked;
+    }
+
+    /** He stands as the blow left him. New ones each time: whoever asks moves these vectors. */
+    private static PauseBalance none() {
+        return new PauseBalance(new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f());
+    }
+
     /**
      * @param stood   real seconds he has been standing in the pose
      * @param onOneLeg 1 = he stands on one leg behind a kick that is still out, 0 = both feet are down
@@ -49,7 +63,7 @@ public record PauseBalance(Vector3f weight, Vector3f hips, Vector3f chest, Vecto
      * @param wild     how far he threw himself into it, up to {@link #THREW_A_LEG}. Only Folding asks
      */
     public static PauseBalance of(FightingStyle style, float stood, float onOneLeg, float outside, float wild) {
-        return switch (style) {
+        return !works.getAsBoolean() ? none() : switch (style) {
             case DIVERGENT -> plain(stood, onOneLeg, outside);
             case STEP_IN -> stepIn(stood);
             case BRACED -> braced(stood);

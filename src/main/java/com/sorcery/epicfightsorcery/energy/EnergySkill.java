@@ -48,21 +48,26 @@ public enum EnergySkill {
 
     /**
      * Both sides. Is this skill his? Until a player can choose his skills, every Sorcerer has every skill the server has
-     * switched on. On the server a tester also has the ones he tries ({@link SkillTrials}); his own client does not hear of
-     * a trial, and needs none for the two skills that can be tried, which run on the server alone.
+     * switched on. On the server a tester can have one the other way round ({@link SkillTrials}); his own client does not hear of
+     * that, and needs it for none of them: every skill is decided on the server.
      */
     public boolean has(Player player) {
-        return SorceryPlayers.isSorcerer(player) && (this.on.get() || player instanceof ServerPlayer tester && SkillTrials.isOn(tester, this));
+        return SorceryPlayers.isSorcerer(player) && this.isOnFor(player);
     }
 
-    /** For {@code testui/TestSwitch}: this tester tries the skill. */
-    public boolean isTried(ServerPlayer player) {
-        return SkillTrials.isOn(player, this);
+    /** The same without asking whether he is a Sorcerer yet, for {@code testui/TestSwitch} too. */
+    public boolean isOnFor(Player player) {
+        return this.on.get() != (player instanceof ServerPlayer tester && SkillTrials.isTurned(tester, this));
     }
 
-    /** For {@code testui/TestSwitch}: begins or ends his trial. */
-    public void toggleTrial(ServerPlayer player) {
-        SkillTrials.toggle(player, this);
+    /** For {@code testui/TestSwitch}: takes the skill from this tester, or lets him try it, and back. */
+    public void turn(ServerPlayer player) {
+        SkillTrials.turn(player, this);
+    }
+
+    /** For {@code testui/TestSwitch}: whether he has it the other way round from the server now. */
+    public boolean isTurned(ServerPlayer player) {
+        return SkillTrials.isTurned(player, this);
     }
 
     /** Its price as a share of the full bar. */

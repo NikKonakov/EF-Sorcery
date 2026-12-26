@@ -76,8 +76,8 @@ public final class EnergySkillGameTests {
 
     /** The skill is off in the game until skills can be chosen: this tester tries it, as with the switch of the test menu. */
     private static void tries(ServerPlayer player, EnergySkill skill) {
-        if (!skill.isTried(player)) {
-            skill.toggleTrial(player);
+        if (!skill.isOnFor(player)) {
+            skill.turn(player);
         }
     }
 
@@ -386,11 +386,20 @@ public final class EnergySkillGameTests {
                 wrong.add("the switch of " + skill.shownName() + " did not give it to him");
             }
         }
-        // Test mode off: every switch goes off with it.
+        for (TestSwitch each : List.of(TestSwitch.OUTBURST, TestSwitch.THORNS, TestSwitch.BREAK_FREE, TestSwitch.QUICK_LEGS, TestSwitch.REDIRECT)) {
+            if (each.flip(player) || EnergySkill.valueOf(each.name()).has(player)) {
+                wrong.add("the switch of " + each.shownName() + " did not take it from him");
+            }
+        }
+        // Test mode off: every switch is as usual again.
         TestUi.setOn(player, true);
         TestUi.setOn(player, false);
         if (EnergySkill.REBOUND.has(player) || EnergySkill.BORROWED_TIME.has(player)) {
             wrong.add("with test mode off he still has a skill he only tried");
+        }
+        if (!EnergySkill.OUTBURST.has(player) || !EnergySkill.THORNS.has(player) || !EnergySkill.BREAK_FREE.has(player)
+                || !EnergySkill.QUICK_LEGS.has(player) || !EnergySkill.REDIRECT.has(player)) {
+            wrong.add("with test mode off a skill he took away for the test is still gone");
         }
         zombie.discard();
         DefenseGameTests.leave(patch);

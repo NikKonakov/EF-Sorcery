@@ -62,12 +62,12 @@ public final class TestUi {
 
     /**
      * Switches debug mode for this player. The choice is saved with the player and survives death. Off means
-     * a player like every other: every switch for testing goes off with it.
+     * a player like every other: with it every switch for testing is as usual again.
      */
     public static void setOn(ServerPlayer player, boolean on) {
         if (!on) {
             for (TestSwitch each : TestSwitch.values()) {
-                if (each.isOn(player)) {
+                if (each.isChanged(player)) {
                     each.flip(player);
                 }
             }

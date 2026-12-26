@@ -8,11 +8,12 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
- * A skill that is switched off in the game, tried by one tester: the switches "Rebound" and "Borrowed time" of the test
- * menu ({@code testui/TestSwitch}). The author: the two skills that pay by themselves stay off until a player can
- * choose his skills, "energy must not leave without his decision", and a switch lets him try them.
+ * The skills one tester has the other way round from the server's config: one that is on there taken away, one that is off there
+ * tried. They are the switches of the row "Skills" in the test menu ({@code testui/TestSwitch}). The author: the two skills that
+ * pay by themselves stay off until a player can choose his skills, "energy must not leave without his decision", and a switch
+ * lets him try them; and whatever is new has to go on and off there.
  * <p>
- * Only {@link EnergySkill#has} asks here. Unsaved, so it is off after a relog; after a death it is carried over, or a
+ * Only {@link EnergySkill} asks here. Unsaved, so it is off after a relog; after a death it is carried over, or a
  * debt that fell due would end the trial of borrowed time. It goes off with test mode, like every switch.
  */
 public final class SkillTrials {
@@ -23,15 +24,18 @@ public final class SkillTrials {
         NeoForge.EVENT_BUS.addListener(SkillTrials::onClone);
     }
 
-    public static boolean isOn(ServerPlayer player, EnergySkill skill) {
+    /** Whether this skill is the other way round for him. */
+    public static boolean isTurned(ServerPlayer player, EnergySkill skill) {
         // Asked with hasData first, so that nothing is made for a player who never used it.
         return player.hasData(SorceryAttachments.SKILL_TRIALS) && player.getData(SorceryAttachments.SKILL_TRIALS).contains(skill);
     }
 
-    public static void toggle(ServerPlayer player, EnergySkill skill) {
-        Set<EnergySkill> tried = player.getData(SorceryAttachments.SKILL_TRIALS);
-        boolean now = !tried.remove(skill) && tried.add(skill);
-        FightLog.add(player, skill.shownName() + (now ? ": yours for this test" : ": as the server has it again"), "");
+    public static void turn(ServerPlayer player, EnergySkill skill) {
+        Set<EnergySkill> turned = player.getData(SorceryAttachments.SKILL_TRIALS);
+        if (!turned.remove(skill)) {
+            turned.add(skill);
+        }
+        FightLog.add(player, skill.shownName() + (skill.isOnFor(player) ? ": on" : ": off"), "");
     }
 
     /** A new player object, after a death or on the way out of the End, keeps the trials. */

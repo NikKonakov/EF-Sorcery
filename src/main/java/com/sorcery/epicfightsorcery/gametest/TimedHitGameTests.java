@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
 import com.sorcery.epicfightsorcery.technique.TimedHitRules;
+import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -227,7 +228,7 @@ public final class TimedHitGameTests {
         helper.succeed();
     }
 
-    /** Nothing is timed before Mastery, in a special, with a weapon, for a blow that took nothing, or switched off. */
+    /** Nothing is timed before Mastery, in a special, with a weapon, for a blow that took nothing, or switched off in the test menu. */
     @GameTest(template = "empty")
     public static void onlyAnOrdinaryFistBlowOfMasteryIsTimed(GameTestHelper helper) {
         ServerPlayer player = master(helper, "sorcery-timed-only-test");
@@ -246,6 +247,10 @@ public final class TimedHitGameTests {
         helper.assertTrue(!TimedHit.tapped(player, now + 1), "a blow with a weapon was timed");
         TimedHit.touched(player, zombie, 0.0F, true, false);
         helper.assertTrue(!TimedHit.tapped(player, now + 1), "a blow that took nothing was timed");
+        TestSwitch.TIMED_HIT.flip(player);
+        TimedHit.touched(player, zombie, 1.0F, true, false);
+        helper.assertTrue(!TimedHit.tapped(player, now + 1), "a blow was timed with the switch of the test menu off");
+        TestSwitch.TIMED_HIT.flip(player);
         helper.assertTrue(zombie.getHealth() == before && data.getFocus() == 1.0F, "one of them took health or Focus");
 
         zombie.discard();

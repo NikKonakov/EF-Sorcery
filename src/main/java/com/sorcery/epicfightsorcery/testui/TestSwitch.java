@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialCharge;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.technique.TimedHit;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -17,8 +18,10 @@ import net.minecraft.server.level.ServerPlayer;
  * ({@code client/testui/TestTools}), and both take their words from here.
  * <p>
  * <b>A new switch is one value here and one button there</b> (everything in the
- * menu can be typed too). The feature keeps the switch itself, starts with it off, and does not ask this
- * class. The values travel as their place in the list, so a new one goes to the end.
+ * menu can be typed too). The feature keeps the switch itself and does not ask this
+ * class. A tool of the tester starts off. A part of the game starts as every player has it, and a tester takes it away or tries it;
+ * {@link #isChanged} knows the difference, and with test mode off everything is as usual again. The values travel as their place in
+ * the list, so a new one goes to the end.
  */
 public enum TestSwitch {
 
@@ -48,11 +51,18 @@ public enum TestSwitch {
         SpecialCooldowns::isOffForTest, SpecialCooldowns::toggleForTest),
     ENDLESS_FOOD("food", Endless.Meter.FOOD, "You never get hungry. A full stomach also heals you quickly, as always"),
     /** The Rebound, which is off in the game until a player can choose his skills ({@code energy/SkillTrials}). */
-    REBOUND("rebound", "The Rebound", "A wall sends back whom your blow threw, for cursed energy. Off in the game until skills can be chosen",
-        EnergySkill.REBOUND::isTried, EnergySkill.REBOUND::toggleTrial),
+    REBOUND("rebound", EnergySkill.REBOUND, "A wall sends back whom your blow threw, for cursed energy. Off in the game until skills can be chosen"),
     /** Borrowed time, off in the game for the same reason. */
-    BORROWED_TIME("borrowed", "Borrowed time", "A blow that would kill you leaves you a moment to earn your life back. Off in the game until skills can be chosen",
-        EnergySkill.BORROWED_TIME::isTried, EnergySkill.BORROWED_TIME::toggleTrial);
+    BORROWED_TIME("borrowed", EnergySkill.BORROWED_TIME,
+        "A blow that would kill you leaves you a moment to earn your life back. Off in the game until skills can be chosen"),
+    // The skills of the skill key. Every Sorcerer has them, and a tester takes one away to feel the fight without it.
+    OUTBURST("outburst", EnergySkill.OUTBURST, "With the skill key the Zone out of the block reaches further, and everybody falls"),
+    THORNS("thorns", EnergySkill.THORNS, "With the skill key a blow you block or parry gives a part of itself back to whoever struck"),
+    BREAK_FREE("free", EnergySkill.BREAK_FREE, "The dodge key in a stun or on the floor puts you back into the fight, for cursed energy"),
+    QUICK_LEGS("legs", EnergySkill.QUICK_LEGS, "With the skill key a dash goes farther and is over sooner"),
+    REDIRECT("redirect", EnergySkill.REDIRECT, "With the skill key a parry leads the blow into the enemy beside the attacker"),
+    TIMED_HIT("timed", "Timed hit", "On the step Mastery a tap of the energy key as the fist lands puts the energy in at once",
+        player -> !TimedHit.isOffForTest(player), TimedHit::toggleForTest, TimedHit::isOffForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD);
@@ -62,13 +72,24 @@ public enum TestSwitch {
     private final String effect;
     private final Predicate<ServerPlayer> state;
     private final Consumer<ServerPlayer> toggle;
+    private final Predicate<ServerPlayer> changed;
 
-    TestSwitch(String word, String shownName, String effect, Predicate<ServerPlayer> state, Consumer<ServerPlayer> toggle) {
+    TestSwitch(String word, String shownName, String effect, Predicate<ServerPlayer> state, Consumer<ServerPlayer> toggle, Predicate<ServerPlayer> changed) {
         this.word = word;
         this.shownName = shownName;
         this.effect = effect;
         this.state = state;
         this.toggle = toggle;
+        this.changed = changed;
+    }
+
+    /** A tool of the tester: off for everybody else. */
+    TestSwitch(String word, String shownName, String effect, Predicate<ServerPlayer> state, Consumer<ServerPlayer> toggle) {
+        this(word, shownName, effect, state, toggle, state);
+    }
+
+    TestSwitch(String word, EnergySkill skill, String effect) {
+        this(word, skill.shownName(), effect, skill::isOnFor, skill::turn, skill::isTurned);
     }
 
     TestSwitch(String word, Endless.Meter meter, String effect) {
@@ -92,6 +113,11 @@ public enum TestSwitch {
 
     public boolean isOn(ServerPlayer player) {
         return this.state.test(player);
+    }
+
+    /** Whether it is not as an ordinary player of this server has it. */
+    public boolean isChanged(ServerPlayer player) {
+        return this.changed.test(player);
     }
 
     /** Switches it for this player. @return whether it is on now */

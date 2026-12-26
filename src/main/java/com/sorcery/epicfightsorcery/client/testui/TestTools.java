@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.client.ShoulderCamera;
 import com.sorcery.epicfightsorcery.client.ShoulderView;
 import com.sorcery.epicfightsorcery.client.book.SorceryBookScreen;
 import com.sorcery.epicfightsorcery.client.dig.BattleDig;
+import com.sorcery.epicfightsorcery.client.hud.FocusCueSign;
 import com.sorcery.epicfightsorcery.client.hud.ZoneArrows;
 import com.sorcery.epicfightsorcery.client.ui.ButtonGrid;
 import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
@@ -56,6 +57,8 @@ final class TestTools {
     private static final ClientSwitch HIT_BOXES = ClientSwitch.ofTheGame("hitboxes", "Hit boxes", "The boxes of every body and of your blows, as F3 + B shows them",
         () -> Minecraft.getInstance().getEntityRenderDispatcher().shouldRenderHitBoxes(),
         () -> Minecraft.getInstance().getEntityRenderDispatcher().setRenderHitBoxes(!Minecraft.getInstance().getEntityRenderDispatcher().shouldRenderHitBoxes()));
+    /** Every fighter on this screen, his body only: the blow and the length of the pause are the same without it. */
+    static final ClientSwitch BALANCE = ClientSwitch.of("balance", "Balance", "In the pause after a blow a fighter works to keep his balance");
     /** Two places of the camera this close are the same one: its smallest step is a fifth of a block. */
     private static final double CAMERA_STEP_SAME = 0.01;
     private static long copiedAt = -COPIED_MILLIS;
@@ -122,7 +125,7 @@ final class TestTools {
             .row(cameraDial("Above", "How far above your eyes the camera stands. A low ceiling pulls a high camera in", "above",
                 new UiDial.Range(ShoulderView.ABOVE_MIN, ShoulderView.ABOVE_MAX, ShoulderView.ABOVE_STEP, ShoulderView.SHOULDER.above()),
                 ShoulderCamera::above, ShoulderCamera::above))
-            .row("Shown", List.of(HIT_BOXES.button(), ZoneArrows.SHOWN.button()))
+            .row("Shown", List.of(HIT_BOXES.button(), ZoneArrows.SHOWN.button(), FocusCueSign.SHOWN.button(), BALANCE.button()))
             .tab("more", "More")
             .row("Windows", List.of(
                 window("Values", "Every value the mod keeps about you", HudSpots.PANEL),
@@ -138,7 +141,14 @@ final class TestTools {
                     () -> isOn(TestSwitch.VOICES), () -> run("test " + TestSwitch.VOICES.word())),
                 button("Dig blocks", withCommand("The left button breaks blocks in battle mode", "test blocks"),
                     TestTools::noCommands, BattleDig::isOn, BattleDig::flip)))
+            .row("Skill key", List.of(
+                forSorcerers(serverSwitch("Outburst", TestSwitch.OUTBURST)),
+                forSorcerers(serverSwitch("Thorns", TestSwitch.THORNS)),
+                forSorcerers(serverSwitch("Redirect", TestSwitch.REDIRECT)),
+                forSorcerers(serverSwitch("Quick legs", TestSwitch.QUICK_LEGS))))
             .row("Skills", List.of(
+                forSorcerers(serverSwitch("Timed hit", TestSwitch.TIMED_HIT)),
+                forSorcerers(serverSwitch("Break free", TestSwitch.BREAK_FREE)),
                 forSorcerers(serverSwitch("Rebound", TestSwitch.REBOUND)),
                 forSorcerers(serverSwitch("Borrowed time", TestSwitch.BORROWED_TIME))))
             .row("Book", List.of(

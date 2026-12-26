@@ -257,7 +257,7 @@ The tests above call the mod's rules with a stand-in player whom the game never 
 
 Debug mode starts on in the test server and lifts the limits of a real fight. So `TestPlayers` switches it off for every player it makes, and the tests see the rules of ordinary play. `gametest/DebugProgressGameTests.java` compares the two with real punches and real second impacts:
 
-- `inSurvivalAKillByTheSecondImpactCountsAfterAnAttack`, `inSurvivalAKillWithoutAnAttackDoesNotCount`, `inCreativeNothingCountsWithoutDebugMode`: ordinary play.
+- `inSurvivalAKillByTheSecondImpactCountsAfterAnAttack`, `inSurvivalAKillWithoutAnAttackDoesNotCount`, `inSurvivalAKillOfAMobThatIsAfterHimCounts`, `inCreativeNothingCountsWithoutDebugMode`: ordinary play.
 - `inCreativeAKillCountsInDebugMode`: the author's report of Dec 25, and the line of the fight log about it.
 - `debugModeLiftsTheLimitsForEveryGoalUntilItGoesOff`: the other steps, the combat minutes and a spawner mob in creative; with debug mode off the fight it had opened is over.
 
@@ -390,7 +390,7 @@ The unit test `SoundFilesTest` reads the files: mono, a subtitle for every event
 
 The test panel keeps its GameTests in `gametest/TestUiGameTests.java`:
 
-- `everyTestSwitchGoesOnAndOffAndTheClientHearsOfIt`: the switches of the test menu start off, go on and off, what the client is sent says which one is on, and all go off with test mode.
+- `everyTestSwitchGoesOnAndOffAndTheClientHearsOfIt`: the switches of the test menu start as every player has them, go the other way and back, what the client is sent says which one is on, and with test mode off all are as usual again.
 - `anEndlessMeterIsFullAgainInTheNextTickUntilItIsSwitchedOff`: Focus, cursed energy, stamina, health and hunger of a real player are full again in the next tick, a deadly blow does not kill, and with test mode off nothing is filled any more.
 - `withoutCooldownsEachOfThemComesAgainAtOnce` (in `gametest/SpecialCooldownGameTests.java`): with "No cooldowns" on, a special that waits is ready at once and none that is used waits, the player's client hears of it, and with test mode off the next one waits again.
 - `everyNumberOfTheTestMenuIsSetAndGivenBack`: every number of the tab "Config" can be set to both ends of its bar, the settings behind it take that, the changed ones stand in the text to hand on, and "usual" gives them back.
