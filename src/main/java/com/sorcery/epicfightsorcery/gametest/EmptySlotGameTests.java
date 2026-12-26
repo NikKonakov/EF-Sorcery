@@ -10,6 +10,8 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
 import com.sorcery.epicfightsorcery.hotbar.EmptySlotPayload;
+import com.sorcery.epicfightsorcery.hotbar.HeldWeapon;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -37,7 +39,9 @@ import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.skill.SkillSlots;
+import yesman.epicfight.network.client.CPChangePlayerMode;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -69,7 +73,7 @@ public final class EmptySlotGameTests {
     }
 
     private static void choose(ServerPlayer player) {
-        TestPlayers.sendFromClient(player, new EmptySlotPayload(true));
+        TestPlayers.sendFromClient(player, new EmptySlotPayload(true, false));
     }
 
     private static void assertEmptyHand(GameTestHelper helper, ServerPlayer player, String after) {
@@ -124,7 +128,7 @@ public final class EmptySlotGameTests {
                     .anyMatch(slot -> slot.getFirst() == EquipmentSlot.MAINHAND && slot.getSecond().isEmpty());
                 helper.assertTrue(shownEmpty, "another player still sees the sword");
 
-                TestPlayers.sendFromClient(player, new EmptySlotPayload(false));
+                TestPlayers.sendFromClient(player, new EmptySlotPayload(false, false));
                 helper.assertTrue(player.getMainHandItem().is(Items.IRON_SWORD), "the sword is not back in the hand");
                 helper.succeed();
             });
@@ -260,7 +264,7 @@ public final class EmptySlotGameTests {
         helper.assertTrue(!EmptySlot.isChosen(player) && player.getMainHandItem().is(Items.COBBLESTONE),
             "the hand holds " + player.getMainHandItem());
         helper.assertTrue(count(player, Items.IRON_SWORD) == 1 && count(player, Items.COBBLESTONE) == 7, "picking lost an item");
-        helper.assertTrue(TestPlayers.received(player, EmptySlotPayload.class).equals(List.of(new EmptySlotPayload(false))),
+        helper.assertTrue(TestPlayers.received(player, EmptySlotPayload.class).equals(List.of(new EmptySlotPayload(false, false))),
             "the client was told " + TestPlayers.received(player, EmptySlotPayload.class));
 
         // The creative one runs on the client; the method is the same class's.
@@ -314,7 +318,7 @@ public final class EmptySlotGameTests {
 
     private static void assertLeftAndTold(GameTestHelper helper, ServerPlayer player, String who) {
         helper.assertTrue(!EmptySlot.isChosen(player) && player.getMainHandItem().is(Items.IRON_SWORD), who + " has the empty slot");
-        helper.assertTrue(TestPlayers.received(player, EmptySlotPayload.class).equals(List.of(new EmptySlotPayload(false))),
+        helper.assertTrue(TestPlayers.received(player, EmptySlotPayload.class).equals(List.of(new EmptySlotPayload(false, false))),
             "the client of " + who + " was told " + TestPlayers.received(player, EmptySlotPayload.class));
         TestPlayers.forgetReceived(player);
     }
@@ -330,7 +334,7 @@ public final class EmptySlotGameTests {
         choose(player);
         TestPlayers.forgetReceived(player);
         EventHooks.firePlayerChangedDimensionEvent(player, player.level().dimension(), player.level().dimension());
-        helper.assertTrue(TestPlayers.received(player, EmptySlotPayload.class).equals(List.of(new EmptySlotPayload(true))),
+        helper.assertTrue(TestPlayers.received(player, EmptySlotPayload.class).equals(List.of(new EmptySlotPayload(true, false))),
             "after a change of the dimension the client was told " + TestPlayers.received(player, EmptySlotPayload.class));
 
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.EMERALD, 3));
@@ -339,6 +343,52 @@ public final class EmptySlotGameTests {
             "on the floor lie " + onTheFloor(player, Items.EMERALD) + " emeralds and " + onTheFloor(player, Items.IRON_SWORD) + " swords");
         ServerPlayer reborn = player.server.getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
         helper.assertTrue(!EmptySlot.isChosen(reborn), "the empty slot is still chosen after a death");
+        helper.succeed();
+    }
+
+    /**
+     * Battle mode takes the empty slot, as the client sends it: first the hand, then Epic Fight's packet of
+     * the mode. The server then draws a way into the stance for bare hands, though a pickaxe is in the
+     * selected slot. That battle mode chose, the server keeps for a client whose player is made anew.
+     */
+    @GameTest(template = "empty", batch = RealEventGameTests.BATCH)
+    public static void battleModeFindsTheFistsInTheHand(GameTestHelper helper) {
+        ServerPlayer player = sorcererWithASword(helper);
+        player.getInventory().setItem(BESIDE, new ItemStack(Items.IRON_PICKAXE));
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        patch.toVanillaMode(false);
+        SorceryPlayers.get(player).setFocus(0.0F);
+
+        helper.runAfterDelay(NEXT_TICK, () -> {
+            TestPlayers.sendFromClient(player, new EmptySlotPayload(true, true));
+            TestPlayers.sendFromClient(player, new CPChangePlayerMode(PlayerPatch.PlayerMode.EPICFIGHT));
+            helper.assertTrue(patch.isEpicFightMode() && EmptySlot.isChosenForBattle(player), "he is not in battle mode with his fists");
+            helper.assertTrue(FocusCharge.isInStanceWindup(player), "he takes no stance, so this test shows nothing");
+            // Without a style there is no clip, and the stance lasts just as long as the config says: here one tick.
+            helper.assertTrue(player.getData(SorceryAttachments.STANCE_WINDUP).lasts(1) > 1, "the server saw the pickaxe and drew no way into the stance");
+
+            TestPlayers.forgetReceived(player);
+            EventHooks.firePlayerChangedDimensionEvent(player, player.level().dimension(), player.level().dimension());
+            helper.assertTrue(TestPlayers.received(player, EmptySlotPayload.class).equals(List.of(new EmptySlotPayload(true, true))),
+                "after a change of the dimension the client was told " + TestPlayers.received(player, EmptySlotPayload.class));
+
+            TestPlayers.sendFromClient(player, new CPChangePlayerMode(PlayerPatch.PlayerMode.VANILLA));
+            TestPlayers.sendFromClient(player, new EmptySlotPayload(false, false));
+            helper.assertTrue(player.getMainHandItem().is(Items.IRON_PICKAXE) && !EmptySlot.isChosenForBattle(player),
+                "after battle mode the hand holds " + player.getMainHandItem());
+            helper.succeed();
+        });
+    }
+
+    /** From Rhythm on battle mode leaves these in the hand. The mace and the shield are known only by the moves Epic Fight gives them. */
+    @GameTest(template = "empty", batch = RealEventGameTests.BATCH)
+    public static void anAxeIsAWeaponAndAPickaxeIsNot(GameTestHelper helper) {
+        for (Item weapon : List.of(Items.IRON_SWORD, Items.IRON_AXE, Items.NETHERITE_AXE, Items.MACE, Items.TRIDENT, Items.BOW, Items.CROSSBOW, Items.SHIELD)) {
+            helper.assertTrue(HeldWeapon.isWeapon(new ItemStack(weapon)), weapon + " is no weapon");
+        }
+        for (Item other : List.of(Items.AIR, Items.IRON_PICKAXE, Items.IRON_SHOVEL, Items.IRON_HOE, Items.BREAD, Items.STONE, Items.STICK)) {
+            helper.assertTrue(!HeldWeapon.isWeapon(new ItemStack(other)), other + " is a weapon");
+        }
         helper.succeed();
     }
 }

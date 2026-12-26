@@ -17,6 +17,7 @@ import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TypeInsnNode;
 
 /**
  * The client mixins of the empty slot are woven in only when a game window starts, which no check
@@ -72,6 +73,28 @@ class EmptySlotMixinsTest {
         assertEquals("(D)V", read(INVENTORY).methods.stream().filter(node -> node.name.equals("swapPaint")).findFirst().orElseThrow().desc);
         assertTrue(code(read("net/minecraft/client/MouseHandler"), "onScroll").stream().anyMatch(instruction ->
             instruction instanceof MethodInsnNode call && call.owner.equals(INVENTORY) && call.name.equals("swapPaint")));
+    }
+
+    /**
+     * {@code LocalPlayerPatchMixin}: the hand changes before Epic Fight sends the packet of the battle mode,
+     * and an empty hand ends battle mode through this call.
+     */
+    @Test
+    void epicFightSwitchesBattleModeWhereTheMixinWaits() throws Exception {
+        String owner = "yesman/epicfight/client/world/capabilites/entitypatch/player/LocalPlayerPatch";
+        ClassNode patch = read(owner);
+        assertTrue(code(patch, "toEpicFightMode").stream().anyMatch(instruction -> instruction instanceof TypeInsnNode made
+            && made.desc.equals("yesman/epicfight/network/client/CPChangePlayerMode")), "the packet is sent from another place");
+        String capability = "Lyesman/epicfight/world/capabilities/item/CapabilityItem;";
+        MethodNode held = patch.methods.stream()
+            .filter(method -> method.name.equals("updateHeldItem") && method.desc.equals("(" + capability + capability + ")V")).findFirst().orElseThrow();
+        int calls = 0;
+        for (AbstractInsnNode instruction : held.instructions) {
+            if (instruction instanceof MethodInsnNode call && call.owner.equals(owner) && call.name.equals("toVanillaMode") && call.desc.equals("(Z)V")) {
+                calls++;
+            }
+        }
+        assertEquals(1, calls, "battle mode ends in another way");
     }
 
     /** {@code MultiPlayerGameModeInvoker}. */

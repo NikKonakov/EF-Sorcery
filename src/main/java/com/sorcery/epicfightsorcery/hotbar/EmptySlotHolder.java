@@ -12,7 +12,14 @@ public interface EmptySlotHolder {
     /** The hotbar slot that was selected when the empty slot was chosen, or {@link EmptySlotRules#NOT_CHOSEN}. */
     int sorcery$beside();
 
-    void sorcery$setBeside(int slot);
+    /** Did battle mode choose the empty slot, and not the player himself? */
+    boolean sorcery$isForBattle();
+
+    /**
+     * @param slot      the selected slot, or {@link EmptySlotRules#NOT_CHOSEN}
+     * @param forBattle see {@link #sorcery$isForBattle}; false when the empty slot is not chosen
+     */
+    void sorcery$setBeside(int slot, boolean forBattle);
 
     /**
      * Takes out what was put into the hand while the empty slot was chosen, see

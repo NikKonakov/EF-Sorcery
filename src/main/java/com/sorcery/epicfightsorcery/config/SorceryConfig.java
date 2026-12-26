@@ -154,6 +154,7 @@ public final class SorceryConfig {
 
     // ---- hotbar (the author's request of Dec 25; not in the design doc) ----
     public static final ModConfigSpec.BooleanValue HOTBAR_EMPTY_SLOT;
+    public static final ModConfigSpec.BooleanValue HOTBAR_FISTS_IN_BATTLE;
 
     // ---- CE track feats ----
     public static final ModConfigSpec.DoubleValue GUARD_FEAT_HP_FRACTION;
@@ -648,6 +649,12 @@ public final class SorceryConfig {
             .comment("true = a Sorcerer has an empty slot right of the ninth. It never holds an item, so the hands stay bare whatever he picks up.",
                 "Reached with the mouse wheel or the key 0. Switch it off if another mod changes the hotbar and the two do not get along.")
             .define("emptySlot", true));
+        HOTBAR_FISTS_IN_BATTLE = track(builder
+            .comment("true = when a Sorcerer enters battle mode, the hand goes to the empty slot by itself, and back when battle mode ends.",
+                "Before the step Rhythm it leaves a weapon too. From Rhythm on a weapon stays in the hand, an axe as well; a pickaxe, a shovel and a hoe are tools,",
+                "unless Epic Fight's settings list them as combat items.",
+                "Needs emptySlot.")
+            .define("fistsInBattle", true));
         builder.pop();
 
         builder.comment("Divergent Fist, the bare-hand style of a Sorcerer: a second impact of cursed energy a moment after the fist lands.").push("divergent");

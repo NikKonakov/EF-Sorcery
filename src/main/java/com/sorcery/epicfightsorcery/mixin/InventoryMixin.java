@@ -39,6 +39,9 @@ public abstract class InventoryMixin implements EmptySlotHolder {
     @Unique
     private int sorcery$beside = EmptySlotRules.NOT_CHOSEN;
 
+    @Unique
+    private boolean sorcery$forBattle;
+
     /** What was put into the hand while the empty slot was chosen. {@link EmptySlot} takes it out at the next tick. */
     @Unique
     private ItemStack sorcery$passing = ItemStack.EMPTY;
@@ -49,8 +52,14 @@ public abstract class InventoryMixin implements EmptySlotHolder {
     }
 
     @Override
-    public void sorcery$setBeside(int slot) {
+    public boolean sorcery$isForBattle() {
+        return this.sorcery$forBattle;
+    }
+
+    @Override
+    public void sorcery$setBeside(int slot, boolean forBattle) {
         this.sorcery$beside = slot;
+        this.sorcery$forBattle = forBattle;
     }
 
     @Override

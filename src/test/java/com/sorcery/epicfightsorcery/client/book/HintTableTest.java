@@ -52,7 +52,8 @@ class HintTableTest {
         JsonObject lang = StyleChoiceTextTest.lang();
         String text = "book.epicfight_sorcery.moves.";
         int label = Math.max(StyleChoiceTextTest.width(lang.get(text + "attacks").getAsString()), StyleChoiceTextTest.width(lang.get(text + "hands_full").getAsString()));
-        int words = StyleChoiceTextTest.width(lang.get(text + "wind_up").getAsString());
+        int words = Math.max(StyleChoiceTextTest.width(lang.get(text + "wind_up").getAsString()),
+            StyleChoiceTextTest.width(lang.get(text + "empty_slot_in_battle").getAsString().formatted("0")));
         assertTrue(label + HintBox.COLUMN_GAP + words <= HintBox.TEXT_WIDTH, "the row is too wide");
     }
 }

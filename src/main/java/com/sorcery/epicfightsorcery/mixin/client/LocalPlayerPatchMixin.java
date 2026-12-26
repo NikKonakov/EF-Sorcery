@@ -1,9 +1,14 @@
 package com.sorcery.epicfightsorcery.mixin.client;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.sorcery.epicfightsorcery.client.EmptySlotClient;
+import com.sorcery.epicfightsorcery.client.FistsInBattle;
 import com.sorcery.epicfightsorcery.client.dig.BattleDig;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
 
@@ -18,6 +23,9 @@ import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerP
  * <p>
  * The rules are in {@code BattleDigRules}. For a Human, and with anything in the main hand, every answer
  * passes through untouched while the switch is off.
+ * <p>
+ * It also joins the empty slot to battle mode ({@link FistsInBattle}): a Sorcerer's hand goes there before
+ * Epic Fight tells the server that battle mode begins, and the empty hand does not end it again.
  * <p>
  * The class it is woven into exists only on a game client, so {@code epicfight_sorcery.mixins.json}
  * lists it under {@code client}: a dedicated server never loads it. {@code remap = false}: the
@@ -34,6 +42,29 @@ public abstract class LocalPlayerPatchMixin {
         LocalPlayerPatch patch = (LocalPlayerPatch) (Object) this;
         if (callback.getReturnValue() ? BattleDig.digsNow(patch) : BattleDig.strikesNow(patch)) {
             callback.setReturnValue(!callback.getReturnValue());
+        }
+    }
+
+    /** First of all in the method: next it sends the packet, and the server looks at the hand when that arrives. */
+    @Inject(method = "toEpicFightMode", at = @At("HEAD"), require = 0)
+    private void sorcery$fistsComeFirst(boolean synchronize, CallbackInfo callback) {
+        LocalPlayerPatch patch = (LocalPlayerPatch) (Object) this;
+        if (!patch.isEpicFightMode()) {
+            FistsInBattle.onBattleModeBegins(patch);
+        }
+    }
+
+    /**
+     * Epic Fight can switch battle mode by the held item (its setting "Switching Mode"). Its list of things
+     * to work with is every item that is no weapon, and "no item" is among them: the empty slot would
+     * end battle mode at once. An empty ordinary slot does so as before.
+     */
+    @WrapOperation(method = "updateHeldItem(Lyesman/epicfight/world/capabilities/item/CapabilityItem;Lyesman/epicfight/world/capabilities/item/CapabilityItem;)V",
+        require = 0, at = @At(value = "INVOKE",
+        target = "Lyesman/epicfight/client/world/capabilites/entitypatch/player/LocalPlayerPatch;toVanillaMode(Z)V"))
+    private void sorcery$theEmptySlotIsForFighting(LocalPlayerPatch patch, boolean synchronize, Operation<Void> endBattleMode) {
+        if (!EmptySlotClient.isChosen()) {
+            endBattleMode.call(patch, synchronize);
         }
     }
 }

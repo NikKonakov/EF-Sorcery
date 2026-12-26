@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.book.MoveOrder.Section;
 import com.sorcery.epicfightsorcery.book.MoveTrait;
 import com.sorcery.epicfightsorcery.book.MovesPage;
 import com.sorcery.epicfightsorcery.client.EmptySlotClient;
+import com.sorcery.epicfightsorcery.client.FistsInBattle;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -21,6 +22,8 @@ import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 
 /**
  * Draws the guide to the moves of one fighting style on the Style page: the moves under the headings of the order the player has picked
@@ -272,12 +275,18 @@ final class MovesView {
             // True of every attack (special/Protection). It stands once, in the hint of the first one.
             table.append(HintTable.ROW_END).append(row("attacks", Component.translatable(TEXT + "wind_up")));
             if (EmptySlotClient.isReachable()) {
-                table.append(row("hands_full", Component.translatable(TEXT + "empty_slot", EmptySlotClient.KEY.getTranslatedKeyMessage())));
+                table.append(row("hands_full", Component.translatable(
+                    TEXT + (isFreedByBattleMode() ? "empty_slot_in_battle" : "empty_slot"), EmptySlotClient.KEY.getTranslatedKeyMessage())));
             }
         }
         MovesPage.styleKey(style, move).ifPresent(own -> table.append(HintTable.ROW_END)
                 .append(Component.translatable(TEXT + "this_style").getString()).append(HintTable.LABEL_END).append(Component.translatable(own).getString()));
         return new HintBox(font, accent).add(Component.translatable(move.nameKey()), BookColors.GOLD, 0).tell(Component.literal(table.toString()), HintBox.GAP);
+    }
+
+    private static boolean isFreedByBattleMode() {
+        LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();
+        return patch != null && patch.getOriginal() != null && FistsInBattle.leavesTheItem(patch.getOriginal(), patch);
     }
 
     private static String row(String label, Component words) {

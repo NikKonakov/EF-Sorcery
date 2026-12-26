@@ -67,6 +67,11 @@ public final class EmptySlot {
         return EmptySlotRules.isChosen(holder(player).sorcery$beside(), inventory.selected);
     }
 
+    /** The same, and battle mode took it for him ({@code client/FistsInBattle}). */
+    public static boolean isChosenForBattle(Player player) {
+        return isChosen(player) && holder(player).sorcery$isForBattle();
+    }
+
     /** May this player have the empty slot right now? */
     public static boolean isAllowed(Player player) {
         // A server config has no values until a world is there.
@@ -78,14 +83,18 @@ public final class EmptySlot {
     // Choosing and leaving, on both sides
     // =====================================================================
 
-    /** The hand is empty from now on. The other side has to be told. */
-    public static void choose(Player player) {
-        holder(player).sorcery$setBeside(player.getInventory().selected);
+    /**
+     * The hand is empty from now on. The other side has to be told.
+     *
+     * @param forBattle true when battle mode does it, which gives the item back at its end
+     */
+    public static void choose(Player player, boolean forBattle) {
+        holder(player).sorcery$setBeside(player.getInventory().selected, forBattle);
     }
 
     /** The hand holds the selected slot again. The other side has to be told. */
     public static void leave(Player player) {
-        holder(player).sorcery$setBeside(EmptySlotRules.NOT_CHOSEN);
+        holder(player).sorcery$setBeside(EmptySlotRules.NOT_CHOSEN, false);
     }
 
     /**
@@ -101,23 +110,29 @@ public final class EmptySlot {
         }
     }
 
+    /** What one side tells the other. */
+    public static EmptySlotPayload stateOf(Player player) {
+        return new EmptySlotPayload(isChosen(player), isChosenForBattle(player));
+    }
+
     private static void tellClient(ServerPlayer player) {
-        PacketDistributor.sendToPlayer(player, new EmptySlotPayload(isChosen(player)));
+        PacketDistributor.sendToPlayer(player, stateOf(player));
     }
 
     private static void handle(EmptySlotPayload payload, IPayloadContext context) {
         Player player = context.player();
         if (player instanceof ServerPlayer serverPlayer) {
-            onChoice(serverPlayer, payload.chosen());
+            onChoice(serverPlayer, payload);
         } else if (payload.chosen()) {
-            choose(player);
+            choose(player, payload.forBattle());
         } else {
             leave(player);
         }
     }
 
     /** Server: what the player chose. */
-    private static void onChoice(ServerPlayer player, boolean chosen) {
+    private static void onChoice(ServerPlayer player, EmptySlotPayload payload) {
+        boolean chosen = payload.chosen();
         if (chosen && !isAllowed(player)) {
             tellClient(player);
             return;
@@ -127,7 +142,7 @@ public final class EmptySlot {
             player.stopUsingItem();
         }
         if (chosen) {
-            choose(player);
+            choose(player, payload.forBattle());
         } else {
             leave(player);
         }

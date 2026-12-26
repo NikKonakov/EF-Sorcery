@@ -344,6 +344,8 @@ class SorceryConfigTest {
         keys.put("skills.weaponSkills", false);
         // The empty slot for bare hands (the author's request of Dec 25).
         keys.put("hotbar.emptySlot", true);
+        // The author, Dec 26: battle mode takes it by itself.
+        keys.put("hotbar.fistsInBattle", true);
         return keys;
     }
 
