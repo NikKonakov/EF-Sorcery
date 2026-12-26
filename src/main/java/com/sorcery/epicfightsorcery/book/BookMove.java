@@ -40,8 +40,8 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
         STANDING("standing"),
         /** Right after a dodge to a side. */
         TO_THE_SIDE("to_the_side"),
-        /** Standing or walking with "back" held. */
-        BACKWARDS("backwards"),
+        /** Standing or walking with "sneak" held. */
+        SNEAKING("sneaking"),
         RUNNING("running"),
         IN_THE_AIR("in_the_air"),
         /** Right after a hit of the ground combo has landed; the next three with this movement key held. */

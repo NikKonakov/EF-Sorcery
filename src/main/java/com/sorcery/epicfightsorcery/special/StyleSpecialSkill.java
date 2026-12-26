@@ -52,6 +52,10 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
         if (StyleDefense.takesTheSpecialKey(executor)) {
             return true;
         }
+        // Not sent, the press is kept.
+        if (SpecialMoves.waitsForTheLanding(executor)) {
+            return false;
+        }
         // Which key is held only his own client knows here. The server is told with the press: executeOnServer.
         return executor.isLogicalClient()
             ? SpecialRules.isWorthAsking(checkExecuteCondition(container), Chasing.isInASeries(executor)) && SpecialMoves.mayFollow(executor, HeldKeys.now())

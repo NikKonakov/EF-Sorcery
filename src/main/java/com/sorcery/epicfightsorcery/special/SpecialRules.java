@@ -35,6 +35,9 @@ public final class SpecialRules {
     /** A floor this close under the feet still counts as standing: a step down is not a jump. */
     public static final float AIR_FROM_BLOCKS = 0.3F;
 
+    /** Whom a blow has thrown no higher than this over a floor, a step's height, starts his special at once; from higher up it waits for the landing. */
+    public static final float SMALL_HOP_BLOCKS = 0.6F;
+
     /** Blocks from the middle of a blow on the floor to the edge of a body that still gets the full blow. Further out it is the splash. */
     public static final double FULL_BLOW_BLOCKS = 0.9;
 
@@ -100,14 +103,18 @@ public final class SpecialRules {
     }
 
     /**
-     * What a movement key makes of the special from standing (the author, Dec 26): "back" is the move that the same key gives in the series, for the two
-     * styles that wait for a blow. A side key means something only while a series runs: in a fight he walks round the enemy all the time, and then
-     * he wants the special he always has.
+     * What a movement key makes of the special from standing (the author, Dec 26). "Sneak" gives the two styles that wait for a blow their stance, from
+     * neutral and while a series runs, and it is the only key that does. In a fight he walks round the enemy and away from him all the time, and then he
+     * wants the special he always has: so "back" means nothing, and the side keys only while a series runs.
      */
     private static Optional<SpecialMove> standingWithKey(FightingStyle style, ChaseRules.Held held, boolean inASeries) {
-        boolean waitsForABlow = held == ChaseRules.Held.BACK && (style == FightingStyle.STEP_IN || style == FightingStyle.BRACED);
         boolean toTheSide = inASeries && (held == ChaseRules.Held.LEFT || held == ChaseRules.Held.RIGHT);
-        return waitsForABlow || toTheSide ? FollowUps.of(style, ChaseRules.Opening.COMBO, held) : Optional.empty();
+        return toTheSide || asksForTheStance(style, held) ? FollowUps.of(style, ChaseRules.Opening.COMBO, held) : Optional.empty();
+    }
+
+    /** Is this the key with which this style stands and lets the enemy strike first? Two styles have such a move. */
+    static boolean asksForTheStance(FightingStyle style, ChaseRules.Held held) {
+        return held == ChaseRules.Held.SNEAK && (style == FightingStyle.STEP_IN || style == FightingStyle.BRACED);
     }
 
     /**
@@ -188,6 +195,9 @@ public final class SpecialRules {
     public static boolean hasSpecials(FightingStyle style) {
         return pick(style, Situation.STANDING).isPresent();
     }
+
+    /** What the game takes off the speed of whoever falls, in blocks per tick, each tick. */
+    private static final double GRAVITY = 0.08;
 
     /** Two amounts of Focus this close count as equal: two thirds of a full one minus one third leave a hair less than a third. */
     private static final float ROUNDING = 0.0005F;
@@ -292,12 +302,17 @@ public final class SpecialRules {
         return Math.max(base, Math.min(grown, most));
     }
 
+    /** The other way round: how many blocks further up this speed carries him, in blocks per tick. */
+    public static double stillRises(double speed) {
+        return speed * speed / (2.0 * GRAVITY);
+    }
+
     /**
      * How fast someone falls who has fallen this far, in blocks per tick. Without the air's drag,
      * which only matters on a long fall.
      */
     public static float fallSpeed(float fallenBlocks) {
-        return (float) Math.sqrt(2.0 * 0.08 * Math.max(0.0F, fallenBlocks));
+        return (float) Math.sqrt(2.0 * GRAVITY * Math.max(0.0F, fallenBlocks));
     }
 
     /**

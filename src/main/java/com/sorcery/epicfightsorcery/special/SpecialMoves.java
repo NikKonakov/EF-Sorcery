@@ -304,11 +304,33 @@ public final class SpecialMoves {
             inAction);
     }
 
+    /**
+     * Both sides. A blow has thrown him up or over an edge, and he is not down again (the author, Dec 26): the special key gives nothing, and a press
+     * is kept until he lands ({@code client/EarlyPunch}). Out of a small hop it begins at once, or every push would cost him his answer.
+     */
+    public static boolean waitsForTheLanding(PlayerPatch<?> patch) {
+        Player player = patch.getOriginal();
+        return player.isAlive() && !player.isInWater() && !player.isInLava() && !player.onClimbable() && isInTheThrow(player);
+    }
+
+    private static boolean isInTheThrow(Player player) {
+        if (player.onGround() || !Airborne.isThrown(player)) {
+            return false;
+        }
+        // His own client knows how fast he still rises, so there the throw counts from its first moment.
+        double rises = player.isLocalPlayer() ? Math.max(0.0, player.getDeltaMovement().y) : 0.0;
+        return SpecialRules.stillRises(rises) > SpecialRules.SMALL_HOP_BLOCKS
+            || player.level().noCollision(player, player.getBoundingBox().move(0.0, -SpecialRules.SMALL_HOP_BLOCKS, 0.0));
+    }
+
     static SpecialRules.Situation situation(PlayerPatch<?> patch) {
         Player player = patch.getOriginal();
         boolean canAct = player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.isFallFlying()
             && !player.getAbilities().flying && !player.isSwimming() && !player.isInLava() && !player.onClimbable()
             && (player.onGround() || !player.isInWater());
+        if (canAct && isInTheThrow(player)) {
+            return SpecialRules.Situation.NONE;
+        }
         // Thrown off the floor by a blow he has not jumped, and he does not run either.
         boolean thrown = Airborne.isThrown(player);
         boolean floorNear = player.onGround() || thrown

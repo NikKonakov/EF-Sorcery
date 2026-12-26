@@ -48,6 +48,18 @@ class KeptClickTest {
         assertEquals(-1, KeptClick.waits(-1), "Epic Fight's sign for a key that is held down");
     }
 
+    /** The author, Dec 26: whom a blow has thrown up gets his special when he lands, however long he flies. */
+    @Test
+    void whoeverIsThrownUpGetsHisSpecialAtTheLanding() {
+        int left = 1;
+        for (int tick = 0; tick < 100; tick++) {
+            left = KeptClick.untilHeLands(left) - 1;
+        }
+        assertEquals(EPIC_FIGHT - 1, left, "after the landing it has Epic Fight's own time");
+        assertEquals(0, KeptClick.untilHeLands(0), "a note that is over comes back");
+        assertEquals(-1, KeptClick.untilHeLands(-1), "Epic Fight's sign for a key that is held down");
+    }
+
     @Test
     void aHeldPictureCostsNoClick() {
         // The shoulder shove at the longest picture: 0.45 s in place of 0.35.

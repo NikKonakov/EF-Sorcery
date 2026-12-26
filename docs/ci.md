@@ -308,6 +308,7 @@ They do not see how far he really goes or how fast he walks behind the guard: th
 Who was thrown off the floor by a blow has `gametest/ThrownGameTests.java`. A stand-in cannot be hurt, so he learns of a blow the way a client does (`handleDamageEvent`); the last test hurts a real player:
 
 - `whoeverABlowThrewStrikesFromTheGround`: thrown by a mob, by an explosion, in the middle of a run and over an edge, for all four styles: a click gives the first hit of the series, and the special key the special from standing.
+- `highUpInTheThrowTheSpecialWaitsForTheLanding`: 1.4 blocks up the key gives nothing after a blow and begins the special from standing at the landing; as high in his own jump it is the special of the air.
 - `whoeverLeftTheFloorByHimselfStrikesOutOfTheAir`: a jump, a jump in which he is struck, a step over an edge, a jump while he burns and the jump after a throw has ended give the attack and the special of the air.
 - `theHitInTheFlightCountsInTheSeries`: the click after it gives the second hit.
 - `aRealBlowThrowsARealPlayer`: a husk strikes a player who has joined; the server knows him to be thrown until he lands.
@@ -324,7 +325,7 @@ The new rules of the Focus (Dec 25) have `gametest/FocusGainGameTests.java` (wha
 
 They do not see that the player's own client hears of the parry (`special/ChasePayload`), nor the sparks (`client/fx/SpecialFxClient`).
 
-The movement keys from standing have `gametest/NeutralKeyGameTests.java`: for every style and key the slot shows the move, the press begins it, and while it waits the same key gives the special without a key; a side key gives nothing of its own there; and an empty wait of the Powerhouse is longer from neutral than in the series. `aCounterThatWaitsLeavesItsKey` in `SpecialCooldownGameTests` holds the rule for the series.
+The movement keys from standing have `gametest/NeutralKeyGameTests.java`: for every style and key the slot shows the move, the press begins it, and while it waits the same key gives the special without a key; a side key and "back" give nothing of their own there, only "sneak" does; and an empty wait of the Powerhouse is longer from neutral than in the series. `aCounterThatWaitsLeavesItsKey` in `SpecialCooldownGameTests` holds the rule for the series, where "sneak" gives the stance too and "back" what no key gives (`CounterGameTests.sneakAfterAHitGivesTheStance`).
 
 Whoever is low has `gametest/LowMobGameTests.java`: every ordinary hit and every special of the four styles, without a look down, meets the smallest slime, a silverfish, a spider and a baby zombie, right in front of him and at half the way at which it still meets a zombie; that way stands in the log. A new clip is in the table by itself. `aBlowEndsAtTheFloorAndAtABlock`: a slime under a table, or one block below an edge, is not met, and its body is as high afterwards as before. The rule in numbers has `LowReachRulesTest`.
 

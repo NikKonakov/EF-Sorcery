@@ -950,7 +950,7 @@ public final class SorcerySpecials {
             pressed.addProperty(ActionAnimationProperty.COORD_GET, (self, patch, sheet, before, now) -> new Vec3f());
             return pressed;
         });
-        // --- Step-in, after a hit with "back" held ---
+        // --- Step-in, with "sneak" held ---
         COUNTER_STANCES = List.of(builder.nextAccessor("biped/skill/compact_b_counter_stance", SorcerySpecials::stance),
             builder.nextAccessor("biped/skill/compact_b_counter_stance_brim", SorcerySpecials::stance),
             builder.nextAccessor("biped/skill/compact_b_counter_stance_point", SorcerySpecials::stance),

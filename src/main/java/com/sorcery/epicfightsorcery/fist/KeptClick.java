@@ -21,6 +21,9 @@ public final class KeptClick {
     /** The clip's clock moves once a tick, and the click is tried once a tick: a little room for both. */
     private static final int SPARE_TICKS = 3;
 
+    /** What {@code ControlEngine.reserveKey} gives every note. */
+    private static final int EPIC_FIGHTS_TICKS = 8;
+
     /** Never longer than two seconds, whatever an attack speed near zero would ask for. */
     private static final int MOST_TICKS = 40;
 
@@ -46,6 +49,16 @@ public final class KeptClick {
      */
     public static int waits(int ticksLeft) {
         return ticksLeft > 0 ? Math.max(ticksLeft, SPARE_TICKS) : ticksLeft;
+    }
+
+    /**
+     * Asked once a tick: a blow has thrown him up, and the special key has to wait until he is down. The landing ends that, and then the note has
+     * Epic Fight's own time, for he may not have come out of the blow yet.
+     *
+     * @param ticksLeft as for {@link #waits}
+     */
+    public static int untilHeLands(int ticksLeft) {
+        return ticksLeft > 0 ? EPIC_FIGHTS_TICKS : ticksLeft;
     }
 
     /**

@@ -44,7 +44,7 @@ public enum SpecialMove {
      */
     CARTWHEEL_KICK("cartwheel_kick", 0.0F, 0.0F),
     /**
-     * Step-in, after a combo hit with "back" held: a stance that waits. Whoever strikes at him from close by then meets nobody and gets
+     * Step-in, with "sneak" held, standing or after a combo hit: a stance that waits. Whoever strikes at him from close by then meets nobody and gets
      * a hook, seventeen quick punches and one heavy one ({@link Counter}). When nobody strikes it is over, and he has lost time.
      */
     COUNTER_BARRAGE("counter_barrage", 0.0F, 0.0F),
@@ -66,7 +66,7 @@ public enum SpecialMove {
     SHOULDER_SHOVE("shoulder_shove", 0.0F, 0.0F),
     /** Braced, after a combo hit with "left" or "right" held: a step out to that side, and the whole arm goes round through everybody there. */
     SIDE_SWEEP("side_sweep", 0.0F, 0.0F),
-    /** Braced, after a combo hit with "back" held: he sets himself, lets one blow come, slides half a block and strikes back twice as hard. */
+    /** Braced, with "sneak" held, standing or after a combo hit: he sets himself, lets one blow come, slides half a block and strikes back twice as hard. */
     BRACE_ANSWER("brace_answer", 0.0F, 0.0F),
     /** Folding, running, no hit has landed: a wind-up the enemy can see, then the same leap as {@link #CHASE_FORWARD}. */
     CHASE_START("chase_start", 0.0F, 0.0F),

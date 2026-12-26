@@ -184,13 +184,13 @@ public final class SpecialCooldownGameTests {
         helper.succeed();
     }
 
-    /** The two that wait for a blow: while one of them has to wait itself, "back" gives in the series what no key gives. */
+    /** The two that wait for a blow: while one of them has to wait itself, "sneak" gives in the series what no key gives. */
     @GameTest(template = "empty")
     public static void aCounterThatWaitsLeavesItsKey(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (Case one : List.of(
-                new Case(FightingStyle.STEP_IN, SorceryStyleHits.of(FightingStyle.STEP_IN).combo().getFirst(), Held.BACK, SpecialMove.COUNTER_BARRAGE),
-                new Case(FightingStyle.BRACED, SorceryStyleHits.of(FightingStyle.BRACED).combo().getFirst(), Held.BACK, SpecialMove.BRACE_ANSWER))) {
+                new Case(FightingStyle.STEP_IN, SorceryStyleHits.of(FightingStyle.STEP_IN).combo().getFirst(), Held.SNEAK, SpecialMove.COUNTER_BARRAGE),
+                new Case(FightingStyle.BRACED, SorceryStyleHits.of(FightingStyle.BRACED).combo().getFirst(), Held.SNEAK, SpecialMove.BRACE_ANSWER))) {
             ServerPlayer player = sorcerer(helper, "sorcery_test_cooldown_counter", one.style);
             ServerPlayerPatch patch = patchOf(helper, player);
             player.setData(SorceryAttachments.CHASE, new ChaseState());

@@ -218,7 +218,7 @@ public final class AfterDodgeGameTests {
         helper.succeed();
     }
 
-    /** Too late, with "back" held, while it cools down and without stamina the key gives what it always gives. */
+    /** Too late, with "back" or the key for the stance held, while it cools down and without stamina the key gives what it always gives. */
     @GameTest(template = "empty")
     public static void otherwiseTheKeyGivesWhatItAlwaysGives(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -237,8 +237,10 @@ public final class AfterDodgeGameTests {
                     SpecialCooldowns.begins(patch.getOriginal(), side);
                 }
             });
-            if (!late.move.equals(plain) || !back.move.equals(SpecialRules.pick(style, Situation.STANDING, Held.BACK)) || !waits.move.equals(plain)) {
-                wrong.add(style.id() + ": too late " + late.move + ", with back " + back.move + ", while it waits " + waits.move);
+            Seen sneaks = dodgeAndPress(helper, style, true, 1.6, 0, Held.SNEAK, patch -> { });
+            Optional<SpecialMove> stance = SpecialRules.pick(style, Situation.STANDING, Held.SNEAK);
+            if (!late.move.equals(plain) || !back.move.equals(plain) || !sneaks.move.equals(stance.equals(plain) ? Optional.of(side) : stance) || !waits.move.equals(plain)) {
+                wrong.add(style.id() + ": too late " + late.move + ", with back " + back.move + ", sneaking " + sneaks.move + ", while it waits " + waits.move);
             }
         }
         SeriesSpecialGameTests.floor(helper, Blocks.AIR);

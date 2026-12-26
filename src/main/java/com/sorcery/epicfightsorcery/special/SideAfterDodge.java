@@ -45,7 +45,7 @@ public final class SideAfterDodge {
     /** What the key gives. @param yaw the way he turns to, so that the enemy stands where the drawing has him */
     record Aim(SpecialMove move, boolean toTheLeft, float yaw, @Nullable LivingEntity enemy) {}
 
-    /** Both sides. "Back" keeps its own meaning. Empty as soon as the moment is over or the move may not begin. */
+    /** Both sides. "Back" gives the special without a direction, and "sneak" keeps its own meaning. Empty as soon as the moment is over or the move may not begin. */
     static Optional<Aim> of(PlayerPatch<?> patch, ChaseRules.Held held) {
         Player player = patch.getOriginal();
         ChaseRules.Held side = StyleDefense.sideJustDodgedTo(player);
@@ -55,7 +55,7 @@ public final class SideAfterDodge {
         if (held == ChaseRules.Held.BACK || !onTheFloor || Chasing.isInASeries(patch)) {
             return Optional.empty();
         }
-        return SpecialMoves.styleInHand(patch).flatMap(SpecialRules::toTheSide)
+        return SpecialMoves.styleInHand(patch).filter(style -> !SpecialRules.asksForTheStance(style, held)).flatMap(SpecialRules::toTheSide)
             .map(move -> aimed(patch, move, side == ChaseRules.Held.LEFT)).filter(aim -> SpecialMoves.canBeginNow(patch, aim.move()))
             .filter(aim -> SpecialPaths.hasTheWay(aim.move(), player, aim.yaw(), aim.toTheLeft(), true));
     }

@@ -27,11 +27,11 @@ class SpecialRulesTest {
     private static final float CLOSE = 0.0001F;
 
     /**
-     * The author, Dec 26: "back" gives two styles their counter while they stand or walk. A side key gives every style its move for the side while a series
-     * runs, and nothing of its own from standing, because in a fight he walks to the side all the time.
+     * The author, Dec 26: "sneak" gives two styles their counter, from standing and while a series runs, and "back" never does. A side key gives every style
+     * its move for the side while a series runs. From standing it has nothing of its own, because in a fight he walks to the side and back all the time.
      */
     @Test
-    void aSideKeyMeansSomethingOnlyInASeries() {
+    void sneakGivesTheStanceEverywhereAndASideKeyMeansSomethingOnlyInASeries() {
         for (FightingStyle style : FightingStyle.values()) {
             SpecialMove aside = switch (style) {
                 case DIVERGENT -> SpecialMove.BACK_KICK;
@@ -40,18 +40,17 @@ class SpecialRulesTest {
                 case FOLDING -> SpecialMove.CHASE_ROUND;
             };
             Optional<SpecialMove> plain = SpecialRules.pick(style, Situation.STANDING);
-            Optional<SpecialMove> back = style == FightingStyle.STEP_IN ? Optional.of(SpecialMove.COUNTER_BARRAGE)
+            Optional<SpecialMove> stance = style == FightingStyle.STEP_IN ? Optional.of(SpecialMove.COUNTER_BARRAGE)
                 : style == FightingStyle.BRACED ? Optional.of(SpecialMove.BRACE_ANSWER) : plain;
             for (Situation situation : Situation.values()) {
                 for (ChaseRules.Held held : ChaseRules.Held.values()) {
                     Optional<SpecialMove> expected = situation != Situation.STANDING ? SpecialRules.pick(style, situation) : switch (held) {
                         case LEFT, RIGHT -> Optional.of(aside);
-                        case BACK -> back;
-                        case NONE, SNEAK -> plain;
+                        case SNEAK -> stance;
+                        case NONE, BACK -> plain;
                     };
                     assertEquals(expected, SpecialRules.pick(style, situation, held, true, move -> true), style + ", " + situation + ", " + held);
-                    boolean aSide = held == ChaseRules.Held.LEFT || held == ChaseRules.Held.RIGHT;
-                    assertEquals(aSide ? SpecialRules.pick(style, situation) : expected, SpecialRules.pick(style, situation, held), style + ", " + situation + ", " + held);
+                    assertEquals(held == ChaseRules.Held.SNEAK && situation == Situation.STANDING ? stance : SpecialRules.pick(style, situation), SpecialRules.pick(style, situation, held), style + ", " + situation + ", " + held);
                     // While that move cannot begin, the key is no dead key.
                     assertEquals(SpecialRules.pick(style, situation), SpecialRules.pick(style, situation, held, true, move -> false), style + ", " + situation + ", " + held);
                 }
@@ -81,8 +80,8 @@ class SpecialRulesTest {
         Set<SpecialMove> given = EnumSet.noneOf(SpecialMove.class);
         for (FightingStyle style : FightingStyle.values()) {
             for (Situation situation : Situation.values()) {
-                // A key back can give another move than no key at all.
-                Stream.of(ChaseRules.Held.NONE, ChaseRules.Held.BACK).map(held -> SpecialRules.pick(style, situation, held))
+                // Sneaking he can get another move than with no key at all.
+                Stream.of(ChaseRules.Held.NONE, ChaseRules.Held.SNEAK).map(held -> SpecialRules.pick(style, situation, held))
                     .flatMap(Optional::stream).distinct().forEach(move -> assertTrue(given.add(move), move + " is given twice"));
             }
             SpecialRules.toTheSide(style).ifPresent(move -> assertTrue(given.add(move), move + " is given twice"));
@@ -195,6 +194,7 @@ class SpecialRulesTest {
         // Somebody who has fallen 1 block falls at 0.4 blocks per tick.
         assertEquals(0.4F, SpecialRules.fallSpeed(1.0F), CLOSE);
         assertEquals(0.0F, SpecialRules.fallSpeed(-1.0F), CLOSE);
+        assertEquals(1.0, SpecialRules.stillRises(0.4), CLOSE);
     }
 
     @Test

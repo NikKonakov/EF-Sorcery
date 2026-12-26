@@ -8,10 +8,14 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.SpecialCast;
+import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
+import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -22,6 +26,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -115,10 +121,17 @@ public final class ThrownGameTests {
         helper.succeed();
     }
 
+    /** Stone under his feet, or air again. */
+    private static void floor(GameTestHelper helper, Block block) {
+        BlockPos under = BlockPos.containing(8.5, FLOOR, 8.5).below();
+        BlockPos.betweenClosed(under.offset(-1, 0, -1), under.offset(1, 0, 1)).forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, block.defaultBlockState()));
+    }
+
     /** Thrown back by a mob, thrown up by an explosion, and thrown in the middle of a run: the ground's hit and the ground's special. */
     @GameTest(template = "empty")
     public static void whoeverABlowThrewStrikesFromTheGround(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
+        floor(helper, Blocks.STONE);
         Husk husk = EntityType.HUSK.create(helper.getLevel());
         for (FightingStyle style : FightingStyle.values()) {
             for (String by : List.of("a mob", "an explosion", "a mob, running", "a mob, over an edge")) {
@@ -135,6 +148,45 @@ public final class ThrownGameTests {
                 expect(patch, style, true, "thrown by " + by, wrong);
             }
         }
+        floor(helper, Blocks.AIR);
+        succeed(helper, wrong);
+    }
+
+    /**
+     * The author, Dec 26: whom an enemy has thrown up gets the special he asks for when he lands, and nothing in the flight. As high in a jump of his own he
+     * gets the special of the air at once.
+     */
+    @GameTest(template = "empty")
+    public static void highUpInTheThrowTheSpecialWaitsForTheLanding(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        Husk husk = EntityType.HUSK.create(helper.getLevel());
+        floor(helper, Blocks.STONE);
+        for (FightingStyle style : FightingStyle.values()) {
+            for (boolean thrown : List.of(true, false)) {
+                ServerPlayerPatch patch = fighter(helper, style);
+                ServerPlayer player = patch.getOriginal();
+                SpecialSlot.settle(player);
+                if (thrown) {
+                    struck(player, player.damageSources().mobAttack(husk));
+                }
+                leavesTheFloor(player, UP);
+                leavesTheFloor(player, 1.0);
+                SpecialMove inTheAir = SpecialMoves.moveNow(patch).orElse(null);
+                boolean waits = SpecialMoves.waitsForTheLanding(patch);
+                boolean begins = thrown && ChaseGameTests.press(patch);
+                lands(player);
+                boolean stillWaits = SpecialMoves.waitsForTheLanding(patch);
+                boolean lands = !thrown || ChaseGameTests.press(patch) && SpecialMoves.moveRunning(player).equals(SpecialRules.pick(style, Situation.STANDING));
+                if (waits != thrown || begins || stillWaits || !lands || inTheAir != (thrown ? null : SpecialRules.pick(style, Situation.AIR).orElseThrow())) {
+                    wrong.add(style.id() + (thrown ? " thrown up" : " in his own jump") + ": in the air " + inTheAir + ", waits " + waits + ", begins there " + begins
+                        + ", after the landing it waits " + stillWaits + " and begins " + lands);
+                }
+                SpecialCooldowns.clear(player);
+                player.setData(SorceryAttachments.CHASE, new ChaseState());
+                player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
+            }
+        }
+        floor(helper, Blocks.AIR);
         succeed(helper, wrong);
     }
 

@@ -43,8 +43,8 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the movement keys from standing (the author, Dec 26): "back" gives the Brawler and the Powerhouse their counter, and
- * a side key gives everybody the special without a key.
+ * GameTests of the movement keys from standing (the author, Dec 26): "sneak" gives the Brawler and the Powerhouse their counter, and
+ * "back" and a side key give everybody the special without a key.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -96,7 +96,7 @@ public final class NeutralKeyGameTests {
 
     /** The two that wait for a blow. */
     private static Optional<SpecialMove> theirs(FightingStyle style, Held held) {
-        return held != Held.BACK ? Optional.empty() : switch (style) {
+        return held != Held.SNEAK ? Optional.empty() : switch (style) {
             case STEP_IN -> Optional.of(SpecialMove.COUNTER_BARRAGE);
             case BRACED -> Optional.of(SpecialMove.BRACE_ANSWER);
             case DIVERGENT, FOLDING -> Optional.empty();
@@ -105,7 +105,7 @@ public final class NeutralKeyGameTests {
 
     /**
      * Every style, every movement key: the slot shows the move, the press begins it, and while it has to wait the same key gives the special without
-     * a key. Only "back" has a move of its own, in two styles: whoever walks to the side round his enemy gets the special he always has (the author, Dec 26).
+     * a key. Only "sneak" has a move of its own, in two styles: whoever walks round his enemy or away from him gets the special he always has (the author, Dec 26).
      */
     @GameTest(template = "empty")
     public static void aKeyHasItsMoveFromStandingAndIsNeverADeadKey(GameTestHelper helper) {
@@ -145,14 +145,14 @@ public final class NeutralKeyGameTests {
     private static int ticksOfTheStand(GameTestHelper helper, boolean afterAHit) {
         ServerPlayerPatch patch = stands(helper, FightingStyle.BRACED);
         AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.BRACED).combo().getFirst();
-        boolean begun = !afterAHit && ChaseGameTests.press(patch, Held.BACK);
+        boolean begun = !afterAHit && ChaseGameTests.press(patch, Held.SNEAK);
         if (afterAHit) {
             Mob enemy = zombie(helper, 1.2);
             patch.playAnimationInstantly(hit);
             for (int tick = 0; tick < TICKS && plays(patch, hit) && !begun; tick++) {
                 patch.preTick();
                 SpecialMoves.tick(patch);
-                begun = enemy.getHealth() < enemy.getMaxHealth() && ChaseGameTests.press(patch, Held.BACK);
+                begun = enemy.getHealth() < enemy.getMaxHealth() && ChaseGameTests.press(patch, Held.SNEAK);
             }
             enemy.discard();
         }

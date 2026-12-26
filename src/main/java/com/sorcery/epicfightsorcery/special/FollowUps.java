@@ -45,10 +45,10 @@ public final class FollowUps {
         // The one in front of him stays within reach, and the series goes on (extendsTheSeries).
         new Row(FightingStyle.BRACED, Opening.COMBO, Held.LEFT, SpecialMove.SIDE_SWEEP),
         new Row(FightingStyle.BRACED, Opening.COMBO, Held.RIGHT, SpecialMove.SIDE_SWEEP),
-        new Row(FightingStyle.BRACED, Opening.COMBO, Held.BACK, SpecialMove.BRACE_ANSWER),
+        new Row(FightingStyle.BRACED, Opening.COMBO, Held.SNEAK, SpecialMove.BRACE_ANSWER),
         // Itadori waits for the enemy's blow, and after the last hit he leaps up with his fist. Final Blow is for neutral only
         // (SpecialRules.onlyFromNeutral), so inside the series it has no row.
-        new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.BACK, SpecialMove.COUNTER_BARRAGE),
+        new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.SNEAK, SpecialMove.COUNTER_BARRAGE),
         new Row(FightingStyle.STEP_IN, Opening.LAST, Held.NONE, SpecialMove.RISING_UPPERCUT),
         // The chase: after the enemy, round him, off him, low round himself.
         new Row(FightingStyle.FOLDING, Opening.COMBO, Held.NONE, SpecialMove.CHASE_FORWARD),

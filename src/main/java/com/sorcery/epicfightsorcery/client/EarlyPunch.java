@@ -88,6 +88,7 @@ public final class EarlyPunch {
      * Before Epic Fight counts its note down, once a tick. In a special after which the series goes on, a click for the next hit waits until he is free,
      * and so does the special key when it gives him another special there. Which special it is makes no difference: the
      * server says that the series goes on ({@code special/ChasePayload}), so a click before the hit has Epic Fight's own time until then.
+     * And the special key of somebody whom a blow has thrown up waits until he lands.
      *
      * @param slot      what the noted key is for; null when no key is noted
      * @param ticksLeft of the note
@@ -97,6 +98,9 @@ public final class EarlyPunch {
         if (isPointless(patch)) {
             // At 0 Epic Fight drops the note by itself in this tick.
             return 0;
+        }
+        if (patch != null && slot == SkillSlots.WEAPON_INNATE && SpecialMoves.waitsForTheLanding(patch)) {
+            return KeptClick.untilHeLands(ticksLeft);
         }
         boolean waits = patch != null && Chasing.isInASpecialOfTheSeries(patch)
             && (slot == SkillSlots.COMBO_ATTACKS || slot == SkillSlots.WEAPON_INNATE && SpecialMoves.moveNow(patch, HeldKeys.now()).isPresent());

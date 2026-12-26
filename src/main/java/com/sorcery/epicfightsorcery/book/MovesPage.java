@@ -66,7 +66,7 @@ public final class MovesPage {
             if (situation == Situation.STANDING) {
                 SpecialRules.toTheSide(style).map(move -> special(move, When.TO_THE_SIDE)).ifPresent(specials::add);
             }
-            addMoveOfTheKey(style, situation, ChaseRules.Held.BACK, When.BACKWARDS, specials);
+            addMoveOfTheKey(style, situation, ChaseRules.Held.SNEAK, When.SNEAKING, specials);
         }
         if (ChaseRules.chases(style)) {
             for (ChaseRules.Opening landed : ChaseRules.Opening.values()) {

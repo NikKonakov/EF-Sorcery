@@ -78,12 +78,12 @@ class FollowUpsTest {
         }
     }
 
-    /** Itadori waits for a blow with "back" held, inside the series; after its last hit he leaps up, unless he goes to the side. */
+    /** Itadori waits for a blow with "sneak" held, inside the series; after its last hit he leaps up, unless he goes to the side. */
     @Test
-    void backGivesItadorisStanceAndTheLastHitHisUppercut() {
+    void sneakGivesItadorisStanceAndTheLastHitHisUppercut() {
         for (Opening hit : Opening.values()) {
             for (Held held : Held.values()) {
-                boolean waits = hit == Opening.COMBO && held == Held.BACK;
+                boolean waits = hit == Opening.COMBO && held == Held.SNEAK;
                 assertEquals(waits, FollowUps.of(FightingStyle.STEP_IN, hit, held).equals(Optional.of(SpecialMove.COUNTER_BARRAGE)), hit + " " + held);
                 boolean leaps = hit == Opening.LAST && held == Held.NONE;
                 assertEquals(leaps, FollowUps.of(FightingStyle.STEP_IN, hit, held).equals(Optional.of(SpecialMove.RISING_UPPERCUT)), hit + " " + held);
@@ -130,7 +130,8 @@ class FollowUpsTest {
         for (Held side : new Held[] {Held.LEFT, Held.RIGHT}) {
             assertEquals(Optional.of(SpecialMove.SIDE_SWEEP), FollowUps.of(FightingStyle.BRACED, Opening.COMBO, side));
         }
-        assertEquals(Optional.of(SpecialMove.BRACE_ANSWER), FollowUps.of(FightingStyle.BRACED, Opening.COMBO, Held.BACK));
+        assertEquals(Optional.of(SpecialMove.BRACE_ANSWER), FollowUps.of(FightingStyle.BRACED, Opening.COMBO, Held.SNEAK));
+        assertEquals(Optional.empty(), FollowUps.of(FightingStyle.BRACED, Opening.COMBO, Held.BACK));
     }
 
     /** One hit opens one follow-up, for as long as its clip plays, and a blow taken closes it. */
