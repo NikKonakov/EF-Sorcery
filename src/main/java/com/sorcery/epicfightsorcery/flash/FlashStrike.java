@@ -11,10 +11,16 @@ import com.sorcery.epicfightsorcery.special.SpecialHit;
  * multiplied it would be worth more than twenty, and a quick blow multiplied would add next to nothing.
  * <p>
  * What it does to the enemy goes by the type of the move ({@link FlashMove.Type}), so that a Black Flash never undoes what
- * its special is there to do. From an ender he flies farther than from any other blow, nothing follows, and the blow hurts
- * more. From a starter or an extender he goes a short way only and stays on his feet without defence. While he stands so, the
- * attack key takes the fighter to him with a blow, so the combo begins or goes on. Nothing moves the fighter by itself: who
- * does not press stays where he is, and the enemy recovers.
+ * its special is there to do.
+ * <ul>
+ * <li>An ender: he flies farther than from any other blow, nothing follows, and the blow hurts more.
+ * <li>An extender: he goes a short way only and stays on his feet without defence. While he stands so, the attack key takes
+ * the fighter to him with a blow, and the series goes on. Nothing moves the fighter by itself.
+ * <li>A starter: the energy goes into the ground, which breaks under the blow. He is not thrown and does not fall, because
+ * nobody can hit a lying enemy: he staggers where he stands. When the fighter's own recovery is over, his next blow comes by
+ * itself, and the series has begun. That blow is the first one of his series; after the Powerhouse's Dropkick it is the blow
+ * from above with both hands.
+ * </ul>
  * <p>
  * The far flight sends the enemy out of reach just when the Zone begins. Three things make up for that: he lies longer than
  * after any other blow, debuffs hang on him after he is up, and the rests of the player's dash and specials are over at the
@@ -24,6 +30,9 @@ import com.sorcery.epicfightsorcery.special.SpecialHit;
  */
 public final class FlashStrike {
     private FlashStrike() {}
+
+    /** A staggering enemy stands this much longer than the follow-up needs, so that a late tick does not free him first. */
+    private static final int SPARE_TICKS = 4;
 
     /**
      * Is this blow, which has just landed, a Black Flash? Asked before the gauge is fed with the blow.
@@ -46,31 +55,52 @@ public final class FlashStrike {
      */
     public static float extraDamage(float plainPunch, FlashMove.Type type, StrikeTuning tuning) {
         float hits = Math.max(0.0F, tuning.extraHits());
-        if (throwsFar(type, tuning)) {
+        if (throwsFar(type)) {
             hits *= Math.max(1.0F, tuning.enderDamageFactor());
         }
         return Math.max(0.0F, plainPunch) * hits;
     }
 
-    /**
-     * Does the Black Flash of this type send the enemy far away? An ender's always, an extender's never. A starter's goes by
-     * the setting: the author named the type and gave it no rule yet.
-     */
-    public static boolean throwsFar(FlashMove.Type type, StrikeTuning tuning) {
-        return type == FlashMove.Type.ENDER || type == FlashMove.Type.STARTER && !tuning.starterLikeExtender();
+    /** What comes after the Black Flash on the fighter's side. */
+    public enum FollowUp {
+        /** Nothing: the enemy is gone or dead. */
+        NONE,
+        /** The attack key takes him to the enemy with a blow, for as long as the enemy stands. */
+        ON_A_PRESS,
+        /** His next blow comes when his recovery is over, without a key. */
+        BY_ITSELF
+    }
+
+    /** Does the Black Flash of this type send the enemy far away? Only an ender's. */
+    public static boolean throwsFar(FlashMove.Type type) {
+        return type == FlashMove.Type.ENDER;
+    }
+
+    /** Does the ground break under the blow? A starter's energy goes into the ground and not into a throw. */
+    public static boolean breaksTheGround(FlashMove.Type type) {
+        return type == FlashMove.Type.STARTER;
+    }
+
+    /** Does he fall? Only after an ender: a lying enemy cannot be hit, and after the other two the fight goes on with him. */
+    public static boolean fells(FlashMove.Type type) {
+        return throwsFar(type);
+    }
+
+    /** What follows on the fighter's side. Nothing when the blow has killed: there is nobody to go on with. */
+    public static FollowUp followUp(FlashMove.Type type, boolean enemyAlive) {
+        if (!enemyAlive) {
+            return FollowUp.NONE;
+        }
+        return switch (type) {
+            case STARTER -> FollowUp.BY_ITSELF;
+            case EXTENDER -> FollowUp.ON_A_PRESS;
+            case ENDER -> FollowUp.NONE;
+        };
     }
 
     /**
-     * May the attack key take the fighter to the enemy with a blow, so that the combo begins or goes on? Never after an ender,
-     * and there is nobody to follow when the blow has killed. Only a press does it; nothing moves him by itself.
-     */
-    public static boolean followsUp(FlashMove.Type type, boolean enemyAlive, StrikeTuning tuning) {
-        return enemyAlive && !throwsFar(type, tuning);
-    }
-
-    /**
-     * For how long after the freeze the press is taken, in ticks: as long as the enemy stands without defence. After that the
-     * attack key is an ordinary attack again.
+     * For how long after the freeze an extender's press is taken, in ticks: as long as the enemy stands without defence. After
+     * that the attack key is an ordinary attack again.
      */
     public static int followUpTicks(StrikeTuning tuning) {
         return recoveryTicks(false, false, tuning);
@@ -82,21 +112,47 @@ public final class FlashStrike {
      * @param ticksSinceFreeze ticks since the picture moved again
      */
     public static boolean pressFollowsUp(FlashMove.Type type, boolean enemyAlive, int ticksSinceFreeze, StrikeTuning tuning) {
-        return followsUp(type, enemyAlive, tuning) && ticksSinceFreeze >= 0 && ticksSinceFreeze < followUpTicks(tuning);
+        return followUp(type, enemyAlive) == FollowUp.ON_A_PRESS && ticksSinceFreeze >= 0 && ticksSinceFreeze < followUpTicks(tuning);
+    }
+
+    /**
+     * Does a starter's follow-up come now, at the end of the fighter's recovery? Not when he left it himself: a dodge, a dash
+     * or a raised guard before the blow begins breaks it off, like the end of every attack. Not when a blow he took has
+     * stopped him, and not when the enemy is no longer in reach.
+     *
+     * @param leftItHimself he dodged, dashed or raised his guard in his recovery
+     * @param wasStopped    a blow he took ended his recovery
+     * @param enemyInReach  the enemy still stands where the next blow reaches him
+     */
+    public static boolean comesByItself(FlashMove.Type type, boolean enemyAlive, boolean leftItHimself, boolean wasStopped, boolean enemyInReach) {
+        return followUp(type, enemyAlive) == FollowUp.BY_ITSELF && !leftItHimself && !wasStopped && enemyInReach;
+    }
+
+    /**
+     * How long a starter's enemy staggers where he stands, in ticks: until the blow that comes by itself has landed, and at
+     * least as long as an ender's enemy lies. It always ends.
+     *
+     * @param fighterRecoveryTicks how long the fighter's own recovery after this starter is
+     * @param blowTicks            how long his next blow takes from its beginning to the touch
+     */
+    public static int staggerTicks(int fighterRecoveryTicks, int blowTicks, StrikeTuning tuning) {
+        int untilTheBlow = Math.max(0, fighterRecoveryTicks) + Math.max(0, blowTicks) + SPARE_TICKS;
+        return Math.max(recoveryTicks(false, false, tuning), untilTheBlow);
     }
 
     /**
      * How far the struck enemy goes after a Black Flash with this move, in blocks. An ender throws him as far as
-     * {@link #flightBlocks(double, boolean, boolean, StrikeTuning)} says. A starter or an extender sends him a short way,
-     * and not at all when the fighter could not follow him there: over an edge, into lava. A heavy body stays where it is.
+     * {@link #flightBlocks(double, boolean, boolean, StrikeTuning)} says. An extender sends him a short way, and not at all
+     * when the fighter could not follow him there: over an edge, into lava. After a starter he stays where he is, and a heavy
+     * body stays after both.
      *
      * @param groundFree the fighter can get to where the short way would end
      */
     public static double flightBlocks(FlashMove move, boolean heavyBody, boolean groundFree, StrikeTuning tuning) {
-        if (throwsFar(move.type(), tuning)) {
+        if (throwsFar(move.type())) {
             return flightBlocks(move.blow().defaultPush(), heavyBody, move.isLongRush(), tuning);
         }
-        if (heavyBody || !groundFree) {
+        if (move.type() == FlashMove.Type.STARTER || heavyBody || !groundFree) {
             return 0.0;
         }
         return Math.min(Math.max(0.0, tuning.maxFlightBlocks()), Math.max(0.0, tuning.nearFlightBlocks()));
@@ -135,8 +191,8 @@ public final class FlashStrike {
     }
 
     /**
-     * How long he lies where he landed after an ender, in ticks. After a starter or an extender he stands without defence for as
-     * long, and the fighter is with him. It always ends.
+     * How long he lies where he landed after an ender, in ticks. After an extender he stands without defence for as long; for a
+     * starter see {@link #staggerTicks}. It always ends.
      *
      * @param atWall   a wall stopped his flight
      * @param longRush the blow was the Trickster's long rush

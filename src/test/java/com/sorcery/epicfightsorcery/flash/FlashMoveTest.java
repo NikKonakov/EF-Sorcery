@@ -95,6 +95,7 @@ class FlashMoveTest {
 
     @Test
     void everyEnderThrowsFartherThanEveryStarterAndExtender() {
+        // A starter does not throw at all, an extender two blocks.
         for (FlashMove ender : FlashMove.values()) {
             for (FlashMove near : FlashMove.values()) {
                 if (ender.type() == Type.ENDER && near.type() != Type.ENDER) {

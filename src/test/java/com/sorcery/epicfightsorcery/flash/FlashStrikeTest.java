@@ -91,49 +91,77 @@ class FlashStrikeTest {
     }
 
     @Test
-    void aStarterAndAnExtenderSendHimTwoBlocksOnlyWhateverTheBlowThrowsOtherwise() {
+    void anExtenderSendsHimTwoBlocksOnly() {
         assertEquals(2.0, FlashStrike.flightBlocks(FlashMove.LIVER_BLOW, false, true, T), CLOSE);
-        assertEquals(2.0, FlashStrike.flightBlocks(FlashMove.DROPKICK, false, true, T), CLOSE, "a plain Dropkick throws 6");
-        assertEquals(2.0, FlashStrike.flightBlocks(FlashMove.BRACE_ANSWER, false, true, T), CLOSE, "a plain answer throws 5");
+        assertEquals(2.0, FlashStrike.flightBlocks(FlashMove.KICK_FROM_BEHIND, false, true, T), CLOSE);
     }
 
     @Test
-    void whereHeCouldNotFollowTheEnemyStays() {
+    void afterAStarterTheEnemyStaysWhereHeIsWhateverTheBlowThrowsOtherwise() {
+        assertEquals(0.0, FlashStrike.flightBlocks(FlashMove.DROPKICK, false, true, T), CLOSE, "a plain Dropkick throws 6");
+        assertEquals(0.0, FlashStrike.flightBlocks(FlashMove.BRACE_ANSWER, false, true, T), CLOSE, "a plain answer throws 5");
+        assertEquals(0.0, FlashStrike.flightBlocks(FlashMove.FLYING_KICK, false, true, T), CLOSE);
+        assertEquals(0.0, FlashStrike.flightBlocks(FlashMove.COUNTER_BARRAGE, false, true, T), CLOSE);
+    }
+
+    @Test
+    void whereHeCouldNotFollowAnExtendersEnemyStays() {
         assertEquals(0.0, FlashStrike.flightBlocks(FlashMove.LIVER_BLOW, false, false, T), CLOSE, "an edge or lava behind the enemy");
-        assertEquals(0.0, FlashStrike.flightBlocks(FlashMove.FLYING_KICK, true, true, T), CLOSE, "a golem");
+        assertEquals(0.0, FlashStrike.flightBlocks(FlashMove.RETURN_BLOW, true, true, T), CLOSE, "a golem");
         assertEquals(6.4, FlashStrike.flightBlocks(FlashMove.FINAL_BLOW, false, false, T), 0.001, "an ender throws him wherever he stands");
     }
 
     @Test
-    void heFollowsAfterAStarterAndAnExtenderAndNeverAfterAnEnder() {
-        assertTrue(FlashStrike.followsUp(FlashMove.Type.STARTER, true, T));
-        assertTrue(FlashStrike.followsUp(FlashMove.Type.EXTENDER, true, T));
-        assertFalse(FlashStrike.followsUp(FlashMove.Type.ENDER, true, T));
-        assertFalse(FlashStrike.followsUp(FlashMove.Type.EXTENDER, false, T), "the blow killed: nobody to follow");
-        assertTrue(FlashStrike.throwsFar(FlashMove.Type.ENDER, T));
-        assertFalse(FlashStrike.throwsFar(FlashMove.Type.STARTER, T));
+    void anEnderHasNoFollowUpAnExtenderOneOnAPressAndAStarterOneByItself() {
+        assertEquals(FlashStrike.FollowUp.NONE, FlashStrike.followUp(FlashMove.Type.ENDER, true));
+        assertEquals(FlashStrike.FollowUp.ON_A_PRESS, FlashStrike.followUp(FlashMove.Type.EXTENDER, true));
+        assertEquals(FlashStrike.FollowUp.BY_ITSELF, FlashStrike.followUp(FlashMove.Type.STARTER, true));
     }
 
     @Test
-    void withTheSettingOffAStarterThrowsAndHurtsLikeAnEnder() {
-        StrikeTuning off = new StrikeTuning(T.extraHits(), T.enderDamageFactor(), T.freezeSeconds(), T.nextFreezeSeconds(), T.overHeaviest(),
-            T.nearFlightBlocks(), T.extraFlightBlocks(), T.maxFlightBlocks(), T.longRushFlightBlocks(), T.heavySlideBlocks(), T.longRushFactor(),
-            T.recoverySeconds(), T.wallRecoverySeconds(), T.markSeconds(), T.markSlower(), T.markWeaker(), T.markBossShare(), false);
-        assertTrue(FlashStrike.throwsFar(FlashMove.Type.STARTER, off));
-        assertFalse(FlashStrike.throwsFar(FlashMove.Type.EXTENDER, off));
-        assertEquals(8.0, FlashStrike.flightBlocks(FlashMove.DROPKICK, false, true, off), CLOSE);
-        assertFalse(FlashStrike.followsUp(FlashMove.Type.STARTER, true, off));
-        assertEquals(7.5F * 4.7F, FlashStrike.extraDamage(4.7F, FlashMove.Type.STARTER, off), CLOSE);
+    void nothingFollowsABlowThatKilled() {
+        for (FlashMove.Type type : FlashMove.Type.values()) {
+            assertEquals(FlashStrike.FollowUp.NONE, FlashStrike.followUp(type, false), type.name());
+        }
     }
 
     @Test
-    void theAttackKeyTakesHimThereForAsLongAsTheEnemyStandsAndNothingElseDoes() {
+    void onlyAnEnderThrowsFarAndFellsAndOnlyAStarterBreaksTheGround() {
+        assertTrue(FlashStrike.throwsFar(FlashMove.Type.ENDER));
+        assertTrue(FlashStrike.fells(FlashMove.Type.ENDER));
+        assertFalse(FlashStrike.throwsFar(FlashMove.Type.STARTER));
+        assertFalse(FlashStrike.fells(FlashMove.Type.STARTER), "a lying enemy cannot be hit");
+        assertFalse(FlashStrike.fells(FlashMove.Type.EXTENDER));
+        assertTrue(FlashStrike.breaksTheGround(FlashMove.Type.STARTER));
+        assertFalse(FlashStrike.breaksTheGround(FlashMove.Type.EXTENDER));
+        assertFalse(FlashStrike.breaksTheGround(FlashMove.Type.ENDER));
+    }
+
+    @Test
+    void theAttackKeyTakesHimThereForAsLongAsAnExtendersEnemyStands() {
         assertEquals(40, FlashStrike.followUpTicks(T));
         assertTrue(FlashStrike.pressFollowsUp(FlashMove.Type.EXTENDER, true, 0, T));
-        assertTrue(FlashStrike.pressFollowsUp(FlashMove.Type.STARTER, true, 39, T));
+        assertTrue(FlashStrike.pressFollowsUp(FlashMove.Type.EXTENDER, true, 39, T));
         assertFalse(FlashStrike.pressFollowsUp(FlashMove.Type.EXTENDER, true, 40, T), "the enemy is up again: an ordinary attack");
         assertFalse(FlashStrike.pressFollowsUp(FlashMove.Type.ENDER, true, 5, T));
+        assertFalse(FlashStrike.pressFollowsUp(FlashMove.Type.STARTER, true, 5, T), "a starter needs no press");
         assertFalse(FlashStrike.pressFollowsUp(FlashMove.Type.EXTENDER, false, 5, T), "the blow killed");
+    }
+
+    @Test
+    void aStartersNextBlowComesByItselfUnlessHeLeftItOrWasStoppedOrTheEnemyIsGone() {
+        assertTrue(FlashStrike.comesByItself(FlashMove.Type.STARTER, true, false, false, true));
+        assertFalse(FlashStrike.comesByItself(FlashMove.Type.STARTER, true, true, false, true), "he dodged in his recovery");
+        assertFalse(FlashStrike.comesByItself(FlashMove.Type.STARTER, true, false, true, true), "a blow stopped him");
+        assertFalse(FlashStrike.comesByItself(FlashMove.Type.STARTER, true, false, false, false), "the enemy is out of reach");
+        assertFalse(FlashStrike.comesByItself(FlashMove.Type.STARTER, false, false, false, true), "the blow killed");
+        assertFalse(FlashStrike.comesByItself(FlashMove.Type.EXTENDER, true, false, false, true), "an extender waits for the key");
+    }
+
+    @Test
+    void aStartersEnemyStaggersUntilTheNextBlowHasLandedAndNeverShorterThanTwoSeconds() {
+        assertEquals(40, FlashStrike.staggerTicks(10, 8, T), "a quick recovery: the two seconds of every Black Flash");
+        assertEquals(54, FlashStrike.staggerTicks(35, 15, T), "the Powerhouse gets up after his Dropkick first");
     }
 
     @Test
