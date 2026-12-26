@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.combat.KillingBlow;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.defense.DefenseState;
+import com.sorcery.epicfightsorcery.defense.PerfectDodgeLimit;
 import com.sorcery.epicfightsorcery.energy.Debt;
 import com.sorcery.epicfightsorcery.energy.EnergyRules;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
@@ -184,6 +185,13 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<DefenseState>> DEFENSE_STATE =
         REGISTRY.register("defense_state", () -> AttachmentType.builder(() -> new DefenseState()).build());
+
+    /**
+     * {@code epicfight_sorcery:perfect_dodge}: on the server, whether this player's next dodge in time may be a perfect one, or needs
+     * a blow of his own first ({@code defense/PerfectDodges}), and the test switch that does without it. Unsaved, so a relog starts fresh.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<PerfectDodgeLimit>> PERFECT_DODGE =
+        REGISTRY.register("perfect_dodge", () -> AttachmentType.builder(() -> new PerfectDodgeLimit()).build());
 
     /**
      * {@code epicfight_sorcery:hold_rules}: on the server, on an enemy: how long a Sorcerer holds him and when

@@ -16,6 +16,9 @@ import com.sorcery.epicfightsorcery.defense.DefenseNumbers;
 import com.sorcery.epicfightsorcery.defense.DefenseState;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.defense.DodgesLeft;
+import com.sorcery.epicfightsorcery.defense.PerfectDodgeLimit;
+import com.sorcery.epicfightsorcery.defense.PerfectDodgeRules;
+import com.sorcery.epicfightsorcery.defense.PerfectDodges;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
@@ -37,6 +40,7 @@ import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.TurnRound;
+import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -82,6 +86,7 @@ import yesman.epicfight.registry.entries.EpicFightSkills;
 import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.EpicFightDamageSources;
 
 /**
  * GameTests of how the fighting styles defend themselves ({@code defense/StyleDefense}): every style with its own
@@ -1719,6 +1724,140 @@ public final class DefenseGameTests {
         leave(patch);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.assertTrue(left.equals(List.of(2, 1, 0, 0, 0, 0)), "dodges left: " + left);
+        helper.succeed();
+    }
+
+    /**
+     * The perfect dodge ({@code defense/PerfectDodges}): a blow that goes past at the last moment gives back the stamina of the move and
+     * ends its rest, so the same move is let through again at once. An arrow, a blow that comes late, a second blow past the same dodge
+     * and the next dodge with no blow of his own in between give nothing. For Folding every blow he dodges counts. A dash in which blows
+     * reach him, that of the plain and the braced style, gives nothing at all.
+     */
+    @GameTest(template = "empty")
+    public static void aDodgeAtTheLastMomentGivesBackWhatItCost(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        PerfectDodgeRules.Tuning tuning = SorceryConfig.PERFECT_DODGE.tuning();
+        float late = tuning.lastMomentSeconds() + 0.1F;
+        for (FightingStyle style : FightingStyle.values()) {
+            for (DefenseMove move : List.of(DefenseMove.LEFT, DefenseMove.DASH)) {
+                ServerPlayerPatch patch = fighter(helper, "sorcery_defense_perfect", style);
+                ServerPlayer player = patch.getOriginal();
+                player.setData(SorceryAttachments.PERFECT_DODGE, new PerfectDodgeLimit());
+                String what = style.id() + " " + move;
+                DefenseStep step = SorceryDefense.of(style).step(move).get();
+                float full = patch.getStamina();
+                if (!dodgeKey(patch, move)) {
+                    wrong.add(what + " was not let through");
+                    leave(patch);
+                    continue;
+                }
+                float paid = full - patch.getStamina();
+                if (PerfectDodges.wentPast(patch, step, PerfectDodgeRules.Blow.SHOT, 0.0F)) {
+                    wrong.add(what + ": an arrow made it a perfect dodge");
+                }
+                if (SorceryConfig.STYLE.defense(style).protectedSeconds(move) <= 0.0F) {
+                    if (PerfectDodges.wentPast(patch, step, PerfectDodgeRules.Blow.HAND, 0.0F)) {
+                        wrong.add(what + " protects from nothing and was a perfect dodge");
+                    }
+                    leave(patch);
+                    continue;
+                }
+                boolean everyBlowCounts = style == FightingStyle.FOLDING;
+                if (!everyBlowCounts && PerfectDodges.wentPast(patch, step, PerfectDodgeRules.Blow.HAND, late)) {
+                    wrong.add(what + ": a blow " + late + " s into the move made it a perfect dodge");
+                }
+                if (Math.abs(patch.getStamina() + paid - full) > 0.01F) {
+                    wrong.add(what + ": stamina came back for nothing");
+                }
+                boolean gaveBack = PerfectDodges.wentPast(patch, step, PerfectDodgeRules.Blow.HAND, everyBlowCounts ? late : 0.1F);
+                boolean ownRest = move == DefenseMove.DASH && style != FightingStyle.FOLDING;
+                boolean restIsOver = ownRest ? DodgesLeft.dashOf(patch, 0.0F).equals(Optional.of(DodgesLeft.Coming.BACK))
+                    : DodgesLeft.of(patch, 0.0F).orElseThrow().allBack();
+                if (!gaveBack || paid <= 0.0F || Math.abs(patch.getStamina() - full) > 0.01F || !restIsOver) {
+                    wrong.add(what + ": perfect " + gaveBack + ", paid " + paid + ", stamina " + patch.getStamina() + " of " + full + ", rest over " + restIsOver);
+                }
+                if (PerfectDodges.wentPast(patch, step, PerfectDodgeRules.Blow.HAND, 0.0F)) {
+                    wrong.add(what + ": the second blow past the same dodge gave back again");
+                }
+                patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+                patch.preTick();
+                // The world's clock stands still in a test: without the perfect dodge this one would not be let through.
+                if (!dodgeKey(patch, move)) {
+                    wrong.add(what + ": the same move was not let through after a perfect dodge");
+                } else if (PerfectDodges.wentPast(patch, step, PerfectDodgeRules.Blow.HAND, 0.0F)) {
+                    wrong.add(what + ": the next one was perfect too, with no blow of his own in between");
+                }
+                player.setData(SorceryAttachments.PERFECT_DODGE, new PerfectDodgeLimit());
+                leave(patch);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** The way of a real blow: one of battle mode goes past a dodge that has just begun, and what it cost is back. The plain damage of a touch gives nothing. */
+    @GameTest(template = "empty")
+    public static void aBlowOfBattleModeMakesTheDodgePerfect(GameTestHelper helper) {
+        ServerPlayerPatch patch = fighter(helper, "sorcery_defense_perfect_blow", FightingStyle.DIVERGENT);
+        ServerPlayer player = patch.getOriginal();
+        player.setData(SorceryAttachments.PERFECT_DODGE, new PerfectDodgeLimit());
+        Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.0);
+        DamageSource touch = zombie.damageSources().mobAttack(zombie);
+        float full = patch.getStamina();
+        boolean begun = dodgeKey(patch, DefenseMove.LEFT);
+        float after = patch.getStamina();
+        patch.tryHurt(touch, 3.0F);
+        float afterTheTouch = patch.getStamina();
+        patch.tryHurt(EpicFightDamageSources.fromVanillaDamageSource(touch), 3.0F);
+        float afterTheBlow = patch.getStamina();
+        zombie.discard();
+        player.setData(SorceryAttachments.PERFECT_DODGE, new PerfectDodgeLimit());
+        leave(patch);
+        helper.assertTrue(begun && after < full && afterTheTouch == after && Math.abs(afterTheBlow - full) < 0.01F,
+            "dodge begun " + begun + ", stamina " + full + ", then " + after + ", after a touch " + afterTheTouch + ", after a blow " + afterTheBlow);
+        helper.succeed();
+    }
+
+    /** A dodge that cost no stamina gives none: that of the server out of a parried shot nothing at all, that out of a stun only the dodges. */
+    @GameTest(template = "empty")
+    public static void aDodgeThatCostNothingGivesNoStamina(GameTestHelper helper) {
+        ServerPlayerPatch patch = fighter(helper, "sorcery_defense_perfect_free", FightingStyle.DIVERGENT);
+        ServerPlayer player = patch.getOriginal();
+        player.setData(SorceryAttachments.PERFECT_DODGE, new PerfectDodgeLimit());
+        AnimationAccessor<DefenseStep> clip = SorceryDefense.of(FightingStyle.DIVERGENT).step(DefenseMove.LEFT);
+        patch.setStamina(5.0F);
+        patch.playAnimationSynchronized(clip, 0.0F);
+        boolean byItself = PerfectDodges.wentPast(patch, clip.get(), PerfectDodgeRules.Blow.HAND, 0.0F);
+        patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+        patch.preTick();
+        SkillContainer dodge = patch.getSkill(SkillSlots.DODGE);
+        dodge.getSkill().executeOnServer(dodge, StyleDodgeSkill.arguments(false, 0.0F, -90.0F));
+        boolean outOfAStun = PerfectDodges.wentPast(patch, clip.get(), PerfectDodgeRules.Blow.HAND, 0.0F);
+        float stamina = patch.getStamina();
+        boolean isBack = DodgesLeft.of(patch, 0.0F).orElseThrow().allBack();
+        player.setData(SorceryAttachments.PERFECT_DODGE, new PerfectDodgeLimit());
+        leave(patch);
+        helper.assertTrue(!byItself && outOfAStun && isBack && Math.abs(stamina - 5.0F) < 0.01F,
+            "begun by the server: perfect " + byItself + "; out of a stun: perfect " + outOfAStun + ", dodges back " + isBack + ", stamina 5 became " + stamina);
+        helper.succeed();
+    }
+
+    /** {@code /sorcery test perfect}: with the switch off a dodge at the last moment gives nothing back, and on it does again. */
+    @GameTest(template = "empty")
+    public static void theTestSwitchTakesThePerfectDodgeAway(GameTestHelper helper) {
+        ServerPlayerPatch patch = fighter(helper, "sorcery_defense_perfect_off", FightingStyle.DIVERGENT);
+        ServerPlayer player = patch.getOriginal();
+        player.setData(SorceryAttachments.PERFECT_DODGE, new PerfectDodgeLimit());
+        DefenseStep step = SorceryDefense.of(FightingStyle.DIVERGENT).step(DefenseMove.LEFT).get();
+        boolean begun = dodgeKey(patch, DefenseMove.LEFT);
+        boolean isOn = TestSwitch.PERFECT_DODGE.flip(player);
+        boolean without = PerfectDodges.wentPast(patch, step, PerfectDodgeRules.Blow.HAND, 0.0F);
+        boolean isOnAgain = TestSwitch.PERFECT_DODGE.flip(player);
+        boolean with = PerfectDodges.wentPast(patch, step, PerfectDodgeRules.Blow.HAND, 0.0F);
+        player.setData(SorceryAttachments.PERFECT_DODGE, new PerfectDodgeLimit());
+        leave(patch);
+        helper.assertTrue(begun && !isOn && !without && isOnAgain && with,
+            "dodge begun " + begun + ", on after the first press " + isOn + ", perfect then " + without + ", on after the second " + isOnAgain + ", perfect then " + with);
         helper.succeed();
     }
 

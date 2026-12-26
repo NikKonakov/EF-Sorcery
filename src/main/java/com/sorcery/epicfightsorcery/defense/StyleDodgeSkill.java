@@ -104,7 +104,13 @@ public final class StyleDodgeSkill extends DodgeSkill {
         }
         DefenseMove move = moveOf(event.getArguments());
         boolean second = isSecond(patch, style.get(), event.getArguments());
-        return patch.consumeForSkill(this, this.resource, priceOf(patch, style.get(), move, second), false, event.getArguments());
+        float before = patch.getStamina();
+        boolean canPay = patch.consumeForSkill(this, this.resource, priceOf(patch, style.get(), move, second), false, event.getArguments());
+        if (patch instanceof ServerPlayerPatch server) {
+            // Measured, not the price: some of Epic Fight's skills let him pay with something else.
+            PerfectDodges.pays(server.getOriginal(), before - patch.getStamina());
+        }
+        return canPay;
     }
 
     /** As Epic Fight does it for its own price: heavy armor makes a dodge dearer. The second of a pair costs more. */
@@ -153,18 +159,20 @@ public final class StyleDodgeSkill extends DodgeSkill {
     @Override
     public void executeOnServer(SkillContainer container, CompoundTag arguments) {
         ServerPlayerPatch patch = container.getServerExecutor();
+        boolean isPaid = arguments.getBoolean(PAID);
         styleOf(patch).ifPresent(style -> {
             DefenseMove move = moveOf(arguments);
             boolean second = isSecond(patch, style, arguments);
             if (move.side() != 0) {
                 arguments.putFloat("yRot", Mth.wrapDegrees(arguments.getFloat("yRot") - arguments.getFloat(WAY)));
             }
-            // A client that set PAID itself would only lose its quick dash.
+            // A client that set PAID itself would only lose its quick dash and what a perfect dodge gives back.
             this.animations[OF_THE_STYLE] = StyleDefense.clipOf(patch, style, move, second, arguments.getFloat("yRot"), !arguments.getBoolean(PAID));
             StyleDefense.moveBegins(patch, style, move, second);
             arguments.putInt("direction", OF_THE_STYLE);
         });
         super.executeOnServer(container, arguments);
+        PerfectDodges.isPressed(patch.getOriginal(), isPaid); // The clip has begun.
     }
 
     /** No skill book: the skill comes with the path. */

@@ -356,6 +356,27 @@ public final class DefenseState {
         this.secondUntil = Long.MIN_VALUE;
     }
 
+    /**
+     * Both sides: a perfect dodge gives back what the move used ({@code PerfectDodges}). The rest is over at once, and the next dash or
+     * dodge is a first move again, not the second of a pair.
+     *
+     * @param dodges the dodges are back
+     * @param dash   the dash that has a rest of its own is back
+     */
+    public void comesBack(boolean dodges, boolean dash) {
+        if (dodges) {
+            this.dodgeRests = List.of();
+            this.secondUntil = Long.MIN_VALUE;
+            if (this.asked != null) {
+                // His own client: he has pressed again already, and the server lets it through as a first one.
+                this.asked = new Asked(this.asked.move(), false);
+            }
+        }
+        if (dash) {
+            this.dashRest = Rest.OVER;
+        }
+    }
+
     /** May the next dash or dodge be the second of a pair? */
     public boolean maySecond(long now) {
         return now <= this.secondUntil;

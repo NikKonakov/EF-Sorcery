@@ -15,6 +15,7 @@ import com.sorcery.epicfightsorcery.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
+import com.sorcery.epicfightsorcery.defense.PerfectDodgePayload;
 import com.sorcery.epicfightsorcery.energy.BreakFreePayload;
 import com.sorcery.epicfightsorcery.energy.BreakFreeRestPayload;
 import com.sorcery.epicfightsorcery.energy.SkillKeyPayload;
@@ -90,6 +91,7 @@ class PayloadsTest {
             Optional.of(ResourceLocation.fromNamespaceAndPath("epicfight", "biped/skill/a_parry")), 2, List.of(21, 22), 1.5, 2.5, 3.5,
             0.1F, 0.2F, 0.3F, 4.0F, 5.0F, 6.0F, 0.7F, 8, 9_000_000_000L, -10), SpecialFxPayload.STREAM_CODEC),
         new Sent<>(new SprintStartPayload(7, 0.27F), SprintStartPayload.STREAM_CODEC),
+        new Sent<>(new PerfectDodgePayload(true, false), PerfectDodgePayload.STREAM_CODEC),
         new Sent<>(new OutcomePayload(7, BlowOutcome.HIT, 650), OutcomePayload.STREAM_CODEC),
         new Sent<>(new FlashLandedPayload(7, 300, FlashMove.DROPKICK, 800), FlashLandedPayload.STREAM_CODEC),
         new Sent<>(new TestPanelPayload(new TestPanel.Builder().section("Focus").row("Focus", "85%").build()),

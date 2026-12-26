@@ -81,6 +81,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *         <li>after a <b>dodge</b> or a dash that a blow has missed or met in vain, the attack key is that counter. It takes the place of
  *             one punch of the series, which goes on after it where it was.</li>
  *       </ul></li>
+ *   <li><b>For every style, the perfect dodge:</b> a dodge at the last moment gives back what it cost ({@link PerfectDodges}).</li>
  *   <li><b>Plain, shield and answer:</b> his guard stays up during the dash.</li>
  *   <li><b>Step-in, always at the enemy:</b> all in numbers and clips: he walks on behind the guard, his dodge aside
  *       is a wide step that takes him forward too, and no dodge breaks the series. His dash is the strongest single one
@@ -134,6 +135,7 @@ public final class StyleDefense {
             StyleDefense::afterTheGuard, "epicfight_sorcery:style_defense", AFTER_THE_GUARD);
         EpicFightEventHooks.Entity.ON_DODGE.registerEvent(StyleDefense::blowHitTheOldPlace);
         TestPanelSources.register(StyleDefense::panelRows);
+        PerfectDodges.init();
     }
 
     static DefenseState stateOf(Player player) {
@@ -679,6 +681,7 @@ public final class StyleDefense {
     static void stepBegins(ServerPlayerPatch patch, DefenseStep step) {
         // Of the blows this dash or dodge slips, the first fills the Focus.
         FocusGain.dodgeBegins(patch.getOriginal());
+        PerfectDodges.moveBegins(patch.getOriginal());
         if (counterTicksLeft(patch.getOriginal()) > 0) {
             close(patch.getOriginal()); // The special out of the dodge is the one of the dodge.
         }
@@ -782,6 +785,13 @@ public final class StyleDefense {
         if (step.style() == FightingStyle.FOLDING && step.move().isDodge() && source.getEntity() instanceof LivingEntity striker) {
             Chasing.dodged(player, step.getRegistryName(), striker);
         }
+        PerfectDodges.blowWentPast(patch, step, source, secondsIn(patch));
+    }
+
+    /** How long the dash or dodge he is in has run, in seconds of its clip; 0 while he still blends into it. */
+    private static float secondsIn(ServerPlayerPatch patch) {
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        return playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime();
     }
 
     // =====================================================================

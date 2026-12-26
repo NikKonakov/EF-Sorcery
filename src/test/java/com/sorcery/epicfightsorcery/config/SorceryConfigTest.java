@@ -217,6 +217,12 @@ class SorceryConfigTest {
             keys.put("hitStop." + key, null);
         }
         keys.put("hitStop.blackFlashFreezeSeconds", null);
+        // The perfect dodge. The author's pick: at the last moment for three styles, every dodged blow for the Trickster.
+        // The numbers and the limit are first guesses.
+        keys.put("perfectDodge.enabled", true);
+        keys.put("perfectDodge.lastMomentSeconds", 0.2);
+        keys.put("perfectDodge.tricksterSeconds", 1.0);
+        keys.put("perfectDodge.oneForOne", true);
         keys.put("style.itadori.hitStopStrength", null);
         // The author: "one or a few blocks" break under him in the dash.
         keys.put("style.itadori.dashCrackBlocks", 6);

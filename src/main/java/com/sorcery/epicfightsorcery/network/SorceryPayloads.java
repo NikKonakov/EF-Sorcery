@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.ce.FocusSignals;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
 import com.sorcery.epicfightsorcery.command.MenuCommands;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.defense.PerfectDodges;
 import com.sorcery.epicfightsorcery.energy.BreakFree;
 import com.sorcery.epicfightsorcery.energy.SkillKey;
 import com.sorcery.epicfightsorcery.feat.FeatNetwork;
@@ -45,7 +46,7 @@ public final class SorceryPayloads {
      * when a packet is added or its layout changes, and when an enum that a packet sends gains,
      * loses or reorders a value (enums travel as their place in the list).
      */
-    private static final String PROTOCOL_VERSION = "34";
+    private static final String PROTOCOL_VERSION = "35";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -57,6 +58,7 @@ public final class SorceryPayloads {
         HitStop.registerPayloads(registrar);     // hold the picture of these two fighters
         Chasing.registerPayloads(registrar);     // what the special key gives now: after a hit, a parry or a block
         SpecialCooldowns.registerPayloads(registrar); // which specials of this player have to wait, and for how long
+        PerfectDodges.registerPayloads(registrar); // this player's dodge was a perfect one: what came back
         SpecialMoves.registerPayloads(registrar); // has this player's special hit, or was it blocked; and back: the block key broke it off
         BlackFlash.registerPayloads(registrar);  // a Black Flash has landed on this one
         SprintStartPayload.registerPayloads(registrar); // where in its clip the next hit out of a sprint begins
