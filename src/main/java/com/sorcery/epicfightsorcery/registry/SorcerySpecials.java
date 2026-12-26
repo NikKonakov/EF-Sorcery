@@ -758,9 +758,9 @@ public final class SorcerySpecials {
         FINAL_BLOW_FEINT = builder.nextAccessor("biped/skill/compact_b_final_blow_feint", clip -> new FeintAnimation(LEAP_BLEND, 0.300F, clip));
         SLIDE = builder.nextAccessor("biped/skill/compact_b_slide_rush", clip -> slide(clip, null));
         // Back onto the shoulders, and out of them he jumps feet first into the enemy, flies on behind him and lands on his
-        // feet. The soles arrive 0.38 seconds after the touch, blend included.
+        // feet: he sinks, pushes himself up and stands. The soles arrive 0.38 seconds after the touch, blend included.
         SLIDE_KICK = builder.nextAccessor("biped/skill/compact_b_slide_kick_kip", clip -> {
-            SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.SLIDE, 0.390F, 0.780F, 0.900F);
+            SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.SLIDE, 0.390F, 1.000F, 1.120F);
             MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.kicksWhomHeTouched(0.330F, 0.74F, 1.5F);
             // The touch and the kick are one blow, so nothing gets in between (the author, Dec 25).
             return new SpecialAnimation(0.05F, clip, timing, List.of(SpecialHit.SLIDE_KICK), SpecialAims::strikeTouched,

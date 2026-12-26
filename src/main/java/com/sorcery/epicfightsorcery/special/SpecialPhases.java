@@ -36,7 +36,7 @@ public enum SpecialPhases {
      * Not "slideGlide" and "slideRush": a file with the times of the slower ones of before would play this too slowly, and one with "slideStrides"
      * would cut the landing off. Its blocks are those with the sole out. After its kick he goes on with the series before he can do anything else.
      */
-    SLIDE("slideLands", new Lengths(0.85F, 0.60F, 0.55F, 0.80F, 1.38F), 7.2F, 0.39F),
+    SLIDE("slideLands", new Lengths(0.85F, 0.60F, 0.61F, 0.80F, 1.38F), 7.2F, 0.39F),
     /** To the side: the slip and the leap round him are all of its wind-up. */
     LIVER_BLOW("liverBlowAside", new Lengths(0.46F, 0.05F, 0.25F, 0.60F, 0.95F)),
     /** The leg goes up out of the step, and he stands on the other one until it is down again. */
