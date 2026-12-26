@@ -108,7 +108,6 @@ public final class SpecialCooldownGameTests {
         if (punches.getSkill() == null) {
             punches.setSkill(EpicFightSkills.COMBO_ATTACKS.get());
         }
-        punches.getDataManager().setData(EpicFightSkillDataKeys.COMBO_COUNTER, NEXT_HIT);
         patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
         tick(patch);
         Mob zombie = ChaseGameTests.toughZombie(helper);
@@ -122,6 +121,8 @@ public final class SpecialCooldownGameTests {
             if (!landed && zombie.getHealth() < before) {
                 landed = true;
                 shown = SpecialMoves.moveShown(patch, one.held);
+                // Not sooner: a hit out of a run begins the series anew by itself.
+                punches.getDataManager().setData(EpicFightSkillDataKeys.COMBO_COUNTER, NEXT_HIT);
             }
             if (plays(patch, one.hit) && ChaseGameTests.press(patch, one.held)) {
                 began = SpecialMoves.moveRunning(player);
