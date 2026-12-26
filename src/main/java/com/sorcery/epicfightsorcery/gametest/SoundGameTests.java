@@ -62,6 +62,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 // Without this line NeoForge would look for the structure "soundgametests.empty" instead of "empty".
 @PrefixGameTestTemplate(false)
 public final class SoundGameTests {
+    /** Folding's cartwheel lasts 0.88 seconds. */
+    private static final int TICKS_OF_THE_LONGEST_DODGE = 24;
 
     private SoundGameTests() {
     }
@@ -212,8 +214,8 @@ public final class SoundGameTests {
     }
 
     /**
-     * A Sorcerer's dash, the one of his fighting style, has the mod's sound, and the one round behind the enemy the
-     * swift one. A Human's Step has only Epic Fight's own.
+     * The Step of a Sorcerer has the mod's sound, and the dash round behind the enemy the swift one. A Human's Step has
+     * only Epic Fight's own.
      */
     @GameTest(template = "empty")
     public static void aSorcerersDashIsHeard(GameTestHelper helper) {
@@ -222,12 +224,38 @@ public final class SoundGameTests {
         assertNotHeard(helper, heard(() -> patch.playAnimationSynchronized(Animations.BIPED_STEP_FORWARD, 0.0F)),
             SorcerySounds.DASH_STEP, "a Human's dash");
         SorceryPlayers.get(player).awaken();
-        assertHeard(helper, heard(() -> patch.playAnimationSynchronized(SorceryDefense.of(FightingStyle.DIVERGENT).step(DefenseMove.DASH), 0.0F)),
-            SorcerySounds.DASH_STEP, "a Sorcerer's dash");
+        assertHeard(helper, heard(() -> patch.playAnimationSynchronized(Animations.BIPED_STEP_FORWARD, 0.0F)),
+            SorcerySounds.DASH_STEP, "a Sorcerer's Step");
         List<SoundEvent> round = heard(() -> patch.playAnimationSynchronized(SorceryDefense.dashRound(), 0.0F));
         assertHeard(helper, round, SorcerySounds.DASH_SWIFT, "Folding's dash round the enemy");
         assertNotHeard(helper, round, SorcerySounds.DASH_STEP, "Folding's dash round the enemy");
         // Epic Fight's empty clip has no name, and must not stop the server.
+        patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+        SorceryPlayers.get(player).reset();
+        helper.succeed();
+    }
+
+    /** Every dash and dodge of every style, played to its end: he pushes himself off, and then he lands, each heard once. */
+    @GameTest(template = "empty")
+    public static void theFeetAreHeardInEveryDashAndDodge(GameTestHelper helper) {
+        ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_feet");
+        ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        SorceryPlayers.get(player).awaken();
+        for (FightingStyle style : FightingStyle.values()) {
+            boolean quick = style == FightingStyle.STEP_IN || style == FightingStyle.FOLDING;
+            SoundEvent push = (quick ? SorcerySounds.DODGE_QUICK_PUSH : SorcerySounds.DODGE_MASSIVE_PUSH).get();
+            SoundEvent land = (quick ? SorcerySounds.DODGE_QUICK_LAND : SorcerySounds.DODGE_MASSIVE_LAND).get();
+            for (DefenseMove move : DefenseMove.values()) {
+                List<SoundEvent> feet = heard(() -> {
+                    patch.playAnimationSynchronized(SorceryDefense.of(style).step(move), 0.0F);
+                    for (int tick = 0; tick < TICKS_OF_THE_LONGEST_DODGE; tick++) {
+                        patch.preTick();
+                    }
+                }).stream().filter(sound -> sound.getLocation().getPath().startsWith("dodge.")).toList();
+                helper.assertTrue(feet.equals(List.of(push, land)),
+                    style.id() + ", " + move + " sounds like " + feet.stream().map(SoundEvent::getLocation).toList());
+            }
+        }
         patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
         SorceryPlayers.get(player).reset();
         helper.succeed();

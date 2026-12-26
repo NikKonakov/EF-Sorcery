@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.defense.DefensePaths;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
+import com.sorcery.epicfightsorcery.sound.FootSounds;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.TurnRound;
 import java.util.EnumMap;
@@ -27,6 +28,7 @@ import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.api.animation.types.GuardAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.ex_cap.data.Moveset;
+import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.skill.guard.GuardSkill.BlockType;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -114,22 +116,22 @@ public final class SorceryDefense {
         put(builder, FightingStyle.DIVERGENT,
             builder.nextAccessor("biped/skill/divergent_fist_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.DIVERGENT, 0.500F, 0.600F, 0.660F, SorceryStyleHits.LEFT_FIST)),
-            new Free(0.34F, 0.36F, 0.30F), SpecialPaths.stopsInFront(1.1F));
+            new Times(0.34F, 0.36F, 0.30F), new Times(0.25F, 0.14F, 0.11F), SpecialPaths.stopsInFront(1.1F));
         // Always at the enemy: the longest dash; the dodge aside is a wide step that goes forward too, and no dodge breaks the series.
         put(builder, FightingStyle.STEP_IN,
             builder.nextAccessor("biped/skill/compact_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.STEP_IN, 0.460F, 0.560F, 0.620F, SorceryStyleHits.RIGHT_FIST)),
-            new Free(0.40F, 0.30F, 0.26F), SpecialPaths.stopsInFront(1.0F));
+            new Times(0.40F, 0.30F, 0.26F), new Times(0.35F, 0.15F, 0.11F), SpecialPaths.stopsInFront(1.0F));
         // The rock: a shoulder that goes through a crowd from the first step on.
         put(builder, FightingStyle.BRACED,
             builder.nextAccessor("biped/skill/planted_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.BRACED, 0.535F, 0.640F, 0.700F, 0.700F, SorceryStyleHits.BRACED_RIGHT)),
-            new Free(0.48F, 0.36F, 0.34F), null);
+            new Times(0.48F, 0.36F, 0.34F), new Times(0.40F, 0.17F, 0.15F), null);
         // Out of reach: cartwheels aside, and back a hop in which he nearly falls.
         put(builder, FightingStyle.FOLDING,
             builder.nextAccessor("biped/skill/loose_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.FOLDING, 0.520F, 0.620F, 0.660F, SorceryStyleHits.RIGHT_FIST)),
-            new Free(0.44F, 0.70F, 0.40F), SpecialPaths.stopsInFront(1.1F));
+            new Times(0.44F, 0.70F, 0.40F), new Times(0.38F, 0.50F, 0.13F), SpecialPaths.stopsInFront(1.1F));
         dashRound = builder.nextAccessor("biped/skill/loose_b_burst_round", clip -> {
             DefenseStep step = new DefenseStep(clip, FightingStyle.FOLDING, DefenseMove.DASH, 0.48F);
             MoveCoordSetter way = DefensePaths.roundTheFirst();
@@ -140,9 +142,9 @@ public final class SorceryDefense {
         });
     }
 
-    /** From when on he is free again after the dash, a dodge aside and the dodge back. */
-    private record Free(float dash, float aside, float back) {
-        private float after(DefenseMove move) {
+    /** A moment in the dash, in a dodge aside and in the dodge back. */
+    private record Times(float dash, float aside, float back) {
+        private float of(DefenseMove move) {
             return switch (move) {
                 case DASH -> dash;
                 case LEFT, RIGHT -> aside;
@@ -151,14 +153,20 @@ public final class SorceryDefense {
         }
     }
 
-    /** @param dashWay how the dash is fitted to somebody in the way; null = it goes on through */
-    private static void put(AnimationBuilder builder, FightingStyle style, AnimationAccessor<ComboAttackAnimation> answer, Free free,
-                            MoveCoordSetter dashWay) {
+    /**
+     * @param free    from when on he is free again
+     * @param lands   the foot that carries him comes down after the way, and that is heard; the other follows
+     * @param dashWay how the dash is fitted to somebody in the way; null = it goes on through
+     */
+    private static void put(AnimationBuilder builder, FightingStyle style, AnimationAccessor<ComboAttackAnimation> answer, Times free,
+                            Times lands, MoveCoordSetter dashWay) {
         String name = "biped/skill/" + SorceryStandardMotions.filePrefix(style) + "_b_";
         Map<DefenseMove, AnimationAccessor<DefenseStep>> steps = new EnumMap<>(DefenseMove.class);
         for (DefenseMove move : DefenseMove.values()) {
             steps.put(move, builder.nextAccessor(name + fileOf(move), clip -> {
-                DefenseStep step = new DefenseStep(clip, style, move, free.after(move));
+                DefenseStep step = new DefenseStep(clip, style, move, free.of(move));
+                step.addEvents(InTimeEvent.create(lands.of(move), Animations.ReusableSources.PLAY_SOUND, AnimationEvent.Side.SERVER)
+                    .params(FootSounds.land(style)));
                 if (move == DefenseMove.DASH && dashWay != null) {
                     step.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, dashWay);
                     step.addProperty(ActionAnimationProperty.COORD_SET_TICK, dashWay);

@@ -706,6 +706,8 @@
   "subtitles.epicfight_sorcery.block.plain": "Blow blocked",
   "subtitles.epicfight_sorcery.dash.step": "Quick step",
   "subtitles.epicfight_sorcery.dash.swift": "Sorcerer rushes past",
+  "subtitles.epicfight_sorcery.dodge.push": "Sorcerer pushes off",
+  "subtitles.epicfight_sorcery.dodge.land": "Sorcerer lands",
   "subtitles.epicfight_sorcery.battle_mode.enter": "Stance taken",
   "subtitles.epicfight_sorcery.battle_mode.ready": "Stance ready",
   "subtitles.epicfight_sorcery.energy.on": "Cursed energy gathers"

@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
+import com.sorcery.epicfightsorcery.sound.FootSounds;
 import net.minecraft.sounds.SoundEvent;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.event.EpicFightEventHooks;
@@ -13,8 +14,9 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The sound of a Sorcerer's dash (the author's pick of Dec 25): for the dash and the dodges of his fighting
- * style ({@link DefenseStep}), and for Epic Fight's own Step if he has that skill on. Epic Fight's own sound, a tap
+ * How a Sorcerer's dash begins to sound: the dash and the dodges of his fighting style ({@link DefenseStep}) with the
+ * foot that pushes him off (the author's pick of Dec 26; the landing hangs on the clip, {@code SorceryDefense}), and Epic
+ * Fight's own Step, if he has that skill on, with the dash he picked on Dec 25. Epic Fight's own sound, a tap
  * of the block underfoot, is part of the Step's clip and still plays with it; a style's clip has only this one.
  * Folding's dash round behind the enemy is gone before one sees it, and has the swift sound, as the special that
  * does the same.
@@ -37,7 +39,10 @@ final class DashSound {
     }
 
     private static SoundEvent soundOf(AnimationAccessor<? extends StaticAnimation> clip) {
-        return clip.get() == SorceryDefense.dashRound().get() ? SorcerySounds.DASH_SWIFT.get() : SorcerySounds.DASH_STEP.get();
+        if (clip.get() == SorceryDefense.dashRound().get()) {
+            return SorcerySounds.DASH_SWIFT.get();
+        }
+        return clip.get() instanceof DefenseStep step ? FootSounds.push(step.style()) : SorcerySounds.DASH_STEP.get();
     }
 
     /** Asked this way round: Epic Fight's empty clip has no name. */

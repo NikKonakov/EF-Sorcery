@@ -159,6 +159,34 @@
       "epicfight_sorcery:dash/swift_2"
     ]
   },
+  "dodge.quick_push": {
+    "subtitle": "subtitles.epicfight_sorcery.dodge.push",
+    "sounds": [
+      "epicfight_sorcery:dodge/quick_push_1",
+      "epicfight_sorcery:dodge/quick_push_2"
+    ]
+  },
+  "dodge.quick_land": {
+    "subtitle": "subtitles.epicfight_sorcery.dodge.land",
+    "sounds": [
+      "epicfight_sorcery:dodge/quick_land_1",
+      "epicfight_sorcery:dodge/quick_land_2"
+    ]
+  },
+  "dodge.massive_push": {
+    "subtitle": "subtitles.epicfight_sorcery.dodge.push",
+    "sounds": [
+      "epicfight_sorcery:dodge/massive_push_1",
+      "epicfight_sorcery:dodge/massive_push_2"
+    ]
+  },
+  "dodge.massive_land": {
+    "subtitle": "subtitles.epicfight_sorcery.dodge.land",
+    "sounds": [
+      "epicfight_sorcery:dodge/massive_land_1",
+      "epicfight_sorcery:dodge/massive_land_2"
+    ]
+  },
   "battle_mode.enter": {
     "subtitle": "subtitles.epicfight_sorcery.battle_mode.enter",
     "sounds": [

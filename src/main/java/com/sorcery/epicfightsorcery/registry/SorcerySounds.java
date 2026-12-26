@@ -56,10 +56,16 @@ public final class SorcerySounds {
     /** The same, and cursed energy pays for it. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BLOCK_CHARGED = sound("block.charged");
 
-    /** The ordinary dash. */
+    /** Epic Fight's own Step, when a Sorcerer has it on. The dash and the dodges of his style have the sounds of the feet below. */
     public static final DeferredHolder<SoundEvent, SoundEvent> DASH_STEP = sound("dash.step");
     /** A movement too fast to follow, such as the leap that ends behind the enemy. */
     public static final DeferredHolder<SoundEvent, SoundEvent> DASH_SWIFT = sound("dash.swift");
+
+    // The feet in a dash or dodge, light and heavy styles: sound/FootSounds.
+    public static final DeferredHolder<SoundEvent, SoundEvent> DODGE_QUICK_PUSH = sound("dodge.quick_push");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DODGE_QUICK_LAND = sound("dodge.quick_land");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DODGE_MASSIVE_PUSH = sound("dodge.massive_push");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DODGE_MASSIVE_LAND = sound("dodge.massive_land");
 
     /** The stance on entering battle mode begins. Drawn for its usual 1.5 seconds. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BATTLE_MODE_ENTER = sound("battle_mode.enter");

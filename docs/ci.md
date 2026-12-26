@@ -322,7 +322,8 @@ The mod's own sounds have `gametest/SoundGameTests.java`, which listens to NeoFo
 - `aBlockSoundsLikeWhatStopsTheBlow`: bare arms, bare arms with the Focus paying, a sword.
 - `aSecondImpactSoundsLikeItsEnergy`: a whole Focus, half of it, a smaller part.
 - `theStanceHasItsDrum`: the drum at the start, "ready" only when the stance is complete.
-- `aSorcerersDashIsHeard`: Epic Fight's Step, by a Sorcerer and by a Human.
+- `aSorcerersDashIsHeard`: Epic Fight's Step, by a Sorcerer and by a Human, and Folding's dash round the enemy.
+- `theFeetAreHeardInEveryDashAndDodge`: the dash and the three dodges of all four styles, played to the end: one push, then one landing.
 - `anAttackOutOfARunIsHeardFromItsBeginning`: the rush of all four styles, when he sets off.
 - `twoOfBracedsSpecialsHaveTheirOwnSound`: Braced's answer after a blow he took and his arm to the side, and beside them a special with the shared sound.
 - `theBrawlersShortSpecialsSoundLikeSpecials`: Liver Blow and Rising Knee, which leave the enemy standing, land like a special and not like a punch.
