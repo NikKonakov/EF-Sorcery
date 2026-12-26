@@ -147,8 +147,8 @@ public final class TestUiGameTests {
             TestPlayers.sendFromClient(player, new MenuCommandPayload("path sorcerer"));
             TestPlayers.sendFromClient(player, new MenuCommandPayload("stage echo"));
             TestPlayers.sendFromClient(player, new MenuCommandPayload("style brawler"));
-            // For the whole server, so it is put back before another test sees it.
-            for (HitStopSet set : List.of(HitStopSet.SHORT, HitStopSet.MEDIUM, HitStopSet.LONG)) {
+            // For the whole server, so the one the settings begin with comes last, before another test sees it.
+            for (HitStopSet set : List.of(HitStopSet.SHORT, HitStopSet.LONG, HitStopSet.START)) {
                 TestPlayers.sendFromClient(player, new MenuCommandPayload("test freeze " + set.word()));
                 helper.assertTrue(SorceryConfig.hitStopSet().filter(set::equals).isPresent()
                     && Math.abs(SorceryConfig.impactSeconds(SpecialHit.SLIDE_KICK) - set.seconds(HitKind.HEAVY)) < 0.001, "the freeze is not " + set);

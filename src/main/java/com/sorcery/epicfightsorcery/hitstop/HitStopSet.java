@@ -11,15 +11,17 @@ import java.util.Map;
  * <p>
  * The hits of a series before the last one are the same in all of them, or a series would stick.
  * <p>
- * <b>Only until the author has picked one.</b> Then its numbers stay the defaults, and this class goes, with its
+ * <b>Only until the author is sure of his choice</b> ({@link #START}). Then its numbers stay the defaults, and this class goes, with its
  * command and its buttons.
  */
 public enum HitStopSet {
     /** The build before that day. The damage of the specials is worked out for these lengths ({@code SpecialRulesTest}). */
     SHORT("short", 0.08, 0.08, 0.09, 0.22, 0.24, 0.32),
     MEDIUM("medium", 0.15, 0.15, 0.15, 0.30, 0.35, 0.45),
-    /** What the settings begin with. */
     LONG("long", 0.22, 0.22, 0.22, 0.45, 0.55, 0.70);
+
+    /** What the settings begin with: the author's choice of Dec 26, after playing. */
+    public static final HitStopSet START = MEDIUM;
 
     private final String word;
     private final Map<HitKind, Double> seconds = new EnumMap<>(HitKind.class);

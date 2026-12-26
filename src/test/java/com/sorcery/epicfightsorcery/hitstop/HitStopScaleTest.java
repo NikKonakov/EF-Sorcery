@@ -16,11 +16,11 @@ class HitStopScaleTest {
 
     /** The timed hit and Black Flash are not built, so their lengths stand in the section "Not used yet". */
     private static final Map<HitKind, String> KEYS = Map.of(
-        HitKind.TAKEN, "hitStop.takenSeconds", HitKind.COMBO, "hitStop.comboSeconds", HitKind.SPRINT, "hitStop.sprintHoldSeconds",
-        HitKind.AIR, "hitStop.airHoldSeconds", HitKind.LAST, "hitStop.lastHitHoldSeconds", HitKind.SECOND_IMPACT, "hitStop.secondImpactSeconds",
-        HitKind.TIMED, "notUsedYet.hitStop.timedSeconds", HitKind.SPECIAL, "hitStop.specialHoldSeconds", HitKind.HEAVY, "hitStop.heavyHoldSeconds",
+        HitKind.TAKEN, "hitStop.takenSeconds", HitKind.COMBO, "hitStop.comboSeconds", HitKind.SPRINT, "hitStop.sprintFreezeSeconds",
+        HitKind.AIR, "hitStop.airFreezeSeconds", HitKind.LAST, "hitStop.lastHitFreezeSeconds", HitKind.SECOND_IMPACT, "hitStop.secondImpactSeconds",
+        HitKind.TIMED, "notUsedYet.hitStop.timedSeconds", HitKind.SPECIAL, "hitStop.specialFreezeSeconds", HitKind.HEAVY, "hitStop.heavyFreezeSeconds",
         HitKind.BLACK_FLASH, "notUsedYet.hitStop.blackFlashSeconds");
-    private static final String HEAVIEST = "hitStop.heaviestHoldSeconds";
+    private static final String HEAVIEST = "hitStop.heaviestFreezeSeconds";
 
     private static double defaultOf(String key) {
         for (ModConfigSpec.ConfigValue<?> value : SorceryConfig.all()) {
@@ -42,13 +42,14 @@ class HitStopScaleTest {
     }
 
     private static HitStopRules.Tuning defaults() {
-        return with(HitStopSet.LONG);
+        return with(HitStopSet.START);
     }
 
     @Test
-    void theSettingsBeginWithTheLongSet() {
+    void theSettingsBeginWithTheSetTheAuthorPicked() {
         assertEquals(HitKind.values().length, KEYS.size() + 1, "a kind of hit has no config key in this test");
-        HitStopSet.LONG.seconds().forEach((kind, held) ->
+        assertEquals(HitStopSet.MEDIUM, HitStopSet.START);
+        HitStopSet.START.seconds().forEach((kind, held) ->
             assertEquals(held, defaultOf(kind == HitKind.HEAVIEST ? HEAVIEST : KEYS.get(kind)), kind.words()));
     }
 

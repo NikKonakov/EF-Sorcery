@@ -815,18 +815,19 @@ public final class SorceryConfig {
             .defineInRange("strength", 1.0, 0.0, 5.0));
         hitStopSeconds(builder, HitKind.TAKEN, "takenSeconds", 0.05, "A mob's blow reaches the player.");
         hitStopSeconds(builder, HitKind.COMBO, "comboSeconds", 0.05, "A hit of the ground combo before its last one: a tick you hardly notice.");
-        hitStopSeconds(builder, HitKind.SPRINT, "sprintHoldSeconds", HitStopSet.LONG.seconds(HitKind.SPRINT), "The attack out of a sprint.");
-        hitStopSeconds(builder, HitKind.AIR, "airHoldSeconds", HitStopSet.LONG.seconds(HitKind.AIR), "The attack in the air.");
-        hitStopSeconds(builder, HitKind.LAST, "lastHitHoldSeconds", HitStopSet.LONG.seconds(HitKind.LAST), "The last hit of the ground combo, and the skill of an Epic Fight weapon.");
+        // The keys of a set are not called "...HoldSeconds": the file of a player who has started the build of Dec 26 with the long set would keep that one.
+        hitStopSeconds(builder, HitKind.SPRINT, "sprintFreezeSeconds", HitStopSet.START.seconds(HitKind.SPRINT), "The attack out of a sprint.");
+        hitStopSeconds(builder, HitKind.AIR, "airFreezeSeconds", HitStopSet.START.seconds(HitKind.AIR), "The attack in the air.");
+        hitStopSeconds(builder, HitKind.LAST, "lastHitFreezeSeconds", HitStopSet.START.seconds(HitKind.LAST), "The last hit of the ground combo, and the skill of an Epic Fight weapon.");
         HIT_STOP_CHARGED_EXTRA = track(builder
             .comment("Seconds added to a hit that spends Focus: a punch that sends a second impact, or a charged weapon hit.")
             .defineInRange("chargedExtraSeconds", 0.04, 0.0, 1.0));
         hitStopSeconds(builder, HitKind.SECOND_IMPACT, "secondImpactSeconds", 0.15, "The second impact of Divergent Fist. Only the target is held.");
-        hitStopSeconds(builder, HitKind.SPECIAL, "specialHoldSeconds", HitStopSet.LONG.seconds(HitKind.SPECIAL), "The last blow of a special move. The style's hitStopStrength does not count for any special.",
+        hitStopSeconds(builder, HitKind.SPECIAL, "specialFreezeSeconds", HitStopSet.START.seconds(HitKind.SPECIAL), "The last blow of a special move. The style's hitStopStrength does not count for any special.",
             "The Trickster's leaps and Side Sweep, which meet one enemy after the other, count as an attack out of a sprint.");
-        hitStopSeconds(builder, HitKind.HEAVY, "heavyHoldSeconds", HitStopSet.LONG.seconds(HitKind.HEAVY), "A special that puts all its weight into one blow: the kick of the slide, the Air Kick, the last blow of Counter Barrage and many more.",
+        hitStopSeconds(builder, HitKind.HEAVY, "heavyFreezeSeconds", HitStopSet.START.seconds(HitKind.HEAVY), "A special that puts all its weight into one blow: the kick of the slide, the Air Kick, the last blow of Counter Barrage and many more.",
             "Here not only the picture waits: the attacker goes on, and the enemy flies away, when it is over.");
-        hitStopSeconds(builder, HitKind.HEAVIEST, "heaviestHoldSeconds", HitStopSet.LONG.seconds(HitKind.HEAVIEST), "The same for the strongest blow of all, Final Blow.");
+        hitStopSeconds(builder, HitKind.HEAVIEST, "heaviestFreezeSeconds", HitStopSet.START.seconds(HitKind.HEAVIEST), "The same for the strongest blow of all, Final Blow.");
         builder.pop();
 
         builder.comment("The special moves of the bare-hand fighting styles, one part for each blow.",
