@@ -109,15 +109,7 @@ public final class Stuns {
      * the target in every tick. False when nothing happened, for the same reasons as {@link #apply}.
      */
     public static boolean knockDown(LivingEntity target) {
-        return knockDown(target, false);
-    }
-
-    /**
-     * @param afterAnImpact he folds over at once, but falls only when the impact of a heavy blow is over ({@link HeavyImpact}).
-     *                      Whoever has no human's body falls at once
-     */
-    public static boolean knockDown(LivingEntity target, boolean afterAnImpact) {
-        return knockDown(target, afterAnImpact ? SorcerySpecials.THROWN_AFTER : SorcerySpecials.THROWN);
+        return knockDown(target, SorcerySpecials.THROWN);
     }
 
     /**
@@ -129,7 +121,10 @@ public final class Stuns {
         return knockDown(target, toHisRight ? SorcerySpecials.KICKED_OVER_RIGHT : SorcerySpecials.KICKED_OVER_LEFT);
     }
 
-    private static boolean knockDown(LivingEntity target, AnimationAccessor<? extends StaticAnimation> wanted) {
+    /**
+     * @param wanted how he falls after this blow ({@link HeavyImpact#fallAfter}). Whoever has no human's body falls in his own way, and at once
+     */
+    public static boolean knockDown(LivingEntity target, AnimationAccessor<? extends StaticAnimation> wanted) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         // The short flinch first: it does all of Epic Fight's own bookkeeping of a stun, asks the
         // other mods, and cancels vanilla's knockback of the same hit. The next clip replaces it.

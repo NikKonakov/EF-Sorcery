@@ -637,7 +637,7 @@
   "epicfight_sorcery.configuration.returnHeavy": "Return Blow",
   "epicfight_sorcery.configuration.finalBlowWeight": "Final Blow",
   "epicfight_sorcery.configuration.slideStrides": "Slide",
-  "epicfight_sorcery.configuration.risingUppercut": "Rising Uppercut",
+  "epicfight_sorcery.configuration.uppercutFromBelow": "Rising Uppercut",
   "epicfight_sorcery.configuration.airKick": "Air Kick",
   "epicfight_sorcery.configuration.uppercutHeight": "Rising Uppercut: height of the leap (blocks)",
   "epicfight_sorcery.configuration.counterStance": "Counter Barrage, the stance",

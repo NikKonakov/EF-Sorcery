@@ -801,7 +801,7 @@ public final class SorceryConfig {
             .defineInRange("chargedExtraSeconds", 0.04, 0.0, 1.0));
         hitStopSeconds(builder, HitKind.SECOND_IMPACT, "secondImpactSeconds", 0.15, "The second impact of Divergent Fist. Only the target is held.");
         hitStopSeconds(builder, HitKind.SPECIAL, "specialSeconds", 0.22, "A special move, or the skill of an Epic Fight weapon.");
-        hitStopSeconds(builder, HitKind.HEAVY, "heavySeconds", 0.32, "A special that puts all its weight into one blow: Final Blow, and three quarters of it the kick of the slide, the Brawler's cartwheel, the last blow of Counter Barrage and the Trickster's headbutt, stomp and spinning top. The style's hitStopStrength does not count for it.",
+        hitStopSeconds(builder, HitKind.HEAVY, "heavySeconds", 0.32, "A special that puts all its weight into one blow: Final Blow, and three quarters of it the kick of the slide, the Brawler's cartwheel, the last blow of Counter Barrage and the Trickster's headbutt, stomp and spinning top, and a little less the Rising Uppercut. The style's hitStopStrength does not count for it.",
             "Here not only the picture waits: the attacker goes on, and the enemy flies away, when it is over.");
         builder.pop();
 
@@ -915,7 +915,7 @@ public final class SorceryConfig {
                 "the stagger and the push, and he is not thrown. 1.0 = as much as the first one, the throw too. A crowd is the Powerhouse's work.")
             .defineInRange("crowdShare", 0.4, 0.0, 1.0));
         SPECIAL_UPPERCUT_HEIGHT = track(builder
-            .comment("Blocks the Brawler leaps up in his Rising Uppercut, less under a ceiling. How high the enemy flies is risingUppercut.liftBlocks.")
+            .comment("Blocks the Brawler leaps up in his Rising Uppercut, less under a ceiling. How high the enemy flies is uppercutFromBelow.liftBlocks.")
             .defineInRange("uppercutHeight", 2.2, 0.5, 8.0));
         SPECIAL_RARE_STANCE_CHANCE = track(builder
             .comment("How often the Brawler takes a rare stance when he waits for a blow (Counter Barrage), 0 to 1. All rare ones share",

@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
@@ -26,6 +27,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -40,9 +43,9 @@ public final class AirKickGameTests {
 
     private static final float HEALTH = 400.0F;
     /** Seconds in the clip of the uppercut: he is still up. */
-    private static final float BEFORE_HE_IS_DOWN = 0.90F;
+    private static final float BEFORE_HE_IS_DOWN = 1.00F;
 
-    /** @param rises blocks a tick the enemy goes up with right after the fist, and {@code pushed} over the ground after the last blow */
+    /** @param rises blocks a tick the enemy goes up with when the picture of the first blow is no longer held, and {@code pushed} over the ground after the last blow */
     private record Seen(int blows, double rises, double pushed, boolean kicked, boolean down, float focus) {}
 
     /** Plays the move without the energy key. The stand-in player and the enemy have no ticks of their own. */
@@ -68,9 +71,9 @@ public final class AirKickGameTests {
             if (zombie.getHealth() < health[0]) {
                 health[0] = zombie.getHealth();
                 blows[0]++;
-                if (blows[0] == 1) {
-                    rises[0] = zombie.getDeltaMovement().y;
-                }
+            }
+            if (blows[0] == 1) {
+                rises[0] = Math.max(rises[0], zombie.getDeltaMovement().y);
             }
             pushed[0] = Math.max(pushed[0], zombie.getDeltaMovement().horizontalDistance());
         });
@@ -88,6 +91,33 @@ public final class AirKickGameTests {
         Seen seen = play(helper, SpecialMove.RISING_UPPERCUT);
         helper.assertTrue(seen.blows() == 1 && seen.down() && !seen.kicked() && seen.focus() == 1.0F, seen.toString());
         helper.assertTrue(seen.rises() > 0.5, "he goes up with " + seen.rises() + " blocks a tick");
+        helper.succeed();
+    }
+
+    /** The author, Dec 26: a freeze frame when the fist touches. He is held with his head thrown back, and flies when that is over. */
+    @GameTest(template = "empty")
+    public static void theUppercutHoldsTheEnemyBeforeHeFlies(GameTestHelper helper) {
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_uppercut_freeze", FightingStyle.STEP_IN);
+        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+        Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.0);
+        zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH);
+        zombie.setHealth(HEALTH);
+        LivingEntityPatch<?> struck = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
+        int[] since = {-1};
+        int[] fliesAfter = {-1};
+        boolean[] headBack = {false};
+        SpecialMoveGameTests.play(patch, SpecialMove.RISING_UPPERCUT, time -> {
+            since[0] += since[0] >= 0 || zombie.getHealth() < HEALTH ? 1 : 0;
+            headBack[0] |= since[0] == 0 && SpecialMoveGameTests.plays(struck, SorcerySpecials.THROWN_UP);
+            if (since[0] >= 0 && fliesAfter[0] < 0 && zombie.getDeltaMovement().y > 0.3) {
+                fliesAfter[0] = since[0];
+            }
+        });
+        int impact = Math.round(SorceryConfig.heavyHoldSeconds() * SpecialHit.RISING_UPPERCUT.impactShare() * 20.0F);
+        zombie.discard();
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(headBack[0], "his head is not thrown back");
+        helper.assertTrue(fliesAfter[0] >= impact - 1 && fliesAfter[0] <= impact + 4, "he flies " + fliesAfter[0] + " ticks after the touch, the impact has " + impact);
         helper.succeed();
     }
 

@@ -206,6 +206,9 @@ public final class SorcerySpecials {
     public static AnimationAccessor<KnockdownAnimation> THROWN_AFTER;
     /** Epic Fight's death, the same for whoever a heavy blow has killed. */
     public static AnimationAccessor<LongHitAnimation> DIES_THROWN;
+    /** {@link #THROWN_AFTER} and {@link #DIES_THROWN} for a blow from below: his head is thrown back in place of folding over. */
+    public static AnimationAccessor<KnockdownAnimation> THROWN_UP;
+    public static AnimationAccessor<LongHitAnimation> DIES_THROWN_UP;
     /** Epic Fight's long stagger, but only a push moves whoever staggers: see {@link #staggered}. */
     public static AnimationAccessor<LongHitAnimation> STAGGERED;
 
@@ -281,10 +284,10 @@ public final class SorcerySpecials {
         new SpecialPaths.Beside(2.000F, 1.00F, 0.0F), new SpecialPaths.Beside(ANSWER_LAST, 0.80F, 0.0F));
 
     /** In {@link #RISING_UPPERCUT}: the attack is over, and with nobody hit {@link #RISING_UPPERCUT_MISS} goes on from this picture. */
-    private static final float UPPERCUT_MISSED = 0.400F;
+    private static final float UPPERCUT_MISSED = 0.325F;
     /** In the same clip: the fist arrives; he is down again; and how high the drawing lifts him. */
-    private static final float UPPERCUT_ARRIVES = 0.315F;
-    private static final float UPPERCUT_LANDS = 0.980F;
+    private static final float UPPERCUT_ARRIVES = 0.325F;
+    private static final float UPPERCUT_LANDS = 1.085F;
     private static final float UPPERCUT_DRAWN_HEIGHT = 2.2F;
     /** In {@link #AIR_KICK}: the foot arrives; with nobody hit {@link #AIR_KICK_MISS} goes on from the second picture. */
     private static final float AIR_KICK_ARRIVES = 0.335F;
@@ -396,6 +399,8 @@ public final class SorcerySpecials {
     private static final String STAGGERED_NEAR_ID = "biped/skill/staggered_near";
     private static final String THROWN_AFTER_ID = "biped/skill/thrown_after_an_impact";
     private static final String DIES_THROWN_ID = "biped/skill/dies_thrown";
+    private static final String THROWN_UP_ID = "biped/skill/thrown_up_after_an_impact";
+    private static final String DIES_THROWN_UP_ID = "biped/skill/dies_thrown_up";
     // And a file of ours that two clips play.
     private static final String CHASE_MISS_FILE = "biped/skill/chase_b_forward_miss";
     private static final String CHASE_FORWARD_MISS_ID = "biped/skill/chase_b_forward_leap_miss";
@@ -845,7 +850,7 @@ public final class SorcerySpecials {
         // --- Step-in, after the last hit and in the air ---
         RISING_UPPERCUT = builder.nextAccessor("biped/skill/compact_b_rising_uppercut", SorcerySpecials::uppercut);
         RISING_UPPERCUT_MISS = builder.nextAccessor("biped/skill/compact_b_rising_uppercut_miss", clip ->
-            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.RISING_UPPERCUT, 1.020F, 1.180F).down().movingOn())
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.RISING_UPPERCUT, 1.200F, 1.360F).down().movingOn())
                 .addProperty(ActionAnimationProperty.MOVE_VERTICAL, true)
                 .addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, UPPERCUT_LANDS - UPPERCUT_MISSED))
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0)));
@@ -873,6 +878,10 @@ public final class SorcerySpecials {
             staggers(clip, SpecialTiming.missed(SpecialPhases.AXE_KICK, 0.830F, 0.900F)));
         backKickRight = backKick(builder, "biped/skill/divergent_fist_b_back_kick_r", false);
         backKickLeft = backKick(builder, "biped/skill/divergent_fist_b_back_kick_l", true);
+        // --- Whoever a blow from below has met ---
+        THROWN_UP = builder.nextAccessor(THROWN_UP_ID, clip -> HeavyImpact.throwsTheHeadBack(HeavyImpact.foldsAndWaits(staysAtTheFist(thrown(clip)))));
+        DIES_THROWN_UP = builder.nextAccessor(DIES_THROWN_UP_ID, clip ->
+            HeavyImpact.throwsTheHeadBack(HeavyImpact.foldsAndWaits(staysAtTheFist(diesThrown(clip)))));
     }
 
     /**
@@ -914,16 +923,18 @@ public final class SorcerySpecials {
     }
 
     /**
-     * He sinks under the enemy, and legs, hips and fist go up in one line, two blocks high and no higher than the ceiling. At the top
-     * he hangs for the pause after a hit, with the fist up. A dodge or a block may follow there, another blow only when he is down (the author, Dec 25).
+     * He sinks under the enemy, the legs stretch, the hips turn, and the fist comes last, in the plane between the two all the way. Both
+     * stand still while it is at the chin ({@link HeavyImpact}), and his feet are on the floor: he takes off when that is over. Two blocks
+     * high and no higher than the ceiling he hangs for the pause after a hit, with the fist up. A dodge or a block may follow there,
+     * another blow only when he is down (the author, Dec 25).
      */
     private static SpecialAnimation uppercut(AnimationAccessor<SpecialAnimation> clip) {
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.RISING_UPPERCUT, 0.220F, 0.280F, 0.400F, 0.560F, 1.100F).down();
-        SpecialAnimation leap = struck(StruckPicture.UP, new SpecialAnimation(LEAP_BLEND, clip, timing, List.of(SpecialHit.RISING_UPPERCUT),
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.RISING_UPPERCUT, 0.205F, 0.275F, UPPERCUT_MISSED, 0.715F, 1.220F).down();
+        SpecialAnimation leap = struck(StruckPicture.at(UPPERCUT_ARRIVES), new SpecialAnimation(LEAP_BLEND, clip, timing, List.of(SpecialHit.RISING_UPPERCUT),
             SpecialAims::strikeTheSameAgain, strike(timing, 0.0F, 0.180F, timing.strikes(), fist(body().toolR))));
         leap.addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, UPPERCUT_LANDS));
         leap.givesNoPunchUntil(UPPERCUT_LANDS);
-        return offTheFloor(leap, SpecialPaths.asHighAs(SpecialPaths.fittedTo(UPPERCUT_ARRIVES, 0.80F, () -> LEAPS_FURTHER),
+        return offTheFloor(leap, SpecialPaths.asHighAs(SpecialPaths.fittedTo(UPPERCUT_ARRIVES, 0.78F, () -> LEAPS_FURTHER),
             UPPERCUT_DRAWN_HEIGHT, SorceryConfig.SPECIAL_UPPERCUT_HEIGHT::get), 4.0);
     }
 

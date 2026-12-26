@@ -243,7 +243,7 @@ class SpecialRulesTest {
         answer[0] = SpecialHit.COUNTER_HOOK;
         answer[18] = SpecialHit.COUNTER_LAST;
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.COUNTER_ANSWER) + 0.9 * 0.32 * SpecialHit.COUNTER_LAST.impactShare(), answer);
-        assertWorth(stepIn, secondsOfAHit(SpecialPhases.RISING_UPPERCUT), SpecialHit.RISING_UPPERCUT);
+        assertWorth(stepIn, secondsOfAHit(SpecialPhases.RISING_UPPERCUT) + 0.9 * 0.32 * SpecialHit.RISING_UPPERCUT.impactShare(), SpecialHit.RISING_UPPERCUT);
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.AIR_KICK) + 0.9 * 0.32 * SpecialHit.AIR_KICK.impactShare(), SpecialHit.AIR_KICK);
         double braced = 1.0 / StyleStrengths.secondsPerHit(FightingStyle.BRACED);
         assertWorth(braced, secondsOfAHit(SpecialPhases.GROUND_BLOW), SpecialHit.GROUND_BLOW);

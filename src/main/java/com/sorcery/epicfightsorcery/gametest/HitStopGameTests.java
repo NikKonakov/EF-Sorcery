@@ -258,7 +258,7 @@ public final class HitStopGameTests {
         }
         // One for each way a blow can go, measured on the clips: whoever draws one of them anew writes the new number here.
         arrives(wrong, SorceryStyleHits.of(FightingStyle.DIVERGENT).combo().get(2), 0.207F, body);
-        arrives(wrong, SorcerySpecials.RISING_UPPERCUT, 0.347F, body);
+        arrives(wrong, SorcerySpecials.RISING_UPPERCUT, 0.325F, body);
         arrives(wrong, SorcerySpecials.CHASE_DOWN, 0.433F, body);
         arrives(wrong, SorcerySpecials.CHASE_HEADBUTT, 0.612F, body);
         arrives(wrong, SorcerySpecials.AIR_KICK, 0.350F, body);

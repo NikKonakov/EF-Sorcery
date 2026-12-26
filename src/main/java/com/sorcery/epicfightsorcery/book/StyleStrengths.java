@@ -242,7 +242,7 @@ public record StyleStrengths(double damage, double reach, double enemies) {
             case FINAL_BLOW -> 1.6 + ARMS_LENGTH;
             case CARTWHEEL_KICK -> CARTWHEEL_REACH + HALF_A_BODY;
             case COUNTER_BARRAGE -> CounterRules.REACH;
-            case RISING_UPPERCUT -> 0.57 + UPPERCUT_CATCHES_UP + 0.80;
+            case RISING_UPPERCUT -> 0.41 + UPPERCUT_CATCHES_UP + 0.78;
             case SHOULDER_SHOVE -> 1.02 + FOLLOWS_UP + 0.95;
             case SIDE_SWEEP -> SWEEP_REACH + HALF_A_BODY;
             // Half a block back, then a step in.

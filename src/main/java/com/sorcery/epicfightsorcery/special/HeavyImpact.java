@@ -6,15 +6,20 @@ import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import java.util.stream.Stream;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.LivingMotions;
+import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
+import yesman.epicfight.api.animation.types.KnockdownAnimation;
 import yesman.epicfight.api.animation.types.LongHitAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.asset.AssetAccessor;
+import yesman.epicfight.api.utils.math.QuaternionUtils;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
@@ -25,7 +30,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * The impact of a blow with weight ({@link SpecialHit#isHeavy}; the author, Dec 25, on Final Blow: "no impact is felt",
  * although he gathers all his power in the fist). In the order in which it is seen:
  * <ol>
- *   <li>The enemy folds over the fist, and the picture of both is held ({@code hitstop/}, {@code HitKind.HEAVY}). The enemy
+ *   <li>The enemy folds over the fist, or his head flies back when it came from below ({@link #throwsTheHeadBack}), and the picture of both is held ({@code hitstop/}, {@code HitKind.HEAVY}). The enemy
  *       shudders. Unlike after every other hit the clips of both wait as well: the attacker's by
  *       {@code fist/PhaseClock.withImpact}, the enemy's by {@link #foldsAndWaits}. Otherwise what is drawn after the
  *       contact, the braking of the one and the fall of the other, would run off behind the held picture.</li>
@@ -46,6 +51,27 @@ public final class HeavyImpact {
             return target.position().subtract(way);
         }
     }
+
+    /**
+     * How somebody falls after a heavy blow.
+     *
+     * @param thrown the fall he gets up from
+     * @param dies   the same for whoever it has killed
+     */
+    private record Fall(AnimationAccessor<KnockdownAnimation> thrown, AnimationAccessor<LongHitAnimation> dies) {
+
+        private static Fall of(SpecialHit hit) {
+            return hit == SpecialHit.RISING_UPPERCUT ? new Fall(SorcerySpecials.THROWN_UP, SorcerySpecials.DIES_THROWN_UP)
+                : new Fall(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_THROWN);
+        }
+    }
+
+    /** Degrees the chest and, on top of that, the head are bent back by a blow from below, as long as he hangs over the fist. */
+    private static final float CHEST_BACK = 35.0F;
+    private static final float HEAD_BACK = 50.0F;
+    /** Moments of the fall's clip at which the clip itself has laid the chest and the head so far back that nothing is added any more. */
+    private static final float CHEST_FALLS = 0.25F;
+    private static final float HEAD_FALLS = 0.35F;
 
     /** Up to here on the fall's own clip he is folded over, and that part passes slowly: hardly a move. */
     private static final float FOLDED = 0.05F;
@@ -100,8 +126,8 @@ public final class HeavyImpact {
 
     private static void turnsTo(LivingEntity target, Vec3 place) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-        if (patch != null && !(target instanceof Player) && Stream.of(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_THROWN,
-                SorcerySpecials.KICKED_OVER_RIGHT, SorcerySpecials.KICKED_OVER_LEFT)
+        if (patch != null && !(target instanceof Player) && Stream.of(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_THROWN, SorcerySpecials.THROWN_UP,
+                SorcerySpecials.DIES_THROWN_UP, SorcerySpecials.KICKED_OVER_RIGHT, SorcerySpecials.KICKED_OVER_LEFT)
                 .anyMatch(fall -> SpecialMoves.isPlaying(patch, fall.registryName().toString()))) {
             target.lookAt(EntityAnchorArgument.Anchor.FEET, place);
         }
@@ -136,9 +162,10 @@ public final class HeavyImpact {
         for (Struck struck : cast.struck) {
             LivingEntity target = struck.target();
             LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+            Fall fall = Fall.of(struck.hit());
             if (patch != null && target.isDeadOrDying() && diesLikeAHuman(patch)
-                    && !SpecialMoves.isPlaying(patch, SorcerySpecials.DIES_THROWN.registryName().toString())) {
-                patch.playAnimationSynchronized(SorcerySpecials.DIES_THROWN, 0.0F);
+                    && !SpecialMoves.isPlaying(patch, fall.dies().registryName().toString())) {
+                patch.playAnimationSynchronized(fall.dies(), 0.0F);
                 // Whoever dies falls over backwards, so he looks against the way he will fly.
                 turnsTo(target, struck.hit().throwsToHisSide() ? struck.pushedFrom() : player.position());
                 target.setDeltaMovement(Vec3.ZERO);
@@ -177,6 +204,33 @@ public final class HeavyImpact {
         double blocks = Math.min(way.length(), FURTHEST_IN_FRONT);
         if (blocks > 0.1) {
             SpecialMoves.push(target, (float) blocks, target.position().subtract(way));
+        }
+    }
+
+    /** How whoever this blow throws falls: after a heavy one only when its impact is over. */
+    static AnimationAccessor<KnockdownAnimation> fallAfter(SpecialHit hit) {
+        return hit.isHeavy() ? Fall.of(hit).thrown() : SorcerySpecials.THROWN;
+    }
+
+    /** Bends the chest and the head back in the first pictures of a fall: the blow came from below, under his chin. */
+    public static <A extends LongHitAnimation> A throwsTheHeadBack(A fall) {
+        fall.addProperty(StaticAnimationProperty.POSE_MODIFIER, (playing, pose, patch, time, partialTicks) -> {
+            bendBack(pose, "Chest", CHEST_BACK * stillAdded(time, CHEST_FALLS));
+            bendBack(pose, "Head", HEAD_BACK * stillAdded(time, HEAD_FALLS));
+        });
+        return fall;
+    }
+
+    /** 1 as long as he waits, then less and less until the clip has done the same by itself. */
+    private static float stillAdded(float time, float until) {
+        return Mth.clamp((until - time) / (until - FOLDED), 0.0F, 1.0F);
+    }
+
+    /** The joint's own rotation is changed, so that the blend into the fall shows it too. A dedicated server may not have loaded it. */
+    private static void bendBack(Pose pose, String joint, float degrees) {
+        if (degrees > 0.0F && pose.hasTransform(joint)) {
+            // As when Epic Fight bends a player's chest for a look up.
+            pose.get(joint).rotation().premul(QuaternionUtils.XP.rotationDegrees(-degrees));
         }
     }
 
@@ -219,7 +273,7 @@ public final class HeavyImpact {
 
     /** Seconds by which the wait makes this fall longer than its file; 0 for every other clip. */
     public static float adds(StaticAnimation clip) {
-        return clip == SorcerySpecials.THROWN_AFTER.get() ? Math.max(0.0F, waits(clip) - (FOLDED - enters(clip))) : 0.0F;
+        return clip == SorcerySpecials.THROWN_AFTER.get() || clip == SorcerySpecials.THROWN_UP.get() ? Math.max(0.0F, waits(clip) - (FOLDED - enters(clip))) : 0.0F;
     }
 
     /** The part of {@link #adds} that is still to come. */

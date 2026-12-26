@@ -1026,7 +1026,7 @@ public final class SpecialMoves {
     /** Thrown down again as soon as he is up, he would never get to strike: then he only staggers. */
     private static void fallsOver(LivingEntity target, SpecialHit hit) {
         if (HoldStun.mayBeThrown(target)) {
-            Stuns.knockDown(target, hit.isHeavy());
+            Stuns.knockDown(target, HeavyImpact.fallAfter(hit));
         } else {
             Stuns.stagger(target, SpecialHit.STAGGER_SECONDS);
         }
@@ -1042,7 +1042,7 @@ public final class SpecialMoves {
             return; // Epic Fight does not animate this kind of entity.
         }
         if (hit.throwsOutOfTheAir() && Stuns.isKnockedDown(target) && !target.onGround()) {
-            Stuns.knockDown(target, hit.isHeavy()); // He has not been up since the throw before: it only goes on, further away.
+            Stuns.knockDown(target, HeavyImpact.fallAfter(hit)); // He has not been up since the throw before: it only goes on, further away.
         } else if (!Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
             if (hit == SpecialHit.ELBOW_STOMP) {
                 AirDrop.pressesDown(cast, target);

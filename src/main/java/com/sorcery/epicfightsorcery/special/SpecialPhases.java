@@ -38,7 +38,8 @@ public enum SpecialPhases {
     /** Its answer: slip and hook, then the punches up to the last blow. Its impact comes on top. */
     COUNTER_ANSWER("counterAnswer", new Lengths(0.27F, 1.90F, 0.13F, 0.60F, 0.80F)),
     /** The leap with the fist up. After a hit he may dodge at the top of it. */
-    RISING_UPPERCUT("risingUppercut", new Lengths(0.38F, 0.12F, 0.16F, 0.60F, 1.03F)),
+    /** Not "risingUppercut": a file with the times of the one before would play its short attack too slowly. */
+    RISING_UPPERCUT("uppercutFromBelow", new Lengths(0.38F, 0.05F, 0.39F, 0.75F, 1.36F)),
     AIR_KICK("airKick", new Lengths(0.38F, 0.12F, 0.53F, 0.70F, 0.99F)),
     GROUND_BLOW("groundBlow", new Lengths(1.00F, 0.20F, 0.50F, 0.50F, 1.10F)),
     /**
