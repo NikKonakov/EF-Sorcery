@@ -38,6 +38,7 @@ import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+import yesman.epicfight.world.entity.DodgeLocationIndicator;
 
 /**
  * How the player travels through a special move. The player's own client moves the player, so
@@ -624,8 +625,9 @@ public final class SpecialPaths {
         AABB corridor = new AABB(start, start.add(ahead.scale(reach))).inflate(beside, 0.0, beside).expandTowards(0.0, 1.5, 0.0)
             // In a leap he is higher than a wolf, and it is in his way all the same.
             .expandTowards(0.0, mover.onGround() ? 0.0 : -LEAP, 0.0);
+        // Whoever dodges leaves a living entity behind for a moment, by which Epic Fight sees a blow that would have met him. Nobody is there.
         List<LivingEntity> there = mover.level().getEntitiesOfClass(LivingEntity.class, corridor,
-            other -> other != mover && other.isPickable() && counts.test(other));
+            other -> other != mover && other.isPickable() && !(other instanceof DodgeLocationIndicator) && counts.test(other));
         Ahead nearest = null;
         for (LivingEntity other : there) {
             Vec3 to = other.position().subtract(start);
