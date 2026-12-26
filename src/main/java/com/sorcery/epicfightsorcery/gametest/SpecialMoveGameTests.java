@@ -798,9 +798,14 @@ public final class SpecialMoveGameTests {
 
     /** Blocks ahead that the clip carries this player until then, worked out from where he and the others stand now. */
     static float wayOf(ServerPlayerPatch patch, AnimationAccessor<? extends ActionAnimation> clip, float until) {
+        return -placeOf(patch, clip, until).z;
+    }
+
+    /** Where the clip has carried this player by then, counted from where he began. In a loaded clip "forward" is minus z. */
+    static Vec3f placeOf(ServerPlayerPatch patch, AnimationAccessor<? extends ActionAnimation> clip, float until) {
         TransformSheet way = new TransformSheet();
         clip.get().getProperty(ActionAnimationProperty.COORD_SET_BEGIN).orElseThrow().set(clip.get(), patch, way);
-        return -way.getInterpolatedTranslation(until).z;
+        return way.getInterpolatedTranslation(until);
     }
 
     /** Nobody aims at the zombie here. After a series it stands so near that the lunge as drawn would go through it. */

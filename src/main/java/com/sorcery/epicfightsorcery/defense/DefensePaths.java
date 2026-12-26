@@ -2,15 +2,17 @@ package com.sorcery.epicfightsorcery.defense;
 
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import java.util.function.Supplier;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.Keyframe;
 import yesman.epicfight.api.animation.TransformSheet;
 import yesman.epicfight.api.animation.property.MoveCoordFunctions.MoveCoordSetter;
 import yesman.epicfight.api.animation.types.ActionAnimation;
+import yesman.epicfight.api.utils.math.Vec3f;
 
 /**
- * The way of Folding's dash round an enemy. It runs on the player's own client, which moves the player; nothing here
- * names a client class. All other ways are {@code special/SpecialPaths}'.
+ * How far the dashes and dodges go, and the way of Folding's dash round an enemy. They run on the player's own client,
+ * which moves the player; nothing here names a client class. All other ways are {@code special/SpecialPaths}'.
  */
 public final class DefensePaths {
     private DefensePaths() {}
@@ -30,6 +32,29 @@ public final class DefensePaths {
                     start == null ? patch.getOriginal().position() : start, patch.getYRot(), SorceryConfig.SPECIAL_ROUND_REACH.get(), other -> true));
                 for (Keyframe key : path.getKeyframes()) {
                     key.transform().translation().z *= stretch;
+                }
+            }
+            sheet.readFrom(path);
+        };
+    }
+
+    /**
+     * The whole way as drawn, stretched or shortened to so many blocks in its main direction, straight or aside. Away from
+     * the drawn length his feet slide a little.
+     *
+     * @param blocks asked while the move plays, because it is a config value
+     */
+    public static MoveCoordSetter asLongAs(Supplier<Float> blocks) {
+        return (self, patch, sheet) -> {
+            TransformSheet path = self.getCoord().copyAll();
+            if (!self.isLinkAnimation()) {
+                Vec3f end = path.getInterpolatedTranslation(self.getTotalTime());
+                float drawn = Math.max(Math.abs(end.x), Math.abs(end.z));
+                float stretch = drawn > 0.0F ? blocks.get() / drawn : 1.0F;
+                for (Keyframe key : path.getKeyframes()) {
+                    Vec3f at = key.transform().translation();
+                    at.x *= stretch;
+                    at.z *= stretch;
                 }
             }
             sheet.readFrom(path);

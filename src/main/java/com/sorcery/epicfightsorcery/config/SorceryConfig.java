@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.FocusGainRules;
 import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.defense.DefenseNumbers;
 import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
@@ -278,6 +279,7 @@ public final class SorceryConfig {
                                ModConfigSpec.DoubleValue dashStamina, ModConfigSpec.DoubleValue dodgeStamina,
                                ModConfigSpec.DoubleValue dashProtected, ModConfigSpec.DoubleValue dodgeProtected,
                                ModConfigSpec.DoubleValue dodgeRest,
+                               ModConfigSpec.DoubleValue dashBlocks, ModConfigSpec.DoubleValue asideBlocks, ModConfigSpec.DoubleValue backBlocks,
                                ModConfigSpec.DoubleValue answerStun, ModConfigSpec.DoubleValue answerPush) {}
 
     // ---- special moves of the fighting styles (build plan block 3; not in the design doc) ----
@@ -1369,7 +1371,19 @@ public final class SorceryConfig {
         return new DefenseNumbers(keys.blockCost.get().floatValue(), keys.guardWalk.get().floatValue(),
             keys.dashStamina.get().floatValue(), keys.dodgeStamina.get().floatValue(),
             keys.dashProtected.get().floatValue(), keys.dodgeProtected.get().floatValue(),
-            keys.dodgeRest.get().floatValue(), keys.answerStun.get().floatValue(), keys.answerPush.get().floatValue());
+            keys.dodgeRest.get().floatValue(),
+            keys.dashBlocks.get().floatValue(), keys.asideBlocks.get().floatValue(), keys.backBlocks.get().floatValue(),
+            keys.answerStun.get().floatValue(), keys.answerPush.get().floatValue());
+    }
+
+    /** How many blocks this dash or dodge goes; {@link DefenseNumbers#blocks} has it with the rest. */
+    public static ModConfigSpec.DoubleValue defenseBlocks(FightingStyle style, DefenseMove move) {
+        DefenseKeys keys = STYLE_DEFENSE.get(style);
+        return switch (move) {
+            case DASH -> keys.dashBlocks;
+            case LEFT, RIGHT -> keys.asideBlocks;
+            case BACK -> keys.backBlocks;
+        };
     }
 
     /**
@@ -1646,6 +1660,13 @@ public final class SorceryConfig {
                 .defineInRange("dodgeProtectedSeconds", asWritten(first.dodgeProtectedSeconds()), 0.0, 2.0)),
             track(builder.comment("Seconds from the start of one dodge until the next may begin. 0 = as soon as he is free.")
                 .defineInRange("dodgeRestSeconds", asWritten(first.dodgeRestSeconds()), 0.0, 10.0)),
+            track(builder.comment("How many blocks the dash goes. With an enemy in the way it ends in front of him, whatever this says; only Braced goes on through.",
+                    "The start value of these three is what the move was drawn with; far from it the feet slide.")
+                .defineInRange("dashBlocks", asWritten(first.dashBlocks()), 0.5, 8.0)),
+            track(builder.comment("How many blocks a dodge to the left or right goes.")
+                .defineInRange("dodgeAsideBlocks", asWritten(first.asideBlocks()), 0.2, 6.0)),
+            track(builder.comment("How many blocks the dodge back goes: the dodge key with back or nothing held.")
+                .defineInRange("dodgeBackBlocks", asWritten(first.backBlocks()), 0.2, 6.0)),
             track(builder.comment("Seconds the counter holds its target. 0 = like any punch.")
                 .defineInRange("answerStunSeconds", asWritten(first.answerStunSeconds()), 0.0, 5.0)),
             track(builder.comment("Blocks the counter pushes its target. 0 = no push.")

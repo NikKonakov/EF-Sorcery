@@ -36,6 +36,11 @@ class DefenseRulesTest {
             assertTrue(braced.answerPushBlocks() >= numbers.answerPushBlocks(), "nobody makes more room than the rock: " + style.id());
             assertTrue(numbers.stamina(DefenseMove.DASH) <= 5.0F && numbers.stamina(DefenseMove.BACK) <= 5.0F,
                 "a full bar of 15 has to pay for three moves: " + style.id());
+            for (DefenseMove move : DefenseMove.values()) {
+                float further = folding.blocks(move) - numbers.blocks(move);
+                assertTrue(style == FightingStyle.FOLDING || numbers.blocks(move) == plain.blocks(move) && further > 0.0F,
+                    "everybody dodges as far as the next, and Folding furthest: " + style.id() + " " + move);
+            }
         }
         assertEquals(1.0F, stepIn.guardWalk(), "Step-in walks on as if there were no guard");
         assertEquals(0.0F, braced.guardWalk(), "the rock stands");

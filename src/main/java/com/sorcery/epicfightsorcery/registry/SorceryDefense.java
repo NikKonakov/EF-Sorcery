@@ -150,26 +150,26 @@ public final class SorceryDefense {
 
     /** Called once, from the mod's one animation builder, after all other clips, so that none of their ids moves. */
     static void build(AnimationBuilder builder) {
-        // Shield and answer: the guard stays shut in the dash; the dodge leans out of the blow and comes back.
+        // Shield and answer: the guard stays shut, in the dash and in the dodge, which is one step out of the way.
         put(builder, FightingStyle.DIVERGENT,
             builder.nextAccessor("biped/skill/divergent_fist_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.DIVERGENT, 0.500F, 0.600F, 0.660F, SorceryStyleHits.LEFT_FIST)),
-            0.095F, 0.640F, SorceryStyleHits.RIGHT_FOOT, new Times(0.34F, 0.36F, 0.30F), new Times(0.25F, 0.14F, 0.11F), SpecialPaths.stopsInFront(1.1F));
-        // Always at the enemy: the longest dash; the dodge aside is a wide step that goes forward too, and no dodge breaks the series.
+            0.095F, 0.640F, SorceryStyleHits.RIGHT_FOOT, new Times(0.40F, 0.36F, 0.38F), new Times(0.33F, 0.17F, 0.20F), 1.1F);
+        // Always at the enemy: the dodge aside is a wide step that goes forward too, and no dodge breaks the series.
         put(builder, FightingStyle.STEP_IN,
             builder.nextAccessor("biped/skill/compact_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.STEP_IN, 0.460F, 0.560F, 0.620F, SorceryStyleHits.RIGHT_FIST)),
-            0.085F, 0.420F, SorceryStyleHits.RIGHT_FIST, new Times(0.40F, 0.30F, 0.26F), new Times(0.35F, 0.15F, 0.11F), SpecialPaths.stopsInFront(1.0F));
+            0.085F, 0.420F, SorceryStyleHits.RIGHT_FIST, new Times(0.40F, 0.35F, 0.34F), new Times(0.32F, 0.21F, 0.19F), 1.0F);
         // The rock: a shoulder that goes through a crowd from the first step on.
         put(builder, FightingStyle.BRACED,
             builder.nextAccessor("biped/skill/planted_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.BRACED, 0.535F, 0.640F, 0.700F, 0.700F, SorceryStyleHits.BRACED_RIGHT)),
-            0.110F, 0.450F, SorceryStyleHits.BRACED_RIGHT, new Times(0.48F, 0.36F, 0.34F), new Times(0.40F, 0.17F, 0.15F), null);
-        // Out of reach: cartwheels aside, and back a hop in which he nearly falls.
+            0.110F, 0.450F, SorceryStyleHits.BRACED_RIGHT, new Times(0.49F, 0.41F, 0.42F), new Times(0.40F, 0.20F, 0.21F), 0.0F);
+        // Out of reach: cartwheels aside, and back one long flat leap, after which he nearly falls.
         put(builder, FightingStyle.FOLDING,
             builder.nextAccessor("biped/skill/loose_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.FOLDING, 0.520F, 0.620F, 0.660F, SorceryStyleHits.RIGHT_FIST)),
-            0.095F, 0.640F, SorceryStyleHits.RIGHT_FIST, new Times(0.44F, 0.70F, 0.40F), new Times(0.38F, 0.50F, 0.13F), SpecialPaths.stopsInFront(1.1F));
+            0.095F, 0.640F, SorceryStyleHits.RIGHT_FIST, new Times(0.48F, 0.70F, 0.47F), new Times(0.40F, 0.50F, 0.30F), 1.1F);
         dashRound = builder.nextAccessor("biped/skill/loose_b_burst_round", clip -> {
             DefenseStep step = new DefenseStep(clip, FightingStyle.FOLDING, DefenseMove.DASH, 0.48F);
             MoveCoordSetter way = DefensePaths.roundTheFirst();
@@ -197,10 +197,10 @@ public final class SorceryDefense {
      * @param zoneLimb    what is drawn to hit in it
      * @param free        from when on he is free again
      * @param lands       the foot that carries him comes down after the way, and that is heard; the other follows
-     * @param dashWay     how the dash is fitted to somebody in the way; null = it goes on through
+     * @param standOff    blocks between him and the first one in the way when his dash ends; 0 = it goes on through
      */
     private static void put(AnimationBuilder builder, FightingStyle style, AnimationAccessor<ComboAttackAnimation> answer, float punishLands,
-                            float zoneStands, SorceryStyleHits.Limb zoneLimb, Times free, Times lands, MoveCoordSetter dashWay) {
+                            float zoneStands, SorceryStyleHits.Limb zoneLimb, Times free, Times lands, float standOff) {
         String name = "biped/skill/" + SorceryStandardMotions.filePrefix(style) + "_b_";
         Map<DefenseMove, AnimationAccessor<DefenseStep>> steps = new EnumMap<>(DefenseMove.class);
         for (DefenseMove move : DefenseMove.values()) {
@@ -208,10 +208,10 @@ public final class SorceryDefense {
                 DefenseStep step = new DefenseStep(clip, style, move, free.of(move));
                 step.addEvents(InTimeEvent.create(lands.of(move), Animations.ReusableSources.PLAY_SOUND, AnimationEvent.Side.SERVER)
                     .params(FootSounds.land(style)));
-                if (move == DefenseMove.DASH && dashWay != null) {
-                    step.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, dashWay);
-                    step.addProperty(ActionAnimationProperty.COORD_SET_TICK, dashWay);
-                }
+                MoveCoordSetter asLong = DefensePaths.asLongAs(() -> SorceryConfig.defense(style).blocks(move));
+                MoveCoordSetter way = move == DefenseMove.DASH && standOff > 0.0F ? SpecialPaths.stopsInFront(asLong, standOff) : asLong;
+                step.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
+                step.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
                 if (move == DefenseMove.DASH && style == FightingStyle.BRACED) {
                     step.addEvents(InPeriodEvent.create(BARGES_FROM, BARGES_UNTIL, (AnimationEvent.E0) (patch, self, params) -> {
                         if (patch instanceof ServerPlayerPatch player) {

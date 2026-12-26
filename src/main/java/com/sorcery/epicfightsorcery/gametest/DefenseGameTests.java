@@ -46,12 +46,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.utils.AttackResult;
+import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.registry.entries.EpicFightMobEffects;
 import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
@@ -603,19 +605,17 @@ public final class DefenseGameTests {
     }
 
     /**
-     * What the author asked for after he had played them (Dec 26): a dash is under way at once, nobody dodges back by more
-     * than a block, and with somebody near the dash is as quick and only ends sooner.
+     * What the author asked for after he had played them (Dec 26): a dash is under way at once, and with somebody near it is as
+     * quick and only ends sooner.
      */
     @GameTest(template = "empty")
-    public static void aDashIsUnderWayAtOnceAndABackDodgeIsOneBlock(GameTestHelper helper) {
+    public static void aDashIsUnderWayAtOnce(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
             AnimationAccessor<DefenseStep> dash = SorceryDefense.of(style).step(DefenseMove.DASH);
-            DefenseStep back = SorceryDefense.of(style).step(DefenseMove.BACK).get();
             float soon = drawnAhead(dash.get(), 0.15F);
-            float goesBack = -drawnAhead(back, back.getTotalTime());
-            if (soon < 0.75F || Math.abs(goesBack - 1.0F) > 0.1F) {
-                wrong.add(style.id() + ": after 0.15 s the dash has gone " + soon + ", the dodge back goes " + goesBack);
+            if (soon < 0.75F) {
+                wrong.add(style.id() + ": after 0.15 s the dash has gone " + soon);
             }
             if (style == FightingStyle.BRACED) {
                 continue; // He goes through whoever is there.
@@ -632,6 +632,51 @@ public final class DefenseGameTests {
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /**
+     * The author, Dec 26: everybody dodges about as far, and Folding furthest. Every dash and dodge goes as many blocks as the config
+     * says and has nearly all of its way behind it when he is free. The start value is the length it was drawn with.
+     */
+    @GameTest(template = "empty")
+    public static void everyDodgeGoesAsFarAsTheConfigSays(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_defense_far", style);
+            for (DefenseMove move : DefenseMove.values()) {
+                AnimationAccessor<DefenseStep> clip = SorceryDefense.of(style).step(move);
+                double drawn = blocks(clip.get().getCoord().getInterpolatedTranslation(clip.get().getTotalTime()), move);
+                if (Math.abs(drawn - DefenseNumbers.defaultsOf(style).blocks(move)) > 0.02) {
+                    wrong.add(style.id() + " " + move + " is drawn " + drawn + " blocks long");
+                }
+                ModConfigSpec.DoubleValue setting = SorceryConfig.defenseBlocks(style, move);
+                double before = setting.get();
+                try {
+                    for (double wanted : new double[] {before, 1.0, before * 1.25}) {
+                        setting.set(wanted);
+                        double goes = blocks(SpecialMoveGameTests.placeOf(patch, clip, clip.get().getTotalTime()), move);
+                        double whenFree = blocks(SpecialMoveGameTests.placeOf(patch, clip, clip.get().free()), move);
+                        if (Math.abs(goes - wanted) > 0.05 || whenFree < 0.9 * wanted) {
+                            wrong.add(style.id() + " " + move + ", " + wanted + " asked for: he goes " + goes + ", and " + whenFree + " until he is free");
+                        }
+                    }
+                } finally {
+                    setting.set(before);
+                }
+            }
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Blocks in the direction of this move. In a loaded clip "forward" is minus z. */
+    private static double blocks(Vec3f way, DefenseMove move) {
+        return switch (move) {
+            case DASH -> -way.z;
+            case BACK -> way.z;
+            case LEFT, RIGHT -> Math.abs(way.x);
+        };
     }
 
     /** Blocks ahead until then, as drawn. In a loaded clip "forward" is minus z. */

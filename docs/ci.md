@@ -293,7 +293,7 @@ Block, dash and dodge of the four fighting styles have `gametest/DefenseGameTest
 - `aDodgeBeginsAsSoonAsHisBlowLetsHimGo`: after the first hit of the series and after two specials of each style, at somebody and at nobody, the dash and every dodge begin in the very tick in which he is free; the seconds stand in the log. That Epic Fight's client keeps a press that came early for 8 ticks (0.4 s) and no longer is not seen here.
 - `withAWeaponTheKeyIsEpicFightsStep`, `thePlainStyleDashesBehindItsGuard`, `bracedMakesRoom`, `foldingGoesRoundAndComesBack`: what only one style does.
 - `theFloorCracksUnderStepInWhenHeDashes`: his dash tells the clients once of a crack, and no block changes. `FloorWaveTest`: which blocks. They do not see how the crack looks.
-- `aDashIsUnderWayAtOnceAndABackDodgeIsOneBlock`: how far the clips carry him, as drawn and with a zombie in the way.
+- `aDashIsUnderWayAtOnce`: how far it carries him in the first moment, and with a zombie in the way. `everyDodgeGoesAsFarAsTheConfigSays`: every dash and dodge of every style at three lengths.
 
 They do not see how far he really goes or how fast he walks behind the guard: the player's own client does both.
 

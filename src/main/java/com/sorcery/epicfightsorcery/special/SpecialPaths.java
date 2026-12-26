@@ -67,23 +67,24 @@ public final class SpecialPaths {
      * A dash that begins at full speed: he goes as fast as drawn until he is in front of the first one in the way, and
      * no further. {@link #endsInFront} slows the whole way down instead, so that a blow arrives when he does; without a blow
      * that only looks like creeping.
+     *
+     * @param whole the way with nobody there
      */
-    public static MoveCoordSetter stopsInFront(float standOff) {
+    public static MoveCoordSetter stopsInFront(MoveCoordSetter whole, float standOff) {
         return (self, patch, sheet) -> {
-            TransformSheet path = self.getCoord().copyAll();
+            whole.set(self, patch, sheet);
             if (!self.isLinkAnimation()) {
-                float way = -path.getInterpolatedTranslation(self.getTotalTime()).z;
+                float way = -sheet.getInterpolatedTranslation(self.getTotalTime()).z;
                 Vec3 start = patch.getAnimator().getVariables().getOrDefault(ActionAnimation.BEGINNING_LOCATION, self.getRealAnimation());
                 double distance = distanceToFirst(patch.getOriginal(), start == null ? patch.getOriginal().position() : start,
                     patch.getYRot(), way + standOff, other -> true);
                 float most = way * SpecialRules.shareOfTheWay((float) distance, way, standOff);
-                for (Keyframe key : path.getKeyframes()) {
+                for (Keyframe key : sheet.getKeyframes()) {
                     // In a loaded clip "forward" is minus z.
                     Vec3f at = key.transform().translation();
                     at.z = most < way ? Math.max(at.z, -most) : at.z;
                 }
             }
-            sheet.readFrom(path);
         };
     }
 
