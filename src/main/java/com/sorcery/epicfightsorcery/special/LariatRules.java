@@ -40,6 +40,9 @@ public final class LariatRules {
         if (now <= THROWS) {
             return above > FROM ? -Math.min(falls, above - FROM) : Math.max(0.0, Math.min(LIFTS, LEAST - above));
         }
+        if (before >= LANDS) {
+            return 0.0; // He is down, and the game's gravity holds him there.
+        }
         double left = drawnHeight(now) / drawnHeight(Math.max(before, THROWS));
         return Math.max(-FASTEST, above * (left - 1.0));
     }

@@ -37,6 +37,13 @@ class LariatRulesTest {
         }
     }
 
+    /** His clip goes on with a step after the landing, and code has no say in his height then. */
+    @Test
+    void onceHeIsDownTheGameHoldsHimThere() {
+        assertEquals(0.0, LariatRules.sinks(0.0, LariatRules.LANDS, 0.500F, 0.1));
+        assertEquals(0.0, LariatRules.sinks(0.3, 0.600F, 0.650F, 0.1));
+    }
+
     /** Out of the first tick of a jump he still gets high enough for the arm to come round at a neck. */
     @Test
     void fromLowDownHeIsLifted() {

@@ -48,6 +48,9 @@ public final class LariatGameTests {
     private static final int LENGTH = 12;
     private static final int TICKS = 60;
     private static final float HEALTH = 400.0F;
+    /** Blocks he goes when nobody shortens his flight, and with the step that catches him, a little less than drawn. */
+    private static final double WAY_IN_THE_AIR = 2.3;
+    private static final double STEP_AFTER_IT = 0.5;
 
     /**
      * What came of it.
@@ -168,7 +171,7 @@ public final class LariatGameTests {
             for (double ahead : new double[] {0.8, 1.6, 2.4, 3.0}) {
                 Seen seen = play(helper, height, new Husk(ahead, 0.0));
                 expect(wrong, "from " + height + ", a husk " + ahead + " ahead", seen, seen.hits.getFirst() == 1 && seen.fell.getFirst() && !seen.missed
-                    && seen.down > 0 && seen.down >= seen.struck && seen.down <= 28 && seen.slid.getFirst() > 0.7 && seen.slid.getFirst() < 2.5);
+                    && seen.down > 0 && seen.down >= seen.struck && seen.down <= 28 && seen.went > 0.4 * WAY_IN_THE_AIR + STEP_AFTER_IT && seen.slid.getFirst() > 0.7 && seen.slid.getFirst() < 2.5);
             }
         }
         done(helper, wrong);
