@@ -22,6 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
@@ -38,6 +39,7 @@ import yesman.epicfight.skill.Skill;
 import yesman.epicfight.skill.guard.GuardSkill;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -85,11 +87,11 @@ public final class StyleDefense {
         TestPanelSources.register(StyleDefense::panelRows);
     }
 
-    private static DefenseState stateOf(ServerPlayer player) {
+    static DefenseState stateOf(Player player) {
         return player.getData(SorceryAttachments.DEFENSE_STATE);
     }
 
-    private static long now(ServerPlayer player) {
+    private static long now(Player player) {
         return player.level().getGameTime();
     }
 
@@ -187,7 +189,7 @@ public final class StyleDefense {
     }
 
     /** Some styles cannot dodge again at once ({@link DefenseNumbers#dodgeRestSeconds}). */
-    static boolean mayDodge(ServerPlayerPatch patch, FightingStyle style) {
+    static boolean mayDodge(PlayerPatch<?> patch, FightingStyle style) {
         return stateOf(patch.getOriginal()).mayDodge(now(patch.getOriginal()), SorceryConfig.defense(style).dodgeRestSeconds());
     }
 

@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.sorcery.epicfightsorcery.client.ClosedSkillView;
+import com.sorcery.epicfightsorcery.client.hud.StaminaView;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphics;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,7 +15,9 @@ import yesman.epicfight.client.gui.BattleModeGui;
 import yesman.epicfight.config.ClientConfig;
 
 /**
- * Shows a Sorcerer in a fight that the skill of the weapon in the hand is closed. The server has
+ * What Epic Fight's battle interface shows differently to a Sorcerer.
+ * <p>
+ * It shows in a fight that the skill of the weapon in the hand is closed. The server has
  * taken the skill out of its slot, and Epic Fight draws nothing for an empty slot, so a player
  * would only miss the icon. What is drawn there instead is in {@link ClosedSkillView}.
  * <p>
@@ -27,6 +30,14 @@ public abstract class BattleModeGuiMixin {
     @Shadow
     private float getSliding(float partialTick) {
         throw new AssertionError("Mixin puts Epic Fight's own method here");
+    }
+
+    /** A Sorcerer's stamina bar also shows whether a dodge is left ({@link StaminaView}); a Human keeps Epic Fight's. */
+    @Inject(method = "renderStaminaBar", at = @At("HEAD"), cancellable = true)
+    private void sorcery$staminaBar(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo callback) {
+        if (StaminaView.draw(graphics, this.getSliding(deltaTracker.getGameTimeDeltaPartialTick(false)))) {
+            callback.cancel();
+        }
     }
 
     @Inject(method = "renderWeaponInnateSkill", at = @At("TAIL"))

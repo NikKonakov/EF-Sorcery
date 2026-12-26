@@ -441,7 +441,16 @@ public final class DefenseGameTests {
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
             ServerPlayerPatch patch = fighter(helper, "sorcery_defense_rest", style);
+            float full = patch.getStamina();
+            // What the stamina bar of his client marks.
+            float marked = StyleDodgeSkill.dodgePrice(patch);
+            boolean freshAndResting = StyleDodgeSkill.isResting(patch);
             dodgeKey(patch, DefenseMove.BACK);
+            if (Math.abs(full - patch.getStamina() - marked) > 0.01F || freshAndResting
+                    || StyleDodgeSkill.isResting(patch) != SorceryConfig.defense(style).dodgeRestSeconds() > 0.0F) {
+                wrong.add(style.id() + ": the bar marks " + marked + ", the dodge cost " + (full - patch.getStamina())
+                    + ", resting before it " + freshAndResting + " and after it " + StyleDodgeSkill.isResting(patch));
+            }
             patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
             patch.preTick();
             float before = patch.getStamina();
@@ -551,9 +560,12 @@ public final class DefenseGameTests {
         String played = playing(patch);
         float paid = before - patch.getStamina();
         float price = patch.getModifiedStaminaConsume(3.0F);
+        float marked = StyleDodgeSkill.dodgePrice(patch);
+        boolean resting = StyleDodgeSkill.isResting(patch);
         leave(patch);
         helper.assertTrue(started && step, "with a sword the key plays " + played);
         helper.assertTrue(Math.abs(paid - price) < 0.01F, "with a sword the step costs " + paid + " and not " + price);
+        helper.assertTrue(marked == price && !resting, "with a sword the stamina bar marks " + marked + ", resting " + resting);
         helper.succeed();
     }
 

@@ -5,13 +5,15 @@ import java.util.Map;
 
 /**
  * What the defence of one player remembers, on the server: until when his next punch is the answer, when he dodged
- * last, and whom he has just shoved. Plain Java; time is the level's game time in ticks. Kept in {@code SorceryAttachments.DEFENSE_STATE},
+ * last, and whom he has just shoved. His own client keeps one too, for the last dodge alone: the stamina bar shows
+ * his rest. Plain Java; time is the level's game time in ticks. Kept in {@code SorceryAttachments.DEFENSE_STATE},
  * unsaved and gone after a death.
  */
 public final class DefenseState {
     private long answerUntil = Long.MIN_VALUE;
     private String why = "";
     private long dodgedAt = Long.MIN_VALUE / 2;
+    private boolean asked;
     /** Entity id to the time from which it may be shoved again. */
     private final Map<Integer, Long> shoved = new HashMap<>();
 
@@ -40,6 +42,19 @@ public final class DefenseState {
     /** A dodge begins. */
     public void dodged(long now) {
         this.dodgedAt = now;
+    }
+
+    /** On the player's own client: he asks the server for a dodge, or for a move that needs no rest. */
+    public void asks(boolean dodge) {
+        this.asked = dodge;
+    }
+
+    /** On the player's own client: the server has let him do what he asked for last. */
+    public void granted(long now) {
+        if (this.asked) {
+            this.asked = false;
+            this.dodged(now);
+        }
     }
 
     /** @param restSeconds from the beginning of one dodge to the next */

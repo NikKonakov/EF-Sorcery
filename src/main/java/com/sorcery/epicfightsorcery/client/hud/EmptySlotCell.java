@@ -40,9 +40,7 @@ public final class EmptySlotCell {
      */
     static final int PICTURE_HEIGHT = EmptySlotPlace.HEIGHT + 1;
 
-    /** Epic Fight's stamina bar, and how far below its set place it is drawn while it is seen ({@code BattleModeGui}). */
-    private static final int STAMINA_WIDTH = 118;
-    private static final int STAMINA_HEIGHT = 4;
+    /** How far below its set place Epic Fight draws the stamina bar while it is seen ({@code BattleModeGui}). */
     private static final int STAMINA_LOWER = 4;
 
     private static UiElement cell;
@@ -70,12 +68,13 @@ public final class EmptySlotCell {
     }
 
     /**
-     * Epic Fight's stamina bar in battle mode. On a narrow screen it reaches under the usual place
+     * The stamina bar in battle mode, with the mark that stands on it ({@link StaminaBar}). On a narrow screen it reaches under the usual place
      * of the empty slot, and it is not seen while a player with full stamina moves the slot.
      */
     private static HudBox staminaBar(UiSize screen) {
         Vec2i stamina = ClientConfig.getStaminaPosition();
-        return new HudBox(stamina.x, stamina.y + STAMINA_LOWER, STAMINA_WIDTH, STAMINA_HEIGHT);
+        return new HudBox(stamina.x - StaminaBar.EDGE, stamina.y + STAMINA_LOWER - StaminaBar.ABOVE,
+            StaminaBar.WIDTH + 2 * StaminaBar.EDGE, StaminaBar.ABOVE + StaminaBar.HEIGHT + StaminaBar.EDGE);
     }
 
     /** True when the player hid the cell with F7. A choice nobody can see is not offered: {@link EmptySlotClient}. */

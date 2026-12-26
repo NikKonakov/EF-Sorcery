@@ -67,6 +67,22 @@ class DefenseRulesTest {
         assertTrue(state.mayDodge(101, 0.0F), "a style without a rest");
     }
 
+    /** The player's own client is only told "the skill was used", so it remembers what it had asked for. */
+    @Test
+    void theClientKnowsOfItsOwnDodge() {
+        DefenseState state = new DefenseState();
+        state.asks(false);
+        state.granted(100);
+        assertTrue(state.mayDodge(100, 1.5F), "a dash needs no rest");
+        state.asks(true);
+        assertTrue(state.mayDodge(110, 1.5F), "asked is not granted");
+        state.granted(112);
+        assertFalse(state.mayDodge(141, 1.5F));
+        assertTrue(state.mayDodge(142, 1.5F));
+        state.granted(150);
+        assertTrue(state.mayDodge(150, 1.5F), "one answer for one press");
+    }
+
     @Test
     void nobodyIsShovedTwiceInARow() {
         DefenseState state = new DefenseState();

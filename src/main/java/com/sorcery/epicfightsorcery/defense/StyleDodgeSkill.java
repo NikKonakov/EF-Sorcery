@@ -5,12 +5,16 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.registry.HiddenCreativeTab;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import yesman.epicfight.api.event.types.player.SkillCastEvent;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.skill.SkillContainer;
+import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.skill.dodge.DodgeSkill;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -68,9 +72,48 @@ public final class StyleDodgeSkill extends DodgeSkill {
         if (patch instanceof ServerPlayerPatch player && moveOf(event.getArguments()).isDodge() && !StyleDefense.mayDodge(player, style.get())) {
             return false;
         }
-        float price = SorceryConfig.defense(style.get()).stamina(moveOf(event.getArguments()));
-        // As Epic Fight does it for its own price: heavy armor makes a dodge dearer.
-        return patch.consumeForSkill(this, this.resource, patch.getModifiedStaminaConsume(price), false, event.getArguments());
+        return patch.consumeForSkill(this, this.resource, priceOf(patch, style.get(), moveOf(event.getArguments())), false, event.getArguments());
+    }
+
+    /** As Epic Fight does it for its own price: heavy armor makes a dodge dearer. */
+    private static float priceOf(PlayerPatch<?> patch, FightingStyle style, DefenseMove move) {
+        return patch.getModifiedStaminaConsume(SorceryConfig.defense(style).stamina(move));
+    }
+
+    /**
+     * Both sides: the stamina one dodge costs now, with a weapon in hand that of Epic Fight's Step. The stamina bar
+     * marks it. 0 for a player without this skill.
+     */
+    public static float dodgePrice(PlayerPatch<?> patch) {
+        if (!(patch.getSkill(SkillSlots.DODGE).getSkill() instanceof StyleDodgeSkill skill)) {
+            return 0.0F;
+        }
+        return styleOf(patch).map(style -> priceOf(patch, style, DefenseMove.BACK)).orElseGet(() -> skill.getDefaultConsumptionAmount(patch));
+    }
+
+    /**
+     * Both sides: the style makes him wait before the next dodge. The player's own client hears of his dodge a moment
+     * later than the server and so waits that much longer; it never shows a dodge as free that the server refuses.
+     */
+    public static boolean isResting(PlayerPatch<?> patch) {
+        return styleOf(patch).filter(style -> !StyleDefense.mayDodge(patch, style)).isPresent();
+    }
+
+    /** The player's own client, when a press leaves for the server: the answer will not say what was asked for. */
+    @Override
+    public CustomPacketPayload getExecutionPacket(SkillContainer container, @Nullable CompoundTag arguments) {
+        PlayerPatch<?> patch = container.getExecutor();
+        StyleDefense.stateOf(patch.getOriginal())
+            .asks(arguments != null && styleOf(patch).isPresent() && moveOf(arguments).isDodge());
+        return super.getExecutionPacket(container, arguments);
+    }
+
+    /** The player's own client, when the server has let him: from now on it knows of his rest too. */
+    @Override
+    public void executeOnClient(SkillContainer container, CompoundTag arguments) {
+        super.executeOnClient(container, arguments);
+        Player player = container.getExecutor().getOriginal();
+        StyleDefense.stateOf(player).granted(player.level().getGameTime());
     }
 
     @Override
