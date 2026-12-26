@@ -131,10 +131,13 @@ public final class SorceryDefense {
     /** Folding's dash round the enemy: the drawing is behind him and faces him again; the view has stayed on him and is there by then. */
     private static final TurnRound.Turn ROUND = new TurnRound.Turn(0.45F, -180.0F, 0.10F, 0.44F);
 
-    /** The dodge on the slant: so many seconds before he is free the body turns to the enemy, and the view is there a moment before that. */
-    private static final float SLANT_TURNS_BEFORE_FREE = 0.03F;
+    /**
+     * The dodge on the slant: so many seconds before he is free the body turns to the enemy. More than a tick, or one and the same tick would turn
+     * him and let him go, and the body would follow the old view at once. The view is there a moment before he is free.
+     */
+    private static final float SLANT_TURNS_BEFORE_FREE = 0.06F;
     private static final float SLANT_VIEW_FROM = 0.04F;
-    private static final float SLANT_VIEW_BEFORE_BODY = 0.01F;
+    private static final float SLANT_VIEW_BEFORE_FREE = 0.04F;
 
     private static final Map<FightingStyle, Clips> CLIPS = new EnumMap<>(FightingStyle.class);
     private static final Map<DefenseMove, AnimationAccessor<DefenseStep>> SECOND = new EnumMap<>(DefenseMove.class);
@@ -266,9 +269,9 @@ public final class SorceryDefense {
         for (DefenseMove move : List.of(DefenseMove.SLANT_LEFT, DefenseMove.SLANT_RIGHT)) {
             slants.put(move, builder.nextAccessor(name + (move.side() < 0 ? "slant_l" : "slant_r"), clip -> {
                 DefenseStep step = step(clip, style, move, free.of(move), lands.of(move), standOff, () -> SorceryConfig.defense(style).blocks(move));
-                float bodyAt = free.of(move) - SLANT_TURNS_BEFORE_FREE;
                 // He goes to one side and so turns to the other.
-                TurnRound.addTo(step, new TurnRound.Turn(bodyAt, -move.side() * slantTurns, SLANT_VIEW_FROM, bodyAt - SLANT_VIEW_BEFORE_BODY));
+                TurnRound.addTo(step, new TurnRound.Turn(free.of(move) - SLANT_TURNS_BEFORE_FREE, -move.side() * slantTurns, SLANT_VIEW_FROM,
+                    free.of(move) - SLANT_VIEW_BEFORE_FREE));
                 return step;
             }));
         }

@@ -1239,7 +1239,11 @@ public final class DefenseGameTests {
 
     private static void goesAsFarAs(ServerPlayerPatch patch, DefenseStep clip, ModConfigSpec.DoubleValue setting, List<String> wrong) {
         DefenseMove move = clip.move();
-        double drawn = blocks(clip.getCoord().getInterpolatedTranslation(clip.getTotalTime()), move);
+        Vec3f whole = clip.getCoord().getInterpolatedTranslation(clip.getTotalTime());
+        double drawn = blocks(whole, move);
+        if (move.isSlant() && Math.abs(Math.abs(whole.x) + whole.z) > 0.02) {
+            wrong.add(clip.getRegistryName() + " is drawn " + -whole.z + " blocks forward and " + Math.abs(whole.x) + " aside");
+        }
         if (Math.abs(drawn - setting.getDefault()) > 0.02) {
             wrong.add(clip.getRegistryName() + " is drawn " + drawn + " blocks long");
         }
@@ -1413,7 +1417,8 @@ public final class DefenseGameTests {
         return switch (move) {
             case DASH -> -way.z;
             case BACK -> way.z;
-            case SLANT_LEFT, SLANT_RIGHT -> Math.min(-way.z, Math.abs(way.x));
+            // As far forward as aside, on the whole; on the way one may run ahead of the other.
+            case SLANT_LEFT, SLANT_RIGHT -> (Math.abs(way.x) - way.z) / 2.0;
             case LEFT, RIGHT -> Math.abs(way.x);
         };
     }
