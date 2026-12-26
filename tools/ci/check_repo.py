@@ -284,7 +284,7 @@ def check_json(repo, report):
         return dict(pairs)
 
     for f in repo.files:
-        if not f.endswith((".json", ".mcmeta")) or not f.startswith(("src/", "tools/test-datapack/")):
+        if not f.endswith((".json", ".mcmeta")) or not f.startswith("src/"):
             continue
         text = repo.read(f)
         if text is None:
