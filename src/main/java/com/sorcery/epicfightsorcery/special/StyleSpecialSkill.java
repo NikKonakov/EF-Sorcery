@@ -50,8 +50,9 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
     public boolean canExecute(SkillContainer container) {
         PlayerPatch<?> executor = container.getExecutor();
         // Which key is held only his own client knows here. The server is told with the press: executeOnServer.
-        return checkExecuteCondition(container)
-            && (executor.isLogicalClient() ? SpecialMoves.mayFollow(executor, HeldKeys.now()) : SpecialMoves.mayFollow(executor));
+        return executor.isLogicalClient()
+            ? SpecialRules.isWorthAsking(checkExecuteCondition(container), Chasing.isInASeries(executor)) && SpecialMoves.mayFollow(executor, HeldKeys.now())
+            : checkExecuteCondition(container) && SpecialMoves.mayFollow(executor);
     }
 
     /** Is there a move for what the player does now, with whichever movement key? The key itself is known only when the press begins. */

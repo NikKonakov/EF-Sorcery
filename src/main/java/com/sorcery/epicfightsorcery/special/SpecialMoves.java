@@ -210,11 +210,7 @@ public final class SpecialMoves {
             .filter(move -> staminaFor(patch, move) <= 0.0F || patch.hasStamina(staminaFor(patch, move)));
     }
 
-    /**
-     * Both sides. A press that gives nothing inside a series is gone, as soon as it is known whether the running hit has landed. Epic Fight
-     * would keep it for 8 ticks and try again, and then the move he did not get in the series could still come right after it.
-     * A press for a special that has to wait for its cooldown is gone at once: kept, it would take the place of the click for the next hit.
-     */
+    /** Both sides. Is this press gone, or does Epic Fight keep it for 8 ticks and try again? The rules are in {@link SpecialRules#isGone}. */
     private static void forgetsAPressForNothing(SkillCastEvent event) {
         if (!(event.getSkillContainer().getSkill() instanceof StyleSpecialSkill) || event.getArguments() == null) {
             return;
@@ -222,8 +218,8 @@ public final class SpecialMoves {
         PlayerPatch<?> patch = event.getPlayerPatch();
         ChaseRules.Held held = ChaseRules.Held.read(event.getArguments().getInt(StyleSpecialSkill.HELD));
         boolean waits = moveAsked(patch, held).filter(move -> !SpecialCooldowns.isReady(patch.getOriginal(), move)).isPresent();
-        if (waits || patch.getEntityState().getLevel() < AFTER_THE_BLOW && Chasing.willHaveToWait(patch, held)
-                || patch.getEntityState().canUseSkill() && moveNow(patch, held).isEmpty() && Chasing.isInASeries(patch)) {
+        if (SpecialRules.isGone(patch.isLogicalClient(), waits || patch.getEntityState().getLevel() < AFTER_THE_BLOW && Chasing.willHaveToWait(patch, held),
+                patch.getEntityState().canUseSkill() && moveNow(patch, held).isEmpty() && Chasing.isInASeries(patch))) {
             event.cancel();
         }
     }

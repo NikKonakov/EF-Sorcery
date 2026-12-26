@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
+import com.mojang.logging.LogUtils;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
@@ -76,6 +77,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.slf4j.Logger;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.JointTransform;
@@ -118,6 +120,9 @@ public final class SpecialMoveGameTests {
 
     /** No move with its second clip and the endlag after a miss is longer than this. */
     static final int MORE_TICKS_THAN_ANY_MOVE = 100;
+
+    /** What was measured stands in the log of the check, also when the test passes. */
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     /**
      * Where the moves are tried: near the middle of the world, because Epic Fight's hit boxes are
@@ -1539,6 +1544,58 @@ public final class SpecialMoveGameTests {
         SorceryPlayers.get(player).reset();
         helper.assertTrue(before == SpecialMove.GROUND_BLOW && pressed && shoves, "before a hit " + before + ", after it pressed " + pressed + ", shoves " + shoves);
         helper.assertTrue(after == SpecialMove.GROUND_BLOW, "one hit opened a second special: " + after);
+        helper.succeed();
+    }
+
+    /**
+     * The author, Dec 26: "Brawler has no special in the middle of the combo." Every style, every hit before the last that lands, with no key, with "left" and
+     * with "right": the special key, pressed in every tick from the swing on, gives a special. Which one is asked elsewhere. The log says how many ticks after
+     * the contact: so long the player's client has to hear of the hit. What it does when that comes later stands in {@code SpecialRulesTest}.
+     */
+    @GameTest(template = "empty")
+    public static void everyHitInTheSeriesThatLandedGivesASpecial(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        List<String> measured = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            List<AnimationAccessor<ComboAttackAnimation>> series = SorceryStyleHits.of(style).combo();
+            for (AnimationAccessor<ComboAttackAnimation> hit : series.subList(0, series.size() - 1)) {
+                for (ChaseRules.Held held : List.of(ChaseRules.Held.NONE, ChaseRules.Held.LEFT, ChaseRules.Held.RIGHT)) {
+                    ServerPlayer player = sorcerer(helper, "sorcery_test_in_the_series", style);
+                    player.setData(SorceryAttachments.CHASE, new ChaseState());
+                    player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
+                    SpecialSlot.settle(player);
+                    ServerPlayerPatch patch = patchOf(helper, player);
+                    patch.setStamina(patch.getMaxStamina());
+                    Mob zombie = ChaseGameTests.toughZombie(helper);
+                    float before = zombie.getHealth();
+                    patch.preTick();
+                    patch.playAnimationInstantly(hit);
+                    int landed = -1;
+                    int begins = -1;
+                    for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE && plays(patch, hit) && begins < 0; tick++) {
+                        patch.preTick();
+                        SpecialMoves.tick(patch);
+                        landed = landed < 0 && zombie.getHealth() < before ? tick : landed;
+                        begins = plays(patch, hit) && ChaseGameTests.press(patch, held) && SpecialMoves.moveRunning(player).isPresent() ? tick : begins;
+                    }
+                    String what = hit.registryName().getPath() + " with " + held + ": landed in tick " + landed + ", a special in tick " + begins;
+                    measured.add(what);
+                    if (landed < 0 || begins < landed) {
+                        wrong.add(what);
+                    }
+                    zombie.discard();
+                    // Out of the special again, or the next hit of this stand-in would begin in the middle of it.
+                    for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE; tick++) {
+                        patch.preTick();
+                        SpecialMoves.tick(patch);
+                    }
+                    player.setData(SorceryAttachments.CHASE, new ChaseState());
+                    SorceryPlayers.get(player).reset();
+                }
+            }
+        }
+        LOGGER.info("The special key in a series: {}", String.join("; ", measured));
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 

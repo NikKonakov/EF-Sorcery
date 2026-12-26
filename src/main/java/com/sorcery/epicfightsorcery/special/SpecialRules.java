@@ -108,6 +108,30 @@ public final class SpecialRules {
     }
 
     /**
+     * Does the player's own client pass a press on to the server? In a series always. That the hit has landed, and so has opened a special,
+     * the client hears from the server, one or more ticks after the blow; its own clip may be ready for the special before that. A style whose
+     * key gives nothing else in a series (Itadori) lost such a press, and also one that was waiting (the author, Dec 26: "Brawler has no special
+     * in the middle of the combo"). The clip on the server is never behind that of the client, so there the answer is known.
+     *
+     * @param knowsAMove the client knows of a move that the key gives now, with whichever movement key
+     * @param inASeries  a series is running that can still go on
+     */
+    public static boolean isWorthAsking(boolean knowsAMove, boolean inASeries) {
+        return knowsAMove || inASeries;
+    }
+
+    /**
+     * Is a press of the special key gone, in place of being kept and tried again by Epic Fight?
+     *
+     * @param onTheClient it is the player's own client that asks. It may not know yet that the hit has landed, so there a press is never gone for that reason
+     * @param waits       the move has to wait for its cooldown. Kept, the press would take the place of the click for the next hit
+     * @param forNothing  a skill may start and the key gives none inside a running series. Kept, the move he did not get in the series could still come right after it
+     */
+    public static boolean isGone(boolean onTheClient, boolean waits, boolean forNothing) {
+        return waits || forNothing && !onTheClient;
+    }
+
+    /**
      * Every ordinary special of a style, each once: what the key gives standing, out of a run and in the air, with any
      * movement key, then what it gives after a hit ({@link FollowUps}). A move that is put aside is not among them. A leap
      * of Mahito's chase that only follows another leap is not listed either.

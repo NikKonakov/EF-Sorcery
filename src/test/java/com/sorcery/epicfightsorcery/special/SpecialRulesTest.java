@@ -485,4 +485,46 @@ double share = damage / (punchesPerSecond * seconds);
         assertEquals(1.5, SpecialHit.CRASH_RAM.defaultBlockDamage());
         assertEquals(2.0, SpecialHit.ELBOW_DROP.defaultBlockDamage());
     }
+
+    /** What Epic Fight's client does with a key that is refused: it tries again in so many of the next ticks. */
+    private static final int KEPT_TICKS = 8;
+
+    /**
+     * The special key, pressed in one tick of an ordinary hit of a style whose key gives nothing in a series but what a landed hit opens. From tick 0 on
+     * the clip lets a special in; the hit has landed before that on the server, and the client hears of it in tick {@code told}. True when the
+     * press goes to the server.
+     */
+    private static boolean isAsked(int pressed, int told) {
+        for (int tick = pressed; tick <= pressed + KEPT_TICKS; tick++) {
+            boolean lets = tick >= 0;
+            boolean knows = tick >= told;
+            boolean gone = SpecialRules.isGone(true, false, lets && !knows);
+            if (lets && SpecialRules.isWorthAsking(knows, true)) {
+                return !gone;
+            }
+            if (gone) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /** The author, Dec 26: "Brawler has no special in the middle of the combo." His client dropped the press when it had not heard of the hit yet. */
+    @Test
+    void aPressInTheSeriesIsAskedHoweverLateTheClientHearsOfTheHit() {
+        for (int told = -1; told <= 5; told++) {
+            for (int pressed = -KEPT_TICKS; pressed <= 9; pressed++) {
+                assertTrue(isAsked(pressed, told), "pressed in tick " + pressed + ", told in tick " + told);
+            }
+        }
+    }
+
+    @Test
+    void whatAPressComesTo() {
+        assertFalse(SpecialRules.isWorthAsking(false, false), "nothing in the water");
+        assertTrue(SpecialRules.isGone(true, true, false), "a cooldown, the client knows it");
+        assertTrue(SpecialRules.isGone(false, true, false));
+        assertTrue(SpecialRules.isGone(false, false, true), "the server knows that the hit has met nobody");
+        assertFalse(SpecialRules.isGone(false, false, false));
+    }
 }
