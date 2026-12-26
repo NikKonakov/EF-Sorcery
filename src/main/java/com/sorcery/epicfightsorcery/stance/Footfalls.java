@@ -18,12 +18,12 @@ public record Footfalls(float[] lands, float[] lifts) {
     /** By the name of the clip file. */
     static final Map<String, Footfalls> OF_THE_CLIPS = Map.of(
         "divergent_fist_b_walk", new Footfalls(new float[] {0.25F, 0.55F}, new float[] {0.0F, 0.3F}),
-        "divergent_fist_b_run", new Footfalls(new float[] {0.3F, 0.717F}, new float[] {0.15F, 0.567F}),
+        "divergent_fist_b_run", new Footfalls(new float[] {0.267F, 0.683F}, new float[] {0.083F, 0.5F}),
         "compact_b_walk", new Footfalls(new float[] {0.25F, 0.567F, 0.85F, 1.15F}, new float[] {0.283F, 0.583F, 0.883F, 1.183F}),
-        "compact_b_run", new Footfalls(new float[] {0.283F, 0.633F, 1.0F, 1.35F}, new float[] {0.167F, 0.533F, 0.883F, 1.25F}),
+        "compact_b_run", new Footfalls(new float[] {0.267F, 0.633F, 0.983F, 1.35F}, new float[] {0.133F, 0.5F, 0.85F, 1.217F}),
         "planted_b_walk", new Footfalls(new float[] {0.267F, 0.583F, 0.883F, 1.2F, 1.5F, 1.817F, 2.117F, 2.433F},
             new float[] {0.0F, 0.3F, 0.617F, 0.917F, 1.233F, 1.533F, 1.85F, 2.15F}),
-        "planted_b_run", new Footfalls(new float[] {0.467F, 0.967F}, new float[] {0.267F, 0.767F}),
+        "planted_b_run", new Footfalls(new float[] {0.417F, 0.917F}, new float[] {0.183F, 0.683F}),
         "loose_b_walk", new Footfalls(new float[] {0.25F, 0.55F, 0.85F, 1.15F}, new float[] {0.283F, 0.583F, 0.883F, 1.183F}),
         "loose_b_run", new Footfalls(new float[] {0.25F, 0.667F}, new float[] {0.167F, 0.517F}));
 

@@ -8,7 +8,9 @@ The author is a junior developer who builds this mod with AI agents and is learn
 
 ## One pull request at a time
 
-**The author's rule of Dec 25: there is one pull request with functionality at a time, now [#36](https://github.com/NikKonakov/EF-Sorcery/pull/36) on the branch `claude/step-3-3-divergent-fist-stages`. Several agents work in parallel and put their changes onto that branch as commits. Nobody opens a pull request or keeps a branch of their own, however small the feature.** His reason: many small pull requests clutter the Git history and make it hard to read.
+**The author's rule of Dec 25: there is one pull request with functionality at a time. Several agents work in parallel and put their changes onto its branch as commits. Nobody opens a pull request or keeps a branch of their own, however small the feature.** His reason: many small pull requests clutter the Git history and make it hard to read.
+
+**Which one is open:** since Dec 26 [#36](https://github.com/NikKonakov/EF-Sorcery/pull/36) is in `main`, and nothing more goes onto its branch `claude/step-3-3-divergent-fist-stages`. Repairs of its animations go into [#113](https://github.com/NikKonakov/EF-Sorcery/pull/113), branch `claude/animation-patch`, until that is merged. New work starts from `main`. The lead agent opens the next pull request and writes its number here; until it stands here, ask before you push.
 
 - **A feature arrives as one finished commit** with a clear English message that says what the player gets. No merge commits.
 - **Before a push:** `git pull --rebase`, then the static checks (`python3 tools/ci/check_repo.py`).
