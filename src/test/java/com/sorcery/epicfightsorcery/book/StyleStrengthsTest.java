@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.special.SpecialMove;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.Stream;
@@ -22,12 +23,12 @@ class StyleStrengthsTest {
             List.of(StyleStrengths::damage, StyleStrengths::reach, StyleStrengths::enemies);
 
     /**
-     * Dec 26: Mahito's Leap Down is worth 0.78 of the punches. Its somersault got slower, so its blow comes a quarter of a second later,
-     * for the same damage. All damage is balanced in one step of its own (the author, Dec 25): then this exception goes.
+     * Dec 26: these are worth less than the punches of the same time, by this share. The somersault of Mahito's Leap Down got slower, and the specials to
+     * the side go further round now, so their blows come later, for the same damage. All damage is balanced in one step of its own (the author, Dec 25):
+     * then these exceptions go.
      */
-    private static final double LEAP_DOWN_UNTIL_THE_BALANCE = 0.78;
-    /** And the kick from behind 0.87: he goes all the way round for it now, and it comes a fifth of a second later. */
-    private static final double KICK_FROM_BEHIND_UNTIL_THE_BALANCE = 0.87;
+    private static final Map<SpecialMove, Double> LESS_UNTIL_THE_BALANCE = Map.of(SpecialMove.CHASE_DOWN, 0.78, SpecialMove.CHASE_ROUND, 0.87,
+            SpecialMove.LIVER_BLOW, 0.90, SpecialMove.SIDE_SWEEP, 0.96);
 
     /** The rule of {@code SpecialHit}: a special is worth the punches of the same time, at most a third more. Wrong seconds or hits break it. */
     @Test
@@ -36,8 +37,8 @@ class StyleStrengthsTest {
             for (BookMove move : StyleStrengths.movesOf(style)) {
                 if (move.group().special()) {
                     double share = StyleStrengths.punchesPerSecond(style, move) * StyleStrengths.secondsPerHit(style);
-                    double least = move.id().equals(SpecialMove.CHASE_DOWN.id()) ? LEAP_DOWN_UNTIL_THE_BALANCE
-                        : move.id().equals(SpecialMove.CHASE_ROUND.id()) ? KICK_FROM_BEHIND_UNTIL_THE_BALANCE : 1.0;
+                    double least = LESS_UNTIL_THE_BALANCE.entrySet().stream().filter(entry -> entry.getKey().id().equals(move.id()))
+                            .mapToDouble(Map.Entry::getValue).findFirst().orElse(1.0);
                     assertTrue(share >= least && share <= 4.0 / 3.0, move.id() + " " + move.when() + " is worth " + share + " of the punches");
                 }
             }
