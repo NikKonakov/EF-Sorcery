@@ -1517,8 +1517,7 @@ public final class ChaseGameTests {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, null);
         for (boolean left : new boolean[] {false, true}) {
             for (double moves : new double[] {0.0, -0.4, 0.4}) {
-                AnimationAccessor<SpecialAnimation> clip = left ? SorcerySpecials.CHASE_ROUND_LEFT : SorcerySpecials.CHASE_ROUND_RIGHT;
-                WentRound seen = SpecialMoveGameTests.withItsWay(clip, () -> goesRound(helper, left, moves));
+                WentRound seen = goesRound(helper, left, moves);
                 if (!seen.kicked() || !seen.turned() || seen.looksPast() > 5.0 || !seen.punched()) {
                     wrong.add((left ? "left" : "right") + ", he moves " + moves + ": " + seen);
                 }

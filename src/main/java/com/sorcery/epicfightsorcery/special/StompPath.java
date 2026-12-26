@@ -26,7 +26,8 @@ public final class StompPath {
     /** Seconds in the clip: he begins to rise, he is up, he lets himself fall, and feet and fists meet the floor. */
     private static final float RISES = 0.033F;
     private static final float IS_UP = 0.499F;
-    private static final float DROPS = 0.547F;
+    /** On a whole tick, or the last step ahead would fall together with the first one down. */
+    private static final float DROPS = 0.550F;
     public static final float LANDS = 0.700F;
 
     /** Between his middle and the enemy's when he lands: the fists come down 0.4 blocks ahead of him, at the enemy's feet. */

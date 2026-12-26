@@ -293,7 +293,7 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/chase_b_auto_1", clip -> series(clip, 0.180F, 0.250F, LEFT_FIST)),
             builder.nextAccessor("biped/combat/chase_b_auto_2", clip -> series(clip, 0.283F, 0.367F, 0.540F, RIGHT_FOOT)),
             builder.nextAccessor("biped/combat/chase_b_auto_3", clip -> series(clip, 0.180F, 0.260F, RIGHT_FIST)),
-            builder.nextAccessor("biped/combat/chase_b_auto_4", clip -> last(clip, 0.267F, 0.367F, 0.616F, 0.616F, BOTH_FEET))),
+            builder.nextAccessor("biped/combat/chase_b_auto_4", clip -> last(clip, 0.267F, 0.367F, 0.599F, 0.599F, BOTH_FEET))),
             // Drops low at the end of one long bound, leaps, and pulls both arms down as the knee comes up.
             builder.nextAccessor("biped/combat/chase_b_dash_charge", clip -> staggers(sprintCharge(clip, FightingStyle.FOLDING,
                 0.590F, 0.640F, 0.710F, 0.860F, 1.060F, RIGHT_KNEE, 0.72F, 0.60F, new RunUp.Later(2.8F, 0.270F, 0.58F), new RunUp.Later(3.4F, 0.190F, 0.70F),

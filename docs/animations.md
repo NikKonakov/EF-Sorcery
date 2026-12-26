@@ -106,7 +106,7 @@ One of them is a second version, `_follow` in the name: hips and chest now go in
 | `chase_b_auto_1` | Folding 1: a long step, left hook | 0.72 s | 0.180 to 0.250 s | 0.250 | 0.250 | Left fist | 2.5 |
 | `chase_b_auto_2` | Folding 2: turns on, the straight right leg comes round from the left | 1.08 s | 0.283 to 0.367 s | 0.367 | 0.540 | Right foot | 2.4 |
 | `chase_b_auto_3` | Folding 3: the kicking foot stamps down, a fist from above | 0.83 s | 0.180 to 0.260 s | 0.260 | 0.260 | Right fist | 2.2 |
-| `chase_b_auto_4` | Folding 4: hands to the floor, both heels come over | 1.20 s | 0.267 to 0.367 s | 0.616 | 0.616 | Both feet | 2.5 |
+| `chase_b_auto_4` | Folding 4: hands to the floor, both heels come over | 1.20 s | 0.267 to 0.367 s | 0.599 | 0.599 | Both feet | 2.5 |
 | `chase_b_dash_charge` | Folding sprint: one long bound, drops low as he lands, leaps, pulls the arms down as the knee comes up | 1.25 s | 0.590 to 0.710 s | 1.060 | 0.860 | Right knee | 5.8 |
 | `chase_b_air` | Folding air: tips over, a round kick from the right | 1.28 s | 0.233 to 0.367 s | 0.420 | 0.700 | Right foot | 1.7 |
 
