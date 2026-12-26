@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.flash.FlashMove.Situation;
+import com.sorcery.epicfightsorcery.flash.FlashMove.Type;
 import com.sorcery.epicfightsorcery.special.SpecialCooldown;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -60,13 +61,46 @@ class FlashMoveTest {
     }
 
     @Test
-    void theQuickMoveOfAStyleThrowsNoFartherThanItsSignature() {
-        // What keeps the short Zone usable: after the quick move the enemy lands nearer than after the signature blow.
-        for (FightingStyle style : FightingStyle.values()) {
-            List<FlashMove> moves = FlashMove.of(style);
-            double quick = flight(moves.get(0));
-            double signature = flight(moves.get(moves.size() - 1));
-            assertTrue(quick <= signature, style.name() + ": " + quick + " against " + signature);
+    void everyMoveHasTheTypeOfWhatItIsForInAFight() {
+        assertEquals(Type.EXTENDER, FlashMove.RETURN_BLOW.type());
+        assertEquals(Type.STARTER, FlashMove.FLYING_KICK.type());
+        assertEquals(Type.EXTENDER, FlashMove.LIVER_BLOW.type());
+        assertEquals(Type.STARTER, FlashMove.COUNTER_BARRAGE.type());
+        assertEquals(Type.ENDER, FlashMove.FINAL_BLOW.type());
+        assertEquals(Type.ENDER, FlashMove.HAMMER.type());
+        assertEquals(Type.STARTER, FlashMove.BRACE_ANSWER.type());
+        assertEquals(Type.STARTER, FlashMove.DROPKICK.type());
+        assertEquals(Type.ENDER, FlashMove.HEADBUTT.type());
+        assertEquals(Type.EXTENDER, FlashMove.KICK_FROM_BEHIND.type());
+        assertEquals(Type.ENDER, FlashMove.LONG_RUSH.type());
+    }
+
+    @Test
+    void anExtenderIsAMoveThatLeavesTheEnemyNearWithoutABlackFlashToo() {
+        for (FlashMove move : FlashMove.values()) {
+            if (move.type() == Type.EXTENDER) {
+                assertTrue(move.blow().defaultPush() <= 2.0, move.name() + " throws " + move.blow().defaultPush());
+            }
+        }
+    }
+
+    @Test
+    void onlyTheBrawlerHasAllThreeTypes() {
+        // Named so that a change shows: Base has no ender, the Powerhouse no extender, the Trickster no starter.
+        assertEquals(EnumSet.of(Type.STARTER, Type.EXTENDER), types(FightingStyle.DIVERGENT));
+        assertEquals(EnumSet.allOf(Type.class), types(FightingStyle.STEP_IN));
+        assertEquals(EnumSet.of(Type.STARTER, Type.ENDER), types(FightingStyle.BRACED));
+        assertEquals(EnumSet.of(Type.EXTENDER, Type.ENDER), types(FightingStyle.FOLDING));
+    }
+
+    @Test
+    void everyEnderThrowsFartherThanEveryStarterAndExtender() {
+        for (FlashMove ender : FlashMove.values()) {
+            for (FlashMove near : FlashMove.values()) {
+                if (ender.type() == Type.ENDER && near.type() != Type.ENDER) {
+                    assertTrue(flight(ender) > flight(near), ender.name() + " " + flight(ender) + " against " + near.name() + " " + flight(near));
+                }
+            }
         }
     }
 
@@ -132,6 +166,12 @@ class FlashMoveTest {
     }
 
     private static double flight(FlashMove move) {
-        return FlashStrike.flightBlocks(move.blow().defaultPush(), false, move.isLongRush(), StrikeTuning.START);
+        return FlashStrike.flightBlocks(move, false, true, StrikeTuning.START);
+    }
+
+    private static Set<Type> types(FightingStyle style) {
+        Set<Type> types = EnumSet.noneOf(Type.class);
+        FlashMove.of(style).forEach(move -> types.add(move.type()));
+        return types;
     }
 }

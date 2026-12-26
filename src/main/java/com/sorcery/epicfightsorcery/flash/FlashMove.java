@@ -14,34 +14,37 @@ import java.util.Optional;
  * the situation, the longer the Zone it opens ({@link ZoneModel#openTicks}). That difference is what keeps the quick move
  * from being the best one.
  * <p>
- * Every one of them is a single blow into one body. Blows for a crowd, ways out, and blows that already throw the enemy
- * five blocks and more are not among them. Of a move with several blows the last one is named here.
+ * Every one of them is a single blow into one body. Blows for a crowd and ways out are not among them. Of a move with several
+ * blows the last one is named here.
+ * <p>
+ * Each has a type as well, by what the move is for in a fight, and the Black Flash keeps to it ({@link FlashStrike}): a
+ * Black Flash must not undo what its special is there to do. One that keeps the enemy near does not throw him away.
  * <p>
  * Plain Java without a Minecraft import.
  */
 public enum FlashMove {
     /** Base: block, two jabs, then this straight. Series and defence in one, so the even style has two moves and not three. */
-    RETURN_BLOW(SpecialHit.RETURN_STRAIGHT, Situation.DEFENCE),
+    RETURN_BLOW(SpecialHit.RETURN_STRAIGHT, Situation.DEFENCE, Type.EXTENDER),
     /** Base, out of a run. */
-    FLYING_KICK(SpecialHit.FLYING_KICK, Situation.SIGNATURE),
+    FLYING_KICK(SpecialHit.FLYING_KICK, Situation.SIGNATURE, Type.STARTER),
     /** Brawler, after a hit of his series with a side key. Its own push is the smallest, so the enemy lands nearest. */
-    LIVER_BLOW(SpecialHit.LIVER_BLOW, Situation.SERIES),
+    LIVER_BLOW(SpecialHit.LIVER_BLOW, Situation.SERIES, Type.EXTENDER),
     /** Brawler: he waits for a blow, slips it, and the last punch of the barrage is the one. */
-    COUNTER_BARRAGE(SpecialHit.COUNTER_LAST, Situation.DEFENCE),
+    COUNTER_BARRAGE(SpecialHit.COUNTER_LAST, Situation.DEFENCE, Type.STARTER),
     /** Brawler: two seconds of wind-up, all his weight in one fist. */
-    FINAL_BLOW(SpecialHit.FINAL_BLOW, Situation.SIGNATURE),
+    FINAL_BLOW(SpecialHit.FINAL_BLOW, Situation.SIGNATURE, Type.ENDER),
     /** Powerhouse, the end of his slow series. */
-    HAMMER(SpecialHit.HAMMER, Situation.SERIES),
+    HAMMER(SpecialHit.HAMMER, Situation.SERIES, Type.ENDER),
     /** Powerhouse: he takes one blow without moving and answers. */
-    BRACE_ANSWER(SpecialHit.BRACE_ANSWER, Situation.DEFENCE),
+    BRACE_ANSWER(SpecialHit.BRACE_ANSWER, Situation.DEFENCE, Type.STARTER),
     /** Powerhouse, out of a run: both soles into one body. */
-    DROPKICK(SpecialHit.DROPKICK, Situation.SIGNATURE),
+    DROPKICK(SpecialHit.DROPKICK, Situation.SIGNATURE, Type.STARTER),
     /** Trickster, the end of his series. */
-    HEADBUTT(SpecialHit.CHASE_HEADBUTT, Situation.SERIES),
+    HEADBUTT(SpecialHit.CHASE_HEADBUTT, Situation.SERIES, Type.ENDER),
     /** Trickster, after a side dodge or a hit with a side key: round the enemy and into his back. */
-    KICK_FROM_BEHIND(SpecialHit.CHASE_ROUND, Situation.DEFENCE),
+    KICK_FROM_BEHIND(SpecialHit.CHASE_ROUND, Situation.DEFENCE, Type.EXTENDER),
     /** Trickster: Push Off, then the long rush back at the enemy, for a second share of his Focus. The farthest flight and the longest recovery of all. */
-    LONG_RUSH(SpecialHit.CHASE_RUSH, Situation.SIGNATURE);
+    LONG_RUSH(SpecialHit.CHASE_RUSH, Situation.SIGNATURE, Type.ENDER);
 
     /** Where a delivering move comes from. It decides how long the Zone is. */
     public enum Situation {
@@ -56,12 +59,24 @@ public enum FlashMove {
         SIGNATURE
     }
 
+    /** What a delivering move is for in a fight. It decides what the Black Flash does to the enemy. */
+    public enum Type {
+        /** Opens a fight: out of a run, or out of a stance that waits for the enemy's blow. */
+        STARTER,
+        /** Comes in the middle of his series and lets it go on. */
+        EXTENDER,
+        /** Ends a series, or is the one big blow: after it the enemy is gone. */
+        ENDER
+    }
+
     private final SpecialHit blow;
     private final Situation situation;
+    private final Type type;
 
-    FlashMove(SpecialHit blow, Situation situation) {
+    FlashMove(SpecialHit blow, Situation situation, Type type) {
         this.blow = blow;
         this.situation = situation;
+        this.type = type;
     }
 
     /** The blow that is the Black Flash. */
@@ -71,6 +86,10 @@ public enum FlashMove {
 
     public Situation situation() {
         return situation;
+    }
+
+    public Type type() {
+        return type;
     }
 
     /** Whose move it is. */
