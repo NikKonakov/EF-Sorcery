@@ -302,6 +302,7 @@ The hold of an enemy has `gametest/HoldStunGameTests.java`, which counts in tick
 - `aShorterStunDoesNotCutTheHold`: a second, shorter stun in the middle of a hold, as the second impact brings it.
 - `punchesWithoutEndLetHimHaveHisTurn`: a punch every quarter of a second, for ever: never held longer than the limit, then free for a whole turn. `secondImpactsDoNotTakeHisTurn`: the same with whole series and a second impact after every hit, without a break, with the pause after each hit, and by two players. `afterTheLastHitItIsHisTurnUntilHisBlowComes`.
 - `everyHitHoldsHimThroughThePause`: Step-in's last hit, whose own stun is shorter than the pause, and Folding's hit in the air, whose pause begins with the landing. `aSpecialOutOfTheLastPauseHoldsHimUntilItLands`: begun late after the last hit, and he is free when it did not land.
+- `aSprintHitStunsHimOnHisFeetAndTheSeriesGoesOn`: the hit out of a sprint of all four styles. The zombie is hurt, stunned and not on the floor; the first hit of the series, begun as soon as the player may strike again, finds him stunned and hurts him (a zombie on his back takes no ordinary hit, which is how the test failed while the hit threw); left alone he is free after the style's `sprintStunSeconds`.
 - `nobodyIsHeldWhoCannotOrShallNotBe`: a golem and a player.
 
 The rules without the game are in `HoldRulesTest`, the length of a stun in `StunLengthTest`. Whether the hold feels right, and how the flinch looks when an answer prolongs it, only the game shows.

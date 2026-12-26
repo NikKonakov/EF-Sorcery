@@ -177,6 +177,7 @@ class SorceryConfigTest {
         for (String style : List.of("divergent", "itadori", "todo", "mahito")) {
             keys.put("style." + style + ".sprint.windUpSeconds", null);
             keys.put("style." + style + ".sprint.sprintBlocks", null);
+            keys.put("style." + style + ".sprint.sprintStunSeconds", 1.0);
         }
         // The small splash of Braced's last ground hit (the author's wish of Dec 24). First guesses.
         keys.put("style.todo.splashRadius", null);

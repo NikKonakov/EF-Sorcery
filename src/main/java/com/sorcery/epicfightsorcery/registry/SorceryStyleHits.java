@@ -377,7 +377,8 @@ public final class SorceryStyleHits {
 
     /**
      * The hit out of a sprint, drawn as one charge ({@link RunUp}): he runs on from the click, and with somebody near the clip
-     * begins later. It knocks down, and attack speed does not change it. How long the wind-up lasts and how far he goes are
+     * begins later. It stuns whom it meets where he stands (the author, Dec 26: thrown on his back he could not be hit, and "the combo
+     * cannot go on"; {@code combat/HoldStun} gives the stun its length), and attack speed does not change it. How long the wind-up lasts and how far he goes are
      * settings of the style, {@code style.<name>.sprint}; the rest after it is the same for all ({@link SprintHit}).
      *
      * @param arrives     the moment the limb is drawn to arrive
@@ -396,7 +397,7 @@ public final class SorceryStyleHits {
     private static SprintHit sprintAsDrawn(AnimationAccessor<DashAttackAnimation> clip, Supplier<Float> windUp, float opens, float closes,
                                            float stands, float next, Limb limb) {
         SprintHit hit = new SprintHit(SPRINT_BLEND, clip, stands, next, windUp, strike(SPRINT_COMMITS, opens, closes, stands, stands + PhasedClip.A_MOMENT, limb)
-            .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.KNOCKDOWN));
+            .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.HOLD));
         damageFromTheProfile(hit);
         sounding(clip, hit);
         return hit;

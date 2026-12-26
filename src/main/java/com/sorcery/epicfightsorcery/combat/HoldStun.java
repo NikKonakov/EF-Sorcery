@@ -1,10 +1,12 @@
 package com.sorcery.epicfightsorcery.combat;
 
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
+import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.HeavyImpact;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
@@ -152,30 +154,38 @@ public final class HoldStun {
     /**
      * A punch is about to deal its damage. Epic Fight stuns for it by itself right after this. That stun gets
      * the length of the hold, see {@link #lengthOfPunch}; in the enemy's turn it is switched off, a stagger only in
-     * the turn after the limit. A hit that throws, the one out of a sprint, only staggers whom nobody may throw yet
-     * ({@link #mayBeThrown}).
+     * the turn after the limit. The hit out of a sprint holds for a time of its own, a setting of its style
+     * ({@code style.<name>.sprint.sprintStunSeconds}), and never whom Epic Fight protects from stuns.
      */
     private static void beforePunch(DealDamageEvent.Pre event) {
         punch = null;
         ServerPlayer player = MeleeHits.epicFightAttacker(event);
         LivingEntity target = event.getTarget();
         EpicFightDamageSource source = event.getDamageSource();
-        if (player == null || !MeleeHits.isBlowOf(source, player) || HitSplash.isStriking()
-                || FightingStyleEffects.fistStyleOf(event.getEntityPatch()).isEmpty() || holdable(target) == null) {
+        FightingStyle style = FightingStyleEffects.fistStyleOf(event.getEntityPatch()).orElse(null);
+        if (player == null || !MeleeHits.isBlowOf(source, player) || HitSplash.isStriking() || style == null) {
             return;
         }
-        if (source.getStunType() == StunType.KNOCKDOWN && !mayBeThrown(target)) {
-            source.setStunType(StunType.LONG);
+        // Null for a hit without a clip.
+        boolean outOfASprint = source.getAnimation() != null && source.getAnimation().get() instanceof SprintHit;
+        if (holdable(target) == null) {
+            // Epic Fight gives the stun of a hold to everybody. Whoever it protects from stuns keeps his feet in front of a run too.
+            if (outOfASprint && !(target instanceof Player) && !Stuns.canBeStunned(target)) {
+                source.setStunType(StunType.NONE);
+            }
+            return;
         }
         // The short flinch and the stagger. Whoever is thrown down lies longer than any pause.
         boolean flinch = source.getStunType() == StunType.HOLD || source.getStunType() == StunType.SHORT;
         boolean stagger = source.getStunType() == StunType.LONG;
-        int ticks = ticks(SorceryConfig.HOLD_AFTER_HIT_SECONDS);
+        int ticks = ticks(outOfASprint ? SorceryConfig.sprintOf(style).stun() : SorceryConfig.HOLD_AFTER_HIT_SECONDS);
+        if (outOfASprint && ticks <= 0) {
+            source.setStunType(StunType.NONE);
+        }
         if (!flinch && !stagger || ticks <= 0) {
             return;
         }
         if (rulesOf(target).mayBeHeld(now(target))) {
-            // Null for a hit without a clip.
             boolean inTheAir = source.getAnimation() != null && source.getAnimation().get() instanceof AirSlashAnimation;
             punch = new Punch(player, target, ticks + (inTheAir ? LANDING_TICKS : 0), now(target));
         } else if (flinch || mustGetHisTurn(target)) {

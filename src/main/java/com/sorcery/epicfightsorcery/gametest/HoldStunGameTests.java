@@ -317,29 +317,72 @@ public final class HoldStunGameTests {
         });
     }
 
-    /** The hit out of a sprint throws. Repeated just as he gets up it only staggers him, and once he has stood for his turn it throws again. */
-    @GameTest(template = "empty", timeoutTicks = 200)
-    public static void aSprintHitDoesNotKeepHimOnTheFloor(GameTestHelper helper) {
-        ServerPlayer player = sorcerer(helper, "sorcery_hold_sprint_throw");
+    /**
+     * The author, Dec 26: the hit out of a sprint threw a mob on its back, where no ordinary hit lands, and "the combo cannot go
+     * on". In every style it stuns him on his feet for the seconds of the style's setting, the first hit of the series, begun
+     * as soon as the player may strike again, finds him still stunned and hurts him, and left alone he is free by himself.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aSprintHitStunsHimOnHisFeetAndTheSeriesGoesOn(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_hold_sprint_stun");
+        List<String> wrong = new ArrayList<>();
+        // The watched ones stay until the end: a watch looks at its zombie in every tick of the test.
+        List<Mob> watched = new ArrayList<>();
+        List<FightingStyle> styles = List.of(FightingStyle.values());
+        for (int index = 0; index < styles.size(); index++) {
+            FightingStyle style = styles.get(index);
+            helper.runAfterDelay(1 + (long) index * TICKS_FOR_A_STYLE, () -> theSeriesFollowsASprintHit(helper, player, style, wrong));
+            helper.runAfterDelay(1 + (long) index * TICKS_FOR_A_STYLE + TICKS_FOR_A_STYLE / 2,
+                () -> watched.add(aSprintHitAloneLetsHimGo(helper, player, style, wrong)));
+        }
+        helper.runAfterDelay(1 + (long) styles.size() * TICKS_FOR_A_STYLE, () -> {
+            watched.forEach(Mob::discard);
+            SorceryPlayers.get(player).reset();
+            helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+            helper.succeed();
+        });
+    }
+
+    /** Both halves of the test above for one style, each with a zombie of its own. */
+    private static final int TICKS_FOR_A_STYLE = 80;
+
+    private static void theSeriesFollowsASprintHit(GameTestHelper helper, ServerPlayer player, FightingStyle style, List<String> wrong) {
+        SorceryPlayers.get(player).setFightingStyle(style);
         Mob zombie = still(helper, EntityType.ZOMBIE);
-        AttackAnimation sprint = SorceryStyleHits.of(FightingStyle.BRACED).sprint().get();
-        punch(player, zombie, sprint);
-        helper.assertTrue(Stuns.isKnockedDown(zombie), "the first hit did not throw him");
-        int again = ticks(SorceryConfig.HOLD_TURN_SECONDS) + 2 * SLACK;
-        boolean[] staggered = {false};
-        int[] stands = {0};
-        helper.onEachTick(() -> {
-            stands[0] = Stuns.isKnockedDown(zombie) || TrainingDummy.isStunned(zombie) ? 0 : stands[0] + 1;
-            if (stands[0] == 1 && !staggered[0]) {
-                staggered[0] = true;
-                punch(player, zombie, sprint);
-                helper.assertTrue(!Stuns.isKnockedDown(zombie) && TrainingDummy.isStunned(zombie), "he was thrown again as soon as he was up");
-            } else if (stands[0] == again) {
-                punch(player, zombie, sprint);
-                helper.assertTrue(Stuns.isKnockedDown(zombie), "after his turn the hit did not throw him");
-                done(helper, player, zombie);
+        AnimationAccessor<ComboAttackAnimation> first = SorceryStyleHits.of(style).combo().getFirst();
+        punch(player, zombie, SorceryStyleHits.of(style).sprint().get());
+        if (zombie.getHealth() >= zombie.getMaxHealth() || Stuns.isKnockedDown(zombie) || !TrainingDummy.isStunned(zombie)) {
+            wrong.add(style.id() + ": the hit out of a sprint hurt him " + (zombie.getHealth() < zombie.getMaxHealth())
+                + ", threw him down " + Stuns.isKnockedDown(zombie) + ", stunned him " + TrainingDummy.isStunned(zombie));
+        }
+        int free = ticks(SorceryConfig.STYLE_SPRINT_NEXT_HIT_SECONDS);
+        int lands = free + HoldStun.ticksToContact(patchOf(player), first.get());
+        helper.runAfterDelay(free, () -> patchOf(player).playAnimationSynchronized(first, 0.0F));
+        helper.runAfterDelay(lands, () -> {
+            boolean stunned = TrainingDummy.isStunned(zombie);
+            boolean lies = Stuns.isKnockedDown(zombie);
+            punch(player, zombie, first.get());
+            boolean hurt = zombie.getHealth() < zombie.getMaxHealth();
+            zombie.discard();
+            if (!stunned || lies || !hurt) {
+                wrong.add(style.id() + ": the first hit of the series, " + lands + " ticks after the hit out of a sprint, found him stunned "
+                    + stunned + ", on the floor " + lies + ", and hurt him " + hurt);
             }
         });
+    }
+
+    private static Mob aSprintHitAloneLetsHimGo(GameTestHelper helper, ServerPlayer player, FightingStyle style, List<String> wrong) {
+        SorceryPlayers.get(player).setFightingStyle(style);
+        Mob zombie = still(helper, EntityType.ZOMBIE);
+        punch(player, zombie, SorceryStyleHits.of(style).sprint().get());
+        Watch watch = new Watch(helper, zombie);
+        int stun = ticks(SorceryConfig.sprintOf(style).stun());
+        helper.runAfterDelay(stun + 3L * SLACK, () -> {
+            if (Math.abs(watch.first() - stun) > SLACK) {
+                wrong.add(style.id() + ": left alone after the hit out of a sprint he was stunned for " + watch.first() + " ticks, expected " + stun);
+            }
+        });
+        return zombie;
     }
 
     /** A golem has no flinch and a player is never held: nothing happens to them, and nothing breaks. */

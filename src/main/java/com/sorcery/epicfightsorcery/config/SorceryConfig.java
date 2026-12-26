@@ -245,8 +245,9 @@ public final class SorceryConfig {
      *
      * @param windUp seconds from the click until the hit can land
      * @param blocks how far he goes until the end of the blow with nobody in the way
+     * @param stun   seconds the enemy it lands on is stunned where he stands
      */
-    public record SprintKeys(ModConfigSpec.DoubleValue windUp, ModConfigSpec.DoubleValue blocks) {
+    public record SprintKeys(ModConfigSpec.DoubleValue windUp, ModConfigSpec.DoubleValue blocks, ModConfigSpec.DoubleValue stun) {
         /** 1 = he goes as far as drawn, 2 = twice as far. */
         public float longer() {
             return (float) (blocks.get() / blocks.getDefault());
@@ -1461,7 +1462,12 @@ public final class SorceryConfig {
                 .defineInRange("windUpSeconds", windUp, 0.05, BlowPauseRules.LONGEST)),
             track(builder.comment("Blocks he covers by the end of the blow when nobody is in the way; he brakes a little further. He stops at the first one who is.",
                 "The specials out of a sprint have a distance of their own (special.phases, attackBlocks and runUpSpeed).")
-                .defineInRange("sprintBlocks", blocks, 0.5, 10.0))));
+                .defineInRange("sprintBlocks", blocks, 0.5, 10.0)),
+            track(builder.comment("Seconds the enemy it lands on is stunned: he stays on his feet where he stands, so the series can go on (the author, Dec 26;",
+                "it threw him on his back before, where no ordinary hit lands). Long enough for the next hit after style.sprint.nextHitSeconds.",
+                "It is a hold like that of every punch: the next attack keeps him until it lands, hold.mostInARowSeconds ends it and then it is",
+                "his turn, so a run, a hit and a run again do not keep him for ever. 0 = no stun.")
+                .defineInRange("sprintStunSeconds", 1.0, 0.0, 5.0))));
         builder.pop();
     }
 
