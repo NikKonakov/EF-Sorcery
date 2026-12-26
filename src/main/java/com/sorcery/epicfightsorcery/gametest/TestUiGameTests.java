@@ -30,6 +30,8 @@ import net.minecraft.server.players.ServerOpList;
 import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.food.FoodConstants;
+import net.minecraft.world.food.FoodData;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -113,6 +115,9 @@ public final class TestUiGameTests {
             helper.assertTrue(data.getCursedEnergy() == SorceryConfig.ceTuning().capacity(), "the cursed energy is " + data.getCursedEnergy());
             helper.assertTrue(patch.getStamina() == patch.getMaxStamina(), "the stamina is " + patch.getStamina());
             helper.assertTrue(player.getHealth() == player.getMaxHealth(), "the health is " + player.getHealth());
+            FoodData food = player.getFoodData();
+            helper.assertTrue(food.getFoodLevel() == FoodConstants.MAX_FOOD && food.getSaturationLevel() == FoodConstants.MAX_SATURATION,
+                "the hunger bar is " + food.getFoodLevel() + ", the saturation " + food.getSaturationLevel());
 
             player.hurt(player.damageSources().generic(), 1000.0F);
             helper.assertTrue(player.isAlive() && player.getHealth() == player.getMaxHealth(), "a deadly blow left " + player.getHealth() + " health");
@@ -121,7 +126,7 @@ public final class TestUiGameTests {
             empty(player, data, patch);
             helper.runAfterDelay(3, () -> {
                 helper.assertTrue(data.getFocus() < 0.5F && data.getCursedEnergy() < SorceryConfig.ceTuning().capacity() / 2.0F
-                    && player.getHealth() < player.getMaxHealth(), "with test mode off a meter is still filled");
+                    && player.getHealth() < player.getMaxHealth() && player.getFoodData().getFoodLevel() < FoodConstants.MAX_FOOD, "with test mode off a meter is still filled");
                 helper.succeed();
             });
         });
@@ -188,6 +193,8 @@ public final class TestUiGameTests {
         data.setCursedEnergy(0.0F);
         patch.setStamina(0.0F);
         player.setHealth(1.0F);
+        player.getFoodData().setFoodLevel(1);
+        player.getFoodData().setSaturation(0.0F);
     }
 
     /**

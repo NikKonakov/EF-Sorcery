@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.client.dig.BattleDig;
 import com.sorcery.epicfightsorcery.client.ui.ButtonGrid;
 import com.sorcery.epicfightsorcery.client.ui.HudPositions;
 import com.sorcery.epicfightsorcery.client.ui.HudSpots;
+import com.sorcery.epicfightsorcery.client.ui.UiIcon;
 import com.sorcery.epicfightsorcery.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.command.MenuCommands;
 import com.sorcery.epicfightsorcery.command.SorceryCommand;
@@ -42,10 +43,13 @@ final class TestTools {
         return new ButtonGrid()
             .row("Test mode", List.of(
                 command("On", "The test windows, and every fight counts: in creative and with any mob too", "test", TestPanelHud::isOn)))
-            .row("Endless", List.of(
-                forSorcerers(serverSwitch("Focus", TestSwitch.ENDLESS_FOCUS)), forSorcerers(serverSwitch("Energy", TestSwitch.ENDLESS_ENERGY)),
-                serverSwitch("Stamina", TestSwitch.ENDLESS_STAMINA), serverSwitch("Health", TestSwitch.ENDLESS_HEALTH),
-                forSorcerers(serverSwitch("No cooldowns", TestSwitch.NO_COOLDOWNS))))
+            .row(UiIcon.ENDLESS, List.of(
+                named(TestSwitch.ENDLESS_HEALTH).showing(TestSigns.HEALTH),
+                named(TestSwitch.ENDLESS_FOOD).showing(TestSigns.FOOD),
+                named(TestSwitch.ENDLESS_STAMINA).showing(TestSigns.STAMINA),
+                forSorcerers(named(TestSwitch.ENDLESS_FOCUS)).showing(TestSigns.FOCUS),
+                forSorcerers(named(TestSwitch.ENDLESS_ENERGY)).showing(TestSigns.ENERGY),
+                forSorcerers(named(TestSwitch.NO_COOLDOWNS)).showing(TestSigns.COOLDOWNS)))
             .row("Step", List.of(step("Lag", StyleStep.LAG), step("Echo", StyleStep.ECHO), step("Rhythm", StyleStep.RHYTHM), step("Mastery", StyleStep.MASTERY)))
             .row("Style", List.of(
                 style(FightingStyle.DIVERGENT), style(FightingStyle.STEP_IN), style(FightingStyle.BRACED), style(FightingStyle.FOLDING)))
@@ -100,6 +104,11 @@ final class TestTools {
 
     private static ButtonGrid.Button serverSwitch(String words, TestSwitch which) {
         return command(words, which.effect(), "test " + which.word(), () -> isOn(which));
+    }
+
+    /** A switch whose button shows a sign: the hint begins with its name. */
+    private static ButtonGrid.Button named(TestSwitch which) {
+        return command(which.shownName(), which.shownName() + "\n" + which.effect(), "test " + which.word(), () -> isOn(which));
     }
 
     private static ButtonGrid.Button step(String words, StyleStep step) {

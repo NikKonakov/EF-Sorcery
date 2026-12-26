@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Set;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.food.FoodConstants;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -34,7 +35,8 @@ public final class Endless {
         FOCUS("Endless Focus"),
         ENERGY("Endless cursed energy"),
         STAMINA("Endless stamina"),
-        HEALTH("Endless health");
+        HEALTH("Endless health"),
+        FOOD("Endless food");
 
         private final String shownName;
 
@@ -90,6 +92,11 @@ public final class Endless {
         }
         if (isOn(player, Meter.HEALTH) && player.isAlive() && player.getHealth() < player.getMaxHealth()) {
             player.setHealth(player.getMaxHealth());
+        }
+        if (isOn(player, Meter.FOOD)) {
+            // The saturation is never more than the hunger bar, as after a meal.
+            player.getFoodData().setFoodLevel(FoodConstants.MAX_FOOD);
+            player.getFoodData().setSaturation(FoodConstants.MAX_SATURATION);
         }
     }
 

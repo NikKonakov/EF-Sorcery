@@ -22,8 +22,11 @@ final class EffortFlame {
      * @param half   how many columns are free on each side of the middle one
      */
     static void draw(Canvas canvas, int middle, int foot, int room, int half, EnergyStatus status) {
-        float effort = status.effort();
-        float moves = status.calm() ? 0.0F : status.seconds();
+        draw(canvas, middle, foot, room, half, status.effort(), status.calm() ? 0.0F : status.seconds());
+    }
+
+    /** The same flame for whoever has no status, such as the sign on a button: it stands still while {@code moves} does. */
+    static void draw(Canvas canvas, int middle, int foot, int room, int half, float effort, float moves) {
         // In a small room even the resting flame has to be seen, so it shrinks less than the high one.
         float tall = Math.min(room, TALL * Math.min(1.0F, 0.4F + 0.6F * room / TALLEST) + TALLER * effort);
         float wide = (WIDE + WIDER * effort) * Math.min(1.0F, (float) half / WIDEST);

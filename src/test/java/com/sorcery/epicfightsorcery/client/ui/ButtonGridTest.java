@@ -95,4 +95,17 @@ class ButtonGridTest {
         assertEquals(this.problem, button.explanation());
         assertEquals(List.of("Todo"), this.pressed);
     }
+
+    @Test
+    void aSignTakesThePlaceOfTheWordsAndTheHintStillSaysTheName() {
+        UiSign sign = (graphics, x, y) -> { };
+        ButtonGrid grid = new ButtonGrid().row(UiIcon.ENDLESS, List.of(button("Endless health").showing(sign), button("Food").showing(sign), button("Food")));
+        List<HudBox> boxes = grid.placed(WIDTH).stream().map(ButtonGrid.Placed::box).toList();
+        assertEquals(boxes.get(0).width(), boxes.get(1).width(), "signs are all of one width, however long the name is");
+        assertEquals(ButtonGrid.BUTTON_HEIGHT, boxes.get(0).width(), "a button with a sign is a square");
+        assertFalse(boxes.get(0).overlaps(boxes.get(1)) || boxes.get(1).overlaps(boxes.get(2)));
+        this.problem = "Only for a Sorcerer";
+        assertEquals("Endless health\nOnly for a Sorcerer", grid.placed(WIDTH).getFirst().button().explanation());
+        assertEquals("Only for a Sorcerer", grid.placed(WIDTH).getLast().button().explanation());
+    }
 }

@@ -39,7 +39,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery dummy remove [player]                    removes the training dummies within 64 blocks of the player
  * /sorcery test                                     test mode on or off: the test windows on the HUD, and no limits on a real fight
  * /sorcery test off                                 test mode and every switch below off
- * /sorcery test focus|energy|stamina|health [player]   that meter never runs out; again to stop, as for every switch
+ * /sorcery test focus|energy|stamina|health|food [player]   that meter never runs out; again to stop, as for every switch
  * /sorcery test cooldowns [player]                  no special has to wait before it can be used again
  * /sorcery test goals [player]                      the book shows the goal of every step of the style ladder
  * /sorcery test voices [player]                     every Cursed mob the player kills says a line
@@ -119,7 +119,7 @@ public final class SorceryCommand {
         lines.add("/sorcery config: every number of the mod; config profile <balanced|canon> switches the balance profile");
         if (debugIsRegistered()) {
             lines.add("Development run only: /sorcery dummy, dummy mortal|cursed|remove: a training dummy");
-            lines.add("/sorcery test: test mode on or off; test focus|energy|stamina|health: that meter never runs out; test cooldowns: no special has to wait");
+            lines.add("/sorcery test: test mode on or off; test focus|energy|stamina|health|food: that meter never runs out; test cooldowns: no special has to wait");
             lines.add("/sorcery test goals|voices|charged|enemy|guard|lightning|blocks; test off: everything for testing off");
         }
         say(context, String.join("\n", lines));

@@ -44,10 +44,11 @@ public enum TestSwitch {
     ENDLESS_HEALTH("health", Endless.Meter.HEALTH, "No blow kills you, and your health is full again at once"),
     /** The specials that prolong a combo can be used again at once. */
     NO_COOLDOWNS("cooldowns", "No cooldowns", "The specials that have a cooldown are ready again at once",
-        SpecialCooldowns::isOffForTest, SpecialCooldowns::toggleForTest);
+        SpecialCooldowns::isOffForTest, SpecialCooldowns::toggleForTest),
+    ENDLESS_FOOD("food", Endless.Meter.FOOD, "You never get hungry. A full stomach also heals you quickly, as always");
 
     /** The meters that never run out, in the order a player reads them. */
-    public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH);
+    public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD);
 
     private final String word;
     private final String shownName;

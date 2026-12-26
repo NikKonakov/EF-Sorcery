@@ -70,7 +70,12 @@ final class ArmedEye {
         float breath = breath(armed, status.calm());
         // The next blow of a held key lights it up as the press did.
         float flare = status.motion().flash() && !status.calm() ? 1.0F : flare(armed, status.calm());
-        float height = halfHeight * opening(armed);
+        eye(canvas, cx, cy, halfWidth, halfHeight, opening(armed), breath, flare);
+    }
+
+    /** The same eye for whoever has no status, such as the sign on a button. */
+    static void eye(Canvas canvas, int cx, int cy, int halfWidth, int halfHeight, float open, float breath, float flare) {
+        float height = halfHeight * open;
         for (int x = -halfWidth; x <= halfWidth; x++) {
             int reach = lid(x, halfWidth, height);
             int nextReach = lid(Math.abs(x) + 1, halfWidth, height);

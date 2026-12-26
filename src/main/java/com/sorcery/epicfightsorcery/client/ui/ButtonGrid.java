@@ -24,6 +24,11 @@ public final class ButtonGrid {
     static final int PAD = 4;
     static final int GAP = 2;
     static final int WORD_PAD = 4;
+    /** A sign and the button's edge round it: a square. */
+    static final int SIGN_WIDTH = UiIcon.SIZE + 2;
+    /** Tunes how far a sign sinks into the ground of its button while its switch is off, and while it cannot be pressed. */
+    private static final int VEIL = 0x90000000;
+    private static final int VEIL_OFF = 0xD0000000;
     /** Tunes the height of a line of the problem under the rows. */
     private static final int LINE = 10;
 
@@ -31,12 +36,26 @@ public final class ButtonGrid {
      * One button.
      *
      * @param words   what stands on it, one or two words
+     * @param sign    a sign that stands on it in place of the words, or null
      * @param hint    what pressing it does, shown when the mouse rests on it
      * @param problem why it cannot be pressed now, or null when it can; shown in place of the hint
      * @param lit     true while what it stands for is on
      * @param action  what pressing it does
      */
-    public record Button(String words, String hint, Supplier<String> problem, BooleanSupplier lit, Runnable action) {
+    public record Button(String words, UiSign sign, String hint, Supplier<String> problem, BooleanSupplier lit, Runnable action) {
+
+        public Button(String words, String hint, Supplier<String> problem, BooleanSupplier lit, Runnable action) {
+            this(words, null, hint, problem, lit, action);
+        }
+
+        /** The same button with a sign on it in place of its words, all of one width. Its hint has to say the name then. */
+        public Button showing(UiSign sign) {
+            return new Button(this.words, sign, this.hint, this.problem, this.lit, this.action);
+        }
+
+        private int width(ToIntFunction<String> width) {
+            return this.sign == null ? width.applyAsInt(this.words) + 2 * WORD_PAD : SIGN_WIDTH;
+        }
 
         boolean enabled() {
             return this.problem.get() == null;
@@ -45,7 +64,8 @@ public final class ButtonGrid {
         /** What to show when the mouse rests on it. */
         String explanation() {
             String why = this.problem.get();
-            return why == null ? this.hint : why;
+            // A sign has no word on it, so the name comes with the reason too.
+            return why == null ? this.hint : this.sign == null ? why : this.words + "\n" + why;
         }
 
         void press() {
@@ -59,7 +79,12 @@ public final class ButtonGrid {
     record Placed(Button button, HudBox box) {
     }
 
-    private record Row(String name, List<Button> buttons, BooleanSupplier there) {
+    /** @param sign stands in place of the name, or null */
+    private record Row(String name, UiIcon sign, List<Button> buttons, BooleanSupplier there) {
+
+        private int nameWidth(ToIntFunction<String> width) {
+            return this.sign == null ? width.applyAsInt(this.name) : UiIcon.SIZE;
+        }
     }
 
     private final List<Row> rows = new ArrayList<>();
@@ -74,9 +99,15 @@ public final class ButtonGrid {
         return this.rowWhile(() -> true, name, buttons);
     }
 
+    /** The same with a sign in place of the row's name. */
+    public ButtonGrid row(UiIcon sign, List<Button> buttons) {
+        this.rows.add(new Row("", sign, List.copyOf(buttons), () -> true));
+        return this;
+    }
+
     /** A row that is there only while this is true, and takes no room otherwise. */
     public ButtonGrid rowWhile(BooleanSupplier there, String name, List<Button> buttons) {
-        this.rows.add(new Row(name, List.copyOf(buttons), there));
+        this.rows.add(new Row(name, null, List.copyOf(buttons), there));
         return this;
     }
 
@@ -102,12 +133,12 @@ public final class ButtonGrid {
     List<Placed> placed(ToIntFunction<String> width) {
         List<Placed> placed = new ArrayList<>();
         // The names of all rows, also of those that are not there now: the buttons do not move aside for them.
-        int left = PAD + this.rows.stream().mapToInt(row -> width.applyAsInt(row.name())).max().orElse(0) + 2 * PAD;
+        int left = PAD + this.rows.stream().mapToInt(row -> row.nameWidth(width)).max().orElse(0) + 2 * PAD;
         List<Row> shown = this.shownRows();
         for (int i = 0; i < shown.size(); i++) {
             int x = left;
             for (Button button : shown.get(i).buttons()) {
-                int wide = width.applyAsInt(button.words()) + 2 * WORD_PAD;
+                int wide = button.width(width);
                 placed.add(new Placed(button, new HudBox(x, rowTop(i), wide, BUTTON_HEIGHT)));
                 x += wide + GAP;
             }
@@ -176,7 +207,12 @@ public final class ButtonGrid {
         Font font = font();
         List<Row> shown = this.shownRows();
         for (int i = 0; i < shown.size(); i++) {
-            graphics.drawString(font, shown.get(i).name(), PAD, rowTop(i) + (BUTTON_HEIGHT - 8) / 2 + 1, UiTheme.TEXT_DIM, false);
+            Row row = shown.get(i);
+            if (row.sign() != null) {
+                row.sign().draw(graphics, PAD, rowTop(i) + (BUTTON_HEIGHT - UiIcon.SIZE) / 2, UiTheme.TEXT_DIM);
+            } else {
+                graphics.drawString(font, row.name(), PAD, rowTop(i) + (BUTTON_HEIGHT - 8) / 2 + 1, UiTheme.TEXT_DIM, false);
+            }
         }
         for (Placed placed : this.placed(font::width)) {
             HudBox box = placed.box();
@@ -184,6 +220,10 @@ public final class ButtonGrid {
             boolean pointed = placed.button() == this.hovered;
             boolean lit = placed.button().lit().getAsBoolean();
             UiTheme.button(graphics, box.x(), box.y(), box.width(), box.height(), enabled, pointed);
+            if (placed.button().sign() != null) {
+                drawSign(graphics, placed.button().sign(), box, enabled, pointed, lit);
+                continue;
+            }
             if (lit) {
                 graphics.fill(box.x() + 1, box.y() + 1, box.x() + box.width() - 1, box.y() + box.height() - 1, UiTheme.BUTTON_LIT);
             }
@@ -193,6 +233,20 @@ public final class ButtonGrid {
         List<String> problemLines = this.problemLines(font::width);
         for (int i = 0; i < problemLines.size(); i++) {
             graphics.drawString(font, problemLines.get(i), PAD, rowTop(shown.size()) + PAD + i * LINE, UiTheme.RED, false);
+        }
+    }
+
+    /**
+     * On: the sign in its full colors in a bright frame. Off: it is dim, in the edge of every button. So the frame tells it
+     * too, not the color alone. The ground stays dark in both, or a violet sign would drown in it.
+     */
+    private static void drawSign(GuiGraphics graphics, UiSign sign, HudBox box, boolean enabled, boolean pointed, boolean lit) {
+        sign.draw(graphics, box.x() + 1, box.y() + 1);
+        if (lit) {
+            graphics.renderOutline(box.x(), box.y(), box.width(), box.height(), pointed ? UiTheme.GOLD : UiTheme.TEXT);
+        } else if (!pointed || !enabled) {
+            int ground = (enabled ? UiTheme.BUTTON : UiTheme.BUTTON_OFF) & 0xFFFFFF;
+            graphics.fill(box.x() + 1, box.y() + 1, box.x() + box.width() - 1, box.y() + box.height() - 1, (enabled ? VEIL : VEIL_OFF) | ground);
         }
     }
 

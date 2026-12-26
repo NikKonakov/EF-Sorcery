@@ -2,8 +2,11 @@ package com.sorcery.epicfightsorcery.client.ui;
 
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.joml.Vector2i;
+import org.joml.Vector2ic;
 
 /**
  * What F7 opens: the interface as it is in the game, with a free mouse to change it, for example
@@ -33,6 +36,10 @@ public final class ArrangeScreen extends Screen {
      * is half a second. A double-click must not bring back what it has just hidden.
      */
     private static final int CALM_TICKS = 10;
+
+    /** Tunes how far under the mouse the hint of a button in a window stands: more than the button is high. And its distance from the edge of the screen. */
+    private static final int HINT_AWAY = 20;
+    private static final int HINT_EDGE = 4;
 
     /** A button of a title bar that was pressed, and the place it had then. */
     private record Press(UiElement part, PartButton button, HudBox place) {
@@ -178,6 +185,13 @@ public final class ArrangeScreen extends Screen {
         return !shown.isWindow() && !shownBox.equals(hidden) && shownBox.equals(shownBox.around(hidden));
     }
 
+    /** Where a hint stands that must not hide what is beside the mouse: under it, or over it at the bottom of the screen. */
+    private static Vector2ic under(int screenWidth, int screenHeight, int mouseX, int mouseY, int width, int height) {
+        int below = mouseY + HINT_AWAY;
+        return new Vector2i(Math.max(HINT_EDGE, Math.min(mouseX, screenWidth - width - HINT_EDGE)),
+            below + height + HINT_EDGE <= screenHeight ? below : Math.max(HINT_EDGE, mouseY - HINT_AWAY - height));
+    }
+
     /** The button of a strip or a title bar the player sees at this point, or null. A strip lies over the windows. */
     private PartButton buttonAt(double mouseX, double mouseY) {
         PartStrip strip = this.strip();
@@ -214,7 +228,8 @@ public final class ArrangeScreen extends Screen {
         if (hovered != null) {
             this.setTooltipForNextRenderPass(hovered.hint(this.active, this.screen()));
         } else if (inside != null) {
-            this.setTooltipForNextRenderPass(Component.literal(inside.explanation()));
+            // Under the mouse, not beside it: the other buttons of the row stay in sight.
+            this.setTooltipForNextRenderPass(Tooltip.splitTooltip(this.minecraft, Component.literal(inside.explanation())), ArrangeScreen::under, true);
         }
         for (UiElement part : this.parts) {
             part.hoverContent(part == this.active ? inside : null);

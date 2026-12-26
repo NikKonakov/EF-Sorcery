@@ -341,7 +341,7 @@ The unit test `SoundFilesTest` reads the files: mono, a subtitle for every event
 The test panel keeps its GameTests in `gametest/TestUiGameTests.java`:
 
 - `everyTestSwitchGoesOnAndOffAndTheClientHearsOfIt`: the switches of the test menu start off, go on and off, what the client is sent says which one is on, and all go off with test mode.
-- `anEndlessMeterIsFullAgainInTheNextTickUntilItIsSwitchedOff`: Focus, cursed energy, stamina and health of a real player are full again in the next tick, a deadly blow does not kill, and with test mode off nothing is filled any more.
+- `anEndlessMeterIsFullAgainInTheNextTickUntilItIsSwitchedOff`: Focus, cursed energy, stamina, health and hunger of a real player are full again in the next tick, a deadly blow does not kill, and with test mode off nothing is filled any more.
 - `withoutCooldownsEachOfThemComesAgainAtOnce` (in `gametest/SpecialCooldownGameTests.java`): with "No cooldowns" on, a special that waits is ready at once and none that is used waits, the player's client hears of it, and with test mode off the next one waits again.
 - `aButtonOfTheTestMenuWritesNothingIntoTheChat`: every button a client sends does what its command does, the chat stays empty, a line that fails tells the menu why, and without operator rights nothing happens.
 - `thePanelShowsTheValuesTheModTracksForAPlayer`: the panel built for a Sorcerer holds the groups of the mod's own values, and the cursed energy and Focus rows show what the player's data holds. No screen is drawn: a stand-in player has no client.
