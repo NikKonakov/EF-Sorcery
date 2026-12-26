@@ -48,8 +48,11 @@ public enum SpecialHit {
      * blocks: in the air he is hardly slowed down. Not "finalBlow": a file with the three blocks of before would throw him too far.
      */
     FINAL_BLOW("finalBlowWeight", 9.4, 2.4, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
-    /** The slide's sole at the shin: hardly any damage, the target bends forward over the feet. */
-    SLIDE_TOUCH("slideTouch", 0.5, 0.4, 0.55F),
+    /**
+     * The slide's sole at the shin: hardly any damage, the target bends forward over the feet and stays where he is for the kick. Not
+     * "slideTouch": that one pushed, and a small slime, twenty times lighter than a zombie, flew out of reach (the author, Dec 26).
+     */
+    SLIDE_TOUCH("slideStop", 0.5, 0.0, 0.55F),
     /**
      * Both soles, with a jump off the shoulders behind them: heavy, though less than a Final Blow. With the lift he flies about
      * five and a half blocks. Not "slideKick": that was the lighter kick of before.

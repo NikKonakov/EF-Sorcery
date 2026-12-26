@@ -627,7 +627,7 @@
   "epicfight_sorcery.configuration.returnLeftJab": "Return Blow, left jab",
   "epicfight_sorcery.configuration.returnStraight": "Return Blow, straight",
   "epicfight_sorcery.configuration.crashCharge": "Guard Crash",
-  "epicfight_sorcery.configuration.slideTouch": "Slide, the touch",
+  "epicfight_sorcery.configuration.slideStop": "Slide, the touch",
   "epicfight_sorcery.configuration.slideKip": "Slide, the kick",
   "epicfight_sorcery.configuration.kneeUpSeconds": "Brawler: Rising Knee, cooldown (seconds)",
   "epicfight_sorcery.configuration.kneeUp": "Rising Knee",

@@ -301,6 +301,8 @@ The new rules of the Focus (Dec 25) have `gametest/FocusGainGameTests.java` (wha
 
 They do not see that the player's own client hears of the parry (`special/ChasePayload`), nor the sparks (`client/fx/SpecialFxClient`).
 
+Whoever Epic Fight does not animate, a slime for example, has `gametest/HeldStillGameTests.java`: every blow of Return Blow, Counter Barrage, Brace and Answer, the storm of kicks and the spinning top meets a small and a middle slime that hops by itself; the hold stops every movement, always ends, and is given to no golem, zombie or player. `SlideGameTests.aSlimeWaitsForTheKickToo` plays the slide against slimes that stand, hop towards him and hop away.
+
 The hold of an enemy has `gametest/HoldStunGameTests.java`, which counts in ticks how long a real mob is stunned:
 
 - `aStunLastsAsLongAsAsked`: 0.8 seconds for a zombie and 1.0 for a cave spider. Epic Fight alone makes about 0.15 of both.

@@ -204,7 +204,7 @@ public final class HeavyImpact {
             if (cast.extendsTheSeries && target.isAlive()) {
                 pushesInFrontOfHim(patch, cast, target);
             } else {
-                SpecialMoves.throwAway(target, thrown, struck.hit(), struck.pushedFrom());
+                SpecialMoves.throwAway(target, thrown, struck.hit(), struck.pushedFrom(), false);
             }
         }
         cast.struck.clear();
@@ -217,7 +217,7 @@ public final class HeavyImpact {
             .subtract(target.position()).multiply(1.0, 0.0, 1.0);
         double blocks = Math.min(way.length(), FURTHEST_IN_FRONT);
         if (blocks > 0.1) {
-            SpecialMoves.push(target, (float) blocks, target.position().subtract(way));
+            SpecialMoves.pushNear(target, (float) blocks, target.position().subtract(way));
         }
     }
 

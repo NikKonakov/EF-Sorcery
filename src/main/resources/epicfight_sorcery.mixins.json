@@ -6,6 +6,7 @@
   "mixins": [
     "DeathHarvestOrbMixin",
     "InventoryMixin",
+    "LivingEntityMixin",
     "LivingEntityPatchMixin",
     "PlayerMixin",
     "SkillContainerMixin",

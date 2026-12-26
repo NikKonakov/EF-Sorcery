@@ -53,7 +53,8 @@ import yesman.epicfight.world.damagesource.StunType;
  * the player chose in it arrives. A special that misses holds nobody during the rest of its clip: that time
  * is the player's punishment, and the enemy may strike.
  * <p>
- * Players are never held by it, only mobs. Server thread only.
+ * Players are never held by it, only mobs. Whoever Epic Fight does not animate, a slime for example, has no stun to play: he is
+ * held between the blows of one special by {@link HeldStill}, under the same rules, and punches do not hold him. Server thread only.
  */
 public final class HoldStun {
     private HoldStun() {}
@@ -84,6 +85,7 @@ public final class HoldStun {
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_PRE.registerEvent(HoldStun::beforePunch, -1);
         EpicFightEventHooks.Animation.BEGIN.registerEvent(HoldStun::onClipBegins);
         NeoForge.EVENT_BUS.addListener(HoldStun::afterPlayerHurt);
+        HeldStill.init();
         TestPanelSources.register(HoldStun::panelRows);
     }
 
@@ -111,6 +113,9 @@ public final class HoldStun {
         rulesOf(attacker).acted(now(attacker));
         if (holdable(attacker) == null) {
             Stuns.apply(attacker, seconds);
+            if (HeldStill.fits(attacker)) {
+                HeldStill.hold(attacker, Math.round(seconds * 20.0F));
+            }
         } else {
             hold(player, attacker, Math.round(seconds * 20.0F), "his blow was parried");
         }
@@ -124,22 +129,32 @@ public final class HoldStun {
      * Call it before the blow's own stun ({@link Stuns}), which then lasts at least that long.
      */
     public static void goesOn(ServerPlayer player, LivingEntity target, float seconds) {
-        if (holdable(target) == null) {
+        if (holdable(target) == null && !HeldStill.fits(target)) {
             return;
         }
         int next = (int) Math.ceil(seconds * 20.0F) + AFTER_CONTACT_TICKS;
         int ticks = Math.min(next, ticks(SorceryConfig.HOLD_LONGEST_ATTACK_SECONDS));
         int granted = rulesOf(target).goesOn(now(target), player.getUUID(), ticks, limits());
         if (granted > 0) {
+            standsStill(target, granted);
             remember(player, target, "more of the attack may follow", granted);
         }
     }
 
     /** As {@link #goesOn}, but the next blow is the second half of this one and comes by itself: nothing cuts the hold short before it. */
     public static void halfABlow(ServerPlayer player, LivingEntity target, float seconds) {
-        if (holdable(target) != null) {
+        if (holdable(target) != null || HeldStill.fits(target)) {
             int ticks = (int) Math.ceil(seconds * 20.0F) + AFTER_CONTACT_TICKS;
-            remember(player, target, "the other half of the blow follows", rulesOf(target).halfABlow(now(target), player.getUUID(), ticks, limits()));
+            int granted = rulesOf(target).halfABlow(now(target), player.getUUID(), ticks, limits());
+            standsStill(target, granted);
+            remember(player, target, "the other half of the blow follows", granted);
+        }
+    }
+
+    /** Whoever has a flinch gets it with the blow; for everybody else this is the hold. */
+    private static void standsStill(LivingEntity target, int ticks) {
+        if (HeldStill.fits(target)) {
+            HeldStill.hold(target, ticks);
         }
     }
 
@@ -242,13 +257,16 @@ public final class HoldStun {
         double reach = clip instanceof SpecialAnimation special ? Math.max(REACH, special.blocksOfItsRun(patch)) : REACH;
         for (LivingEntity enemy : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(reach),
                 other -> other != player && other.isAlive() && other.hasData(SorceryAttachments.HOLD_RULES))) {
-            if (enemy.position().subtract(player.position()).dot(ahead) <= 0.0 || holdable(enemy) == null) {
+            if (enemy.position().subtract(player.position()).dot(ahead) <= 0.0 || holdable(enemy) == null && !HeldStill.isHeld(enemy)) {
                 continue;
             }
             int granted = clip instanceof SpecialAnimation
                 ? rulesOf(enemy).prolongBySpecial(now(enemy), player.getUUID(), needed, limits())
                 : rulesOf(enemy).prolong(now(enemy), player.getUUID(), needed, limits());
-            if (granted > 0 && Stuns.prolong(enemy, granted / 20.0F)) {
+            if (granted > 0 && HeldStill.isHeld(enemy)) {
+                HeldStill.hold(enemy, granted);
+                remember(player, enemy, "until the attack lands", granted);
+            } else if (granted > 0 && Stuns.prolong(enemy, granted / 20.0F)) {
                 remember(player, enemy, "until the attack lands", granted);
             }
         }
@@ -302,9 +320,18 @@ public final class HoldStun {
      */
     public static void seriesOver(LivingEntity target) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-        if (patch != null && target.isAlive() && !(target instanceof Player)) {
+        HeldStill.letGo(target);
+        if ((patch != null || target.hasData(SorceryAttachments.HOLD_RULES)) && target.isAlive() && !(target instanceof Player)) {
             rulesOf(target).seriesOver(now(target), stunLeft(target), limits());
         }
+    }
+
+    /**
+     * A heavy blow has landed, and he flies only when its impact is over. Whoever has a picture for it waits in that; everybody
+     * else stands still. Call it after {@link #seriesOver}.
+     */
+    public static void waitsForTheThrow(LivingEntity target, float seconds) {
+        standsStill(target, (int) Math.ceil(seconds * 20.0F));
     }
 
     /** The blow he was held for has missed, or whoever held him was stopped: in so many seconds he can act again. Mobs only. */
@@ -314,6 +341,10 @@ public final class HoldStun {
             rulesOf(target).letGo(now(target), ticks, limits());
             // In place of the long clip he hangs in.
             Stuns.apply(target, seconds);
+            if (HeldStill.isHeld(target)) {
+                HeldStill.letGo(target);
+                HeldStill.hold(target, ticks);
+            }
         }
     }
 

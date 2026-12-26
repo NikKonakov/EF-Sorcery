@@ -38,6 +38,8 @@ public final class SpecialAims {
     private static final double RUSH_FINDS = 11.5;
     private static final double RUSH_REACH = 1.7;
     private static final double RUSH_REACH_WITH_LAG = 5.0;
+    /** Blocks of height below which a fist at the chest passes over somebody: a small slime has half a block, a middle one a whole one. */
+    private static final float LOW = 1.2F;
     /** The cartwheel is put aside, so nobody can set its reach. */
     private static final double WHEEL_REACH = 1.5;
     /** The blows at one enemy and the push find whom they meet up to 60 degrees to each side of where he looks: this is the cosine. */
@@ -190,6 +192,20 @@ public final class SpecialAims {
                 SpecialMoves.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, there.who()));
             }
         });
+    }
+
+    /**
+     * In the last tick of a punch that has met nobody: whoever stands right in front of him and is so low that the fist has gone over
+     * him. A body as high as a player's is left to the fist.
+     */
+    static void strikeWhoIsLow(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        ServerPlayer player = patch.getOriginal();
+        if (!patch.getCurrentlyAttackTriedEntities().isEmpty() || patch.getAnimator().getPlayerFor(null).getElapsedTime() < phase.contact - ONE_TICK) {
+            return;
+        }
+        SpecialPaths.whoIsAhead(player, patch.getYRot(), STORM_FINDS).map(SpecialPaths.Ahead::who)
+            .filter(target -> target.getBbHeight() < LOW && player.hasLineOfSight(target))
+            .ifPresent(target -> SpecialMoves.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target)));
     }
 
     /** The kick of the slide: only the enemy who was touched. */

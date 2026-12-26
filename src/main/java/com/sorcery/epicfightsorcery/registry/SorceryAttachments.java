@@ -165,6 +165,10 @@ public final class SorceryAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<HoldRules>> HOLD_RULES =
         REGISTRY.register("hold_rules", () -> AttachmentType.builder(() -> new HoldRules()).build());
 
+    /** {@code epicfight_sorcery:held_still}: on the server, on somebody Epic Fight does not animate: ticks he is still held ({@code combat/HeldStill}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> HELD_STILL =
+        REGISTRY.register("held_still", () -> AttachmentType.builder(() -> 0).build());
+
     /** {@code epicfight_sorcery:last_hold}: the last enemy this player held, for the test panel. Unsaved. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<HoldStun.LastHold>>> LAST_HOLD =
         REGISTRY.register("last_hold", () -> AttachmentType.builder(() -> Optional.<HoldStun.LastHold>empty()).build());

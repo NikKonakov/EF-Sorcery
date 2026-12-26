@@ -81,6 +81,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     private RunUp run;
     private boolean movedByCode;
     private boolean hyperArmor;
+    private boolean findsWhoIsLow;
 
     /**
      * @param timing where wind-up, attack and struck pose lie in the clip
@@ -203,6 +204,15 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         at.x = height.x;
         at.y = height.y;
         at.z = height.z;
+    }
+
+    /**
+     * For a punch at the height of a chest that follows something else, a block for example: it also meets the one in front of him who
+     * is too low for the fist, a small slime ({@link SpecialAims#strikeWhoIsLow}).
+     */
+    public SpecialAnimation findsWhoIsLow() {
+        this.findsWhoIsLow = true;
+        return this;
     }
 
     /**
@@ -348,6 +358,9 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         }
         SpecialMoves.during(player, hitOf(phase), () ->
             super.hurtCollidingEntities(patch, prevElapsedTime, elapsedTime, prevState, state, phase));
+        if (findsWhoIsLow) {
+            SpecialAims.strikeWhoIsLow(player, this, phase);
+        }
     }
 
     /**

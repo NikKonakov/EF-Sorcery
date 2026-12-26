@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.HeldStill;
 import com.sorcery.epicfightsorcery.combat.HoldRules;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -15,13 +16,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -63,6 +67,8 @@ public final class SlideGameTests {
         private int free;
         private double back;
         private double up;
+        /** The most he went from the place of the touch, and rose, before the kick. */
+        private double slippedAway;
         private boolean rolled;
         private final List<String> went = new ArrayList<>();
 
@@ -101,6 +107,8 @@ public final class SlideGameTests {
                 } else if (enemy.getHealth() < health && kicked == NEVER) {
                     kicked = tick;
                     stoodAtTheKick = before;
+                } else if (touched != NEVER && kicked == NEVER) {
+                    slippedAway = Math.max(slippedAway, Math.max(before.subtract(stoodAtTheTouch).horizontalDistance(), before.y - stoodAtTheTouch.y));
                 }
                 eachTick.accept(tick);
                 EventHooks.fireEntityTickPre(enemy);
@@ -114,7 +122,7 @@ public final class SlideGameTests {
                 if (kicked != NEVER) {
                     back = enemy.position().subtract(stoodAtTheKick).horizontalDistance();
                     up = Math.max(up, enemy.getY() - stoodAtTheKick.y);
-                } else if (touched != NEVER && !held.getEntityState().hurt()) {
+                } else if (touched != NEVER && !(held == null ? HeldStill.isHeld(enemy) : held.getEntityState().hurt())) {
                     free++;
                 }
             }
@@ -134,8 +142,8 @@ public final class SlideGameTests {
 
         @Override
         public String toString() {
-            return String.format(Locale.ROOT, "touched in tick %d with %.2f between them, kicked in tick %d, free for %d ticks, nearest %.2f, "
-                + "flew %.2f back and %.2f up, %s", touched, sole, kicked, free, nearest, back, up, went);
+            return String.format(Locale.ROOT, "touched in tick %d with %.2f between them, slipped %.2f away, kicked in tick %d, free for %d ticks, "
+                + "nearest %.2f, flew %.2f back and %.2f up, %s", touched, sole, slippedAway, kicked, free, nearest, back, up, went);
         }
     }
 
@@ -175,9 +183,42 @@ public final class SlideGameTests {
     private static void checkTheKick(String what, Slide slide, List<String> wrong) {
         boolean flies = slide.back > 4.2 && slide.back < 7.0 && slide.up > 0.2 && slide.up < 0.6;
         // The player flies on behind him and never through him.
-        if (!slide.isKickedInTime() || slide.free > 0 || !flies || slide.nearest < 0.45 || slide.rolled) {
+        if (!slide.isKickedInTime() || slide.free > 0 || slide.slippedAway > 0.1 || !flies || slide.nearest < 0.45 || slide.rolled) {
             wrong.add(what + ": " + slide);
         }
+    }
+
+    /**
+     * Seen by the author, Dec 26: a small slime was thrown out of reach by the touch. Epic Fight does not animate slimes, and a small one weighs
+     * a twentieth of a zombie. Standing, hopping towards him and hopping away: it stays where the touch has met it, and the kick comes.
+     */
+    @GameTest(template = "empty")
+    public static void aSlimeWaitsForTheKickToo(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 20, null);
+        for (int size : new int[] {1, 2}) {
+            for (double away : new double[] {1.5, 4.0, 6.5}) {
+                for (double hops : new double[] {0.0, -0.12, 0.12}) {
+                    Slide slide = new Slide(helper, EntityType.SLIME, new Vec3(0.0, 0.0, away));
+                    ((Slime) slide.enemy).setSize(size, true);
+                    slide.enemy.setYRot(hops > 0.0 ? 0.0F : 180.0F);
+                    slide.play(tick -> {
+                        // Its own will chooses another way every second or two; until the touch it is to hop this way.
+                        if (slide.touched == NEVER && hops != 0.0 && slide.enemy.onGround() && tick % 3 == 0) {
+                            slide.enemy.setDeltaMovement(0.0, 0.42, hops);
+                        }
+                    });
+                    if (!slide.isKickedInTime() || slide.free > 0 || slide.slippedAway > 0.1 || slide.rolled) {
+                        wrong.add("size " + size + " at " + away + " blocks, hops " + hops + ": " + slide);
+                    }
+                    // A middle one that dies leaves small ones behind.
+                    helper.getLevel().getEntitiesOfClass(Slime.class, new AABB(BlockPos.containing(SpecialMoveGameTests.RUNWAY)).inflate(60.0)).forEach(Slime::discard);
+                }
+            }
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 20, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
     }
 
     /** A golem is neither stunned nor thrown. He gets both blows all the same, and the player stays in front of him. */

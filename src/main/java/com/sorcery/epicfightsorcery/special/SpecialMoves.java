@@ -860,7 +860,7 @@ public final class SpecialMoves {
                 if (share < 1.0F) {
                     weakEffect(event.getTarget(), now.hit(), share, from);
                 } else {
-                    effect(patch, cast, event.getTarget(), now.hit(), from);
+                    effect(patch, cast, event.getTarget(), now.hit(), from, next > 0.0F);
                 }
             }
             if (now.hit().isHeavy()) {
@@ -868,6 +868,9 @@ public final class SpecialMoves {
             }
             if (!(next > 0.0F)) {
                 HoldStun.seriesOver(event.getTarget());
+            }
+            if (now.hit().isHeavy()) {
+                HoldStun.waitsForTheThrow(event.getTarget(), SorceryConfig.impactSeconds(now.hit()));
             }
         }
     }
@@ -1042,8 +1045,10 @@ public final class SpecialMoves {
     /**
      * What a blow does to its target. The stun comes first, because it stops the target where it
      * stands. Someone who cannot be stunned is only pushed, and someone who lies already stays down.
+     *
+     * @param moreFollows the attack may hit him again: he must not fly out of its reach
      */
-    private static void effect(ServerPlayerPatch player, SpecialCast cast, LivingEntity target, SpecialHit hit, Vec3 from) {
+    private static void effect(ServerPlayerPatch player, SpecialCast cast, LivingEntity target, SpecialHit hit, Vec3 from, boolean moreFollows) {
         HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
         if (patch == null) {
             return; // Epic Fight does not animate this kind of entity.
@@ -1088,7 +1093,7 @@ public final class SpecialMoves {
             return;
         }
         if (cast.extendsTheSeries && target == cast.staysInReach) {
-            push(target, SpecialAims.asideToTheNextHit(cast, target, player.getYRot()), from);
+            pushNear(target, SpecialAims.asideToTheNextHit(cast, target, player.getYRot()), from);
             if (!(target instanceof Player)) {
                 // The next hit is to meet his front.
                 target.lookAt(EntityAnchorArgument.Anchor.FEET, target.position().subtract(SpecialPaths.ahead(player.getYRot())));
@@ -1096,7 +1101,7 @@ public final class SpecialMoves {
             return;
         }
         if (!hit.isHeavy()) {
-            throwAway(target, patch, hit, from);
+            throwAway(target, patch, hit, from, moreFollows);
         }
         if (hit.sweepsAside() && !(target instanceof Player) && Stuns.hasAHumansBody(target)) {
             // The arm whirls him round. The stagger is drawn backwards, so he looks against the way he goes, or he would glide sideways.
@@ -1125,10 +1130,10 @@ public final class SpecialMoves {
         }
     }
 
-    /** The push of a blow, and its way up for the few that have one. */
-    static void throwAway(LivingEntity target, HurtableEntityPatch<?> patch, SpecialHit hit, Vec3 from) {
+    /** The push of a blow, and its way up for the few that have one. @param staysNear as in {@link #pushNear} */
+    static void throwAway(LivingEntity target, HurtableEntityPatch<?> patch, SpecialHit hit, Vec3 from, boolean staysNear) {
         // A push is measured over the floor, which takes most of it at once. In the air nothing does.
-        push(target, SorceryConfig.specialPush(hit) * (hit.throwsOutOfTheAir() && HeavyImpact.isInTheAir(target) ? PUSH_IN_THE_AIR : 1.0F), from);
+        push(target, SorceryConfig.specialPush(hit) * (hit.throwsOutOfTheAir() && HeavyImpact.isInTheAir(target) ? PUSH_IN_THE_AIR : 1.0F), from, staysNear);
         // Weight and resistance count for the way up as Epic Fight counts them for the way back.
         double lift = FightingStyleRules.liftSpeed(SorceryConfig.specialLift(hit), target.getGravity())
             * Math.min(1.0, FightingStyleRules.REFERENCE_WEIGHT / patch.getWeight())
@@ -1156,11 +1161,24 @@ public final class SpecialMoves {
 
     /** Slides somebody away from a place, as many blocks as a target of a zombie's weight goes. */
     public static void push(LivingEntity target, float blocks, Vec3 from) {
+        push(target, blocks, from, false);
+    }
+
+    /**
+     * The same for a blow after which the attack goes on: whoever is lighter than a zombie goes no further than one. Epic Fight's own
+     * rule would send a small slime twenty times as far, and the next blow would meet nobody.
+     */
+    static void pushNear(LivingEntity target, float blocks, Vec3 from) {
+        push(target, blocks, from, true);
+    }
+
+    private static void push(LivingEntity target, float blocks, Vec3 from, boolean staysNear) {
         HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
         if (patch == null || cannotBeBrokenOff(target)) {
             return;
         }
-        float strength = FightingStyleRules.pushStrength(blocks, patch.getWeight());
+        float weight = staysNear ? Math.max(patch.getWeight(), FightingStyleRules.REFERENCE_WEIGHT) : patch.getWeight();
+        float strength = FightingStyleRules.pushStrength(blocks, weight);
         if (strength > 0.0F) {
             patch.knockBackEntity(from, strength);
         }
