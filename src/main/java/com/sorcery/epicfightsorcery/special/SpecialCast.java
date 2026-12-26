@@ -107,7 +107,7 @@ public final class SpecialCast {
     boolean ran;
     float ranTowards;
     boolean committed;
-    /** Where he took off for that rush; for the cartwheel, where he stood when it began. */
+    /** Where he took off for that rush; for the cartwheel and the lariat, where he was when it began. */
     @Nullable Vec3 tookOff;
     /** Where the player stood a tick ago. */
     @Nullable Vec3 lastPlace;

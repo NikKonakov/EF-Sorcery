@@ -65,7 +65,7 @@ class LariatRulesTest {
     }
 
     private static boolean meets(double ahead, double right, double tall, float time) {
-        return LariatRules.meets(ahead - 0.3, ahead + 0.3, right - 0.3, right + 0.3, -0.4, tall - 0.4, time);
+        return LariatRules.meets(ahead - 0.3, ahead + 0.3, right - 0.3, right + 0.3, -0.4, tall - 0.4, time, 1.0);
     }
 
     @Test
@@ -73,17 +73,54 @@ class LariatRulesTest {
         assertTrue(meets(0.8, 0.36, 1.95, 0.368F), "straight ahead");
         assertTrue(meets(0.8, 1.36, 1.95, 0.368F), "a block to his right");
         assertTrue(meets(0.8, -0.14, 1.95, 0.368F), "half a block to his left");
-        assertFalse(meets(0.8, -0.7, 1.95, 0.368F), "a block to his left");
-        assertFalse(meets(1.6, 0.36, 1.95, 0.368F), "out of reach");
+        assertTrue(meets(0.8, -0.8, 1.95, 0.368F), "a block left of where he aims");
+        assertFalse(meets(0.8, -1.0, 1.95, 0.368F), "further to his left");
+        assertTrue(meets(0.8, 1.6, 1.95, 0.368F), "as far to his right");
+        assertFalse(meets(0.8, 1.8, 1.95, 0.368F), "further to his right");
+        assertTrue(meets(1.5, 0.36, 1.95, 0.368F), "a little beyond the fist");
+        assertFalse(meets(1.7, 0.36, 1.95, 0.368F), "out of reach");
         assertTrue(meets(-0.5, 0.36, 1.95, 0.368F), "under him");
         assertFalse(meets(-0.7, 0.36, 1.95, 0.368F), "behind him");
+    }
+
+    /** The size the author sets while he plays: ahead and to the sides, and never behind him. */
+    @Test
+    void theSizeOfTheHitBoxesCountsForTheArmToo() {
+        for (double times : new double[] {0.75, 1.0, 1.5}) {
+            for (double off : new double[] {-0.01, 0.01}) {
+                boolean inside = off < 0.0;
+                assertEquals(inside, LariatRules.meets(1.3 * times + off, 3.0, 0.0, 0.6, 0.0, 1.95, 0.368F, times), "ahead, " + times);
+                assertEquals(inside, LariatRules.meets(0.5, 1.1, 1.4 * times + off, 3.0, 0.0, 1.95, 0.368F, times), "right, " + times);
+                assertEquals(inside, LariatRules.meets(0.5, 1.1, -3.0, -0.6 * times - off, 0.0, 1.95, 0.368F, times), "left, " + times);
+            }
+            assertFalse(LariatRules.meets(-1.0, -0.31, 0.0, 0.6, 0.0, 1.95, 0.368F, times), "behind him, " + times);
+        }
+    }
+
+    /** The server sees him behind his own screen, and in the last tick the whole way counts all the same, never more than that. */
+    @Test
+    void theEndOfTheWayCountsWithADelayToo() {
+        assertEquals(0.9, LariatRules.stillToGo(1.4, 0.55), CLOSE, "two ticks behind");
+        assertEquals(1.5, LariatRules.stillToGo(0.8, 0.5), CLOSE, "three ticks behind");
+        assertEquals(0.0, LariatRules.stillToGo(2.3, 0.3), CLOSE, "he is there");
+        assertEquals(0.0, LariatRules.stillToGo(2.6, 0.3), CLOSE, "he has jumped with a run-up");
+        assertEquals(0.0, LariatRules.stillToGo(0.8, 0.0), CLOSE, "a wall has stopped him");
+    }
+
+    /** Whoever the arm would meet is among those who are asked at all, a wide body too. */
+    @Test
+    void nobodyInReachIsLeftOut() {
+        for (double half : new double[] {0.2, 0.3, 0.7, 1.02}) {
+            double middle = Math.hypot(1.3 + 1.5 + half, 1.4 + half);
+            assertTrue(middle - half <= LariatRules.furthest(1.5, 1.0), "half a body of " + half);
+        }
     }
 
     /** The arm goes over a low one at first, and meets him when it has come down. */
     @Test
     void itComesDownToALowOne() {
         assertFalse(meets(0.8, 0.36, 0.7, 0.340F));
-        assertTrue(LariatRules.meets(0.5, 1.1, 0.0, 0.6, 0.0, 0.3, LariatRules.LANDS), "a silverfish");
+        assertTrue(LariatRules.meets(0.5, 1.1, 0.0, 0.6, 0.0, 0.3, LariatRules.LANDS, 1.0), "a silverfish");
         assertTrue(LariatRules.armHeight(0.330F) > LariatRules.armHeight(0.400F));
     }
 }

@@ -65,12 +65,15 @@ public final class LariatRules {
 
     private static final float[] ARM_MOMENTS = {0.320F, 0.370F, 0.390F, 0.410F, 0.460F};
     private static final double[] ARM_HEIGHTS = {1.37, 1.23, 1.02, 0.80, 0.48};
-    /** An arm is about so thick, upward and downward. */
-    private static final double THICK = 0.25;
-    /** Blocks from his middle to the fist, to the edge of a body; and so far to each side of it. He flies a little left of whom he meets. */
-    static final double REACH = 1.0;
-    private static final double TO_THE_RIGHT = 1.1;
-    private static final double TO_THE_LEFT = 0.0;
+    /** So far above and below the arm somebody is still met. More than an arm is thick, or whoever stands near and beside him is passed before it is down at his neck. */
+    private static final double THICK = 0.5;
+    /**
+     * Blocks from his middle to the edge of a body, ahead and to each side. That is more than the arm: up to the fist it is 1.0, and his chest is at 0.0 (the author, Dec 26:
+     * the lariat is hard to land). He flies 0.36 to the left of the line he aims along, so it is about as far to both sides of that line.
+     */
+    private static final double REACH = 1.3;
+    private static final double TO_THE_RIGHT = 1.4;
+    private static final double TO_THE_LEFT = -0.6;
     /** Half his own body: whoever he flies over is met too. */
     private static final double HIS_BACK = 0.3;
 
@@ -79,16 +82,41 @@ public final class LariatRules {
         return between(ARM_MOMENTS, ARM_HEIGHTS, time);
     }
 
+    /** Blocks he is drawn to fly until the foot is on the floor, and how many ticks the server is behind at most, with a usual connection. */
+    private static final double WAY = 2.3;
+    private static final double TICKS_BEHIND = 3.0;
+
+    /**
+     * What he still has to go when the server asks for the last time, in blocks. It sees him two or three ticks behind his own screen, more than a block at this speed, and
+     * without this everybody at the end of the way would be passed through.
+     *
+     * @param went blocks from where he pressed the key
+     * @param step blocks in the last tick: less in a shorter flight, and none when a wall has stopped him
+     */
+    static double stillToGo(double went, double step) {
+        return Math.max(0.0, Math.min(WAY - went, step * TICKS_BEHIND));
+    }
+
+    /** The corner of a wide body is further away than its side. */
+    private static final double CORNER = 0.5;
+
+    /** Nobody whose edge is further from his middle is met. @param times see {@link #meets} */
+    static double furthest(double stillToGo, double times) {
+        return Math.hypot(REACH * times + stillToGo, TO_THE_RIGHT * times) + CORNER;
+    }
+
     /**
      * Is somebody in the way of the arm at this moment? Asked with the edges of his body, seen from the player's feet, in blocks.
      *
+     * @param times    how many times as far as usual it meets somebody, ahead and to the sides: the setting for the size of the hit boxes
      * @param nearest  ahead, and {@code furthest}
      * @param left     to the right, negative to the left, and {@code right}
      * @param lowest   up, and {@code highest}
      */
-    static boolean meets(double nearest, double furthest, double left, double right, double lowest, double highest, float time) {
+    static boolean meets(double nearest, double furthest, double left, double right, double lowest, double highest, float time, double times) {
         double arm = armHeight(time);
-        return nearest <= REACH && furthest >= -HIS_BACK && left <= TO_THE_RIGHT && right >= TO_THE_LEFT && lowest <= arm + THICK && highest >= arm - THICK;
+        return nearest <= REACH * times && furthest >= -HIS_BACK && left <= TO_THE_RIGHT * times && right >= TO_THE_LEFT * times
+            && lowest <= arm + THICK && highest >= arm - THICK;
     }
 
     private static double between(float[] moments, double[] values, float time) {

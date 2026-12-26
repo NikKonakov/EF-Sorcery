@@ -464,6 +464,9 @@ public final class SpecialMoves {
             cast.tookOff = player.position();
             cast.target = SpecialAims.reachedFrom(player, cast.tookOff, patch.getYRot(), move).stream().findFirst().orElse(null);
         }
+        if (move == SpecialMove.AIR_LARIAT) {
+            cast.tookOff = player.position();
+        }
         if (move == SpecialMove.SIDE_SWEEP && cast.extendsTheSeries) {
             cast.tookOff = player.position();
             cast.staysInReach = SpecialAims.whoStaysInReach(player, patch.getYRot(), cast.toTheLeft).orElse(null);

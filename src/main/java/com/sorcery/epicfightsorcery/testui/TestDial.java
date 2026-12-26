@@ -26,7 +26,7 @@ public enum TestDial {
         Unit.SECONDS, () -> List.copyOf(SorceryConfig.SPECIAL_COOLDOWNS.values()), 0.0, 30.0, 1.0),
     HIT_STUN("stun", "Stun after a hit", "How long an ordinary hit holds a mob. Specials keep their own stun",
         Unit.SECONDS, () -> List.of(SorceryConfig.HOLD_AFTER_HIT_SECONDS), 0.0, 2.0, 0.1),
-    HIT_BOX("hitbox", "Hit box size", "How far round the fist or the foot an ordinary hit meets somebody, in every style. F3 + B shows the boxes. Specials and the Zone keep theirs",
+    HIT_BOX("hitbox", "Hit box size", "How far round the fist or the foot an ordinary hit meets somebody, in every style. F3 + B shows the boxes. Of the specials only the Lariat follows",
         Unit.TIMES, () -> List.of(SorceryConfig.STYLE_HIT_BOX_TIMES), 0.75, 1.5, 0.05),
     THROW("throw", "Throw distance", "How far the last hit of a series, the Zone and every special send an enemy",
         Unit.TIMES, SorceryConfig::throwDistances, 0.0, 2.0, 0.1),

@@ -86,8 +86,15 @@ public final class LariatGameTests {
         }
     }
 
-    /** @param height of his feet above the floor when he presses the key */
     private static Seen play(GameTestHelper helper, double height, Husk... there) {
+        return play(helper, height, 0, there);
+    }
+
+    /**
+     * @param height of his feet above the floor when he presses the key
+     * @param behind so many ticks later than on his own screen the server hears where he is
+     */
+    private static Seen play(GameTestHelper helper, double height, int behind, Husk... there) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_lariat", FightingStyle.BRACED);
         ServerPlayerPatch patch = patchOf(helper, player);
         // Only now: the stand-in clears the place of mobs when he comes.
@@ -105,10 +112,15 @@ public final class LariatGameTests {
         int down = -1;
         int struck = -1;
         SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
+        // Where he is on his own screen, tick by tick.
+        List<Vec3> ways = new ArrayList<>(List.of(player.position()));
         SpecialMoves.start(patch, SpecialMove.AIR_LARIAT);
         for (int tick = 1; tick <= TICKS; tick++) {
             List<Float> health = enemies.stream().map(Mob::getHealth).toList();
+            player.setPos(ways.get(Math.max(0, ways.size() - 1 - behind)));
+            Vec3 seenAt = player.position();
             patch.preTick();
+            player.setPos(ways.getLast());
             double before = player.getY();
             if (patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof ActionAnimation clip) {
                 traveller.go(patch, clip);
@@ -117,6 +129,10 @@ public final class LariatGameTests {
             player.fallDistance = player.onGround() ? 0.0F : player.fallDistance + (float) Math.max(0.0, before - player.getY());
             down = down < 0 && player.getY() - RUNWAY.y < 0.01 ? tick : down;
             missed |= plays(patch, SorcerySpecials.AIR_LARIAT_MISS);
+            ways.add(player.position());
+            if (behind > 0) {
+                player.setPos(seenAt);
+            }
             SpecialMoves.tick(patch);
             for (int at = 0; at < enemies.size(); at++) {
                 Mob enemy = enemies.get(at);
@@ -142,7 +158,7 @@ public final class LariatGameTests {
             died |= enemies.get(at).isDeadOrDying();
             enemies.get(at).discard();
         }
-        Seen seen = new Seen(times, falls, slid, missed, down, struck, player.getZ() - RUNWAY.z, died);
+        Seen seen = new Seen(times, falls, slid, missed, down, struck, ways.getLast().z - RUNWAY.z, died);
         player.resetFallDistance();
         player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
         SorceryPlayers.get(player).reset();
@@ -172,6 +188,27 @@ public final class LariatGameTests {
                 Seen seen = play(helper, height, new Husk(ahead, 0.0));
                 expect(wrong, "from " + height + ", a husk " + ahead + " ahead", seen, seen.hits.getFirst() == 1 && seen.fell.getFirst() && !seen.missed
                     && seen.down > 0 && seen.down >= seen.struck && seen.down <= 28 && seen.went > 0.4 * WAY_IN_THE_AIR + STEP_AFTER_IT && seen.slid.getFirst() > 0.7 && seen.slid.getFirst() < 2.5);
+            }
+        }
+        done(helper, wrong);
+    }
+
+    /**
+     * The area of the arm, larger than it since the author's play (Dec 26: hard to land): a block to each side of where he aims, near and further on, and as far as the arm on
+     * his own screen comes. The server hears of his way some ticks late, and that must not cost him the last block. Just outside nobody is met.
+     */
+    @GameTest(template = "empty")
+    public static void theArmMeetsALittleBesideAndBeyondIt(GameTestHelper helper) {
+        runway(helper, Blocks.STONE, LENGTH, null);
+        List<String> wrong = new ArrayList<>();
+        for (int behind : new int[] {1, 2}) {
+            for (Husk met : List.of(new Husk(2.3, -1.0), new Husk(2.3, 1.1), new Husk(1.0, -1.0), new Husk(1.0, 1.0), new Husk(3.5, 0.0), new Husk(3.4, -0.7), new Husk(3.4, 0.7))) {
+                Seen seen = play(helper, 1.2, behind, met);
+                expect(wrong, behind + " ticks behind, " + met, seen, seen.hits.getFirst() == 1 && !seen.missed);
+            }
+            for (Husk passed : List.of(new Husk(2.3, -1.6), new Husk(2.3, 1.7), new Husk(4.3, 0.0), new Husk(-0.8, 0.0))) {
+                Seen seen = play(helper, 1.2, behind, passed);
+                expect(wrong, behind + " ticks behind, outside, " + passed, seen, seen.hits.getFirst() == 0 && seen.missed);
             }
         }
         done(helper, wrong);

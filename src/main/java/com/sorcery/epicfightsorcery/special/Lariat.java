@@ -31,8 +31,6 @@ public final class Lariat {
     /** Nobody further away than this shortens his flight. */
     private static final double LOOKS = 3.0;
     private static final float ONE_TICK = 0.05F;
-    /** Whoever stands so near that an arm might reach him, to the edge of his body. */
-    private static final double NEAR = 1.8;
 
     /** The picture with the arm back waits until he has come down to the height from which the rest is drawn. */
     public static final PlaybackSpeedModifier WAITS =
@@ -74,7 +72,8 @@ public final class Lariat {
 
     /**
      * Everybody the arm meets, and each in full. The hit box is not asked, because in a tick he flies half a block: in a crowd some would
-     * be left standing. In the last tick he is as good as on the floor and the arm at his own knee, and it counts for all of the end of the way.
+     * be left standing. In the last tick he is as good as on the floor and the arm at his own knee, and it counts for all of the end of the way, also for
+     * the part his own screen has already shown.
      */
     public static void takesThemByTheNeck(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         ServerPlayer player = patch.getOriginal();
@@ -84,11 +83,15 @@ public final class Lariat {
         double feet = player.getY() - (lands ? above(player) : 0.0);
         Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
         Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
-        List<LivingEntity> near = FloorWave.inFrontOf(player, player.position(), patch.getYRot(), NEAR, -1.0);
+        double times = SorceryConfig.STYLE_HIT_BOX_TIMES.get();
+        double toGo = lands && cast.tookOff != null && cast.lastPlace != null
+            ? LariatRules.stillToGo(player.position().subtract(cast.tookOff).dot(ahead), player.position().subtract(cast.lastPlace).dot(ahead)) : 0.0;
+        List<LivingEntity> near = FloorWave.inFrontOf(player, player.position(), patch.getYRot(), LariatRules.furthest(toGo, times), -1.0);
         for (LivingEntity other : near) {
             Vec3 to = other.position().subtract(player.getX(), feet, player.getZ());
             double half = other.getBbWidth() / 2.0;
-            if (!LariatRules.meets(to.dot(ahead) - half, to.dot(ahead) + half, to.dot(right) - half, to.dot(right) + half, to.y, to.y + other.getBbHeight(), lands ? phase.contact : now)) {
+            if (!LariatRules.meets(to.dot(ahead) - half - toGo, to.dot(ahead) + half, to.dot(right) - half, to.dot(right) + half, to.y, to.y + other.getBbHeight(),
+                    lands ? phase.contact : now, times)) {
                 continue;
             }
             // Only the first one gives cursed energy, or a crowd would pay for the next blow. Whoever is no enemy is met only when nobody else is there.
