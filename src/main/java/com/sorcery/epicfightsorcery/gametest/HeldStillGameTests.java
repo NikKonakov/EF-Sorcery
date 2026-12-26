@@ -15,8 +15,8 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.SpecialEffects;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,7 +46,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * GameTests of the hold for whoever Epic Fight does not animate ({@code combat/HeldStill}): the specials with more than one blow against
- * slimes (the author plays against them, Dec 26), every punch against them, and that the hold always ends. The slide has its own in
+ * slimes (the author plays against them), every punch against them, and that the hold always ends. The slide has its own in
  * {@link SlideGameTests}.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -197,13 +197,13 @@ public final class HeldStillGameTests {
     public static void nobodyLightFliesOutOfSight(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         // A zombie weighs a little more than the weight that counts, and up to a twentieth of a push may not move it.
-        double most = SorceryConfig.STYLE_LIGHT_FLY_TIMES.get() * 1.2;
+        double most = SorceryConfig.STYLE.lightFlyTimes.get() * 1.2;
         for (FightingStyle style : FightingStyle.values()) {
             ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_light_throw", style);
             ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
             Vec3 from = player.position();
             Map<String, Consumer<Mob>> throwing = new LinkedHashMap<>();
-            throwing.put("a push of two blocks", mob -> SpecialMoves.push(mob, 2.0F, from));
+            throwing.put("a push of two blocks", mob -> SpecialEffects.push(mob, 2.0F, from));
             throwing.put("the last hit", mob -> FightingStyleEffects.finish(mob, new FightingStyleRules.Finisher(0.0F, 2.0F), Stuns::apply, from));
             throwing.put("the hit in the air", mob -> mob.hurt(patch.getDamageSource(SorceryStyleHits.of(style).air(), InteractionHand.MAIN_HAND), 0.1F));
             throwing.put("the hit out of a run", mob -> mob.hurt(patch.getDamageSource(SorceryStyleHits.of(style).sprint(), InteractionHand.MAIN_HAND), 0.1F));
@@ -256,7 +256,7 @@ public final class HeldStillGameTests {
     }
 
     // =====================================================================
-    // Every blow holds them like a zombie (the author, Dec 26)
+    // Every blow holds them like a zombie
     // =====================================================================
 
     /** A zombie may be a tick or two off from its own flinch, and the test looks before or after the mob's own tick. */
@@ -362,8 +362,8 @@ public final class HeldStillGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void seriesWithoutEndLetThemHaveTheirTurn(GameTestHelper helper) {
-        int limit = (int) Math.round(SorceryConfig.HOLD_MOST_IN_A_ROW_SECONDS.get() * 20.0);
-        int turn = (int) Math.round(SorceryConfig.HOLD_TURN_SECONDS.get() * 20.0);
+        int limit = (int) Math.round(SorceryConfig.DIVERGENT.holdMostInARowSeconds.get() * 20.0);
+        int turn = (int) Math.round(SorceryConfig.DIVERGENT.holdTurnSeconds.get() * 20.0);
         int between = 8;
         int whole = 2 * (limit + turn);
         Map<String, Watch> watches = new LinkedHashMap<>();
@@ -462,7 +462,7 @@ public final class HeldStillGameTests {
         }
         little.forEach(Slime::discard);
         for (FightingStyle style : FightingStyle.values()) {
-            if (!SorceryConfig.styleFinisher(style).pushes()) {
+            if (!SorceryConfig.STYLE.finisher(style).pushes()) {
                 continue;
             }
             ServerPlayer other = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_slime_last_hit", style);

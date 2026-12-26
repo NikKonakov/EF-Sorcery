@@ -14,7 +14,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * The hit box on a limb of an ordinary blow, as large as the setting {@code style.hitBoxTimes} says at that moment: the author wants
- * to judge the sizes while he plays (Dec 26).
+ * to judge the sizes while he plays.
  * <p>
  * Epic Fight builds its attacks once, when the game starts, but it takes the box out of this pair anew for every question "who is in
  * it?", and for the frame that F3+B draws. So the pair answers with the box of the size that counts now. At 1 that is the box as drawn, the
@@ -37,7 +37,7 @@ public final class BlowBox extends JointColliderPair {
 
     @Override
     public Collider getSecond() {
-        double times = SorceryConfig.STYLE_HIT_BOX_TIMES.get();
+        double times = SorceryConfig.STYLE.hitBoxTimes.get();
         Sized now = this.last;
         if (now.times() != times) {
             now = new Sized(times, this.shape.sized(times));

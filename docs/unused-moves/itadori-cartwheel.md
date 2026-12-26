@@ -22,7 +22,7 @@ He slips aside, a hand goes to the floor, he wheels over it, and the outer leg c
 - Asked for by the author on December 25: he goes to the right or left, slips away and kicks "as if over a wheel". In the build from that day until December 26.
 - Last commit with it on the key: `8d9cc44d`. The rule of the freer side (`SpecialPaths.wheelsToTheLeft`) is only there.
 - Clips: [compact_b_side_right](../../src/main/resources/assets/epicfight_sorcery/animmodels/animations/biped/skill/compact_b_side_right.json), [compact_b_side_left](../../src/main/resources/assets/epicfight_sorcery/animmodels/animations/biped/skill/compact_b_side_left.json), each with a `_miss`, and the fall `kicked_over_right`, `kicked_over_left`.
-- Code: `SpecialMove.CARTWHEEL_KICK`, `SpecialHit.CARTWHEEL_KICK`, `SpecialPhases.CARTWHEEL_KICK`, `SorcerySpecials.cartwheel`. Roadmap questions 197, 209, 210 and 231.
+- Code: `SpecialMove.CARTWHEEL_KICK`, `SpecialHit.CARTWHEEL_KICK`, `SpecialPhases.CARTWHEEL_KICK`, `StepInSpecials.cartwheel`. Roadmap questions 197, 209, 210 and 231.
 
 ## A newer drawing that was never in the game
 

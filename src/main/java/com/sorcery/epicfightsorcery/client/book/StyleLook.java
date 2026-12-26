@@ -7,7 +7,7 @@ import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 
 /**
- * The Style page and the window where a style is chosen are in the colour of the style (the author's wish of Dec 25): the
+ * The Style page and the window where a style is chosen are in the colour of the style: the
  * frame, its lines and buttons, and the trail of stars in the galaxy.
  */
 enum StyleLook {

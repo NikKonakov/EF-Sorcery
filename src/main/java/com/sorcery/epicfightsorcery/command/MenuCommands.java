@@ -11,7 +11,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /**
  * The buttons of the test menu on F7 ({@code client/testui/TestTools}) and the commands are one and the same
  * thing: a press runs the line {@code /sorcery ...} with the player's own rights. Only nothing is written
- * into the chat (the author, 2026-12-26): that it worked is seen on the button, and why it did not
+ * into the chat: that it worked is seen on the button, and why it did not
  * comes back to the menu.
  */
 public final class MenuCommands {

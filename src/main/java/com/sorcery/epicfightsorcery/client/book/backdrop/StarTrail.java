@@ -1,8 +1,8 @@
 package com.sorcery.epicfightsorcery.client.book.backdrop;
 
 /**
- * The colours of the galaxy behind the Style page: the trail of stars takes the shades of the player's fighting style
- * (the author's wish of Dec 25). The far stars around it keep theirs.
+ * The colours of the galaxy behind the Style page: the trail of stars takes the shades of the player's fighting style.
+ * The far stars around it keep theirs.
  *
  * @param inner  0xRRGGBB, the stars near the middle. From here outwards the shades get darker, except in {@link #VIOLET}
  * @param near   the next ones

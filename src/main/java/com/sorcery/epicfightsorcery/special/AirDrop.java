@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.registry.BracedSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import java.util.Comparator;
@@ -28,7 +29,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Todo's special after a long fall (the author, Dec 25; out of a jump he has the {@link Lariat} since Dec 26). Every way ends in the same blow: he
+ * The Powerhouse's special after a long fall (out of a jump he has the {@link Lariat}). Every way ends in the same blow: he
  * hangs, raises the elbow and drops like a stone. The ways that begin with less of a fall are put aside ({@link PutAside}): near an enemy he lands on
  * his head first, sits there as low as he can, throws himself up again and turns over, and the enemy hangs there limp until the elbow comes down on
  * him. {@link AirDropRules} says which way and how fast.
@@ -57,7 +58,7 @@ public final class AirDrop {
 
     /**
      * Seconds the enemy is held under him: until the elbow lands, and a second more at the very most. When it lands on
-     * nobody, or something stops Todo in the air, he has the enemy {@link #LETS_GO} seconds later.
+     * nobody, or something stops the Powerhouse in the air, he has the enemy {@link #LETS_GO} seconds later.
      */
     public static final float HOLDS = 2.81F;
     private static final float LETS_GO = 0.3F;
@@ -102,7 +103,7 @@ public final class AirDrop {
     /** A tick of that clip: when he is up there, or when nobody is under him any more, the drop follows. */
     static void jumps(ServerPlayerPatch patch, SpecialCast cast, float time) {
         ServerPlayer player = patch.getOriginal();
-        if (!cast.committed && time >= SorcerySpecials.ELBOW_STOMP_COMES_DOWN - 0.001F) {
+        if (!cast.committed && time >= BracedSpecials.ELBOW_STOMP_COMES_DOWN - 0.001F) {
             cast.committed = true;
             if (!isUnderHim(player, cast.target)) {
                 drops(patch, cast, false);
@@ -111,7 +112,7 @@ public final class AirDrop {
             }
         }
         boolean turnsOver = AirDropRules.turnsOver(cast.rise);
-        if (time >= (turnsOver ? SorcerySpecials.ELBOW_STOMP_TURNED_OVER : SorcerySpecials.ELBOW_STOMP_WITHOUT_A_TURN) - 0.001F) {
+        if (time >= (turnsOver ? BracedSpecials.ELBOW_STOMP_TURNED_OVER : BracedSpecials.ELBOW_STOMP_WITHOUT_A_TURN) - 0.001F) {
             drops(patch, cast, turnsOver);
         }
     }
@@ -134,7 +135,7 @@ public final class AirDrop {
         // From here on he falls anew.
         player.resetFallDistance();
         if (isUnderHim(player, target)) {
-            SpecialMoves.during(patch, clip.hitOf(phase), () ->
+            SpecialBlows.during(patch, clip.hitOf(phase), () ->
                 FloorWave.hit(patch, clip.getEpicFightDamageSource(patch, target, phase), target, clip.getHitSound(patch, phase)));
         }
     }
@@ -154,7 +155,7 @@ public final class AirDrop {
         }
     }
 
-    /** The elbow has landed, on him or beside him, or Todo was stopped. */
+    /** The elbow has landed, on him or beside him, or the Powerhouse was stopped. */
     static void letsGo(SpecialCast cast) {
         LivingEntity target = cast.pressed;
         cast.pressed = null;
@@ -236,7 +237,7 @@ public final class AirDrop {
             return;
         }
         cast.fallPaid = true;
-        float blocks = AirDropRules.paysFor(cast.touched, fallen(player, cast), SorceryConfig.SPECIAL_ELBOW_SAFE_FALL.get().floatValue());
+        float blocks = AirDropRules.paysFor(cast.touched, fallen(player, cast), SorceryConfig.SPECIAL.elbowSafeFall.get().floatValue());
         if (blocks > 0.0F && !player.isInWater() && !player.onClimbable() && !player.hasEffect(MobEffects.SLOW_FALLING)) {
             player.causeFallDamage(blocks, 1.0F, player.damageSources().fall());
         }

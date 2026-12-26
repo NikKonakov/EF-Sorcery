@@ -14,7 +14,7 @@ import com.sorcery.epicfightsorcery.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
-import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.registry.SpecialClips;
 import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
@@ -53,7 +53,7 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the special to the side out of a dodge ({@code special/SideAfterDodge}; the author, Dec 26): a dodge to the left or right, then the
+ * GameTests of the special to the side out of a dodge ({@code special/SideAfterDodge}): a dodge to the left or right, then the
  * special key with no direction, and the blow comes at once and at the enemy he has dodged.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -197,10 +197,10 @@ public final class AfterDodgeGameTests {
                 float free = SorceryDefense.of(style).step(left ? DefenseMove.LEFT : DefenseMove.RIGHT).get().free();
                 // Up to the enemy and not through him. The Trickster and the Brawler go round him.
                 boolean goesRound = expected.equals(Optional.of(SpecialMove.CHASE_ROUND)) || expected.equals(Optional.of(SpecialMove.LIVER_BLOW));
-                double most = 1.0 + (goesRound ? SorceryConfig.SPECIAL_ROUND_REACH : SorceryConfig.SPECIAL_AFTER_DODGE_STEP).get();
+                double most = 1.0 + (goesRound ? SorceryConfig.SPECIAL.roundReach : SorceryConfig.SPECIAL.afterDodgeStep).get();
                 for (double ahead : AHEAD) {
                     // The Brawler's way is in a track that a dedicated server does not load.
-                    Seen seen = SpecialMoveGameTests.withItsWay(SorcerySpecials.liverBlow(left).kick(),
+                    Seen seen = SpecialMoveGameTests.withItsWay(SpecialClips.sideOf(SpecialMove.LIVER_BLOW, left).kick(),
                         () -> dodgeAndPress(helper, style, left, ahead, 0, Held.NONE, patch -> { }));
                     LOGGER.info("{} dodges to the {}, a zombie {} blocks ahead: {}", style.id(), left ? "left" : "right", ahead, seen);
                     // With the blend into the dodge and the tick in which the state is worked out.
@@ -227,7 +227,7 @@ public final class AfterDodgeGameTests {
             SpecialMove side = SpecialRules.toTheSide(style).orElseThrow();
             Optional<SpecialMove> plain = SpecialRules.pick(style, Situation.STANDING);
             float free = SorceryDefense.of(style).step(DefenseMove.LEFT).get().free();
-            int tooLate = Math.round((free + SorceryConfig.SPECIAL_AFTER_DODGE_SECONDS.get().floatValue()) * 20.0F) + 3;
+            int tooLate = Math.round((free + SorceryConfig.SPECIAL.afterDodgeSeconds.get().floatValue()) * 20.0F) + 3;
             Seen late = dodgeAndPress(helper, style, true, 1.6, tooLate, Held.NONE, patch -> { });
             Seen back = dodgeAndPress(helper, style, true, 1.6, 0, Held.BACK, patch -> { });
             Seen waits = dodgeAndPress(helper, style, true, 1.6, 0, Held.NONE, patch -> {

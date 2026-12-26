@@ -72,7 +72,7 @@ public final class Awakening {
         if (!CombatTracker.canFight(player)) {
             return false;
         }
-        double healthLimit = player.getMaxHealth() * SorceryConfig.AWAKENING_HP_FRACTION.get();
+        double healthLimit = player.getMaxHealth() * SorceryConfig.WORLD.awakeningHpFraction.get();
         return player.getHealth() <= healthLimit;
     }
 

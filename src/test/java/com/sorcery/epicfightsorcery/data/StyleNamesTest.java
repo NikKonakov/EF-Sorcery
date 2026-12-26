@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * For the player the fighting styles are Base, Brawler, Powerhouse and Trickster (the author, Dec 25). The names of the
+ * For the player the fighting styles are Base, Brawler, Powerhouse and Trickster. The names of the
  * characters three of them were built from stay in ids, clips and comments; no text a player can see holds one.
  */
 class StyleNamesTest {

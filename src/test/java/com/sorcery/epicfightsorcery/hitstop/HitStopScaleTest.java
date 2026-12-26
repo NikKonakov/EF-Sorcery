@@ -93,7 +93,7 @@ class HitStopScaleTest {
 
     @Test
     void blackFlashIsManyTimesHeavierThanAPlainHit() {
-        // The author, Dec 23: attacks of the black lightning have "many times" the impact of standard attacks.
+        // Attacks of the black lightning have "many times" the impact of standard attacks.
         // Not built yet, so its length still goes with the shortest set.
         float flash = HitStopRules.seconds(HitKind.BLACK_FLASH, false, 1.0F, with(HitStopSet.SHORT));
         assertTrue(flash >= 5.0F * HitStopRules.seconds(HitKind.COMBO, false, 1.0F, with(HitStopSet.SHORT)));
@@ -114,7 +114,7 @@ class HitStopScaleTest {
 
     @Test
     void todosSeriesIsHeldLongerButNeverIntoItsNextBlow() {
-        // His fists go through the enemy (the author, Dec 26). From contact to contact his series takes half a second at least.
+        // His fists go through the enemy. From contact to contact his series takes half a second at least.
         double series = defaultOf("style.todo.seriesHitStop");
         assertTrue(series > defaultOf("style.todo.hitStopStrength"), "his series is no heavier than the rest");
         for (boolean charged : new boolean[] {false, true}) {

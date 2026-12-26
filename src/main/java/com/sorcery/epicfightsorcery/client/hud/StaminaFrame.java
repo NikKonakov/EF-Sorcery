@@ -4,7 +4,7 @@ import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
- * The metal round the stamina and the plate with the dodges (the author, Dec 26: the energy stands left of the hotbar,
+ * The metal round the stamina and the plate with the dodges (the energy stands left of the hotbar,
  * the body right of it, in the same metal). It grows with the step of the style, because it is about the body: plain
  * metal, bone horns, a red thread, gold with a crest.
  */

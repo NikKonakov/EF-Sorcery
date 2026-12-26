@@ -25,6 +25,7 @@ import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,7 +50,7 @@ import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of what a parry opens (the author's pick of Dec 24): cursed energy fills the Focus, and
+ * GameTests of what a parry opens: cursed energy fills the Focus, and
  * the special key is the counter of the style. {@code CeGuardGameTests} has the parry itself and raises the guard
  * for both classes.
  * <p>
@@ -109,7 +110,7 @@ public final class ParryFollowUpGameTests {
         ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
         patch.setStamina(patch.getMaxStamina());
         CeGuardGameTests.raiseGuard(helper, player);
-        int window = (int) Math.round(SorceryConfig.GUARD_PARRY_WINDOW_SECONDS.get() * 20.0);
+        int window = (int) Math.round(SorceryConfig.GUARD.parryWindowSeconds.get() * 20.0);
         player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime() - window, 0, true);
         CeGuardGameTests.patchOf(helper, player).tryHurt(hit, 3.0F);
         helper.assertTrue(CeGuardGameTests.lastVerdict(player) == Verdict.RAISED_TOO_EARLY, "judged " + CeGuardGameTests.lastVerdict(player));
@@ -161,7 +162,7 @@ public final class ParryFollowUpGameTests {
         ServerPlayer player = sorcerer(helper, "sorcery_parry_fills", FightingStyle.DIVERGENT, StyleStep.LAG);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
         DamageSource hit = player.damageSources().mobAttack(zombie);
-        FocusGainRules.Tuning gains = SorceryConfig.focusGainTuning();
+        FocusGainRules.Tuning gains = SorceryConfig.ENERGY.focusGainTuning();
         float alone = gains.parry() * gains.defenceOnly();
         List<String> wrong = new ArrayList<>();
 
@@ -203,7 +204,7 @@ public final class ParryFollowUpGameTests {
         EventHooks.finalizeMobSpawn(spawned, helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(helper.absolutePos(place)), MobSpawnType.SPAWNER, null);
         Arrow arrow = helper.spawn(EntityType.ARROW, new BlockPos(1, 2, 1));
         DamageSource blow = player.damageSources().mobAttack(zombie);
-        FocusGainRules.Tuning gains = SorceryConfig.focusGainTuning();
+        FocusGainRules.Tuning gains = SorceryConfig.ENERGY.focusGainTuning();
         float alone = gains.parry() * gains.defenceOnly();
         List<String> wrong = new ArrayList<>();
 
@@ -211,21 +212,21 @@ public final class ParryFollowUpGameTests {
         arrow.setOwner(zombie);
         fills(helper, player, player.damageSources().arrow(arrow, zombie), wrong, "an archer's arrow", StyleStep.LAG, 0.0F, 50.0F, alone, 50.0F);
         fills(helper, player, player.damageSources().mobAttack(spawned), wrong, "a spawner's mob", StyleStep.LAG, 0.0F, 50.0F, alone, 50.0F);
-        boolean spawnersBefore = SorceryConfig.FOCUS_GAIN_SPAWNER_MOBS.get();
-        SorceryConfig.FOCUS_GAIN_SPAWNER_MOBS.set(false);
+        boolean spawnersBefore = SorceryConfig.ENERGY.focusGainSpawnerMobs.get();
+        SorceryConfig.ENERGY.focusGainSpawnerMobs.set(false);
         try {
             arrow.setOwner(spawned);
             fills(helper, player, player.damageSources().arrow(arrow, spawned), wrong, "an arrow of a spawner's mob, setting off", StyleStep.LAG, 0.0F, 50.0F, 0.0F, 50.0F);
             fills(helper, player, player.damageSources().mobAttack(spawned), wrong, "a spawner's mob, setting off", StyleStep.LAG, 0.0F, 50.0F, 0.0F, 50.0F);
         } finally {
-            SorceryConfig.FOCUS_GAIN_SPAWNER_MOBS.set(spawnersBefore);
+            SorceryConfig.ENERGY.focusGainSpawnerMobs.set(spawnersBefore);
         }
-        boolean switchBefore = SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.get();
-        SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.set(false);
+        boolean switchBefore = SorceryConfig.GUARD.parryChargesFocus.get();
+        SorceryConfig.GUARD.parryChargesFocus.set(false);
         try {
             fills(helper, player, blow, wrong, "switched off", StyleStep.LAG, 0.0F, 50.0F, 0.0F, 50.0F);
         } finally {
-            SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.set(switchBefore);
+            SorceryConfig.GUARD.parryChargesFocus.set(switchBefore);
         }
         block(helper, player, blow);
         float forABlock = gains.block() * gains.defenceOnly();
@@ -248,7 +249,7 @@ public final class ParryFollowUpGameTests {
         SorceryData data = SorceryPlayers.get(player);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
         long now = player.level().getGameTime();
-        int hold = (int) Math.round(SorceryConfig.FOCUS_HOLD_SECONDS.get() * 20.0);
+        int hold = (int) Math.round(SorceryConfig.ENERGY.focusHoldSeconds.get() * 20.0);
 
         // Charged so long ago that a second more would leak: seen from the end of the hold, the last charge is "now - hold".
         data.setFocus(0.8F);
@@ -347,8 +348,8 @@ public final class ParryFollowUpGameTests {
         int open = StyleDefense.counterTicksLeft(player);
         player.getData(SorceryAttachments.DEFENSE_STATE).open(player.level().getGameTime() - open, open, DefenseState.Opening.PARRY);
         expect(wrong, "when its time is over", false, StyleDefense.takesTheSpecialKey(patch));
-        SpecialMove expected = SpecialMoves.moveNow(patch).orElse(null);
-        if (open != Math.round(SorceryConfig.STYLE_ANSWER_SECONDS.get() * 20.0) || expected == null || !press(patch) || !SpecialMoveGameTests.begins(patch, expected)) {
+        SpecialMove expected = SpecialPress.moveNow(patch).orElse(null);
+        if (open != Math.round(SorceryConfig.STYLE.answerSeconds.get() * 20.0) || expected == null || !press(patch) || !SpecialMoveGameTests.begins(patch, expected)) {
             wrong.add("open for " + open + " ticks, then the key gives " + expected + ", under way " + SpecialMoves.isUnderWay(player));
         }
         ticks(patch, MORE_TICKS_THAN_ANY_CLIP);

@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.hint;
 
 /**
  * When a dying Cursed mob speaks to one player, and which line it says. The rules exist so that the
- * hint stays rare: the author's word of 2026-12-23 is that it must not annoy.
+ * hint stays rare: the author's word is that it must not annoy.
  * <ul>
  *   <li>After a mob has spoken, none speaks for {@link #REST_TICKS}. The rest is counted in time and
  *       not in kills: Cursed mobs are very rare in the open world and common at a spawner.</li>

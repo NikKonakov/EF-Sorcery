@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -37,7 +38,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
-/** Todo's lariat, his special out of a jump (the author, Dec 26). The stand-in goes the way his own client would take him, and the enemies move too. */
+/** The Powerhouse's lariat, his special out of a jump. The stand-in goes the way his own client would take him, and the enemies move too. */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class LariatGameTests {
@@ -194,7 +195,7 @@ public final class LariatGameTests {
     }
 
     /**
-     * The area of the arm, larger than it since the author's play (Dec 26: hard to land): a block to each side of where he aims, near and further on, and as far as the arm on
+     * The area of the arm, larger than it, because it is hard to land: a block to each side of where he aims, near and further on, and as far as the arm on
      * his own screen comes. The server hears of his way some ticks late, and that must not cost him the last block. Just outside nobody is met.
      */
     @GameTest(template = "empty")
@@ -244,9 +245,9 @@ public final class LariatGameTests {
         player.setPos(new Vec3(player.getX(), player.getY() + 3.0, player.getZ()));
         player.setOnGround(false);
         player.fallDistance = 3.9F;
-        Optional<SpecialMove> before = SpecialMoves.moveNow(patch);
+        Optional<SpecialMove> before = SpecialPress.moveNow(patch);
         player.fallDistance = 4.0F;
-        Optional<SpecialMove> after = SpecialMoves.moveNow(patch);
+        Optional<SpecialMove> after = SpecialPress.moveNow(patch);
         player.resetFallDistance();
         SorceryPlayers.get(player).reset();
         helper.assertTrue(before.equals(Optional.of(SpecialMove.AIR_LARIAT)) && after.equals(Optional.of(SpecialMove.ELBOW_DROP)),

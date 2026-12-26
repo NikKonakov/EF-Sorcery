@@ -12,7 +12,7 @@ import com.sorcery.epicfightsorcery.special.ChaseRules.Opening;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 
-/** Mahito's chase: which leap comes, and how long it goes on. Plain Java, no Minecraft needed. */
+/** The Trickster's chase: which leap comes, and how long it goes on. Plain Java, no Minecraft needed. */
 class ChaseRulesTest {
 
     /** Three leaps when each is paid, one plain leap without, a third of the Focus each, two seconds. */
@@ -127,7 +127,7 @@ class ChaseRulesTest {
         assertNull(noKeys.choice());
     }
 
-    /** The author, Dec 25: the special after the last hit is the headbutt. The movement keys give theirs as after every hit. */
+    /** The special after the last hit is the headbutt. The movement keys give theirs as after every hit. */
     @Test
     void theLastHitOpensTheHeadbuttAndTheKeysKeepTheirLeaps() {
         ChaseState chase = new ChaseState();
@@ -224,7 +224,7 @@ class ChaseRulesTest {
 
     @Test
     void everyLeapIsPaidForItself() {
-        // The author's rule, and the fault of Dec 25: one short press opened all three leaps and paid for one.
+        // The author's rule. There was a fault: one short press opened all three leaps and paid for one.
         ChaseState chase = hitAt1000(PAID);
         chase.leapBegins(chase.next(), PAID, 1005L, LIMITS);
         // The press went into the first leap: when it lands the key is off.
@@ -258,7 +258,7 @@ class ChaseRulesTest {
 
     @Test
     void theOpeningPunchPaysForNoLeap() {
-        // At the step Lag the punch with energy empties the Focus. Until Dec 25 that left the chase "charged".
+        // At the step Lag the punch with energy empties the Focus. That must not leave the chase "charged".
         ChaseState chase = hitAt1000(PLAIN);
         chase.leapBegins(chase.next(), PLAIN, 1005L, LIMITS);
         chase.leapLanded(STANDS, PLAIN, 1013L, LIMITS);
@@ -278,7 +278,7 @@ class ChaseRulesTest {
         assertEquals(2, chase.leapBegins(chase.next(), PAID, 1045L, LIMITS));
     }
 
-    /** How soon the same leap may come again is the business of its cooldown (the author, Dec 26), so a hit never has to wait for a new chase. */
+    /** How soon the same leap may come again is the business of its cooldown, so a hit never has to wait for a new chase. */
     @Test
     void afterTheEndAHitBeginsANewChaseAndASlowLeapHasToWait() {
         ChaseState chase = hitAt1000(PAID);

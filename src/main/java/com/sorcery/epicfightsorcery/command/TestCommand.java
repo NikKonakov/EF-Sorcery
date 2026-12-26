@@ -46,7 +46,7 @@ final class TestCommand {
     /** {@code /sorcery test freeze short|medium|long}: how long the picture stands still at a hit. For the world, like every setting. */
     private static LiteralArgumentBuilder<CommandSourceStack> freeze() {
         LiteralArgumentBuilder<CommandSourceStack> freeze = Commands.literal("freeze").executes(context -> {
-            say(context, "The freeze at a hit: " + SorceryConfig.hitStopSet().map(HitStopSet::word).orElse("numbers of your own") + ".");
+            say(context, "The freeze at a hit: " + SorceryConfig.HIT_STOP.hitStopSet().map(HitStopSet::word).orElse("numbers of your own") + ".");
             return 1;
         });
         for (HitStopSet set : HitStopSet.values()) {
@@ -109,7 +109,7 @@ final class TestCommand {
     /** Why a switch that is on does nothing yet, as a second short sentence, or empty. */
     private static String whyUnseen(ServerPlayer target, TestSwitch which) {
         return switch (which) {
-            case VOICES -> SorceryConfig.HINTS_ENABLED.get() ? "" : " Hints are off in the config, so nobody speaks.";
+            case VOICES -> SorceryConfig.WORLD.hintsEnabled.get() ? "" : " Hints are off in the config, so nobody speaks.";
             case ENDLESS_FOCUS, ENDLESS_ENERGY, NO_COOLDOWNS -> SorceryPlayers.get(target).isSorcerer() ? "" : " It works once a Sorcerer.";
             default -> "";
         };

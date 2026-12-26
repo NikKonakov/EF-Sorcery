@@ -18,7 +18,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Meters that never run out, for a tester (the author's request of 2026-12-26). Each is a
+ * Meters that never run out, for a tester. Each is a
  * {@link TestSwitch} of its own.
  * <p>
  * A meter is filled again in every tick of the player, after whatever took from it. So every rule

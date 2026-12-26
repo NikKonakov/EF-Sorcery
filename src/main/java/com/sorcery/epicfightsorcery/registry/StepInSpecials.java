@@ -1,0 +1,320 @@
+package com.sorcery.epicfightsorcery.registry;
+
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.BLEND;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.LEAPS_FURTHER;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.LEAP_BLEND;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.RUNNING_BLEND;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.STONE_FOLLOWS;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.body;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.charge;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.endsTurned;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.fist;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.foot;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.offTheFloor;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.staggers;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.stopsAtEdges;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.strike;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.struck;
+
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.fist.HitSplash;
+import com.sorcery.epicfightsorcery.fist.RunUp;
+import com.sorcery.epicfightsorcery.fist.StruckPicture;
+import com.sorcery.epicfightsorcery.special.HeavyImpact;
+import com.sorcery.epicfightsorcery.special.GoesOn;
+import com.sorcery.epicfightsorcery.special.MissAnimation;
+import com.sorcery.epicfightsorcery.special.SideAfterDodge;
+import com.sorcery.epicfightsorcery.special.SpecialAims;
+import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
+import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.special.SpecialTiming;
+import com.sorcery.epicfightsorcery.special.StanceAnimation;
+import com.sorcery.epicfightsorcery.special.TurnRound;
+import com.sorcery.epicfightsorcery.special.Untouchable;
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.world.InteractionHand;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
+import yesman.epicfight.api.animation.property.AnimationEvent;
+import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
+import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
+import yesman.epicfight.api.animation.property.MoveCoordFunctions;
+import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
+import yesman.epicfight.api.animation.types.EntityState;
+import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.api.utils.TimePairList;
+
+/**
+ * The special moves of Step-in (Brawler for the player): how each clip is put together, and the
+ * times in it, in seconds on the clip's own timeline. {@link SorcerySpecials} registers them.
+ */
+public final class StepInSpecials {
+    private StepInSpecials() {}
+
+    /**
+     * In the clip of the cartwheel: his head is out of the way of every blow from the first of these times to the second; and the
+     * leg has swung through.
+     */
+    private static final float WHEEL_SLIPS_FROM = 0.030F;
+    private static final float WHEEL_SLIPS_UNTIL = 0.240F;
+    private static final float WHEEL_KICKED = 0.450F;
+    /**
+     * In {@link #liverBlow}: from the press on he slips, the blend into the clip included, and that is a fifth of a second; the fist is in, deepest; and
+     * its attack is over. No longer than that: the hook itself can be stopped.
+     */
+    private static final float SLIPS_FROM = 0.0F;
+    private static final float SLIPS_UNTIL = 0.250F;
+    private static final float HOOK_DEEPEST = 0.485F;
+    private static final float HOOKED = 0.490F;
+    /** So far he turns: he ends straight beside the enemy, and the hook comes along the new line. */
+    public static final float HOOK_TURNS = 90.0F;
+    /** Both his feet are off the floor from here to there: only then may he go further than drawn. */
+    private static final SpecialPaths.OffTheFloor HOOK_LEAP = new SpecialPaths.OffTheFloor(0.085F, 0.220F);
+    /** In {@link SorcerySpecials#KNEE_UP}: blocks between him and the enemy when the knee is highest. */
+    private static final float KNEES_FROM = 0.85F;
+    /** Blocks up to which he goes after somebody whom the hit before has pushed away. Only while the feet are on their way. */
+    private static final float HOOK_FURTHER = 0.70F;
+    /** In {@link SorcerySpecials#KNEE_UP}: the knee is highest, and its attack is over. */
+    private static final float KNEE_HIGHEST = 0.325F;
+    static final float KNEED = 0.350F;
+
+    /** Seconds from any picture of any stance into the slip. Shorter, and an arm that is stretched out would jump. */
+    private static final float ANSWER_BLEND = 0.08F;
+    /** In {@link SorcerySpecials#COUNTER_ANSWER}: the hook, the seventeen punches, right fist first, and the last blow arrive; and the hit window closes. */
+    private static final float ANSWER_HOOK = 0.255F;
+    private static final float[] ANSWER_PUNCHES = {0.700F, 0.800F, 0.890F, 0.970F, 1.038F, 1.105F, 1.172F, 1.238F, 1.305F, 1.372F, 1.439F,
+        1.505F, 1.572F, 1.639F, 1.705F, 1.772F, 1.839F};
+    private static final float ANSWER_LAST = 2.095F;
+    private static final float ANSWER_CLOSES = 2.120F;
+    /** Seconds before and after its moment in which one of these can meet him, and what parts two that follow at once. */
+    private static final float ANSWER_WINDOW = 0.035F;
+    private static final float A_HAIR = 0.001F;
+    /** Blocks he goes further than drawn at most, to get to whoever struck from further away. */
+    private static final float ANSWER_CATCHES_UP = 1.5F;
+    /** How far from the enemy's middle he is drawn, from the hook to the last blow. */
+    private static final List<SpecialPaths.Beside> ANSWER_PLACES = List.of(new SpecialPaths.Beside(ANSWER_HOOK, 0.95F, 0.0F),
+        new SpecialPaths.Beside(2.000F, 1.00F, 0.0F), new SpecialPaths.Beside(ANSWER_LAST, 0.80F, 0.0F));
+
+    /** In {@link SorcerySpecials#RISING_UPPERCUT}: the attack is over, and with nobody hit {@link SorcerySpecials#RISING_UPPERCUT_MISS} goes on from this picture. */
+    static final float UPPERCUT_MISSED = 0.325F;
+    /** In the same clip: the fist arrives; he is down again; and how high the drawing lifts him. */
+    private static final float UPPERCUT_ARRIVES = 0.325F;
+    private static final float UPPERCUT_LANDS = 1.085F;
+    private static final float UPPERCUT_DRAWN_HEIGHT = 2.2F;
+    /** In {@link SorcerySpecials#AIR_KICK}: the foot arrives; with nobody hit {@link SorcerySpecials#AIR_KICK_MISS} goes on from the second picture. */
+    private static final float AIR_KICK_ARRIVES = 0.335F;
+    static final float AIR_KICKED = 0.433F;
+    /** In the same clip: the leg is stretched a little earlier, but here it points straight at the enemy. */
+    private static final float AIR_KICK_STRAIGHT = 0.350F;
+    /** In the same clip: he hangs until here, then falls; from the second picture on he waits for the floor, and meets it in the third. */
+    private static final float AIR_KICK_HANGS = 0.500F;
+    private static final float AIR_KICK_WAITS = 0.660F;
+    private static final float AIR_KICK_LANDS = 0.785F;
+    /** In {@link SorcerySpecials#SLIDE}: he has slid as far as he goes, and with nobody touched {@link SorcerySpecials#SLIDE_MISS} goes on from this picture. */
+    static final float SLIDE_MISSED = 1.400F;
+
+    /**
+     * Two seconds with the right fist at the waist and the left hand on it. He looks down, winds up with half a step back
+     * and bursts forward; he turns with the player until then. The front foot stamps as the fist arrives, and he brakes
+     * over it for 0.4 seconds, so the way is measured up to the struck pose: it ends in front of whoever stands there,
+     * aimed at or not. The foot is down 0.45 blocks ahead of where the server knows him then.
+     */
+    static SpecialAnimation finalBlow(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.FINAL_BLOW, 1.860F, 1.920F, 2.120F, 2.520F, 2.860F);
+        SpecialAnimation blow = new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.FINAL_BLOW), null,
+            strike(timing, 0.0F, timing.loads(), 2.050F, fist(body().toolR)))
+            .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.stepsBackAndEndsInFront(timing.stands(), 1.20F))
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.stepsBackAndEndsInFront(timing.stands(), 1.20F))
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        return HitSplash.cracksTheFloor(blow.withHyperArmor().givesWayToTheGuard(), 2.100F, 0.45, () -> 1.0, STONE_FOLLOWS);
+    }
+
+    /**
+     * Back onto the shoulders, and out of them he jumps feet first into the enemy, flies on behind him and lands on his
+     * feet: he sinks, pushes himself up and stands. The soles arrive 0.38 seconds after the touch, blend included.
+     */
+    static SpecialAnimation slideKick(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.SLIDE, 0.390F, 1.000F, 1.120F);
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.kicksWhomHeTouched(0.330F, 0.74F, 1.5F);
+        // The touch and the kick are one blow, so nothing gets in between.
+        return new SpecialAnimation(0.05F, clip, timing, List.of(SpecialHit.SLIDE_KICK), SpecialAims::strikeTouched,
+            strike(timing, 0.0F, 0.0F, 0.310F, foot(body().legR), foot(body().legL))).untouchable(Untouchable.ALL_OF_IT).goesOnWith(GoesOn.SERIES)
+            .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 3.2));
+    }
+
+    static MissAnimation risingUppercutMiss(AnimationAccessor<MissAnimation> clip) {
+        return new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.RISING_UPPERCUT, 1.200F, 1.360F).down().movingOn())
+                .addProperty(ActionAnimationProperty.MOVE_VERTICAL, true)
+                .addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, UPPERCUT_LANDS - UPPERCUT_MISSED))
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0));
+    }
+
+    static MissAnimation airKickMiss(AnimationAccessor<MissAnimation> clip) {
+        return new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.AIR_KICK, 0.740F, 0.990F).down().movingOn(),
+                SpecialPaths.waitsForTheFloor(AIR_KICK_WAITS - AIR_KICKED, 0.790F - AIR_KICKED))
+                .addProperty(ActionAnimationProperty.MOVE_VERTICAL, false)
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0));
+    }
+
+    static SpecialAnimation kneeUp(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.KNEE_UP, 0.115F, 0.275F, KNEED, 0.570F, 0.860F);
+        return stopsAtEdges(struck(StruckPicture.at(KNEE_HIGHEST), new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.KNEE_UP), SpecialAims::strikeTheOneInFront,
+            strike(timing, 0.0F, 0.0F, timing.strikes(), foot(body().legR)))),
+            SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.020F, 0.170F), KNEE_HIGHEST, KNEES_FROM, () -> HOOK_FURTHER));
+    }
+
+    /**
+     * He sinks under the enemy, the legs stretch, the hips turn, and the fist comes last, in the plane between the two all the way. Both
+     * stand still while it is at the chin ({@link HeavyImpact}), and his feet are on the floor: he takes off when that is over. Two blocks
+     * high and no higher than the ceiling he hangs for the pause after a hit, with the fist up. A dodge or a block may follow there,
+     * another blow only when he is down.
+     */
+    static SpecialAnimation uppercut(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.RISING_UPPERCUT, 0.205F, 0.275F, UPPERCUT_MISSED, 0.715F, 1.220F).down();
+        SpecialAnimation leap = struck(StruckPicture.at(UPPERCUT_ARRIVES), new SpecialAnimation(LEAP_BLEND, clip, timing, List.of(SpecialHit.RISING_UPPERCUT),
+            SpecialAims::strikeTheSameAgain, strike(timing, 0.0F, 0.180F, timing.strikes(), fist(body().toolR))));
+        leap.addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, UPPERCUT_LANDS));
+        leap.givesNoPunchUntil(UPPERCUT_LANDS);
+        return offTheFloor(leap, SpecialPaths.asHighAs(SpecialPaths.fittedTo(UPPERCUT_ARRIVES, 0.78F, () -> LEAPS_FURTHER),
+            UPPERCUT_DRAWN_HEIGHT, SorceryConfig.SPECIAL.uppercutHeight::get), 4.0);
+    }
+
+    /**
+     * The right leg swings from far behind to the left, trunk and arms turn against it, and he hangs in the air until it is over. Then the
+     * game's gravity brings him down, and the clip waits for the floor. In the wind-up he goes to the place beside the enemy from which
+     * it is drawn, whether that one stands on the floor or flies ({@link SpecialPaths#goesAlongWith}).
+     */
+    static SpecialAnimation airKick(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.AIR_KICK, 0.200F, 0.300F, 0.420F, 0.930F, 1.300F).down();
+        SpecialAnimation kick = struck(StruckPicture.at(AIR_KICK_STRAIGHT), new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.AIR_KICK),
+            SpecialAims::strikeTheSameAgain, SpecialPaths.waitsForTheFloor(AIR_KICK_WAITS, AIR_KICK_LANDS),
+            strike(timing, 0.0F, 0.100F, timing.strikes(), foot(body().legR))));
+        kick.addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, AIR_KICK_HANGS));
+        return offTheFloor(kick, SpecialPaths.goesAlongWith(List.of(new SpecialPaths.Beside(AIR_KICK_ARRIVES, 1.20F, 0.30F)), 0.0F,
+            () -> LEAPS_FURTHER, AIR_KICK_ARRIVES), 4.0);
+    }
+
+    /** He stands ready from 0.12 to 1.25 and lets the arms sink after that. All stances share these times. */
+    static StanceAnimation stance(AnimationAccessor<StanceAnimation> clip) {
+        StanceAnimation stance = new StanceAnimation(BLEND, clip,
+            SpecialTiming.of(SpecialPhases.COUNTER_STANCE, 0.120F, 0.120F, 1.250F, 1.300F, 1.700F).movingOn());
+        stance.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        return stance;
+    }
+
+    /**
+     * His head leaves the line of the blow, and the left fist is there. Then he steps in and punches with both hands in turn, and after
+     * one breath the whole body goes through the right fist. All blows meet whoever struck, and he stays in front of him; whoever stands beside that one
+     * gets the punches and the last blow too.
+     */
+    static SpecialAnimation answer(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.COUNTER_ANSWER, 0.200F, 0.220F, ANSWER_CLOSES, 2.160F, 2.900F);
+        List<SpecialHit> hits = new ArrayList<>(List.of(SpecialHit.COUNTER_HOOK));
+        List<Phase> strikes = new ArrayList<>();
+        float begins = (ANSWER_HOOK + ANSWER_PUNCHES[0]) / 2.0F;
+        strikes.add(new Phase(0.0F, 0.0F, ANSWER_HOOK - ANSWER_WINDOW, ANSWER_HOOK + ANSWER_WINDOW, begins, begins, InteractionHand.MAIN_HAND, fist(body().toolL)));
+        for (int punch = 0; punch < ANSWER_PUNCHES.length; punch++) {
+            float at = ANSWER_PUNCHES[punch];
+            float ends = punch + 1 < ANSWER_PUNCHES.length ? (at + ANSWER_PUNCHES[punch + 1]) / 2.0F : at + ANSWER_WINDOW;
+            // The fast ones follow each other within little more than a tick, so their windows touch and none is ever skipped.
+            strikes.add(new Phase(begins, begins, Math.max(begins, at - ANSWER_WINDOW), Math.min(ends - A_HAIR, at + ANSWER_WINDOW), ends, ends,
+                InteractionHand.MAIN_HAND, fist(punch % 2 == 0 ? body().toolR : body().toolL)));
+            hits.add(SpecialHit.COUNTER_PUNCH);
+            begins = ends;
+        }
+        strikes.add(strike(timing, begins, begins, ANSWER_LAST - ANSWER_WINDOW, fist(body().toolR)));
+        hits.add(SpecialHit.COUNTER_LAST);
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.goesAlongWith(ANSWER_PLACES, 0.100F, () -> ANSWER_CATCHES_UP, ANSWER_LAST);
+        return new SpecialAnimation(ANSWER_BLEND, clip, timing, List.copyOf(hits), SpecialAims::answerEverybodyInFront, strikes.toArray(Phase[]::new)).untouchable(Untouchable.ALL_OF_IT)
+            .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+    }
+
+    /**
+     * One charge: a long stride onto the left foot, a second one out of which he throws himself onto the hip, each longer than a step
+     * of his run, and he slides on at twice the speed of a sprint. The sole stays at the shin of the first enemy it comes to, wherever on the way he stands, and the kick
+     * follows. When he blocks, the slide ends there and he sits for the endlag. With nobody there he brakes and rolls
+     * ({@link SorcerySpecials#SLIDE_MISS}).
+     */
+    static SpecialAnimation slide(AnimationAccessor<SpecialAnimation> clip, @Nullable RunUp.Brakes brakes) {
+        float opens = 0.800F;
+        // The left foot, the last one on the floor, lets go here. In the air he can't turn.
+        float letsGo = 0.530F;
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.SLIDE, letsGo, opens, SLIDE_MISSED, 1.550F, 1.700F).down();
+        SpecialAnimation slide = new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.SLIDE_TOUCH), SpecialAims::touchWhoeverStopsHim,
+            // He can still aim while he runs on.
+            strike(timing, 0.0F, letsGo, opens, foot(body().legR))) {
+            {
+                this.stateSpectrumBlueprint.newTimePair(timing.next(), 1.750F).addState(EntityState.MOVEMENT_LOCKED, true);
+            }
+        };
+        slide.outOfASprint(charge(SpecialPhases.SLIDE, SpecialAims.SOLE_REACHES, opens, opens).stayingAtHim().quickening().braking(brakes));
+        slide.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtABlock(SpecialPaths.stopsAtEdges(0.0F, 2.5)));
+        return givesTheSprintBack(slide);
+    }
+
+    /**
+     * The player's own client decides whether he sprints, and Epic Fight stops a sprint in every tick in which he may not
+     * walk, so it comes back only when the clip is over. If he no longer holds "forward", the game stops it again by itself.
+     */
+    static <A extends StaticAnimation> A givesTheSprintBack(A clip) {
+        clip.addEvents(StaticAnimationProperty.ON_END_EVENTS, AnimationEvent.SimpleEvent.create(
+            (AnimationEvent.E1<Boolean>) (patch, self, params) -> {
+                // False when another clip has cut this one off.
+                if (params.first()) {
+                    patch.getOriginal().setSprinting(true);
+                }
+            }, AnimationEvent.Side.LOCAL_CLIENT));
+        return clip;
+    }
+
+    /**
+     * The two clips of the cartwheel to one side. He looks at the enemy when it begins and cannot turn after that; 1.8 blocks to
+     * the side are part of the drawing. After a miss he slides on, low, with a hand on the floor.
+     *
+     * @param file of the kick; the name of the other one begins with it
+     * @param toTheLeft then the right leg kicks, the one away from the side he goes to
+     */
+    static SpecialClips.Side cartwheel(AnimationBuilder builder, String file, boolean toTheLeft) {
+        AnimationAccessor<SpecialAnimation> kick = builder.nextAccessor(file, clip -> {
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.CARTWHEEL_KICK, 0.170F, 0.367F, WHEEL_KICKED, 0.900F, 0.940F);
+            return stopsAtEdges(new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.CARTWHEEL_KICK), SpecialAims::strikeTheOneInFront,
+                strike(timing, 0.0F, 0.0F, timing.strikes(), foot(toTheLeft ? body().legR : body().legL))).slipsBlows(WHEEL_SLIPS_FROM, WHEEL_SLIPS_UNTIL),
+                MoveCoordFunctions.RAW_COORD);
+        });
+        AnimationAccessor<MissAnimation> miss = builder.nextAccessor(file + "_miss", clip ->
+            staggers(clip, SpecialTiming.missed(SpecialPhases.CARTWHEEL_KICK, 0.990F, 1.050F)));
+        return new SpecialClips.Side(kick, new SpecialClips.Miss(miss, WHEEL_KICKED));
+    }
+
+    /**
+     * The two clips of the liver blow to one side. The two sides are drawn apart: to the left the front foot goes out and the lead hand
+     * strikes, to the right the rear ones do. The head goes under the blow, one leap takes him a quarter round the enemy, and from there the hook goes
+     * under the ribs. After a miss the fist pulls him round, and the other foot has to step across to catch him.
+     *
+     * @param file of the hook; the name of the other one begins with it
+     */
+    static SpecialClips.Side liverBlow(AnimationBuilder builder, String file, boolean toTheLeft) {
+        TurnRound.Turn turn = new TurnRound.Turn(0.700F, toTheLeft ? HOOK_TURNS : -HOOK_TURNS, 0.100F, 0.360F, 30.0F);
+        AnimationAccessor<SpecialAnimation> hook = builder.nextAccessor(file, clip -> {
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.LIVER_BLOW, 0.115F, 0.440F, HOOKED, 0.740F, 1.010F);
+            SpecialAnimation blow = stopsAtEdges(struck(StruckPicture.at(HOOK_DEEPEST), new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.LIVER_BLOW), SpecialAims::strikeTheOneInFront,
+                strike(timing, 0.0F, 0.0F, timing.strikes(), fist(toTheLeft ? body().toolL : body().toolR))).slipsBlows(SLIPS_FROM, SLIPS_UNTIL)),
+                // At the blow he is straight beside him: no gap is left ahead.
+                SpecialPaths.jumpsAfter(HOOK_LEAP, HOOK_DEEPEST, 0.0F, () -> HOOK_FURTHER));
+            TurnRound.addTo(blow, turn);
+            TurnRound.maySetOutAt(blow, HOOK_LEAP.from() + 0.02F);
+            return blow.mayFollowADodge(new SideAfterDodge.Later(HOOK_LEAP.from(), 0.335F, HOOK_DEEPEST, 0.215F, 0.0F));
+        });
+        AnimationAccessor<MissAnimation> miss = builder.nextAccessor(file + "_miss", clip ->
+            endsTurned(new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.LIVER_BLOW, 0.920F, 0.980F).movingOn()), turn.seenFrom(HOOKED)));
+        return new SpecialClips.Side(hook, new SpecialClips.Miss(miss, HOOKED));
+    }
+}

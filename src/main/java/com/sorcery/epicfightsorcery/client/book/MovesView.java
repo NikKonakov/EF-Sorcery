@@ -96,7 +96,7 @@ final class MovesView {
         this.accent = accent;
         this.style = style;
         this.order = order;
-        this.columns = columnsOf(order.sections(GuideMove.of(style, SorceryConfig::specialBreaksBlock)));
+        this.columns = columnsOf(order.sections(GuideMove.of(style, SorceryConfig.SPECIAL::breaksBlock)));
         this.lines = MovesPage.of(style);
         this.left = left;
         this.top = top;
@@ -296,10 +296,10 @@ final class MovesView {
     /** What the texts of two moves take from the settings: the step from which specials carry energy, and how many leaps come in a row. */
     private static Object[] numbersOf(BookMove move) {
         if (move.key() == BookMove.Key.CHARGE) {
-            return new Object[] {Component.translatable("book.epicfight_sorcery.style_step." + SorceryConfig.specialEnergyFrom().id())};
+            return new Object[] {Component.translatable("book.epicfight_sorcery.style_step." + SorceryConfig.SPECIAL.energyFrom().id())};
         }
         if (move.id().equals(SpecialMove.CHASE_FORWARD.id())) {
-            ChaseRules.Limits limits = SorceryConfig.chaseLimits();
+            ChaseRules.Limits limits = SorceryConfig.SPECIAL.chaseLimits();
             return new Object[] {Math.min(limits.leaps(), limits.leapsUncharged()), limits.leaps()};
         }
         return new Object[0];

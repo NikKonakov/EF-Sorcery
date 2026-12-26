@@ -29,7 +29,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
- * Todo's last ground hit goes into the floor and makes a quite small splash (the author's wish of Dec 24):
+ * The Powerhouse's last ground hit goes into the floor and makes a quite small splash:
  * the floor cracks where the fist came down, and enemies right beside the target feel it a little.
  * <p>
  * It comes when the hit window closes, so whoever the fist itself met is known by then and is not hit
@@ -37,8 +37,8 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
  * has neither the stun nor the push of the last hit, and the picture is held
  * only as for a light hit. {@link #isStriking} is what the places that decide those things ask.
  * <p>
- * A blow that comes down from the air may shake the floor as well ({@link #cracksTheFloor}, the author's wish of
- * Dec 25). That is only the picture: it hurts nobody.
+ * A blow that comes down from the air may shake the floor as well ({@link #cracksTheFloor}, the author's wish).
+ * That is only the picture: it hurts nobody.
  */
 public final class HitSplash {
     private HitSplash() {}
@@ -67,7 +67,7 @@ public final class HitSplash {
      * As {@link #cracksTheFloor(AttackAnimation, float, double, DoubleSupplier)}, as wide as in the splash.
      */
     public static <A extends AttackAnimation> A cracksTheFloor(A hit, float fistsAreDown, double ahead) {
-        return cracksTheFloor(hit, fistsAreDown, ahead, SorceryConfig.STYLE_TODO_SPLASH_RADIUS::get);
+        return cracksTheFloor(hit, fistsAreDown, ahead, SorceryConfig.STYLE.bracedSplashRadius::get);
     }
 
     /**
@@ -118,7 +118,7 @@ public final class HitSplash {
         Vec3 place = patch.getOriginal().position();
         Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
         // The circle ends a little behind him; whoever stands at his back is left alone.
-        splash(patch, clip, phase, aheadOf(patch, AHEAD), SorceryConfig.STYLE_TODO_SPLASH_RADIUS.get(), FightingStyle.BRACED,
+        splash(patch, clip, phase, aheadOf(patch, AHEAD), SorceryConfig.STYLE.bracedSplashRadius.get(), FightingStyle.BRACED,
             other -> other.position().subtract(place).dot(ahead) > 0.0, other -> { });
     }
 
@@ -132,7 +132,7 @@ public final class HitSplash {
      */
     public static void splash(ServerPlayerPatch patch, AttackAnimation clip, Phase phase, Vec3 middle, double radius, FightingStyle sounds,
                               Predicate<LivingEntity> whom, Consumer<LivingEntity> then) {
-        float damage = SorceryConfig.damage(DamageKey.LAST_HIT_SPLASH);
+        float damage = SorceryConfig.BALANCE.damage(DamageKey.LAST_HIT_SPLASH);
         ServerPlayer player = patch.getOriginal();
         // Over a hole or at an edge there is no floor to strike.
         if (!(radius > 0.0) || !FloorWave.crack(player, middle, radius) || !(damage > 0.0F)) {

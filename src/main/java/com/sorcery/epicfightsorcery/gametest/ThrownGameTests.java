@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
@@ -40,7 +41,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The author, Dec 26: "When the player is struck and thrown back, he did not start a jump, but the attack out of a jump is used."
+ * The author: "When the player is struck and thrown back, he did not start a jump, but the attack out of a jump is used."
  * Whoever a blow threw off the floor strikes from the ground until he lands ({@link Airborne}); whoever left it by himself
  * strikes out of the air, as before.
  */
@@ -103,7 +104,7 @@ public final class ThrownGameTests {
     /** What comes of a click, and what the special key would give, each written down when it is not as it should be. */
     private static void expect(ServerPlayerPatch patch, FightingStyle style, boolean fromTheGround, String when, List<String> wrong) {
         SorceryStyleHits.Hits hits = SorceryStyleHits.of(style);
-        SpecialMove special = SpecialMoves.moveNow(patch).orElse(null);
+        SpecialMove special = SpecialPress.moveNow(patch).orElse(null);
         SpecialMove right = SpecialRules.pick(style, fromTheGround ? Situation.STANDING : Situation.AIR).orElse(null);
         if (special != right) {
             wrong.add(style.id() + ", " + when + ": the special is " + special + " and not " + right);
@@ -153,7 +154,7 @@ public final class ThrownGameTests {
     }
 
     /**
-     * The author, Dec 26: whom an enemy has thrown up gets the special he asks for when he lands, and nothing in the flight. As high in a jump of his own he
+     * Whom an enemy has thrown up gets the special he asks for when he lands, and nothing in the flight. As high in a jump of his own he
      * gets the special of the air at once.
      */
     @GameTest(template = "empty")
@@ -171,11 +172,11 @@ public final class ThrownGameTests {
                 }
                 leavesTheFloor(player, UP);
                 leavesTheFloor(player, 1.0);
-                SpecialMove inTheAir = SpecialMoves.moveNow(patch).orElse(null);
-                boolean waits = SpecialMoves.waitsForTheLanding(patch);
+                SpecialMove inTheAir = SpecialPress.moveNow(patch).orElse(null);
+                boolean waits = SpecialPress.waitsForTheLanding(patch);
                 boolean begins = thrown && ChaseGameTests.press(patch);
                 lands(player);
-                boolean stillWaits = SpecialMoves.waitsForTheLanding(patch);
+                boolean stillWaits = SpecialPress.waitsForTheLanding(patch);
                 boolean lands = !thrown || ChaseGameTests.press(patch) && SpecialMoves.moveRunning(player).equals(SpecialRules.pick(style, Situation.STANDING));
                 if (waits != thrown || begins || stillWaits || !lands || inTheAir != (thrown ? null : SpecialRules.pick(style, Situation.AIR).orElseThrow())) {
                     wrong.add(style.id() + (thrown ? " thrown up" : " in his own jump") + ": in the air " + inTheAir + ", waits " + waits + ", begins there " + begins

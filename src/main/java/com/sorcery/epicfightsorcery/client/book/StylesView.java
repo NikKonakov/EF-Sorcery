@@ -7,7 +7,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
- * The page that tells the four styles apart (the author's request of Dec 26): the {@link StyleTriangle} of the window where
+ * The page that tells the four styles apart: the {@link StyleTriangle} of the window where
  * a style is chosen, and beside it a plate about one of them. A Sorcerer can read it from the first day. Nothing is chosen
  * here: that is {@link StyleChoiceScreen}, behind a button under the plate.
  */

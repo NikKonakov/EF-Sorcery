@@ -5,7 +5,7 @@ import java.util.Optional;
 import javax.annotation.Nullable;
 
 /**
- * What the special key gives while the way is open: an ordinary hit has landed, or a leap of Mahito's chase. The server works
+ * What the special key gives while the way is open: an ordinary hit has landed, or a leap of the Trickster's chase. The server works
  * it out and sends it to the player's client ({@link ChasePayload}), so that both answer the same for the movement
  * key that is held at any moment: the server at the press, the client for the icon in the slot.
  * <p>

@@ -22,7 +22,7 @@ public final class SpecialRules {
         /** Sprinting, long enough for the run to be more than a double tap. */
         RUNNING,
         AIR,
-        /** The same after he has fallen {@link AirDropRules#LONG_FALL} blocks, about half a second. Only Todo does something else then. */
+        /** The same after he has fallen {@link AirDropRules#LONG_FALL} blocks, about half a second. Only the Powerhouse does something else then. */
         LONG_FALL,
         /** Swimming, riding, gliding, flying: no special. */
         NONE;
@@ -110,7 +110,7 @@ public final class SpecialRules {
     }
 
     /**
-     * What a movement key makes of the special from standing (the author, Dec 26). "Sneak" gives the two styles that wait for a blow their stance, from
+     * What a movement key makes of the special from standing. "Sneak" gives the two styles that wait for a blow their stance, from
      * neutral and while a series runs, and it is the only key that does. In a fight he walks round the enemy and away from him all the time, and then he
      * wants the special he always has: so "back" means nothing, and the side keys only while a series runs.
      */
@@ -159,7 +159,7 @@ public final class SpecialRules {
     }
 
     /**
-     * The author, Dec 26: a slow move begun in the middle of a series breaks the series. So this one comes from neutral only: he stands or
+     * A slow move begun in the middle of a series breaks the series. So this one comes from neutral only: he stands or
      * walks, and no series is running that could still go on ({@link Chasing#isInASeries}). Until then the key gives nothing.
      */
     public static boolean onlyFromNeutral(SpecialMove move) {
@@ -169,7 +169,7 @@ public final class SpecialRules {
     /**
      * Does the player's own client pass a press on to the server? In a series always. That the hit has landed, and so has opened a special,
      * the client hears from the server, one or more ticks after the blow; its own clip may be ready for the special before that. A style whose
-     * key gives nothing else in a series (Itadori) lost such a press, and also one that was waiting (the author, Dec 26: "Brawler has no special
+     * key gives nothing else in a series (Brawler) lost such a press, and also one that was waiting (the author: "Brawler has no special
      * in the middle of the combo"). The clip on the server is never behind that of the client, so there the answer is known.
      *
      * @param knowsAMove the client knows of a move that the key gives now, with whichever movement key
@@ -193,7 +193,7 @@ public final class SpecialRules {
     /**
      * Every ordinary special of a style, each once: what the key gives standing, out of a run and in the air, with any
      * movement key, then what it gives after a hit ({@link FollowUps}). A move that is put aside is not among them. A leap
-     * of Mahito's chase that only follows another leap is not listed either.
+     * of the Trickster's chase that only follows another leap is not listed either.
      * The style ladder asks: Rhythm wants kills with each of these ({@code fist/SpecialKills}).
      */
     public static List<SpecialMove> all(FightingStyle style) {
@@ -212,7 +212,7 @@ public final class SpecialRules {
      * in the air for most styles) it is the one from standing, which the slot then draws gray, so
      * that a player still sees whose style he has.
      *
-     * @param now the move the key gives now, Mahito's leap after a hit included
+     * @param now the move the key gives now, the Trickster's leap after a hit included
      */
     public static Optional<SpecialMove> shown(FightingStyle style, Optional<SpecialMove> now) {
         return now.isPresent() ? now : pick(style, Situation.STANDING);
@@ -230,7 +230,7 @@ public final class SpecialRules {
     private static final float ROUNDING = 0.0005F;
 
     /**
-     * Does a special that begins now carry energy? The author's rule of Dec 25: every special with cursed energy
+     * Does a special that begins now carry energy? The author's rule: every special with cursed energy
      * belongs to one step of the style ladder, Mastery, without exception. Before it the energy key strengthens
      * ordinary blows only. The game asks through {@link SpecialCharge}.
      *
@@ -301,15 +301,15 @@ public final class SpecialRules {
     }
 
     /**
-     * May a special follow the clip the player is in? (Not asked for a leap of Mahito's chase: there
+     * May a special follow the clip the player is in? (Not asked for a leap of the Trickster's chase: there
      * a hit that has landed is enough, at every step.) Out of the pause after an ordinary hit it follows
-     * at every step (the author's rule of Dec 24): the caller does not count that as an action any more.
+     * at every step: the caller does not count that as an action any more.
      * What is left for Rhythm: from there on a special also breaks into a dodge, into the recoil of a
      * block, and into the end of a hit before its pause, as soon as Epic Fight lets a skill in. Before
      * Rhythm those have to be played out.
      * <p>
      * All of that with the guard let go. As long as it is up, and for a moment after a parry, the key belongs to the defence: the Zone,
-     * or the counter of the style ({@code defense/StyleDefense.takesTheSpecialKey}; the author, Dec 26).
+     * or the counter of the style ({@code defense/StyleDefense.takesTheSpecialKey}).
      *
      * @param inAction   the player's clip is a hit before its pause, a dodge, the recoil of a block or another action that still plays
      */

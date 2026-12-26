@@ -2,6 +2,8 @@
 
 As of: 2026-12-21. For the coding agent of PR 36. Repository path: `docs/plans/divergent-fist-v0.1.md`.
 
+> **Finished on 2026-12-26: #36 is in `main`.** This plan is kept for its reasons and is no brief any more. Where it and the code differ, the code is right. The largest difference: nobody charges the Focus by holding a key. Good fighting fills it, and the key puts it into the next blow (roadmap question 173).
+
 ## Contents
 
 1. [Start here](#1-start-here): what to do now, where to stop

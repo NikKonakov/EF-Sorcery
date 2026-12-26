@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * The energy display as a dark gate, in three shapes the player can choose from: with a round
- * window, wide, and low (the author's pick of Dec 23 from drawings).
+ * window, wide, and low (the author's pick from drawings).
  * <p>
  * How to read all three: the purple bar is cursed energy, with a paper charm at the reserve. The blue bar
  * or ring is the Focus. Hatched is not enough for a blow yet, blue is enough, and the ice-colored piece is

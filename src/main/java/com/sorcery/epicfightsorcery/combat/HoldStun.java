@@ -46,7 +46,7 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 import yesman.epicfight.world.damagesource.StunType;
 
 /**
- * An enemy is held in a stun while the answer to him runs (the author's request of Dec 24): after his blow
+ * An enemy is held in a stun while the answer to him runs: after his blow
  * was blocked or parried, and between the punches of a series. When and how long is in {@link HoldRules};
  * this class listens to the game, asks the rules and plays the stun ({@link Stuns}).
  * <p>
@@ -61,7 +61,7 @@ import yesman.epicfight.world.damagesource.StunType;
  * <p>
  * Players are never held by it, only mobs. Whoever Epic Fight does not animate, a slime for example, has no stun to play: in every
  * place where a zombie is stunned he stands still for the same time ({@link HeldStill}), by the same rules and with the same turn
- * after it (the author, Dec 26: every blow holds a slime on the spot like a zombie). Server thread only.
+ * after it (every blow holds a slime on the spot like a zombie). Server thread only.
  */
 public final class HoldStun {
     private HoldStun() {}
@@ -110,7 +110,7 @@ public final class HoldStun {
         rulesOf(attacker).acted(now(attacker));
         LivingEntityPatch<?> patch = holdable(attacker);
         if (patch != null ? !patch.isStunned() : HeldStill.fits(attacker) && !HeldStill.isHeld(attacker)) {
-            hold(player, attacker, ticks(SorceryConfig.HOLD_AFTER_BLOCK_SECONDS), "his blow was blocked");
+            hold(player, attacker, ticks(SorceryConfig.DIVERGENT.holdAfterBlockSeconds), "his blow was blocked");
         }
     }
 
@@ -141,7 +141,7 @@ public final class HoldStun {
 
     /**
      * A blow with a stun of its own landed, and the attack goes on: the same special hits again, or another leap of
-     * Mahito's chase may follow. He is held until then, and a leap begun in that time prolongs it as any attack does.
+     * the Trickster's chase may follow. He is held until then, and a leap begun in that time prolongs it as any attack does.
      * The limit in a row still ends it. After the last blow call {@link #seriesOver} instead.
      * <p>
      * Call it before the blow's own stun ({@link Stuns}), which then lasts at least that long.
@@ -151,7 +151,7 @@ public final class HoldStun {
             return;
         }
         int next = (int) Math.ceil(seconds * 20.0F) + AFTER_CONTACT_TICKS;
-        int ticks = Math.min(next, ticks(SorceryConfig.HOLD_LONGEST_ATTACK_SECONDS));
+        int ticks = Math.min(next, ticks(SorceryConfig.DIVERGENT.holdLongestAttackSeconds));
         int granted = rulesOf(target).goesOn(now(target), player.getUUID(), ticks, limits());
         if (granted > 0) {
             standsStill(target, granted);
@@ -224,9 +224,9 @@ public final class HoldStun {
         boolean flinch = source.getStunType() == StunType.HOLD || source.getStunType() == StunType.SHORT;
         boolean stagger = source.getStunType() == StunType.LONG;
         // A light blow, but never shorter than what holds him already. The one of a parry is what ends the long stagger of the parry.
-        int ticks = ofAParry ? ticks(SorceryConfig.STYLE_PUNISH_PARRY_STUN_SECONDS)
-            : punish ? Math.max(ticks(SorceryConfig.STYLE_PUNISH_FLINCH_SECONDS), ticksLeft(target))
-            : ticks(zone ? SorceryConfig.STYLE_ZONE_STUN_SECONDS : outOfASprint ? SorceryConfig.sprintOf(style).stun() : SorceryConfig.HOLD_AFTER_HIT_SECONDS);
+        int ticks = ofAParry ? ticks(SorceryConfig.STYLE.punishParryStunSeconds)
+            : punish ? Math.max(ticks(SorceryConfig.STYLE.punishFlinchSeconds), ticksLeft(target))
+            : ticks(zone ? SorceryConfig.STYLE.zoneStunSeconds : outOfASprint ? SorceryConfig.STYLE.sprintOf(style).stun() : SorceryConfig.DIVERGENT.holdAfterHitSeconds);
         if (outOfASprint && ticks <= 0) {
             source.setStunType(StunType.NONE);
         }
@@ -292,7 +292,7 @@ public final class HoldStun {
             return;
         }
         ServerPlayer player = patch.getOriginal();
-        int longest = ticks(SorceryConfig.HOLD_LONGEST_ATTACK_SECONDS);
+        int longest = ticks(SorceryConfig.DIVERGENT.holdLongestAttackSeconds);
         if (longest <= 0 || !SorceryPlayers.isSorcerer(player)) {
             return;
         }
@@ -348,7 +348,7 @@ public final class HoldStun {
      * the player has the same pause after it. Returns for how many seconds at least, 0 in the enemy's turn.
      */
     public static float beforeLastHit(ServerPlayer player, LivingEntity target) {
-        int ticks = ticks(SorceryConfig.HOLD_AFTER_HIT_SECONDS);
+        int ticks = ticks(SorceryConfig.DIVERGENT.holdAfterHitSeconds);
         return holdable(target) == null && !HeldStill.fits(target) ? 0.0F
             : rulesOf(target).contact(now(target), player.getUUID(), ticks, limits()) / 20.0F;
     }
@@ -362,7 +362,7 @@ public final class HoldStun {
     }
 
     /**
-     * The last blow of a special landed, which ends a series as well (the author, Dec 24). When the stun or the
+     * The last blow of a special landed, which ends a series as well. When the stun or the
      * fall it brought is over, the target gets his turn. Call it after that stun was given.
      */
     public static void seriesOver(LivingEntity target) {
@@ -516,7 +516,7 @@ public final class HoldStun {
     }
 
     private static HoldRules.Limits limits() {
-        return new HoldRules.Limits(ticks(SorceryConfig.HOLD_MOST_IN_A_ROW_SECONDS), ticks(SorceryConfig.HOLD_TURN_SECONDS));
+        return new HoldRules.Limits(ticks(SorceryConfig.DIVERGENT.holdMostInARowSeconds), ticks(SorceryConfig.DIVERGENT.holdTurnSeconds));
     }
 
     private static long now(LivingEntity enemy) {
@@ -541,7 +541,7 @@ public final class HoldStun {
             .orElse("none yet");
         panel.section("Hold").row("Last enemy held", last)
             .row("Hold values", String.format(Locale.ROOT, "block %.2f s, punch %.2f s, most in a row %.1f s, his turn %.1f s",
-                SorceryConfig.HOLD_AFTER_BLOCK_SECONDS.get(), SorceryConfig.HOLD_AFTER_HIT_SECONDS.get(),
-                SorceryConfig.HOLD_MOST_IN_A_ROW_SECONDS.get(), SorceryConfig.HOLD_TURN_SECONDS.get()));
+                SorceryConfig.DIVERGENT.holdAfterBlockSeconds.get(), SorceryConfig.DIVERGENT.holdAfterHitSeconds.get(),
+                SorceryConfig.DIVERGENT.holdMostInARowSeconds.get(), SorceryConfig.DIVERGENT.holdTurnSeconds.get()));
     }
 }

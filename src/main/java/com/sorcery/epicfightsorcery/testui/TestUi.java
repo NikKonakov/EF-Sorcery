@@ -11,7 +11,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
- * Debug mode and the server side of the test UI (the author's request of 2026-12-21).
+ * Debug mode and the server side of the test UI.
  * <p>
  * <b>Debug mode</b> (the player reads "test mode") is one switch per player: {@code /sorcery test}. It starts on in the
  * development run and off in a built jar ({@link TestUiRules#startsOn}), where the command is not
@@ -20,7 +20,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * ({@code client/testui}).
  * <p>
  * Debug mode also lifts the limits of a real fight, so that a tester's progress counts in
- * creative and with every mob (the author, 2026-12-25). That is the one rule of the mod that
+ * creative and with every mob. That is the one rule of the mod that
  * asks this package, in one place: {@code combat/CombatTracker.debugLifts}. The meters that never
  * run out ({@link Endless}) change values and ask nothing of a rule.
  * <p>

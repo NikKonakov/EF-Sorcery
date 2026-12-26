@@ -2,11 +2,11 @@ package com.sorcery.epicfightsorcery.fist;
 
 /**
  * The clock of the pause after a blow: the fighter stands in the struck pose for half a second before the arm
- * comes back (the author's rule of 2026-12-24, taken from Epic Fight and its modders).
+ * comes back (the author's rule, taken from Epic Fight and its modders).
  * <p>
  * <b>A pause is not an endlag.</b> The pause is a buffer: in it the player chooses what comes next, and
  * nothing holds him. An endlag is a price, in which he can do nothing. That of a special is in
- * {@link PhaseClock}. The one here comes after the last hit of a series (the author, Dec 26): the first part of
+ * {@link PhaseClock}. The one here comes after the last hit of a series: the first part of
  * the pose, and the pause is what is left of it.
  * <p>
  * The clip is not stopped but runs {@value #SLOWER} times slower for that long. Its own time then tells how

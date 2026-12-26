@@ -7,8 +7,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Client to server: "the energy key went down" or "the energy key came up". Until Dec 25 it was the Charge key
- * (roadmap step 2.6), and the packet keeps its name.
+ * Client to server: "the energy key went down" or "the energy key came up". The packet is called after the old Charge key.
  * <p>
  * The client sends only these two moments. What a press means is decided by the server
  * ({@link EnergyKey}), so a modified client cannot give itself energy it has not earned.

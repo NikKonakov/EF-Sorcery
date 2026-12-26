@@ -4,8 +4,8 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.special.SpecialEffects;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
@@ -16,7 +16,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Server. Whoever the Brawler kills with a closing blow knocks down the enemies his body flies into (the author, Dec 26): he fights one at a time, and this
+ * Server. Whoever the Brawler kills with a closing blow knocks down the enemies his body flies into: he fights one at a time, and this
  * is his way through a crowd. Each of them once, without damage, and none of them flies on into others.
  * <p>
  * Kept by {@link KillingBlow}, which throws the body and asks here once a tick.
@@ -80,7 +80,7 @@ final class FlyingBody {
                 other.lookAt(EntityAnchorArgument.Anchor.FEET, from);
             }
         }
-        SpecialMoves.push(other, NUDGE, from);
+        SpecialEffects.push(other, NUDGE, from);
         FightLog.note(player, body.getName().getString() + " flew into " + other.getName().getString() + ".");
     }
 }

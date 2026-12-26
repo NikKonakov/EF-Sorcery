@@ -29,15 +29,15 @@ public record DefenseNumbers(float blockCost, float guardWalk, float dashStamina
                              float answerStunSeconds, float answerPushBlocks) {
 
     /**
-     * Seconds until a dash or a dodge is back, after the author had played with about one: "take 4 to 5 seconds as the base and go on from there"
-     * (Dec 26). The two who live from moving rest a little shorter, and the rock longest. The test menu on F7 stretches all of them at once.
+     * Seconds until a dash or a dodge is back, after the author had played with about one: "take 4 to 5 seconds as the base and go on from there".
+     * The two who live from moving rest a little shorter, and the rock longest. The test menu on F7 stretches all of them at once.
      */
     private static final float REST = 4.5F;
     private static final float REST_OF_THE_QUICK = 4.0F;
     private static final float REST_OF_THE_ROCK = 5.0F;
 
     /**
-     * First guesses for the playtest (the proposal of Dec 24, sets 1, 3, 5 and 7). The blocks are the author's of Dec 26:
+     * First guesses for the playtest. The blocks are the author's:
      * about the same for everyone, more for Folding, who also has a second dodge, and the strongest single dash for Step-in. They are what the clips are drawn with.
      */
     public static DefenseNumbers defaultsOf(FightingStyle style) {

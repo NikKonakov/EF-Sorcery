@@ -27,7 +27,7 @@ class SpecialRulesTest {
     private static final float CLOSE = 0.0001F;
 
     /**
-     * The author, Dec 26: "sneak" gives two styles their counter, from standing and while a series runs, and "back" never does. A side key gives every style
+     * The author: "sneak" gives two styles their counter, from standing and while a series runs, and "back" never does. A side key gives every style
      * its move for the side while a series runs. From standing it has nothing of its own, because in a fight he walks to the side and back all the time.
      */
     @Test
@@ -70,13 +70,13 @@ class SpecialRulesTest {
         assertEquals(Optional.of(SpecialMove.DROPKICK), SpecialRules.pick(FightingStyle.BRACED, Situation.RUNNING));
         assertEquals(Optional.of(SpecialMove.AIR_LARIAT), SpecialRules.pick(FightingStyle.BRACED, Situation.AIR));
         assertEquals(Optional.of(SpecialMove.ELBOW_DROP), SpecialRules.pick(FightingStyle.BRACED, Situation.LONG_FALL));
-        // Mahito's others follow a hit that landed (ChaseRulesTest).
+        // The Trickster's others follow a hit that landed (ChaseRulesTest).
         assertEquals(Optional.of(SpecialMove.CHASE_TOP), SpecialRules.pick(FightingStyle.FOLDING, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.CHASE_START), SpecialRules.pick(FightingStyle.FOLDING, Situation.RUNNING));
         assertEquals(Optional.of(SpecialMove.CHASE_STOMP), SpecialRules.pick(FightingStyle.FOLDING, Situation.AIR));
     }
 
-    /** The author, Dec 26: the push of the Base needs a bigger hit box. Whoever stood in his way at the press is met wherever the way has brought him. */
+    /** The push of the Base needs a bigger hit box. Whoever stood in his way at the press is met wherever the way has brought him. */
     @Test
     void thePushMeetsWhoeverIsInFrontAndBesideHim() {
         double zombie = 0.3;
@@ -99,7 +99,7 @@ class SpecialRulesTest {
     void everyMoveBelongsToOneStyle() {
         Set<SpecialMove> given = EnumSet.noneOf(SpecialMove.class);
         for (FightingStyle style : FightingStyle.values()) {
-            // Sneaking he can get another move than with no key at all, and Todo another one after a long fall than out of a jump.
+            // Sneaking he can get another move than with no key at all, and the Powerhouse another one after a long fall than out of a jump.
             Arrays.stream(Situation.values()).flatMap(situation -> Stream.of(ChaseRules.Held.NONE, ChaseRules.Held.SNEAK)
                 .map(held -> SpecialRules.pick(style, situation, held))).flatMap(Optional::stream).distinct()
                 .forEach(move -> assertTrue(given.add(move), move + " is given twice"));
@@ -119,7 +119,7 @@ class SpecialRulesTest {
         }
     }
 
-    /** The author's rule of Dec 25: every special with cursed energy belongs to the step Mastery. */
+    /** The author's rule: every special with cursed energy belongs to the step Mastery. */
     @Test
     void aSpecialCarriesEnergyOnlyAtMasteryWithTheKeyAndEnoughFocus() {
         for (StyleStep step : StyleStep.values()) {
@@ -150,7 +150,7 @@ class SpecialRulesTest {
                 assertEquals(now.isPresent() ? now : standing, SpecialRules.shown(style, now), style + " " + situation);
             }
         }
-        // Mahito's leap after a hit goes before what he is doing, on the ground and in the air.
+        // The Trickster's leap after a hit goes before what he is doing, on the ground and in the air.
         for (ChaseRules.Opening landed : List.of(ChaseRules.Opening.COMBO, ChaseRules.Opening.LAST, ChaseRules.Opening.SPRINT, ChaseRules.Opening.AIR)) {
             SpecialMove leap = ChaseRules.pick(landed, null);
             assertEquals(Optional.of(leap), SpecialRules.shown(FightingStyle.FOLDING, Optional.of(leap)));
@@ -250,8 +250,8 @@ class SpecialRulesTest {
     }
 
     /**
-     * What a special that lands is worth against one enemy: at least the ordinary hits of its style in the same time
-     * (the author's builds until Dec 25 had half of that and less), and no more than a third above them.
+     * What a special that lands is worth against one enemy: at least the ordinary hits of its style in the same time,
+     * and no more than a third above them.
      * The seconds are what one ground hit of each style takes, on average ({@code docs/animations.md}, "Pace").
      */
     @Test
@@ -270,7 +270,7 @@ class SpecialRulesTest {
         // The slide touches as soon as its window opens. The kick needs 0.44 more, and its impact is shorter.
         assertWorth(stepIn, SpecialPhases.SLIDE.defaults().windUp() + 0.44 + SpecialPhases.SLIDE.goesOnSeconds() + impact(SpecialHit.SLIDE_KICK),
             SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
-        // A quarter round the enemy since Dec 26, and the blow comes a seventh of a second later.
+        // A quarter round the enemy, so the blow comes a seventh of a second later.
         assertWorth(LATER_BESIDE, stepIn, secondsOfAHit(SpecialPhases.LIVER_BLOW) + impact(SpecialHit.LIVER_BLOW), SpecialHit.LIVER_BLOW);
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.KNEE_UP) + impact(SpecialHit.KNEE_UP), SpecialHit.KNEE_UP);
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.CARTWHEEL_KICK) + impact(SpecialHit.CARTWHEEL_KICK), SpecialHit.CARTWHEEL_KICK);
@@ -302,7 +302,7 @@ class SpecialRulesTest {
         double folding = 1.0 / StyleStrengths.secondsPerHit(FightingStyle.FOLDING);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_START), SpecialHit.CHASE_START);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_RUN), SpecialHit.CHASE_START);
-        // Slower since Dec 26, for the somersault. Damage is balanced later, for all moves together (the author, Dec 25).
+        // Slow, for the somersault. Damage is balanced later, for all moves together.
         assertWorth(LATER, folding, 2 * secondsOfAHit(SpecialPhases.CHASE_LEAP) + secondsOfAHit(SpecialPhases.CHASE_DOWN),
             SpecialHit.CHASE_FORWARD, SpecialHit.CHASE_UP, SpecialHit.CHASE_DOWN);
         // Seven kicks and the heel are one special.
@@ -311,7 +311,7 @@ class SpecialRulesTest {
         storm[7] = SpecialHit.CHASE_STORM_HEEL;
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_STORM), storm);
         assertWorth(LATER, folding, secondsOfAHit(SpecialPhases.CHASE_STORM_HOP), storm);
-        // All the way round since Dec 26, and the blow comes a fifth of a second later.
+        // All the way round, so the blow comes a fifth of a second later.
         assertWorth(LATER_ROUND, folding, secondsOfAHit(SpecialPhases.CHASE_ROUND), SpecialHit.CHASE_ROUND);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_OFF), SpecialHit.CHASE_OFF);
         // The rush begins out of the flip, 0.93 seconds after the press.
@@ -405,7 +405,7 @@ double share = damage / (punchesPerSecond * seconds);
         assertEquals(-0.1F, SpecialRules.wayOfASeries(-0.1F, 0.4F, 1.2F, 2.0F, 0.0F, 3.0F, 0.95F), CLOSE);
     }
 
-    /** The author, Dec 26: only the last blow of a special kills. */
+    /** Only the last blow of a special kills. */
     @Test
     void theBlowsBeforeTheLastLeaveHalfAHeart() {
         assertEquals(3.0F, SpecialRules.leavingHimAlive(3.0F, 20.0F), CLOSE);
@@ -417,7 +417,7 @@ double share = damage / (punchesPerSecond * seconds);
         }
     }
 
-    /** The author, Dec 25: a miss of the kick in the air hurts him a little, and its splash hurts less than the kick. */
+    /** A miss of the kick in the air hurts him a little, and its splash hurts less than the kick. */
     @Test
     void aMissedAxeKickCostsALittleAndNeverTheLastHalfHeart() {
         assertEquals(19.0F, SpecialRules.healthAfterAMiss(20.0F, 1.0F), CLOSE);
@@ -486,7 +486,7 @@ double share = damage / (punchesPerSecond * seconds);
         assertTrue(shove.defaultPush() >= 4.0 && shove.defaultPush() <= 5.0);
     }
 
-    /** The author's rule of Dec 24: whoever fails stands open longer than whoever hits. */
+    /** The author's rule: whoever fails stands open longer than whoever hits. */
     @Test
     void aMissAndABlockCostMoreTimeThanAHit() {
         Set<String> keys = new HashSet<>();
@@ -497,12 +497,12 @@ double share = damage / (punchesPerSecond * seconds);
                 && (lengths.endlagHit() < lengths.endlagMiss() || !phases.canFail()), phases.key());
             // What goes on with the fight comes before everything else, or it is no moment of its own.
             assertTrue(phases.goesOnSeconds() < lengths.endlagHit(), phases.key());
-            // The author, Dec 25: at least about five blocks, and that is the lunge alone.
+            // At least about five blocks, and that is the lunge alone.
             assertTrue(!phases.isDash() || phases.defaultAttackBlocks() >= 5.0F, phases.key());
         }
         // Every move out of a run is a dash.
         for (FightingStyle style : FightingStyle.values()) {
-            assertTrue(SpecialRules.pick(style, Situation.RUNNING).map(move -> move == SpecialMove.CHASE_START ? SpecialPhases.CHASE_RUN : SpecialPhases.of(move))
+            assertTrue(SpecialRules.pick(style, Situation.RUNNING).map(move -> move == SpecialMove.CHASE_START ? SpecialPhases.CHASE_RUN : move.phases())
                 .filter(SpecialPhases::isDash).isPresent(), style.id());
         }
     }
@@ -575,7 +575,7 @@ double share = damage / (punchesPerSecond * seconds);
         return false;
     }
 
-    /** The author, Dec 26: "Brawler has no special in the middle of the combo." His client dropped the press when it had not heard of the hit yet. */
+    /** The author: "Brawler has no special in the middle of the combo." His client dropped the press when it had not heard of the hit yet. */
     @Test
     void aPressInTheSeriesIsAskedHoweverLateTheClientHearsOfTheHit() {
         for (int told = -1; told <= 5; told++) {

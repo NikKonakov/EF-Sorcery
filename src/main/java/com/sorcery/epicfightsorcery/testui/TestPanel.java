@@ -9,8 +9,8 @@ import javax.annotation.Nullable;
  * rows. The server fills it ({@link TestPanelSources}), a packet carries it and the client draws
  * it, so the client never works a value out by itself and the list of values is in one place.
  * <p>
- * The test UI is a tool for the author while the mod is being built (his request of
- * 2026-12-21). It only reads the mod's values. No rule of the mod depends on anything in this
+ * The test UI is a tool for the author while the mod is being built.
+ * It only reads the mod's values. No rule of the mod depends on anything in this
  * package, and no row is built or sent for a player whose debug mode is off.
  */
 public final class TestPanel {
@@ -81,7 +81,7 @@ public final class TestPanel {
         }
 
         /**
-         * The short view of the panel (the author's request of 2026-12-22: a way to shorten
+         * The short view of the panel (a way to shorten
          * it): one group with the rows marked as mattering in a fight, in their order, and
          * nothing else. A panel with no such row says so in one line, so the short view is
          * never an empty frame.

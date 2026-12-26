@@ -31,7 +31,7 @@ class DamageKeyTest {
     }
 
     /**
-     * On the day all damage moved into the profiles (Dec 25) no blow became stronger or weaker, in either of them. The
+     * On the day all damage moved into the profiles no blow became stronger or weaker, in either of them. The
      * numbers are those of the build before, worked out by hand. Whoever changes a start value changes them here.
      * Since then only Base has changed: its series is a new one, and all it does is worth a little less.
      */

@@ -91,7 +91,7 @@ class StanceWindupTest {
     }
 
     // =====================================================================
-    // Once per fight (the new rules of the Focus, Dec 25)
+    // Once per fight
     // =====================================================================
 
     private static final boolean IN_A_FIGHT = true;
@@ -147,7 +147,7 @@ class StanceWindupTest {
         assertTrue(stance.mayBegin(IN_A_FIGHT));
     }
 
-    /** The author, Dec 26: every time, but without a gift it is only a moment. */
+    /** Every time, but without a gift it is only a moment. */
     @Test
     void aStanceThatIsOnlyShownHasHalfOfEverything() {
         StanceWindup stance = new StanceWindup();
@@ -159,7 +159,7 @@ class StanceWindupTest {
         assertEquals(1.0F, stance.share(), 0.0F);
     }
 
-    /** The author, Dec 26: every style has its own way into the stance, and the time for it. */
+    /** Every style has its own way into the stance, and the time for it. */
     @Test
     void itLastsAtLeastAsLongAsItsClip() {
         StanceWindup stance = new StanceWindup();

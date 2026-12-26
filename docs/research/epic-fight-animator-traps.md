@@ -9,7 +9,7 @@ As of Dec 20, 2026. Epic Fight 21.17.3 (source commit `48910370`).
 5. [Not verified](#5-not-verified): what nobody has seen in game yet
 6. [Sources](#6-sources): files read
 
-Related: `docs/research/epic-fight-guide.md` (the API), `docs/animations.md` (the Divergent Fist clips), `docs/codex-intake.md` (bringing clips in), `docs/agent-coordination.md` (who owns what).
+Related: `docs/research/epic-fight-guide.md` (the API), `docs/animations.md` (the Divergent Fist clips), `docs/codex-intake.md` (bringing clips in), `docs/agent-coordination.md` (where things are).
 
 ## 1. Start here
 
@@ -123,7 +123,7 @@ The author's screenshot of the cross shows rows 1, 5 and 6 at work: a Sorcerer h
 
 - **What happens:** Epic Fight allows one animation builder per mod id. A second class cannot register clips of its own.
 - **Read in:** `AnimationRegistryEvent.newBuilder`.
-- **Avoid:** every clip is registered in `registry/SorceryAnimations.build`, new ones at the end. That file is reserved for the animation owner (`docs/agent-coordination.md`).
+- **Avoid:** every clip is registered in `registry/SorceryAnimations.build`, new ones at the end. What moves with a clip is in `docs/agent-coordination.md`, section 3.
 
 ### 3.11 The guard has rules of its own
 

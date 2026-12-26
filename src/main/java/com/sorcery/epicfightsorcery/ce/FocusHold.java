@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.ce;
 
 /**
  * Remembers when a player's Focus last grew. A charged Focus keeps its level for a while before
- * it starts to leak ({@code focus.holdSeconds}, asked for by the author on 2026-12-21), and that
+ * it starts to leak ({@code focus.holdSeconds}), and that
  * while is counted from the last charge: by the Charge key, by the battle-mode stance or by a
  * command.
  * <p>

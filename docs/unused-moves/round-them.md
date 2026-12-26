@@ -20,7 +20,7 @@ Past the enemy upside down on both hands, down behind him, and the heel into his
 - Drawn on December 23, one of three leaps the author picked for the movement keys. In the build since December 24 (`1960415`).
 - On December 25 his miss became clumsy and his head followed the blow (`319bca4`), and on December 26 his legs bent less (`3c5b2b3`). That is the last commit with it in the game.
 - Clips: [chase_b_round_right](clips/skill/chase_b_round_right.json), [chase_b_round_left](clips/skill/chase_b_round_left.json), and the misses [right](clips/skill/chase_b_round_right_miss.json) and [left](clips/skill/chase_b_round_left_miss.json).
-- Code: `SorcerySpecials.round` in `3c5b2b3`. Roadmap questions 138, 139 and 208.
+- Code: `FoldingSpecials.round` in `3c5b2b3`. Roadmap questions 138, 139 and 208.
 
 ## Why it was made
 
@@ -34,4 +34,4 @@ He is the acrobat, and whoever is behind an enemy can hit him in the back.
 
 ## How to bring it back
 
-[Put the clips back](README.md#rules). Then `SorcerySpecials.round`, `ROUND_KICKED`, the numbers of `CHASE_ROUND` in `SpecialHit` and `SpecialPhases`, and `SpecialPaths.BEHIND_THE_ENEMY` from `3c5b2b3`. The turn is half a circle there, so the clip gets `TurnRound.Turn` with 180 degrees and the view from 0.45 to 0.75 s, as Mahito's dash round the enemy has (`SorceryDefense`). For a key of its own it needs a new `SpecialMove`.
+[Put the clips back](README.md#rules). Then `FoldingSpecials.round`, `ROUND_KICKED`, the numbers of `CHASE_ROUND` in `SpecialHit` and `SpecialPhases`, and `SpecialPaths.BEHIND_THE_ENEMY` from `3c5b2b3`. The turn is half a circle there, so the clip gets `TurnRound.Turn` with 180 degrees and the view from 0.45 to 0.75 s, as Mahito's dash round the enemy has (`SorceryDefense`). For a key of its own it needs a new `SpecialMove`.

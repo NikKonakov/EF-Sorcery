@@ -4,7 +4,7 @@ import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
 import java.util.function.IntUnaryOperator;
 
 /**
- * The damage that the energy adds, cut into the metal of a frame (the author's pick of Dec 26: no box, the number is a
+ * The damage that the energy adds, cut into the metal of a frame (no box, the number is a
  * part of the frame). It is always there, and how it is cut says whether the next blow brings it:
  * <ul>
  *   <li>pale in the metal: the Focus is not enough;</li>

@@ -4,7 +4,7 @@ import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
 import java.util.function.IntUnaryOperator;
 
 /**
- * The cursed energy as a fire (the author, Dec 26: "the bars burn the more, the faster energy is spent; by the flame one
+ * The cursed energy as a fire (the author: "the bars burn the more, the faster energy is spent; by the flame one
  * can tell how fast"). Every look draws its band with these colors and lets the same tongues rise from it: up from a
  * bar, outwards from a ring. At rest nothing burns, and the band ends in a straight light edge, so the amount can
  * always be read. A piece that came is light; a piece that went stands apart for a moment and burns away. The more
@@ -113,7 +113,7 @@ final class EnergyFire {
 
     /**
      * The energy itself burns: tongues rise from the upper edge of the fill, the higher the faster energy is spent
-     * (the author, Dec 26: "by the flame one can tell how fast it is spent"). At rest nothing burns, and the last
+     * (the author: "by the flame one can tell how fast it is spent"). At rest nothing burns, and the last
      * pixels of the fill stay calm, so the amount can always be read.
      *
      * @param room how many rows are free above the bar

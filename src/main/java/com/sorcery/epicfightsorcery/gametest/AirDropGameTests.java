@@ -33,7 +33,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ServerLevelData;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
@@ -44,7 +43,7 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Todo's special in the air (the author, Dec 25): the drop after a long fall, the jump onto an enemy and up from him, and the
+ * The Powerhouse's special in the air: the drop after a long fall, the jump onto an enemy and up from him, and the
  * drop with nobody near. Player and enemy both move here. The stand-in goes the way his own client would take him.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -65,12 +64,12 @@ public final class AirDropGameTests {
      * @param losses what the enemy lost, blow by blow
      * @param feet   the tick in which he lost health for the first time, and
      * @param elbow  for the second time; -1 = never
-     * @param top    how high Todo's feet were at most, in blocks above the floor
+     * @param top    how high the Powerhouse's feet were at most, in blocks above the floor
      * @param aside  blocks between the two at the last blow, over the floor
      * @param free   ticks between the two blows in which the enemy could act
      * @param freed  the first tick after the first blow in which he could; -1 = never
      * @param struck the tick in which the elbow met the floor
-     * @param paid   blocks of a fall that hurt Todo; -1 = the game was never asked
+     * @param paid   blocks of a fall that hurt the Powerhouse; -1 = the game was never asked
      */
     private record Seen(List<String> clips, List<Float> losses, int feet, int elbow, double top, double aside, int free, int freed, int struck,
                         boolean fell, float paid) {
@@ -259,7 +258,7 @@ public final class AirDropGameTests {
         done(helper, wrong);
     }
 
-    /** The feet never kill, so there is always somebody under the elbow, and that one kills (the author, Dec 26). */
+    /** The feet never kill, so there is always somebody under the elbow, and that one kills. */
     @GameTest(template = "empty")
     public static void somebodyWeakLivesUntilTheElbow(GameTestHelper helper) {
         runway(helper, Blocks.STONE, LENGTH, null);
@@ -333,7 +332,7 @@ public final class AirDropGameTests {
 
     /**
      * The enemy is not there any more. Before he has landed on him: he drops. While he is up there: the elbow meets nobody, the enemy
-     * has himself back soon after, and Todo pays only for the height of his own hop.
+     * has himself back soon after, and the Powerhouse pays only for the height of his own hop.
      */
     @GameTest(template = "empty")
     public static void whoeverIsGoneMeanwhileIsNotHeld(GameTestHelper helper) {
@@ -355,7 +354,7 @@ public final class AirDropGameTests {
         done(helper, wrong);
     }
 
-    /** Something stops Todo in the air: the enemy has himself back a third of a second later. */
+    /** Something stops the Powerhouse in the air: the enemy has himself back a third of a second later. */
     @GameTest(template = "empty")
     public static void whenTodoIsStoppedTheEnemyIsFree(GameTestHelper helper) {
         runway(helper, Blocks.STONE, LENGTH, null);

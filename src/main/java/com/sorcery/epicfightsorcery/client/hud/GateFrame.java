@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * The frame of the energy display grows with the player ({@link Growth}; the author, Dec 26). The step of the style
+ * The frame of the energy display grows with the player ({@link Growth}). The step of the style
  * ladder shows round the eye: a plain ring, horns, a red thread with its knot, gold with a crown. The step of the
  * cursed energy shows on the left part: plain posts, a horn and rivets, crystals, crystals in gold. When a step
  * changes, the old frame lights up and the new one comes out of the light.

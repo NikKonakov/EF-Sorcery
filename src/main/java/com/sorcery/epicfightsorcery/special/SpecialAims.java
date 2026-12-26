@@ -6,8 +6,8 @@ import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.registry.BracedSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.Comparator;
 import java.util.List;
@@ -21,8 +21,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The blows of the specials that do not simply hit whomever a limb touches: the kick that only goes to the enemy
- * the slide has touched, the storm of kicks, the spinning top, the long rush, Todo's sweep through a crowd, the push with both hands, and Todo's two blows against the floor, and
- * Mahito's one. Each {@code strike...} method is a {@link SpecialAnimation.Aim}, asked on the server in every tick of the hit window.
+ * the slide has touched, the storm of kicks, the spinning top, the long rush, the Powerhouse's sweep through a crowd, the push with both hands, and the Powerhouse's two blows against the floor, and
+ * the Trickster's one. Each {@code strike...} method is a {@link SpecialAnimation.Aim}, asked on the server in every tick of the hit window.
  */
 public final class SpecialAims {
     private SpecialAims() {}
@@ -80,12 +80,12 @@ public final class SpecialAims {
         // Whoever takes the touch and lives is kicked in the same tick, so after a touch he slides on only when it has killed.
         if (castOf(patch).blockers.isEmpty()) {
             SpecialPaths.whoIsAhead(patch.getOriginal(), patch.getYRot(), SOLE_REACHES + NEARLY_THERE).map(SpecialPaths.Ahead::who).filter(patch.getOriginal()::hasLineOfSight)
-                .ifPresent(target -> SpecialMoves.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target)));
+                .ifPresent(target -> SpecialBlows.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target)));
         }
     }
 
     /**
-     * Many quick blows, the storm of kicks and Itadori's answer: all of them meet the same enemy, whoever struck at him before, or else
+     * Many quick blows, the storm of kicks and the Brawler's answer: all of them meet the same enemy, whoever struck at him before, or else
      * whoever stands first in front of him at the first one. The limb is not
      * asked: what the player's screen shows and where the server sees the two differ by more than a shoe with some lag, and
      * then every second blow would go past. When he falls, the next one in front gets the rest.
@@ -99,7 +99,7 @@ public final class SpecialAims {
         LivingEntity target = cast.target;
         if (target != null) {
             SpecialHit hit = clip.hitOf(phase);
-            SpecialMoves.during(patch, hit, SorceryConfig.specialDamage(hit), null, !hit.leadsOn(), () -> hit(patch, clip, phase, target));
+            SpecialBlows.during(patch, hit, SorceryConfig.BALANCE.damage(hit), null, !hit.leadsOn(), () -> hit(patch, clip, phase, target));
         }
     }
 
@@ -115,13 +115,13 @@ public final class SpecialAims {
         }
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = castOf(patch);
-        for (LivingEntity other : inFrontOf(player, player.position(), patch.getYRot(), SorceryConfig.SPECIAL_CLOSE_REACH.get())) {
+        for (LivingEntity other : inFrontOf(player, player.position(), patch.getYRot(), SorceryConfig.SPECIAL.closeReach.get())) {
             if (other != cast.target && FloorWave.isEnemyOf(player, other)) {
                 if (!hit.leadsOn()) {
                     // Whoever stands beside the first one flies away from the player, and not across him.
                     cast.takenAlong.add(other);
                 }
-                SpecialMoves.during(patch, hit, SorceryConfig.crowdShare() * SorceryConfig.specialDamage(hit), null, false, () -> hit(patch, clip, phase, other));
+                SpecialBlows.during(patch, hit, SorceryConfig.SPECIAL.crowdShare() * SorceryConfig.BALANCE.damage(hit), null, false, () -> hit(patch, clip, phase, other));
             }
         }
     }
@@ -135,7 +135,7 @@ public final class SpecialAims {
         SpecialCast cast = castOf(patch);
         SpecialHit hit = clip.hitOf(phase);
         // The nearest first, and enemies before everybody else: the energy goes into the first one the last kick meets.
-        List<LivingEntity> round = FloorWave.touched(player, player.position(), SorceryConfig.SPECIAL_TOP_RADIUS.get());
+        List<LivingEntity> round = FloorWave.touched(player, player.position(), SorceryConfig.SPECIAL.topRadius.get());
         round.sort(Comparator.comparing(other -> !FloorWave.isEnemyOf(player, other)));
         for (LivingEntity other : round) {
             // As under a blow on the floor only one of them gives cursed energy.
@@ -143,7 +143,7 @@ public final class SpecialAims {
             if (first) {
                 cast.target = other;
             }
-            SpecialMoves.during(patch, hit, SorceryConfig.specialDamage(hit), null, first, () -> hit(patch, clip, phase, other));
+            SpecialBlows.during(patch, hit, SorceryConfig.BALANCE.damage(hit), null, first, () -> hit(patch, clip, phase, other));
         }
     }
 
@@ -165,7 +165,7 @@ public final class SpecialAims {
         }
         LivingEntity target = cast.target;
         if (target != null) {
-            SpecialMoves.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target));
+            SpecialBlows.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target));
         }
     }
 
@@ -176,7 +176,7 @@ public final class SpecialAims {
 
     /** Everybody such a move can reach from this place. */
     static List<LivingEntity> reachedFrom(ServerPlayer player, Vec3 place, float yaw, SpecialMove move) {
-        return inFrontOf(player, place, yaw, move == SpecialMove.CARTWHEEL_KICK ? WHEEL_REACH : SorceryConfig.SPECIAL_CLOSE_REACH.get());
+        return inFrontOf(player, place, yaw, move == SpecialMove.CARTWHEEL_KICK ? WHEEL_REACH : SorceryConfig.SPECIAL.closeReach.get());
     }
 
     /**
@@ -192,7 +192,7 @@ public final class SpecialAims {
             boolean first = cast.target == null || cast.target == other;
             cast.target = first ? other : cast.target;
             if (first || FloorWave.isEnemyOf(player, other)) {
-                SpecialMoves.during(patch, clip.hitOf(phase), SorceryConfig.specialDamage(clip.hitOf(phase)), null, first,
+                SpecialBlows.during(patch, clip.hitOf(phase), SorceryConfig.BALANCE.damage(clip.hitOf(phase)), null, first,
                     () -> hit(patch, clip, phase, other));
             }
         }
@@ -205,7 +205,7 @@ public final class SpecialAims {
 
     /** Whom the push moves when he has come so many blocks further. */
     private static List<LivingEntity> pushedFrom(ServerPlayer player, float yaw, double further) {
-        double reach = SorceryConfig.SPECIAL_PUSH_REACH.get();
+        double reach = SorceryConfig.SPECIAL.pushReach.get();
         Vec3 ahead = SpecialPaths.ahead(yaw);
         Vec3 place = player.position().add(ahead.scale(further));
         List<LivingEntity> there = FloorWave.inFrontOf(player, place, yaw, reach, SpecialRules.PUSHED_BESIDE);
@@ -235,7 +235,7 @@ public final class SpecialAims {
             boolean lastTick = patch.getAnimator().getPlayerFor(null).getElapsedTime() >= phase.contact - ONE_TICK;
             boolean onHisWay = cast.lastPlace != null && player.position().distanceTo(cast.lastPlace) > STILL_RUSHING;
             if (left <= RUSH_REACH || lastTick && onHisWay && left <= RUSH_REACH_WITH_LAG) {
-                SpecialMoves.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, there.who()));
+                SpecialBlows.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, there.who()));
             }
         });
     }
@@ -244,12 +244,12 @@ public final class SpecialAims {
     public static void strikeTouched(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         LivingEntity target = castOf(patch).target;
         if (target != null && target.level() == patch.getOriginal().level() && target.distanceTo(patch.getOriginal()) <= KICK_REACH) {
-            SpecialMoves.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target));
+            SpecialBlows.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target));
         }
     }
 
     /**
-     * Todo's arm: everybody on its way, one after the other, however many they are. His own hit box is not asked, because it takes
+     * The Powerhouse's arm: everybody on its way, one after the other, however many they are. His own hit box is not asked, because it takes
      * whoever it meets between two ticks: in a crowd some would be left standing. A wall still protects whoever is behind it.
      */
     public static void sweepTheSide(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
@@ -261,28 +261,28 @@ public final class SpecialAims {
         float now = patch.getAnimator().getPlayerFor(null).getElapsedTime();
         // In its last tick the window is asked for the whole way, or the ones behind him would depend on how the ticks fall.
         double share = now >= phase.contact - ONE_TICK ? 1.0 : (now - phase.preDelay) / (phase.contact - phase.preDelay);
-        for (LivingEntity other : FloorWave.touched(player, player.position(), SorceryConfig.SPECIAL_SWEEP_REACH.get())) {
+        for (LivingEntity other : FloorWave.touched(player, player.position(), SorceryConfig.SPECIAL.sweepReach.get())) {
             Vec3 to = other.position().subtract(player.position());
             if (SpecialRules.hasSweptOver(to.dot(ahead), to.dot(aside), share)) {
                 // Only the first one gives cursed energy, or a crowd would pay for the next blow.
                 boolean first = cast.target == null || cast.target == other;
                 cast.target = first ? other : cast.target;
-                SpecialMoves.during(patch, clip.hitOf(phase), SorceryConfig.specialDamage(clip.hitOf(phase)), null, first,
+                SpecialBlows.during(patch, clip.hitOf(phase), SorceryConfig.BALANCE.damage(clip.hitOf(phase)), null, first,
                     () -> hit(patch, clip, phase, other));
             }
         }
     }
 
     /**
-     * Whom the sweep in the middle of a series does not send away, asked at the press: whoever his last hit was about (the author,
-     * Dec 26). When that one is dead, or the arm does not meet him or the next hit would not find him, the nearest one in front of him.
+     * Whom the sweep in the middle of a series does not send away, asked at the press: whoever his last hit was about.
+     * When that one is dead, or the arm does not meet him or the next hit would not find him, the nearest one in front of him.
      *
      * @param yaw the way he faces before the step that turns him
      */
     static Optional<LivingEntity> whoStaysInReach(ServerPlayer player, float yaw, boolean toTheLeft) {
-        Vec3 ahead = SpecialPaths.ahead(yaw + (toTheLeft ? SorcerySpecials.SWEEP_TURNS : -SorcerySpecials.SWEEP_TURNS));
+        Vec3 ahead = SpecialPaths.ahead(yaw + (toTheLeft ? BracedSpecials.SWEEP_TURNS : -BracedSpecials.SWEEP_TURNS));
         Vec3 aside = asideOf(ahead, toTheLeft);
-        List<LivingEntity> there = inFrontOf(player, player.position(), yaw, SorceryConfig.SPECIAL_SWEEP_REACH.get());
+        List<LivingEntity> there = inFrontOf(player, player.position(), yaw, SorceryConfig.SPECIAL.sweepReach.get());
         there.removeIf(other -> {
             Vec3 to = other.position().subtract(player.position());
             double beside = to.dot(aside);
@@ -304,26 +304,26 @@ public final class SpecialAims {
 
     /** The joined fists on the floor. When the blow is charged, his second movement will send the wave ({@link #tearOutTheWave}). */
     public static void strikeFloor(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
-        strikeFloor(patch, clip, phase, FISTS_AHEAD, SorceryConfig.specialDamage(clip.hitOf(phase)), SpecialHit.GROUND_SPLASH,
-            SorceryConfig.SPECIAL_WAVE_RADIUS.get(), true);
+        strikeFloor(patch, clip, phase, FISTS_AHEAD, SorceryConfig.BALANCE.damage(clip.hitOf(phase)), SpecialHit.GROUND_SPLASH,
+            SorceryConfig.SPECIAL.waveRadius.get(), true);
     }
 
-    /** Mahito's feet and fists. The energy of this one goes into the enemy under them, as with every leap of his: no wave. */
+    /** The Trickster's feet and fists. The energy of this one goes into the enemy under them, as with every leap of his: no wave. */
     public static void stomp(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
-        strikeFloor(patch, clip, phase, STOMP_AHEAD, SorceryConfig.specialDamage(clip.hitOf(phase)), SpecialHit.CHASE_STOMP_SPLASH,
-            SorceryConfig.SPECIAL_STOMP_RADIUS.get(), false);
+        strikeFloor(patch, clip, phase, STOMP_AHEAD, SorceryConfig.BALANCE.damage(clip.hitOf(phase)), SpecialHit.CHASE_STOMP_SPLASH,
+            SorceryConfig.SPECIAL.stompRadius.get(), false);
     }
 
-    /** Todo's two hands from above, into the floor. No wave: what is around him feels a small splash. */
+    /** The Powerhouse's two hands from above, into the floor. No wave: what is around him feels a small splash. */
     public static void hammer(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
-        strikeFloor(patch, clip, phase, HAMMER_AHEAD, SorceryConfig.specialDamage(clip.hitOf(phase)), SpecialHit.HAMMER_SPLASH,
-            SorceryConfig.SPECIAL_HAMMER_RADIUS.get(), false);
+        strikeFloor(patch, clip, phase, HAMMER_AHEAD, SorceryConfig.BALANCE.damage(clip.hitOf(phase)), SpecialHit.HAMMER_SPLASH,
+            SorceryConfig.SPECIAL.hammerRadius.get(), false);
     }
 
     /** The heel of Base's axe kick: whoever stands under it, and a small splash around him. */
     public static void axeKick(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
-        strikeFloor(patch, clip, phase, HEEL_AHEAD, SorceryConfig.specialDamage(clip.hitOf(phase)), SpecialHit.AXE_SPLASH,
-            SorceryConfig.SPECIAL_AXE_RADIUS.get(), false);
+        strikeFloor(patch, clip, phase, HEEL_AHEAD, SorceryConfig.BALANCE.damage(clip.hitOf(phase)), SpecialHit.AXE_SPLASH,
+            SorceryConfig.SPECIAL.axeRadius.get(), false);
     }
 
     /**
@@ -336,10 +336,10 @@ public final class SpecialAims {
             return; // Played by command.
         }
         float fallen = AirDropRules.countsAsFallen(cast.air, AirDrop.fallen(patch.getOriginal(), cast));
-        float damage = SpecialRules.elbowDamage(SorceryConfig.specialDamage(clip.hitOf(phase)), fallen,
-            SorceryConfig.damage(DamageKey.ELBOW_PER_BLOCK), SorceryConfig.damage(DamageKey.ELBOW_MOST));
+        float damage = SpecialRules.elbowDamage(SorceryConfig.BALANCE.damage(clip.hitOf(phase)), fallen,
+            SorceryConfig.BALANCE.damage(DamageKey.ELBOW_PER_BLOCK), SorceryConfig.BALANCE.damage(DamageKey.ELBOW_MOST));
         double wide = cast.air == AirDropRules.Way.SHORT_FALL ? OUT_OF_A_HOP : 1.0;
-        strikeFloor(patch, clip, phase, ELBOW_AHEAD, damage, SpecialHit.ELBOW_SPLASH, wide * SorceryConfig.SPECIAL_WAVE_RADIUS.get(), true);
+        strikeFloor(patch, clip, phase, ELBOW_AHEAD, damage, SpecialHit.ELBOW_SPLASH, wide * SorceryConfig.SPECIAL.waveRadius.get(), true);
         if (cast.held != null) {
             cast.waves.add(cast.held.leavingIn(DivergentFistRules.delayTicks(SorceryConfig.divergentTuning())));
             cast.held = null;
@@ -384,12 +384,12 @@ public final class SpecialAims {
         // Before the first hit, because the charge decides how wide the splash is.
         double radius = plainRadius;
         float strength = CeModel.armorStrength(player.getArmorValue(), SorceryConfig.ceTuning());
-        double waveBlocks = SorceryConfig.SPECIAL_CHARGED_WAVE_BLOCKS.get();
+        double waveBlocks = SorceryConfig.SPECIAL.chargedWaveBlocks.get();
         float energy = 0.0F;
         if (sendsAWave && SpecialCharge.isCharged(player) && GroundWave.wouldMeet(player, middle, plainRadius + waveBlocks * strength)) {
             energy = SpecialCharge.pay(player);
             cast.charged = true;
-            radius += SorceryConfig.SPECIAL_CHARGED_SPLASH_BLOCKS.get() * energy * strength;
+            radius += SorceryConfig.SPECIAL.chargedSplashBlocks.get() * energy * strength;
         }
 
         // Enemies before everybody else and the nearest first: he is the one the move was meant for.
@@ -403,12 +403,12 @@ public final class SpecialAims {
                 if (first) {
                     cast.target = other;
                 }
-                SpecialMoves.during(patch, clip.hitOf(phase), damage, middle, first, () -> hit(patch, clip, phase, other));
+                SpecialBlows.during(patch, clip.hitOf(phase), damage, middle, first, () -> hit(patch, clip, phase, other));
             } else if (FloorWave.isEnemyOf(player, other)) {
-                SpecialMoves.during(patch, splash, SorceryConfig.specialDamage(splash), middle, false, () -> hit(patch, clip, phase, other));
+                SpecialBlows.during(patch, splash, SorceryConfig.BALANCE.damage(splash), middle, false, () -> hit(patch, clip, phase, other));
             }
         }
-        // Todo's fists on the floor are one sound with the stone; the feet of the stomp land on somebody, and would cover it.
+        // The Powerhouse's fists on the floor are one sound with the stone; the feet of the stomp land on somebody, and would cover it.
         FloorWave.crack(player, middle, radius, clip.hitOf(phase) == SpecialHit.CHASE_STOMP ? STONE_FOLLOWS : 0);
         if (cast.charged) {
             cast.held = new GroundWave(player, middle, plainRadius + waveBlocks * energy * strength, SorceryPlayers.get(player).getStyleStep(),

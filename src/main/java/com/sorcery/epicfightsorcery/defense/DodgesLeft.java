@@ -55,7 +55,7 @@ public record DodgesLeft(int left, int most, Coming next, boolean together) {
 
     private static DodgesLeft of(FightingStyle style, DefenseState state, long now, float partialTick) {
         Coming next = Coming.of(state.nextDodge(now), now, partialTick);
-        if (style == FightingStyle.FOLDING && SorceryConfig.STYLE_MAHITO_SECOND_WINDOW.get() > 0.0) {
+        if (style == FightingStyle.FOLDING && SorceryConfig.STYLE.foldingSecondWindow.get() > 0.0) {
             return new DodgesLeft(state.missing(now) == 0 ? 2 : state.maySecond(now) ? 1 : 0, 2, next, true);
         }
         int most = StyleDefense.dodgesInStock(style);

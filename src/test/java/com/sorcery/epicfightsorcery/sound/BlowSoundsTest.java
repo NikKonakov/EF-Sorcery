@@ -8,7 +8,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import org.junit.jupiter.api.Test;
 
-/** The author's rule of Dec 25: which styles sound light and which heavy, and which blow sounds how strong. */
+/** The author's rule: which styles sound light and which heavy, and which blow sounds how strong. */
 class BlowSoundsTest {
 
     @Test

@@ -166,7 +166,7 @@ class BookLangTest {
         assertEquals("Or minutes in real fights: 0 of 60", minutes);
     }
 
-    /** The author's wish of 2026-12-22: a trial must not be mistaken for a step or a stage. */
+    /** The author's wish: a trial must not be mistaken for a step or a stage. */
     @Test
     void noTrialIsNamedLikeAStepOrAStage() throws IOException {
         JsonObject lang = lang();

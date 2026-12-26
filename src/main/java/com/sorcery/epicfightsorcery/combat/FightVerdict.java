@@ -1,8 +1,8 @@
 package com.sorcery.epicfightsorcery.combat;
 
 /**
- * The answer to "does this count as a real fight?", with the reason (the author's ask of
- * 2026-12-25: in debug mode the limits are lifted, and the fight log says when that was the only
+ * The answer to "does this count as a real fight?", with the reason
+ * (in debug mode the limits are lifted, and the fight log says when that was the only
  * reason a kill counted). Plain Java, so {@code FightVerdictTest} proves it without the game;
  * {@link CombatTracker} gathers the facts.
  *

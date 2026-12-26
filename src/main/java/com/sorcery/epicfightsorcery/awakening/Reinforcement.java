@@ -84,8 +84,8 @@ public final class Reinforcement {
         if (!appliesTo(player)) {
             return null;
         }
-        float bonus = SorceryConfig.damage(DamageKey.FIST_BONUS);
-        float multiplier = SorceryConfig.damage(DamageKey.FIST_MULTIPLIER);
+        float bonus = SorceryConfig.BALANCE.damage(DamageKey.FIST_BONUS);
+        float multiplier = SorceryConfig.BALANCE.damage(DamageKey.FIST_MULTIPLIER);
         return ValueModifier.calculator()
             .attach(ValueModifier.adder(bonus))
             .attach(ValueModifier.multiplier(multiplier));

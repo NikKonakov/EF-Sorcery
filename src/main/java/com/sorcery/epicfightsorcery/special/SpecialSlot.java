@@ -27,7 +27,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * and nothing is sent unless something is wrong. A sword that comes into the hand puts its own skill into the
  * slot by itself.
  * <p>
- * That skill of a weapon is closed to a Sorcerer (the author's word of Dec 25, config
+ * That skill of a weapon is closed to a Sorcerer (the author's word, config
  * {@code skills.weaponSkills}): it is taken out again in the same tick, and the slot is as it is
  * for a Human's empty hand. A Human gets it back at once ({@link #giveWeaponSkillBack}).
  */
@@ -76,7 +76,7 @@ public final class SpecialSlot {
             return false;
         }
         Skill ours = SorcerySkills.STYLE_SPECIAL.get();
-        boolean wanted = SpecialMoves.styleInHand(patch).filter(SpecialRules::hasSpecials).isPresent();
+        boolean wanted = SpecialPress.styleInHand(patch).filter(SpecialRules::hasSpecials).isPresent();
         // A weapon's skill stays where it is open to the player. One that is being held down, for a charge, is let go first.
         boolean staysWithTheWeapon = slot.getSkill() != ours && (!closesWeaponSkills(player) || patch.isHoldingSkill(slot.getSkill()));
         if (wanted ? slot.getSkill() == ours && !slot.isDisabled() : !slot.hasSkill() || staysWithTheWeapon) {
@@ -96,7 +96,7 @@ public final class SpecialSlot {
 
     /** True when this player may not use the skill of a weapon. Works on the server and on clients. */
     public static boolean closesWeaponSkills(Player player) {
-        return SorceryPlayers.isSorcerer(player) && !SorceryConfig.SKILLS_WEAPON_SKILLS.get();
+        return SorceryPlayers.isSorcerer(player) && !SorceryConfig.GUARD.skillsWeaponSkills.get();
     }
 
     /**

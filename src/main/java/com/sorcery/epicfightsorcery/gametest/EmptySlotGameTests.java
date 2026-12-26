@@ -304,13 +304,13 @@ public final class EmptySlotGameTests {
             assertLeftAndTold(helper, player, "a Human who asks");
 
             SorceryPlayers.get(player).setPath(SorceryPath.SORCERER);
-            boolean before = SorceryConfig.HOTBAR_EMPTY_SLOT.get();
+            boolean before = SorceryConfig.GUARD.hotbarEmptySlot.get();
             try {
-                SorceryConfig.HOTBAR_EMPTY_SLOT.set(false);
+                SorceryConfig.GUARD.hotbarEmptySlot.set(false);
                 choose(player);
                 assertLeftAndTold(helper, player, "a Sorcerer with the switch off");
             } finally {
-                SorceryConfig.HOTBAR_EMPTY_SLOT.set(before);
+                SorceryConfig.GUARD.hotbarEmptySlot.set(before);
             }
             helper.succeed();
         });

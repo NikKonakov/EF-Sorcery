@@ -288,7 +288,7 @@ class DivergentFistRulesTest {
 
     @Test
     void theSecondImpactComesOneSecondAfterTheFist() {
-        // The author's word of Dec 21, after playing it: at 0.3 seconds the impact fell together
+        // The author's word, after playing it: at 0.3 seconds the impact fell together
         // with the punch. One second is 20 game ticks.
         assertEquals(20, DivergentFistRules.delayTicks(DEFAULTS));
     }
@@ -307,8 +307,8 @@ class DivergentFistRulesTest {
     @Test
     void theImpactIsTheEnergyOfTheStepTimesTheFocusThePunchSpent() {
         // Plan section 5: impact damage = energyDamage(step) x Focus spent x armor strength.
-        // Balanced: Lag spends 1.0, impact 6. Echo spends 0.5, impact 4.5 (4 until the author's
-        // word after his test 1 on 2026-12-22). Mastery spends 0.25, impact 3.
+        // Balanced: Lag spends 1.0, impact 6. Echo spends 0.5, impact 4.5.
+        // Mastery spends 0.25, impact 3.
         assertEquals(6.0F, DivergentFistRules.impactDamage(StyleStep.LAG, 1.0F, 1.0F, DEFAULTS), CLOSE);
         assertEquals(4.5F, DivergentFistRules.impactDamage(StyleStep.ECHO, 0.5F, 1.0F, DEFAULTS), CLOSE);
         assertEquals(10.0F / 3.0F, DivergentFistRules.impactDamage(StyleStep.RHYTHM, 1.0F / 3.0F, 1.0F, DEFAULTS), CLOSE);

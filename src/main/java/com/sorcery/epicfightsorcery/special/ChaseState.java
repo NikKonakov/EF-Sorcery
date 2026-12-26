@@ -16,13 +16,13 @@ import javax.annotation.Nullable;
  * has landed for a while. Ordinary hits in between do not count as leaps.
  * <p>
  * An ordinary hit that lands always opens a plain leap: when no leap of the running chase can follow it, it begins a new one. How soon the
- * same leap may come again is the business of its cooldown ({@link SpecialCooldown}; the author, Dec 26). Until then a
+ * same leap may come again is the business of its cooldown ({@link SpecialCooldown}). Until then a
  * chase that was over had to wait two seconds, and one without payment had one leap for all its hits.
  * <p>
- * <b>Every leap is paid for itself</b> (the new rules of the Focus, Dec 25). The plain leaps, one with the
+ * <b>Every leap is paid for itself</b>. The plain leaps, one with the
  * config's defaults, need nothing. Each leap after them opens only while the energy key is on and the Focus
- * holds a leap's share, and is asked again when it begins. Until Dec 25 a Focus that was charged once opened
- * all the leaps of the chase, so one short press gave three leaps and paid for one.
+ * holds a leap's share, and is asked again when it begins. So one short press never gives three leaps for the
+ * price of one.
  * <p>
  * The follow-ups of the other styles are kept here too ({@link #hitOpens}): nothing is counted or paid for them.
  * <p>

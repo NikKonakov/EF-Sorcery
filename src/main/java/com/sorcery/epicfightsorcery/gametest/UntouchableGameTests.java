@@ -29,7 +29,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.StunType;
 
 /**
- * GameTests of the second part of a special, in which nothing gets at him ({@code special/Untouchable}; the author, Dec 26). The slide's kick
+ * GameTests of the second part of a special, in which nothing gets at him ({@code special/Untouchable}). The slide's kick
  * has its own in {@link SlideGameTests}.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -144,7 +144,7 @@ public final class UntouchableGameTests {
     }
 
     /**
-     * The author, Dec 26, on the Trickster's special out of standing: a slime did not break it off, and he was hurt while he turned. In the wind-up
+     * The author on the Trickster's special out of standing: a slime did not break it off, and he was hurt while he turned. In the wind-up
      * the blow of a zombie ends it. A slime's touch costs him health and never stuns anybody, so it ends nothing. From the first kick that has
      * landed until the last one has, and as long as that picture stands, neither another enemy nor a slime nor an arrow takes any health; also when
      * whoever was kicked has died of something else meanwhile. A kick that a guard has stopped has not landed: whoever meets nothing but guards can be hurt to the end.

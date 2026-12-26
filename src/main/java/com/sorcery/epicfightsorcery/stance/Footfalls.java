@@ -5,7 +5,7 @@ import javax.annotation.Nullable;
 
 /**
  * When a sole comes down in a walk or a run of the fighting styles, in seconds of the clip. The step is heard then
- * ({@code sound/StyleSteps}): the author, Dec 26, heard steps that did not fit the legs, because the game plays one for
+ * ({@code sound/StyleSteps}): the author heard steps that did not fit the legs, because the game plays one for
  * every 1.67 blocks of way, whatever the clip shows.
  * <p>
  * <b>A redrawn walk or run needs new numbers here.</b> {@code FootfallsTest} reads the clips and says which.

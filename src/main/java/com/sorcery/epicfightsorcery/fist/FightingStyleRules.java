@@ -17,8 +17,8 @@ import java.util.Optional;
  *       technique's second impact is. They are what makes a style good at one thing and worse
  *       at another, and they are first guesses for the author to change.</li>
  *   <li><b>The last hit of the ground combo</b> ({@link Finisher}): how long it stuns and how
- *       far it pushes the target. This is what the author asked the styles to differ in on
- *       2026-12-21: one style stays glued to the enemy, another sends it flying.</li>
+ *       far it pushes the target. This is what the author asked the styles to differ in:
+ *       one style stays glued to the enemy, another sends it flying.</li>
  *   <li><b>One speed rule for every style's clips</b> ({@link #followsAttackSpeed}), so that a
  *       style's attack-speed number means the same for every hit of its combo.</li>
  * </ol>
@@ -149,16 +149,15 @@ public final class FightingStyleRules {
      * The place of the last ground hit in a weapon's combo list, counted from 0, or -1 when the
      * list has no ground hit. Epic Fight reads the list by position: the last entry is the air
      * attack, the one before it the dash attack, everything earlier the ground combo. So this is
-     * the third entry from the end, however long the ground combo is (three hits until
-     * 2026-12-23, four since).
+     * the third entry from the end, however long the ground combo is.
      */
     public static int finisherIndex(int comboListSize) {
         return comboListSize >= 3 ? comboListSize - 3 : -1;
     }
 
     /**
-     * Does the last hit of this style's series bend the enemy over, where the others only make him flinch? Itadori's heavy blow
-     * to the body does (the author, Dec 25): the uppercut that may follow takes him from there.
+     * Does the last hit of this style's series bend the enemy over, where the others only make him flinch? The Brawler's heavy blow
+     * to the body does: the uppercut that may follow takes him from there.
      */
     public static boolean lastHitBends(FightingStyle style) {
         return style == FightingStyle.STEP_IN;
@@ -261,7 +260,7 @@ public final class FightingStyleRules {
     }
 
     /**
-     * The one speed rule (settled 2026-12-21, before the styles had clips of their own):
+     * The one speed rule:
      * <b>every hit of the ground combo follows the attack speed of the bare hands.</b>
      * <p>
      * Why: a style has an attack-speed number. If one hit of its combo ignored it, a fast style

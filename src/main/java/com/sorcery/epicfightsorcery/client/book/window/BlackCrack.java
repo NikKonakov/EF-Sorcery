@@ -10,7 +10,7 @@ import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
  * A black lightning with a red edge: it breaks out of the "???" step of the Style page, strikes one
  * or two parts of the book and fades. A hint at what may stand at that step one day, nothing more.
  * <p>
- * No two are alike (the author, 2026-12-23): the way, the side branches, the splinters where it hits
+ * No two are alike: the way, the side branches, the splinters where it hits
  * and how long it stays are rolled anew from the seed. It opens fast and fades evenly, and it keeps
  * one shape while it is there, so it does not flicker. Its pixels are laid out once, when it is made.
  * <p>

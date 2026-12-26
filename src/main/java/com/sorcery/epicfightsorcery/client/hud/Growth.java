@@ -4,7 +4,7 @@ import com.sorcery.epicfightsorcery.data.CeStep;
 import java.util.Set;
 
 /**
- * How far the player has come, for the frame of the energy display (the author, Dec 26: "the more control you have
+ * How far the player has come, for the frame of the energy display (the author: "the more control you have
  * over the style, the more beautiful the window with the eye; the more control over the energy, the left part").
  *
  * @param style  the step of the style ladder, also with a weapon in hand, which does not use it

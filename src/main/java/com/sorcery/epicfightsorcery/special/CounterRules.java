@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 /**
- * The rules of Itadori's Counter Barrage as plain arithmetic: which stance he takes, and whose blow sets the answer off. No Minecraft
+ * The rules of the Brawler's Counter Barrage as plain arithmetic: which stance he takes, and whose blow sets the answer off. No Minecraft
  * import, so {@code CounterRulesTest} proves them without the game; {@link Counter} connects them to it.
  */
 public final class CounterRules {

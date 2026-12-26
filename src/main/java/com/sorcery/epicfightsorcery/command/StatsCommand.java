@@ -54,7 +54,7 @@ final class StatsCommand {
         lines.add("CE steps: " + (stepIds.isEmpty() ? "none" : String.join(", ", stepIds)));
 
         lines.add("-- Bare hands --");
-        StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
+        StyleLadderRules.Tuning ladder = SorceryConfig.DIVERGENT.styleLadderTuning();
         StyleStep step = data.getStyleStep();
         lines.add("Step on the style ladder: " + step.id() + " (" + StyleLadderRules.impacts(step, ladder)
             + (StyleLadderRules.impacts(step, ladder) == 1 ? " second impact" : " second impacts") + " per full Focus)");
@@ -67,9 +67,9 @@ final class StatsCommand {
         } else {
             lines.add("Next step: none, this is the last one");
         }
-        lines.add("Balance profile of the world: " + BalanceProfile.describe(SorceryConfig.profile(), SorceryConfig.profileNumbers(SorceryConfig.profile())));
+        lines.add("Balance profile of the world: " + BalanceProfile.describe(SorceryConfig.BALANCE.profile(), SorceryConfig.BALANCE.profileNumbers(SorceryConfig.BALANCE.profile())));
         lines.add("Fighting style: " + FightingStyleText.describe(data.getFightingStyle(),
-            SorceryConfig.styleModifiers(data.getFightingStyle()), SorceryConfig.styleFinisher(data.getFightingStyle()))
+            SorceryConfig.styleModifiers(data.getFightingStyle()), SorceryConfig.STYLE.finisher(data.getFightingStyle()))
             + (data.usesDivergentFist() ? "" : " Not in use: a style shapes a Sorcerer's bare hands only."));
         lines.add("Old technique ladder (kept for later releases, not used by the bare hands): stage "
             + data.getTechniqueStage().id() + ", kills " + data.getTechniqueKills());
@@ -106,7 +106,7 @@ final class StatsCommand {
             + (data.getFocus() > 0.0F
                 ? (holdLeft > 0.0F ? ", keeps its level for " + oneDecimal(holdLeft) + " more s" : ", leaking")
                 : "")
-            + " (focus.holdSeconds = " + oneDecimal(SorceryConfig.FOCUS_HOLD_SECONDS.get().floatValue()) + ")");
+            + " (focus.holdSeconds = " + oneDecimal(SorceryConfig.ENERGY.focusHoldSeconds.get().floatValue()) + ")");
         lines.add("Hidden meters: Flow " + percent(data.getFlow()) + ", Spark " + percent(data.getSpark()));
         lines.add(data.isInZone()
             ? "Zone: " + oneDecimal(inSeconds(data.getZoneTicksLeft())) + " s left, chains " + data.getZoneChains()

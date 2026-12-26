@@ -59,8 +59,8 @@ public final class CursedSpawns {
 
         double roll = vanillaMob.getRandom().nextDouble();
         boolean cursed = isCursed(roll,
-                SorceryConfig.CURSED_MOB_CHANCE_WORLD.get(),
-                SorceryConfig.CURSED_MOB_CHANCE_STRUCTURES.get(),
+                SorceryConfig.WORLD.cursedMobChanceWorld.get(),
+                SorceryConfig.WORLD.cursedMobChanceStructures.get(),
                 () -> fromSpawner || level.structureManager().getStructureWithPieceAt(
                         BlockPos.containing(event.getX(), event.getY(), event.getZ()),
                         SorceryTags.CURSED_GROUNDS).isValid());

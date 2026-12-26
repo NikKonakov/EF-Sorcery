@@ -48,7 +48,7 @@ final class DummyCommand {
         return 1;
     }
 
-    /** The dummy that can die (the author's request of 2026-12-22): the steps of the style ladder can be earned on it, in creative mode only while debug mode is on. */
+    /** The dummy that can die: the steps of the style ladder can be earned on it, in creative mode only while debug mode is on. */
     private static int thatDies(CommandContext<CommandSourceStack> context, ServerPlayer target, TrainingDummy.Kind kind) {
         if (target.serverLevel().getDifficulty() == Difficulty.PEACEFUL) {
             return fail(context, "No dummy on Peaceful. Use /difficulty easy.");

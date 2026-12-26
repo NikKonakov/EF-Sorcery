@@ -48,7 +48,7 @@ class KeptClickTest {
         assertEquals(-1, KeptClick.waits(-1), "Epic Fight's sign for a key that is held down");
     }
 
-    /** The author, Dec 26: whom a blow has thrown up gets his special when he lands, however long he flies. */
+    /** Whom a blow has thrown up gets his special when he lands, however long he flies. */
     @Test
     void whoeverIsThrownUpGetsHisSpecialAtTheLanding() {
         int left = 1;

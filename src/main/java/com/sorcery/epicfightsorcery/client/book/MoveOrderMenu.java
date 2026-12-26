@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * The funnel at the corner of the Moves page and the small window it opens: the orders of the moves, with a tick at the one the page has
- * now (the author, Dec 26). A click on one picks it and closes the window, and so does a click beside it.
+ * now. A click on one picks it and closes the window, and so does a click beside it.
  */
 final class MoveOrderMenu {
 

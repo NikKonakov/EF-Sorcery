@@ -28,7 +28,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The impact of a blow with weight ({@link SpecialHit#isHeavy}; the author, Dec 25, on Final Blow: "no impact is felt",
+ * The impact of a blow with weight ({@link SpecialHit#isHeavy}; the author on Final Blow: "no impact is felt",
  * although he gathers all his power in the fist). In the order in which it is seen:
  * <ol>
  *   <li>The enemy folds over the fist, or his head flies back when it came from below ({@link #throwsTheHeadBack}), and the picture of both is held ({@code hitstop/}, {@code HitKind.HEAVY}). The enemy
@@ -191,7 +191,7 @@ public final class HeavyImpact {
             }
             if (target.isDeadOrDying()) {
                 LandingSound.tearsOff(cast, target, 0.0F);
-                KillingBlow.throwDead(patch.getOriginal(), target, struck.pushedFrom(), SorceryConfig.specialPush(struck.hit()), SorceryConfig.specialLift(struck.hit()),
+                KillingBlow.throwDead(patch.getOriginal(), target, struck.pushedFrom(), SorceryConfig.SPECIAL.push(struck.hit()), SorceryConfig.SPECIAL.lift(struck.hit()),
                     struck.hit().whenItKills());
                 continue;
             }
@@ -202,7 +202,7 @@ public final class HeavyImpact {
                 pushesInFrontOfHim(patch, cast, target);
             } else {
                 LandingSound.tearsOff(cast, target, 0.0F);
-                SpecialMoves.throwAway(target, thrown, struck.hit(), SorceryConfig.specialPush(struck.hit()), struck.pushedFrom(), false);
+                SpecialEffects.throwAway(target, thrown, struck.hit(), SorceryConfig.SPECIAL.push(struck.hit()), struck.pushedFrom(), false);
             }
         }
         cast.struck.clear();
@@ -215,7 +215,7 @@ public final class HeavyImpact {
             .subtract(target.position()).multiply(1.0, 0.0, 1.0);
         double blocks = Math.min(way.length(), FURTHEST_IN_FRONT);
         if (blocks > 0.1) {
-            SpecialMoves.pushNear(target, (float) blocks, target.position().subtract(way));
+            SpecialEffects.pushNear(target, (float) blocks, target.position().subtract(way));
         }
     }
 
@@ -274,7 +274,7 @@ public final class HeavyImpact {
     public static <A extends LongHitAnimation> A foldsFirst(A fall, float folded, SpecialHit hit) {
         fall.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) ->
             playing.isLinkAnimation() || before != now || before >= folded ? speed
-                : (folded - enters(fall)) / Math.max(TICK, SorceryConfig.impactSeconds(hit) - blend(fall)));
+                : (folded - enters(fall)) / Math.max(TICK, SorceryConfig.HIT_STOP.impactSeconds(hit) - blend(fall)));
         return fall;
     }
 
@@ -290,7 +290,7 @@ public final class HeavyImpact {
 
     /** Real seconds he is folded over after the blend. */
     private static float waits(StaticAnimation fall) {
-        return Math.max(0.0F, SorceryConfig.impactSeconds(WAIT_FOR.get(fall)) - blend(fall));
+        return Math.max(0.0F, SorceryConfig.HIT_STOP.impactSeconds(WAIT_FOR.get(fall)) - blend(fall));
     }
 
     /** Seconds by which the wait makes this fall longer than its file; 0 for every other clip. */

@@ -24,7 +24,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The window where a Sorcerer chooses the fighting style (the author's design of Dec 25): the
+ * The window where a Sorcerer chooses the fighting style: the
  * {@link StyleTriangle} with a medal for each style, the {@link StylePanel} about one of them, a button to confirm, and a
  * question before anything happens. A click on a medal gives the whole window the colour of that style. The step Rhythm
  * opens it for the first, free choice; the button "Change style" of {@link StylesView} opens it later, when the

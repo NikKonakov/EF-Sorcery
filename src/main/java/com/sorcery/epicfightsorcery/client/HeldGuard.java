@@ -17,7 +17,7 @@ import yesman.epicfight.skill.guard.GuardSkill;
  * The block key and another key at the same time, on the player's own client. Asked by {@code mixin/client/ControlEngineMixin}.
  * <p>
  * Epic Fight has one place for "this key is held" and "this key came too early", and that has three faults for whoever
- * blocks a crowd (the author, Dec 26: "I cannot get out of the block and strike back"):
+ * blocks a crowd (the author: "I cannot get out of the block and strike back"):
  * <ul>
  *   <li>A key that is refused in the block takes that place, and in the same tick Epic Fight clears it. The press is lost.</li>
  *   <li>With it goes the note that the block key is held. Then nobody sees any more that it is let go, and the guard stays up

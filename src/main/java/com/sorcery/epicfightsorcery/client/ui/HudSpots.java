@@ -27,7 +27,7 @@ import java.util.regex.Pattern;
  * {@code panel = left 0.0125 top 0.2500}. They belong to the computer, not to a world, so they
  * are the same in every world.
  * <p>
- * A part also has a size the player can change (the author's request of 2026-12-22: the test
+ * A part also has a size the player can change (the test
  * panel was too large): 1 is the size the part was designed at, 0.5 half of it. The size is
  * kept in the same file on a line of its own, {@code panel.size = 0.70}. A part with no such
  * line has the size it starts with, which each part names itself.

@@ -48,7 +48,7 @@ public final class BattleDigRules {
 
     /**
      * Whether the left mouse button strikes, although Epic Fight chose to dig: in a fight a special
-     * matters more to a Sorcerer than the block behind the enemy (the author, Dec 25, 2026).
+     * matters more to a Sorcerer than the block behind the enemy.
      * <p>
      * Epic Fight digs with every empty hand whose crosshair is on a block. A held button then never
      * became a special: not in a run at an enemy with ground behind him, not in the air while looking

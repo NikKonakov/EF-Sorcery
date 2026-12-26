@@ -20,7 +20,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * <p>
  * A Sorcerer who turns battle mode on takes a stance: for a moment they are slowed, then the
  * Focus gets a small charge (milestone M2, {@code ce/FocusCharge.beginStance}; the author's
- * request of Dec 20). With bare hands nothing has to be done here: {@link EntryIntoStance} shows
+ * request). With bare hands nothing has to be done here: {@link EntryIntoStance} shows
  * how he gets ready, and under it lie the stance and the walk of the player's fighting style.
  * With a weapon in the main hand Epic Fight would show its idle for that weapon, so while the
  * wind-up lasts this class shows the plain style's stance instead,

@@ -8,7 +8,7 @@ import java.util.Optional;
  * The balance profiles: sets of numbers that decide how hard cursed energy hits and how fast it
  * comes back. One profile is in use for the whole world ({@code balance.profile}).
  * <p>
- * The author's reason (Dec 21): the mod dealt too much damage, and one set of numbers cannot be
+ * The author's reason: the mod dealt too much damage, and one set of numbers cannot be
  * both close to the anime and fair. So there are moods to choose from:
  * <ul>
  *   <li><b>Balanced</b>, the default: the energy of a full Focus is worth about one and a half
@@ -23,7 +23,7 @@ import java.util.Optional;
  * <p>
  * This class has no Minecraft import: {@link #defaults()} holds the numbers a new config file
  * starts with, and {@code BalanceProfileTest} proves the relations between them without a game.
- * The numbers the game uses come from the config ({@code SorceryConfig.profileNumbers}), which
+ * The numbers the game uses come from the config ({@code SorceryConfig.BALANCE.profileNumbers}), which
  * takes its defaults from here, so each number is written down once.
  */
 public enum BalanceProfile {
@@ -81,7 +81,7 @@ public enum BalanceProfile {
         return defaults;
     }
 
-    /** The damage number a new config file starts with for this profile. The one in use comes from {@code SorceryConfig.damage}. */
+    /** The damage number a new config file starts with for this profile. The one in use comes from {@code SorceryConfig.BALANCE.damage}. */
     public double damage(DamageKey key) {
         return damage.getOrDefault(key, key.usual());
     }

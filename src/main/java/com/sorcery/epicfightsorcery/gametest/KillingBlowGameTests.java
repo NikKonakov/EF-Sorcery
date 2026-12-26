@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
@@ -54,7 +55,7 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the killing blow ({@code combat/KillingBlow}; the author, Dec 26): whoever dies of the closing blow of a special or of the last hit of a
+ * GameTests of the killing blow ({@code combat/KillingBlow}): whoever dies of the closing blow of a special or of the last hit of a
  * series flies further and lies on the floor before his body is gone. A living enemy is thrown as before.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -73,18 +74,18 @@ public final class KillingBlowGameTests {
     private record Blow(String name, FightingStyle style, double ahead, double normal, KillingBlowRules.Throw way, Consumer<ServerPlayerPatch> begins) {
 
         private static Blow of(SpecialMove move, SpecialHit hit, double ahead) {
-            double normal = KillingBlowRules.flies(SorceryConfig.specialPush(hit), FightingStyleRules.liftSpeed(SorceryConfig.specialLift(hit), 0.08), 0.08);
+            double normal = KillingBlowRules.flies(SorceryConfig.SPECIAL.push(hit), FightingStyleRules.liftSpeed(SorceryConfig.SPECIAL.lift(hit), 0.08), 0.08);
             return new Blow(move.id(), hit.style(), ahead, normal, hit.whenItKills(), patch -> SpecialMoves.start(patch, move));
         }
 
         private static Blow lastHitOf(FightingStyle style) {
-            return new Blow(style.id() + ", last hit", style, 1.2, SorceryConfig.styleFinisher(style).knockbackBlocks(),
+            return new Blow(style.id() + ", last hit", style, 1.2, SorceryConfig.STYLE.finisher(style).knockbackBlocks(),
                 FightingStyleRules.lastHitBends(style) ? KillingBlowRules.Throw.INTO_THE_BODY : KillingBlowRules.Throw.AHEAD,
                 patch -> patch.playAnimationSynchronized(SorceryStyleHits.of(style).combo().getLast(), 0.0F));
         }
 
         private double wanted() {
-            return KillingBlowRules.blocks(normal, SorceryConfig.STYLE_KILLING_BLOW_TIMES.get().floatValue(), way);
+            return KillingBlowRules.blocks(normal, SorceryConfig.STYLE.killingBlowTimes.get().floatValue(), way);
         }
     }
 
@@ -201,7 +202,7 @@ public final class KillingBlowGameTests {
     }
 
     /**
-     * The author, Dec 26: not only the one he strikes, but everybody whom the blows before have left half a heart. The first two blows of Return Blow
+     * Not only the one he strikes, but everybody whom the blows before have left half a heart. The first two blows of Return Blow
      * have spared two husks at his sides and one behind a wall, and a healthy one stands there too. When the last blow lands ahead of him, the two die
      * in the same tick and fly away from him. When it meets nobody, they live.
      */
@@ -235,7 +236,7 @@ public final class KillingBlowGameTests {
                 if (!struck[0]) {
                     struck[0] = true;
                     SpecialAnimation clip = SorcerySpecials.RETURN_BLOW.get();
-                    SpecialMoves.during(patch, SpecialHit.RETURN_RIGHT_JAB, () -> spared.forEach(mob ->
+                    SpecialBlows.during(patch, SpecialHit.RETURN_RIGHT_JAB, () -> spared.forEach(mob ->
                         patch.attack(clip.getEpicFightDamageSource(patch, mob, clip.phases[0]), mob, InteractionHand.MAIN_HAND)));
                 }
                 if (ahead.getHealth() < health[0]) {
@@ -269,7 +270,7 @@ public final class KillingBlowGameTests {
     }
 
     /**
-     * The author, Dec 26: whoever the Brawler kills knocks down the enemies his body flies into. A husk into three slimes, a husk into two husks, and a slime
+     * Whoever the Brawler kills knocks down the enemies his body flies into. A husk into three slimes, a husk into two husks, and a slime
      * into two husks, which splits where it lands. Nobody loses health, a cow in the way and a husk beside it stay as they are, and out of a blow of the
      * Powerhouse nobody falls.
      */

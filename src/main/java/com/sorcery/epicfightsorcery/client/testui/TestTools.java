@@ -30,7 +30,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The window "Test menu" on F7: test mode, the meters that never run out, and what a tester sets
- * often, as buttons (the author's asks of 2026-12-25 and 26). {@link TestUiClient} declares it.
+ * often, as buttons. {@link TestUiClient} declares it.
  * <p>
  * A button stands for a command and its hint names it. A press runs the command without a word in the
  * chat ({@link MenuCommands}): the button lights up, or a red line in the menu says why nothing
@@ -154,7 +154,7 @@ final class TestTools {
 
     private static ButtonGrid.Button freeze(String words, HitStopSet set) {
         return command(words, "How long the picture stands still at a hit. Works from the next hit on", "test freeze " + set.word(),
-            () -> SorceryConfig.hitStopSet().filter(set::equals).isPresent());
+            () -> SorceryConfig.HIT_STOP.hitStopSet().filter(set::equals).isPresent());
     }
 
     private static ButtonGrid.Button style(FightingStyle style) {
@@ -208,7 +208,7 @@ final class TestTools {
     }
 
     private static String noVoices() {
-        return SorceryConfig.HINTS_ENABLED.get() ? noCommands() : "Hints are off in the config (hints.enabled), so nobody says a line";
+        return SorceryConfig.WORLD.hintsEnabled.get() ? noCommands() : "Hints are off in the config (hints.enabled), so nobody says a line";
     }
 
     private static void run(String line) {

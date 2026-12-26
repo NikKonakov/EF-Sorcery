@@ -11,9 +11,9 @@ import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.combat.WhipAnimation;
-import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -22,14 +22,17 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
-import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.fist.PhaseClock;
+import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.fist.RunUp;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
+import com.sorcery.epicfightsorcery.registry.BracedSpecials;
+import com.sorcery.epicfightsorcery.registry.PlainSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.registry.SpecialClips;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.FollowUps;
@@ -43,6 +46,7 @@ import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.TurnRound;
@@ -185,7 +189,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * No stand-in is moved by his clips. So whom Mahito goes round stands where that one would be, seen from him, when the kick
+     * No stand-in is moved by his clips. So whom the Trickster goes round stands where that one would be, seen from him, when the kick
      * arrives: straight behind the place he starts from, on whichever side he goes round.
      */
     static <T extends Mob> T putBeforeTheSideKick(GameTestHelper helper, EntityType<T> type) {
@@ -217,7 +221,7 @@ public final class SpecialMoveGameTests {
 
     /** He faces so that the sweep to this side ends with him looking along +z. */
     private static void facesForTheSweep(ServerPlayerPatch patch, boolean left) {
-        float yaw = left ? -SorcerySpecials.SWEEP_TURNS : SorcerySpecials.SWEEP_TURNS;
+        float yaw = left ? -BracedSpecials.SWEEP_TURNS : BracedSpecials.SWEEP_TURNS;
         patch.getOriginal().setYRot(yaw);
         patch.setModelYRot(yaw, false);
         patch.preTick();
@@ -236,22 +240,22 @@ public final class SpecialMoveGameTests {
 
     /** The same for a move out of a run: this drawing, or the one for somebody near. */
     static boolean runsWith(LivingEntityPatch<?> patch, AnimationAccessor<SpecialAnimation> clip, SpecialPhases phases) {
-        return plays(patch, clip) || SorcerySpecials.nearOf(phases).stream().anyMatch(near -> plays(patch, near));
+        return plays(patch, clip) || SpecialClips.nearOf(phases).stream().anyMatch(near -> plays(patch, near));
     }
 
     /** The same for a special as a press begins it. With somebody near, the push and the moves out of a run have a clip of their own. */
     static boolean begins(LivingEntityPatch<?> patch, SpecialMove move) {
-        return plays(patch, SorcerySpecials.of(move)) || SorcerySpecials.nearOf(SpecialPhases.of(move)).stream().anyMatch(near -> plays(patch, near)) || move == SpecialMove.TWO_HAND_PUSH && plays(patch, SorcerySpecials.TWO_HAND_PUSH_NEAR);
+        return plays(patch, SpecialClips.firstOf(move)) || SpecialClips.nearOf(move.phases()).stream().anyMatch(near -> plays(patch, near)) || move == SpecialMove.TWO_HAND_PUSH && plays(patch, SorcerySpecials.TWO_HAND_PUSH_NEAR);
     }
 
-    /** As if every blow met somebody: a ram of Todo's that hits nobody ends in its own pose and not in a roll. */
+    /** As if every blow met somebody: a ram of the Powerhouse's that hits nobody ends in its own pose and not in a roll. */
     static <T> T withoutTheRoll(Supplier<T> what) {
-        double before = SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.get();
-        SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.set(0.0);
+        double before = SorceryConfig.STYLE.bracedRamMissSeconds.get();
+        SorceryConfig.STYLE.bracedRamMissSeconds.set(0.0);
         try {
             return what.get();
         } finally {
-            SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.set(before);
+            SorceryConfig.STYLE.bracedRamMissSeconds.set(before);
         }
     }
 
@@ -330,17 +334,17 @@ public final class SpecialMoveGameTests {
         for (FightingStyle style : FightingStyle.values()) {
             data.setFightingStyle(style);
             player.setOnGround(true);
-            SpecialMove standing = SpecialMoves.moveNow(patch).orElse(null);
-            helper.assertTrue(standing != null && SpecialMoves.moveShown(patch, ChaseRules.Held.NONE).orElse(null) == standing,
-                style.id() + " standing shows " + SpecialMoves.moveShown(patch, ChaseRules.Held.NONE) + ", a press gives " + standing);
+            SpecialMove standing = SpecialPress.moveNow(patch).orElse(null);
+            helper.assertTrue(standing != null && SpecialPress.moveShown(patch, ChaseRules.Held.NONE).orElse(null) == standing,
+                style.id() + " standing shows " + SpecialPress.moveShown(patch, ChaseRules.Held.NONE) + ", a press gives " + standing);
             player.setOnGround(false);
-            SpecialMove inTheAir = SpecialMoves.moveNow(patch).orElse(standing);
-            helper.assertTrue(SpecialMoves.moveShown(patch, ChaseRules.Held.NONE).orElse(null) == inTheAir,
-                style.id() + " in the air shows " + SpecialMoves.moveShown(patch, ChaseRules.Held.NONE) + " and not " + inTheAir);
+            SpecialMove inTheAir = SpecialPress.moveNow(patch).orElse(standing);
+            helper.assertTrue(SpecialPress.moveShown(patch, ChaseRules.Held.NONE).orElse(null) == inTheAir,
+                style.id() + " in the air shows " + SpecialPress.moveShown(patch, ChaseRules.Held.NONE) + " and not " + inTheAir);
         }
         player.setOnGround(true);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
-        helper.assertTrue(SpecialMoves.moveShown(patch, ChaseRules.Held.NONE).isEmpty(), "with a sword in hand the slot still shows a special of the bare hands");
+        helper.assertTrue(SpecialPress.moveShown(patch, ChaseRules.Held.NONE).isEmpty(), "with a sword in hand the slot still shows a special of the bare hands");
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         data.reset();
         helper.succeed();
@@ -355,7 +359,7 @@ public final class SpecialMoveGameTests {
         for (FightingStyle style : FightingStyle.values()) {
             data.setFightingStyle(style);
             SpecialSlot.settle(player);
-            SpecialMove expected = SpecialMoves.moveNow(patch).orElse(null);
+            SpecialMove expected = SpecialPress.moveNow(patch).orElse(null);
             helper.assertTrue(expected != null, style.id() + " has no move on the ground");
             // The clip of the style before is over by now.
             for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE; tick++) {
@@ -363,7 +367,7 @@ public final class SpecialMoveGameTests {
             }
             SkillContainer slot = patch.getSkill(SkillSlots.WEAPON_INNATE);
             helper.assertTrue(slot.requestCasting(patch, new CompoundTag()), style.id() + ": Epic Fight refused the press");
-            helper.assertTrue(plays(patch, SorcerySpecials.of(expected)), style.id() + " does not play " + expected);
+            helper.assertTrue(plays(patch, SpecialClips.firstOf(expected)), style.id() + " does not play " + expected);
             // In the middle of the move a second press does nothing, at Lag.
             patch.preTick();
             helper.assertTrue(!slot.requestCasting(patch, new CompoundTag()), style.id() + ": a special can be broken off with a special");
@@ -385,8 +389,8 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.ELBOW_DROP, SorcerySpecials.ELBOW_DROP_SHORT, SorcerySpecials.ELBOW_DROP_TURNED, SorcerySpecials.ELBOW_STOMP,
             SorcerySpecials.AIR_LARIAT));
         // Their drawings for somebody near, too.
-        clips.addAll(SorcerySpecials.nearOf(SpecialPhases.DROPKICK));
-        clips.addAll(SorcerySpecials.nearOf(SpecialPhases.CHASE_RUN));
+        clips.addAll(SpecialClips.nearOf(SpecialPhases.DROPKICK));
+        clips.addAll(SpecialClips.nearOf(SpecialPhases.CHASE_RUN));
         return clips;
     }
 
@@ -399,18 +403,18 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_RUSH, SorcerySpecials.CHASE_TOP,
             SorcerySpecials.COUNTER_ANSWER, SorcerySpecials.KNEE_UP));
         for (SpecialPhases phases : SpecialPhases.values()) {
-            clips.addAll(SorcerySpecials.nearOf(phases));
+            clips.addAll(SpecialClips.nearOf(phases));
         }
         for (boolean toTheLeft : new boolean[] {false, true}) {
-            clips.add(SorcerySpecials.liverBlow(toTheLeft).kick());
-            clips.add(SorcerySpecials.cartwheel(toTheLeft).kick());
-            clips.add(SorcerySpecials.backKick(toTheLeft).kick());
+            clips.add(SpecialClips.sideOf(SpecialMove.LIVER_BLOW, toTheLeft).kick());
+            clips.add(SpecialClips.sideOf(SpecialMove.CARTWHEEL_KICK, toTheLeft).kick());
+            clips.add(SpecialClips.sideOf(SpecialMove.BACK_KICK, toTheLeft).kick());
         }
         liftingClips().stream().filter(clip -> !clips.contains(clip)).forEach(clips::add);
         return clips;
     }
 
-    /** Each clip was loaded, holds its strikes in order, and only the dropkick, Todo's specials in the air, Mahito's leaps and Itadori's two in the air may lift the player. */
+    /** Each clip was loaded, holds its strikes in order, and only the dropkick, the Powerhouse's specials in the air, the Trickster's leaps and the Brawler's two in the air may lift the player. */
     @GameTest(template = "empty")
     public static void everySpecialFitsIntoItsClip(GameTestHelper helper) {
         List<AnimationAccessor<SpecialAnimation>> lifting = liftingClips();
@@ -473,7 +477,7 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
-    /** Only the third blow kills (the author, Dec 26); the two jabs leave half a heart. */
+    /** Only the third blow kills; the two jabs leave half a heart. */
     @GameTest(template = "empty")
     public static void onlyTheLastBlowOfReturnBlowKills(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_return_kills", FightingStyle.DIVERGENT);
@@ -572,7 +576,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * The author, Dec 26: "it needs a bigger hit box". 1.8 blocks from where he stamps to the edge of a body, straight ahead and halfway to the side, a small
+     * The author: "it needs a bigger hit box". 1.8 blocks from where he stamps to the edge of a body, straight ahead and halfway to the side, a small
      * slime too; and whoever he comes to stand beside. Nobody behind him. With an enemy beside the line he takes the one step, or he would run past him.
      */
     @GameTest(template = "empty")
@@ -699,7 +703,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * The author, Dec 26: a slime touched him in the middle of the kick out of a run, he was thrown back, and the kick went past. Now: in the
+     * A slime touched him in the middle of the kick out of a run, he was thrown back, and the kick went past. Now: in the
      * run before the jump anybody stops him. From the jump on nobody stops or pushes him, and a blow still costs its damage. When the kick
      * has landed, nothing hurts him while its picture stands, and nobody stops him until he is free. A kick that went past leaves him open.
      */
@@ -799,7 +803,7 @@ public final class SpecialMoveGameTests {
         float[] health = {zombie.getHealth()};
         play(patch, SpecialMove.GUARD_CRASH, time -> {
             stumbled[0] |= plays(patch, SorcerySpecials.GUARD_CRASH_MISS);
-            if (time < SorcerySpecials.CRASH_THROWS && losses.size() == 1) {
+            if (time < PlainSpecials.CRASH_THROWS && losses.size() == 1) {
                 carriedTo[0] = Math.max(carriedTo[0], zombie.getZ() - player.getZ());
             }
             push[0] = Math.max(push[0], zombie.getDeltaMovement().z);
@@ -830,7 +834,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * The author, Dec 25: while he charges he can be hurt, but the attack cannot be broken off. From the press until the blow has gone
+     * While he charges he can be hurt, but the attack cannot be broken off. From the press until the blow has gone
      * past no blow stuns or pushes him, and each one costs him its damage; after a miss he can be stunned like anybody. A blow that
      * has landed is not broken off either, until he is free again ({@code special/Protection}). Nothing hurts him only while the picture of
      * his own heavy hit stands, and never before it.
@@ -1066,14 +1070,14 @@ public final class SpecialMoveGameTests {
 
     private static Way follow(ServerPlayerPatch patch, SpecialMove move, AnimationAccessor<SpecialAnimation> accessor, float yaw,
                               Runnable afterEachTick) {
-        return withItsWays(accessor, move == SpecialMove.CHASE_START ? SpecialPhases.CHASE_RUN : SpecialPhases.of(move),
+        return withItsWays(accessor, move == SpecialMove.CHASE_START ? SpecialPhases.CHASE_RUN : move.phases(),
             () -> walk(patch, move, accessor.get(), yaw, afterEachTick));
     }
 
     /** As {@link #withItsWayIfLifted}, for a clip and its drawings for somebody near: each of them may lift him. */
     static <T> T withItsWays(AnimationAccessor<SpecialAnimation> clip, SpecialPhases phases, Supplier<T> what) {
         Supplier<T> does = what;
-        for (AnimationAccessor<SpecialAnimation> near : SorcerySpecials.nearOf(phases)) {
+        for (AnimationAccessor<SpecialAnimation> near : SpecialClips.nearOf(phases)) {
             Supplier<T> before = does;
             does = () -> withItsWayIfLifted(near, before);
         }
@@ -1215,7 +1219,7 @@ public final class SpecialMoveGameTests {
         }
     }
 
-    /** The author, Dec 25: at least about five blocks, six for the slide and the dropkick, and nobody stands still while the wind-up plays. */
+    /** At least about five blocks, six for the slide and the dropkick, and nobody stands still while the wind-up plays. */
     @GameTest(template = "empty")
     public static void aSpecialOutOfASprintGoesFarAndNeverStandsInTheWindUp(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_far", FightingStyle.STEP_IN);
@@ -1247,7 +1251,7 @@ public final class SpecialMoveGameTests {
         for (Running running : Running.values()) {
             for (double distance : new double[] {1.0, 2.0, 3.0, 3.48, 3.88, 4.0, 4.58, 5.0, 5.18, 5.58, 5.78, 6.0, 6.18, 6.22, 6.38, 7.0, 8.0, 8.58, 9.5}) {
                 if (running == Running.LEAP && distance > 9.0) {
-                    // Mahito takes off earlier than the others, so he gets less than nine blocks far, his foot included.
+                    // The Trickster takes off earlier than the others, so he gets less than nine blocks far, his foot included.
                     continue;
                 }
                 Mob zombie = put(helper, EntityType.ZOMBIE, 0.0);
@@ -1321,9 +1325,9 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * The author, Dec 25: the attacks out of a run shuffled their feet, then burst forward; the ram struck before one saw
-     * it, and the dropkick and Mahito's leap hung in the air on the spot. Now the way is one curve of speed, with somebody near too, and
-     * the enemy is hit as the forearms or the soles arrive. And Dec 26: "the frames of the run-up must not be skipped", so the blow comes
+     * The attacks out of a run shuffled their feet, then burst forward; the ram struck before one saw
+     * it, and the dropkick and the Trickster's leap hung in the air on the spot. Now the way is one curve of speed, with somebody near too, and
+     * the enemy is hit as the forearms or the soles arrive. And the author: "the frames of the run-up must not be skipped", so the blow comes
      * after the whole wind-up of the settings, however near he is.
      */
     @GameTest(template = "empty")
@@ -1342,8 +1346,8 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * Two moves have two moments after a hit (the author, Dec 26): what goes on with the fight comes first, everything else when he has landed. After
-     * Mahito's leap out of a run it is the next leap, after the kick of Itadori's slide the next hit, a dodge and a block.
+     * Two moves have two moments after a hit: what goes on with the fight comes first, everything else when he has landed. After
+     * the Trickster's leap out of a run it is the next leap, after the kick of the Brawler's slide the next hit, a dodge and a block.
      */
     @GameTest(template = "empty")
     public static void theFightGoesOnBeforeTheLandingIsOver(GameTestHelper helper) {
@@ -1378,14 +1382,14 @@ public final class SpecialMoveGameTests {
                 later[0] = clip.clock(patch).endlag();
                 impact[0] = later[0] - clip.clock(patch).withImpact(0.0F).endlag();
                 EntityState state = patch.getEntityState();
-                boolean[] may = {patch.getSkill(SkillSlots.WEAPON_INNATE).getSkill().isExecutableState(patch) && SpecialMoves.mayFollow(patch),
+                boolean[] may = {patch.getSkill(SkillSlots.WEAPON_INNATE).getSkill().isExecutableState(patch) && SpecialPress.mayFollow(patch),
                     state.canUseSkill(), state.canBasicAttack(), !state.movementLocked()};
                 for (int what = 0; what < may.length; what++) {
                     first[what] = first[what] == 0 && may[what] ? since[0] : first[what];
                 }
             });
             SpecialPhases phases = leap ? SpecialPhases.CHASE_RUN : SpecialPhases.SLIDE;
-            double early = impact[0] + SorceryConfig.specialGoesOnSeconds(phases);
+            double early = impact[0] + SorceryConfig.SPECIAL.goesOnSeconds(phases);
             double[] meant = leap ? new double[] {early, later[0], later[0], later[0]} : new double[] {later[0], early, early, later[0]};
             for (int what = 0; what < meant.length; what++) {
                 if (first[what] == 0 || Math.abs(first[what] - meant[what] / TICK) > 2.0) {
@@ -1430,7 +1434,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * The gate, Dec 25: a zombie walks towards the player, and with the room measured to where it stood he braked to nothing
+     * A zombie walks towards the player, and with the room measured to where it stood he braked to nothing
      * and then burst forward. He never does, from the distance on at which there is room for a run at all; nearer
      * he gathers on the spot, and he never bursts forward.
      */
@@ -1495,7 +1499,7 @@ public final class SpecialMoveGameTests {
             if (way.meets() < way.opens() || way.meets() > way.opens() + 2) {
                 wrong.add("hits before or after the limb arrives, " + what);
             }
-            if ((way.brakes() != null) != SorcerySpecials.nearOf(running == Running.LEAP ? SpecialPhases.CHASE_RUN : SpecialPhases.of(running.move), ahead).isPresent()) {
+            if ((way.brakes() != null) != SpecialClips.nearOf(running == Running.LEAP ? SpecialPhases.CHASE_RUN : running.move.phases(), ahead).isPresent()) {
                 wrong.add("it is the wrong drawing for that distance, " + what);
             }
             if (way.brakes() != null) {
@@ -1572,7 +1576,7 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
-    /** The author, Dec 25: whoever misses out of a sprint loses his balance, and that is forward, because he was going there. */
+    /** Whoever misses out of a sprint loses his balance, and that is forward, because he was going there. */
     @GameTest(template = "empty")
     public static void aMissOutOfASprintGoesOnForward(GameTestHelper helper) {
         for (AnimationAccessor<MissAnimation> miss : List.of(SorcerySpecials.FLYING_KICK_MISS, SorcerySpecials.GUARD_CRASH_MISS, SorcerySpecials.DROPKICK_MISS,
@@ -1648,7 +1652,7 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
-    /** The author, Dec 25: off the enemy he gets well away, as in an attack with a retreat. Backwards an edge or a wall stops him as well. */
+    /** Off the enemy he gets well away, as in an attack with a retreat. Backwards an edge or a wall stops him as well. */
     @GameTest(template = "empty")
     public static void offTheEnemyHeGetsFarAwayAndStopsAtEdgesAndWalls(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_retreat", FightingStyle.FOLDING);
@@ -1868,7 +1872,7 @@ public final class SpecialMoveGameTests {
         Mob zombie = put(helper, EntityType.ZOMBIE, 0.9);
         zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
         zombie.setHealth(200.0F);
-        SpecialMove before = SpecialMoves.moveNow(patch).orElse(null);
+        SpecialMove before = SpecialPress.moveNow(patch).orElse(null);
         AnimationAccessor<ComboAttackAnimation> hit = SorceryStyleHits.of(FightingStyle.BRACED).combo().getFirst();
         patch.preTick();
         patch.playAnimationInstantly(hit);
@@ -1880,7 +1884,7 @@ public final class SpecialMoveGameTests {
             pressed = zombie.getHealth() < 200.0F && slot.requestCasting(patch, new CompoundTag());
         }
         boolean shoves = plays(patch, SorcerySpecials.SHOULDER_SHOVE);
-        SpecialMove after = SpecialMoves.moveNow(patch).orElse(null);
+        SpecialMove after = SpecialPress.moveNow(patch).orElse(null);
         zombie.discard();
         player.setData(SorceryAttachments.CHASE, new ChaseState());
         SorceryPlayers.get(player).reset();
@@ -1890,7 +1894,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * The author, Dec 26: "Brawler has no special in the middle of the combo." Every style, every hit before the last that lands, with no key, with "left" and
+     * The author: "Brawler has no special in the middle of the combo." Every style, every hit before the last that lands, with no key, with "left" and
      * with "right": the special key, pressed in every tick from the swing on, gives a special. Which one is asked elsewhere. The log says how many ticks after
      * the contact: so long the player's client has to hear of the hit. What it does when that comes later stands in {@code SpecialRulesTest}.
      */
@@ -1971,9 +1975,9 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
-    /** Ticks for which the shove and the side sweep stun: longer than the other staggers (the author, Dec 26). */
+    /** Ticks for which the shove and the side sweep stun: longer than the other staggers. */
     private static int longerStun() {
-        return (int) Math.round(SorceryConfig.SPECIAL_POWERHOUSE_STUN_SECONDS.get() * 20.0);
+        return (int) Math.round(SorceryConfig.SPECIAL.powerhouseStunSeconds.get() * 20.0);
     }
 
     /** Is he in the stagger that lasts exactly as long as his stun? */
@@ -2105,7 +2109,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * After a hit of the series (the author, Dec 26): the one in front of him is only shoved aside, stays on his feet and stunned, and
+     * After a hit of the series: the one in front of him is only shoved aside, stays on his feet and stunned, and
      * the next ordinary hit is the second of the series and finds him without a turn. The one beside him flies off. A second sweep
      * in the same series does the same once more.
      */
@@ -2150,7 +2154,7 @@ public final class SpecialMoveGameTests {
             near.setPos(player.position().add(0.0, 0.0, 1.2));
             SpecialMoves.start(patch, SpecialMove.SIDE_SWEEP, left);
             // And once more round him.
-            player.setPos(stepped.add(seenFrom(left ? SorcerySpecials.SWEEP_TURNS : -SorcerySpecials.SWEEP_TURNS, left, 1.2, -0.25)));
+            player.setPos(stepped.add(seenFrom(left ? BracedSpecials.SWEEP_TURNS : -BracedSpecials.SWEEP_TURNS, left, 1.2, -0.25)));
             String third = missOfTheNextHit(patch, hits.get(2), near, () -> tickWith(patch, crowd));
             if (!first.isEmpty() || !second.isEmpty() || !third.isEmpty() || nearWent < 0.2 || nearWent > 1.3 || besideWent < 2.0 || !stands
                     || !whirled[0]) {
@@ -2183,7 +2187,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * Four on the way of the arm (the author, Dec 26): whoever his last hit was about stays near him, though another one stands nearer, and
+     * Four on the way of the arm: whoever his last hit was about stays near him, though another one stands nearer, and
      * the next hit finds him. The three others go clearly further than after a sweep out of a dodge, two of them right past him, and
      * that neither moves him on nor takes him off his feet. When the arm does not reach that one, the nearest stays.
      */
@@ -2264,7 +2268,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * Todo's series takes the body of whoever it meets along (the author, Dec 26: "no impact is felt"): half a block to his left,
+     * The Powerhouse's series takes the body of whoever it meets along (the author: "no impact is felt"): half a block to his left,
      * back to the right, half a block away, and the last one onto his knees. None of that takes him out of reach of the next
      * hit, or out of the stun, and a wall at each side of him changes nothing but the way he can go.
      */
@@ -2468,7 +2472,7 @@ public final class SpecialMoveGameTests {
         boolean freeAtLast = false;
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE && !freeAtLast; tick++) {
             boolean busy = patch.getEntityState().inaction() && !BlowPause.hasBegun(patch);
-            boolean follows = SpecialMoves.mayFollow(patch);
+            boolean follows = SpecialPress.mayFollow(patch);
             if (follows == busy) {
                 wrong.add("tick " + tick + ": busy " + busy + ", a special may follow " + follows);
             }
@@ -2519,7 +2523,7 @@ public final class SpecialMoveGameTests {
 
     /** The server's clock, seconds of one tick. */
     private static final float TICK = 0.05F;
-    /** The author's rule of Dec 24: every attack freezes in its struck pose for half a second at least. */
+    /** The author's rule: every attack freezes in its struck pose for half a second at least. */
     private static final float SHORTEST_POSE = 0.5F;
 
     /**
@@ -2574,10 +2578,10 @@ public final class SpecialMoveGameTests {
             faults.add("came to " + outcome);
         }
         // He stands on the floor here, so his storm of kicks begins with the hop.
-        SpecialPhases phases = move == SpecialMove.CHASE_STORM ? SpecialPhases.CHASE_STORM_HOP : SpecialPhases.of(move);
+        SpecialPhases phases = move == SpecialMove.CHASE_STORM ? SpecialPhases.CHASE_STORM_HOP : move.phases();
         // The drop begins in its middle, because here he has not fallen far.
-        float wanted = move == SpecialMove.ELBOW_DROP ? struck[0].clock(patch).wanted().windUp() : SorceryConfig.specialLengths(phases).windUp()
-            - (SorcerySpecials.of(move).get() instanceof SpecialAnimation first ? SpecialMoves.shorterWindUp(patch, first) : 0.0F);
+        float wanted = move == SpecialMove.ELBOW_DROP ? struck[0].clock(patch).wanted().windUp() : SorceryConfig.SPECIAL.lengths(phases).windUp()
+            - (SpecialClips.firstOf(move).get() instanceof SpecialAnimation first ? SpecialMoves.shorterWindUp(patch, first) : 0.0F);
         if (Math.abs(windUp[0] * TICK - wanted) > 2.0F * TICK + 0.001F) {
             faults.add("wind-up " + windUp[0] * TICK + " s, not " + wanted);
         }
@@ -2597,13 +2601,13 @@ public final class SpecialMoveGameTests {
         }
         // The kick of the slide lets the next hit in before he has landed.
         float early = move == SpecialMove.SLIDE && expected == BlowOutcome.HIT
-            ? struck[0].clock(patch).withImpact(0.0F).endlag() - SorceryConfig.specialGoesOnSeconds(phases) : 0.0F;
+            ? struck[0].clock(patch).withImpact(0.0F).endlag() - SorceryConfig.SPECIAL.goesOnSeconds(phases) : 0.0F;
         named[0] -= early;
         if (Math.abs(endlag[0] * TICK - named[0]) > 2.0F * TICK + 0.001F) {
             faults.add("endlag " + endlag[0] * TICK + " s, not " + named[0]);
         }
         // The clip must not shorten the punishment. It may lengthen it: he has to come to his feet and stand for half a second.
-        float punishment = SorceryConfig.specialLengths(phases).endlag(expected) - early;
+        float punishment = SorceryConfig.SPECIAL.lengths(phases).endlag(expected) - early;
         if (endlag[0] * TICK < punishment - 2.0F * TICK - 0.001F) {
             faults.add("endlag " + endlag[0] * TICK + " s, the config says " + punishment);
         }
@@ -2663,7 +2667,7 @@ public final class SpecialMoveGameTests {
             }, IdentifierProvider.constant("epicfight_sorcery:test_blocker"));
     }
 
-    /** Whoever blocks the slide stops it: he is not kicked, and Itadori sits in front of him. */
+    /** Whoever blocks the slide stops it: he is not kicked, and the Brawler sits in front of him. */
     @GameTest(template = "empty")
     public static void aBlockedSlideGivesNoKick(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_slide_blocked", FightingStyle.STEP_IN);
@@ -2707,9 +2711,9 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.SLIDE, SorcerySpecials.GROUND_BLOW, SorcerySpecials.DROPKICK, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER,
             SorcerySpecials.ELBOW_DROP, SorcerySpecials.AIR_LARIAT, SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.BRACE_ANSWER_STRIKE,
             SorcerySpecials.CHASE_FORWARD,
-            SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_TOP, SorcerySpecials.cartwheel(false).kick(),
-            SorcerySpecials.liverBlow(false).kick(), SorcerySpecials.KNEE_UP, SorcerySpecials.AIR_KICK,
-            SorcerySpecials.backKick(false).kick());
+            SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_TOP, SpecialClips.sideOf(SpecialMove.CARTWHEEL_KICK, false).kick(),
+            SpecialClips.sideOf(SpecialMove.LIVER_BLOW, false).kick(), SorcerySpecials.KNEE_UP, SorcerySpecials.AIR_KICK,
+            SpecialClips.sideOf(SpecialMove.BACK_KICK, false).kick());
         AnimationAccessor<ComboAttackAnimation> punch = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(0);
         float punched = punch.get().getEpicFightDamageSource(striker, blocker, punch.get().phases[0]).calculateImpact();
         for (AnimationAccessor<SpecialAnimation> accessor : clips) {
@@ -2770,9 +2774,9 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * The author's rule of Dec 25: every special with cursed energy belongs to Mastery, without exception. Before it a full
+     * The author's rule: every special with cursed energy belongs to Mastery, without exception. Before it a full
      * Focus and the energy key change nothing about the special of any style, and a press waits for the next blow. At Mastery
-     * the special sends one impact, however many blows it has, with all of the Focus; Mahito's with his third.
+     * the special sends one impact, however many blows it has, with all of the Focus; the Trickster's with his third.
      */
     @GameTest(template = "empty")
     public static void onlyAtMasteryASpecialCarriesEnergy(GameTestHelper helper) {

@@ -11,7 +11,7 @@ import net.minecraft.client.player.LocalPlayer;
 
 /**
  * The one sign of the Focus that no look of the display has a picture for: the glowing edge while attack
- * and defence are mixed (the new rules of the Focus, Dec 25). It is drawn over whichever look the player
+ * and defence are mixed. It is drawn over whichever look the player
  * chose, as four golden corners of the display, so every look tells it the same way.
  * <p>
  * The other signs need no picture of their own. A gain makes every look bright for a moment, and what the

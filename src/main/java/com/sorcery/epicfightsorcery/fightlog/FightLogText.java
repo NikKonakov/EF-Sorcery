@@ -10,7 +10,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The words of the fight log (the author's request of 2026-12-22: "which damage was dealt, by
+ * The words of the fight log (the author: "which damage was dealt, by
  * which attack, and who got which effect"). One short line per event, made to be read in the
  * middle of a fight, so a line says one thing and stays under about 60 letters.
  * <p>
@@ -32,9 +32,9 @@ public final class FightLogText {
     /** The mark of a move drawn a second time, as in "slide_kick_kip", or with a wind-up of its own, as in "slide_rush",
      * "guard_ram_charge" and "dropkick_drive". */
     private static final Pattern SECOND_DRAWING = Pattern.compile("(_(long|far|rush|kip|charge|impact|leap|drive|near))+$");
-    /** The style's own word at the front of the clips of Dec 23, as in "planted_b_dropkick". */
+    /** The style's own word at the front of its clips, as in "planted_b_dropkick". */
     private static final Pattern STYLE = Pattern.compile("^(divergent_fist|compact|planted|loose)_b_");
-    /** Mahito's leaps, as in "chase_b_low_circle". */
+    /** The Trickster's leaps, as in "chase_b_low_circle". */
     private static final Pattern LEAP = Pattern.compile("^chase_b_");
 
     /**

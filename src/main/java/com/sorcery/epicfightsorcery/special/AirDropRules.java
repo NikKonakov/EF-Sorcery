@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 /**
- * Todo's special in the air as plain arithmetic: which of its three ways he takes, and how fast he moves in each part of it.
+ * The Powerhouse's special in the air as plain arithmetic: which of its three ways he takes, and how fast he moves in each part of it.
  * The clips lift nobody; {@link AirDrop} moves him by these numbers, which are those the clips were drawn to. No Minecraft
  * import, so {@code AirDropRulesTest} proves them without the game.
  */

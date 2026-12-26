@@ -6,7 +6,7 @@ import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 
 /**
  * The mark on the step that calls the player to choose a style: a palm burned into its tile, still
- * glowing, and circles of cursed energy that spread from it (the author's picture of Dec 25). No
+ * glowing, and circles of cursed energy that spread from it. No
  * Minecraft classes and no state, like the backdrops.
  */
 final class BrandMark {

@@ -14,9 +14,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * TEMPORARY stand-in effects for cursed energy, made of vanilla particles (asked for by the
- * author after the play-test of milestone M2). The mod's own particles (a Claude agent's work since 2026-12-22) replace every method in
- * this class with its own aura, particles and sound; see the M2 row in
- * {@code docs/agent-coordination.md}.
+ * author after the play-test of milestone M2). The mod's own aura, particles and sound replace
+ * every method in this class; the rules for them are in {@code docs/agent-coordination.md},
+ * section 4.
  * <p>
  * What it shows:
  * <ul>
@@ -29,8 +29,8 @@ import net.minecraft.world.phys.Vec3;
  * everybody within 32 blocks see the same thing, and the client needs no code and no packet of
  * the mod's own. That is also why it is plain: the server can only say "these particles, here".
  * <p>
- * The stance and the energy key also have the mod's own sounds, a drum and a small bowl (the author's picks of
- * Dec 25), which stay.
+ * The stance and the energy key also have the mod's own sounds, a drum and a small bowl,
+ * which stay.
  * <p>
  * Each public method is one moment. Whoever replaces this class keeps the calls in
  * {@link FocusCharge} and {@link HitReport} and changes what they do.
@@ -63,7 +63,7 @@ public final class ChargeEffects {
         send(level, ParticleTypes.PORTAL, fists.x, fists.y, fists.z, 5, 0.1, 0.1, 0.1, 0.8);
     }
 
-    /** The stance begins: the drum of the author's pick of Dec 25, as long as the usual wind-up. */
+    /** The stance begins: the drum of the author's pick, as long as the usual wind-up. */
     public static void stanceBegun(ServerPlayer player) {
         if (!hidden(player)) {
             sound(player, SorcerySounds.BATTLE_MODE_ENTER.get());

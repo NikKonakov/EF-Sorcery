@@ -18,7 +18,7 @@ final class ClientStyleChoice {
         LocalPlayer player = Minecraft.getInstance().player;
         BookState book = ClientBookState.get();
         // The config is a server config: a client has it only while it is in a world.
-        int price = SorceryConfig.SPEC.isLoaded() ? SorceryConfig.STYLE_CHANGE_RELICS.get() : 1;
+        int price = SorceryConfig.SPEC.isLoaded() ? SorceryConfig.STYLE.changeRelics.get() : 1;
         return new Situation(book.isSorcerer(), book.styleStep(), book.style().chosen(), book.fightingStyle(),
                 player == null ? 0 : StyleChoice.relics(player), price, player != null && SorceryPlayers.view(player).inCombat());
     }

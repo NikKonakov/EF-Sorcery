@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 
 /**
- * What gets at him while he attacks: the one rule for every attack of every style (the author, Dec 26: "an attack can be broken
+ * What gets at him while he attacks: the one rule for every attack of every style (the author: "an attack can be broken
  * off in its wind-up, that is before it goes through; the defence against it is a block, a parry or a dodge"). For a special:
  * <ol>
  *   <li>The wind-up is open: a blow hurts him, stuns him and pushes him, and the move is over.</li>
@@ -20,7 +20,7 @@ import com.sorcery.epicfightsorcery.fist.BlowOutcome;
  * nothing gets at him ({@link Untouchable}), and Final Blow, which nothing breaks off from the press on
  * ({@link SpecialAnimation#withHyperArmor}; only his own block key ends its wind-up).
  * <p>
- * {@link SpecialMoves#cannotBeBrokenOff} and {@link SpecialMoves#isUntouchable} ask here. Plain Java with no Minecraft import, so
+ * {@link SpecialProtection#cannotBeBrokenOff} and {@link SpecialProtection#isUntouchable} ask here. Plain Java with no Minecraft import, so
  * {@code ProtectionTest} proves the rule.
  */
 public enum Protection {

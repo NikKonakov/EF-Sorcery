@@ -10,6 +10,8 @@ import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
+import com.sorcery.epicfightsorcery.special.SpecialProtection;
 import com.sorcery.epicfightsorcery.special.StanceAnimation;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +33,7 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of Itadori's Counter Barrage ({@code special/Counter}): he waits in a stance, and whoever strikes at him from close by gets
+ * GameTests of the Brawler's Counter Barrage ({@code special/Counter}): he waits in a stance, and whoever strikes at him from close by gets
  * a hook, seventeen punches and a last blow. How it looks and how he travels is the author's check in game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -126,7 +128,7 @@ public final class CounterGameTests {
     }
 
     /**
-     * The author, Dec 26: the small punches meet everybody right in front of him, and the last blow throws them all. The hook is for the one who struck. Two
+     * The small punches meet everybody right in front of him, and the last blow throws them all. The hook is for the one who struck. Two
      * stand beside that one: the healthy one gets every punch for a share and falls with him, the weak one dies of the last blow and flies to his own side.
      * Nobody touches the one behind him and the cow.
      */
@@ -171,7 +173,7 @@ public final class CounterGameTests {
         boolean spared = behind.getHealth() == 200.0F && cow.getHealth() == cowsHealth;
         List.of(first, healthy, weak, behind, cow).forEach(Mob::discard);
         leave(patch);
-        helper.assertTrue(ofTheHook > 0.0F && blows == BLOWS - 1 && Math.abs(share - SorceryConfig.crowdShare()) < 0.06F && fell,
+        helper.assertTrue(ofTheHook > 0.0F && blows == BLOWS - 1 && Math.abs(share - SorceryConfig.SPECIAL.crowdShare()) < 0.06F && fell,
             "the one beside got " + blows + " blows, " + share + " of what the first one got, after a hook of " + ofTheHook + "; both fell: " + fell);
         helper.assertTrue(weakDiedAfter == BLOWS - 1 && way > 0.0, "the weak one died after blow " + weakDiedAfter + " and flew " + way + " to his side");
         helper.assertTrue(spared, "the one behind or the cow was hit");
@@ -179,7 +181,7 @@ public final class CounterGameTests {
     }
 
     /**
-     * Only the last blow kills (the author, Dec 26): somebody weak lives through the eighteen before it, and all of them land. The last one
+     * Only the last blow kills: somebody weak lives through the eighteen before it, and all of them land. The last one
      * kills him through any armor, and nobody who has health left for more. Broken off, he lives.
      */
     @GameTest(template = "empty")
@@ -267,7 +269,7 @@ public final class CounterGameTests {
         helper.succeed();
     }
 
-    /** From the slip to the last blow a second enemy does nothing to him (the author, Dec 26); after it he can be hit like anybody. */
+    /** From the slip to the last blow a second enemy does nothing to him; after it he can be hit like anybody. */
     @GameTest(template = "empty")
     public static void aSecondEnemyDoesNothingToHimInTheAnswer(GameTestHelper helper) {
         ServerPlayerPatch patch = itadori(helper, "sorcery_test_counter_crowd");
@@ -289,7 +291,7 @@ public final class CounterGameTests {
         // The last blow of the answer is a heavy one: while its picture stands nothing hurts him (special/Protection). He hears of the
         // hit a tick after it.
         tick(patch);
-        for (int picture = 0; picture < UntouchableGameTests.PICTURE_AT_MOST && SpecialMoves.isUntouchable(patch.getOriginal()); picture++) {
+        for (int picture = 0; picture < UntouchableGameTests.PICTURE_AT_MOST && SpecialProtection.isUntouchable(patch.getOriginal()); picture++) {
             tick(patch);
         }
         boolean afterwards = hits(patch, second);
@@ -353,9 +355,9 @@ public final class CounterGameTests {
             }
             boolean last = hit == series.getLast();
             SpecialMove expected = last ? SpecialMove.RISING_UPPERCUT : SpecialMove.COUNTER_BARRAGE;
-            SpecialMove sneaking = SpecialMoves.moveNow(patch, ChaseRules.Held.SNEAK).orElse(null);
-            SpecialMove withBack = SpecialMoves.moveNow(patch, ChaseRules.Held.BACK).orElse(null);
-            SpecialMove alone = SpecialMoves.moveNow(patch).orElse(null);
+            SpecialMove sneaking = SpecialPress.moveNow(patch, ChaseRules.Held.SNEAK).orElse(null);
+            SpecialMove withBack = SpecialPress.moveNow(patch, ChaseRules.Held.BACK).orElse(null);
+            SpecialMove alone = SpecialPress.moveNow(patch).orElse(null);
             if (sneaking != expected || withBack != alone || alone != (last ? SpecialMove.RISING_UPPERCUT : SpecialMove.KNEE_UP)) {
                 wrong.add(hit.registryName().getPath() + ": sneaking " + sneaking + ", with back " + withBack + ", without " + alone);
             }

@@ -210,7 +210,7 @@ class CeModelTest {
 
     // =====================================================================
     // Regeneration, out of combat only: fast up to the reserve, much slower
-    // from there to the capacity (the author's decision of Dec 20)
+    // from there to the capacity
     // =====================================================================
 
     @Test
@@ -375,7 +375,7 @@ class CeModelTest {
     }
 
     // =====================================================================
-    // A charged Focus holds its level first (the author's word of 2026-12-21)
+    // A charged Focus holds its level first
     // =====================================================================
 
     /** The default hold: 20 seconds. */
@@ -416,8 +416,8 @@ class CeModelTest {
 
     @Test
     void aHitWithAFullFocusAddsTheFullChargedDamage() {
-        // The base number of a charged hit, before the weapon's share: +6. Since Dec 22 a fist
-        // adds none of it to the punch (CeModel.chargedHit); a weapon still does.
+        // The base number of a charged hit, before the weapon's share: +6. A fist adds
+        // none of it to the punch (CeModel.chargedHit); a weapon still does.
         assertEquals(6.0F, CeModel.chargedHitDamage(1.0F, 1.0F, DEFAULTS), CLOSE);
     }
 
@@ -459,8 +459,8 @@ class CeModelTest {
 
     @Test
     void aFistHitWithTheFocusAddsNothingToThePunch() {
-        // Since 2026-12-22 the energy of a fist arrives as the second impact of Divergent Fist
-        // (DivergentFistRulesTest); the punch itself stays a plain punch. It was +6 before.
+        // The energy of a fist arrives as the second impact of Divergent Fist
+        // (DivergentFistRulesTest); the punch itself stays a plain punch.
         CeModel.ChargedHit fist = hit(1.0F, CeModel.Carrier.FIST);
         assertEquals(0.0F, fist.extraDamage(), 0.0F);
         assertEquals(0, fist.extraDurabilityLoss());
@@ -474,7 +474,7 @@ class CeModelTest {
         assertEquals(2, sword.extraDurabilityLoss());
     }
 
-    /** Until Dec 25 it paid cursed energy for that. The Focus has no price any more, so nothing is owed. */
+    /** The Focus has no price, so nothing is owed. */
     @Test
     void anUnbreakableWeaponDoesNotWear() {
         CeModel.ChargedHit unbreakable = hit(1.0F, CeModel.Carrier.UNBREAKABLE_WEAPON);

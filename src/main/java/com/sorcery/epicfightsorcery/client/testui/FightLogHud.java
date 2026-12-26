@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * The content of the fight log: the last few lines about hits, impacts, stuns and blocks, the
- * newest at the bottom (the author's request of 2026-12-22). It takes the place of the damage
+ * newest at the bottom. It takes the place of the damage
  * lines the mod used to write into the chat. The window around it, its place and its buttons
  * come from {@code client/ui/UiBuilder}; {@link TestUiClient} declares it.
  * <p>

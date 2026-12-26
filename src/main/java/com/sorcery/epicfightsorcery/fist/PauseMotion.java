@@ -4,7 +4,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 
 /**
  * How a fighting style moves in the pause after a blow ({@link BlowPause}): the weight arrives after the fist, the
- * knees give, and he gathers himself for what comes next. The author's pick of 2026-12-25 ("more life in every
+ * knees give, and he gathers himself for what comes next. The author's pick ("more life in every
  * animation"): until then only the chest breathed, and he stood like a statue for half of a series.
  * <p>
  * Nothing is drawn for it. The movement goes along one line, from the stance through the struck pose: a little
@@ -39,13 +39,13 @@ public record PauseMotion(float overshoots, float within, float gathers, float f
     private static final float KNEES_GIVE_WITHIN = 0.12F;
     private static final float LONGEST_BREATH = 1.8F;
 
-    /** Itadori: a quick spring, and he is ready for the next step before anybody else. */
+    /** Brawler: a quick spring, and he is ready for the next step before anybody else. */
     private static final PauseMotion STEP_IN = new PauseMotion(0.12F, 0.07F, 0.32F, 0.15F, 0.44F, 0.115F, 0.36F, 0.26F, 3.0F, 1.2F);
-    /** Todo: resolve. He sinks deep into the blow and stays in it, as if the place were his; he hardly goes back. */
+    /** Powerhouse: resolve. He sinks deep into the blow and stays in it, as if the place were his; he hardly goes back. */
     private static final PauseMotion BRACED = new PauseMotion(0.15F, 0.16F, 0.08F, 0.30F, 0.60F, 0.135F, 1.30F, 0.50F, 4.0F, 3.5F);
     /** The plain style: short and economical, the guard closes at once. */
     private static final PauseMotion DIVERGENT = new PauseMotion(0.05F, 0.07F, 0.30F, 0.09F, 0.34F, 0.055F, 0.48F, 0.24F, 2.5F, 1.5F);
-    /** Mahito: the turn runs on and swings out loosely. */
+    /** Trickster: the turn runs on and swings out loosely. */
     private static final PauseMotion FOLDING = new PauseMotion(0.17F, 0.12F, 0.26F, 0.20F, 0.55F, 0.080F, 0.62F, 0.50F, 3.0F, 2.0F);
 
     public static PauseMotion of(FightingStyle style) {

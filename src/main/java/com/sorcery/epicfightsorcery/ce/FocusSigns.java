@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.ce;
 
 /**
  * What a player's own game knows about the Focus beyond its number, so that the display can show why the
- * bar grows and what the next blow will do (the new rules of the Focus, Dec 25): is the energy key on, is
+ * bar grows and what the next blow will do: is the energy key on, is
  * the mix of attack and defence running, was the last gain a doubled one. Only the server knows these; it
  * tells them in {@link FocusSignsPayload}, and this object keeps them with the time they arrived.
  * <p>

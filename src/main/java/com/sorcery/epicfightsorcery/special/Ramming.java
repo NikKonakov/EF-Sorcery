@@ -63,7 +63,7 @@ final class Ramming {
     }
 
     private static void push(HurtableEntityPatch<?> patch, Vec3 from) {
-        float strength = Pushes.strength(patch, SorceryConfig.specialPush(SpecialHit.CRASH_RAM));
+        float strength = Pushes.strength(patch, SorceryConfig.SPECIAL.push(SpecialHit.CRASH_RAM));
         if (strength > 0.0F) {
             patch.knockBackEntity(from, strength);
         }

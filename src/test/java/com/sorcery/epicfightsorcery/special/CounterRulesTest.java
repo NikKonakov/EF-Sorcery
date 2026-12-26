@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.sorcery.epicfightsorcery.special.CounterRules.Incoming;
 import org.junit.jupiter.api.Test;
 
-/** What Itadori's stance answers, and which stance it is. */
+/** What the Brawler's stance answers, and which stance it is. */
 class CounterRulesTest {
 
     @Test

@@ -4,7 +4,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 
 /**
- * The rules of choosing a fighting style in the book (the author's design of Dec 25): the step
+ * The rules of choosing a fighting style in the book: the step
  * Rhythm calls the player once and that choice is free; staying with the style one has is a
  * choice too. Every later change uses up Cursed Relics.
  * <p>

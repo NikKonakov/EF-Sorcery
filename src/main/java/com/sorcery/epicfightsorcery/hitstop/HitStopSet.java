@@ -4,7 +4,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * Three ladders for how long the picture stands still, to be compared in the game (the author, 2026-12-26: "in
+ * Three ladders for how long the picture stands still, to be compared in the game (the author: "in
  * general the freeze frames have to be longer for the more serious attacks", then "longer still", with several
  * sets to try in the test build). Choosing one, with {@code /sorcery test freeze} or in the test menu on F7,
  * writes its numbers into the settings of the section {@code hitStop}; nothing else knows of the sets.
@@ -20,7 +20,7 @@ public enum HitStopSet {
     MEDIUM("medium", 0.15, 0.15, 0.15, 0.30, 0.35, 0.45),
     LONG("long", 0.22, 0.22, 0.22, 0.45, 0.55, 0.70);
 
-    /** What the settings begin with: the author's choice of Dec 26, after playing. */
+    /** What the settings begin with: the author's choice, after playing. */
     public static final HitStopSet START = MEDIUM;
 
     private final String word;

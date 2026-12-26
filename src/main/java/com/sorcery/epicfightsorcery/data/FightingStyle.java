@@ -5,15 +5,15 @@ import java.util.Optional;
 
 /**
  * The fighting style of a Sorcerer's bare hands: which variant of the Divergent Fist moveset
- * they swing, and three numbers that go with it. The author asked for these "sub-styles" on
- * Dec 20, built from the three movesets the animation side is making, one per character.
+ * they swing, and three numbers that go with it. The author calls them "sub-styles": three
+ * movesets, one per character.
  * <p>
  * A style is not a technique stage. The stage (Spark, Control, ...) says how the technique
  * fires; the style says how the fists move and what they are good at. A player has one of each.
  * <p>
  * Each style has three names. The constants are named after what the style does. The {@link #id} is the name in
  * saves and config keys; for three styles it is the character they were first built from. The player reads neither:
- * for him they are Base, Brawler, Powerhouse and Trickster (the author, Dec 25), in {@code en_us.json} and, for
+ * for him they are Base, Brawler, Powerhouse and Trickster, in {@code en_us.json} and, for
  * texts that are not in it, {@link #shownName}. A character's name stands in no text a player can see. What each style means in play is in {@code fist/FightingStyleRules} and the
  * config section {@code style}.
  */

@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.fist;
 
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import java.util.Map;
 import java.util.function.DoubleSupplier;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -12,11 +13,11 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * The last hit of a ground combo. It has a price: from the moment its hit window closes he stands in the struck pose and can
- * do nothing, no new series, no step, no block and no dodge, whether it landed or not (the author, Dec 26). After that comes
+ * do nothing, no new series, no step, no block and no dodge, whether it landed or not. After that comes
  * what is left of {@link BlowPause the pause}.
  * <p>
  * One thing is allowed all the time, or it would be lost: the special that follows a last hit that landed
- * ({@code special/FollowUps}). {@code special/SpecialMoves.endsTheSeries} lets it through; to everything else Epic Fight says no by
+ * ({@code special/FollowUps}). {@code special/SpecialPress.endsTheSeries} lets it through; to everything else Epic Fight says no by
  * the states below.
  */
 public final class SeriesEnd extends ComboAttackAnimation {

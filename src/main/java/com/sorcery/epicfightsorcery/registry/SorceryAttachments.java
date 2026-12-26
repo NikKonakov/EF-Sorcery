@@ -104,7 +104,7 @@ public final class SorceryAttachments {
 
     /**
      * {@code epicfight_sorcery:energy_key}: on the server, a player's energy key: held or not, and whether a
-     * short press is waiting for a blow. Until Dec 25 it was {@code charge_key_held}, a yes or no. Use
+     * short press is waiting for a blow. Use
      * {@link com.sorcery.epicfightsorcery.ce.FocusCharge} to read and set it. Unsaved and not copied on death:
      * after a relog or a respawn the key counts as released, and nothing waits, until the client says otherwise.
      */
@@ -235,7 +235,7 @@ public final class SorceryAttachments {
         REGISTRY.register("sprint_left_out", () -> AttachmentType.builder(() -> 0.0F).build());
 
     /**
-     * {@code epicfight_sorcery:chase}: on the server, Mahito's chase: how many leaps it has had and
+     * {@code epicfight_sorcery:chase}: on the server, the Trickster's chase: how many leaps it has had and
      * which one may follow ({@code special/Chasing}). Unsaved and not copied on death.
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<ChaseState>> CHASE =

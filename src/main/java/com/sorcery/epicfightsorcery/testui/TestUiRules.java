@@ -27,7 +27,7 @@ public final class TestUiRules {
      * Whether a player gets the panel and the fight log: debug mode is on for them, and the
      * game is not a built jar.
      * <p>
-     * Since the command scheme of 2026-12-22 the debug word is registered only in the
+     * The debug word is registered only in the
      * development run. A built jar has no command that switches debug mode, so a switch that
      * was saved "on" in a world from the development run must not count there: nobody could
      * switch it off again, and the panel shows hidden meters an ordinary player must not read.

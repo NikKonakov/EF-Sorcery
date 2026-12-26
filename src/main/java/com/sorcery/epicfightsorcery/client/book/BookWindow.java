@@ -20,7 +20,7 @@ import org.slf4j.Logger;
 
 /**
  * The window around one page of the book: a gothic frame of dark iron, bound with a shrine's rope
- * and closed with a paper charm (the author's choice of 2026-12-22 out of three designs).
+ * and closed with a paper charm (the author's choice out of three designs).
  * <p>
  * The frame is a picture, one for each {@link PageLook}. On it lie three things that move: the
  * eye that blinks, the two paper streamers, and the page's {@link LivingEdge}. The light of the

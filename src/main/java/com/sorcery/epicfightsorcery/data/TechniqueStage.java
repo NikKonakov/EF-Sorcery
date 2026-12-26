@@ -5,7 +5,7 @@ import java.util.Optional;
 /**
  * How far a Sorcerer has climbed the technique ladder (Divergent Fist in v0.1).
  * <p>
- * What Spark and Control do was reworded by the author on Dec 20; the rules are in
+ * The rules of Spark and Control are in
  * {@code technique/DivergentFistRules}.
  * <p>
  * The order of the constants is the order of the ladder, so {@link #isAtLeast} can compare

@@ -23,8 +23,8 @@ class StyleStrengthsTest {
             List.of(StyleStrengths::damage, StyleStrengths::reach, StyleStrengths::enemies);
 
     /**
-     * Dec 26: these are worth less than the punches of the same time, by this share. The somersault of Mahito's Leap Down got slower, and the specials to
-     * the side go further round now, so their blows come later, for the same damage. All damage is balanced in one step of its own (the author, Dec 25):
+     * These are worth less than the punches of the same time, by this share: the somersault of the Trickster's Leap Down is slow, and the specials to the side go
+     * far round, so their blows come late. All damage is balanced in one step of its own:
      * then these exceptions go.
      */
     private static final Map<SpecialMove, Double> LESS_UNTIL_THE_BALANCE = Map.of(SpecialMove.CHASE_DOWN, 0.78, SpecialMove.CHASE_ROUND, 0.87,
@@ -45,26 +45,26 @@ class StyleStrengthsTest {
         }
     }
 
-    /** Whoever gives a move a second blow finds it here. Not counted are the splashes, the rush, which costs Focus, what follows a broken block, and Todo's jump onto an enemy before his elbow. */
+    /** Whoever gives a move a second blow finds it here. Not counted are the splashes, the rush, which costs Focus, what follows a broken block, and the Powerhouse's jump onto an enemy before his elbow. */
     @Test
     void everyBlowBelongsToAMove() {
         Set<SpecialHit> left = EnumSet.of(SpecialHit.CHASE_RUSH, SpecialHit.DROPKICK_CHASE, SpecialHit.ELBOW_STOMP);
-        List<SpecialHit> counted = Arrays.stream(SpecialMove.values()).flatMap(move -> StyleStrengths.hitsOf(move).stream()).toList();
+        List<SpecialHit> counted = Arrays.stream(SpecialMove.values()).flatMap(move -> move.hits().stream()).toList();
         for (SpecialHit hit : SpecialHit.values()) {
             assertEquals(!hit.isSplash() && !left.contains(hit), counted.contains(hit), hit.name());
         }
         for (FightingStyle style : FightingStyle.values()) {
             Stream<SpecialHit> hits = Arrays.stream(SpecialMove.values()).filter(move -> StyleStrengths.movesOf(style).stream()
-                    .anyMatch(listed -> listed.id().equals(move.id()))).flatMap(move -> StyleStrengths.hitsOf(move).stream());
+                    .anyMatch(listed -> listed.id().equals(move.id()))).flatMap(move -> move.hits().stream());
             assertTrue(hits.allMatch(hit -> hit.style() == style), style.name());
         }
     }
 
-    /** The author, Dec 26: in a special of several blows the last one kills, and only that one. */
+    /** In a special of several blows the last one kills, and only that one. */
     @Test
     void onlyTheLastBlowOfASpecialKills() {
         for (SpecialMove move : SpecialMove.values()) {
-            List<SpecialHit> hits = StyleStrengths.hitsOf(move);
+            List<SpecialHit> hits = move.hits();
             for (int place = 0; place < hits.size(); place++) {
                 assertEquals(place < hits.size() - 1, hits.get(place).leavesHimAlive(), move + ", blow " + (place + 1));
             }
@@ -90,7 +90,7 @@ class StyleStrengthsTest {
                 .mapToDouble(value -> ((Number) value.getDefault()).doubleValue()).findFirst().orElseThrow();
     }
 
-    /** The author, Dec 26: Powerhouse is the strongest of the four. Slow as he is, no other hits as hard. */
+    /** Powerhouse is the strongest of the four. Slow as he is, no other hits as hard. */
     @Test
     void thePowerhouseHitsHardest() {
         assertEquals(StyleStrengths.MOST, StyleStrengths.of(FightingStyle.BRACED).inParts().hit());
@@ -106,8 +106,8 @@ class StyleStrengthsTest {
     }
 
     /**
-     * The author, Dec 25: every value of the Base is exactly in the middle of the other three. A tenth of a part cannot be seen. The single
-     * hit, a bar since Dec 26, is a little below the middle; the numbers of the damage come in a phase of their own.
+     * Every value of the Base is exactly in the middle of the other three. A tenth of a part cannot be seen. The single hit is
+     * a little below the middle; the numbers of the damage come in a phase of their own.
      */
     @Test
     void theBaseIsInTheMiddle() {

@@ -25,7 +25,7 @@ public final class DefensePaths {
 
     /** Folding's dash: whoever is small he runs down, and is not stopped by him ({@link StyleDefense#runsDown}). Both sides ask. */
     public static boolean isInTheWay(LivingEntity other) {
-        return SorceryConfig.STYLE_MAHITO_RUN_DOWN_SECONDS.get() <= 0.0 || !SpecialPaths.isSmall(other);
+        return SorceryConfig.STYLE.foldingRunDownSeconds.get() <= 0.0 || !SpecialPaths.isSmall(other);
     }
 
     /** That dash: no further than {@code standOff} blocks before the first one who is in the way. */
@@ -40,7 +40,7 @@ public final class DefensePaths {
             if (!self.isLinkAnimation()) {
                 Vec3 start = patch.getAnimator().getVariables().getOrDefault(ActionAnimation.BEGINNING_LOCATION, self.getRealAnimation());
                 float stretch = stretch(SpecialPaths.distanceToFirst(patch.getOriginal(),
-                    start == null ? patch.getOriginal().position() : start, patch.getYRot(), SorceryConfig.SPECIAL_ROUND_REACH.get(), DefensePaths::isInTheWay));
+                    start == null ? patch.getOriginal().position() : start, patch.getYRot(), SorceryConfig.SPECIAL.roundReach.get(), DefensePaths::isInTheWay));
                 for (Keyframe key : path.getKeyframes()) {
                     key.transform().translation().z *= stretch;
                 }

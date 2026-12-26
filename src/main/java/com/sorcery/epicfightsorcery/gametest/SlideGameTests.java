@@ -41,7 +41,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of Itadori's slide and its kick. The author, Dec 25: whoever was touched gets the kick, and only a block stops
+ * GameTests of the Brawler's slide and its kick. Whoever was touched gets the kick, and only a block stops
  * it. The player's way and the ticks of the enemy are played here, one after the other, as in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -174,8 +174,8 @@ public final class SlideGameTests {
 
         // Somebody else has held him up to the limit, and now it is his turn.
         Slide hisTurn = new Slide(helper, EntityType.HUSK, new Vec3(0.0, 0.0, 5.0));
-        int most = (int) Math.round(SorceryConfig.HOLD_MOST_IN_A_ROW_SECONDS.get() * 20.0);
-        int turn = (int) Math.round(SorceryConfig.HOLD_TURN_SECONDS.get() * 20.0);
+        int most = (int) Math.round(SorceryConfig.DIVERGENT.holdMostInARowSeconds.get() * 20.0);
+        int turn = (int) Math.round(SorceryConfig.DIVERGENT.holdTurnSeconds.get() * 20.0);
         long now = helper.getLevel().getGameTime();
         hisTurn.enemy.getData(SorceryAttachments.HOLD_RULES).contact(now - most, new UUID(0L, 1L), most, new HoldRules.Limits(most, turn));
         checkTheKick("in his turn", hisTurn.play(), wrong);
@@ -187,7 +187,7 @@ public final class SlideGameTests {
 
     private static void checkTheKick(String what, Slide slide, List<String> wrong) {
         // Whoever it kills flies further (combat/KillingBlow).
-        float times = slide.enemy.isDeadOrDying() ? SorceryConfig.STYLE_KILLING_BLOW_TIMES.get().floatValue() : 1.0F;
+        float times = slide.enemy.isDeadOrDying() ? SorceryConfig.STYLE.killingBlowTimes.get().floatValue() : 1.0F;
         boolean flies = slide.back > 4.2 * times && slide.back < Math.min(7.0 * times, KillingBlowRules.MOST + 0.5) && slide.up > 0.2 && slide.up < 0.6;
         // The player flies on behind him and never through him.
         if (!slide.isKickedInTime() || slide.free > 0 || slide.slippedAway > 0.1 || !flies || slide.nearest < 0.45 || slide.rolled) {
@@ -196,7 +196,7 @@ public final class SlideGameTests {
     }
 
     /**
-     * Seen by the author, Dec 26: a small slime was thrown out of reach by the touch. Epic Fight does not animate slimes, and a small one weighs
+     * Seen by the author: a small slime was thrown out of reach by the touch. Epic Fight does not animate slimes, and a small one weighs
      * a twentieth of a zombie. Standing, hopping towards him and hopping away: it stays where the touch has met it, and the kick comes.
      */
     @GameTest(template = "empty")
@@ -267,7 +267,7 @@ public final class SlideGameTests {
         helper.succeed();
     }
 
-    /** The touch never kills (the author, Dec 26: "the kick, always"): somebody with next to no health gets the kick too, and dies of it. */
+    /** The touch never kills (the author: "the kick, always"): somebody with next to no health gets the kick too, and dies of it. */
     @GameTest(template = "empty")
     public static void theWeakestGetsTheKickToo(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -288,7 +288,7 @@ public final class SlideGameTests {
 
     /**
      * From the touch until the kick has landed, and on while the picture of the kick stands, a blow of somebody else neither hurts nor stops
-     * him (the author, Dec 26). Nobody stops or pushes him from the moment the sole is out until he is free again after the kick; in
+     * him. Nobody stops or pushes him from the moment the sole is out until he is free again after the kick; in
      * the run before that anybody does.
      */
     @GameTest(template = "empty")
@@ -346,7 +346,7 @@ public final class SlideGameTests {
         helper.succeed();
     }
 
-    /** The author, Dec 25: first at high speed, and then he brakes sharply and goes over into the roll. */
+    /** First at high speed, and then he brakes sharply and goes over into the roll. */
     @GameTest(template = "empty")
     public static void heSlidesAtFullSpeedAndBrakesIntoTheRoll(GameTestHelper helper) {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 20, null);

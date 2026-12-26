@@ -7,8 +7,8 @@ import java.util.Random;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
 
 /**
- * The small cracks that a {@link BlackCrack} leaves in the frame where it hit (the author's idea of
- * 2026-12-23). They run out from that spot along the beam, never twice the same way. At first they
+ * The small cracks that a {@link BlackCrack} leaves in the frame where it hit.
+ * They run out from that spot along the beam, never twice the same way. At first they
  * glow, then they are black gaps with a chipped edge, and then they heal: each crack closes from its
  * tip back to the spot, and where it has just closed it glows for a moment.
  * <p>

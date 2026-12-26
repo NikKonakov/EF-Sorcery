@@ -21,7 +21,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 /**
  * While a Sorcerer can raise Epic Fight's guard, the right mouse button only guards: the held
  * item is not used. Without this, guarding with bread in the hand started eating at the same
- * time, and the food shook in the hand (the author's report of Dec 20).
+ * time, and the food shook in the hand.
  * <p>
  * Guard and "use item" are both on the right mouse button. Epic Fight has a client setting for
  * that conflict ("key conflict resolve scope"), and its default lets the item be used next to

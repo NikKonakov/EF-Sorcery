@@ -71,7 +71,7 @@ public final class TestPanelLayout {
     /**
      * Tunes how much of the screen's width the panel aims to take at most while the player has
      * given it no size: a third. The panel lies over the game, so it must leave the fight
-     * visible. At half the width, the first value, the author found it too large (2026-12-22).
+     * visible. At half the width, the first value, the author found it too large.
      * It is an aim, not a promise: where no readable size keeps to it, as in the 427x240
      * development window at GUI scale 2, the smallest size is taken and the panel is wider.
      */

@@ -46,7 +46,7 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the hit boxes that go down to the floor ({@code combat/LowReach}; the author, Dec 26: small things are hard to hit in third person): every
+ * GameTests of the hit boxes that go down to the floor ({@code combat/LowReach}; small things are hard to hit in third person): every
  * ordinary hit and every special of the four movesets, without a look down. A new clip is in the table by itself.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)

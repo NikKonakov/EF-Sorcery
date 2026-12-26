@@ -21,7 +21,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 /**
  * A special to the side goes round an enemy, and the player's view goes with him: it follows the enemy from the first step to the end, wherever
  * that one goes meanwhile, and the mouse only adds to it ({@link EyesOnHim}). It stops where he is, or was when he disappeared: so it
- * turns as far as the move goes round him, half a circle or less. In Mahito's kick it stays a little to the side until the
+ * turns as far as the move goes round him, half a circle or less. In the Trickster's kick it stays a little to the side until the
  * foot has landed, or his own back would hide it ({@link TurnRound.Turn#aside}); in the first person there is no back. Without an
  * enemy the view turns as far as the drawing does ({@link TurnRound.Turn}).
  * <p>

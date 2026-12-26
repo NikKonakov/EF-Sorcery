@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * What a hint says, as a small table: a label for each case and a few words about it (the author, Dec 26: "take out as much as you
+ * What a hint says, as a small table: a label for each case and a few words about it (the author: "take out as much as you
  * can"). A move has a row only for what is special about it.
  * <p>
  * In {@code en_us.json} it is one text, "Hit|throws the enemy;Miss|you roll on": the rows stand between semicolons, and a bar

@@ -44,7 +44,7 @@ import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of what the last hit of a series costs ({@link SeriesEnd}, the author's wish of Dec 26). That a click made in it
+ * GameTests of what the last hit of a series costs ({@link SeriesEnd}, the author's wish). That a click made in it
  * begins nothing afterwards is decided on the player's own client ({@code client/EarlyPunch}) and shows only in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -132,12 +132,12 @@ public final class SeriesEndGameTests {
     }
 
     private static <T> T with(double endlag, Supplier<T> what) {
-        double before = SorceryConfig.STYLE_SERIES_ENDLAG_SECONDS.get();
-        SorceryConfig.STYLE_SERIES_ENDLAG_SECONDS.set(endlag);
+        double before = SorceryConfig.STYLE.seriesEndlagSeconds.get();
+        SorceryConfig.STYLE.seriesEndlagSeconds.set(endlag);
         try {
             return what.get();
         } finally {
-            SorceryConfig.STYLE_SERIES_ENDLAG_SECONDS.set(before);
+            SorceryConfig.STYLE.seriesEndlagSeconds.set(before);
         }
     }
 
@@ -147,7 +147,7 @@ public final class SeriesEndGameTests {
      */
     @GameTest(template = "empty")
     public static void theLastHitCostsHimAMomentButNotHisTurn(GameTestHelper helper) {
-        double wanted = SorceryConfig.STYLE_SERIES_ENDLAG_SECONDS.get();
+        double wanted = SorceryConfig.STYLE.seriesEndlagSeconds.get();
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
             Seen without = with(0.0, () -> lastHit(helper, style, true, false));

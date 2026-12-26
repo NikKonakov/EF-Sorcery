@@ -57,7 +57,7 @@ class FocusBlowsTest {
         assertEquals("3", mastery.damageText());
     }
 
-    /** The author, Dec 26: the value is shown always, without a dash. */
+    /** The value is shown always, without a dash. */
     @Test
     void theDamageIsThereWhateverTheFocusHolds() {
         for (StyleStep step : StyleStep.values()) {
@@ -119,7 +119,7 @@ class FocusBlowsTest {
         assertEquals(1, blows.marks().length);
         assertEquals(DivergentFistRules.weaponFocusNeeded(TUNING), blows.marks()[0], 0.0001F);
 
-        // Until Dec 25 a weapon took whatever was there. Now less than that level is not ready.
+        // Less than that level is not ready.
         FocusBlows little = FocusBlows.ofWeapon(0.4F, 1.0F, CeModel.Carrier.WEAPON, ce, weapon, TUNING);
         assertEquals(0, little.ready());
         assertNull(little.next());

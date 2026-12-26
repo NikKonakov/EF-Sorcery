@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Builds the mod's interface: every element a player sees over the game is declared here, once,
- * and gets the same properties as all the others (the author's request of 2026-12-22).
+ * and gets the same properties as all the others.
  * <p>
  * An element says what it is called, how large it is, where it usually stands and how it is
  * drawn. In return it can be moved, sized, hidden and reset while F7 is open, is never
@@ -36,7 +36,7 @@ import net.minecraft.resources.ResourceLocation;
  * <p>
  * A panel for testing says {@link #testPart} and {@link #window} too: then it is there only in
  * debug mode, and has a title bar with buttons to shorten, minimize and hide it, as a window of
- * Windows has (the author's request of 2026-12-22).
+ * Windows has.
  */
 public final class UiBuilder {
 

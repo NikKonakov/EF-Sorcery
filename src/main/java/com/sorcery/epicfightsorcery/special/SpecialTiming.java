@@ -90,13 +90,13 @@ public record SpecialTiming(SpecialPhases phases, float loads, float strikes, fl
     }
 
     PhaseClock clock(LivingEntityPatch<?> patch) {
-        Lengths wanted = SorceryConfig.specialLengths(phases);
+        Lengths wanted = SorceryConfig.SPECIAL.lengths(phases);
         if (start.skips() > 0.0F) {
             wanted = new Lengths(wanted.windUp() * windUpAsDrawn(start) / windUpAsDrawn(start.skipping(0.0F)), wanted.attack(), wanted.endlagHit(),
                 wanted.endlagBlock(), wanted.endlagMiss());
         }
         return new PhaseClock(new Moments(start, loads, strikes, closes, stands, next, staggersOn),
             strikes > 0.0F ? wanted : new Lengths(0.0F, closes, wanted.endlagHit(), wanted.endlagBlock(), wanted.endlagMiss()),
-            outcomeOf(patch), SorceryConfig.STYLE_HIT_PAUSE_SECONDS.get().floatValue());
+            outcomeOf(patch), SorceryConfig.STYLE.hitPauseSeconds.get().floatValue());
     }
 }

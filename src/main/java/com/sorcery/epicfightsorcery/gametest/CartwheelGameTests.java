@@ -10,15 +10,18 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
+import com.sorcery.epicfightsorcery.registry.BracedSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.registry.SpecialClips;
 import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
@@ -61,8 +64,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the specials to a side (the author, Dec 25 and 26): Itadori slips the blow, and his hook goes under the ribs; Base rolls aside
- * and kicks backwards out of both hands. Itadori's knee, which goes on with a series as the hook does, is played by the same stand-in. Itadori's cartwheel, which had the key before, is put aside: here it is begun without one. The player's way and the ticks of the enemy are played
+ * GameTests of the specials to a side: the Brawler slips the blow, and his hook goes under the ribs; Base rolls aside
+ * and kicks backwards out of both hands. The Brawler's knee, which goes on with a series as the hook does, is played by the same stand-in. The Brawler's cartwheel, which had the key before, is put aside: here it is begun without one. The player's way and the ticks of the enemy are played
  * here one after the other, as in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -115,15 +118,9 @@ public final class CartwheelGameTests {
             this.move = move;
         }
 
-        private SorcerySpecials.ToOneSide clips(boolean toTheLeft) {
-            return switch (this) {
-                case LIVER_BLOW -> SorcerySpecials.liverBlow(toTheLeft);
-                case KNEE_UP -> new SorcerySpecials.ToOneSide(SorcerySpecials.KNEE_UP, SorcerySpecials.kneeMiss());
-                case CARTWHEEL -> SorcerySpecials.cartwheel(toTheLeft);
-                case BACK_KICK -> SorcerySpecials.backKick(toTheLeft);
-                case SIDE_SWEEP -> toTheLeft ? new SorcerySpecials.ToOneSide(SorcerySpecials.SIDE_SWEEP_LEFT, SorcerySpecials.missOfTheLeftSweep())
-                    : new SorcerySpecials.ToOneSide(SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.missOf(move, false).orElseThrow());
-            };
+        private SpecialClips.Side clips(boolean toTheLeft) {
+            return this == KNEE_UP ? new SpecialClips.Side(SorcerySpecials.KNEE_UP, SpecialClips.missOf(move, false, false).orElseThrow())
+                : SpecialClips.sideOf(move, toTheLeft);
         }
     }
 
@@ -200,7 +197,7 @@ public final class CartwheelGameTests {
 
         /** @param eachTick hears the number of the tick after the player's part of it */
         private Wheel play(Consumer<Integer> eachTick) {
-            // The way of Itadori's moves is in a track that a dedicated server does not load; that of the others is in the body's own.
+            // The way of the Brawler's moves is in a track that a dedicated server does not load; that of the others is in the body's own.
             return kick.style == FightingStyle.STEP_IN ? SpecialMoveGameTests.withItsWay(kick.clips(toTheLeft).kick(), () -> goThrough(eachTick))
                 : goThrough(eachTick);
         }
@@ -220,7 +217,7 @@ public final class CartwheelGameTests {
         }
 
         private void oneTick(int tick, Consumer<Integer> eachTick) {
-            SorcerySpecials.ToOneSide clips = kick.clips(toTheLeft);
+            SpecialClips.Side clips = kick.clips(toTheLeft);
             List<AnimationAccessor<? extends ActionAnimation>> his = List.of(clips.kick(), clips.miss().clip());
             float health = enemy == null ? 0.0F : enemy.getHealth();
             patch.preTick();
@@ -403,7 +400,7 @@ public final class CartwheelGameTests {
     // Which key gives it
     // =====================================================================
 
-    /** In the series the side keys give it, from standing not (the author, Dec 26): there it is Final Blow; with "sneak" he waits for a blow, out of a run the slide, and in the air the air kick. */
+    /** In the series the side keys give it, from standing not: there it is Final Blow; with "sneak" he waits for a blow, out of a run the slide, and in the air the air kick. */
     @GameTest(template = "empty")
     public static void aSideKeyGivesTheLiverBlowOnlyInTheSeries(GameTestHelper helper) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_side_key", FightingStyle.STEP_IN);
@@ -411,9 +408,9 @@ public final class CartwheelGameTests {
         List<String> wrong = new ArrayList<>();
         for (Held held : Held.values()) {
             SpecialMove expected = held == Held.SNEAK ? SpecialMove.COUNTER_BARRAGE : SpecialMove.FINAL_BLOW;
-            Optional<SpecialMove> standing = SpecialMoves.moveNow(patch, held);
+            Optional<SpecialMove> standing = SpecialPress.moveNow(patch, held);
             player.setOnGround(false);
-            Optional<SpecialMove> inTheAir = SpecialMoves.moveNow(patch, held);
+            Optional<SpecialMove> inTheAir = SpecialPress.moveNow(patch, held);
             player.setOnGround(true);
             if (!standing.equals(Optional.of(expected)) || !inTheAir.equals(Optional.of(SpecialMove.AIR_KICK))) {
                 wrong.add(held + " held: standing " + standing + ", in the air " + inTheAir);
@@ -425,7 +422,7 @@ public final class CartwheelGameTests {
             patch.preTickServer();
         }
         for (Held held : Held.values()) {
-            Optional<SpecialMove> running = SpecialMoves.moveNow(patch, held);
+            Optional<SpecialMove> running = SpecialPress.moveNow(patch, held);
             if (!running.equals(Optional.of(SpecialMove.SLIDE))) {
                 wrong.add(held + " held: running " + running);
             }
@@ -468,9 +465,9 @@ public final class CartwheelGameTests {
             boolean landed = husk.getHealth() < before;
             CompoundTag arguments = new CompoundTag();
             arguments.putInt(StyleSpecialSkill.HELD, held.ordinal());
-            float price = kick == Kick.BACK_KICK ? patch.getModifiedStaminaConsume(SorceryConfig.SPECIAL_BACK_KICK_STAMINA.get().floatValue()) : 0.0F;
+            float price = kick == Kick.BACK_KICK ? patch.getModifiedStaminaConsume(SorceryConfig.SPECIAL.backKickStamina.get().floatValue()) : 0.0F;
             patch.setStamina(price / 2.0F);
-            boolean withTooLittle = SpecialMoves.moveNow(patch, held).isPresent();
+            boolean withTooLittle = SpecialPress.moveNow(patch, held).isPresent();
             patch.setStamina(patch.getMaxStamina());
             float full = patch.getStamina();
             boolean begins = patch.getSkill(SkillSlots.WEAPON_INNATE).requestCasting(patch, arguments);
@@ -496,7 +493,7 @@ public final class CartwheelGameTests {
     }
 
     /**
-     * The author, Dec 26: Final Blow comes from neutral only, or it breaks the series. After a hit that met nobody the key does nothing, to a
+     * Final Blow comes from neutral only, or it breaks the series. After a hit that met nobody the key does nothing, to a
      * side neither, because there is nobody to go round: his hit stands, the next one is still the second, and the press is gone. When the pause is over the key gives Final Blow.
      */
     @GameTest(template = "empty")
@@ -507,8 +504,8 @@ public final class CartwheelGameTests {
         Wheel wheel = new Wheel(helper, false, 5.0).inASeries(0);
         SpecialSlot.settle(wheel.player);
         boolean landed = wheel.hits(0);
-        Optional<SpecialMove> inThePause = SpecialMoves.moveNow(wheel.patch);
-        Optional<SpecialMove> toTheSide = SpecialMoves.moveNow(wheel.patch, Held.LEFT);
+        Optional<SpecialMove> inThePause = SpecialPress.moveNow(wheel.patch);
+        Optional<SpecialMove> toTheSide = SpecialPress.moveNow(wheel.patch, Held.LEFT);
         boolean taken = press(wheel, Held.NONE);
         int next = wheel.patch.getSkill(SkillSlots.COMBO_ATTACKS).getDataManager().getDataValue(EpicFightSkillDataKeys.COMBO_COUNTER);
         boolean stands = SpecialMoveGameTests.plays(wheel.patch, hit);
@@ -516,10 +513,10 @@ public final class CartwheelGameTests {
             wrong.add("in the pause: the hit landed " + landed + ", the key gives " + inThePause + ", with left " + toTheSide + ", the press was taken "
                 + taken + ", the next hit is " + next + ", he still stands in the hit " + stands);
         }
-        for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && SpecialMoves.moveNow(wheel.patch).isEmpty(); tick++) {
+        for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && SpecialPress.moveNow(wheel.patch).isEmpty(); tick++) {
             wheel.oneTick(tick, none -> { });
         }
-        Optional<SpecialMove> afterIt = SpecialMoves.moveNow(wheel.patch);
+        Optional<SpecialMove> afterIt = SpecialPress.moveNow(wheel.patch);
         boolean begins = press(wheel, Held.NONE) && SpecialMoveGameTests.plays(wheel.patch, SorcerySpecials.FINAL_BLOW);
         if (!begins) {
             wrong.add("after the pause the key gives " + afterIt + ", and it does not begin");
@@ -536,7 +533,7 @@ public final class CartwheelGameTests {
     public static void theSecondPressInTheSeriesGivesNothing(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
         List<String> wrong = new ArrayList<>();
-        SpecialMoveGameTests.withItsWay(SorcerySpecials.liverBlow(false).kick(), () -> {
+        SpecialMoveGameTests.withItsWay(SpecialClips.sideOf(SpecialMove.LIVER_BLOW, false).kick(), () -> {
             Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, false, 1.2).inASeries(0);
             SpecialSlot.settle(wheel.player);
             boolean first = wheel.hits(0);
@@ -545,10 +542,10 @@ public final class CartwheelGameTests {
                 wheel.oneTick(tick, none -> { });
             }
             wheel.standsOnTheFloor();
-            Optional<SpecialMove> inTheBlow = SpecialMoves.moveNow(wheel.patch).or(() -> SpecialMoves.moveNow(wheel.patch, Held.RIGHT));
+            Optional<SpecialMove> inTheBlow = SpecialPress.moveNow(wheel.patch).or(() -> SpecialPress.moveNow(wheel.patch, Held.RIGHT));
             boolean taken = press(wheel, Held.NONE) || press(wheel, Held.RIGHT);
             boolean second = wheel.hits(1);
-            Optional<SpecialMove> afterTheSecond = SpecialMoves.moveNow(wheel.patch, Held.RIGHT);
+            Optional<SpecialMove> afterTheSecond = SpecialPress.moveNow(wheel.patch, Held.RIGHT);
             taken |= press(wheel, Held.RIGHT);
             if (!first || inTheBlow.isPresent() || !second || afterTheSecond.isPresent() || taken) {
                 wrong.add("the hits landed " + first + " and " + second + ", in the liver blow the key gives " + inTheBlow + ", after the second hit "
@@ -565,7 +562,7 @@ public final class CartwheelGameTests {
     // =====================================================================
 
     /**
-     * After an ordinary hit before the last (the author, Dec 26): the enemy doubles up right in front of him, and the next ordinary
+     * After an ordinary hit before the last: the enemy doubles up right in front of him, and the next ordinary
      * hit is the second of the series and finds him. So it is with a second liver blow in the same series: how often he may use it is the
      * business of its cooldown alone, which this test goes round.
      */
@@ -574,7 +571,7 @@ public final class CartwheelGameTests {
         floor(helper, Blocks.STONE, WIDE);
         List<String> wrong = new ArrayList<>();
         for (boolean toTheLeft : new boolean[] {false, true}) {
-            SpecialMoveGameTests.withItsWay(SorcerySpecials.liverBlow(toTheLeft).kick(), () -> {
+            SpecialMoveGameTests.withItsWay(SpecialClips.sideOf(SpecialMove.LIVER_BLOW, toTheLeft).kick(), () -> {
                 Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, 1.2).inASeries(0);
                 boolean first = wheel.hits(0);
                 wheel.begin();
@@ -595,7 +592,7 @@ public final class CartwheelGameTests {
     }
 
     /**
-     * The author, Dec 26: to the side he goes round somebody, and with nobody in reach the key gives the special without a direction. So it is too when
+     * To the side he goes round somebody, and with nobody in reach the key gives the special without a direction. So it is too when
      * that one is too wide, or beside him is a wall or no floor.
      */
     @GameTest(template = "empty")
@@ -626,7 +623,7 @@ public final class CartwheelGameTests {
                     }
                     default -> there.setPos(PLACE.add(0.0, 0.0, 1.2));
                 }
-                Optional<SpecialMove> given = SpecialMoves.moveNow(wheel.patch, held);
+                Optional<SpecialMove> given = SpecialPress.moveNow(wheel.patch, held);
                 SpecialMove expected = now.equals("near") ? SpecialMove.LIVER_BLOW : SpecialMove.KNEE_UP;
                 if (!landed || !given.equals(Optional.of(expected))) {
                     wrong.add(held + ", " + now + ": the hit landed " + landed + ", the key gives " + given);
@@ -644,7 +641,7 @@ public final class CartwheelGameTests {
     public static void theStaggerAfterThatEndsByItself(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
         List<String> wrong = new ArrayList<>();
-        int impact = Math.round(SorceryConfig.impactSeconds(SpecialHit.LIVER_BLOW) * 20.0F);
+        int impact = Math.round(SorceryConfig.HIT_STOP.impactSeconds(SpecialHit.LIVER_BLOW) * 20.0F);
         for (boolean toTheLeft : new boolean[] {false, true}) {
             Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, 1.2).inASeries(0);
             boolean first = wheel.hits(0);
@@ -750,7 +747,7 @@ public final class CartwheelGameTests {
                         wheel.behindAShield();
                     }
                     boolean hurt = wheel.hits(hit);
-                    boolean knee = SpecialMoves.moveNow(wheel.patch, held).equals(Optional.of(SpecialMove.KNEE_UP));
+                    boolean knee = SpecialPress.moveNow(wheel.patch, held).equals(Optional.of(SpecialMove.KNEE_UP));
                     boolean wanted = hit < 3 && (blocks || held == Held.NONE || held == Held.BACK);
                     if (hurt == blocks || knee != wanted) {
                         wrong.add("hit " + (hit + 1) + (blocks ? " stopped, " : ", ") + held + ": hurt him " + hurt + ", the knee " + knee + " (" + wheel.lastHit + ")");
@@ -991,7 +988,7 @@ public final class CartwheelGameTests {
         for (boolean toTheLeft : new boolean[] {false, true}) {
             for (Double away : new Double[] {0.9, 1.5, 2.0, null}) {
                 Wheel wheel = new Wheel(helper, Kick.SIDE_SWEEP, toTheLeft, away).play();
-                boolean turned = wheel.turnedTo != null && Math.abs(wheel.turnedTo - (toTheLeft ? SorcerySpecials.SWEEP_TURNS : -SorcerySpecials.SWEEP_TURNS)) < 1.0F;
+                boolean turned = wheel.turnedTo != null && Math.abs(wheel.turnedTo - (toTheLeft ? BracedSpecials.SWEEP_TURNS : -BracedSpecials.SWEEP_TURNS)) < 1.0F;
                 check(turned && wheel.widest > 0.8 && (away == null ? wheel.missed
                     : wheel.blows == 1 && !wheel.missed && wheel.round() > 25.0 && wheel.round() < 75.0), wheel, wrong);
             }

@@ -6,8 +6,8 @@ import java.util.OptionalInt;
  * Measures how long a training dummy's stun lasted, in game ticks (1/20 of a second), so the
  * fight log can say it when the stun ends. {@link TrainingDummy} keeps one per dummy.
  * <p>
- * Until 2026-12-22 this class also wrote the dummy's chat lines about every hit. Those are
- * lines of the fight log now ({@code fightlog/FightLog}), written where the hit is handled, for
+ * The lines about every hit are lines of the fight log
+ * ({@code fightlog/FightLog}), written where the hit is handled, for
  * a dummy like for any other target.
  * <p>
  * Plain Java with no Minecraft import, so {@code StunTimerTest} can prove the counting without

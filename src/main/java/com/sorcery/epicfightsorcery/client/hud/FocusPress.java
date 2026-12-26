@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
 /**
- * What the energy key does to the display (the author, Dec 26: "the interface shows not only an amount
+ * What the energy key does to the display (the author: "the interface shows not only an amount
  * but also a state"). The key is on and a blow is ready: the Focus is activated, and stays so until the
  * blow or the key ends it. The key came on and no blow is ready: that press is refused for a moment. And
  * after a punch with energy its second impact is on its way.

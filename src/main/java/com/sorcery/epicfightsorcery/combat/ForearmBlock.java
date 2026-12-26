@@ -55,7 +55,7 @@ public final class ForearmBlock {
         last = new WeakReference<>(event);
         event.cancel();
         event.setResult(AttackResult.ResultType.BLOCKED);
-        // Bone on bone, not Epic Fight's clash of two weapons (the author's pick of Dec 25).
+        // Bone on bone, not Epic Fight's clash of two weapons.
         patch.playSound(SorcerySounds.BLOCK_PLAIN.get(), 0.0F, 0.0F);
         EpicFightParticles.HIT_BLUNT.get().spawnParticleWithArgument(player.serverLevel(), HitParticleType.FRONT_OF_EYES,
             HitParticleType.ZERO, player, attacker);

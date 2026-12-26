@@ -12,8 +12,7 @@ import com.sorcery.epicfightsorcery.client.ui.UiAccent;
  * around the frame, and after a moment a second shock runs out from the same spot. That is Divergent
  * Fist: the hit, then its echo. The spot keeps a {@link FrameWound} that heals.
  * <p>
- * Nothing cracks by itself (the author, 2026-12-25). Until then blows without a cause landed here
- * every few seconds.
+ * Nothing cracks by itself.
  */
 public final class StrikeEdge implements LivingEdge {
 

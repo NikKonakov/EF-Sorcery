@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * The content of the window "Enemy": what the enemy the player fights does right now, in large letters, how long
- * his stun still lasts, how long the last one was, and his health (the author's request of 2026-12-25). While he can do
+ * his stun still lasts, how long the last one was, and his health. While he can do
  * nothing the whole headline is gold, so that it is seen without looking at it.
  * <p>
  * The client only draws. The server chooses the enemy and counts ({@code testui/EnemyWatch}).

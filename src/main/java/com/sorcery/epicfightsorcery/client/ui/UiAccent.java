@@ -5,7 +5,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 /**
  * A colour in five steps, from nearly black to nearly white. A screen or a page takes one, and its
  * frame, lines and light all come from it. So the player knows a page by its colour before reading
- * its title. The author's wish of 2026-12-22: "every screen a little different in colour".
+ * its title. The author: "every screen a little different in colour".
  * <p>
  * Colour is never the only sign: each page of the book also has its own seal and its own movement,
  * for players who do not tell these colours apart. The steps differ in lightness for the same reason.

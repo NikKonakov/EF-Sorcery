@@ -23,10 +23,9 @@ import yesman.epicfight.skill.guard.GuardSkill;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * CE Guard, the second step of the cursed energy track (roadmap step 6.1). Until Dec 25 the Focus paid the
- * stamina a block costs; with the new rules of the Focus that fell away, and a block costs stamina again
- * until cursed energy pays for it (a later step of those rules: while the aura of the body burns). The feat
- * that opens the step is blocking a hit worth more than half of your health, and that stays.
+ * CE Guard, the second step of the cursed energy track (roadmap step 6.1). A block costs stamina
+ * until cursed energy pays for it (a later step: while the aura of the body burns). The feat
+ * that opens this step is blocking a hit worth more than half of your health.
  * <p>
  * This class only listens to Epic Fight and checks who is asking; the numbers are in
  * {@link CeGuardRules}. Everything here runs on the server.
@@ -73,7 +72,7 @@ public final class CeGuard {
         }
         ServerPlayer player = playerPatch.getOriginal();
         float cost = event.getAmount();
-        // Since Dec 25 nothing but stamina pays: the Focus is kept for blows (the new rules of the Focus).
+        // Nothing but stamina pays: the Focus is kept for blows.
         // Cursed energy will pay while the aura of the strengthened body burns; that step puts its payer here,
         // and CeGuardRules.payFromFocus and GuardDebugText.payment wait for it.
         float focus = SorceryPlayers.get(player).getFocus();
@@ -117,7 +116,7 @@ public final class CeGuard {
         if (FightLog.reaches(player)) {
             Entity attacker = event.getDamageSource().getEntity();
             String attackerName = attacker == null ? "something" : attacker.getName().getString();
-            float featThreshold = player.getMaxHealth() * SorceryConfig.GUARD_FEAT_HP_FRACTION.get().floatValue();
+            float featThreshold = player.getMaxHealth() * SorceryConfig.GUARD.featHpFraction.get().floatValue();
             Optional<ParryTimer.Result> parryCheck = GuardDebug.parryCheckOfThisHit(player);
             String shown = event.isParried()
                 ? FightLogText.parried(attackerName, event.getDamage(), parryCheck.map(ParryTimer.Result::ticksHeld).orElse(-1))
@@ -142,7 +141,7 @@ public final class CeGuard {
         if (attacker == null || !CombatTracker.canBeOpponent(player, attacker)) {
             return false;
         }
-        float hpFraction = SorceryConfig.GUARD_FEAT_HP_FRACTION.get().floatValue();
+        float hpFraction = SorceryConfig.GUARD.featHpFraction.get().floatValue();
         return CeGuardRules.isFeatHit(event.getDamage(), player.getMaxHealth(), hpFraction);
     }
 }

@@ -4,7 +4,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import javax.annotation.Nullable;
 
 /**
- * The rules of Mahito's special, the chase (the author's pick of Dec 23): a hit has landed, the key
+ * The rules of the Trickster's special, the chase: a hit has landed, the key
  * is pressed, and he leaps after the enemy. When the leap lands he may leap again. Which leap comes
  * is decided here, how long a chase lasts in {@link ChaseState}.
  * <p>
@@ -81,7 +81,7 @@ public final class ChaseRules {
     }
 
     /**
-     * The leap a held movement key asks for after a combo hit (the author's pick of Dec 23): round
+     * The leap a held movement key asks for after a combo hit: round
      * the enemy, off him, or low round himself. Null when no key says anything.
      */
     @Nullable

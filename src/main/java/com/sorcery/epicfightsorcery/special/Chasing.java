@@ -39,7 +39,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
- * Mahito's chase in the running game: tells {@link ChaseState} which hits land and when a leap
+ * The Trickster's chase in the running game: tells {@link ChaseState} which hits land and when a leap
  * begins, lands or misses, and tells the player's client which leap the key gives. The hits of the other styles come in here
  * too: what the key gives after them is a row of {@link FollowUps}. The leaps
  * themselves are special moves like all others and run in {@link SpecialMoves}.
@@ -112,8 +112,8 @@ public final class Chasing {
             return false;
         }
         ChaseRules.Opening hit = openingOf(patch, clip);
-        return hit != null && SpecialMoves.styleInHand(patch)
-            .filter(style -> !ChaseRules.chases(style) || !SorceryPlayers.view(patch.getOriginal()).styleStep().isAtLeast(SorceryConfig.specialEnergyFrom()))
+        return hit != null && SpecialPress.styleInHand(patch)
+            .filter(style -> !ChaseRules.chases(style) || !SorceryPlayers.view(patch.getOriginal()).styleStep().isAtLeast(SorceryConfig.SPECIAL.energyFrom()))
             .flatMap(style -> FollowUps.of(style, hit, held)
                 .filter(move -> !SpecialCooldown.leavesItsKey(move) || SpecialCooldowns.isReady(patch.getOriginal(), move))
                 .or(() -> FollowUps.of(style, hit, ChaseRules.Held.NONE)))
@@ -124,7 +124,7 @@ public final class Chasing {
         Optional<FollowUpChoice> given = patch.getOriginal() instanceof ServerPlayer player ? Optional.ofNullable(of(player).choice())
             : patch.getOriginal().getData(SorceryAttachments.CLIENT_CHASE_NEXT);
         // Another style in hand since the hit, or a weapon: then the hit opens nothing any more.
-        return given.filter(choice -> SpecialMoves.styleInHand(patch).filter(style -> style == choice.style()).isPresent());
+        return given.filter(choice -> SpecialPress.styleInHand(patch).filter(style -> style == choice.style()).isPresent());
     }
 
     // =====================================================================
@@ -179,7 +179,7 @@ public final class Chasing {
         ServerPlayer player = patch.getOriginal();
         // The player's own fist or foot: no arrow, no thorns.
         boolean ownBlow = event.getDamageSource().is(DamageTypes.PLAYER_ATTACK) && event.getDamageSource().getDirectEntity() == player;
-        Optional<FightingStyle> style = SpecialMoves.styleInHand(patch);
+        Optional<FightingStyle> style = SpecialPress.styleInHand(patch);
         if (!ownBlow || style.isEmpty()) {
             return;
         }
@@ -193,7 +193,7 @@ public final class Chasing {
         chase.struck(event.getTarget().getId(), clip.toString());
         if (ChaseRules.chases(style.get())) {
             chase.strikerId = OptionalInt.empty();
-            chase.hitLanded(opening, canPay(player), now(player), SorceryConfig.chaseLimits());
+            chase.hitLanded(opening, canPay(player), now(player), SorceryConfig.SPECIAL.chaseLimits());
         } else {
             chase.hitOpens(style.get(), opening);
         }
@@ -201,11 +201,11 @@ public final class Chasing {
         tellClient(player, chase);
     }
 
-    /** Server. A guard or a shield has stopped a blow of this player: was it a hit of the ground combo? Then the kick from behind or Itadori's knee may follow. */
+    /** Server. A guard or a shield has stopped a blow of this player: was it a hit of the ground combo? Then the kick from behind or the Brawler's knee may follow. */
     static void afterBlockedHit(ServerPlayer player, DamageSource source) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         if (patch == null || !(source instanceof EpicFightDamageSource blow) || source.getDirectEntity() != player || !source.is(DamageTypes.PLAYER_ATTACK)
-                || SpecialMoves.styleInHand(patch).filter(style -> ChaseRules.chases(style) || FollowUps.any(style, ChaseRules.Opening.BLOCKED)).isEmpty()) {
+                || SpecialPress.styleInHand(patch).filter(style -> ChaseRules.chases(style) || FollowUps.any(style, ChaseRules.Opening.BLOCKED)).isEmpty()) {
             return;
         }
         ResourceLocation clip = blow.getAnimation().registryName();
@@ -213,11 +213,11 @@ public final class Chasing {
         if (hit != ChaseRules.Opening.COMBO && hit != ChaseRules.Opening.LAST) {
             return;
         }
-        FightingStyle style = SpecialMoves.styleInHand(patch).orElseThrow();
+        FightingStyle style = SpecialPress.styleInHand(patch).orElseThrow();
         ChaseState chase = of(player);
         boolean wasOpen = chase.isWayOpen();
         if (ChaseRules.chases(style)) {
-            chase.hitBlocked(canPay(player), now(player), SorceryConfig.chaseLimits());
+            chase.hitBlocked(canPay(player), now(player), SorceryConfig.SPECIAL.chaseLimits());
         } else if (!wasOpen && hit == ChaseRules.Opening.COMBO) {
             // The same blow may have landed on somebody else, and that opens more. After the last hit the enemy is the next to strike.
             chase.hitOpens(style, ChaseRules.Opening.BLOCKED);
@@ -236,7 +236,7 @@ public final class Chasing {
     public static void dodged(ServerPlayer player, ResourceLocation clip, LivingEntity striker) {
         ChaseState chase = of(player);
         chase.strikerId = OptionalInt.of(striker.getId());
-        chase.enemyMissed(canPay(player), now(player), SorceryConfig.chaseLimits());
+        chase.enemyMissed(canPay(player), now(player), SorceryConfig.SPECIAL.chaseLimits());
         chase.openInClip = clip.toString();
         tellClient(player, chase);
     }
@@ -286,12 +286,12 @@ public final class Chasing {
 
     /** Server. Does the long rush follow the leap that has just begun, going by the Focus he has now? */
     static boolean rushFollows(ServerPlayer player, SpecialMove leap, boolean paid, boolean isLast) {
-        return ChaseRules.rushFollows(leap, paid, isLast, SorceryPlayers.get(player).getFocus(), SorceryConfig.chaseLimits());
+        return ChaseRules.rushFollows(leap, paid, isLast, SorceryPlayers.get(player).getFocus(), SorceryConfig.SPECIAL.chaseLimits());
     }
 
     /** Server. Can that rush still be paid? The key was asked when he pushed off, and letting it go later changes nothing. */
     static boolean canPayTheRush(ServerPlayer player) {
-        return SpecialRules.holds(SorceryPlayers.get(player).getFocus(), SorceryConfig.chaseLimits().focusShare());
+        return SpecialRules.holds(SorceryPlayers.get(player).getFocus(), SorceryConfig.SPECIAL.chaseLimits().focusShare());
     }
 
     /**
@@ -300,7 +300,7 @@ public final class Chasing {
      * @param paid it carries energy and takes its share of the Focus when it lands
      */
     static boolean leapBegins(ServerPlayer player, SpecialMove leap, boolean paid) {
-        ChaseRules.Limits limits = SorceryConfig.chaseLimits();
+        ChaseRules.Limits limits = SorceryConfig.SPECIAL.chaseLimits();
         ChaseState chase = of(player);
         chase.strikerId = OptionalInt.empty();
         int number = chase.leapBegins(leap, paid, now(player), limits);
@@ -337,7 +337,7 @@ public final class Chasing {
     /** Server. The leap that is running, as this clip, has hit somebody. @param stands he keeps his feet, so another leap may follow */
     static void leapLanded(ServerPlayer player, ResourceLocation clip, boolean stands) {
         ChaseState chase = of(player);
-        chase.leapLanded(stands, canPay(player), now(player), SorceryConfig.chaseLimits());
+        chase.leapLanded(stands, canPay(player), now(player), SorceryConfig.SPECIAL.chaseLimits());
         chase.openInClip = clip.toString();
         tellClient(player, chase);
     }
@@ -378,7 +378,7 @@ public final class Chasing {
         ChaseState chase = of(player);
         if (chase.isWayOpen()) {
             // The key goes on and off and the Focus changes while the way is open: the next leap is given only while it can be paid.
-            chase.energy(canPay(player), SorceryConfig.chaseLimits());
+            chase.energy(canPay(player), SorceryConfig.SPECIAL.chaseLimits());
             if (!SpecialMoves.isPlaying(patch, chase.openInClip)) {
                 chase.tooLate();
             }
@@ -420,10 +420,10 @@ public final class Chasing {
     /** For the test panel: "leap 2 of 3, the next can be paid, now: chase down". */
     static String words(ServerPlayer player) {
         ChaseState chase = of(player);
-        if (chase.isForgotten(now(player), SorceryConfig.chaseLimits())) {
+        if (chase.isForgotten(now(player), SorceryConfig.SPECIAL.chaseLimits())) {
             return "none";
         }
-        String leaps = "leap " + chase.leaps() + " of " + SorceryConfig.chaseLimits().leaps() + (chase.canPayNext() ? ", the next can be paid" : "");
+        String leaps = "leap " + chase.leaps() + " of " + SorceryConfig.SPECIAL.chaseLimits().leaps() + (chase.canPayNext() ? ", the next can be paid" : "");
         return chase.isOver() ? leaps + ", over" : chase.next() != null ? leaps + ", now: " + chase.next().words() : leaps;
     }
 }

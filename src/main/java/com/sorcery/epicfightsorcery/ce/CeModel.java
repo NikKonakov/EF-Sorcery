@@ -126,7 +126,7 @@ public final class CeModel {
      * It runs out of combat only. While the player is in a real fight nothing regenerates:
      * there, cursed energy comes from the fight alone.
      * <p>
-     * It has two speeds (the author's decision of Dec 20). Below the reserve the pool comes back
+     * It has two speeds. Below the reserve the pool comes back
      * fast, so a fight never starts empty for long. From the reserve up to the capacity it comes
      * back much slower, so that running from a fight, or waiting before one, to fill the pool is
      * not worth the time. A step that crosses the reserve uses each speed for its part.
@@ -194,7 +194,7 @@ public final class CeModel {
 
     /**
      * The leak with the hold in front of it: a Focus that was charged keeps its level for
-     * {@code holdTicks} and only then starts to leak (the author's word of 2026-12-21: "I
+     * {@code holdTicks} and only then starts to leak (the author: "I
      * charged it, and I have 20 seconds of grace"). Only the part of the step that lies after
      * the hold leaks.
      *
@@ -258,8 +258,7 @@ public final class CeModel {
      * Divergent Fist ({@code technique/DivergentFistRules}), so that the punch and the energy are not both
      * paid out for the same Focus.
      * A weapon gets {@link WeaponTuning#efficiency} of {@link #chargedHitDamage} and wears faster; a weapon
-     * that cannot wear pays nothing for it. Until Dec 25 a weapon also took cursed energy from the pool, as a
-     * share of what the Focus had cost when it was charged. The Focus is earned in the fight now and has no
+     * that cannot wear pays nothing for it. The Focus is earned in the fight and has no
      * price, so that fell away.
      *
      * @param focus    the Focus the hit spends, 0 to 1

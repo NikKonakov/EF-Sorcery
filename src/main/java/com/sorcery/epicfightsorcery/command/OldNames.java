@@ -11,7 +11,7 @@ import net.neoforged.neoforge.event.CommandEvent;
 
 /**
  * An old {@code /sorcery} name does nothing any more and answers with the new one, until v0.1 is
- * released (the author's new scheme of 2026-12-25). Delete this class then.
+ * released. Delete this class then.
  * <p>
  * The old names are not registered as commands: Minecraft would offer them while typing, and the
  * list would be as long as before. {@link CommandEvent} sees a typed line before it runs, also

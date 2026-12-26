@@ -16,7 +16,7 @@ import yesman.epicfight.gameasset.Armatures;
 /**
  * The everyday movements of a bare-handed Sorcerer besides standing, walking and running:
  * crouching, a crouched step, a jump, a fall and the landing after a high fall. Each fighting
- * style has its own five (the author's request of 2026-12-23).
+ * style has its own five.
  * <p>
  * Why they exist: without them Epic Fight plays its own clips here, made for its own idle. The
  * arms then drop out of the style's guard at every crouch and every jump and snap back after it.

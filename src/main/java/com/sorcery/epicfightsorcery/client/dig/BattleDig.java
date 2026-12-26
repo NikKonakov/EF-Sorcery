@@ -5,7 +5,7 @@ import com.sorcery.epicfightsorcery.client.testui.TestPanelHud;
 import com.sorcery.epicfightsorcery.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.command.SorceryCommand;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
@@ -34,10 +34,10 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  * Whether the left mouse button hits or digs in battle mode when the crosshair is on a block.
  * <p>
  * <b>Always:</b> a Sorcerer's bare hands strike, so that a held button gives the special
- * ({@link #strikesNow}, the author's decision of 2026-12-25).
+ * ({@link #strikesNow}, the author's decision).
  * <p>
  * <b>A test switch:</b> with it on, the button breaks the block under the crosshair, whatever is in
- * the hand (the author's request of 2026-12-23). It wins over the rule above.
+ * the hand. It wins over the rule above.
  * <p>
  * {@code /sorcery test blocks} switches it on, and off when typed again. Like every other word
  * under {@code test} it exists only in the development run. It starts off with every start of
@@ -107,7 +107,7 @@ public final class BattleDig {
         HitResult hit = Minecraft.getInstance().hitResult;
         return BattleDigRules.fistsStrike(
             patch.isEpicFightMode(),
-            SpecialMoves.hasBareFists(patch),
+            SpecialPress.hasBareFists(patch),
             hit != null && hit.getType() == HitResult.Type.BLOCK,
             on);
     }

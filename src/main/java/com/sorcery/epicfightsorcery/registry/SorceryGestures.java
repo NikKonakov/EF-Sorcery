@@ -13,8 +13,8 @@ import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.gameasset.Armatures;
 
 /**
- * What a fighter does when his series is over and the player presses nothing: a second in which he is himself (the
- * author's pick of 2026-12-25). Step-in shakes the blow off with two light hops, Braced straightens up, rolls his
+ * What a fighter does when his series is over and the player presses nothing: a second in which he is himself.
+ * Step-in shakes the blow off with two light hops, Braced straightens up, rolls his
  * shoulders and tips his head aside, Plain breathes out and snaps the guard shut, Folding lets the head roll from
  * one shoulder to the other.
  * <p>

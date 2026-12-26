@@ -20,7 +20,7 @@ import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * The four tabs of the book, left to right (design doc section 11; Style since December 2026).
+ * The four tabs of the book, left to right (design doc section 11).
  * <p>
  * There is no Technique tab while no player can have an innate technique: {@link GhostTab} stands in
  * its place.

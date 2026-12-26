@@ -9,7 +9,7 @@ import java.util.EnumSet;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** What counts in ordinary play and what debug mode lifts (the author, 2026-12-25). */
+/** What counts in ordinary play and what debug mode lifts. */
 class FightVerdictTest {
 
     @Test

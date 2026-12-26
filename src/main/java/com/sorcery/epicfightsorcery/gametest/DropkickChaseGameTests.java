@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.special.SpecialEffects;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
@@ -46,7 +47,7 @@ import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Todo's dropkick breaks a block, he runs after the enemy by himself and strikes from above (the author, Dec 25); and all the
+ * The Powerhouse's dropkick breaks a block, he runs after the enemy by himself and strikes from above; and all the
  * cases in which he does not ({@code special/RunsAfter}). The player and the enemy both move, as in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -71,7 +72,7 @@ public final class DropkickChaseGameTests {
         WALL, HOLE,
         /** The enemy is far off when the run would begin. */
         FAR,
-        /** He dies in the run; he is put aside while Todo raises his fists; he steps a little aside at the beginning. */
+        /** He dies in the run; he is put aside while the Powerhouse raises his fists; he steps a little aside at the beginning. */
         DIES, GONE, STEPS_ASIDE
     }
 
@@ -253,14 +254,14 @@ public final class DropkickChaseGameTests {
         return new Seen(ran, missed, blows, between, went, gap, heldGaps, fell, other.getMaxHealth() - other.getHealth(), run);
     }
 
-    /** The whole of it: he staggers far back on his feet, Todo is there before he stands firmly again, and he lies. Whoever stands beside feels it less. */
+    /** The whole of it: he staggers far back on his feet, the Powerhouse is there before he stands firmly again, and he lies. Whoever stands beside feels it less. */
     @GameTest(template = "empty")
     public static void theDropkickThatBreaksABlockIsFollowedByARunAndABlow(GameTestHelper helper) {
         Seen seen = kick(helper, Guard.SHIELD, Meanwhile.NOTHING);
         LOGGER.info("The dropkick through a block: {}", seen);
         helper.assertTrue(seen.ran && !seen.missed && seen.blows == 2 && seen.fell, "no second blow: " + seen);
         // A mob is held until the blow comes. A player only staggers for the time in the config, and he must not be free before it either.
-        float staggers = SorceryConfig.brokenBlockSeconds(SpecialHit.DROPKICK) * 20.0F;
+        float staggers = SorceryConfig.SPECIAL.brokenBlockSeconds(SpecialHit.DROPKICK) * 20.0F;
         helper.assertTrue(seen.between >= 34 && seen.between < staggers, "the second blow comes too early or too late: " + seen);
         helper.assertTrue(seen.went > 6.5 && seen.went < 10.5, "he staggers too far or not far enough: " + seen);
         helper.assertTrue(seen.gap > 0.6 && seen.gap < 1.9, "Todo is not in front of him: " + seen);
@@ -269,7 +270,7 @@ public final class DropkickChaseGameTests {
         helper.succeed();
     }
 
-    /** He steps aside: Todo turns after him and strikes all the same. */
+    /** He steps aside: the Powerhouse turns after him and strikes all the same. */
     @GameTest(template = "empty")
     public static void heTurnsAfterAnEnemyWhoStepsAside(GameTestHelper helper) {
         Seen seen = kick(helper, Guard.SHIELD, Meanwhile.STEPS_ASIDE);
@@ -301,7 +302,7 @@ public final class DropkickChaseGameTests {
         helper.succeed();
     }
 
-    /** The enemy dies in the run, or he is gone when the fists are up: he runs on all the same, and they hit the floor (the author, Dec 26: a second part always plays). */
+    /** The enemy dies in the run, or he is gone when the fists are up: he runs on all the same, and they hit the floor (a second part always plays). */
     @GameTest(template = "empty")
     public static void theRunPlaysToItsEndAlsoWithNobodyThere(GameTestHelper helper) {
         Seen dies = kick(helper, Guard.SHIELD, Meanwhile.DIES);
@@ -323,7 +324,7 @@ public final class DropkickChaseGameTests {
         guard.preTick();
         CeGuardSkill.announce(blocker, true);
         boolean up = guard.getSkill(SkillSlots.GUARD).requestHold(guard, null) && guard.isHoldingAny();
-        SpecialMoves.staysOnTheSpot(blocker, SpecialHit.DROPKICK);
+        SpecialEffects.staysOnTheSpot(blocker, SpecialHit.DROPKICK);
         guard.preTick();
         boolean holds = guard.isHoldingAny();
         boolean staggers = plays(guard, SorcerySpecials.STAGGERED);

@@ -7,7 +7,7 @@ import javax.annotation.Nullable;
  * Counts how long one fighter stands still and says which scene comes ({@link IdleScene}); a new one is made whenever
  * he begins to stand. Plain Java, no game classes, so it can be tested without a running game.
  * <p>
- * Three layers (the author, Dec 25): the stance goes round and round; its 4th or 5th round is a habit of the style,
+ * Three layers: the stance goes round and round; its 4th or 5th round is a habit of the style,
  * never the same twice in a row; after half a minute he puts the guard away and stands in another way, round and
  * round, until the player does something, with a small scene now and then. A scene starts only where a round is over,
  * because there the clips meet; so it can come up to one round late.

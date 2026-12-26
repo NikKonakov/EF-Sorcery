@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What Rhythm asks for (the author's rule of Dec 26): kills with each ordinary special of the style, so many
+ * What Rhythm asks for: kills with each ordinary special of the style, so many
  * with each one. Plain arithmetic without a Minecraft import, like {@link StyleLadderRules}; {@link StyleLadder}
  * connects it to the game and remembers which special hit whom.
  * <p>

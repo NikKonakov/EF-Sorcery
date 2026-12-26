@@ -42,7 +42,7 @@ class FollowUpsTest {
         assertEquals(Optional.of(SpecialMove.CHASE_ROUND), FollowUps.of(FightingStyle.FOLDING, Opening.LAST, Held.LEFT));
     }
 
-    /** The author, Dec 25: the kick from behind is the answer to a shield, so a hit that was stopped opens it. Dec 26: and Itadori's knee. Nothing else, in no other style. */
+    /** The kick from behind is the answer to a shield, so a hit that was stopped opens it. So it is with the Brawler's knee. Nothing else, in no other style. */
     @Test
     void aBlockedHitOpensOnlyTheKickFromBehindAndTheKnee() {
         for (FightingStyle style : FightingStyle.values()) {
@@ -65,7 +65,7 @@ class FollowUpsTest {
         assertTrue(state.mayExtend(SpecialMove.KNEE_UP));
     }
 
-    /** The author's pick of Dec 25: Todo ends his series with both hands from above, whichever movement key is held. */
+    /** The author's pick: the Powerhouse ends his series with both hands from above, whichever movement key is held. */
     @Test
     void todoEndsHisSeriesWithTheHammer() {
         ChaseState state = new ChaseState();
@@ -78,7 +78,7 @@ class FollowUpsTest {
         }
     }
 
-    /** Itadori waits for a blow with "sneak" held, inside the series; after its last hit he leaps up, unless he goes to the side. */
+    /** The Brawler waits for a blow with "sneak" held, inside the series; after its last hit he leaps up, unless he goes to the side. */
     @Test
     void sneakGivesItadorisStanceAndTheLastHitHisUppercut() {
         for (Opening hit : Opening.values()) {
@@ -162,7 +162,7 @@ class FollowUpsTest {
         }
     }
 
-    /** The liver blow, the knee and the side sweep after a hit before the last go on with the series; nothing else does (the author, Dec 26). How often is asked of their cooldowns. */
+    /** The liver blow, the knee and the side sweep after a hit before the last go on with the series; nothing else does. How often is asked of their cooldowns. */
     @Test
     void onlyTheLiverBlowTheKneeAndTheSweepGoOnWithASeries() {
         for (FollowUps.Row row : FollowUps.TABLE) {

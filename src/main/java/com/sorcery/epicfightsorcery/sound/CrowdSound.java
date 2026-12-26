@@ -16,7 +16,7 @@ import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
- * One blow that meets several enemies (the author's picks of Dec 26). Epic Fight plays the hit once for each of them, all in
+ * One blow that meets several enemies. Epic Fight plays the hit once for each of them, all in
  * the same tick and at full volume: five zombies, five blows on top of each other. Here the first one is heard in full
  * and the others follow it, quieter and each one lower than the one before, as if the blow gained weight on its way.
  * They have to follow: in one tick the tones melt into a single loud hit. Braced's arm to the side meets its enemies one

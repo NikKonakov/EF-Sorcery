@@ -19,7 +19,7 @@ import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Itadori's Counter Barrage on the server (the author, Dec 25): he waits in a stance, and whoever strikes at him from close by meets
+ * The Brawler's Counter Barrage on the server: he waits in a stance, and whoever strikes at him from close by meets
  * nobody and gets a hook, a storm of punches and a last blow. {@link CounterRules} decides what sets it off, {@link SpecialMoves}
  * runs the clips and the blows like those of every special.
  */
@@ -28,7 +28,7 @@ final class Counter {
 
     /** He goes into the stance. The server picks the picture, so that everybody who sees him sees the same one. */
     static void begins(ServerPlayer player, SpecialCast cast) {
-        cast.stance = CounterRules.stance(player.getRandom().nextFloat(), SorceryConfig.SPECIAL_RARE_STANCE_CHANCE.get().floatValue(),
+        cast.stance = CounterRules.stance(player.getRandom().nextFloat(), SorceryConfig.SPECIAL.rareStanceChance.get().floatValue(),
             SorcerySpecials.COUNTER_STANCES.size() - 1);
     }
 
@@ -59,7 +59,7 @@ final class Counter {
         }
         // The same question as Epic Fight's own dodge asks; a blow that no guard can stop goes past him too.
         boolean canBeDodged = DodgeAnimation.DODGEABLE_SOURCE_VALIDATOR.apply(source) == AttackResult.ResultType.MISSED;
-        boolean overTheFloor = HitSplash.isStriking() || SpecialMoves.hitOfBlow().filter(SpecialHit::hitsTheFloor).isPresent();
+        boolean overTheFloor = HitSplash.isStriking() || SpecialBlows.hitOfBlow().filter(SpecialHit::hitsTheFloor).isPresent();
         boolean byHimself = source.getDirectEntity() == source.getEntity() && !source.is(DamageTypes.THORNS);
         return canBeDodged && byHimself && !overTheFloor ? Incoming.CLOSE_BLOW : Incoming.ANYTHING_ELSE;
     }

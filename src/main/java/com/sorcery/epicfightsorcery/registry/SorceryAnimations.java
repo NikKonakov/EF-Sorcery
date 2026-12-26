@@ -39,7 +39,7 @@ public final class SorceryAnimations {
     /** Seconds Folding takes into his run. From the upright stance his trunk goes down almost flat, and that needs longer. */
     private static final float FOLDING_RUN_BLEND = 0.25F;
 
-    // Stance, walk and run of the four fighting styles (Dec 23). The prefixes are the clip files' names:
+    // Stance, walk and run of the four fighting styles. The prefixes are the clip files' names:
     // compact is the style Step-in, planted is Braced, loose is Folding.
     public static AnimationAccessor<StaticAnimation> DIVERGENT_FIST_B_IDLE;
     public static AnimationAccessor<MovementAnimation> DIVERGENT_FIST_B_WALK;

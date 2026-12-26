@@ -100,9 +100,9 @@ public final class SorceryGameTests {
      */
     @GameTest(template = "empty")
     public static void ceGuardConfigIsLoaded(GameTestHelper helper) {
-        double staminaPerFullFocus = SorceryConfig.GUARD_STAMINA_PER_FULL_FOCUS.get();
+        double staminaPerFullFocus = SorceryConfig.LATER.guardStaminaPerFullFocus.get();
         helper.assertTrue(staminaPerFullFocus >= 0.0, "notUsedYet.guard.staminaPerFullFocus is negative: " + staminaPerFullFocus);
-        double hpFraction = SorceryConfig.GUARD_FEAT_HP_FRACTION.get();
+        double hpFraction = SorceryConfig.GUARD.featHpFraction.get();
         helper.assertTrue(hpFraction >= 0.0 && hpFraction <= 1.0, "guard.feat.hpFraction is outside 0 to 1: " + hpFraction);
         helper.succeed();
     }
@@ -183,19 +183,19 @@ public final class SorceryGameTests {
         helper.assertFalse(LastWords.aboutToSpeak(player), "a plain husk spoke");
 
         // Set for this one kill only. Tests share the server's one thread, so no other test sees it.
-        boolean before = SorceryConfig.HINTS_ENABLED.get();
-        SorceryConfig.HINTS_ENABLED.set(false);
+        boolean before = SorceryConfig.WORLD.hintsEnabled.get();
+        SorceryConfig.WORLD.hintsEnabled.set(false);
         try {
             kill(helper, SorceryEntities.CURSED_HUSK.get(), player);
         } finally {
-            SorceryConfig.HINTS_ENABLED.set(true);
+            SorceryConfig.WORLD.hintsEnabled.set(true);
         }
         helper.assertFalse(LastWords.aboutToSpeak(player), "a Cursed husk spoke although hints are off");
 
         try {
             kill(helper, SorceryEntities.CURSED_HUSK.get(), player);
         } finally {
-            SorceryConfig.HINTS_ENABLED.set(before);
+            SorceryConfig.WORLD.hintsEnabled.set(before);
         }
         helper.assertTrue(LastWords.aboutToSpeak(player), "a Cursed husk killed by a player did not speak");
         helper.succeed();

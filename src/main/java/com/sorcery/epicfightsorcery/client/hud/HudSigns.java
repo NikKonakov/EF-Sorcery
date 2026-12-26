@@ -7,7 +7,7 @@ import java.util.Map;
 public final class HudSigns {
     private HudSigns() {}
 
-    /** A little flame in the colors of the energy's bar: cursed energy (the author, Dec 26: "for energy, a little flame"). */
+    /** A little flame in the colors of the energy's bar: cursed energy (the author: "for energy, a little flame"). */
     public static final UiSign ENERGY = UiSign.ofPixels(
         Map.of('d', GateArt.ENERGY_DEEP, 'b', GateArt.ENERGY_BASE, 'l', GateArt.ENERGY_LIGHT, 'h', GateArt.ENERGY_BRIGHT, 'w', GateArt.WHITE),
         "......b.....",

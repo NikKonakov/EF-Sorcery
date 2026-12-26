@@ -112,7 +112,7 @@ public final class SpecialCooldowns {
     }
 
     private static int ticksOf(SpecialMove move) {
-        return SpecialCooldown.ticksOf(SorceryConfig.specialCooldownSeconds(move));
+        return SpecialCooldown.ticksOf(SorceryConfig.SPECIAL.cooldownSeconds(move));
     }
 
     private static void keep(ServerPlayer player, List<SpecialCooldown> waiting) {

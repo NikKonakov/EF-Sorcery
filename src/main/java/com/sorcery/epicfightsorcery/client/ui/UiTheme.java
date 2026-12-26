@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphics;
  * frame around a movable element are drawn. To change the look of everything built on
  * {@code client/ui}, change this class and nothing else.
  * <p>
- * The direction is the author's choice of 2026-12-20: the violet, gold and red of the source
+ * The direction is the author's choice: the violet, gold and red of the source
  * with a dark gothic interface. Everything is plain rectangles, so no texture is needed.
  * <p>
  * Colors are written as 0xAARRGGBB: opacity, red, green, blue. FF is fully opaque.

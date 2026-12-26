@@ -11,7 +11,7 @@ import net.minecraft.resources.ResourceLocation;
  * <p>
  * A feat opens exactly one thing: a step of the cursed energy track or a stage of the technique
  * ladder. Its id is the id of what it opens. The name a player sees is its own and says what the
- * player did (the author's wish of 2026-12-22), so that it cannot be mistaken for the step.
+ * player did, so that it cannot be mistaken for the step.
  *
  * @param id     the feat's id, for example {@code epicfight_sorcery:ce_guard}. The player data
  *               stores the ids of the feats a player has

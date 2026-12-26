@@ -34,10 +34,10 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
- * The hit out of a sprint of a bare-hand fighting style. It closes the distance and opens no series at once
- * (the author's rule of 2026-12-24): an enemy sees it coming, and after the contact the next hit and the next
+ * The hit out of a sprint of a bare-hand fighting style. It closes the distance and opens no series at once:
+ * an enemy sees it coming, and after the contact the next hit and the next
  * step wait ({@code style.sprint} in the config). A dodge and a block may follow right after the contact, as after
- * Epic Fight's own, and so may Mahito's leap when the hit has landed. Any other special waits like the next hit.
+ * Epic Fight's own, and so may the Trickster's leap when the hit has landed. Any other special waits like the next hit.
  */
 public class SprintHit extends DashAttackAnimation implements PhasedClip {
 
@@ -183,11 +183,11 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
     /** With nothing left out at the beginning. */
     private PhaseClock wholeClock() {
         Phase strike = this.phases[0];
-        float rest = SorceryConfig.STYLE_SPRINT_NEXT_HIT_SECONDS.get().floatValue();
+        float rest = SorceryConfig.STYLE.sprintNextHitSeconds.get().floatValue();
         // It is the same whether it lands or not, so it is never asked what it has come to.
         return new PhaseClock(new Moments(this.start, strike.antic, strike.preDelay, strike.contact, this.stands, this.next),
             new Lengths(this.windUp.get(), strike.contact - strike.preDelay, rest, rest, rest),
-            BlowOutcome.HIT, SorceryConfig.STYLE_HIT_PAUSE_SECONDS.get().floatValue());
+            BlowOutcome.HIT, SorceryConfig.STYLE.hitPauseSeconds.get().floatValue());
     }
 
     @Override

@@ -5,7 +5,7 @@ import java.util.Random;
 /**
  * When a black lightning strikes on the Style page ({@code window/BlackCrack}). No Minecraft classes.
  * <p>
- * The author's numbers (2026-12-23): once or twice a minute, three times at most. So the next one
+ * The author's numbers: once or twice a minute, three times at most. So the next one
  * comes {@link #SHORTEST_GAP} to {@link #LONGEST_GAP} after the last. Only the time in which the page
  * is open counts, and the rest of a gap is kept for the next visit. So many short looks into the
  * book show as few of them as one long look, and not one at each opening.

@@ -42,8 +42,8 @@ import yesman.epicfight.world.capabilities.skill.PlayerSkills;
 import yesman.epicfight.world.gamerule.EpicFightGameRules;
 
 /**
- * Gives a Sorcerer the skills of a Sorcerer, and a Human their own back (the author's request of
- * Dec 25: every limit is lifted and the skills equipped before return). It is the one place that
+ * Gives a Sorcerer the skills of a Sorcerer, and a Human their own back
+ * (every limit is lifted and the skills equipped before return). It is the one place that
  * changes Epic Fight's skill slots because of the path. {@link SorcererSlots} lists what a
  * Sorcerer's slots hold, {@link SkillSlotRules} is the rule.
  * <p>
@@ -309,9 +309,9 @@ public final class SorcererSkills {
             .row("Come back as a Human", human == null ? "nothing waits" : describe(human.equipped()))
             .row("Lent by the mod", human == null || human.lent().isEmpty() ? "none"
                 : human.lent().stream().map(ResourceLocation::getPath).sorted().collect(Collectors.joining(", ")))
-            .row("Forbidden to a Sorcerer", SorceryConfig.SKILLS_FORBIDDEN.get().isEmpty() ? "none"
-                : String.join(", ", SorceryConfig.SKILLS_FORBIDDEN.get()).replace("epicfight:", ""))
-            .row("Weapon skills for a Sorcerer", SorceryConfig.SKILLS_WEAPON_SKILLS.get() ? "allowed" : "closed");
+            .row("Forbidden to a Sorcerer", SorceryConfig.GUARD.skillsForbidden.get().isEmpty() ? "none"
+                : String.join(", ", SorceryConfig.GUARD.skillsForbidden.get()).replace("epicfight:", ""))
+            .row("Weapon skills for a Sorcerer", SorceryConfig.GUARD.skillsWeaponSkills.get() ? "allowed" : "closed");
     }
 
     private static String describe(Map<String, ResourceLocation> slots) {

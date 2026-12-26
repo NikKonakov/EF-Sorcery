@@ -26,7 +26,7 @@ class DefenseRulesTest {
         assertEquals(DefenseMove.BACK, DefenseMove.of(true, -45.0F), "back and left goes back");
     }
 
-    /** The author, Dec 26: forward and aside is one more way to dodge, and no cheaper or safer one. */
+    /** Forward and aside is one more way to dodge, and no cheaper or safer one. */
     @Test
     void onTheSlantItIsADodgeToThatSide() {
         for (DefenseMove move : DefenseMove.values()) {
@@ -91,7 +91,7 @@ class DefenseRulesTest {
         assertFalse(state.isOpen(200), "switched off in the config");
     }
 
-    /** The author, Dec 26: "not within a second but within a quarter of a second", from when he hears the blow. */
+    /** The author: "not within a second but within a quarter of a second", from when he hears the blow. */
     @Test
     void aBlockIsAnsweredWithinTheTimeOfTheConfig() {
         DefenseState state = new DefenseState();

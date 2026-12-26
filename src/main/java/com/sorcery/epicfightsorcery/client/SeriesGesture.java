@@ -41,7 +41,7 @@ public final class SeriesGesture {
 
     /** Fires for every player this client draws, whenever Epic Fight has picked the motion. */
     private static void onBaseMotion(ModifyPlayerLivingMotionEvent.BaseLayer event) {
-        if (event.getMotion() == LivingMotions.IDLE && playsNow(event.getPlayerPatch()) && SorceryConfig.STYLE_SERIES_GESTURE.get()) {
+        if (event.getMotion() == LivingMotions.IDLE && playsNow(event.getPlayerPatch()) && SorceryConfig.STYLE.seriesGesture.get()) {
             event.setMotion(SorceryGestures.MOTION);
         }
     }

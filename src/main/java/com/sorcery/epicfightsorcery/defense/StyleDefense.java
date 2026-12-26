@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.ForearmBlock;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.config.StyleConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.defense.DefenseState.Kept;
 import com.sorcery.epicfightsorcery.defense.DefenseState.Opening;
@@ -16,6 +17,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.Chasing;
+import com.sorcery.epicfightsorcery.special.SpecialEffects;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
@@ -61,11 +63,11 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * How the four bare-hand fighting styles defend themselves, on the server (the author's pick of Dec 24, sets 1, 3, 5
+ * How the four bare-hand fighting styles defend themselves, on the server (the author's pick, sets 1, 3, 5
  * and 7). The clips are in {@code registry/SorceryDefense}, the numbers in {@link DefenseNumbers}, the key in
  * {@link StyleDodgeSkill}. What is here:
  * <ul>
- *   <li><b>For every style:</b> what a block costs, and the <b>answer</b> to a blow that was stopped (the author, Dec 26). What
+ *   <li><b>For every style:</b> what a block costs, and the <b>answer</b> to a blow that was stopped. What
  *       a key gives then:
  *       <ul>
  *         <li>after a <b>block</b>, with the guard still up and only for a moment ({@code style.answerAfterBlockSeconds}): the attack key the <b>Punish</b>, a quick
@@ -86,7 +88,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *   <li><b>Folding, out of reach:</b> a blocked blow takes him back with it, his dash goes round the enemy, and after a
  *       blow that missed him the special key leaps him back at whoever struck.</li>
  * </ul>
- * Nobody is held, caught or lifted by any of it (the author, Dec 24). Server thread only.
+ * Nobody is held, caught or lifted by any of it. Server thread only.
  */
 public final class StyleDefense {
     private StyleDefense() {}
@@ -149,7 +151,7 @@ public final class StyleDefense {
         if (event.getEntityPatch() instanceof ServerPlayerPatch patch && event.getSkill() instanceof GuardSkill guard
                 && event.getResourceType() == Skill.Resource.STAMINA && patch.isHoldingSkill(guard)) {
             StyleDodgeSkill.styleOf(patch).ifPresent(style ->
-                event.setAmount(event.getAmount() * SorceryConfig.defense(style).blockCost()));
+                event.setAmount(event.getAmount() * SorceryConfig.STYLE.defense(style).blockCost()));
         }
     }
 
@@ -167,7 +169,7 @@ public final class StyleDefense {
                     && event.getDamageSource().getDirectEntity() instanceof LivingEntity attacker) {
                 // The clip skids back on both soles; this is the way it goes.
                 patch.knockBackEntity(attacker.position(),
-                    FightingStyleRules.pushStrength(SorceryConfig.STYLE_MAHITO_GIVE_WAY_BLOCKS.get().floatValue(), FightingStyleRules.REFERENCE_WEIGHT));
+                    FightingStyleRules.pushStrength(SorceryConfig.STYLE.foldingGiveWayBlocks.get().floatValue(), FightingStyleRules.REFERENCE_WEIGHT));
             }
         });
     }
@@ -179,14 +181,14 @@ public final class StyleDefense {
         for (LivingEntity enemy : opponentsWithin(player, SHOVE_REACH)) {
             if (enemy.position().subtract(player.position()).dot(ahead) > 0.0
                     && stateOf(player).mayShove(enemy.getId(), now(player), shoveRest())) {
-                SpecialMoves.push(enemy, SorceryConfig.STYLE_TODO_SHOVE_BLOCKS.get().floatValue(), player.position());
+                SpecialEffects.push(enemy, SorceryConfig.STYLE.bracedShoveBlocks.get().floatValue(), player.position());
                 FightLog.note(player, "The block shoved " + enemy.getName().getString() + " away.");
             }
         }
     }
 
     private static int shoveRest() {
-        return Math.round(SorceryConfig.STYLE_TODO_SHOVE_REST_SECONDS.get().floatValue() * 20.0F);
+        return Math.round(SorceryConfig.STYLE.bracedShoveRestSeconds.get().floatValue() * 20.0F);
     }
 
     private static List<LivingEntity> opponentsWithin(ServerPlayer player, double reach) {
@@ -202,9 +204,9 @@ public final class StyleDefense {
     private static void open(ServerPlayerPatch patch, Opening by) {
         ServerPlayer player = patch.getOriginal();
         if (by == Opening.BLOCK) {
-            stateOf(player).openAfterABlock(now(player), SorceryConfig.STYLE_BLOCK_ANSWER_SECONDS.get().floatValue(), player.connection.latency());
+            stateOf(player).openAfterABlock(now(player), SorceryConfig.STYLE.blockAnswerSeconds.get().floatValue(), player.connection.latency());
         } else {
-            stateOf(player).open(now(player), Math.round(SorceryConfig.STYLE_ANSWER_SECONDS.get().floatValue() * 20.0F), by);
+            stateOf(player).open(now(player), Math.round(SorceryConfig.STYLE.answerSeconds.get().floatValue() * 20.0F), by);
         }
         Chasing.tellOfTheCounter(player);
     }
@@ -312,7 +314,7 @@ public final class StyleDefense {
             answer(patch, SorceryDefense.of(style).answer(), "counter", opening);
         } else if (opening == Opening.BLOCK && patch.getHoldingSkill() instanceof GuardSkill && state.mayZone(now(player))) {
             begins.run();
-            state.zoneBegins(now(player), Math.round(SorceryConfig.STYLE_ZONE_REST_SECONDS.get().floatValue() * 20.0F));
+            state.zoneBegins(now(player), Math.round(SorceryConfig.STYLE.zoneRestSeconds.get().floatValue() * 20.0F));
             answer(patch, SorceryDefense.of(style).zone(), "Zone", opening);
         }
     }
@@ -336,7 +338,7 @@ public final class StyleDefense {
     private static void punishOnAClick(ServerPlayerPatch patch, FightingStyle style) {
         DefenseState state = stateOf(patch.getOriginal());
         boolean onItsWay = !state.isPunishingByItself() && GuardPunish.playedBy(patch).filter(punish -> !punish.hasLanded(patch)).isPresent();
-        float stamina = SorceryConfig.STYLE_PUNISH_STAMINA.get().floatValue();
+        float stamina = SorceryConfig.STYLE.punishStamina.get().floatValue();
         if (onItsWay
                 || stamina > 0.0F && !patch.consumeForSkill(EpicFightSkills.COMBO_ATTACKS.get(), Skill.Resource.STAMINA, stamina)) {
             return;
@@ -358,11 +360,11 @@ public final class StyleDefense {
     /**
      * A parry is about to stagger this attacker. Will the Punish follow by itself? Only with bare hands, and only at somebody the fist
      * can reach, so never after an arrow. Then the parry does not push him, and the Punish neither: it is the prick that begins the series, so
-     * he has to stay in reach (the author, Dec 26).
+     * he has to stay in reach.
      */
     public static boolean parryPunishes(ServerPlayerPatch patch, Entity attacker) {
         ServerPlayer player = patch.getOriginal();
-        boolean follows = SorceryConfig.STYLE_PUNISH_AFTER_PARRY.get() && StyleDodgeSkill.styleOf(patch).isPresent()
+        boolean follows = SorceryConfig.STYLE.punishAfterParry.get() && StyleDodgeSkill.styleOf(patch).isPresent()
             && player.onGround() && !player.isPassenger() && attacker instanceof LivingEntity enemy && canPunish(player, enemy);
         stateOf(player).parried(follows ? OptionalInt.of(attacker.getId()) : OptionalInt.empty());
         return follows;
@@ -405,7 +407,7 @@ public final class StyleDefense {
     }
 
     /**
-     * What it looks like when bare hands stop something from far (the author, Dec 26). In a block he waves it aside with one arm. Parried,
+     * What it looks like when bare hands stop something from far. In a block he waves it aside with one arm. Parried,
      * each style has its own way: the plain one and Step-in dodge aside by themselves, Braced knocks it away and does not move. Folding always
      * gets out of its line. Empty for whoever stands near, and with a weapon.
      */
@@ -438,7 +440,7 @@ public final class StyleDefense {
 
     /** Does this style parry a shot with a dodge? */
     public static boolean dodgesShots(FightingStyle style) {
-        return SorceryConfig.GUARD_SHOTS_PARRY_DODGES.get() && (style == FightingStyle.DIVERGENT || style == FightingStyle.STEP_IN);
+        return SorceryConfig.GUARD.shotsParryDodges.get() && (style == FightingStyle.DIVERGENT || style == FightingStyle.STEP_IN);
     }
 
     /** Does he get out of the way of a shot, so that it flies on past him? Otherwise his arm meets it. */
@@ -474,7 +476,7 @@ public final class StyleDefense {
     private static boolean mayDodgeAside(ServerPlayerPatch patch, FightingStyle style, boolean shotOnTheRight) {
         ServerPlayer player = patch.getOriginal();
         DefenseMove move = dodgesTo(patch, shotOnTheRight);
-        double blocks = SorceryConfig.defense(style).blocks(move);
+        double blocks = SorceryConfig.STYLE.defense(style).blocks(move);
         Vec3 way = toTheRight(patch.getYRot()).scale(move == DefenseMove.RIGHT ? blocks : -blocks);
         return player.onGround() && !player.isPassenger() && SpecialPaths.isSafe(player, way.scale(0.5)) && SpecialPaths.isSafe(player, way);
     }
@@ -518,7 +520,7 @@ public final class StyleDefense {
     }
 
     private static boolean canPunish(ServerPlayer player, LivingEntity enemy) {
-        return enemy.isAlive() && FloorWave.isWithin(player.position(), enemy, SorceryConfig.STYLE_PUNISH_REACH.get());
+        return enemy.isAlive() && FloorWave.isWithin(player.position(), enemy, SorceryConfig.STYLE.punishReach.get());
     }
 
     /** The fist is there. After a parry it meets that attacker and nobody else, otherwise the first one in front of him. Called by the clip. */
@@ -526,7 +528,7 @@ public final class StyleDefense {
         ServerPlayer player = patch.getOriginal();
         boolean ofAParry = stateOf(player).isPunishingByItself();
         Optional<LivingEntity> enemy = ofAParry ? parriedBy(player)
-            : FloorWave.inFrontOf(player, player.position(), patch.getYRot(), SorceryConfig.STYLE_PUNISH_REACH.get(), PUNISHES_AHEAD).stream().findFirst();
+            : FloorWave.inFrontOf(player, player.position(), patch.getYRot(), SorceryConfig.STYLE.punishReach.get(), PUNISHES_AHEAD).stream().findFirst();
         patch.removeHurtEntities();
         enemy.ifPresent(met ->
             FloorWave.hit(patch, punish.blow(patch), met, BlowSounds.hit(punish.style(), HitKind.COMBO), EpicFightParticles.HIT_BLUNT.get()));
@@ -541,7 +543,7 @@ public final class StyleDefense {
 
     /**
      * The clip of a move. The first dash always goes straight and ends in front of whoever stands in the way. Folding's second one goes round
-     * him, if he is not too big and there is room behind him (the author, Dec 26); with nobody there, straight on.
+     * him, if he is not too big and there is room behind him; with nobody there, straight on.
      * A dodge on the slant turns him to the enemy he looks at; where that way is not free it is the dodge aside.
      *
      * @param second it is the second of a pair
@@ -560,7 +562,7 @@ public final class StyleDefense {
         if (!move.isSlant()) {
             return clips.step(move);
         }
-        double blocks = SorceryConfig.defense(style).blocks(move);
+        double blocks = SorceryConfig.STYLE.defense(style).blocks(move);
         Vec3 way = SpecialPaths.ahead(yaw).scale(blocks).add(toTheRight(yaw).scale(blocks * move.side()));
         if (!SpecialPaths.isWayFree(patch.getOriginal(), way)) {
             return clips.step(move.withoutSlant());
@@ -569,8 +571,8 @@ public final class StyleDefense {
     }
 
     /**
-     * Both sides: Folding's double dodge (the author, Dec 26: "that will be his trait: he is very mobile"). For a moment
-     * after a dash or dodge the next one is a second, other move. {@link SorceryConfig#STYLE_MAHITO_SECOND_WINDOW} says how long.
+     * Both sides: Folding's double dodge (the author: "that will be his trait: he is very mobile"). For a moment
+     * after a dash or dodge the next one is a second, other move. {@link StyleConfig#foldingSecondWindow} says how long.
      */
     static boolean maySecond(PlayerPatch<?> patch, FightingStyle style) {
         return style == FightingStyle.FOLDING && stateOf(patch.getOriginal()).maySecond(now(patch.getOriginal()));
@@ -587,9 +589,9 @@ public final class StyleDefense {
         return move == DefenseMove.DASH && dashRestsAlone(style) ? state.mayDash(now) : state.missing(now) < dodgesInStock(style);
     }
 
-    /** How many dodges he has before the first one has to come back. Two for Step-in, who circles his enemy (the author, Dec 26). */
+    /** How many dodges he has before the first one has to come back. Two for Step-in, who circles his enemy. */
     static int dodgesInStock(FightingStyle style) {
-        return style == FightingStyle.STEP_IN ? SorceryConfig.STYLE_ITADORI_SIDE_DODGES.get() : 1;
+        return style == FightingStyle.STEP_IN ? SorceryConfig.STYLE.stepInSideDodges.get() : 1;
     }
 
     /** Is the rest after a dash only for the dash? For Folding it is not: his dash uses up what his dodges use up. */
@@ -605,11 +607,11 @@ public final class StyleDefense {
         if (second) {
             state.secondBegins();
         } else {
-            double window = style == FightingStyle.FOLDING ? SorceryConfig.STYLE_MAHITO_SECOND_WINDOW.get() : 0.0;
+            double window = style == FightingStyle.FOLDING ? SorceryConfig.STYLE.foldingSecondWindow.get() : 0.0;
             state.begins(now, window > 0.0 ? now + Math.round((free + window) * 20.0) : Long.MIN_VALUE);
         }
         long overAt = now + Math.round(free * 20.0);
-        float rest = SorceryConfig.restSeconds(style, move);
+        float rest = SorceryConfig.STYLE.restSeconds(style, move);
         if (move == DefenseMove.DASH && dashRestsAlone(style)) {
             state.usesDashUp(overAt, rest);
         } else {
@@ -620,7 +622,7 @@ public final class StyleDefense {
     /** Both sides: between the two moves of a pair he can be hit. Seconds in the clip from which its protection holds. */
     static float protectedFrom(LivingEntityPatch<?> patch) {
         return patch instanceof PlayerPatch<?> player && stateOf(player.getOriginal()).inSecond()
-            ? SorceryConfig.STYLE_MAHITO_SECOND_OPEN.get().floatValue() : 0.0F;
+            ? SorceryConfig.STYLE.foldingSecondOpen.get().floatValue() : 0.0F;
     }
 
     /** Do his legs wait after a dodge although a movement key is held ({@link DefenseStep#holdsTheLegsAt})? For {@code client/LegsInThePause}. */
@@ -637,7 +639,7 @@ public final class StyleDefense {
 
     /** Both sides, called by the clip when it begins. */
     static void sideBegins(Player player, DefenseStep step) {
-        stateOf(player).stepBegins(now(player), step.move().side(), Math.round((step.free() + SorceryConfig.SPECIAL_AFTER_DODGE_SECONDS.get().floatValue()) * 20.0F));
+        stateOf(player).stepBegins(now(player), step.move().side(), Math.round((step.free() + SorceryConfig.SPECIAL.afterDodgeSeconds.get().floatValue()) * 20.0F));
     }
 
     /** Both sides. The side he is dodging to, or has a moment ago; {@code NONE} when there is none. */
@@ -669,7 +671,7 @@ public final class StyleDefense {
         Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
         Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
         Vec3 foot = patch.getOriginal().position().subtract(ahead.scale(PUSHES_OFF_BEHIND)).add(right.scale(PUSHES_OFF_RIGHT));
-        FloorWave.crackUnderAFoot(patch.getOriginal(), foot, SorceryConfig.STYLE_ITADORI_DASH_CRACK_BLOCKS.get());
+        FloorWave.crackUnderAFoot(patch.getOriginal(), foot, SorceryConfig.STYLE.stepInDashCrackBlocks.get());
     }
 
     /** Braced: whoever stands in the way of the shoulder is pushed to the side he stands on. Called by the clip, every tick of the run. */
@@ -681,7 +683,7 @@ public final class StyleDefense {
             Vec3 to = enemy.position().subtract(player.position());
             if (to.dot(ahead) > 0.0 && stateOf(player).mayShove(enemy.getId(), now(player), shoveRest())) {
                 Vec3 aside = right.scale(to.dot(right) < 0.0 ? -1.0 : 1.0);
-                SpecialMoves.push(enemy, SorceryConfig.STYLE_TODO_BARGE_BLOCKS.get().floatValue(), enemy.position().subtract(aside));
+                SpecialEffects.push(enemy, SorceryConfig.STYLE.bracedBargeBlocks.get().floatValue(), enemy.position().subtract(aside));
                 FightLog.note(player, "The dash pushed " + enemy.getName().getString() + " aside.");
             }
         }
@@ -689,10 +691,10 @@ public final class StyleDefense {
 
     /**
      * Folding runs through a crowd: every small enemy he brushes is off his feet for a moment and slides out of the way, without damage
-     * and once in a dash (the author, Dec 26). Called by the clip, every tick of the way.
+     * and once in a dash. Called by the clip, every tick of the way.
      */
     public static void runsDown(ServerPlayerPatch patch, DefenseStep dash) {
-        float seconds = SorceryConfig.STYLE_MAHITO_RUN_DOWN_SECONDS.get().floatValue();
+        float seconds = SorceryConfig.STYLE.foldingRunDownSeconds.get().floatValue();
         if (seconds <= 0.0F) {
             return;
         }
@@ -706,7 +708,7 @@ public final class StyleDefense {
             if (SpecialPaths.isSmall(enemy) && to.distanceTo(nearest) <= BRUSHES + enemy.getBbWidth() / 2.0
                     && stateOf(player).mayShove(enemy.getId(), now(player), Math.round(dash.free() * 20.0F))) {
                 HoldStun.offHisFeet(player, enemy, seconds);
-                SpecialMoves.push(enemy, SLIDES_ASIDE, enemy.position().subtract(right.scale(to.dot(right) < 0.0 ? -1.0 : 1.0)));
+                SpecialEffects.push(enemy, SLIDES_ASIDE, enemy.position().subtract(right.scale(to.dot(right) < 0.0 ? -1.0 : 1.0)));
                 player.serverLevel().sendParticles(ParticleTypes.POOF, enemy.getX(), enemy.getY() + 0.1, enemy.getZ(), 4, 0.2, 0.05, 0.2, 0.02);
                 FightLog.note(player, "The dash knocked " + enemy.getName().getString() + " over.");
             }
@@ -770,7 +772,7 @@ public final class StyleDefense {
         if (style.isEmpty()) {
             return;
         }
-        DefenseNumbers numbers = SorceryConfig.defense(style.get());
+        DefenseNumbers numbers = SorceryConfig.STYLE.defense(style.get());
         DefenseState state = stateOf(player);
         panel.section("Block, dash, dodge")
             .row("Open for an answer", state.opening(now(player)).map(by -> "yes, to " + by.words()).orElse("no"))
@@ -780,7 +782,7 @@ public final class StyleDefense {
                 numbers.dodgeStamina(), numbers.dashProtectedSeconds(), numbers.dodgeProtectedSeconds()))
             .row("Dodges left", DodgesLeft.of(patch, 0.0F).map(dodges -> dodges.left() + " of " + dodges.most()
                 + (dodges.allBack() ? "" : String.format(Locale.ROOT, ", the next one in %.1f s", dodges.next().seconds()))).orElse("-"))
-            .row("Rest of a dash / dodge", String.format(Locale.ROOT, "%.1f / %.1f s", SorceryConfig.restSeconds(style.get(), DefenseMove.DASH),
-                SorceryConfig.restSeconds(style.get(), DefenseMove.BACK)));
+            .row("Rest of a dash / dodge", String.format(Locale.ROOT, "%.1f / %.1f s", SorceryConfig.STYLE.restSeconds(style.get(), DefenseMove.DASH),
+                SorceryConfig.STYLE.restSeconds(style.get(), DefenseMove.BACK)));
     }
 }

@@ -11,8 +11,7 @@ import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
  * <p>
  * Divergent Fist is a fighting style whose punch is followed by a second impact of cursed
  * energy: it hits the same target a moment after the fist and stuns it. The fist itself gets
- * nothing from the Focus: all of a fist's energy arrives with the second impact (the plan the
- * author approved on Dec 21, because a charged punch plus the impact dealt too much).
+ * nothing from the Focus: all of a fist's energy arrives with the second impact (a charged punch plus the impact dealt too much).
  * <p>
  * How much of the Focus a punch takes depends on the Sorcerer's step on the style ladder
  * ({@code data/StyleStep}; the ladder's own rules are in {@code fist/StyleLadderRules}): a full
@@ -147,9 +146,9 @@ public final class DivergentFistRules {
     }
 
     /**
-     * A hit with a weapon (the new rules of the Focus, Dec 25). It takes the whole Focus and turns it into
+     * A hit with a weapon. It takes the whole Focus and turns it into
      * damage on the hit itself ({@code ce/CeModel.chargedHit}). An almost full Focus is enough, the same as for
-     * Lag's punch; with less nothing is taken, never "a bit". Until Dec 25 a weapon took whatever was there.
+     * Lag's punch; with less nothing is taken, never "a bit".
      * <p>
      * Whether the hit asks for energy at all, the energy key, is decided before this is called
      * ({@code ce/FocusCharge}).
@@ -188,7 +187,7 @@ public final class DivergentFistRules {
     }
 
     /**
-     * The same for a leap of Mahito's chase ({@code special/ChaseRules}). It takes a fixed part of a
+     * The same for a leap of the Trickster's chase ({@code special/ChaseRules}). It takes a fixed part of a
      * full Focus at every step, or what is there when less is left.
      *
      * @param part 0 to 1
@@ -224,7 +223,7 @@ public final class DivergentFistRules {
      * The delay has to be longer than a punch looks: a Divergent Fist punch stuns its target for
      * about a third of a second by itself and the next punch of the combo follows as fast, so at
      * the design doc's 0.3 seconds the second impact fell together with the punch when the
-     * author played it (Dec 21). The default is his "about a second".
+     * author played it. The default is his "about a second".
      */
     public static int delayTicks(Tuning tuning) {
         float seconds = tuning.delaySeconds();

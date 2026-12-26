@@ -20,7 +20,7 @@ public final class HeldWeapon {
 
     /**
      * Everything Epic Fight has a weapon's moves for, except a pickaxe, a shovel and a hoe: they have such
-     * moves too, but are there to work with. An axe is a weapon, any mod's (the author, Dec 26).
+     * moves too, but are there to work with. An axe is a weapon, any mod's.
      * <p>
      * Epic Fight's own list of combat items is no answer to this. It is filled when the game starts, before
      * any item has its moves, so the mace, the shield and many an addon's weapon are missing there, and so is the axe.

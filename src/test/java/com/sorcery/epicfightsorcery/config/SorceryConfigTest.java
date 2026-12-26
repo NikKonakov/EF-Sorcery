@@ -30,7 +30,7 @@ class SorceryConfigTest {
         Map<String, Object> keys = new LinkedHashMap<>();
         keys.put("balance.profile", BalanceProfile.BALANCED);
         // One section per profile (docs/plans/divergent-fist-v0.1.md, section 5). The numbers are
-        // the plan's, approved by the author on Dec 21, so they are checked.
+        // the plan's, approved by the author, so they are checked.
         keys.put("profile.balanced.energyDamageLag", 6.0);
         keys.put("profile.balanced.energyDamageEcho", 9.0);
         keys.put("profile.balanced.energyDamageRhythm", 10.0);
@@ -43,7 +43,7 @@ class SorceryConfigTest {
         keys.put("profile.canon.energyDamageMastery", 22.0);
         keys.put("profile.canon.ceGainOnHitDealt", 1.0);
         keys.put("profile.canon.ceGainOnHitTaken", 0.5);
-        // All damage, in every profile (the author's wish of Dec 25). DamageKeyTest pins the start values.
+        // All damage, in every profile. DamageKeyTest pins the start values.
         for (BalanceProfile profile : BalanceProfile.values()) {
             for (DamageKey key : DamageKey.all()) {
                 keys.put("profile." + profile.id() + "." + key.path(), profile.damage(key));
@@ -52,7 +52,7 @@ class SorceryConfigTest {
         keys.put("armor.freePoints", 7);
         keys.put("armor.fullPenaltyPoints", 20);
         keys.put("armor.maxPenalty", 0.70);
-        // ce.gainOnHitDealt and ce.gainOnHitTaken moved into the profiles above (Dec 22).
+        // ce.gainOnHitDealt and ce.gainOnHitTaken moved into the profiles above.
         keys.put("ce.regenOutOfCombat", null);
         // Added after the author's review of milestone M2: the fast part of regeneration.
         keys.put("ce.regenToReserve", null);
@@ -60,14 +60,14 @@ class SorceryConfigTest {
         keys.put("ce.capacity", null);
         keys.put("ce.reserve", null);
         keys.put("focus.leakPerSecond", null);
-        // The author's word of Dec 21: a charged Focus keeps its level for 20 seconds before it leaks.
+        // The author's word: a charged Focus keeps its level for 20 seconds before it leaks.
         keys.put("focus.holdSeconds", 20.0);
         // Added by step 2.1 as well.
         // Added after the author's play-test of milestone M2: the stance on entering battle mode.
         keys.put("focus.battleModeCharge", null);
         keys.put("focus.battleModeWindupSeconds", null);
         keys.put("focus.battleModeSlow", null);
-        // The author's idea of Dec 24 and 25: good fighting fills the Focus. The numbers are first guesses.
+        // The author's idea: good fighting fills the Focus. The numbers are first guesses.
         keys.put("focus.gain.blow", null);
         keys.put("focus.gain.parry", null);
         keys.put("focus.gain.dodge", null);
@@ -77,7 +77,7 @@ class SorceryConfigTest {
         keys.put("focus.gain.mixed", null);
         keys.put("focus.gain.defenceOnly", null);
         keys.put("focus.gain.spawnerMobs", true);
-        // The key puts energy into the next move (the author, Dec 25). The three seconds are a first guess.
+        // The key puts energy into the next move. The three seconds are a first guess.
         keys.put("energyKey.pressLastsSeconds", null);
         keys.put("energyKey.toggle", false);
         // Added by step 2.2 (combat tracker). Not in the design doc's section 12 yet; first guesses.
@@ -100,35 +100,35 @@ class SorceryConfigTest {
         keys.put("notUsedYet.zone.maxChains", 4);
         keys.put("notUsedYet.zone.ringWindowSeconds", 0.15);
         // The design doc's divergent.delaySeconds (0.3) became impactDelaySeconds (1.0) on the author's
-        // word of Dec 21, after he played it: at 0.3 seconds the impact fell together with the punch.
+        // word, after he played it: at 0.3 seconds the impact fell together with the punch.
         keys.put("divergent.impactDelaySeconds", 1.0);
         // Not in the design doc's section 12 yet. divergent.impactDamage is gone: the impact's
         // damage is the energy damage of the profile. divergent.sparkMinFocus, sparkFocusCost and
-        // controlFocusCost are gone too (Dec 22): the price of a punch is one full Focus divided by
+        // controlFocusCost are gone too: the price of a punch is one full Focus divided by
         // the impacts of the style ladder's step, which are the keys of "steps" below.
         keys.put("divergent.impactStunSeconds", null);
-        // The style ladder (build plan docs/plans/divergent-fist-v0.1.md, sections 5 and 8, which
-        // the author approved on Dec 21). Not in the design doc. The defaults are the plan's
+        // The style ladder (build plan docs/plans/divergent-fist-v0.1.md, sections 5 and 8, which the author approved).
+        // Not in the design doc. The defaults are the plan's
         // numbers, pinned here so that a change is a decision.
         keys.put("steps.lagMinFocus", 0.9);
         keys.put("steps.impactsLag", 1);
         keys.put("steps.impactsEcho", 2);
         keys.put("steps.impactsRhythm", 3);
         keys.put("steps.impactsMastery", 4);
-        // Dec 26, the author: the steps were over in five minutes. Echo asks for twice as many kills, and Rhythm
+        // The author: the steps were over in five minutes. Echo asks for twice as many kills, and Rhythm
         // for kills with each special of the style instead of a clean series.
         keys.put("steps.echoKills", 10);
         keys.put("steps.rhythmKillsPerSpecial", 3);
         keys.put("steps.rhythmKillSeconds", 5.0);
         keys.put("steps.masteryCleanKills", 1);
         keys.put("steps.combatMinutes", 60);
-        // Added with the bare-hand fighting styles (the author's request of Dec 20). Not in the
+        // Added with the bare-hand fighting styles. Not in the
         // design doc; all three are first guesses.
         keys.put("style.itadori.attackSpeed", null);
         keys.put("style.todo.attackSpeed", null);
         keys.put("style.mahito.attackSpeed", null);
-        // The last hit of each style's ground combo: stun and push. Proposed to the author on
-        // Dec 21 and not confirmed by him; the defaults are pinned here so a change is a decision.
+        // The last hit of each style's ground combo: stun and push. Proposed to the author and not
+        // confirmed by him; the defaults are pinned here so a change is a decision.
         keys.put("style.divergent.finisherStunSeconds", 0.6);
         keys.put("style.divergent.finisherKnockbackBlocks", 2.5);
         keys.put("style.itadori.finisherStunSeconds", 0.5);
@@ -137,7 +137,7 @@ class SorceryConfigTest {
         keys.put("style.todo.finisherKnockbackBlocks", 3.0);
         keys.put("style.mahito.finisherStunSeconds", 0.8);
         keys.put("style.mahito.finisherKnockbackBlocks", 2.0);
-        // Hit-stop (the author's request of Dec 23). Not in the design doc; first guesses for the playtest.
+        // Hit-stop. Not in the design doc; first guesses for the playtest.
         for (String key : List.of("enabled", "strength", "takenSeconds", "comboSeconds", "sprintFreezeSeconds", "airFreezeSeconds",
             "lastHitFreezeSeconds", "chargedExtraSeconds", "secondImpactSeconds", "specialFreezeSeconds", "heavyFreezeSeconds", "heaviestFreezeSeconds")) {
             keys.put("hitStop." + key, null);
@@ -145,38 +145,38 @@ class SorceryConfigTest {
         keys.put("notUsedYet.hitStop.timedSeconds", null);
         keys.put("notUsedYet.hitStop.blackFlashSeconds", null);
         keys.put("style.itadori.hitStopStrength", null);
-        // The author's wish of Dec 26: "one or a few blocks" break under him in the dash.
+        // The author: "one or a few blocks" break under him in the dash.
         keys.put("style.itadori.dashCrackBlocks", 6);
         keys.put("style.divergent.dodgeWalksFromSeconds", 0.56);
         keys.put("style.itadori.sideDodges", 2);
         keys.put("style.todo.hitStopStrength", null);
         keys.put("style.todo.seriesHitStop", null);
         keys.put("style.todo.lastHoldSeconds", 0.23);
-        // The pause after every ordinary hit (the author's rule of Dec 24: half a second).
+        // The pause after every ordinary hit (half a second).
         keys.put("style.hitPauseSeconds", 0.5);
         keys.put("style.hitsReachDownToBlocks", 0.1);
         keys.put("style.hitBoxTimes", 1.0);
         keys.put("style.lightFliesAtMostTimes", 1.5);
         keys.put("style.killingBlowThrowsTimes", 1.5);
-        // The author, Dec 26: "a little endlag after the end of the combo". The length is a first guess.
+        // The author: "a little endlag after the end of the combo". The length is a first guess.
         keys.put("style.seriesEndlagSeconds", null);
-        // The gesture at the end of a series (the author's pick of Dec 25).
+        // The gesture at the end of a series.
         keys.put("style.seriesGesture", true);
-        // Standing for a while: his yes of Dec 25 to half a minute and to the 4th or 5th round; the rest is an agent's proposal.
+        // Standing for a while: his yes to half a minute and to the 4th or 5th round; the rest is an agent's proposal.
         keys.put("style.idle.scenes", true);
         keys.put("style.idle.variationRound", 4);
         keys.put("style.idle.afkSeconds", 30.0);
         keys.put("style.idle.afkSceneRound", 3);
         keys.put("style.idle.enemyBlocks", 12.0);
         keys.put("style.idle.lookDegrees", 30.0);
-        // One relic for a change of style: the author, Dec 25.
+        // One relic for a change of style: the author's pick.
         keys.put("style.changeRelics", 1);
-        // Block, dash and dodge of every style, and its counter (the author's pick of Dec 24). First guesses.
+        // Block, dash and dodge of every style, and its counter. First guesses.
         keys.put("style.dodgeRestTimes", 1.0);
         keys.put("style.answerSeconds", null);
-        // The author, Dec 26: first "a quarter of a second"; with the sign of the Zone his yes to 0.4, because whoever waits for the sign came too late.
+        // First "a quarter of a second"; with the sign of the Zone his yes to 0.4, because whoever waits for the sign came too late.
         keys.put("style.answerAfterBlockSeconds", 0.4);
-        // The Punish: the author, Dec 26. The numbers are first guesses.
+        // The Punish. The numbers are first guesses.
         keys.put("style.punish.punishReach", null);
         keys.put("style.punish.punishFlinchSeconds", null);
         keys.put("style.punish.punishStunAfterParrySeconds", 0.3);
@@ -202,17 +202,17 @@ class SorceryConfigTest {
                 "mahito.secondDodge.secondBackBlocks")) {
             keys.put("style." + key, null);
         }
-        // The hit out of a sprint (his words of Dec 24: a dash goes several blocks and opens no series at once). First guesses.
+        // The hit out of a sprint (the author: a dash goes several blocks and opens no series at once). First guesses.
         keys.put("style.sprint.nextHitSeconds", null);
         for (String style : List.of("divergent", "itadori", "todo", "mahito")) {
             keys.put("style." + style + ".sprint.windUpSeconds", null);
             keys.put("style." + style + ".sprint.chargeBlocks", null);
             keys.put("style." + style + ".sprint.sprintStunSeconds", 1.0);
         }
-        // The small splash of Braced's last ground hit (the author's wish of Dec 24). First guesses.
+        // The small splash of Braced's last ground hit. First guesses.
         keys.put("style.todo.splashRadius", null);
         keys.put("style.mahito.hitStopStrength", null);
-        // An enemy is held while the answer to him runs (the author's request of Dec 24). First guesses.
+        // An enemy is held while the answer to him runs. First guesses.
         for (String key : List.of("afterBlockSeconds", "afterHitSeconds", "longestAnswerSeconds", "mostInARowSeconds", "turnSeconds")) {
             keys.put("hold." + key, null);
         }
@@ -229,9 +229,9 @@ class SorceryConfigTest {
             keys.put("special." + hit.key() + ".blockCostsTimes", hit.defaultBlockDamage());
             keys.put("special." + hit.key() + ".goesThroughAGuard", hit.breaksBlockByDefault());
         }
-        // The phases of the specials: the proposal the author took as a start on Dec 24.
+        // The phases of the specials: the proposal the author took as a start.
         keys.put("special.energyFrom", StyleStep.MASTERY);
-        // The author, Dec 26: a cooldown for every special that prolongs a combo or waits for a blow, 12 seconds to begin with.
+        // A cooldown for every special that prolongs a combo or waits for a blow, 12 seconds to begin with.
         for (String move : List.of("returnBlow", "liverBlow", "kneeUp", "sideSweep", "chaseForward", "chaseRound", "chaseStorm", "counterBarrage",
                 "braceAnswer")) {
             keys.put("special.cooldown." + move + "Seconds", 12.0);
@@ -252,7 +252,7 @@ class SorceryConfigTest {
         keys.put("special.lastBlowTakesOthersBlocks", 3.5);
         keys.put("special.closeReach", null);
         keys.put("special.twoHandPushReach", null);
-        // The author, Dec 25: a miss of the kick in the air costs Base a little.
+        // A miss of the kick in the air costs Base a little.
         keys.put("special.axeKickRadius", null);
         keys.put("special.axeKickMissHurts", 1.0);
         keys.put("special.backKickStamina", null);
@@ -293,11 +293,11 @@ class SorceryConfigTest {
         keys.put("special.afterDodgeSeconds", 0.4);
         keys.put("special.afterDodgeStepBlocks", 1.5);
         keys.put("special.shoveWallWithinSeconds", null);
-        // Todo's charged blows (his picks of Dec 24): prepared, switched on only for the test.
+        // The Powerhouse's charged blows: prepared, switched on only for the test.
         for (String key : List.of("splashBlocks", "waveBlocks", "waveSeconds", "pushBlocks")) {
             keys.put("special.charged." + key, null);
         }
-        // Mahito's chase: first guesses of the clips' author, ChaseRulesTest has the rules.
+        // The Trickster's chase: first guesses of the clips' author, ChaseRulesTest has the rules.
         keys.put("special.chase.leaps", 3);
         keys.put("special.chase.leapsUncharged", 1);
         keys.put("special.chase.focusShare", null);
@@ -324,7 +324,7 @@ class SorceryConfigTest {
         keys.put("cursedMob.speedMultiplier", null);
         keys.put("cursedMob.buffEffect", null);
         keys.put("cursedMob.buffAmplifier", null);
-        // The hints at the future (the author's request of Dec 23). Not in the design doc.
+        // The hints at the future. Not in the design doc.
         keys.put("hints.enabled", true);
         keys.put("hints.lastWordsChance", null);
         // The book says "at half your health or less" (feat.epicfight_sorcery.back_from_the_brink.desc), as it says
@@ -332,22 +332,22 @@ class SorceryConfigTest {
         keys.put("awakening.hpFraction", 0.5);
         // Added by step 6.1 (CE Guard). Not in the design doc's section 12 yet; a first guess.
         keys.put("notUsedYet.guard.staminaPerFullFocus", null);
-        // Added with the parry of CE Guard (the author's request of Dec 23); first guesses.
+        // Added with the parry of CE Guard; first guesses.
         keys.put("guard.parry.windowSeconds", null);
         keys.put("guard.parry.restSeconds", null);
         keys.put("guard.parry.stunSeconds", null);
         keys.put("guard.parry.pushBlocks", null);
-        // The author's pick of Dec 24: a parry charges the Focus.
+        // The author's pick: a parry charges the Focus.
         keys.put("guard.parry.chargesFocus", true);
-        // The author, Dec 26: a shot from far is waved aside.
+        // A shot from far is waved aside.
         keys.put("guard.shots.wavedAside", true);
         keys.put("guard.shots.parryDodges", true);
-        // The author's word of Dec 25: what a Sorcerer may not use of Epic Fight's skills.
+        // The author's word: what a Sorcerer may not use of Epic Fight's skills.
         keys.put("skills.forbidden", List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend"));
         keys.put("skills.weaponSkills", false);
-        // The empty slot for bare hands (the author's request of Dec 25).
+        // The empty slot for bare hands.
         keys.put("hotbar.emptySlot", true);
-        // The author, Dec 26: battle mode takes it by itself.
+        // Battle mode takes it by itself.
         keys.put("hotbar.fistsInBattle", true);
         return keys;
     }
@@ -451,36 +451,35 @@ class SorceryConfigTest {
 
     @Test
     void theReserveFitsIntoThePool() {
-        // Design doc section 3: a relic gives "a small permanent CE reserve". Until Dec 25 it also had to pay for one
-        // full charge of the Focus; the Focus has no price any more.
-        assertTrue(SorceryConfig.CE_RESERVE.getDefault() > 0.0);
-        assertTrue(SorceryConfig.CE_RESERVE.getDefault() <= SorceryConfig.CE_CAPACITY.getDefault());
+        // Design doc section 3: a relic gives "a small permanent CE reserve".
+        assertTrue(SorceryConfig.ENERGY.reserve.getDefault() > 0.0);
+        assertTrue(SorceryConfig.ENERGY.reserve.getDefault() <= SorceryConfig.ENERGY.capacity.getDefault());
     }
 
     @Test
     void cursedEnergyComesBackMuchFasterBelowTheReserveThanAboveIt() {
-        // The author's decision of Dec 20: fast up to the reserve, much slower up to the capacity.
-        assertTrue(SorceryConfig.CE_REGEN_TO_RESERVE.getDefault() >= 5.0 * SorceryConfig.CE_REGEN_OUT_OF_COMBAT.getDefault());
+        // The author's decision: fast up to the reserve, much slower up to the capacity.
+        assertTrue(SorceryConfig.ENERGY.regenToReserve.getDefault() >= 5.0 * SorceryConfig.ENERGY.regenOutOfCombat.getDefault());
     }
 
     @Test
     void eachStepOfTheStyleLadderHoldsOneMoreImpactThanTheStepBefore() {
         // Plan decision 2.2: 1, 2, 3, 4 second impacts per full Focus.
-        assertEquals(1, SorceryConfig.STEPS_IMPACTS_LAG.getDefault().intValue());
-        assertEquals(2, SorceryConfig.STEPS_IMPACTS_ECHO.getDefault().intValue());
-        assertEquals(3, SorceryConfig.STEPS_IMPACTS_RHYTHM.getDefault().intValue());
-        assertEquals(4, SorceryConfig.STEPS_IMPACTS_MASTERY.getDefault().intValue());
+        assertEquals(1, SorceryConfig.DIVERGENT.impactsLag.getDefault().intValue());
+        assertEquals(2, SorceryConfig.DIVERGENT.impactsEcho.getDefault().intValue());
+        assertEquals(3, SorceryConfig.DIVERGENT.impactsRhythm.getDefault().intValue());
+        assertEquals(4, SorceryConfig.DIVERGENT.impactsMastery.getDefault().intValue());
         // Lag fires from a Focus that leaked a little, and never from a half-full one.
-        assertTrue(SorceryConfig.STEPS_LAG_MIN_FOCUS.getDefault() > 0.5 && SorceryConfig.STEPS_LAG_MIN_FOCUS.getDefault() < 1.0);
+        assertTrue(SorceryConfig.DIVERGENT.lagMinFocus.getDefault() > 0.5 && SorceryConfig.DIVERGENT.lagMinFocus.getDefault() < 1.0);
     }
 
     @Test
     void theSecondImpactComesClearlyAfterThePunchAndStuns() {
-        // The author, Dec 21: the impact must come "a second or some short time" after the hit, and
+        // The impact must come "a second or some short time" after the hit, and
         // its point is that it stuns. Half a second is longer than a punch's own flinch.
-        assertTrue(SorceryConfig.DIVERGENT_DELAY_SECONDS.getDefault() >= 0.5);
-        assertTrue(SorceryConfig.DIVERGENT_DELAY_SECONDS.getDefault() <= 1.5);
-        assertTrue(SorceryConfig.DIVERGENT_STUN_SECONDS.getDefault() > 0.0);
+        assertTrue(SorceryConfig.DIVERGENT.delaySeconds.getDefault() >= 0.5);
+        assertTrue(SorceryConfig.DIVERGENT.delaySeconds.getDefault() <= 1.5);
+        assertTrue(SorceryConfig.DIVERGENT.stunSeconds.getDefault() > 0.0);
     }
 
     @Test
@@ -498,7 +497,7 @@ class SorceryConfigTest {
 
     @Test
     void theArmorPenaltyStartsBeforeItIsFull() {
-        assertTrue(SorceryConfig.ARMOR_FREE_POINTS.getDefault() < SorceryConfig.ARMOR_FULL_PENALTY_POINTS.getDefault());
+        assertTrue(SorceryConfig.ENERGY.armorFreePoints.getDefault() < SorceryConfig.ENERGY.armorFullPenaltyPoints.getDefault());
     }
 
     /**
@@ -555,18 +554,30 @@ class SorceryConfigTest {
             }
         }
         List<String> wrong = new java.util.ArrayList<>();
-        for (java.lang.reflect.Field field : SorceryConfig.class.getDeclaredFields()) {
-            if (!ModConfigSpec.ConfigValue.class.isAssignableFrom(field.getType())) {
+        int values = 0;
+        for (java.lang.reflect.Field section : SorceryConfig.class.getFields()) {
+            if (!section.getType().getSimpleName().endsWith("Config")) {
                 continue;
             }
-            field.setAccessible(true);
-            String key = SorceryConfig.keyOf((ModConfigSpec.ConfigValue<?>) field.get(null));
-            // Once where it is declared, once where it is defined; every other place asks for it.
-            long asked = java.util.regex.Pattern.compile("\\b" + field.getName() + "\\b(?!\\s*(=|;))").matcher(code).results().count();
-            if (asked > 0 == key.startsWith(SorceryConfig.NOT_USED_YET + ".")) {
-                wrong.add(key + (asked > 0 ? " is used: move it out of the section" : " is used nowhere: it belongs into the section"));
+            // In its own class a value goes by its bare name; comments and texts there say it too and do not count.
+            String own = java.nio.file.Files.readString(root.resolve("config/" + section.getType().getSimpleName() + ".java"))
+                .replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("\"(\\\\.|[^\"\\\\\n])*\"", "").replaceAll("//.*", "");
+            for (java.lang.reflect.Field field : section.getType().getDeclaredFields()) {
+                if (!ModConfigSpec.ConfigValue.class.isAssignableFrom(field.getType())) {
+                    continue;
+                }
+                values++;
+                field.setAccessible(true);
+                String key = SorceryConfig.keyOf((ModConfigSpec.ConfigValue<?>) field.get(section.get(null)));
+                // In its own class it stands once where it is declared and once where it is defined; every other place asks for it.
+                long asked = java.util.regex.Pattern.compile("\\b" + field.getName() + "\\b(?!\\s*(=|;))").matcher(own).results().count()
+                    + java.util.regex.Pattern.compile("\\b" + section.getName() + "\\." + field.getName() + "\\b").matcher(code).results().count();
+                if (asked > 0 == key.startsWith(SorceryConfig.NOT_USED_YET + ".")) {
+                    wrong.add(key + (asked > 0 ? " is used: move it out of the section" : " is used nowhere: it belongs into the section"));
+                }
             }
         }
+        assertTrue(values > 100, "only " + values + " values were looked at");
         assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         assertTrue(SorceryConfig.keyOf(SorceryConfig.all().get(SorceryConfig.all().size() - 1)).startsWith(SorceryConfig.NOT_USED_YET + "."), "the section is not the last one");
     }

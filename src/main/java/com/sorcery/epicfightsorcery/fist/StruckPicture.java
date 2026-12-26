@@ -13,7 +13,7 @@ import yesman.epicfight.api.model.Armature;
  * The picture of a strike in which the blow has arrived: the arm or the leg is stretched, or the hands are down. The
  * hit-stop holds this one ({@code hitstop/HitStop}). A hit lands in the first tick in which the box at the fist meets a
  * body, and that is mostly at the beginning of the window, up to a tenth of a second earlier: held there, the picture
- * showed a swing that is not over (the author, Dec 26).
+ * showed a swing that is not over.
  * <p>
  * It is worked out from the clip, so a new drawing brings its own. What a strike may say in its row, with
  * {@code addProperty(StruckPicture.OF_STRIKE, ...)}, is where the blow goes when that is not ahead, or the picture itself.

@@ -15,7 +15,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
  * The sign of a Sorcerer's guard, in the place of Epic Fight's shield with "x1.4" on it: crossed arms, or a shield
- * when he blocks with a weapon (the author, Dec 26). It comes with the first blocked blow. Cracks run through it, the
+ * when he blocks with a weapon. It comes with the first blocked blow. Cracks run through it, the
  * more the nearer the guard is to breaking ({@link GuardCracks}); a broken guard makes it fall apart, and a guard
  * that was lowered in time lets the cracks close. It keeps its full color in every state.
  */

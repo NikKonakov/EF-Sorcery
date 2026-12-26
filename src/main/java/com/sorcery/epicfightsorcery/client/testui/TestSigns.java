@@ -6,7 +6,7 @@ import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * The signs in the row "Endless" of the test menu (the author, Dec 26: "in place of the names put icons, so that it all
+ * The signs in the row "Endless" of the test menu (the author: "in place of the names put icons, so that it all
  * takes a little less room"). What a player knows from the screen keeps its picture: Minecraft's heart and drumstick, and
  * the flame and the eye of the energy display. The lightning and the hourglass are drawn here.
  */

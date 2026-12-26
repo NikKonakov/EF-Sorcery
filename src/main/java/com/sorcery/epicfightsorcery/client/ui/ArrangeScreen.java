@@ -14,8 +14,7 @@ import org.joml.Vector2ic;
  * {@link UiKeys#ARRANGE} opens this screen to free it, and closes it again; the game goes on
  * behind it.
  * <p>
- * The screen has nothing of its own: no list, no bar, no title (the author's request of
- * 2026-12-26; until then a list named every part and repeated its buttons). Everything a player
+ * The screen has nothing of its own: no list, no bar, no title. Everything a player
  * can do to a part is on the part itself, as {@link PartButton}s, and is gone when the screen
  * closes:
  * <ul>

@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.combat;
 import java.util.UUID;
 
 /**
- * How long one enemy may be held in a stun, and when he gets his turn (the author's request of Dec 24: an
+ * How long one enemy may be held in a stun, and when he gets his turn (an
  * enemy is held while the answer to him runs, and never for ever). One object per enemy, kept by
  * {@link HoldStun}, which has the game's side of it.
  * <p>
@@ -16,9 +16,9 @@ import java.util.UUID;
  *       runs, it prolongs it until it lands, and his turn waits that long. An ordinary punch does not.</li>
  *   <li>A hold that comes from a <b>defence</b>, not from a hit of the series, is prolonged only by such a hit or a counter
  *       ({@link #byDefence}). A special begun in it finds him free again before it lands. Otherwise a parry would give a whole
- *       heavy blow for nothing, and to wait would be worth more than to attack (the author, Dec 26).</li>
+ *       heavy blow for nothing, and to wait would be worth more than to attack.</li>
  *   <li>A blow after which the attack <b>goes on</b> is a contact too: a special with another blow to come, a leap
- *       of Mahito's chase. It even takes back a turn, because the series is not over after all.</li>
+ *       of the Trickster's chase. It even takes back a turn, because the series is not over after all.</li>
  *   <li>All holds in a row together have a <b>limit</b>. After it, after the last hit of a series and after the
  *       last blow of a special it is <b>his turn</b>: for a moment nothing here holds him. After the limit
  *       nothing takes the turn back, and no stun of this mod reaches into it ({@link #mostTicks}).</li>

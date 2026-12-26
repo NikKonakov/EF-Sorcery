@@ -70,7 +70,7 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
         FocusSigns signs = player.getData(SorceryAttachments.FOCUS_SIGNS);
         FocusBlows blows = configReady ? blows(player, view) : FocusBlows.NONE;
         EnergyMotion.Now motion = MOTION.update(view.focus(), millis);
-        float pool = CeHudLayout.fraction(view.cursedEnergy(), configReady ? SorceryConfig.CE_CAPACITY.get().floatValue() : 0.0F);
+        float pool = CeHudLayout.fraction(view.cursedEnergy(), configReady ? SorceryConfig.ENERGY.capacity.get().floatValue() : 0.0F);
         float effort = EFFORT.update(motion, view.focus(), pool, millis);
         if (signs.isDoubledNews(millis)) {
             // A doubled piece flashes longer than a plain one: the display stays bright as while the Focus grows.
@@ -78,8 +78,8 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
         }
         return new EnergyStatus(
             view.cursedEnergy(),
-            configReady ? SorceryConfig.CE_CAPACITY.get().floatValue() : 0.0F,
-            configReady ? SorceryConfig.CE_RESERVE.get().floatValue() : 0.0F,
+            configReady ? SorceryConfig.ENERGY.capacity.get().floatValue() : 0.0F,
+            configReady ? SorceryConfig.ENERGY.reserve.get().floatValue() : 0.0F,
             view.focus(),
             blows,
             motion,

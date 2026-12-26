@@ -63,7 +63,7 @@ public final class SkillSlotRules {
      * What to write down when a player is found to be a Sorcerer for the first time.
      * <p>
      * A slot that already holds a skill only a Sorcerer has means a save from before the mod wrote
-     * all slots down (December 2026). There the mod's skills are left out of the list, because an
+     * all slots down. There the mod's skills are left out of the list, because an
      * empty slot is the likeliest thing they replaced. Nothing is marked as lent: the player may
      * have learned such a skill, so it leaves the slot later but stays learned.
      *

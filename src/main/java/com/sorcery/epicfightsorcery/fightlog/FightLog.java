@@ -16,7 +16,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.slf4j.Logger;
 
 /**
- * The fight log (the author's request of 2026-12-22): what a fight did, line by line, for a
+ * The fight log: what a fight did, line by line, for a
  * tester. "Punch 2: 3.8 to Zombie", "Second impact: 6.0 to Zombie, stun 0.8 s, 1.0 s after
  * punch", "Zombie hit you: 3.0". It takes the place of the damage lines the mod used to write
  * into the chat.
@@ -111,7 +111,7 @@ public final class FightLog {
         }
         SorceryData data = SorceryPlayers.get(player);
         String state = FightLogText.state(data.getCursedEnergy(), data.getFocus(),
-            data.getStyleStep().id(), data.getFightingStyle().shownName(), SorceryConfig.profile().id());
+            data.getStyleStep().id(), data.getFightingStyle().shownName(), SorceryConfig.BALANCE.profile().id());
         String line = FightLogText.fileLine(LocalTime.now().format(CLOCK), player.level().getGameTime(),
             player.getGameProfile().getName(), shown, detail == null || detail.isEmpty() ? state : detail + " | " + state);
         try {

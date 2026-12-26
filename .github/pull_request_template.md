@@ -10,6 +10,12 @@
 
 <!-- The commands you ran and what they printed. Start with "Not built" if ./gradlew build did not run in your session. -->
 
+## Gate
+
+<!-- Filled in by the agent that checked it and did not write it (docs/pr-gate.md). -->
+
+Not gated yet. <!-- then: Passed at commit ... -->
+
 ## Test on your PC
 
 <!-- The in-game check from the step's row, as numbered steps. -->
@@ -25,6 +31,7 @@
 For the author, before merging:
 
 - [ ] The Build check is green
+- [ ] It has passed the gate (`docs/pr-gate.md`) at its last commit
 - [ ] It does what the description says and nothing more
 - [ ] I can say in two sentences what it changes and why
 - [ ] I asked about every line I could not explain
