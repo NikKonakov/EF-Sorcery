@@ -145,8 +145,6 @@ public final class SorceryStyleHits {
      * with the fist.
      */
     private static final Collider FOOT = new MultiOBBCollider(3, 0.4D, 0.4D, 0.4D, 0.0D, 0.3D, 0.0D);
-    /** The same, 1.4 blocks from side to side. */
-    private static final Collider WIDE_FOOT = new MultiOBBCollider(3, 0.7D, 0.4D, 0.4D, 0.0D, 0.3D, 0.0D);
 
     /**
      * Braced's fist: half as wide again as Epic Fight's in every direction, 1.2 blocks instead of 0.8, and
@@ -186,9 +184,9 @@ public final class SorceryStyleHits {
     /** Fist and elbow, so that somebody who stands close to him is met too. */
     private static final Limb LEFT_FOREARM = body -> strikers(
         JointColliderPair.of(body.toolL, ColliderPreset.FIST), JointColliderPair.of(body.elbowL, ColliderPreset.FIST));
-    /** The side kick goes a little to his left: a wide box on the foot and one on the knee meet who stands to the right of it. */
+    /** The side kick goes straight ahead. The box on the knee meets who stands so close that the foot is past him. */
     private static final Limb SIDE_KICK = body -> strikers(
-        JointColliderPair.of(body.legL, WIDE_FOOT), JointColliderPair.of(body.legL, ColliderPreset.FIST));
+        JointColliderPair.of(body.legL, FOOT), JointColliderPair.of(body.legL, ColliderPreset.FIST));
     private static final Limb RIGHT_FOOT = body -> strikers(JointColliderPair.of(body.legR, FOOT));
     private static final Limb BOTH_FEET = body -> strikers(JointColliderPair.of(body.legR, FOOT), JointColliderPair.of(body.legL, FOOT));
     /** The joint of a leg is the knee, so here the plain box sits right. */

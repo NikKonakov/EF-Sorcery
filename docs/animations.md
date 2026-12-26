@@ -85,7 +85,7 @@ One of them is a second version, `_follow` in the name: hips and chest now go in
 | `divergent_fist_b_series_1` | Plain 1: left straight | 0.70 s | 0.170 to 0.260 s | 0.260 | 0.260 | Left fist | 1.9 |
 | `divergent_fist_b_series_2` | Plain 2: right straight | 0.73 s | 0.150 to 0.260 s | 0.260 | 0.260 | Right fist | 2.1 |
 | `divergent_fist_b_series_3` | Plain 3: a wide swing of the forearm from his left to his right, up to three enemies | 0.72 s | 0.140 to 0.290 s | 0.290 | 0.290 | Left fist and elbow | 1.9 |
-| `divergent_fist_b_series_4` | Plain 4: steps up, knee to the chest, side kick; stands on one leg, the other one level | 0.92 s | 0.235 to 0.345 s | 0.450 | 0.450 | Left foot | 2.9 |
+| `divergent_fist_b_series_4` | Plain 4: steps up, knee to the chest, side kick straight ahead; stands on one leg, the other one level | 0.92 s | 0.235 to 0.345 s | 0.450 | 0.450 | Left foot | 2.9 |
 | `divergent_fist_b_dash_charge` | Plain sprint: ducks behind his fists over one long step, then a low lunge with the lead straight | 1.30 s | 0.590 to 0.710 s | 1.000 | 0.860 | Left fist | 5.9 |
 | `divergent_fist_b_air` | Plain air: a straight downward | 0.83 s | 0.275 to 0.370 s | 0.600 | 0.400 | Right fist | 2.2 |
 | `compact_b_auto_1` | Step-in 1: lunging straight | 0.60 s | 0.133 to 0.230 s | 0.230 | 0.230 | Left fist | 2.3 |
