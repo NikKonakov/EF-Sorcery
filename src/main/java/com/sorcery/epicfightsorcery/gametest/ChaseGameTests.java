@@ -28,6 +28,7 @@ import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
+import com.sorcery.epicfightsorcery.special.TurnRound;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -1494,6 +1495,91 @@ public final class ChaseGameTests {
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /** Blocks between his middle and the enemy's before he goes round. */
+    private static final double ROUND_FROM = 1.25;
+
+    /**
+     * What came of the way round one who stands fast: how many degrees his body looks past him right after its turn, and whether the
+     * punch that follows meets him.
+     */
+    private record WentRound(boolean kicked, boolean turned, double looksPast, boolean punched) {}
+
+    /**
+     * After the way round his body looks at the enemy where he really is, also when that one has moved since the kick, and his next punch
+     * lands (the author, Dec 26: the move held him so fast that he could not turn). The player's own view is a client's
+     * ({@code client/RoundCamera}, {@code special/EyesOnHim}): here it is put where the body looks.
+     */
+    @GameTest(template = "empty")
+    public static void roundTheEnemyHeLooksAtHimWhereverHeIs(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, null);
+        for (boolean left : new boolean[] {false, true}) {
+            for (double moves : new double[] {0.0, -0.4, 0.4}) {
+                AnimationAccessor<SpecialAnimation> clip = left ? SorcerySpecials.CHASE_ROUND_LEFT : SorcerySpecials.CHASE_ROUND_RIGHT;
+                WentRound seen = SpecialMoveGameTests.withItsWay(clip, () -> goesRound(helper, left, moves));
+                if (!seen.kicked() || !seen.turned() || seen.looksPast() > 5.0 || !seen.punched()) {
+                    wrong.add((left ? "left" : "right") + ", he moves " + moves + ": " + seen);
+                }
+            }
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** @param moves blocks to the side that the enemy goes between the kick and the turn */
+    private static WentRound goesRound(GameTestHelper helper, boolean left, double moves) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_eyes_on_him");
+        ServerPlayer player = patch.getOriginal();
+        readyToPay(player);
+        player.setPos(SpecialMoveGameTests.RUNWAY);
+        player.setOnGround(true);
+        player.setYRot(0.0F);
+        patch.setModelYRot(0.0F, false);
+        patch.preTick();
+        Mob husk = DropkickChaseGameTests.husk(helper, ROUND_FROM);
+        husk.setNoAi(true);
+        Vec3 place = SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, ROUND_FROM);
+        SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        AnimationAccessor<SpecialAnimation> clip = left ? SorcerySpecials.CHASE_ROUND_LEFT : SorcerySpecials.CHASE_ROUND_RIGHT;
+        float health = husk.getHealth();
+        boolean kicked = false;
+        boolean turned = false;
+        double looksPast = 180.0;
+        SpecialMoves.start(patch, SpecialMove.CHASE_ROUND, left);
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, clip); tick++) {
+            boolean goes = playing.getAnimation().get() == clip.get() && playing.getElapsedTime() > SorcerySpecials.ROUND_KICK_ARRIVES + 0.05F;
+            husk.setPos(goes ? place.add(moves, 0.0, 0.0) : place);
+            husk.setDeltaMovement(Vec3.ZERO);
+            float yaw = patch.getYRot();
+            patch.preTick();
+            if (Math.abs(Mth.wrapDegrees(patch.getYRot() - yaw)) > 45.0F && !turned) {
+                turned = true;
+                looksPast = Math.abs(Mth.wrapDegrees(TurnRound.yawTo(player.position(), husk.position()) - patch.getYRot()));
+            }
+            if (plays(patch, clip)) {
+                traveller.go(patch, clip.get());
+            }
+            SpecialMoves.tick(patch);
+            kicked |= husk.getHealth() < health;
+        }
+        // The view of a player who has kept his eyes on him.
+        player.setYRot(patch.getYRot());
+        health = husk.getHealth();
+        AnimationAccessor<? extends AttackAnimation> punch = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
+        husk.invulnerableTime = 0;
+        patch.playAnimationInstantly(punch);
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && husk.getHealth() >= health; tick++) {
+            husk.setPos(place.add(moves, 0.0, 0.0));
+            patch.preTick();
+        }
+        boolean punched = husk.getHealth() < health;
+        husk.discard();
+        leave(patch);
+        return new WentRound(kicked, turned, looksPast, punched);
     }
 
     /** With nobody there his leg pulls him on. His body turns in the clip of the miss then, once, and he ends as turned round as after a hit. */

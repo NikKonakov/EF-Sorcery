@@ -516,6 +516,11 @@ public final class SpecialPaths {
         return hasRoomAndFloor(mover, beside) && hasRoomAndFloor(mover, behind);
     }
 
+    /** Whoever stands in front of him, near enough to be gone round. */
+    static Optional<LivingEntity> whomHeGoesRound(LivingEntity mover, float yaw) {
+        return Optional.ofNullable(first(mover, mover.position(), yaw, ROUND_REACH, LivingEntity::isAlive)).map(Ahead::who);
+    }
+
     private static boolean hasRoomAndFloor(LivingEntity mover, Vec3 away) {
         // A hair above the floor, so that the floor itself is not in the way.
         AABB there = mover.getBoundingBox().move(away.x, 0.05, away.z);

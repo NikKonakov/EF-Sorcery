@@ -80,7 +80,7 @@ public final class SorceryDefense {
     /** Step-in's dash begins in the push-off, with the rear foot still on the floor. In the first tick, not at the key: only then he faces the way he goes. */
     private static final float PUSHES_OFF = 0.02F;
 
-    /** Folding's dash round the enemy: the drawing is behind him and faces him again; the view has gone round by then. */
+    /** Folding's dash round the enemy: the drawing is behind him and faces him again; the view has stayed on him and is there by then. */
     private static final TurnRound.Turn ROUND = new TurnRound.Turn(0.45F, -180.0F, 0.10F, 0.44F);
 
     private static final Map<FightingStyle, Clips> CLIPS = new EnumMap<>(FightingStyle.class);

@@ -262,7 +262,7 @@ public final class HitStopClient {
         // and his clip turns the picture back (TurnRound). The held picture has to be turned back as well.
         // Nobody's body turns as fast in any other way: Epic Fight locks it during an attack.
         float turned = Mth.wrapDegrees(animator.getEntityPatch().getYRot() - held.bodyYaw());
-        if (Math.abs(turned) > TURNED_ROUND_DEGREES) {
+        if (Math.abs(turned) > TURNED_ROUND_DEGREES || TurnRound.hasTurned(animator.getEntityPatch())) {
             TurnRound.turnBack(shown, animator.getEntityPatch(), turned);
         }
         return share >= 1.0F ? shown : Pose.interpolatePose(live, shown, share);

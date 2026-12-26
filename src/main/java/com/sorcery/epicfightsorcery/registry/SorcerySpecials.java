@@ -1352,11 +1352,12 @@ public final class SorcerySpecials {
     }
 
     /**
-     * When body and view turn in the clip of the way round. On the right of the enemy he turns to his left. The view waits until
-     * he has whirled: up to the kick the player sees the two from the side that way, and from behind his own back would hide it.
+     * When body and view turn in the clip of the way round. On the right of the enemy he turns to his left. Both turn to where the
+     * enemy really is, and the view stays on him all the way (the author, Dec 26: the move held him so fast that he could not turn).
+     * Only with nobody there does the view wait until he has whirled and then go as far as the drawing.
      */
     private static TurnRound.Turn turnsRound(boolean toTheRight) {
-        return new TurnRound.Turn(0.860F, toTheRight ? -ROUND_TURNS : ROUND_TURNS, 0.640F, 0.910F);
+        return new TurnRound.Turn(0.860F, toTheRight ? -ROUND_TURNS : ROUND_TURNS, 0.640F, 0.910F, 45.0F);
     }
 
     /** The leg does not stop: it pulls him round once more, comes down far outside, and he sits down into it. Body and view turn at the moment they would have. */

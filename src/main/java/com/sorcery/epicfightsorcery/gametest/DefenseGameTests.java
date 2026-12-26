@@ -22,6 +22,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.TurnRound;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -631,7 +632,7 @@ public final class DefenseGameTests {
 
     /**
      * Folding: with an enemy in the way and a floor behind him the dash goes round him, and the body turns
-     * by half a circle. A blow that misses in a dodge opens the leap back at the enemy.
+     * by half a circle, to where the enemy is by then: this one steps half a block aside. A blow that misses in a dodge opens the leap back at the enemy.
      */
     @GameTest(template = "empty")
     public static void foldingGoesRoundAndComesBack(GameTestHelper helper) {
@@ -642,11 +643,22 @@ public final class DefenseGameTests {
         float yaw = patch.getYRot();
         boolean round = dodgeKey(patch, DefenseMove.DASH) && plays(patch, SorceryDefense.dashRound());
         String played = playing(patch);
+        // A stand-in is not moved by his clips: he is put where the way ends.
+        Vec3 behind = zombie.position().scale(2.0).subtract(player.position());
         // The farthest, not the last: once he is free the body follows the player's view, which only his own client turns.
         float turned = 0.0F;
+        float looksPast = 180.0F;
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, SorceryDefense.dashRound()); tick++) {
+            if (tick == 4) {
+                player.setPos(behind.x, player.getY(), behind.z);
+                zombie.setPos(zombie.getX() + 0.5, zombie.getY(), zombie.getZ());
+            }
             patch.preTick();
-            turned = Math.max(turned, Math.abs(Mth.wrapDegrees(patch.getYRot() - yaw)));
+            float now = Math.abs(Mth.wrapDegrees(patch.getYRot() - yaw));
+            if (now > turned + 90.0F) {
+                looksPast = Math.abs(Mth.wrapDegrees(TurnRound.yawTo(player.position(), zombie.position()) - patch.getYRot()));
+            }
+            turned = Math.max(turned, now);
         }
         zombie.discard();
         leave(patch);
@@ -672,6 +684,7 @@ public final class DefenseGameTests {
         leave(patch);
         helper.assertTrue(round, "with a zombie ahead the dash plays " + played);
         helper.assertTrue(turned > 150.0F, "in the dash round him the body turns by " + turned);
+        helper.assertTrue(looksPast < 5.0F, "after the dash round him the body looks past him by " + looksPast);
         helper.assertTrue(straight, "the slanting dash went round somebody who was not in its way");
         helper.assertTrue(Math.abs(turnedTo + 90.0F) < 1.0F, "the leap back goes to " + turnedTo + " and not to -90, where the zombie stands");
         helper.assertTrue(next == SpecialMove.CHASE_FORWARD, "after a blow that missed the special key gives " + next);
