@@ -1,8 +1,8 @@
 # Moves that are not in use
 
-As of: December 25, 2026.
+As of: December 26, 2026.
 
-**Thirteen moves and sets were drawn, or even played, and are not in the game now. Nothing is lost: each one has a page that says what it was, why it went and how it comes back.** The author asked for this folder on December 25: "Put all the moves we do not use into a folder of their own with documentation. Say what it is, what it was, and what its point was."
+**Fourteen moves and sets were drawn, or even played, and are not in the game now. Nothing is lost: each one has a page that says what it was, why it went and how it comes back.** The author asked for this folder on December 25: "Put all the moves we do not use into a folder of their own with documentation. Say what it is, what it was, and what its point was."
 
 1. [Hidden in the build](#hidden-in-the-build): one line brings them back
 2. [Taken out of the game](#taken-out-of-the-game): the clip is here, in `clips/`
@@ -21,11 +21,12 @@ As of: December 25, 2026.
 
 ## Taken out of the game
 
-**23 clips, in [clips](clips) under the folders they had in the game.** Commit `33da0bc` is the last one with them and their code in the mod.
+**27 clips, in [clips](clips) under the folders they had in the game.** Commit `33da0bc` is the last one with them and their code in the mod; for Round Them it is `3c5b2b3`.
 
 | Move | Whose | Why it went |
 |---|---|---|
 | [First set, the touches](mahito-first-set.md) | Mahito | He only touches, he does not attack. Kept for his cursed technique |
+| [Round Them](round-them.md) | Mahito | It looked strange, and a shield stopped it. The Kick from Behind took its key |
 | [First series](base-first-series.md) | Base | The author wanted another one: two straights, a swing, a kick |
 | [Moves of April 2025](april-2025-set.md) | everybody | Every style got hits of its own |
 | [Three study clips](study-clips.md) | Itadori, Todo, Mahito | They stood in until the real hits came |
@@ -44,7 +45,7 @@ As of: December 25, 2026.
 | [Three Kicks](itadori-three-kicks.md) | Itadori | He hung in the air for a second. The slide took its place |
 | [Flying Knee](itadori-flying-knee.md) | Itadori | The Air Kick took its place; rather the beginning of a series |
 | [Ground Launch](base-ground-launch.md) | Base | He glided instead of leaping. Guard Crash took its place, and the flying kick after that |
-| [Over the Head](over-the-head.md) | Mahito | Does the same as Round Them. Kept for his cursed technique |
+| [Over the Head](over-the-head.md) | Mahito | Did the same as Round Them. Kept for his cursed technique |
 
 ## Rules
 

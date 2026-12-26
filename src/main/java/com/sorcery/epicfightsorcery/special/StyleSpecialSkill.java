@@ -47,7 +47,10 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
      */
     @Override
     public boolean canExecute(SkillContainer container) {
-        return checkExecuteCondition(container) && SpecialMoves.mayFollow(container.getExecutor());
+        PlayerPatch<?> executor = container.getExecutor();
+        // Which key is held only his own client knows here. The server is told with the press: executeOnServer.
+        return checkExecuteCondition(container)
+            && (executor.isLogicalClient() ? SpecialMoves.mayFollow(executor, HeldKeys.now()) : SpecialMoves.mayFollow(executor));
     }
 
     /** Also decides whether the icon is drawn in color: is there a move for what the player does now? */
@@ -76,9 +79,13 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
 
     @Override
     public void executeOnServer(SkillContainer container, CompoundTag arguments) {
+        // A press without the value, as in the GameTests, reads as 0: no movement key.
+        ChaseRules.Held held = ChaseRules.Held.read(arguments.getInt(HELD));
+        if (!SpecialMoves.mayFollow(container.getServerExecutor(), held)) {
+            return;
+        }
         // First Epic Fight's part: it lowers a raised guard and tells the player's client.
         super.executeOnServer(container, arguments);
-        // A press without the value, as in the GameTests, reads as 0: no movement key.
-        SpecialMoves.start(container.getServerExecutor(), ChaseRules.Held.read(arguments.getInt(HELD)));
+        SpecialMoves.start(container.getServerExecutor(), held);
     }
 }

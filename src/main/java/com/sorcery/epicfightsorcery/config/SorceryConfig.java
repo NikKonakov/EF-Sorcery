@@ -929,7 +929,7 @@ public final class SorceryConfig {
             .comment("Blocks the Powerhouse's special after a hit goes further than drawn, to reach an enemy whom the hit has pushed away.")
             .defineInRange("followUpCatchUpBlocks", 1.0, 0.0, 5.0));
         SPECIAL_SHOVE_WALL_SECONDS = track(builder
-            .comment("Seconds an enemy is stunned when the Powerhouse's shoulder shove sends him into a wall. Once for each shove.",
+            .comment("Seconds an enemy is stunned when the Powerhouse's shoulder shove or the Trickster's kick from behind sends him into a wall. Once for each blow.",
                 "The limit hold.mostInARowSeconds still counts, so late in a long series it is shorter.")
             .defineInRange("shoveWallSeconds", 2.0, 0.1, 10.0));
         SPECIAL_SWEEP_REACH = track(builder
@@ -941,7 +941,7 @@ public final class SorceryConfig {
                 "The first blow from the front that a guard could stop starts his answer. When none comes he is free again.")
             .defineInRange("braceWaitSeconds", 0.94, 0.1, 5.0));
         SPECIAL_SHOVE_WALL_WITHIN_SECONDS = track(builder
-            .comment("For so many seconds after the shove a wall counts. 0 = never.")
+            .comment("For so many seconds after that blow a wall counts. 0 = never.")
             .defineInRange("shoveWallWithinSeconds", 0.6, 0.0, 5.0));
         builder.comment("What a charged blow of the Powerhouse on the floor adds. NOT SWITCHED ON YET, and then only from the step special.energyFrom on.",
             "Until then only /sorcery debug charged (development run) charges one. All of these are first guesses.").push("charged");

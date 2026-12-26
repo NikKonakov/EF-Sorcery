@@ -56,7 +56,7 @@ public final class HitStopClient {
     private static final double FARTHEST_HOLD_BLOCKS = 8.0;
 
     /** A body that has turned further than this since the hit has turned round in its clip: see {@link #shownPose}. */
-    private static final float TURNED_ROUND_DEGREES = 150.0F;
+    private static final float TURNED_ROUND_DEGREES = 100.0F;
 
     private static final double TICKS_PER_SECOND = 20.0;
 
@@ -190,11 +190,12 @@ public final class HitStopClient {
         }
         // Always a fresh copy: some of Epic Fight's renderers change the pose they are given.
         Pose shown = copyOf(held.pose());
-        // Mahito's body turns by half a circle within one tick while he goes round an enemy, and his clip
-        // turns the picture back (TurnRound). The held picture has to be turned back as well. Nobody's
-        // body turns as fast in any other way: Epic Fight locks it during an attack.
-        if (Math.abs(Mth.wrapDegrees(animator.getEntityPatch().getYRot() - held.bodyYaw())) > TURNED_ROUND_DEGREES) {
-            TurnRound.turn(shown, animator.getEntityPatch());
+        // Mahito's body turns by 122 degrees or half a circle within one tick while he goes round an enemy,
+        // and his clip turns the picture back (TurnRound). The held picture has to be turned back as well.
+        // Nobody's body turns as fast in any other way: Epic Fight locks it during an attack.
+        float turned = Mth.wrapDegrees(animator.getEntityPatch().getYRot() - held.bodyYaw());
+        if (Math.abs(turned) > TURNED_ROUND_DEGREES) {
+            TurnRound.turnBack(shown, animator.getEntityPatch(), turned);
         }
         return share >= 1.0F ? shown : Pose.interpolatePose(live, shown, share);
     }

@@ -71,7 +71,7 @@ public enum SpecialMove {
     CHASE_STORM("chase_storm", 0.0F, 0.0F),
     /** Folding, after {@link #CHASE_UP}: pushes off the enemy, rises once more, the heel comes down. */
     CHASE_DOWN("chase_down", 0.0F, 0.0F),
-    /** Folding, after a combo hit with "left" or "right" held: past the enemy on his hands, the heel comes into the back. */
+    /** Folding, after a combo hit with "left" or "right" held, also after one that a shield stopped: a short step aside, round the enemy, and the outer leg into his back. */
     CHASE_ROUND("chase_round", 0.0F, 0.0F),
     /** Folding, after a combo hit with "back" held: steps on the enemy, pushes off with both legs and is out of reach. */
     CHASE_OFF("chase_off", 0.0F, 0.0F),
@@ -79,7 +79,7 @@ public enum SpecialMove {
     CHASE_LOW("chase_low", 0.0F, 0.0F),
     /** Folding, after the last hit of the combo: shoots off the floor and drives his forehead into the enemy's face. */
     CHASE_HEADBUTT("chase_headbutt", 0.0F, 0.0F),
-    /** Folding, out of the crouch with the jump key held: gathers, three blocks up with a roll, feet and fists break the floor. */
+    /** Folding, in the air: a short hop up with a roll, then feet and fists break the floor. */
     CHASE_STOMP("chase_stomp", 0.0F, 0.0F),
     /** Folding, standing, no hit has landed: a second of wind-up, then a spinning top on his hands; the last kick throws everybody round him. */
     CHASE_TOP("chase_top", 0.0F, 0.0F);

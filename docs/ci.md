@@ -198,10 +198,13 @@ Folding's chase has `gametest/ChaseGameTests.java`, which presses the key throug
 
 - `aHitThatLandedOpensTheLeapThatFits`: each of the six hits, at Lag. `aHitThatMissedOpensNothing`, `tooLateGivesTheSpecialOutOfStanding`.
 - `threeLeapsWithFocusAndTheLastOneThrows`: a whole chase out of one combo hit; the enemy staggers twice, then lies. `withTooLittleFocusOnlyOneLeapFollows`, `aLeapAtNobodyEndsTheChase`, `aBlowTakenEndsTheChase`.
-- `aHeldKeyPicksTheLeap`: each movement key its clip; without a floor behind the enemy, and at a spider, the leap forward. `roundTheEnemyHeEndsTurnedRound`: the heel lands, and the drawn chest does not jump when the body turns. `theLowSweepHitsEverybodyOnce`: four enemies, one hit each, nobody falls. `theSpinningTopMeetsEverybodyAndThrowsTheNearest`: in front, behind and beside him, five quick kicks each, and the last one throws each of them away from him.
+- `aHeldKeyPicksTheLeap`: each movement key its clip; without a floor behind the enemy, and at a spider, the leap forward. `roundTheEnemyHeEndsTurnedRound`: the kick lands, and the drawn chest does not jump when the body turns. `theLowSweepHitsEverybodyOnce`: four enemies, one hit each, nobody falls. `theSpinningTopMeetsEverybodyAndThrowsTheNearest`: in front, behind and beside him, five quick kicks each, and the last one throws each of them away from him.
 - `everyLeapTakesAThirdOfTheFocus`, at Mastery. `beforeMasteryOnlyOnePlainLeapFollows`: a full Focus and the held key open no second leap at Lag, Echo and Rhythm. `theStaggerIsEpicFightsOwnClip`.
 
 - `theStompIsTheSpecialInTheAir`, `theStompHopsUpOutOfAnyHeightAndComesDown`, `theFallBeforeTheStompStillCounts`: the stomp from just above the floor, from the top of a jump and from nine blocks, with its way; a low ceiling; and what of the fall counts.
+- `aBlockedHitOpensTheKickFromBehindForASideKey`: a hit at a zombie behind a shield, then the special with each movement key. Only "left" and "right" give the kick from behind.
+- `theKickFromBehindGoesThroughAShield`: both sides, at a zombie who has turned to face him. With a shield it breaks and he staggers where he stands, without one he is pushed away; a leap may follow in both cases.
+- `theShortStepBeforeTheKickSlipsABlow`: only the first ticks of the kick from behind are safe.
 - `aRaisedShieldStopsAnOrdinaryHit`: each hit of the series at a zombie behind a plain shield, with the energy key held. No health is lost, the shield stays up, the Focus stays. That only the last kick of the spinning top gets through one stands in `aHeavySpecialThrowsAndBehindABrokenBlockHeKeepsHisPlace`.
 - `aSlowChaseHoldsHimFromTheFirstKickToTheLast`: the only one in real time. The chase begins with the last hit of the series, and every leap is pressed as late as it can be: the enemy is stunned from that hit to the last kick without a gap, and free after it.
 

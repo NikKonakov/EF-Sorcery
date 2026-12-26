@@ -25,7 +25,6 @@ import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
-import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
@@ -69,6 +68,7 @@ import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
 import yesman.epicfight.api.model.Armature;
+import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.api.utils.math.OpenMatrix4f;
 import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.skill.SkillSlots;
@@ -1404,15 +1404,14 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    /** The heel comes from behind, and at the end his body faces the enemy, without a jump in the picture. */
+    /** The kick comes from behind, and at the end his body faces the enemy, without a jump in the picture. */
     @GameTest(template = "empty")
     public static void roundTheEnemyHeEndsTurnedRound(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (boolean left : new boolean[] {false, true}) {
             ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_round");
             readyToPay(patch.getOriginal());
-            // A stand-in is not moved, so the enemy stands where he would be when the heel arrives.
-            Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, -SpecialPaths.BEHIND_THE_ENEMY);
+            Mob zombie = SpecialMoveGameTests.putBeforeTheSideKick(helper, EntityType.ZOMBIE, left);
             float before = zombie.getHealth();
             patch.preTick();
             SpecialMoves.start(patch, SpecialMove.CHASE_ROUND, left);
@@ -1428,9 +1427,9 @@ public final class ChaseGameTests {
                     farthest = Math.toDegrees(Math.acos(Mth.clamp(facedBefore.dot(chestFaces(patch)), -1.0, 1.0)));
                 }
             }
-            // The drawing itself turns the chest by about 60 degrees in that tick. Turned the wrong way, or not
-            // turned back at all, it would be 120 and more.
-            if (!turned || farthest > 90.0 || zombie.getHealth() >= before) {
+            // The drawing itself hardly moves the chest in that tick. Not turned back at all it would jump by 122 degrees,
+            // turned back the wrong way by 116.
+            if (!turned || farthest > 45.0 || zombie.getHealth() >= before) {
                 wrong.add(clip.registryName().getPath() + ": turned " + turned + ", the chest jumps by " + farthest
                     + ", health " + before + " to " + zombie.getHealth());
             }
@@ -1441,7 +1440,7 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    /** With nobody there he spins on. His body turns in the clip of the miss then, once, and he ends as turned round as after a hit. */
+    /** With nobody there his leg pulls him on. His body turns in the clip of the miss then, once, and he ends as turned round as after a hit. */
     @GameTest(template = "empty")
     public static void roundNobodyHeEndsTurnedRoundToo(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -1467,13 +1466,110 @@ public final class ChaseGameTests {
                     faces = chestFaces(patch);
                 }
             }
-            if (turns != 1 || turned < 170.0F || faces.dot(viewed) > -0.5) {
+            Vec3 ends = Vec3.directionFromRotation(0.0F, view + (left ? SorcerySpecials.ROUND_TURNS : -SorcerySpecials.ROUND_TURNS));
+            double drawnAway = Math.toDegrees(Math.acos(Mth.clamp(faces.dot(ends), -1.0, 1.0)));
+            // Seen from him, 122 degrees from where he looked at the start: behind him, and to the side.
+            if (turns != 1 || Math.abs(turned - SorcerySpecials.ROUND_TURNS) > 2.0F || drawnAway > 60.0) {
                 wrong.add(miss.registryName().getPath() + ": turned " + turns + " times, stands " + turned + " degrees from his view "
                     + viewed + ", and the chest looks along " + faces);
             }
             leave(patch);
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * A hit that a raised shield has stopped opens the kick from behind, for a side key and nothing else (the author, Dec 25:
+     * it is there for whoever hides behind his shield).
+     */
+    @GameTest(template = "empty")
+    public static void aBlockedHitOpensTheKickFromBehindForASideKey(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (ChaseRules.Held held : ChaseRules.Held.values()) {
+            ServerPlayerPatch patch = mahito(helper, "sorcery_test_blocked_opens");
+            floor(patch, true);
+            Mob zombie = zombieBehindAShield(helper);
+            AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.FOLDING).combo().get(0);
+            float before = zombie.getHealth();
+            patch.preTick();
+            patch.playAnimationInstantly(hit);
+            // For any other key it is the special for no hit, once the pause has begun.
+            SpecialMove got = pressUntilItLeaps(patch, hit, held) ? SpecialMoves.moveRunning(patch.getOriginal()).orElse(null) : null;
+            boolean side = held == ChaseRules.Held.LEFT || held == ChaseRules.Held.RIGHT;
+            boolean right = zombie.getHealth() == before && zombie.isBlocking()
+                && (side ? got == SpecialMove.CHASE_ROUND && plays(patch, held == ChaseRules.Held.LEFT ? SorcerySpecials.CHASE_ROUND_LEFT : SorcerySpecials.CHASE_ROUND_RIGHT)
+                    : got == null || got == SpecialRules.pick(FightingStyle.FOLDING, SpecialRules.Situation.STANDING).orElseThrow());
+            if (!right) {
+                wrong.add(held + ": lost " + (before - zombie.getHealth()) + ", shield up " + zombie.isBlocking() + ", then " + got);
+            }
+            zombie.discard();
+            floor(patch, false);
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Whoever has turned his shield towards the kick is not safe: it breaks, he staggers where he stands, and a leap may follow. Without a shield he is pushed away. */
+    @GameTest(template = "empty")
+    public static void theKickFromBehindGoesThroughAShield(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (boolean left : new boolean[] {false, true}) {
+            for (boolean blocks : new boolean[] {false, true}) {
+                ServerPlayerPatch patch = mahito(helper, "sorcery_test_side_kick");
+                readyToPay(patch.getOriginal());
+                Mob zombie = blocks ? zombieBehindAShield(helper) : toughZombie(helper);
+                Mob place = SpecialMoveGameTests.putBeforeTheSideKick(helper, EntityType.ZOMBIE, left);
+                Vec3 stood = place.position();
+                place.discard();
+                zombie.setPos(stood);
+                Vec3 toHim = patch.getOriginal().position().subtract(stood);
+                float turnedToHim = (float) Math.toDegrees(Mth.atan2(toHim.z, toHim.x)) - 90.0F;
+                zombie.setYRot(turnedToHim);
+                zombie.setYHeadRot(turnedToHim);
+                LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
+                float before = zombie.getHealth();
+                patch.preTick();
+                SpecialMoves.start(patch, SpecialMove.CHASE_ROUND, left);
+                for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && zombie.getHealth() == before; tick++) {
+                    tick(patch);
+                }
+                tick(patch);
+                boolean staggers = plays(hurt, SorcerySpecials.STAGGERED);
+                Vec3 speed = zombie.getDeltaMovement();
+                boolean stays = speed.horizontalDistance() < 0.01;
+                SpecialMove next = patch.getOriginal().getData(SorceryAttachments.CHASE).next();
+                if (before - zombie.getHealth() < 2.0F || !staggers || zombie.isBlocking() || stays != blocks || !blocks && speed.dot(toHim) > 0.0 || next == null) {
+                    wrong.add((left ? "left" : "right") + ", blocks " + blocks + ": lost " + (before - zombie.getHealth()) + ", staggers " + staggers
+                        + ", shield up " + zombie.isBlocking() + ", speed " + speed + ", next " + next);
+                }
+                zombie.discard();
+                leave(patch);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Only the very short step aside is safe. On the way round and in the turn he can be hit. */
+    @GameTest(template = "empty")
+    public static void theShortStepBeforeTheKickSlipsABlow(GameTestHelper helper) {
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_side_step");
+        readyToPay(patch.getOriginal());
+        Mob zombie = toughZombie(helper);
+        List<Integer> safe = new ArrayList<>();
+        patch.preTick();
+        SpecialMoves.start(patch, SpecialMove.CHASE_ROUND, true);
+        for (int tick = 0; tick < 20; tick++) {
+            tick(patch);
+            if (patch.getEntityState().attackResult(patch.getOriginal().damageSources().mobAttack(zombie)) != AttackResult.ResultType.SUCCESS) {
+                safe.add(tick);
+            }
+        }
+        zombie.discard();
+        leave(patch);
+        helper.assertTrue(!safe.isEmpty() && safe.size() <= 4 && safe.getLast() < 8, "safe in the ticks " + safe);
         helper.succeed();
     }
 

@@ -101,6 +101,30 @@ class ChaseRulesTest {
         assertEquals(SpecialMove.CHASE_STORM, chase.choice().with(Held.BACK));
     }
 
+    /** Behind his shield the enemy is kicked in the back; without a side key nothing follows, and what a hit that landed has opened stays. */
+    @Test
+    void aBlockedHitOpensTheKickFromBehindForASideKey() {
+        ChaseState chase = new ChaseState();
+        chase.hitBlocked(PLAIN, 1000L, LIMITS);
+        for (Held held : Held.values()) {
+            boolean side = held == Held.LEFT || held == Held.RIGHT;
+            assertEquals(side ? SpecialMove.CHASE_ROUND : null, chase.choice().with(held), held.name());
+        }
+        assertNull(chase.next());
+        assertEquals(1, chase.leapBegins(SpecialMove.CHASE_ROUND, PLAIN, 1005L, LIMITS));
+        ChaseState both = hitAt1000(PAID);
+        both.hitBlocked(PAID, 1000L, LIMITS);
+        assertEquals(SpecialMove.CHASE_FORWARD, both.choice().with(Held.NONE));
+        // Not twice in a row, and not with the keys switched off.
+        chase.leapLanded(STANDS, PAID, 1015L, LIMITS);
+        chase.tooLate();
+        chase.hitBlocked(PAID, 1025L, LIMITS);
+        assertNull(chase.choice().with(Held.LEFT));
+        ChaseState noKeys = new ChaseState();
+        noKeys.hitBlocked(PAID, 1000L, new Limits(3, 1, 0.3F, 40, false));
+        assertNull(noKeys.choice());
+    }
+
     /** The author, Dec 25: the special after the last hit is the headbutt. The movement keys give theirs as after every hit. */
     @Test
     void theLastHitOpensTheHeadbuttAndTheKeysKeepTheirLeaps() {

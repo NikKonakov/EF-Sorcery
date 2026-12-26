@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.special;
 
 import java.util.Optional;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.Pose;
@@ -21,9 +22,9 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 /**
  * Mahito goes round the enemy, and at the end of the clip he looks back at him. Only the drawing
  * has turned then: for Epic Fight the body still faces the old way, and the next clip would begin
- * with a spin. So at one moment the body turns by half a circle and the picture is turned back by
- * as much. Nobody sees that; from there on the clip ends, and the next one begins, the new way
- * round. The server and every client do it for themselves, at the same moment of the clip.
+ * with a spin. So at one moment the body turns as far as the drawing has, and the picture is turned
+ * back by as much. Nobody sees that; from there on the clip ends, and the next one begins, the new
+ * way round. The server and every client do it for themselves, at the same moment of the clip.
  * <p>
  * The player's own view turns more slowly and is {@code client/RoundCamera}'s work.
  */
@@ -31,24 +32,24 @@ public final class TurnRound {
     private TurnRound() {}
 
     /**
-     * When a clip turns.
+     * When and how far a clip turns.
      *
-     * @param bodyAt        seconds in the clip: the drawing has gone round, and no other clip may follow yet
-     * @param viewFrom      seconds in the clip at which the player's view begins to go round
-     * @param viewUntil     and at which it is done. Before he is free again: from then on Epic Fight turns the body to the view
-     * @param toTheRight    he goes past on the right of the enemy, who is then to his left, so the view goes round to the left
+     * @param bodyAt    seconds in the clip: the drawing has gone round, and no other clip may follow yet
+     * @param degrees   how far he has turned from the way he faced at the start, with the sign of a yaw: more than 0 is to his right
+     * @param viewFrom  seconds in the clip at which the player's view begins to go round
+     * @param viewUntil and at which it is done. Before he is free again: from then on Epic Fight turns the body to the view
      */
-    public record Turn(float bodyAt, float viewFrom, float viewUntil, boolean toTheRight) {
+    public record Turn(float bodyAt, float degrees, float viewFrom, float viewUntil) {
 
-        /** How much of the half circle the view has done, 0 to 1: slow, fast, slow. */
+        /** How much of the whole turn the view has done, 0 to 1: slow, fast, slow. */
         public float viewTurned(float seconds) {
             float done = Mth.clamp((seconds - viewFrom) / (viewUntil - viewFrom), 0.0F, 1.0F);
             return done * done * (3.0F - 2.0F * done);
         }
 
-        /** Degrees of the whole turn of the view, with the sign of a yaw. */
-        public float viewDegrees() {
-            return toTheRight ? -180.0F : 180.0F;
+        /** The same turn in a clip that begins so many seconds after the start of this one. */
+        public Turn seenFrom(float seconds) {
+            return new Turn(bodyAt - seconds, degrees, viewFrom - seconds, viewUntil - seconds);
         }
     }
 
@@ -67,7 +68,7 @@ public final class TurnRound {
         PoseModifier pause = clip.getProperty(StaticAnimationProperty.POSE_MODIFIER).orElse(null);
         clip.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partialTick) -> {
             if (isTurned(self, patch, turn)) {
-                turn(pose, patch);
+                turnBack(pose, patch, turn.degrees());
             }
             if (pause != null) {
                 pause.modify(self, pose, patch, time, partialTick);
@@ -75,7 +76,7 @@ public final class TurnRound {
         });
         clip.addEvents(AnimationEvent.InTimeEvent.create(turn.bodyAt(), (AnimationEvent.E0) (patch, self, params) -> {
             if (patch instanceof PlayerPatch<?> player) {
-                float yaw = Mth.wrapDegrees(player.getYRot() + 180.0F);
+                float yaw = Mth.wrapDegrees(player.getYRot() + turn.degrees());
                 // Where the body faced a tick ago too, or it would be drawn spinning for one tick.
                 player.setYRotO(yaw);
                 // Not sent: every side comes to this moment by itself.
@@ -92,13 +93,14 @@ public final class TurnRound {
         return playing.getAnimation().get() == clip && playing.getElapsedTime() > turn.bodyAt();
     }
 
-    /** Turns a pose by half a circle, seen from above. */
-    public static void turn(Pose pose, LivingEntityPatch<?> patch) {
+    /** Turns a pose, seen from above, against a turn of the body by so many degrees of yaw. */
+    public static void turnBack(Pose pose, LivingEntityPatch<?> patch, float degrees) {
         // Straight up in the terms of the root joint, whose own axes lie differently.
         OpenMatrix4f rest = patch.getArmature().searchJointByName("Root").getLocalTransform().removeTranslation();
         Vec3f up = OpenMatrix4f.transform3v(OpenMatrix4f.invert(rest, null), new Vec3f(0.0F, 1.0F, 0.0F), null);
-        // The root stands above the player's own place, so there is nothing to move, only to turn.
-        pose.orElseEmpty("Root").rotation().premul(new Quaternionf(up.x, up.y, up.z, 0.0F));
+        // A yaw goes clockwise and a rotation round "up" the other way, so the same number turns it back. The root stands
+        // above the player's own place, so there is nothing to move.
+        pose.orElseEmpty("Root").rotation().premul(new Quaternionf().rotationAxis(degrees * Mth.DEG_TO_RAD, up.x, up.y, up.z));
     }
 
     /** The last few centimeters of the way are drawn for the old direction of the body. */
@@ -106,8 +108,9 @@ public final class TurnRound {
         return (self, patch, sheet, prevElapsedTime, elapsedTime) -> {
             Vec3f move = way.get(self, patch, sheet, prevElapsedTime, elapsedTime);
             if (isTurned(self, patch, turn)) {
-                move.x = -move.x;
-                move.z = -move.z;
+                Vec3 drawn = new Vec3(move.x, move.y, move.z).yRot(turn.degrees() * Mth.DEG_TO_RAD);
+                move.x = (float) drawn.x;
+                move.z = (float) drawn.z;
             }
             return move;
         };

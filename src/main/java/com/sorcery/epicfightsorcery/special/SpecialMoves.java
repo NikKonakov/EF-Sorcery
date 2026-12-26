@@ -19,6 +19,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -203,13 +204,18 @@ public final class SpecialMoves {
         return styleInHand(patch).flatMap(style -> SpecialRules.shown(style, moveNow(patch, held)));
     }
 
-    /** True when the punch, dodge or other clip the player is in lets a special follow. */
+    /** True when the punch, dodge or other clip the player is in lets a special follow, whichever movement key is held. */
     public static boolean mayFollow(PlayerPatch<?> patch) {
+        return Arrays.stream(ChaseRules.Held.values()).anyMatch(held -> mayFollow(patch, held));
+    }
+
+    /** The same with this movement key held: out of a hit that a shield stopped, only the kick from behind comes at once. */
+    static boolean mayFollow(PlayerPatch<?> patch, ChaseRules.Held held) {
         // The pause after a hit is there to decide in: a special may end the series out of it, at every step.
         boolean inAction = patch.getEntityState().inaction() && !BlowPause.hasBegun(patch);
         // A hit out of a sprint opens no series at once: only the leap follows it, also from Rhythm on.
         boolean closesTheDistance = inAction && patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof SprintHit;
-        return Chasing.nextLeap(patch).isPresent() || !closesTheDistance && SpecialRules.mayFollow(SorceryPlayers.view(patch.getOriginal()).styleStep(),
+        return Chasing.nextLeap(patch, held).isPresent() || !closesTheDistance && SpecialRules.mayFollow(SorceryPlayers.view(patch.getOriginal()).styleStep(),
             inAction, Chasing.isAfterParry(patch));
     }
 
@@ -885,7 +891,11 @@ public final class SpecialMoves {
 
     private static void blockedBy(LivingEntity blocker, DamageSource source) {
         Blow now = blow;
-        if (now != null && source.getEntity() == now.player() && now.hit().countsAsAHit()) {
+        if (now == null) {
+            if (source.getEntity() instanceof ServerPlayer player && !DivergentFist.isStriking()) {
+                Chasing.afterBlockedHit(player, source);
+            }
+        } else if (source.getEntity() == now.player() && now.hit().countsAsAHit()) {
             castOf(now.player()).blockers.add(blocker);
         }
     }

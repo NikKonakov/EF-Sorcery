@@ -60,6 +60,9 @@ public final class FollowUps {
         new Row(FightingStyle.FOLDING, Opening.LAST, Held.RIGHT, SpecialMove.CHASE_ROUND),
         new Row(FightingStyle.FOLDING, Opening.LAST, Held.BACK, SpecialMove.CHASE_OFF),
         new Row(FightingStyle.FOLDING, Opening.LAST, Held.SNEAK, SpecialMove.CHASE_LOW),
+        // Whoever hides behind his shield is kicked in the back (the author, Dec 25). Nothing else follows a hit that was stopped.
+        new Row(FightingStyle.FOLDING, Opening.BLOCKED, Held.LEFT, SpecialMove.CHASE_ROUND),
+        new Row(FightingStyle.FOLDING, Opening.BLOCKED, Held.RIGHT, SpecialMove.CHASE_ROUND),
         // Out of a run and out of the air it is the same storm of kicks (the author, Dec 25).
         new Row(FightingStyle.FOLDING, Opening.SPRINT, Held.NONE, SpecialMove.CHASE_STORM),
         new Row(FightingStyle.FOLDING, Opening.AIR, Held.NONE, SpecialMove.CHASE_STORM),

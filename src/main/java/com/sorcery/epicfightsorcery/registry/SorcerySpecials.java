@@ -335,7 +335,7 @@ public final class SorcerySpecials {
     /** The same in {@link #CHASE_UP}, {@link #CHASE_DOWN}, {@link #CHASE_ROUND_RIGHT}, {@link #CHASE_ROUND_LEFT} and {@link #CHASE_LOW}. */
     private static final float UP_KICKED = 0.340F;
     private static final float DOWN_KICKED = 0.450F;
-    private static final float ROUND_KICKED = 0.620F;
+    private static final float ROUND_KICKED = 0.820F;
     private static final float LOW_SWEPT = 0.540F;
     /** In {@link #CHASE_HEADBUTT}: the head has swung through; with nobody hit, {@link #CHASE_HEADBUTT_MISS} goes on from here. */
     private static final float HEADBUTT_SWUNG = 0.620F;
@@ -353,8 +353,15 @@ public final class SorcerySpecials {
     private static final float TOP_GATHERS = 1.700F;
     private static final float TOP_LAST_KICK = 1.900F;
     private static final float TOP_IS_OVER = 1.950F;
-    /** In {@link #CHASE_ROUND_RIGHT} and {@link #CHASE_ROUND_LEFT}: the heel is at the enemy's back. */
-    public static final float ROUND_HEEL_ARRIVES = 0.52F;
+    /** In {@link #CHASE_ROUND_RIGHT} and {@link #CHASE_ROUND_LEFT}: the sole is at the enemy's back. */
+    public static final float ROUND_KICK_ARRIVES = 0.72F;
+    /** The same two: no blow finds him in the very short step aside. After it he can be hit. */
+    private static final float ROUND_SLIPS_FROM = 0.020F;
+    private static final float ROUND_SLIPS_UNTIL = 0.130F;
+    /** And his one long step round the enemy: only there may he go further than drawn, or the foot he stands on would slide. */
+    private static final SpecialPaths.OffTheFloor ROUND_STEP = new SpecialPaths.OffTheFloor(0.250F, 0.460F);
+    /** How far he has turned at their end, in degrees: then he looks back at the enemy. */
+    public static final float ROUND_TURNS = 122.0F;
     /** In {@link #GROUND_BLOW}: he is still down on his fists, and all its endings begin in this picture. */
     public static final float GROUND_BLOW_ENDS = 1.200F;
     /** In {@link #ELBOW_DROP}: the whole body lies flat; both its endings begin in this picture. */
@@ -505,7 +512,7 @@ public final class SorcerySpecials {
         return new Miss(SIDE_SWEEP_LEFT_MISS, SWEPT);
     }
 
-    /** The end of {@link #CHASE_ROUND_LEFT} when the heel met nobody. */
+    /** The end of {@link #CHASE_ROUND_LEFT} when the kick met nobody. */
     public static Miss missOfTheWayLeft() {
         return new Miss(CHASE_ROUND_LEFT_MISS, ROUND_KICKED);
     }
@@ -646,8 +653,8 @@ public final class SorcerySpecials {
             leap(clip, SpecialHit.CHASE_DOWN, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.300F, DOWN_KICKED, 0.600F, 0.700F), 0.10F, 0.333F,
                 SpecialPaths.fittedTo(0.383F, 0.95F, SorceryConfig::chaseCatchUp), foot(body().legR)));
         // The three with a movement key begin in the first picture of the leap forward.
-        CHASE_ROUND_RIGHT = builder.nextAccessor("biped/skill/chase_b_round_right", clip -> round(clip, body().legR, true));
-        CHASE_ROUND_LEFT = builder.nextAccessor("biped/skill/chase_b_round_left", clip -> round(clip, body().legL, false));
+        CHASE_ROUND_RIGHT = builder.nextAccessor("biped/skill/chase_b_side_kick_right", clip -> round(clip, body().legR, true));
+        CHASE_ROUND_LEFT = builder.nextAccessor("biped/skill/chase_b_side_kick_left", clip -> round(clip, body().legL, false));
         // One foot on the enemy, then the other, he crouches on him, and both legs push. Then one backflip carries him
         // away: an attack with a retreat. He lands late, so he is free again while he still rises: with the whole way
         // back a miss would cost more than one of the sweep.
@@ -792,8 +799,8 @@ public final class SorcerySpecials {
             staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_LEAP, 0.860F, 0.880F)));
         CHASE_DOWN_MISS = builder.nextAccessor("biped/skill/chase_b_down_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_LEAP, 0.860F, 0.880F).down()));
-        CHASE_ROUND_RIGHT_MISS = builder.nextAccessor("biped/skill/chase_b_round_right_miss", clip -> spinsOn(clip, true));
-        CHASE_ROUND_LEFT_MISS = builder.nextAccessor("biped/skill/chase_b_round_left_miss", clip -> spinsOn(clip, false));
+        CHASE_ROUND_RIGHT_MISS = builder.nextAccessor("biped/skill/chase_b_side_kick_right_miss", clip -> isPulledRound(clip, true));
+        CHASE_ROUND_LEFT_MISS = builder.nextAccessor("biped/skill/chase_b_side_kick_left_miss", clip -> isPulledRound(clip, false));
         CHASE_LOW_MISS = builder.nextAccessor("biped/skill/chase_b_low_circle_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_LOW, 0.960F, 0.980F).down()));
         // --- Folding, standing ---
@@ -1195,25 +1202,34 @@ public final class SorcerySpecials {
     }
 
     /**
-     * Past the enemy on both hands, down behind him, and the heel into his back. He never leaves the
-     * floor. The way is fitted so that he ends one block behind the enemy, however near that one stood;
-     * half a block to the side is part of the drawing ({@link SpecialPaths#mayGoRound} asks for room).
+     * The answer to a raised shield (the author, Dec 25 and 26): a very short step out of the line, one long low step round the
+     * enemy, and planted on that foot he unwinds towards him; the outer leg goes round on the outside, in one big circle, and
+     * the sole ends in his back. It goes through a shield as well. In the short step no blow finds him; in the turn every hit
+     * breaks it off. The way is fitted so that he ends half a block behind the enemy, however near that one stood; nine tenths
+     * of a block to the side are part of the drawing ({@link SpecialPaths#mayGoRound} asks for room).
      *
-     * @param heel       the knee of the leg that kicks
+     * @param leg        the knee of the leg that kicks
      * @param toTheRight of the enemy
      */
-    private static SpecialAnimation round(AnimationAccessor<SpecialAnimation> clip, Joint heel, boolean toTheRight) {
+    private static SpecialAnimation round(AnimationAccessor<SpecialAnimation> clip, Joint leg, boolean toTheRight) {
         // He stands only after TurnRound has turned the body.
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_ROUND, 0.100F, 0.500F, ROUND_KICKED, 0.765F, 1.100F);
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_ROUND, 0.130F, 0.700F, ROUND_KICKED, 0.920F, 1.370F);
         SpecialAnimation round = new SpecialAnimation(LEAP_BLEND, clip, timing, List.of(SpecialHit.CHASE_ROUND), null,
-            strike(timing, 0.0F, 0.10F, timing.strikes(), foot(heel)));
+            strike(timing, 0.0F, 0.10F, timing.strikes(), foot(leg))) {
+            {
+                // As in Epic Fight's own dodge.
+                this.stateSpectrumBlueprint.newTimePair(ROUND_SLIPS_FROM, ROUND_SLIPS_UNTIL)
+                    .addState(EntityState.ATTACK_RESULT, DodgeAnimation.DODGEABLE_SOURCE_VALIDATOR)
+                    .addState(EntityState.PROJECTILE_IMPACT_RESULT, DodgeAnimation.IGNORE_ALL_PROJECTILES);
+            }
+        };
         MoveCoordFunctions.MoveCoordSetter way =
-            SpecialPaths.fittedTo(ROUND_HEEL_ARRIVES, -SpecialPaths.BEHIND_THE_ENEMY, SorceryConfig::chaseCatchUp);
+            SpecialPaths.jumpsAfter(ROUND_STEP, ROUND_KICK_ARRIVES, -SpecialPaths.BEHIND_THE_ENEMY, SorceryConfig::chaseCatchUp);
         round.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
         round.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
         round.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
-        TurnRound.addTo(round, roundTurnsFrom(0.0F, toTheRight));
-        // Gone before one sees it: the sound comes as he leaves, not when the heel lands.
+        TurnRound.addTo(round, turnsRound(toTheRight));
+        // Gone before one sees it: the sound comes as he leaves, not when the kick lands.
         round.addEvents(AnimationEvent.InTimeEvent.create(timing.loads(), Animations.ReusableSources.PLAY_SOUND, AnimationEvent.Side.SERVER)
             .params(SorcerySounds.DASH_SWIFT.get()));
         return round;
@@ -1239,16 +1255,19 @@ public final class SorcerySpecials {
         return round;
     }
 
-    /** When body and view turn in a clip that shows the way round from {@code seconds} on. */
-    private static TurnRound.Turn roundTurnsFrom(float seconds, boolean toTheRight) {
-        return new TurnRound.Turn(0.70F - seconds, 0.45F - seconds, 0.75F - seconds, toTheRight);
+    /**
+     * When body and view turn in the clip of the way round. On the right of the enemy he turns to his left. The view waits until
+     * he has whirled: up to the kick the player sees the two from the side that way, and from behind his own back would hide it.
+     */
+    private static TurnRound.Turn turnsRound(boolean toTheRight) {
+        return new TurnRound.Turn(0.860F, toTheRight ? -ROUND_TURNS : ROUND_TURNS, 0.640F, 0.910F);
     }
 
-    /** One more whole turn on the foot he stands on, and his head goes on turning. Body and view turn round at the moment they would have. */
-    private static MissAnimation spinsOn(AnimationAccessor<MissAnimation> clip, boolean toTheRight) {
-        MissAnimation spin = staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_ROUND, 0.860F, 0.880F));
-        TurnRound.addTo(spin, roundTurnsFrom(ROUND_KICKED, toTheRight));
-        return spin;
+    /** The leg does not stop: it pulls him round once more, comes down far outside, and he sits down into it. Body and view turn at the moment they would have. */
+    private static MissAnimation isPulledRound(AnimationAccessor<MissAnimation> clip, boolean toTheRight) {
+        MissAnimation pulled = staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_ROUND, 1.080F, 1.130F));
+        TurnRound.addTo(pulled, turnsRound(toTheRight).seenFrom(ROUND_KICKED));
+        return pulled;
     }
 
     /** Down on his hands, and the straight leg goes once round him. Each enemy is hit when it passes him, and only once. */

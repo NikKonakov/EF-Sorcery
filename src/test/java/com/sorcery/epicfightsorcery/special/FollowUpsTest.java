@@ -34,12 +34,23 @@ class FollowUpsTest {
     }
 
     @Test
-    void theChaseHasALeapAfterEveryHit() {
+    void theChaseHasALeapAfterEveryHitThatLands() {
         for (Opening hit : Opening.values()) {
-            assertTrue(FollowUps.of(FightingStyle.FOLDING, hit, Held.NONE).isPresent(), hit.name());
+            assertEquals(hit != Opening.BLOCKED, FollowUps.of(FightingStyle.FOLDING, hit, Held.NONE).isPresent(), hit.name());
         }
         assertEquals(Optional.of(SpecialMove.CHASE_HEADBUTT), FollowUps.of(FightingStyle.FOLDING, Opening.LAST, Held.NONE));
         assertEquals(Optional.of(SpecialMove.CHASE_ROUND), FollowUps.of(FightingStyle.FOLDING, Opening.LAST, Held.LEFT));
+    }
+
+    /** The author, Dec 25: the kick from behind is the answer to a shield, so a hit that was stopped opens it, and nothing else, in no other style. */
+    @Test
+    void aBlockedHitOpensOnlyTheKickFromBehind() {
+        for (FightingStyle style : FightingStyle.values()) {
+            for (Held held : Held.values()) {
+                boolean kicks = style == FightingStyle.FOLDING && (held == Held.LEFT || held == Held.RIGHT);
+                assertEquals(kicks ? Optional.of(SpecialMove.CHASE_ROUND) : Optional.empty(), FollowUps.of(style, Opening.BLOCKED, held), style + " " + held);
+            }
+        }
     }
 
     /** The author's pick of Dec 25: Todo ends his series with both hands from above, whichever movement key is held. */

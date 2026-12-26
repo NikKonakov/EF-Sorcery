@@ -107,10 +107,11 @@ public enum SpecialHit {
     CHASE_STORM_KICK("chaseStormKick", 0.3, 0.2, 0.4F),
     CHASE_STORM_HEEL("chaseStormHeel", 2.3, 0.0, SpecialHit.STAGGER_SECONDS),
     /**
-     * The three a movement key chooses. The heel in the back pushes the enemy to where Mahito came from;
-     * the push-off parts the two; the sweep hits everybody round him, each of them once.
+     * The three a movement key chooses. The kick in the back sends the enemy past where Mahito came from, and goes through a
+     * shield: it is there for whoever hides behind one (the author, Dec 25). The push-off parts the two; the sweep hits everybody
+     * round him, each of them once. Not "chaseRound": a file with the numbers of the way round on both hands would let a shield stop it.
      */
-    CHASE_ROUND("chaseRound", 2.1, 2.0, SpecialHit.STAGGER_SECONDS),
+    CHASE_ROUND("chaseSideKick", 2.5, 2.0, SpecialHit.STAGGER_SECONDS, SpecialHit.BREAKS),
     CHASE_OFF("chaseOff", 1.9, 1.6, SpecialHit.STAGGER_SECONDS),
     /** What follows the push-off for a second share of the Focus: the long rush back at him. The fist sends him off to the side. */
     CHASE_RUSH("chaseRush", 4.2, 4.0, SpecialHit.KNOCKDOWN, 2.0),
@@ -249,7 +250,7 @@ public enum SpecialHit {
      * For how long is {@code SorceryConfig.brokenBlockSeconds}.
      */
     public boolean staggersWhoeverBlocks() {
-        return this == CHASE_STOMP || this == CHASE_TOP || this == DROPKICK || this == COUNTER_LAST
+        return this == CHASE_STOMP || this == CHASE_TOP || this == CHASE_ROUND || this == DROPKICK || this == COUNTER_LAST
             || this == RISING_UPPERCUT || this == AIR_KICK || this == AXE_KICK;
     }
 
@@ -307,7 +308,7 @@ public enum SpecialHit {
 
     /** A wall in the way of the push holds the target there for {@code special.shoveWallSeconds} ({@link AgainstTheWall}). */
     public boolean stunsAtAWall() {
-        return this == SHOULDER_SHOVE;
+        return this == SHOULDER_SHOVE || this == CHASE_ROUND;
     }
 
     /**

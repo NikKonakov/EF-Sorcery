@@ -17,9 +17,9 @@ It is the most acrobatic of all his ideas, and the palms stay on the enemy's hea
 ## Why it was put aside
 
 - The author, December 23: "for the future".
-- Round Them does the same already: past the enemy, upside down, behind him.
+- [Round Them](round-them.md) did the same already: past the enemy, upside down, behind him. It is put aside too, since December 26.
 - As a plain blow it hits with nothing, and it works only on enemies of a man's size.
 
 ## How to bring it back
 
-Together with the cursed technique. How he gets behind the enemy is solved in Round Them: `SpecialPaths.mayGoRound`, `special/TurnRound` and the client's `RoundCamera`.
+Together with the cursed technique. How he gets behind the enemy is solved in the Kick from Behind: `SpecialPaths.mayGoRound`, `special/TurnRound` and the client's `RoundCamera`.

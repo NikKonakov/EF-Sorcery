@@ -27,7 +27,9 @@ public final class ChaseRules {
         /** The knee out of a sprint. */
         SPRINT,
         /** The kick in the air. */
-        AIR
+        AIR,
+        /** A hit of the ground combo that a guard or a shield has stopped. Only the kick from behind follows it. */
+        BLOCKED
     }
 
     /**

@@ -15,6 +15,7 @@ import java.util.OptionalInt;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,8 +28,10 @@ import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
  * Mahito's chase in the running game: tells {@link ChaseState} which hits land and when a leap
@@ -64,11 +67,11 @@ public final class Chasing {
     }
 
     /**
-     * Both sides. The leap that may follow the hit that has just landed, without a movement key; empty when none may, and in
+     * Both sides. The leap that may follow the hit at once, with this movement key held; empty when none may, and in
      * every style without a chase: its follow-ups wait for the pause after the hit, as every special does.
      */
-    static Optional<SpecialMove> nextLeap(PlayerPatch<?> patch) {
-        return choice(patch).filter(choice -> ChaseRules.chases(choice.style())).flatMap(FollowUpChoice::fits);
+    static Optional<SpecialMove> nextLeap(PlayerPatch<?> patch, ChaseRules.Held held) {
+        return next(patch, held).filter(SpecialMove::isLeap);
     }
 
     /**
@@ -148,6 +151,28 @@ public final class Chasing {
             chase.hitOpens(style.get(), opening);
         }
         chase.openInClip = clip.toString();
+        tellClient(player, chase);
+    }
+
+    /** Server. A guard or a shield has stopped a blow of this player: was it a hit of the ground combo? Then the kick from behind may follow. */
+    static void afterBlockedHit(ServerPlayer player, DamageSource source) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        if (patch == null || !(source instanceof EpicFightDamageSource blow) || source.getDirectEntity() != player || !source.is(DamageTypes.PLAYER_ATTACK)
+                || SpecialMoves.styleInHand(patch).filter(ChaseRules::chases).isEmpty()) {
+            return;
+        }
+        ResourceLocation clip = blow.getAnimation().registryName();
+        ChaseRules.Opening hit = clip == null ? null : openingOf(patch, clip);
+        if (hit != ChaseRules.Opening.COMBO && hit != ChaseRules.Opening.LAST) {
+            return;
+        }
+        ChaseState chase = of(player);
+        boolean wasOpen = chase.isWayOpen();
+        chase.hitBlocked(canPay(player), now(player), SorceryConfig.chaseLimits());
+        if (!wasOpen && chase.isWayOpen()) {
+            chase.strikerId = OptionalInt.empty();
+            chase.openInClip = clip.toString();
+        }
         tellClient(player, chase);
     }
 

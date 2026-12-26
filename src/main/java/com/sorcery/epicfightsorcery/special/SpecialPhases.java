@@ -70,8 +70,11 @@ public enum SpecialPhases {
     CHASE_STORM("chaseStorm", new Lengths(0.34F, 1.20F, 0.20F, 0.70F, 0.90F)),
     /** The same off the floor: first he hops up to where the kicks begin. */
     CHASE_STORM_HOP("chaseStormHop", new Lengths(0.49F, 1.20F, 0.20F, 0.70F, 0.90F)),
-    /** The three a movement key chooses. Each is a move of its own, and the push off the enemy is the safest of them. */
-    CHASE_ROUND("chaseRound", new Lengths(0.60F, 0.12F, 0.20F, 0.70F, 0.90F)),
+    /**
+     * The three a movement key chooses. Each is a move of its own, and the push off the enemy is the safest of them. Not
+     * "chaseRound": that was the way round on both hands, and its miss was shorter.
+     */
+    CHASE_ROUND("chaseSideKick", new Lengths(0.80F, 0.12F, 0.20F, 0.45F, 1.10F)),
     CHASE_OFF("chaseOff", new Lengths(0.30F, 0.08F, 0.46F, 0.60F, 0.70F)),
     /** The rush after it, for more of the Focus. Its attack is the part of the way in which the fist can meet somebody. */
     CHASE_RUSH("chaseRush", new Lengths(0.60F, 0.16F, 0.76F, 0.90F, 1.80F)),

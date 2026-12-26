@@ -114,7 +114,7 @@ class SpecialRulesTest {
             }
         }
         // Mahito's leap after a hit goes before what he is doing, on the ground and in the air.
-        for (ChaseRules.Opening landed : ChaseRules.Opening.values()) {
+        for (ChaseRules.Opening landed : List.of(ChaseRules.Opening.COMBO, ChaseRules.Opening.LAST, ChaseRules.Opening.SPRINT, ChaseRules.Opening.AIR)) {
             SpecialMove leap = ChaseRules.pick(landed, null);
             assertEquals(Optional.of(leap), SpecialRules.shown(FightingStyle.FOLDING, Optional.of(leap)));
         }
@@ -458,15 +458,15 @@ double share = damage / (punchesPerSecond * seconds);
     @Test
     void onlyTheHeaviestBlowsGoThroughABlock() {
         assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK, SpecialHit.DROPKICK_CHASE, SpecialHit.HAMMER,
-                SpecialHit.BRACE_ANSWER, SpecialHit.CHASE_HEADBUTT, SpecialHit.CHASE_STOMP, SpecialHit.CHASE_TOP,
+                SpecialHit.BRACE_ANSWER, SpecialHit.CHASE_ROUND, SpecialHit.CHASE_HEADBUTT, SpecialHit.CHASE_STOMP, SpecialHit.CHASE_TOP,
                 SpecialHit.COUNTER_HOOK, SpecialHit.COUNTER_LAST, SpecialHit.RISING_UPPERCUT, SpecialHit.AIR_KICK, SpecialHit.AXE_KICK),
             Arrays.stream(SpecialHit.values()).filter(SpecialHit::breaksBlockByDefault).collect(Collectors.toCollection(() -> EnumSet.noneOf(SpecialHit.class))));
         for (SpecialHit hit : SpecialHit.values()) {
             assertTrue(hit.defaultBlockDamage() >= 1.0, hit.key());
         }
-        // Whoever stays on the spot behind his broken block would be thrown without it.
+        // Whoever stays on the spot behind his broken block would be thrown or pushed away without it.
         for (SpecialHit hit : SpecialHit.values()) {
-            assertTrue(!(hit.staggersWhoeverBlocks() || hit.fellsWhoeverBlocks()) || hit.breaksBlockByDefault() && hit.knocksDown(), hit.key());
+            assertTrue(!(hit.staggersWhoeverBlocks() || hit.fellsWhoeverBlocks()) || hit.breaksBlockByDefault() && (hit.knocksDown() || hit.defaultPush() > 0.0), hit.key());
             assertFalse(hit.staggersWhoeverBlocks() && hit.fellsWhoeverBlocks(), hit.key());
             assertTrue(!hit.drivesBackWhoeverBlocks() || hit.staggersWhoeverBlocks(), hit.key());
         }

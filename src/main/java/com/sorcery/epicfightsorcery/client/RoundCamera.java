@@ -15,18 +15,17 @@ import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerP
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 
 /**
- * Mahito goes round an enemy and then looks back at him. The player's view goes round with him, over
- * a third of a second, or the next punch would go away from the enemy. It turns over the side on
- * which the enemy is passed, so he stays in the picture as long as possible. The mouse still works
- * meanwhile: this only adds to it. With Epic Fight's lock-on the camera follows the enemy by itself,
- * and only the player is turned here.
+ * Mahito goes round an enemy and then looks back at him. The player's view goes round with him, or the
+ * next punch would go away from the enemy ({@link TurnRound.Turn}). It turns over the side on which the enemy
+ * is passed, so he stays in the picture as long as possible. The mouse still works meanwhile: this only adds
+ * to it. With Epic Fight's lock-on the camera follows the enemy by itself, and only the player is turned here.
  * <p>
  * Client only. {@code dist = Dist.CLIENT} makes NeoForge load this class only on a game client.
  */
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
 public final class RoundCamera {
 
-    /** How much of the half circle is done in the clip that plays now, 0 to 1. */
+    /** How much of the turn is done in the clip that plays now, 0 to 1. */
     private static float done;
 
     public RoundCamera() {
@@ -52,7 +51,7 @@ public final class RoundCamera {
         if (now <= done) {
             return;
         }
-        float step = (now - done) * turn.viewDegrees();
+        float step = (now - done) * turn.degrees();
         done = now;
         LocalPlayer player = patch.getOriginal();
         player.setYRot(player.getYRot() + step);

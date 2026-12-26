@@ -10,7 +10,7 @@ import javax.annotation.Nullable;
  * which leap the key would give at this moment. {@link Chasing} tells it what happens in the game;
  * the choices are in {@link ChaseRules}.
  * <p>
- * A chase begins with an ordinary hit that lands, with a blow the player dodged, or with the slow
+ * A chase begins with an ordinary hit that lands, or that a shield stops and the kick from behind follows, with a blow the player dodged, or with the slow
  * leap from standing. It is over
  * after its last leap, after a leap that hit nobody, after a blow the player takes, or when no hit
  * has landed for a while. Ordinary hits in between do not count as leaps.
@@ -71,6 +71,20 @@ public final class ChaseState {
         Optional<ChaseRules.Opening> keys = Optional.of(opening).filter(hit -> limits.movementKeys());
         // The way is open for as many leaps as a chase has. Whether the next one is given is asked when the key asks: choice().
         next = leaps < limits.leaps() ? leap(ChaseRules.pick(opening, last), keys, Optional.ofNullable(last)) : null;
+    }
+
+    /**
+     * A guard or a shield has stopped an ordinary hit of the ground combo. The way opens for the rows of
+     * {@link ChaseRules.Opening#BLOCKED}, so with a key only. It is no hit that landed: an old chase is not kept alive by it.
+     */
+    void hitBlocked(boolean canPay, long now, ChaseRules.Limits limits) {
+        settle(now, limits);
+        energy(canPay, limits);
+        // The same blow may have landed on somebody else, and that opens more.
+        if (over || next != null || leaps >= limits.leaps() || !limits.movementKeys()) {
+            return;
+        }
+        next = new FollowUpChoice(FightingStyle.FOLDING, Optional.empty(), Optional.of(ChaseRules.Opening.BLOCKED), Optional.ofNullable(last));
     }
 
     private static FollowUpChoice leap(SpecialMove fits, Optional<ChaseRules.Opening> keys, Optional<SpecialMove> notThis) {

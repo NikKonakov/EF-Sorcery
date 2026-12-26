@@ -77,7 +77,7 @@ public final class SorceryDefense {
     private static final float BARGES_UNTIL = 0.74F;
 
     /** Folding's dash round the enemy: the drawing is behind him and faces him again; the view has gone round by then. */
-    private static final TurnRound.Turn ROUND = new TurnRound.Turn(0.60F, 0.18F, 0.58F, true);
+    private static final TurnRound.Turn ROUND = new TurnRound.Turn(0.60F, -180.0F, 0.18F, 0.58F);
 
     private static final Map<FightingStyle, Clips> CLIPS = new EnumMap<>(FightingStyle.class);
     private static AnimationAccessor<DefenseStep> dashRound;

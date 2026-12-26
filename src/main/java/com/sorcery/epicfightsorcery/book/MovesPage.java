@@ -61,11 +61,9 @@ public final class MovesPage {
         }
         if (ChaseRules.chases(style)) {
             for (ChaseRules.Opening landed : ChaseRules.Opening.values()) {
-                BookMove leap = special(ChaseRules.after(landed), whenAfter(landed));
-                // Two hits may open the same leap: one line for both.
-                if (!specials.contains(leap)) {
-                    specials.add(leap);
-                }
+                // Two hits may open the same leap: one line for both. A hit that was stopped opens one with a key only, and its text says so.
+                FollowUps.of(style, landed, ChaseRules.Held.NONE).map(leap -> special(leap, whenAfter(landed)))
+                    .filter(leap -> !specials.contains(leap)).ifPresent(specials::add);
                 if (landed == ChaseRules.Opening.COMBO) {
                     addLeapsByKey(specials);
                 }
@@ -135,7 +133,7 @@ public final class MovesPage {
 
     private static When whenAfter(ChaseRules.Opening landed) {
         return switch (landed) {
-            case COMBO -> When.AFTER_COMBO;
+            case COMBO, BLOCKED -> When.AFTER_COMBO;
             case LAST -> When.AFTER_LAST;
             case SPRINT, AIR -> When.AFTER_SPRINT_OR_AIR;
         };

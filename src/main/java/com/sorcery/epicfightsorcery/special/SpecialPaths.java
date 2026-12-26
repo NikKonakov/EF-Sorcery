@@ -49,9 +49,9 @@ public final class SpecialPaths {
     /** No drawing lifts him higher than this many blocks. */
     private static final double LEAP = 1.5;
 
-    /** Round the enemy: where he is when the heel arrives, counted from the enemy's middle. From the drawing. */
-    public static final float BEHIND_THE_ENEMY = 1.01F;
-    private static final double BESIDE_THE_ENEMY = 0.75;
+    /** Round the enemy: where he is when the kick arrives, counted from the enemy's middle, behind and to the side. From the drawing. */
+    public static final float BEHIND_THE_ENEMY = 0.54F;
+    public static final double BESIDE_THE_ENEMY = 0.87;
     /** Whom he can go round: how far away, how wide and how tall, in blocks. A spider is too wide, a baby zombie too small. */
     private static final double ROUND_REACH = 3.0;
     private static final float ROUND_WIDEST = 1.0F;
@@ -457,7 +457,7 @@ public final class SpecialPaths {
 
     /**
      * May Mahito go round the enemy in front of him? Somebody has to be there, about as big as the
-     * drawing takes him for: a wide one would stand in the way, and the heel goes over a small one.
+     * drawing takes him for: a wide one would stand in the way, and the kick goes over a small one.
      * And beside and behind him there has to be room, with a floor. Asked on the server at the press, and on the
      * client for the icon in the slot.
      *
@@ -472,8 +472,8 @@ public final class SpecialPaths {
         Vec3 ahead = ahead(yaw);
         Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
         Vec3 beside = ahead.scale(enemy.blocks()).add(right.scale(left ? -BESIDE_THE_ENEMY : BESIDE_THE_ENEMY));
-        // He swings out a little further than he ends.
-        Vec3 behind = ahead.scale(enemy.blocks() + BEHIND_THE_ENEMY + 0.3);
+        // He leans out a little further than he ends.
+        Vec3 behind = beside.add(ahead.scale(BEHIND_THE_ENEMY + 0.2));
         return hasRoomAndFloor(mover, beside) && hasRoomAndFloor(mover, behind);
     }
 
