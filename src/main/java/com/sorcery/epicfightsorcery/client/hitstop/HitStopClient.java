@@ -15,6 +15,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -24,6 +25,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.client.animation.ClientAnimator;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
@@ -44,6 +46,10 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  *       would lag behind the camera. The direction a body faces is not held either: Epic Fight turns
  *       the whole model outside the pose.</li>
  * </ul>
+ * After a hit of the mod's own styles both wait until the attacker's clip shows the struck picture: the box at the fist
+ * touches a body before the arm is stretched ({@code fist/StruckPicture}). Until then the target already gives way, but
+ * stays in his place, so that the fist arrives in him and not behind him.
+ * <p>
  * After a heavy hit the target is held a moment later, folded over, and its held picture shudders.
  * <p>
  * Everything here runs on the game's main client thread. {@code dist = Dist.CLIENT} makes
@@ -60,6 +66,9 @@ public final class HitStopClient {
 
     private static final double TICKS_PER_SECOND = 20.0;
 
+    /** Seconds of a hold that is over before it is seen: only its way back is. */
+    private static final float LETS_GO = 0.001F;
+
     /**
      * One entity whose picture is held. The pose is null for an entity that Epic Fight does not animate.
      *
@@ -67,6 +76,21 @@ public final class HitStopClient {
      * @param shudders  the way in which the held body shudders, one block long; null = it stands still
      */
     private record Held(LivingEntity entity, HoldTimeline time, @Nullable Pose pose, float bodyYaw, Vec3 position, @Nullable Vec3 shudders) {}
+
+    /**
+     * A hold that waits for the attacker's clip.
+     *
+     * @param target   null when this client does not know him
+     * @param position where the target was drawn at the touch
+     * @param since    the moment the message was read, in ticks like {@link #ticks}
+     */
+    private record Waiting(HitStopPayload asked, @Nullable LivingEntity target, Vec3 position, double since) {
+
+        /** The impact of a heavy hit keeps him in his place in the game itself. */
+        private boolean holdsInPlace(LivingEntity entity) {
+            return entity == target && !asked.heavy();
+        }
+    }
 
     /** The target of a heavy hit, who folds over first and is held from {@code from} on (in ticks, like {@link #ticks}). */
     private record Folding(int entityId, float seconds, double from, Vec3 shudders) {}
@@ -76,6 +100,9 @@ public final class HitStopClient {
 
     /** Holds the server asked for since the last picture. */
     private static final List<HitStopPayload> ASKED = new ArrayList<>();
+
+    /** Holds whose blow has touched but not arrived: for a tenth of a second at most, and a little more on a server with delay. */
+    private static final List<Waiting> WAITING = new ArrayList<>();
 
     /** Targets of heavy hits who are still folding over: for a tenth of a second after the hit. */
     private static final List<Folding> FOLDING = new ArrayList<>();
@@ -109,30 +136,42 @@ public final class HitStopClient {
      * the pose the player is about to see.
      */
     private static void beforeFrame(RenderFrameEvent.Pre event) {
-        if (ASKED.isEmpty() && FOLDING.isEmpty()) {
+        if (ASKED.isEmpty() && WAITING.isEmpty() && FOLDING.isEmpty()) {
             return;
         }
         List<HitStopPayload> asked = List.copyOf(ASKED);
         ASKED.clear();
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null) {
+            WAITING.clear();
             FOLDING.clear();
             return;
         }
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         double now = ticks + partialTick;
         for (HitStopPayload payload : asked) {
-            if (payload.attackerId() != HitStopPayload.NOBODY) {
-                hold(minecraft.level.getEntity(payload.attackerId()), payload.seconds(), partialTick, null);
-            }
-            if (payload.heavy()) {
-                FOLDING.add(new Folding(payload.targetId(), payload.seconds() - HitStopRules.FOLDS_WITHIN,
-                    now + HitStopRules.FOLDS_WITHIN * TICKS_PER_SECOND,
-                    between(minecraft.level.getEntity(payload.attackerId()), minecraft.level.getEntity(payload.targetId()))));
+            // Another clip may be on already: the slide's touch goes over into the kick at once. Then nothing is left to wait for.
+            if (payload.from().isAtOnce() || clipTime(minecraft.level.getEntity(payload.attackerId()), payload.from().clip(), partialTick) < 0.0F) {
+                begin(minecraft.level, payload, now, now, partialTick);
             } else {
-                hold(minecraft.level.getEntity(payload.targetId()), payload.seconds(), partialTick, null);
+                LivingEntity target = minecraft.level.getEntity(payload.targetId()) instanceof LivingEntity living ? living : null;
+                WAITING.add(new Waiting(payload, target, target == null ? Vec3.ZERO
+                    : target.getPosition(partialTick).add(shift(target, now, partialTick)), now));
             }
         }
+        WAITING.removeIf(waiting -> {
+            HitStopPayload payload = waiting.asked();
+            float clipTime = clipTime(minecraft.level.getEntity(payload.attackerId()), payload.from().clip(), partialTick);
+            HitStopRules.Wait wait = HitStopRules.waits(clipTime >= 0.0F, clipTime, payload.from().seconds(),
+                (float) ((now - waiting.since()) / TICKS_PER_SECOND));
+            if (wait == HitStopRules.Wait.IS_OVER) {
+                begin(minecraft.level, payload, waiting.since(), now, partialTick);
+            } else if (wait == HitStopRules.Wait.BROKEN_OFF && waiting.target() != null && waiting.holdsInPlace(waiting.target())) {
+                // No hold, but he goes to where the game has him in a few pictures and not in one.
+                hold(waiting.target(), LETS_GO, partialTick, null);
+            }
+            return wait != HitStopRules.Wait.GOES_ON;
+        });
         FOLDING.removeIf(folding -> {
             boolean folded = folding.from() <= now;
             if (folded) {
@@ -140,6 +179,35 @@ public final class HitStopClient {
             }
             return folded;
         });
+    }
+
+    /** @param touched the moment of the touch, from which a heavy hit's target folds over; he is let go together with the attacker */
+    private static void begin(Level level, HitStopPayload payload, double touched, double now, float partialTick) {
+        Entity attacker = level.getEntity(payload.attackerId());
+        Entity target = level.getEntity(payload.targetId());
+        if (payload.holdsHim()) {
+            hold(attacker, payload.seconds(), partialTick, null);
+        }
+        if (payload.heavy()) {
+            double folded = Math.max(now, touched + HitStopRules.FOLDS_WITHIN * TICKS_PER_SECOND);
+            FOLDING.add(new Folding(payload.targetId(), payload.seconds() - (float) ((folded - now) / TICKS_PER_SECOND), folded, between(attacker, target)));
+        } else {
+            hold(target, payload.seconds(), partialTick, null);
+        }
+    }
+
+    /** The picture of this clip that is on the screen, in seconds on its timeline; less than 0 when the entity is not in it. */
+    private static float clipTime(@Nullable Entity attacker, int clip, float partialTick) {
+        LivingEntityPatch<?> patch = attacker == null ? null : EpicFightCapabilities.getEntityPatch(attacker, LivingEntityPatch.class);
+        if (patch == null) {
+            return -1.0F;
+        }
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        if (playing.getRealAnimation().get().getId() != clip) {
+            return -1.0F;
+        }
+        // While he still blends into it, the clip has not begun.
+        return playing.getAnimation().get().isLinkAnimation() ? 0.0F : Mth.lerp(partialTick, playing.getPrevElapsedTime(), playing.getElapsedTime());
     }
 
     /** The way from one to the other, one block long; any way when it is not known. */
@@ -165,7 +233,7 @@ public final class HitStopClient {
             // mixin has it in this answer already, so the picture never jumps.
             pose = copyOf(animator.getPose(partialTick));
         }
-        Vec3 position = living.getPosition(partialTick).add(shift(living, before, now, partialTick));
+        Vec3 position = living.getPosition(partialTick).add(shift(living, now, partialTick));
         HELD.put(living.getId(), new Held(living, new HoldTimeline(now, seconds), pose, patch == null ? 0.0F : patch.getYRot(), position, shudders));
     }
 
@@ -201,11 +269,11 @@ public final class HitStopClient {
     }
 
     private static void beforeEntityDrawn(RenderLivingEvent.Pre<?, ?> event) {
-        if (HELD.isEmpty()) {
+        if (HELD.isEmpty() && WAITING.isEmpty()) {
             return;
         }
         LivingEntity entity = event.getEntity();
-        Vec3 shift = shift(entity, heldOf(entity), ticks + event.getPartialTick(), event.getPartialTick());
+        Vec3 shift = shift(entity, ticks + event.getPartialTick(), event.getPartialTick());
         if (shift != Vec3.ZERO) {
             // Not undone here: the entity's shadow and hitbox are drawn after it with the same
             // shift, and Minecraft drops the whole matrix once the entity is done.
@@ -214,8 +282,18 @@ public final class HitStopClient {
     }
 
     /** How far from its real place an entity is drawn, in blocks; {@link Vec3#ZERO} for not at all. */
-    private static Vec3 shift(LivingEntity entity, @Nullable Held held, double now, float partialTick) {
-        if (held == null || entity == Minecraft.getInstance().getCameraEntity() || entity.isPassenger()) {
+    private static Vec3 shift(LivingEntity entity, double now, float partialTick) {
+        if (entity == Minecraft.getInstance().getCameraEntity() || entity.isPassenger()) {
+            return Vec3.ZERO;
+        }
+        for (Waiting waiting : WAITING) {
+            if (waiting.holdsInPlace(entity)) {
+                Vec3 away = waiting.position().subtract(entity.getPosition(partialTick));
+                return away.lengthSqr() > FARTHEST_HOLD_BLOCKS * FARTHEST_HOLD_BLOCKS ? Vec3.ZERO : away;
+            }
+        }
+        Held held = heldOf(entity);
+        if (held == null) {
             return Vec3.ZERO;
         }
         float share = held.time().heldShare(now);
@@ -247,6 +325,7 @@ public final class HitStopClient {
     private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         HELD.clear();
         ASKED.clear();
+        WAITING.clear();
         FOLDING.clear();
     }
 }

@@ -102,4 +102,18 @@ class HitStopRulesTest {
         // On the clock of a hold: ticks in place of seconds.
         assertEquals(HitStopRules.shudder(0.08F, hold), new HoldTimeline(100.0, hold).shudder(101.6), 1.0E-4F);
     }
+
+    @Test
+    void aHoldWaitsForThePictureOfTheClipAndNeverForever() {
+        // The Air Kick: touched at 0.30, the leg points at the enemy at 0.35.
+        assertEquals(HitStopRules.Wait.GOES_ON, HitStopRules.waits(true, 0.30F, 0.35F, 0.0F));
+        assertEquals(HitStopRules.Wait.GOES_ON, HitStopRules.waits(true, 0.349F, 0.35F, 0.05F));
+        assertEquals(HitStopRules.Wait.IS_OVER, HitStopRules.waits(true, 0.35F, 0.35F, 0.05F));
+        // Touched after that picture: nothing to wait for.
+        assertEquals(HitStopRules.Wait.IS_OVER, HitStopRules.waits(true, 0.41F, 0.35F, 0.0F));
+        // Broken off on the way, by a hit he takes for example.
+        assertEquals(HitStopRules.Wait.BROKEN_OFF, HitStopRules.waits(false, 0.41F, 0.35F, 0.05F));
+        // A clip that stands still keeps nobody waiting.
+        assertEquals(HitStopRules.Wait.IS_OVER, HitStopRules.waits(true, 0.31F, 0.35F, HitStopRules.WAITS_AT_MOST));
+    }
 }

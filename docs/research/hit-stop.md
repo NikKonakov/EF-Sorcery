@@ -1,6 +1,6 @@
 # Hit-stop: what other addons do, and what the mod does
 
-As of Dec 23, 2026. Epic Fight 21.17.3 (source commit `48910370`). Read from source; nothing here was seen in game.
+As of Dec 26, 2026. Epic Fight 21.17.3 (source commit `48910370`). Read from source; nothing here was seen in game.
 
 **Pick: only the picture is held, on every client, and it catches up by itself. The fight's own clocks never stop.**
 
@@ -50,7 +50,8 @@ None of its code is used here. The mod's code was written from scratch, and it w
 1. **The server sees the hit** (`hitstop/HitStop`): a player's melee hit from `ce/CursedEnergy.afterHitDealt`, the second impact from `technique/DivergentFist.strike`, a mob's blow from Epic Fight's `TAKE_DAMAGE_POST`. It names the kind of hit by its place in the weapon's combo list, never by its damage, so a change of balance profile does not change the feel.
 2. **It asks for a length** (`hitstop/HitStopRules`) and sends one packet to everyone who sees the target.
 3. **The client holds the picture** (`client/hitstop/HitStopClient`): the pose, through the mixin `mixin/client/ClientAnimatorMixin` at the end of `ClientAnimator.getPose(float)`, and the place of the target, through NeoForge's `RenderLivingEvent.Pre`.
-4. **It catches up** in 0.05 to 0.15 seconds (`hitstop/HoldTimeline`), fast at first and gently at the end.
+4. **It begins when the blow has arrived** (Dec 26). The hit counts at the first touch, and then the arm or leg is still on its way, by up to a tenth of a second. The packet names the attacker's clip and the picture in which the limb is out (`fist/StruckPicture`, worked out from the clip), and the client waits until its own screen shows it. So a delay on a server or a missing tick changes nothing. Until then the target already gives way, but stays in his place. A clip that is broken off on the way holds nobody.
+5. **It catches up** in 0.05 to 0.15 seconds (`hitstop/HoldTimeline`), fast at first and gently at the end.
 
 What follows from that:
 
@@ -79,7 +80,7 @@ Seconds, all in the config section `hitStop`. First guesses for the playtest.
 
 Styles multiply it: Todo 1.3, Itadori 0.8, Mahito and the default style 1.0 (`style.<name>.hitStopStrength`). The heavy special is the exception: it has one length in every style.
 
-**The heavy special does more than hold the picture** (Dec 25, `special/HeavyImpact`). The target is held a tenth of a second later than the attacker, so that he is folded over by then, and his held picture shudders by 0.035 blocks, dying out (`HitStopRules.shudder`). And here the game waits too: the attacker's clip creeps on at a tenth of its speed for as long, the target's fall waits in its first picture, and the push comes when the wait is over. Both waits are a stretch of the clip's own time, worked out on every side from the config, so nobody has to end them. A client that hears of the hit too late plays on without the wait; the server still lets him go at its own time.
+**The heavy special does more than hold the picture** (Dec 25, `special/HeavyImpact`). The target is held a tenth of a second after the touch, so that he is folded over by then, and let go together with the attacker, and his held picture shudders by 0.035 blocks, dying out (`HitStopRules.shudder`). And here the game waits too: the attacker's clip creeps on at a tenth of its speed for as long, the target's fall waits in its first picture, and the push comes when the wait is over. Both waits are a stretch of the clip's own time, worked out on every side from the config, so nobody has to end them. A client that hears of the hit too late plays on without the wait; the server still lets him go at its own time.
 
 A later feature needs one call: `HitStop.play(player, target, HitKind.BLACK_FLASH, false)`.
 
@@ -91,6 +92,8 @@ A weapon whose combo is a single hit (Epic Fight's one-handed spear) counts that
 - The direction a body faces is not held. Epic Fight turns a stunned target toward the attacker, so one that is hit from behind turns during the hold.
 - An entity that Epic Fight does not animate is held in place only; its legs keep moving.
 - In first person, clips with a separate first-person version (dodges, bow and crossbow, running with a greatsword, eating) are drawn from another layer and are not held. Attacks are held.
+- Damage and sound come at the touch, so at the slowest blows (Mahito's leap down) up to a tenth of a second before the picture stops.
+- Only the mod's own blows wait for their picture. A weapon of Epic Fight and a mob's blow are held at the touch.
 - A weapon's weight is not read: a dagger and a greatsword have the same scale.
 - On a server with delay the hold starts that much later than the hit on the attacker's screen.
 

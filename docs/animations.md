@@ -377,7 +377,9 @@ The defaults, in seconds. They come from the proposal the author took as a start
 |---|---|---|
 | Pause | A buffer for a decision. He stands, but nothing holds him: go on with the series, end it with a special, dodge, block, jump | Every ordinary hit and every special that hit, 0.5 s |
 | Endlag | A price. He can do nothing until it is over | Specials, see [the phases](#the-phases-of-a-special-and-of-the-sprint-hit), and the last hit of a series, 0.4 s |
-| Hit-stop | The picture freezes for an instant when a blow lands. Only drawn | Every blow, `hitstop/` |
+| Hit-stop | The picture freezes for an instant when a blow has arrived. Only drawn | Every blow, `hitstop/` |
+
+- **The hit-stop holds the picture in which the limb is out,** not the first touch (the author, Dec 26: "the attack is not over yet, and the freeze is already on"). A hit counts from the moment the box at the fist meets a body, up to a tenth of a second earlier; damage, stun and sound stay there. The picture is found in the clip itself: the furthest the limb gets ahead in the hit window, a tenth of a second after its start at most (`fist/StruckPicture`). **A clip drawn anew needs nothing for it**, unless the blow goes down, up or to the enemy behind him, or another picture is the better one: then its row in `SorcerySpecials` says so with `struck(StruckPicture.DOWN, ...)` or `StruckPicture.at(0.350F)`.
 
 - **Two ways out:** the next hit, or a special that ends the series. The special may follow at every step of the ladder. What Rhythm still adds: there a special also breaks into a dodge, into the recoil of a block and into the end of a hit before its pause. With energy, and then with the whole Focus, a special comes at Mastery only (roadmap question 185). The hit out of a sprint is the exception: nothing but Mahito's leap follows it at once.
 - **Nothing else is delayed.** Whatever could follow the hit without the pause can follow at the same moment. Some hits stop before that moment (most sprint and air attacks); the rest of the wait passes while he stands.

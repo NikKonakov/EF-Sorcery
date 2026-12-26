@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.hitstop;
 
 import static com.sorcery.epicfightsorcery.text.NumberText.twoDecimals;
 
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -9,6 +10,8 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
+import com.sorcery.epicfightsorcery.fist.StruckPicture;
+import com.sorcery.epicfightsorcery.hitstop.HitStopPayload.From;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
@@ -50,6 +53,9 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
  * player a hit. Why it is not done with Epic Fight's own pause is in
  * {@code docs/research/hit-stop.md}.
  * <p>
+ * The hold begins when the blow has arrived and not at the first touch: the client waits for that picture of the
+ * attacker's clip ({@code fist/StruckPicture}).
+ * <p>
  * A later feature needs one call: {@code HitStop.play(player, target, HitKind.BLACK_FLASH, false)}.
  */
 public final class HitStop {
@@ -66,9 +72,10 @@ public final class HitStop {
      * @param charged      the hit spent Focus
      * @param attackerHeld the attacker was held as well as the target
      * @param seconds      how long, 0 when the config switched it off
+     * @param from         when it begins
      * @param gameTime     the level's game time of the hit
      */
-    public record LastHitStop(HitKind kind, boolean charged, boolean attackerHeld, float seconds, long gameTime) {}
+    public record LastHitStop(HitKind kind, boolean charged, boolean attackerHeld, float seconds, From from, long gameTime) {}
 
     /** Called once from the mod constructor. */
     public static void init() {
@@ -129,13 +136,17 @@ public final class HitStop {
         }
         // One clip can hold several strikes; Epic Fight calls each a "phase". Time 0 while it still blends into the clip.
         float clipTime = playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime();
-        kind = HitStopRules.ofStrike(kind, attack.getPhaseOrderByTime(clipTime), attack.phases.length);
+        int strike = attack.getPhaseOrderByTime(clipTime);
+        kind = HitStopRules.ofStrike(kind, strike, attack.phases.length);
         // Epic Fight adds a target to this list after its hit is done, also one that blocked. Empty
         // means: this is the first target of the swing. The attacker is held at most once per swing,
         // or a swing that reaches three mobs one after the other would stutter. A swing that a
         // guarding mob stops first does not hold the attacker at all.
         boolean firstOfSwing = patch.getCurrentlyActuallyHitEntities().isEmpty();
-        play(player, player, target, kind, charged, firstOfSwing, styleStrength(SorcererFist.styleOf(weapon)));
+        // Not for Epic Fight's own clips: a sword cuts all the way through its swing.
+        From from = clip.registryName().getNamespace().equals(EpicFightSorcery.MOD_ID)
+            ? new From(attack.getId(), Math.round(StruckPicture.of(attack, strike, patch.getArmature()) * 1000.0F)) : From.AT_ONCE;
+        play(player, player, target, kind, charged, firstOfSwing, styleStrength(SorcererFist.styleOf(weapon)), from);
     }
 
     /** Called by {@code technique/DivergentFist} when a second impact has landed. */
@@ -143,7 +154,7 @@ public final class HitStop {
         // The impact comes about a second after its punch. By then the player is in another punch
         // or walking, and holding them would look like a hitch, not like a blow.
         play(player, player, target, HitKind.SECOND_IMPACT, false, false,
-            styleStrength(SorceryPlayers.fightingStyleInUse(player)));
+            styleStrength(SorceryPlayers.fightingStyleInUse(player)), From.AT_ONCE);
     }
 
     /**
@@ -155,7 +166,7 @@ public final class HitStop {
         // Asked of the hand that swings: a style belongs to the bare hands, a sword has none.
         Optional<FightingStyle> style = patch == null ? Optional.empty()
             : SorcererFist.styleOf(patch.getHoldingItemCapability(patch.getPrimaryHand()));
-        play(player, player, target, kind, charged, true, styleStrength(style));
+        play(player, player, target, kind, charged, true, styleStrength(style), From.AT_ONCE);
     }
 
     /** Server. A player in battle mode was hurt: if a mob's own blow did it, both are held for a moment. */
@@ -168,7 +179,7 @@ public final class HitStop {
         // A blow: the mob itself touched the player. An arrow, a spell, thorns and an explosion are not.
         boolean blow = source.is(DamageTypes.MOB_ATTACK) || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO);
         if (blow && source.getDirectEntity() instanceof LivingEntity mob && source.getEntity() == mob) {
-            play(patch.getOriginal(), mob, patch.getOriginal(), HitKind.TAKEN, false, true, 1.0F);
+            play(patch.getOriginal(), mob, patch.getOriginal(), HitKind.TAKEN, false, true, 1.0F, From.AT_ONCE);
         }
     }
 
@@ -178,20 +189,20 @@ public final class HitStop {
 
     /** @param reportTo the player whose test panel and fight log show this hit */
     private static void play(ServerPlayer reportTo, LivingEntity attacker, LivingEntity target, HitKind kind, boolean charged,
-                             boolean holdAttacker, float styleStrength) {
+                             boolean holdAttacker, float styleStrength, From from) {
         float seconds = HitStopRules.seconds(kind, charged, styleStrength, SorceryConfig.hitStopTuning());
         if (kind == HitKind.HEAVY) {
             seconds *= SpecialMoves.hitOfBlow().map(SpecialHit::impactShare).orElse(1.0F);
         }
         reportTo.setData(SorceryAttachments.LAST_HIT_STOP, Optional.of(
-            new LastHitStop(kind, charged, holdAttacker, seconds, reportTo.level().getGameTime())));
+            new LastHitStop(kind, charged, holdAttacker, seconds, from, reportTo.level().getGameTime())));
         if (!(seconds > 0.0F)) {
             return;
         }
         // "Tracking" = the players whose client was told about the target, normally everyone who
         // can see it. "AndSelf" adds the target when the target is a player.
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(target, new HitStopPayload(
-            holdAttacker ? attacker.getId() : HitStopPayload.NOBODY, target.getId(), Math.round(seconds * 1000.0F), kind == HitKind.HEAVY));
+            attacker.getId(), holdAttacker, target.getId(), Math.round(seconds * 1000.0F), kind == HitKind.HEAVY, from));
         FightLog.note(reportTo, "Hit-stop " + twoDecimals(seconds) + " s: " + kind.words() + (charged ? ", charged" : "")
             + (holdAttacker ? "." : ", only the target is held."));
     }

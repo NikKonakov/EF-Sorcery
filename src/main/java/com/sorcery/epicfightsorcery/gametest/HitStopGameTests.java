@@ -8,11 +8,18 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.fist.StruckPicture;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
+import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
 import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryDefense;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -29,8 +36,11 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
+import yesman.epicfight.api.model.Armature;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageSources;
@@ -202,11 +212,78 @@ public final class HitStopGameTests {
         helper.assertTrue(last(player) == null, "thorns or a blow without damage are held: " + last(player));
         EpicFightEventHooks.Entity.TAKE_DAMAGE_POST.post(
             new TakeDamageEvent.Post(patch, player.damageSources().mobAttack(zombie), 2.0F));
-        helper.assertTrue(last(player) != null && last(player).kind() == HitKind.TAKEN && last(player).attackerHeld(),
+        helper.assertTrue(last(player) != null && last(player).kind() == HitKind.TAKEN && last(player).attackerHeld() && last(player).from().isAtOnce(),
             "a zombie's blow is " + last(player));
 
         zombie.discard();
         data.reset();
         helper.succeed();
+    }
+
+    /**
+     * The box at the fist touches before the arm is stretched. So the hold waits for the struck picture of each blow, in all four
+     * styles: not before the touch, and a tenth of a second after it at most.
+     */
+    @GameTest(template = "empty")
+    public static void theHoldWaitsUntilTheBlowHasArrived(GameTestHelper helper) {
+        ServerPlayer player = testPlayer(helper, "sorcery_test_hit_stop_picture");
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        Armature body = patch.getArmature();
+        List<String> wrong = new ArrayList<>();
+
+        List<AssetAccessor<? extends StaticAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.COUNTER_ANSWER, SorcerySpecials.SLIDE_KICK,
+            SorcerySpecials.GROUND_WAVE, SorcerySpecials.BRACE_ANSWER_STRIKE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.CHASE_RUN,
+            SorcerySpecials.CHASE_RUSH, SorcerySpecials.CHASE_STORM_HOP, SorcerySpecials.TWO_HAND_PUSH_NEAR, SorcerySpecials.ELBOW_DROP_SHORT,
+            SorcerySpecials.ELBOW_DROP_TURNED, SorcerySpecials.ELBOW_STOMP));
+        for (FightingStyle style : FightingStyle.values()) {
+            clips.addAll(List.of(SorceryStyleHits.of(style).inEpicFightsOrder()));
+            clips.add(SorceryDefense.of(style).answer());
+        }
+        for (SpecialMove move : SpecialMove.values()) {
+            clips.add(SorcerySpecials.of(move));
+            SorcerySpecials.leftOf(move).ifPresent(clips::add);
+        }
+        for (AssetAccessor<? extends StaticAnimation> clip : clips) {
+            // Two moves begin with a stance in which nothing strikes.
+            if (clip.get() instanceof AttackAnimation attack) {
+                for (int strike = 0; strike < attack.phases.length; strike++) {
+                    AttackAnimation.Phase phase = attack.phases[strike];
+                    float picture = StruckPicture.of(attack, strike, body);
+                    if (picture < phase.preDelay - 0.0005F || picture > Math.min(phase.contact, phase.preDelay + StruckPicture.LATEST) + 0.0005F) {
+                        wrong.add(clip.registryName() + ", strike " + strike + ": touched from " + phase.preDelay + " to " + phase.contact
+                            + ", held at " + picture);
+                    }
+                }
+            }
+        }
+        // One for each way a blow can go, measured on the clips: whoever draws one of them anew writes the new number here.
+        arrives(wrong, SorceryStyleHits.of(FightingStyle.DIVERGENT).combo().get(2), 0.207F, body);
+        arrives(wrong, SorcerySpecials.RISING_UPPERCUT, 0.347F, body);
+        arrives(wrong, SorcerySpecials.CHASE_DOWN, 0.433F, body);
+        arrives(wrong, SorcerySpecials.CHASE_HEADBUTT, 0.612F, body);
+        arrives(wrong, SorcerySpecials.AIR_KICK, 0.350F, body);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+
+        // That is what the clients are told, with the clip whose time they ask. A sword is held at the touch, as before.
+        SorceryPlayers.get(player).awaken();
+        AnimationAccessor<? extends AttackAnimation> punch =
+            patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).getAutoAttackMotion(patch).get(0);
+        hit(helper, patch, punch);
+        HitStopPayload.From told = last(player).from();
+        helper.assertTrue(told.clip() == punch.get().getId() && near(told.seconds(), StruckPicture.of(punch.get(), 0, body)),
+            "the clients are told to wait for " + told);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        hit(helper, patch, patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).getAutoAttackMotion(patch).get(0));
+        helper.assertTrue(last(player).from().isAtOnce(), "a sword's hit waits for " + last(player).from());
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        SorceryPlayers.get(player).reset();
+        helper.succeed();
+    }
+
+    private static void arrives(List<String> wrong, AnimationAccessor<? extends AttackAnimation> clip, float at, Armature body) {
+        float picture = StruckPicture.of(clip.get(), clip.get().phases.length - 1, body);
+        if (Math.abs(picture - at) > 0.015F) {
+            wrong.add(clip.registryName() + " is held at " + picture + " and not at " + at);
+        }
     }
 }

@@ -92,10 +92,36 @@ public final class HitStopRules {
     }
 
     /**
-     * Seconds of a heavy hit in which the target's picture still moves: he has just begun to fold over, and held at
+     * Seconds after the touch of a heavy hit in which the target's picture still moves: he has just begun to fold over, and held at
      * once he would stand there as if nothing had touched him.
      */
     public static final float FOLDS_WITHIN = 0.10F;
+
+    /**
+     * Real seconds after the message in which the hold begins at the latest, if the clip is still running: a clip that
+     * stands still for some other reason must not keep it back.
+     */
+    public static final float WAITS_AT_MOST = 0.25F;
+
+    /** What a hold does that waits for a picture of the attacker's clip. */
+    public enum Wait { GOES_ON, IS_OVER, BROKEN_OFF }
+
+    /**
+     * Does a hold still wait? Only the clip's own time is asked, on the screen that shows it, so a delay on a server
+     * makes no difference.
+     *
+     * @param isPlaying the attacker is in that clip now
+     * @param clipTime  the picture on the screen, in seconds on the clip's timeline
+     * @param picture   the one to hold
+     * @param waited    real seconds since the message
+     */
+    public static Wait waits(boolean isPlaying, float clipTime, float picture, float waited) {
+        if (!isPlaying) {
+            // Something has broken the blow off, and there is no struck pose any more.
+            return Wait.BROKEN_OFF;
+        }
+        return clipTime >= picture || waited >= WAITS_AT_MOST ? Wait.IS_OVER : Wait.GOES_ON;
+    }
 
     /** The shudder of a body a heavy hit holds: blocks to and fro at the start, and how often in a second. */
     private static final float SHUDDERS = 0.035F;
