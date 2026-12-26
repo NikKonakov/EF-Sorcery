@@ -18,14 +18,14 @@ public record Footfalls(float[] lands, float[] lifts) {
     /** By the name of the clip file. */
     static final Map<String, Footfalls> OF_THE_CLIPS = Map.of(
         "divergent_fist_b_walk", new Footfalls(new float[] {0.25F, 0.55F}, new float[] {0.0F, 0.3F}),
-        "divergent_fist_b_run", new Footfalls(new float[] {0.383F, 0.883F}, new float[] {0.183F, 0.65F}),
+        "divergent_fist_b_run", new Footfalls(new float[] {0.3F, 0.7F}, new float[] {0.167F, 0.567F}),
         "compact_b_walk", new Footfalls(new float[] {0.25F, 0.567F, 0.85F, 1.15F}, new float[] {0.283F, 0.583F, 0.883F, 1.183F}),
-        "compact_b_run", new Footfalls(new float[] {0.367F, 0.833F, 1.317F, 1.767F}, new float[] {0.167F, 0.633F, 1.1F, 1.567F}),
+        "compact_b_run", new Footfalls(new float[] {0.283F, 0.667F, 1.033F, 1.417F}, new float[] {0.183F, 0.567F, 0.933F, 1.317F}),
         "planted_b_walk", new Footfalls(new float[] {0.267F, 0.583F, 0.883F, 1.2F, 1.5F, 1.817F, 2.117F, 2.433F},
             new float[] {0.0F, 0.3F, 0.617F, 0.917F, 1.233F, 1.533F, 1.85F, 2.15F}),
-        "planted_b_run", new Footfalls(new float[] {0.367F, 0.733F}, new float[] {0.25F, 0.617F}),
+        "planted_b_run", new Footfalls(new float[] {0.417F, 0.9F}, new float[] {0.25F, 0.717F}),
         "loose_b_walk", new Footfalls(new float[] {0.25F, 0.55F, 0.85F, 1.15F}, new float[] {0.283F, 0.583F, 0.883F, 1.183F}),
-        "loose_b_run", new Footfalls(new float[] {0.283F, 0.617F}, new float[] {0.183F, 0.517F}));
+        "loose_b_run", new Footfalls(new float[] {0.3F, 0.767F}, new float[] {0.183F, 0.583F}));
 
     /** Null for every clip that is no walk and no run of a fighting style. */
     @Nullable

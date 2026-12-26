@@ -35,10 +35,10 @@ In the previews the right side of the body is red and the left side is blue. The
 
 | Prefix | Style | Stance | Walk | Run | How it should read |
 |---|---|---:|---:|---:|---|
-| `divergent_fist_b` | Plain | 5.00 s | 0.60 s | 0.93 s | Guarded and calm: side-on with both fists under the chin. Walking and running, the hands come down between belt and ribs and swing with the step |
-| `compact_b` | Step-in | 4.80 s | 1.20 s, four steps | 1.87 s, four steps | Compact and quick, on the balls of the feet. Walking, the fists stay ready at the chest and both elbows drive with every step |
-| `planted_b` | Braced | 6.00 s | 2.47 s, four strides | 0.75 s | Broad and heavy: the walk puts its weight over every step, chest open, head level, arms wide, one deep breath over four strides |
-| `loose_b` | Folding | 5.60 s | 1.20 s, four steps | 0.67 s | Loose: a slouching stroll with late arms, a run with the arms trailing behind, a head that looks aside slowly |
+| `divergent_fist_b` | Plain | 5.00 s | 0.60 s | 0.82 s | Guarded and calm: side-on with both fists under the chin. Walking, the hands come down between belt and ribs and swing with the step. Running, the left forearm stays ahead like a shield and the right hand waits at the ribs |
+| `compact_b` | Step-in | 4.80 s | 1.20 s, four steps | 1.50 s, four steps | Compact and quick, on the balls of the feet. Walking, the fists stay ready at the chest and both elbows drive with every step. Running, low, both fists at the face, short hard pushes |
+| `planted_b` | Braced | 6.00 s | 2.47 s, four strides | 0.93 s | Broad and heavy: the walk puts its weight over every step, chest open, head level, arms wide, one deep breath over four strides. Running, the left shoulder goes first and every landing goes through the trunk |
+| `loose_b` | Folding | 5.60 s | 1.20 s, four steps | 0.87 s | Loose: a slouching stroll with late arms, a run with the arms trailing behind and the trunk swaying, a head that looks aside slowly |
 
 ![stances](animations/styles_b_idle.png)
 
@@ -56,7 +56,19 @@ In the previews the right side of the body is red and the left side is blue. The
   - **Arms that come from the step.** In the walk and run of Plain and the walk of Step-in the foot turns the hips, the hips the shoulders, and both arms swing from the shoulders, the same half a loop apart. The author picked both walks from sketches on Dec 24, after he rejected a version in which the front hand moved for no reason. Plain's stance holds the fists 0.10 blocks lower, so that they come up from the walk without a jump. No hand is inside chin, chest or trunk any more, in the three runs of Plain, Step-in and Braced too.
   - The crouch, crouched step, jump and landing of all four styles follow their new stances. In the crouch Step-in and Folding hold the back straighter, so that the head no longer hangs in front of the feet.
   - Braced's trunk turns a little less in the run, 180 degrees per second instead of 211. His walk stays above the limit, 211 since Dec 26 (224 before). Folding's hands brush its own thighs in the crouched step and the landing, by 0.08 blocks at most.
-- **The runs of Plain and Step-in take longer steps and lean less** (the author, Dec 26: the trunk must not lean so far when he starts to run, and the step gets wider). At a sprint one step now covers 2.26 blocks, 2.5 steps a second; before, Plain took 1.69 blocks and 3.3 steps, Step-in 1.57 and 3.6. The chest leans 11 degrees in Plain (18 before) and 15 in Step-in (29 before), the head follows it. On the clip files a planted sole slides 0.02 blocks a step. Both feet are off the floor for about 0.2 s a step, 0.1 before, and the lower foot rises by at most 0.06. The arms are the old ones, on the new beat.
+- **The four runs are runs of people in a fight** (the author, Dec 26: "the characters are in a fight; the run of the base is too high, above all the Brawler's"). All four were drawn anew on that day. Eyes on the enemy, hands ready, every style with a step and a beat of its own:
+
+  | Style | Step at a sprint | Steps a second | Head, blocks above the floor (before) | Chest leans | What it shows |
+  |---|---:|---:|---|---:|---|
+  | Plain | 1.98 blocks | 2.8 | 1.24 to 1.31 (1.35 to 1.42) | 12 degrees | even, left forearm ahead, right hand at the ribs |
+  | Step-in | 1.81 blocks | 3.1 | 1.18 to 1.27 (1.33 to 1.42) | 17 degrees | the lowest for its style, fists at the face, the shoulders work |
+  | Braced | 2.26 blocks | 2.5 | 1.17 to 1.29 (1.20 to 1.30) | 21 degrees | left shoulder first, the cocked right fist behind, the longest and heaviest step |
+  | Folding | 2.10 blocks | 2.7 | 1.17 to 1.26 (1.20 to 1.31) | 25 degrees | skims, arms behind, sways, one step shorter in time than the other (46 to 54) |
+
+  - **Low through the legs, not through the back.** The knee under the body bends about 115 degrees. Lower than that the foot can no longer pass under the hips and starts to slip, and the run turns into a duck walk.
+  - **The legs live** (the author, Dec 26, of the first run with long steps: "the legs look like plastic"). The push leg stretches, the heel folds up behind, the knee drives forward and high, the shin swings out only just before the landing, the knee gives. The free knee folds to 127 to 131 degrees: keep it, a straighter leg brings the plastic back.
+  - A planted sole slides 0.01 to 0.04 blocks a step on the clip files. Both feet are off the floor for 0.13 to 0.20 seconds a step.
+  - **The hits out of a run take over the arms.** `compact_b_dash_charge` and the three `compact_b_slide_rush` begin with the fists at the face, as the run has them, and hand over to their wind-up within 0.17 seconds. A new guard in a run needs the same in the clips that start from it.
 - **Wide, gathered, wide, gathered is pattering too** (the author, Dec 26). In `compact_b_auto_2` the feet go round each other at a distance on the way back to the guard, and in the second bound of `compact_b_dash_charge` the rear leg stays behind from the take-off to the landing. Blows, times and trunk are the old ones. In a new clip the legs open and close once for one move.
 - **Standing is work** (the author, Dec 25: "more life in every animation"). Stance, crouch and block of all four styles move two to four times as far as before, slowly and with the feet on the floor. Hips lead, shoulders answer, hands come last, and the eyes stay on the enemy:
   - **Step-in** steps in and out: the front foot goes out, he sinks behind it and slips to both sides, then the rear foot goes back and he rises. The body stays over its place, because Epic Fight throws away where the hips are the moment a blow begins.
