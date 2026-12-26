@@ -24,8 +24,10 @@ import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
@@ -112,12 +114,17 @@ public final class StyleLadder {
         return "book." + EpicFightSorcery.MOD_ID + ".style_step." + step.id();
     }
 
-    /**
-     * The id the "you earned it" toast is sent with for a step. The toast names what it shows
-     * by the lang key {@code feat.<namespace>.<path>}, so each step has such a key too.
-     */
+    private static final String TOAST = "style_step_";
+    private static final String NOTICE = "notice." + EpicFightSorcery.MOD_ID + ".style_step";
+
+    /** The id the "you earned it" toast is sent with for a step. The toast asks {@link #stepOf} and shows the step's own name. */
     static ResourceLocation toastId(StyleStep step) {
-        return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "style_step_" + step.id());
+        return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, TOAST + step.id());
+    }
+
+    /** The step such an id stands for. Empty for a feat. */
+    public static Optional<StyleStep> stepOf(ResourceLocation toast) {
+        return Arrays.stream(StyleStep.values()).filter(step -> toastId(step).equals(toast)).findFirst();
     }
 
     // =====================================================================
@@ -337,8 +344,9 @@ public final class StyleLadder {
 
     /**
      * Puts the player on a step and tells them so that it cannot be missed: the toast, a gold
-     * title in the middle of the screen and a line in the chat, like a feat. The counter of the
-     * next goal starts from zero (the player data does that).
+     * title in the middle of the screen and a line in the chat, like a feat. All three name the
+     * step, and the title and the chat say what it gives. The counter of the next goal starts from
+     * zero (the player data does that).
      */
     public static void open(ServerPlayer player, StyleStep step) {
         if (SorceryPlayers.get(player).getStyleStep() == step) {
@@ -347,10 +355,21 @@ public final class StyleLadder {
         // The minutes fought at the new step earlier stay: each step has its own clock, and only the command clears one.
         enter(player, step, false);
         PacketDistributor.sendToPlayer(player, new FeatEarnedPayload(toastId(step)));
-        ProgressNotice.show(player, Component.translatable(nameKey(step)),
-            Component.translatable("notice.epicfight_sorcery.style_step"));
+        Component name = Component.translatable(nameKey(step));
+        Component punches = punchesOf(step);
+        boolean opensSpecials = SorceryConfig.specialEnergyFrom() == step;
+        Component specials = Component.translatable(NOTICE + ".specials");
+        // The title has room for one short line, so the greater gain stands there; the chat has both.
+        ProgressNotice.show(player, Component.translatable(NOTICE, name), opensSpecials ? specials : punches,
+            opensSpecials ? Component.translatable(NOTICE + ".chat.two", name, punches, specials) : Component.translatable(NOTICE + ".chat", name, punches));
         // The line after the kill that did it (the author, Dec 26): the fight log says that the step is open.
         tellKill(player, FightLogText.stepOpened(step));
+    }
+
+    /** "One full Focus is enough for 3 punches", with the number of the config. */
+    private static Component punchesOf(StyleStep step) {
+        int punches = StyleLadderRules.impacts(step, SorceryConfig.styleLadderTuning());
+        return punches == 1 ? Component.translatable(NOTICE + ".punch") : Component.translatable(NOTICE + ".punches", punches);
     }
 
     /**

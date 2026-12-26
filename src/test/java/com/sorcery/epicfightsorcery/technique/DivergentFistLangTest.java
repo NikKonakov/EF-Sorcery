@@ -38,7 +38,7 @@ class DivergentFistLangTest {
             || key.startsWith("book.epicfight_sorcery.style_")
             || key.startsWith("feat.epicfight_sorcery.style_step_")
             || key.startsWith("death.attack.epicfight_sorcery.divergent_fist")
-            || key.equals("notice.epicfight_sorcery.style_step");
+            || key.startsWith("notice.epicfight_sorcery.style_step");
     }
 
     @Test
@@ -57,13 +57,15 @@ class DivergentFistLangTest {
     }
 
     @Test
-    void everyStepHasItsNameForTheBookAndForTheToast() throws IOException {
+    void everyStepHasItsNameAndTheNoticeHasItsTexts() throws IOException {
         JsonObject lang = lang();
         for (String step : new String[] {"lag", "echo", "rhythm", "mastery"}) {
-            // StyleLadder.nameKey, which is the book's key, and the key the toast builds from the id.
+            // StyleLadder.nameKey, which is the book's key: the title, the chat and the toast use it too.
             assertTrue(lang.has("book.epicfight_sorcery.style_step." + step), step);
-            assertTrue(lang.has("feat.epicfight_sorcery.style_step_" + step), step);
         }
-        assertTrue(lang.has("notice.epicfight_sorcery.style_step"));
+        for (String text : new String[] {"", ".punches", ".punch", ".specials", ".chat", ".chat.two"}) {
+            assertTrue(lang.has("notice.epicfight_sorcery.style_step" + text), text);
+        }
+        assertTrue(lang.has("toast.epicfight_sorcery.style_step"));
     }
 }

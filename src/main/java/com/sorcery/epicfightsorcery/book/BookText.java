@@ -67,14 +67,14 @@ public final class BookText {
 
     /**
      * The name of a deed on the Trials page, for example "feat.epicfight_sorcery.cursed_meal". What to do
-     * for it stands under the same key with ".desc" at the end. The toast at the end of a deed uses the
+     * for it stands under the same key with ".desc" at the end. The toast at the end of a feat uses the
      * same key ({@code feat/Feat.nameKey}), so a deed has one name.
      */
     static String deedKey(String id) {
         return "feat.epicfight_sorcery." + id;
     }
 
-    /** The deed that opens a step of the style. {@code fist/StyleLadder} sends the toast with the same id. */
+    /** The deed that opens a step of the style. What the player is told then names the step itself ({@code fist/StyleLadder}). */
     static String deedKey(BookStep step) {
         return deedKey("style_step_" + step.id());
     }

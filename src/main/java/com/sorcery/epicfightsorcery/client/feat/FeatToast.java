@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.feat;
 
 import com.sorcery.epicfightsorcery.client.book.BookIcon;
 import com.sorcery.epicfightsorcery.feat.Feat;
+import com.sorcery.epicfightsorcery.fist.StyleLadder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -35,19 +36,27 @@ public final class FeatToast implements Toast {
     private static final double SHOW_MILLIS = 5000.0;
 
     private static final Component TITLE = Component.translatable("toast.epicfight_sorcery.feat");
+    private static final Component STEP_TITLE = Component.translatable("toast.epicfight_sorcery.style_step");
     private static final int TITLE_COLOR = 0xFFFFFF00;
     private static final int NAME_COLOR = 0xFFFFFFFF;
 
-    private final Component featName;
+    private final Component title;
+    private final Component name;
     private boolean playedSound;
 
-    private FeatToast(Component featName) {
-        this.featName = featName;
+    private FeatToast(Component title, Component name) {
+        this.title = title;
+        this.name = name;
     }
 
-    /** Queues a toast for the feat with this id. Minecraft shows queued toasts one below the other. */
+    /**
+     * Queues a toast for the feat with this id. Minecraft shows queued toasts one below the other. For a step of the style it
+     * names the step, as the title on the screen and the chat do, and not the trial that opened it.
+     */
     public static void show(ResourceLocation feat) {
-        Minecraft.getInstance().getToasts().addToast(new FeatToast(Component.translatable(Feat.nameKey(feat))));
+        FeatToast toast = StyleLadder.stepOf(feat).map(step -> new FeatToast(STEP_TITLE, Component.translatable(StyleLadder.nameKey(step))))
+            .orElseGet(() -> new FeatToast(TITLE, Component.translatable(Feat.nameKey(feat))));
+        Minecraft.getInstance().getToasts().addToast(toast);
     }
 
     @Override
@@ -56,8 +65,8 @@ public final class FeatToast implements Toast {
         BookIcon.draw(graphics, 8, 8);
 
         Font font = toasts.getMinecraft().font;
-        graphics.drawString(font, TITLE, 30, 7, TITLE_COLOR, false);
-        graphics.drawString(font, featName, 30, 18, NAME_COLOR, false);
+        graphics.drawString(font, title, 30, 7, TITLE_COLOR, false);
+        graphics.drawString(font, name, 30, 18, NAME_COLOR, false);
 
         if (!playedSound && timeSinceLastVisible > 0L) {
             playedSound = true;

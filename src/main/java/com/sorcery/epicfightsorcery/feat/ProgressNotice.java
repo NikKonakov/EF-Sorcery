@@ -57,13 +57,22 @@ public final class ProgressNotice {
      * @param kind what kind of thing it is, for example "New technique stage"; shown under it
      */
     public static void show(ServerPlayer player, Component name, Component kind) {
+        show(player, name, kind, Component.translatable("notice.epicfight_sorcery.chat", kind, name));
+    }
+
+    /**
+     * The same with words of its own for the chat.
+     *
+     * @param title shown large
+     * @param line  shown under it; one short line, the game does not break it
+     */
+    public static void show(ServerPlayer player, Component title, Component line, Component chat) {
         // The timing packet goes first so that it applies to this title.
         player.connection.send(new ClientboundSetTitlesAnimationPacket(
             TITLE_FADE_IN_TICKS, TITLE_STAY_TICKS, TITLE_FADE_OUT_TICKS));
-        player.connection.send(new ClientboundSetSubtitleTextPacket(kind));
-        player.connection.send(new ClientboundSetTitleTextPacket(name.copy().withStyle(ChatFormatting.GOLD)));
+        player.connection.send(new ClientboundSetSubtitleTextPacket(line));
+        player.connection.send(new ClientboundSetTitleTextPacket(title.copy().withStyle(ChatFormatting.GOLD)));
 
-        player.sendSystemMessage(
-            Component.translatable("notice.epicfight_sorcery.chat", kind, name).withStyle(ChatFormatting.GOLD));
+        player.sendSystemMessage(chat.copy().withStyle(ChatFormatting.GOLD));
     }
 }
