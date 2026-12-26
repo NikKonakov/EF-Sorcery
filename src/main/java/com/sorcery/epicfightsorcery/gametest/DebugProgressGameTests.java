@@ -10,6 +10,8 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fightlog.FightLogPayload;
 import com.sorcery.epicfightsorcery.fist.StyleLadder;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import net.minecraft.core.BlockPos;
@@ -90,7 +92,7 @@ public final class DebugProgressGameTests {
     }
 
     /**
-     * The other goals in creative with debug mode: a hit is one of the clean series, the combat
+     * The other goals in creative with debug mode: a kill with a special counts toward Rhythm, the combat
      * minutes run, the clean kill of a Cursed mob counts, a mob from a spawner is an opponent. When debug mode
      * goes off, the fight it opened is over and its clock stops.
      */
@@ -113,10 +115,13 @@ public final class DebugProgressGameTests {
         EventHooks.finalizeMobSpawn(fromSpawner, helper.getLevel(),
             helper.getLevel().getCurrentDifficultyAt(helper.absolutePos(MIDDLE)), MobSpawnType.SPAWNER, null);
         StyleLadder.set(player, StyleStep.ECHO);
-        // The next tick, because one swing is one hit of the series.
+        // The next tick, because one swing is one hit.
         helper.runAfterDelay(2, () -> {
             RealEventGameTests.punch(player, fromSpawner);
-            helper.assertTrue(data.getStyleStep() == StyleStep.RHYTHM || data.getStyleCount() == 1, "a hit did not count for the clean series");
+            SpecialMove special = SpecialRules.all(data.getFightingStyle()).getFirst();
+            StyleLadder.specialKilled(player, fromSpawner, special, player.level().getGameTime());
+            helper.assertTrue(data.getStyleStep() == StyleStep.RHYTHM || data.getStyleCount() == 1,
+                "a kill with " + special + " of a mob from a spawner did not count toward Rhythm: " + data.getSpecialKills());
             StyleLadder.set(player, StyleStep.ECHO);
             helper.runAfterDelay(5, () -> {
                 int fought = data.getStyleCombatTicks(StyleStep.ECHO);
