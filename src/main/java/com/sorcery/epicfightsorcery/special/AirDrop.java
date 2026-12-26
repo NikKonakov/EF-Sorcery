@@ -118,7 +118,7 @@ public final class AirDrop {
         cast.turnedOver = turnedOver;
         cast.target = null;
         AnimationAccessor<SpecialAnimation> clip = clipOf(cast);
-        patch.playAnimationSynchronized(clip, -clip.get().leavesOut(patch));
+        patch.playAnimationSynchronized(clip, -clip.get().leavesOut());
         // The list still holds whom the feet have met until the elbow's own strike begins.
         patch.removeHurtEntities();
     }

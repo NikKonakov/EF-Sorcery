@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -33,6 +34,7 @@ import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.TransformSheet;
+import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
@@ -97,8 +99,9 @@ public final class SlideGameTests {
                 Vec3 before = enemy.position();
                 patch.preTick();
                 boolean kicks = SpecialMoveGameTests.plays(patch, SorcerySpecials.SLIDE_KICK);
-                if (kicks || SpecialMoveGameTests.plays(patch, SorcerySpecials.SLIDE)) {
-                    traveller.go(patch, (kicks ? SorcerySpecials.SLIDE_KICK : SorcerySpecials.SLIDE).get());
+                if ((kicks || SpecialMoveGameTests.runsWith(patch, SorcerySpecials.SLIDE, SpecialPhases.SLIDE))
+                        && patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof ActionAnimation clip) {
+                    traveller.go(patch, clip);
                 }
                 SpecialMoves.tick(patch);
                 rolled |= SpecialMoveGameTests.plays(patch, SorcerySpecials.SLIDE_MISS);
@@ -354,7 +357,7 @@ public final class SlideGameTests {
         slide.play(tick -> {
             double stands = slide.player.getZ() - SpecialMoveGameTests.RUNWAY.z;
             float time = slide.patch.getAnimator().getPlayerFor(null).getPrevElapsedTime();
-            if (SpecialMoveGameTests.plays(slide.patch, SorcerySpecials.SLIDE) && time >= 0.8F) {
+            if (SpecialMoveGameTests.runsWith(slide.patch, SorcerySpecials.SLIDE, SpecialPhases.SLIDE) && time >= 0.8F) {
                 onTheHip.add(stands - stood[0]);
             }
             stood[0] = stands;

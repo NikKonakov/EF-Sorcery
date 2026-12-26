@@ -154,4 +154,24 @@ class RunUpRulesTest {
         assertEquals(1.0F, RunUpRules.glides(4.0F, 1.0F * TICK, TICK).speed(), 0.001F);
         assertEquals(4.0F, RunUpRules.glides(4.0F, 0.0F, 0.0F).speed());
     }
+
+    @Test
+    void theBoundAndTheLeapShareTheRoomTheFootLeavesThem() {
+        // Four blocks left, one of them over the foot, and half a second in the air: a third of it before the foot, the rest after it.
+        float room = 4.0F;
+        float speed = RunUpRules.flies(room, 1.0F, 0.5F, RunUpRules.BOUNDS_WITH);
+        assertEquals(6.0F, speed, 1.0E-4F);
+        room -= speed * 0.2F + 1.0F;
+        assertEquals(speed, RunUpRules.flies(room, 0.0F, 0.3F, speed), 1.0E-4F, "the same after the foot, so that he ends at the enemy");
+        assertEquals(RunUpRules.BOUNDS_WITH, RunUpRules.flies(9.0F, 1.0F, 0.5F, RunUpRules.BOUNDS_WITH), "no bound is faster than that");
+        assertTrue(RunUpRules.flies(0.0F, 1.0F, 0.5F, 9.0F) > 0.0F, "and without any room he does not hang in the air on the spot");
+    }
+
+    @Test
+    void aFootThatStandsGoesAsDrawnUnlessThereIsNoRoomForIt() {
+        assertEquals(-0.07F, RunUpRules.onTheFoot(-0.07F, 0.35F, 2.0F, 0.35F, 0.1F), "he sways back as drawn");
+        // Half a block of room, a fifth of it for the leap: he comes 0.05 blocks less far, in ten equal pieces.
+        assertEquals(0.095F, RunUpRules.onTheFoot(0.10F, 0.35F, 0.51F, 0.35F, 0.1F), 1.0E-4F);
+        assertEquals(0.0F, RunUpRules.onTheFoot(0.35F, 0.35F, 0.0F, 0.35F, 1.0F), 1.0E-4F, "with nobody's room he ends where he began, and not behind it");
+    }
 }

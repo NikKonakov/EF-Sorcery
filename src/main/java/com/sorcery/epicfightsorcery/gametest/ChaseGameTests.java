@@ -25,6 +25,7 @@ import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
@@ -1308,7 +1309,7 @@ public final class ChaseGameTests {
         readyToPay(player);
         Mob zombie = toughZombie(helper);
         beginsTheChaseOutOfARun(patch);
-        boolean fromTheRun = plays(patch, SorcerySpecials.CHASE_RUN);
+        boolean fromTheRun = SpecialMoveGameTests.runsWith(patch, SorcerySpecials.CHASE_RUN, SpecialPhases.CHASE_RUN);
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && zombie.getHealth() == zombie.getMaxHealth(); tick++) {
             tick(patch);
         }

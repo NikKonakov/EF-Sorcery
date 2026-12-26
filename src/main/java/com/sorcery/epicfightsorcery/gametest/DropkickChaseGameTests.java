@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -136,7 +137,8 @@ public final class DropkickChaseGameTests {
         }
         patch.preTick();
         SpecialMoves.start(patch, SpecialMove.DROPKICK);
-        Seen seen = SpecialMoveGameTests.withItsWay(SorcerySpecials.DROPKICK, () -> play(helper, patch, enemy, other, meanwhile));
+        Seen seen = SpecialMoveGameTests.withItsWays(SorcerySpecials.DROPKICK, SpecialPhases.DROPKICK,
+            () -> play(helper, patch, enemy, other, meanwhile));
         enemy.discard();
         other.discard();
         SorceryPlayers.get(player).reset();
@@ -190,7 +192,7 @@ public final class DropkickChaseGameTests {
                 }
             }
             float time = playing.getElapsedTime();
-            boolean kicks = plays(patch, SorcerySpecials.DROPKICK);
+            boolean kicks = SpecialMoveGameTests.runsWith(patch, SorcerySpecials.DROPKICK, SpecialPhases.DROPKICK);
             boolean runs = plays(patch, SorcerySpecials.DROPKICK_CHASE);
             ran |= runs;
             missed |= plays(patch, SorcerySpecials.DROPKICK_CHASE_MISS);

@@ -403,8 +403,7 @@ public final class SpecialMoves {
         cast.sentAway.addAll(castOf(player).sentAway);
         cast.outOfARun = move == SpecialMove.CHASE_START && situation(patch) == SpecialRules.Situation.RUNNING;
         cast.hopsUp = move == SpecialMove.CHASE_STORM && player.onGround();
-        cast.near = move == SpecialMove.TWO_HAND_PUSH && SpecialPaths.whoIsAhead(player, patch.getYRot(), SorcerySpecials.PUSH_WITH_ONE_STEP)
-            .filter(there -> there.blocks() <= SorcerySpecials.PUSH_WITH_ONE_STEP).isPresent();
+        cast.near = nearClip(patch, cast).orElse(null);
         // A special asks for energy when it begins: its picture has to be true from the start.
         cast.withEnergy = SpecialCharge.carriesEnergy(player, move);
         Optional<Entity> striker = move.isLeap() ? Chasing.strikerOf(player) : Optional.empty();
@@ -446,7 +445,7 @@ public final class SpecialMoves {
         // when nobody strikes back he is free sooner than from neutral (BraceAnimation).
         tellOutcome(player, move == SpecialMove.BRACE_ANSWER && afterAHit ? BlowOutcome.HIT : BlowOutcome.MISSED);
         cast.leavesOut = !(clipOf(cast).get() instanceof SpecialAnimation clip) ? 0.0F
-            : afterADodge != null && clip.later() != null ? clip.later().skips() : clip.leavesOut(patch);
+            : afterADodge != null && clip.later() != null ? clip.later().skips() : clip.leavesOut();
         // A negative time lets a clip begin later on its own timeline.
         patch.playAnimationSynchronized(clipOf(cast), -cast.leavesOut);
         striker.or(() -> Optional.ofNullable(cast.turnsTo)).ifPresent(enemy -> patch.setModelYRot(SpecialPaths.yawTo(player, enemy), true));
@@ -690,6 +689,17 @@ public final class SpecialMoves {
         FightLog.note(player, "His heel hits the floor, and it hurts him.");
     }
 
+    /** At the press: the drawing for somebody who is near, when the move has one and somebody is. */
+    private static Optional<AnimationAccessor<SpecialAnimation>> nearClip(ServerPlayerPatch patch, SpecialCast cast) {
+        if (cast.move == SpecialMove.TWO_HAND_PUSH) {
+            return SpecialPaths.whoIsAhead(patch.getOriginal(), patch.getYRot(), SorcerySpecials.PUSH_WITH_ONE_STEP)
+                .filter(there -> there.blocks() <= SorcerySpecials.PUSH_WITH_ONE_STEP).map(there -> SorcerySpecials.TWO_HAND_PUSH_NEAR);
+        }
+        SpecialPhases phases = cast.outOfARun ? SpecialPhases.CHASE_RUN : SpecialPhases.of(cast.move);
+        return SorcerySpecials.nearOf(phases).isEmpty() || !(clipOf(cast).get() instanceof SpecialAnimation clip) ? Optional.empty()
+            : SorcerySpecials.nearOf(phases, clip.roomForItsRun(patch));
+    }
+
     /** The clip that goes on when this part of the move has met nobody. */
     private static Optional<SorcerySpecials.Miss> missOf(SpecialCast cast) {
         return cast.move == SpecialMove.CARTWHEEL_KICK ? Optional.of(SorcerySpecials.cartwheel(cast.toTheLeft).miss())
@@ -699,7 +709,7 @@ public final class SpecialMoves {
             : cast.ran ? Optional.of(SorcerySpecials.missOfTheChase())
             : cast.flipsFar ? Optional.of(SorcerySpecials.missOfTheRush()).filter(miss -> cast.part != SpecialCast.Part.MOVE)
             : cast.hopsUp ? Optional.of(SorcerySpecials.missOfTheHop())
-            : cast.near ? Optional.of(SorcerySpecials.missOfThePushWithOneStep())
+            : cast.near == SorcerySpecials.TWO_HAND_PUSH_NEAR ? Optional.of(SorcerySpecials.missOfThePushWithOneStep())
             : cast.toTheLeft && cast.move == SpecialMove.SIDE_SWEEP ? Optional.of(SorcerySpecials.missOfTheLeftSweep())
             : cast.toTheLeft ? Optional.of(SorcerySpecials.missOfTheWayLeft())
             : SorcerySpecials.missOf(cast.move, cast.outOfARun);
@@ -714,18 +724,17 @@ public final class SpecialMoves {
             case ANSWER -> cast.move == SpecialMove.COUNTER_BARRAGE ? SorcerySpecials.COUNTER_ANSWER : SorcerySpecials.BRACE_ANSWER_STRIKE;
             case DROP -> AirDrop.clipOf(cast);
             case MISSED -> missOf(cast).orElseThrow().clip();
-            default -> cast.air != null ? AirDrop.clipOf(cast)
+            default -> cast.air != null ? AirDrop.clipOf(cast) : cast.near != null ? cast.near
                 : cast.flipsFar ? SorcerySpecials.CHASE_OFF_FAR : cast.outOfARun ? SorcerySpecials.CHASE_RUN
                 : cast.toTheLeft ? SorcerySpecials.leftOf(cast.move).orElseThrow()
                 : cast.hopsUp ? SorcerySpecials.CHASE_STORM_HOP
-                : cast.near ? SorcerySpecials.TWO_HAND_PUSH_NEAR
                 : cast.move == SpecialMove.COUNTER_BARRAGE ? SorcerySpecials.COUNTER_STANCES.get(cast.stance) : SorcerySpecials.of(cast.move);
         };
     }
 
     /**
      * Server. By how many real seconds the wind-up of his last special was shorter than its clip's own clock says,
-     * because it began in the middle of the run-up; 0 for any other clip.
+     * because it began out of a dodge or in the middle of the drop; 0 for any other clip.
      */
     public static float shorterWindUp(ServerPlayerPatch patch, SpecialAnimation clip) {
         SpecialCast cast = castOf(patch.getOriginal());

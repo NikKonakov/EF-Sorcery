@@ -18,6 +18,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
@@ -239,6 +240,9 @@ public final class HitStopGameTests {
             clips.addAll(List.of(SorceryStyleHits.of(style).inEpicFightsOrder()));
             clips.add(SorceryDefense.of(style).answer());
             clips.add(SorceryDefense.of(style).zone());
+        }
+        for (SpecialPhases phases : SpecialPhases.values()) {
+            clips.addAll(SorcerySpecials.nearOf(phases));
         }
         for (SpecialMove move : SpecialMove.values()) {
             clips.add(SorcerySpecials.of(move));

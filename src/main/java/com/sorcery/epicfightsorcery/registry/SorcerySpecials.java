@@ -352,6 +352,30 @@ public final class SorcerySpecials {
     /** Blocks these two go further than drawn at most to get to the enemy. */
     private static final float LEAPS_FURTHER = 1.0F;
 
+    /**
+     * Another drawing of a run-up for an enemy who is near: he gathers over one long braking step in place of running on the spot. Its moments are those of the
+     * first drawing, and from the picture in which he leaves the floor on the two are the same.
+     *
+     * @param upTo blocks to the enemy when the blow arrives, at most
+     */
+    private record Near(SpecialPhases phases, float upTo, AnimationAccessor<SpecialAnimation> clip) {}
+
+    /** Blocks to the enemy up to which there is no room for a bound before the braking step. */
+    private static final float ONE_FOOT_STANDS = 3.2F;
+
+    /** The nearest first. */
+    private static final List<Near> NEAR = new ArrayList<>();
+
+    /** The drawing for that much room, if this move out of a run has one. */
+    public static Optional<AnimationAccessor<SpecialAnimation>> nearOf(SpecialPhases phases, double room) {
+        return NEAR.stream().filter(near -> near.phases == phases && room <= near.upTo).findFirst().map(Near::clip);
+    }
+
+    /** All of them, for the GameTests. */
+    public static List<AnimationAccessor<SpecialAnimation>> nearOf(SpecialPhases phases) {
+        return NEAR.stream().filter(near -> near.phases == phases).map(Near::clip).toList();
+    }
+
     /** With somebody up to so many blocks away {@link #TWO_HAND_PUSH_NEAR} plays: for less he only steps. */
     public static final float PUSH_WITH_ONE_STEP = 2.6F;
     /** Blocks its one step goes further than drawn at most, up to somebody that far away. */
@@ -662,15 +686,13 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         });
         // One charge: runs, gathers behind both forearms (shut from 0.40 on), pushes off, and the forearms go out as the
-        // window opens. It meets everybody in the way once, and whoever is hit goes along. With somebody near it begins
-        // later, in a picture whose way fits the room, so that no foot shuffles.
+        // window opens. It meets everybody in the way once, and whoever is hit goes along.
         GUARD_CRASH = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_charge", clip -> {
             SpecialTiming timing = SpecialTiming.of(SpecialPhases.GUARD_CRASH, 0.900F, 1.000F, CRASH_MISSED, 1.917F, 2.067F);
             return new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.CRASH_RAM), null,
                 strike(timing, 0.0F, timing.loads(), timing.strikes(), fist(body().handR), fist(body().handL))
                     .addProperty(AttackPhaseProperty.MAX_STRIKES_MODIFIER, ValueModifier.setter(3.0F)))
-                .outOfASprint(charge(SpecialPhases.GUARD_CRASH, 1.1F, timing.strikes(), timing.strikes(),
-                    new RunUp.Later(3.5F, 0.580F, 0.667F), new RunUp.Later(5.8F, 0.460F, 0.714F)))
+                .outOfASprint(charge(SpecialPhases.GUARD_CRASH, 1.1F, timing.strikes(), timing.strikes()))
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         });
         // The arms fly open and he falls forward over his feet until he catches himself.
@@ -694,7 +716,7 @@ public final class SorcerySpecials {
         });
         // The fist leaves the hip empty, the rear foot catches him in half a step, and he straightens into his stance.
         FINAL_BLOW_FEINT = builder.nextAccessor("biped/skill/compact_b_final_blow_feint", clip -> new FeintAnimation(LEAP_BLEND, 0.300F, clip));
-        SLIDE = builder.nextAccessor("biped/skill/compact_b_slide_rush", clip -> slide(clip));
+        SLIDE = builder.nextAccessor("biped/skill/compact_b_slide_rush", clip -> slide(clip, null));
         // Back onto the shoulders, and out of them he jumps feet first into the enemy, flies on behind him and lands on his
         // feet. The soles arrive 0.38 seconds after the touch, blend included.
         SLIDE_KICK = builder.nextAccessor("biped/skill/compact_b_slide_kick_kip", clip -> {
@@ -720,7 +742,7 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, null);
         });
-        DROPKICK = builder.nextAccessor("biped/skill/planted_b_dropkick_drive", clip -> dropkick(clip));
+        DROPKICK = builder.nextAccessor("biped/skill/planted_b_dropkick_drive", clip -> dropkick(clip, null));
         ELBOW_DROP = builder.nextAccessor(ELBOW_DROP_FILE, clip -> elbowDrop(clip, BLEND, 0.0F));
         ELBOW_DROP_MISS = builder.nextAccessor("biped/skill/planted_b_air_drop_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.ELBOW_DROP, 0.100F, 0.750F).down()));
@@ -763,14 +785,9 @@ public final class SorcerySpecials {
 
         // --- Folding, once more ---
         // At the end, so that no id of the clips above has moved.
-        // From 0.60 s on the same pictures as in the leap from standing. Before that he runs; he takes off at 0.480. The
-        // nearer the enemy, the fewer steps before the jump, and in the air he keeps the speed he took off with.
-        CHASE_RUN = builder.nextAccessor("biped/skill/chase_b_forward_far", clip -> {
-            RunUp run = charge(SpecialPhases.CHASE_RUN, 1.05F, 0.480F, 0.760F, new RunUp.Later(4.6F, 0.300F, 0.350F), new RunUp.Later(6.2F, 0.170F, 0.550F))
-                .lookingAside(LEAP_MEETS_BESIDE);
-            return leap(clip, SpecialHit.CHASE_START, startsTheChase(SpecialPhases.CHASE_RUN, 0.400F), 0.40F, 0.727F, run.way(), foot(body().legR),
-                JointColliderPair.of(body().rootJoint, BEHIND_THE_FOOT)).outOfASprint(run);
-        });
+        // From 0.60 s on the same pictures as in the leap from standing. Before that he runs; he takes off at 0.480,
+        // and in the air he keeps the speed he took off with.
+        CHASE_RUN = builder.nextAccessor("biped/skill/chase_b_forward_far", clip -> leapOutOfARun(clip, null));
         CHASE_FORWARD_MISS = builder.nextAccessor(CHASE_FORWARD_MISS_ID, clip ->
             fliesPast(clip, SpecialPhases.CHASE_LEAP).setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_MISS_FILE));
 
@@ -956,7 +973,7 @@ public final class SorcerySpecials {
                 SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.290F, 0.450F), 0.567F, 1.10F, () -> ONE_STEP_FURTHER)));
         TWO_HAND_PUSH_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_push_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.TWO_HAND_PUSH, 0.900F, 0.950F)));
-        FLYING_KICK = builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick", SorcerySpecials::flyingKick);
+        FLYING_KICK = builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick", clip -> flyingKick(clip, null));
         FLYING_KICK_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.FLYING_KICK, 1.181F, 1.433F)));
         AXE_KICK = builder.nextAccessor("biped/skill/divergent_fist_b_axe_kick", SorcerySpecials::axeKick);
@@ -993,19 +1010,42 @@ public final class SorcerySpecials {
         // --- Whoever is kicked in the back ---
         KICKED_IN_THE_BACK = builder.nextAccessor("biped/skill/kicked_in_the_back", clip -> bounced(clip));
         KICKED_IN_THE_BACK_LONG = builder.nextAccessor("biped/skill/kicked_in_the_back_long", clip -> bounced(clip));
+
+        // --- Out of a run with somebody near ---
+        // Up to 3.2 blocks a foot stands from the first picture on; from there on he comes down on it out of one bound.
+        NEAR.clear();
+        near(SpecialPhases.FLYING_KICK, 6.5F, builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick_nearer", clip -> flyingKick(clip, new RunUp.Brakes(0.0F, 0.733F))),
+            builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick_near", clip -> flyingKick(clip, new RunUp.Brakes(0.270F, 0.733F))));
+        near(SpecialPhases.SLIDE, 5.5F, builder.nextAccessor("biped/skill/compact_b_slide_rush_nearer", clip -> slide(clip, new RunUp.Brakes(0.0F, 0.530F))),
+            builder.nextAccessor("biped/skill/compact_b_slide_rush_near", clip -> slide(clip, new RunUp.Brakes(0.190F, 0.530F))));
+        near(SpecialPhases.DROPKICK, 6.5F, builder.nextAccessor("biped/skill/planted_b_dropkick_drive_nearer", clip -> dropkick(clip, new RunUp.Brakes(0.0F, 0.955F))),
+            builder.nextAccessor("biped/skill/planted_b_dropkick_drive_near", clip -> dropkick(clip, new RunUp.Brakes(0.340F, 0.955F))));
+        near(SpecialPhases.CHASE_RUN, 5.4F, builder.nextAccessor("biped/skill/chase_b_forward_far_nearer", clip -> leapOutOfARun(clip, new RunUp.Brakes(0.0F, 0.480F))),
+            builder.nextAccessor("biped/skill/chase_b_forward_far_near", clip -> leapOutOfARun(clip, new RunUp.Brakes(0.170F, 0.480F))));
+    }
+
+    /** The two drawings of a run-up for somebody near. */
+    private static void near(SpecialPhases phases, float upTo, AnimationAccessor<SpecialAnimation> onOneFoot, AnimationAccessor<SpecialAnimation> outOfABound) {
+        NEAR.add(new Near(phases, ONE_FOOT_STANDS, onOneFoot));
+        NEAR.add(new Near(phases, upTo, outOfABound));
+    }
+
+    private static SpecialAnimation leapOutOfARun(AnimationAccessor<SpecialAnimation> clip, @Nullable RunUp.Brakes brakes) {
+        RunUp run = charge(SpecialPhases.CHASE_RUN, 1.05F, 0.480F, 0.760F).lookingAside(LEAP_MEETS_BESIDE).braking(brakes);
+        return leap(clip, SpecialHit.CHASE_START, startsTheChase(SpecialPhases.CHASE_RUN, 0.400F), 0.40F, 0.727F, run.way(), foot(body().legR),
+            JointColliderPair.of(body().rootJoint, BEHIND_THE_FOOT)).outOfASprint(run);
     }
 
     /**
      * He runs, jumps off the right foot at 0.733 and lies in the air with his back up when the left foot goes out at 1.05. It is
-     * 0.65 blocks ahead of him then. As with the dropkick, the nearer the enemy, the fewer steps before the jump.
+     * 0.65 blocks ahead of him then.
      */
-    private static SpecialAnimation flyingKick(AnimationAccessor<SpecialAnimation> clip) {
+    private static SpecialAnimation flyingKick(AnimationAccessor<SpecialAnimation> clip, @Nullable RunUp.Brakes brakes) {
         float jumps = 0.733F;
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.FLYING_KICK, jumps, jumps, FLYING_KICKED, 1.400F, 1.700F);
         return new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.FLYING_KICK), null,
             strike(timing, 0.0F, jumps, 1.050F, JointColliderPair.of(body().legL, WIDE_FOOT)))
-            .outOfASprint(charge(SpecialPhases.FLYING_KICK, 1.10F, jumps, 1.080F, new RunUp.Later(4.4F, 0.600F, 0.180F),
-                new RunUp.Later(6.2F, 0.450F, 0.390F), new RunUp.Later(8.3F, 0.220F, 0.700F)))
+            .outOfASprint(charge(SpecialPhases.FLYING_KICK, 1.10F, jumps, 1.080F).braking(brakes))
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
     }
 
@@ -1160,7 +1200,7 @@ public final class SorcerySpecials {
      * follows. When he blocks, the slide ends there and he sits for the endlag. With nobody there he brakes and rolls
      * ({@link #SLIDE_MISS}).
      */
-    private static SpecialAnimation slide(AnimationAccessor<SpecialAnimation> clip) {
+    private static SpecialAnimation slide(AnimationAccessor<SpecialAnimation> clip, @Nullable RunUp.Brakes brakes) {
         float opens = 0.800F;
         // The left foot, the last one on the floor, lets go here. In the air he can't turn.
         float letsGo = 0.530F;
@@ -1172,9 +1212,7 @@ public final class SorcerySpecials {
                 this.stateSpectrumBlueprint.newTimePair(timing.next(), 1.750F).addState(EntityState.MOVEMENT_LOCKED, true);
             }
         };
-        slide.outOfASprint(charge(SpecialPhases.SLIDE, SpecialAims.SOLE_REACHES, opens, opens,
-            // The last push alone; with the left foot on the floor before it; out of the flight of the first stride.
-            new RunUp.Later(3.5F, 0.520F, 0.400F), new RunUp.Later(4.45F, 0.410F, 0.530F), new RunUp.Later(5.8F, 0.240F, 0.730F)).stayingAtHim().quickening());
+        slide.outOfASprint(charge(SpecialPhases.SLIDE, SpecialAims.SOLE_REACHES, opens, opens).stayingAtHim().quickening().braking(brakes));
         slide.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtABlock(SpecialPaths.stopsAtEdges(0.0F, 2.5)));
         return givesTheSprintBack(slide);
     }
@@ -1210,13 +1248,14 @@ public final class SorcerySpecials {
     }
 
     /**
-     * The way of a clip drawn as one charge, with the settings of its special.
+     * The way of a clip drawn as one charge, with the settings of its special. It is played from its first picture on however near the enemy is (the
+     * author, Dec 26: "the frames of the run-up must not be skipped"): with less room he only goes less far in the same time.
      *
      * @param takesOff he leaves the floor; the same as {@code arrives} for a move that stays on it
      */
-    private static RunUp charge(SpecialPhases phases, float standOff, float takesOff, float arrives, RunUp.Later... later) {
+    private static RunUp charge(SpecialPhases phases, float standOff, float takesOff, float arrives) {
         return new RunUp(SorceryConfig::specialRunUpSpeed, () -> SorceryConfig.specialAttackBlocks(phases), phases.defaultAttackBlocks(),
-            standOff, takesOff, arrives, List.of(later));
+            standOff, takesOff, arrives, List.of());
     }
 
     /**
@@ -1224,16 +1263,14 @@ public final class SorcerySpecials {
      * with a hop of one block. He runs, throws all of himself through the enemy and goes on into half a roll over the shoulder, as
      * far as there is a floor, never over an edge. Out of that roll he runs on after an enemy whose block has broken.
      */
-    private static SpecialAnimation dropkick(AnimationAccessor<SpecialAnimation> clip) {
+    private static SpecialAnimation dropkick(AnimationAccessor<SpecialAnimation> clip, @Nullable RunUp.Brakes brakes) {
         float opens = 1.240F;
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.DROPKICK, 0.940F, 0.940F, DROPKICK_MISSED, 2.360F, 2.680F).down();
         SpecialAnimation kick = new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.DROPKICK), null,
             strike(timing, 0.0F, timing.strikes(), opens, foot(body().legR), foot(body().legL))
                 .addProperty(AttackPhaseProperty.SWING_SOUND, SorcerySounds.SWING_RUSH.get()));
         kick.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
-        // The nearer the enemy, the fewer steps before the jump. The jump itself is never cut.
-        kick.outOfASprint(charge(SpecialPhases.DROPKICK, 1.05F, 0.955F, opens, new RunUp.Later(3.6F, 0.860F, 0.140F),
-            new RunUp.Later(5.4F, 0.800F, 0.200F), new RunUp.Later(6.2F, 0.700F, 0.300F), new RunUp.Later(8.3F, 0.360F, 0.650F)).keeping(0.85F));
+        kick.outOfASprint(charge(SpecialPhases.DROPKICK, 1.05F, 0.955F, opens).keeping(0.85F).braking(brakes));
         kick.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         // The right foot stamps, and he throws himself off it.
         return HitSplash.cracksTheFloor(kick, 0.800F, 0.4, () -> 1.0);

@@ -137,7 +137,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         if (later != null && leftOut == later.skips()) {
             return whole.begunLater(leftOut, timing.shareOfTheWindUp(leftOut));
         }
-        return run == null ? whole : run.clock(whole, leftOut);
+        return whole;
     }
 
     /** Real seconds the picture is held when the (last) blow of this clip hits. */
@@ -330,10 +330,21 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         return run == null ? 0.0F : run.blocks(clock(patch));
     }
 
+    /** The moments in which he brakes for somebody near; null for a drawing in which he does not. */
+    @Nullable
+    public RunUp.Brakes brakes() {
+        return run == null ? null : run.brakes();
+    }
+
+    /** Server, at the press. The room for the run-up ({@link RunUp#blocksAtTheBlow}); infinite for a move without one. */
+    double roomForItsRun(LivingEntityPatch<?> patch) {
+        return run == null ? Double.POSITIVE_INFINITY : run.blocksAtTheBlow(patch, clock(patch, 0.0F));
+    }
+
     /** Server, at the press. Seconds at the beginning of the clip that are left out this time. */
-    float leavesOut(LivingEntityPatch<?> patch) {
-        // A clip that always leaves out the same says so in its timing.
-        return run == null ? timing.start().skips() : run.leavesOut(patch, clock(patch, 0.0F));
+    float leavesOut() {
+        // A clip that leaves something out says so in its timing. A run-up is never cut (the author, Dec 26).
+        return timing.start().skips();
     }
 
     /**

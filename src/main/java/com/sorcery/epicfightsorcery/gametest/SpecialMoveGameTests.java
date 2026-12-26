@@ -23,6 +23,8 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
+import com.sorcery.epicfightsorcery.fist.PhaseClock;
+import com.sorcery.epicfightsorcery.fist.RunUp;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
@@ -188,9 +190,14 @@ public final class SpecialMoveGameTests {
         return clip.registryName().equals(patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName());
     }
 
-    /** The same for a special as a press begins it. With somebody near, the push has a clip of its own with one step. */
+    /** The same for a move out of a run: this drawing, or the one for somebody near. */
+    static boolean runsWith(LivingEntityPatch<?> patch, AnimationAccessor<SpecialAnimation> clip, SpecialPhases phases) {
+        return plays(patch, clip) || SorcerySpecials.nearOf(phases).stream().anyMatch(near -> plays(patch, near));
+    }
+
+    /** The same for a special as a press begins it. With somebody near, the push and the moves out of a run have a clip of their own. */
     static boolean begins(LivingEntityPatch<?> patch, SpecialMove move) {
-        return plays(patch, SorcerySpecials.of(move)) || move == SpecialMove.TWO_HAND_PUSH && plays(patch, SorcerySpecials.TWO_HAND_PUSH_NEAR);
+        return plays(patch, SorcerySpecials.of(move)) || SorcerySpecials.nearOf(SpecialPhases.of(move)).stream().anyMatch(near -> plays(patch, near)) || move == SpecialMove.TWO_HAND_PUSH && plays(patch, SorcerySpecials.TWO_HAND_PUSH_NEAR);
     }
 
     /** As if every blow met somebody: a ram of Todo's that hits nobody ends in its own pose and not in a roll. */
@@ -342,6 +349,9 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
             SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_RUSH, SorcerySpecials.CHASE_TOP,
             SorcerySpecials.COUNTER_ANSWER, SorcerySpecials.KNEE_UP));
+        for (SpecialPhases phases : SpecialPhases.values()) {
+            clips.addAll(SorcerySpecials.nearOf(phases));
+        }
         for (boolean toTheLeft : new boolean[] {false, true}) {
             clips.add(SorcerySpecials.liverBlow(toTheLeft).kick());
             clips.add(SorcerySpecials.cartwheel(toTheLeft).kick());
@@ -919,8 +929,15 @@ public final class SpecialMoveGameTests {
      * @param closes   the first tick after the end of the attack, or the last one when another clip has followed
      * @param opens    the first tick in which the hit window is open
      * @param meets    the first tick with somebody hit; -1 = nobody was
+     * @param times    seconds in the clip after each tick; 0 while he blends into it
+     * @param brakes   for a drawing for somebody near, in which he brakes on one foot, gathers and jumps: its moments; null for every other
+     * @param drawn    the way in the clip
      */
-    private record Way(List<Double> places, int takesOff, int closes, int opens, int meets) {
+    private record Way(List<Double> places, int takesOff, int closes, int opens, int meets, List<Float> times, @Nullable RunUp.Brakes brakes, TransformSheet drawn) {
+        private double step(int tick) {
+            return places.get(tick) - (tick == 0 ? 0.0 : places.get(tick - 1));
+        }
+
         private double end() {
             return places.get(places.size() - 1);
         }
@@ -959,7 +976,18 @@ public final class SpecialMoveGameTests {
 
     private static Way follow(ServerPlayerPatch patch, SpecialMove move, AnimationAccessor<SpecialAnimation> accessor, float yaw,
                               Runnable afterEachTick) {
-        return withItsWayIfLifted(accessor, () -> walk(patch, move, accessor.get(), yaw, afterEachTick));
+        return withItsWays(accessor, move == SpecialMove.CHASE_START ? SpecialPhases.CHASE_RUN : SpecialPhases.of(move),
+            () -> walk(patch, move, accessor.get(), yaw, afterEachTick));
+    }
+
+    /** As {@link #withItsWayIfLifted}, for a clip and its drawings for somebody near: each of them may lift him. */
+    static <T> T withItsWays(AnimationAccessor<SpecialAnimation> clip, SpecialPhases phases, Supplier<T> what) {
+        Supplier<T> does = what;
+        for (AnimationAccessor<SpecialAnimation> near : SorcerySpecials.nearOf(phases)) {
+            Supplier<T> before = does;
+            does = () -> withItsWayIfLifted(near, before);
+        }
+        return withItsWayIfLifted(clip, does);
     }
 
     /** As {@link #withItsWay}, for any clip: only one that lifts him has a track for its way. */
@@ -1014,7 +1042,7 @@ public final class SpecialMoveGameTests {
         }
     }
 
-    private static Way walk(ServerPlayerPatch patch, SpecialMove move, SpecialAnimation clip, float yaw, Runnable afterEachTick) {
+    private static Way walk(ServerPlayerPatch patch, SpecialMove move, SpecialAnimation usual, float yaw, Runnable afterEachTick) {
         ServerPlayer player = patch.getOriginal();
         player.setPos(RUNWAY);
         player.setOnGround(true);
@@ -1024,7 +1052,9 @@ public final class SpecialMoveGameTests {
         patch.preTick();
         SpecialMoves.start(patch, move);
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        SpecialAnimation clip = playing.getRealAnimation().get() instanceof SpecialAnimation begun ? begun : usual;
         List<Double> places = new ArrayList<>();
+        List<Float> times = new ArrayList<>();
         int takesOff = -1;
         int closes = -1;
         int opens = -1;
@@ -1048,6 +1078,7 @@ public final class SpecialMoveGameTests {
                 }
                 traveller.go(patch, clip);
                 places.add(player.getZ() - RUNWAY.z);
+                times.add(now.isLinkAnimation() ? 0.0F : playing.getElapsedTime());
             }
             // On a server the kick after the slide reaches the player a little later than the touch. Until then he must not
             // slide on through the enemy.
@@ -1058,7 +1089,7 @@ public final class SpecialMoveGameTests {
         }
         player.setSprinting(false);
         int last = places.size() - 1;
-        return new Way(places, takesOff < 0 ? last : takesOff, closes < 0 ? last : closes, opens, meets);
+        return new Way(places, takesOff < 0 ? last : takesOff, closes < 0 ? last : closes, opens, meets, times, clip.brakes(), clip.getCoord());
     }
 
     /** The track "Coord" of a clip's file: rows of a matrix with z up, whose last column is the place. */
@@ -1124,7 +1155,6 @@ public final class SpecialMoveGameTests {
         List<String> wrong = new ArrayList<>();
         runway(helper, Blocks.STONE, 18, null);
         for (Running running : Running.values()) {
-            // Between the whole blocks: the furthest enemies for whom the clips begin later (RunUp.Later), and a little further.
             for (double distance : new double[] {1.0, 2.0, 3.0, 3.48, 3.88, 4.0, 4.58, 5.0, 5.18, 5.58, 5.78, 6.0, 6.18, 6.22, 6.38, 7.0, 8.0, 8.58, 9.5}) {
                 if (running == Running.LEAP && distance > 9.0) {
                     // Mahito takes off earlier than the others, so he gets less than nine blocks far, his foot included.
@@ -1203,7 +1233,8 @@ public final class SpecialMoveGameTests {
     /**
      * The author, Dec 25: the attacks out of a run shuffled their feet, then burst forward; the ram struck before one saw
      * it, and the dropkick and Mahito's leap hung in the air on the spot. Now the way is one curve of speed, with somebody near too, and
-     * the enemy is hit as the forearms or the soles arrive.
+     * the enemy is hit as the forearms or the soles arrive. And Dec 26: "the frames of the run-up must not be skipped", so the blow comes
+     * after the whole wind-up of the settings, however near he is.
      */
     @GameTest(template = "empty")
     public static void aChargeIsOneCurveOfSpeedAndHitsWithTheLimb(GameTestHelper helper) {
@@ -1211,13 +1242,9 @@ public final class SpecialMoveGameTests {
         ServerPlayerPatch patch = patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
         runway(helper, Blocks.STONE, 18, null);
-        // How far the enemy is, and how many ticks after the press the hit window opens.
-        checkTheCharge(helper, patch, Running.RAM, new double[][] {{2.5, 13}, {3.0, 13}, {4.4, 14}, {5.5, 14}, {6.5, 20}}, wrong);
-        checkTheCharge(helper, patch, Running.KICK, new double[][] {{2.0, 8.3}, {3.0, 8.3}, {4.0, 8.3}, {6.0, 11.5}, {8.0, 16.1}}, wrong);
-        checkTheCharge(helper, patch, Running.DROPKICK, new double[][] {{2.0, 8}, {3.0, 8}, {4.0, 9}, {6.0, 11}, {8.0, 18}, {11.0, 25}}, wrong);
-        // One long stride in place of two short ones, and none at all with somebody right in front: he drops into the slide at once.
-        checkTheCharge(helper, patch, Running.SLIDE, new double[][] {{2.5, 5}, {3.0, 5}, {4.5, 11}, {5.5, 11}, {6.5, 15}}, wrong);
-        checkTheCharge(helper, patch, Running.LEAP, new double[][] {{2.0, 9.5}, {3.0, 9.5}, {4.4, 9.5}, {6.0, 11.7}, {7.5, 16.7}}, wrong);
+        for (Running running : Running.values()) {
+            checkTheCharge(helper, patch, running, wrong);
+        }
         runway(helper, Blocks.AIR, 18, null);
         SorceryPlayers.get(player).reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
@@ -1251,7 +1278,8 @@ public final class SpecialMoveGameTests {
 
     /**
      * The gate, Dec 25: a zombie walks towards the player, and with the room measured to where it stood he braked to nothing
-     * and then burst forward. He never does, from the distance on at which there is room for a run at all.
+     * and then burst forward. He never does, from the distance on at which there is room for a run at all; nearer
+     * he gathers on the spot, and he never bursts forward.
      */
     @GameTest(template = "empty")
     public static void aChargeAtSomebodyWhoWalksTowardsHimNeverStands(GameTestHelper helper) {
@@ -1260,7 +1288,7 @@ public final class SpecialMoveGameTests {
         List<String> wrong = new ArrayList<>();
         runway(helper, Blocks.STONE, 18, null);
         for (Running running : Running.values()) {
-            for (double distance : new double[] {running == Running.RAM ? 4.8 : 4.2, 5.5, 6.5, 8.0, 9.0}) {
+            for (double distance : new double[] {4.2, 5.5, 6.5, 8.0, 9.0}) {
                 Walker walker = new Walker(helper, player, distance);
                 player.setPos(RUNWAY);
                 Way way = run(patch, running, walker::walks);
@@ -1269,10 +1297,14 @@ public final class SpecialMoveGameTests {
                 if (way.meets() < way.opens()) {
                     wrong.add("does not hit him, " + what);
                 }
+                if (way.brakes() != null) {
+                    checkTheBraking(way, true, what, wrong);
+                    continue;
+                }
                 double before = 0.28;
                 for (int tick = 0; tick < way.opens(); tick++) {
                     double step = way.places().get(tick) - (tick == 0 ? 0.0 : way.places().get(tick - 1));
-                    if (step < 0.05 || step - before > 0.085) {
+                    if (step < (distance >= 8.0 ? 0.05 : -0.001) || step - before > 0.085) {
                         wrong.add("goes " + step + " after " + before + " in tick " + tick + ", " + what);
                     }
                     before = step;
@@ -1285,31 +1317,69 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
-    private static void checkTheCharge(GameTestHelper helper, ServerPlayerPatch patch, Running running, double[][] enemies, List<String> wrong) {
-        for (double[] enemy : enemies) {
+    private static void checkTheCharge(GameTestHelper helper, ServerPlayerPatch patch, Running running, List<String> wrong) {
+        // Nothing is left out in it: from the press to the first moment in which the limb can hit.
+        PhaseClock clock = running.clip.get().clock(patch);
+        double windUp = clock.secondsUntil(clock.drawn().strikes());
+        if (Math.abs(windUp - clock.wanted().windUp()) > 0.03) {
+            wrong.add(running + ": the wind-up is " + windUp + " seconds and not " + clock.wanted().windUp());
+        }
+        int opens = (int) Math.ceil(clock.secondsUntil(running.clip.get().phases[0].preDelay) * 20.0 - 0.001) - 1;
+        for (double ahead : new double[] {1.5, 2.0, 3.0, 4.0, 5.0, 6.5, 8.0}) {
             Mob zombie = put(helper, EntityType.ZOMBIE, 0.0);
-            zombie.setPos(RUNWAY.x, RUNWAY.y, RUNWAY.z + enemy[0]);
+            zombie.setPos(RUNWAY.x, RUNWAY.y, RUNWAY.z + ahead);
             Way way = run(patch, running);
             zombie.discard();
-            String what = running + " with one " + enemy[0] + " blocks away: " + way;
-            if (Math.abs(way.opens() - enemy[1]) > 1.3) {
-                wrong.add("opens too early or too late, " + what);
+            String what = running + " with one " + ahead + " blocks away: " + way;
+            LOGGER.info("{}, the limb is out in tick {} of {}", what, way.opens(), opens);
+            if (Math.abs(way.opens() - opens) > 1) {
+                wrong.add("opens too early or too late, not in tick " + opens + ", " + what);
             }
             if (way.meets() < way.opens() || way.meets() > way.opens() + 2) {
                 wrong.add("hits before or after the limb arrives, " + what);
             }
-            boolean hasRoom = enemy[0] >= 3.0;
+            if ((way.brakes() != null) != SorcerySpecials.nearOf(running == Running.LEAP ? SpecialPhases.CHASE_RUN : SpecialPhases.of(running.move), ahead).isPresent()) {
+                wrong.add("it is the wrong drawing for that distance, " + what);
+            }
+            if (way.brakes() != null) {
+                checkTheBraking(way, ahead >= 2.0, what, wrong);
+                continue;
+            }
+            // With less he gathers nearly on the spot.
+            boolean hasRoom = ahead >= 6.0;
             double before = 0.28;
             // The sole stays at the shin, so there the slide is over.
             int goesOnTo = running == Running.SLIDE ? way.opens() : Math.min(way.closes(), way.places().size());
             for (int tick = 0; tick < goesOnTo; tick++) {
                 double step = way.places().get(tick) - (tick == 0 ? 0.0 : way.places().get(tick - 1));
                 // Nobody bursts forward. Up to the hit he brakes hard only without room; after it he may lose speed.
-                boolean brakes = tick < way.opens() && before - step > (hasRoom ? 0.07 : 0.2);
-                if (step - before > 0.085 || brakes || step < (hasRoom ? 0.055 : 0.025)) {
+                boolean brakes = tick < way.opens() && before - step > (hasRoom ? 0.04 : 0.26);
+                if (step - before > 0.085 || brakes || step < (hasRoom ? 0.08 : -0.001)) {
                     wrong.add("goes " + step + " after " + before + " in tick " + tick + ", " + what);
                 }
                 before = step;
+            }
+        }
+    }
+
+    /**
+     * A drawing in which he brakes: as long as a foot stands he goes exactly as drawn, or it would slip, and off it every tick up to the blow takes him
+     * equally far, because in the air nobody gets faster.
+     *
+     * @param hasRoom nearer than about two blocks there is less room than the drawing takes, and the foot does slip
+     */
+    private static void checkTheBraking(Way way, boolean hasRoom, String what, List<String> wrong) {
+        double leaps = way.step(way.opens() - 1);
+        for (int tick = 1; tick < way.opens(); tick++) {
+            float from = way.times().get(tick - 1);
+            float to = way.times().get(tick);
+            double step = way.step(tick);
+            double wanted = way.drawn().getInterpolatedTranslation(from).z - way.drawn().getInterpolatedTranslation(to).z;
+            if (from > 0.0F && from >= way.brakes().lands() && to <= way.brakes().leaves() && Math.abs(step - wanted) > (hasRoom ? 0.01 : 0.12)) {
+                wrong.add("goes " + step + " and not " + wanted + " in tick " + tick + " while a foot stands, " + what);
+            }
+            if (from >= way.brakes().leaves() && (Math.abs(step - leaps) > 0.03 || step < 0.02)) {
+                wrong.add("goes " + step + " in tick " + tick + " of the leap and then " + leaps + ", " + what);
             }
         }
     }
@@ -2257,7 +2327,7 @@ public final class SpecialMoveGameTests {
         }
         // He stands on the floor here, so his storm of kicks begins with the hop.
         SpecialPhases phases = move == SpecialMove.CHASE_STORM ? SpecialPhases.CHASE_STORM_HOP : SpecialPhases.of(move);
-        // With somebody near a run-up begins in its middle. The drop does so too, because here he has not fallen far.
+        // The drop begins in its middle, because here he has not fallen far.
         float wanted = move == SpecialMove.ELBOW_DROP ? struck[0].clock(patch).wanted().windUp() : SorceryConfig.specialLengths(phases).windUp()
             - (SorcerySpecials.of(move).get() instanceof SpecialAnimation first ? SpecialMoves.shorterWindUp(patch, first) : 0.0F);
         if (Math.abs(windUp[0] * TICK - wanted) > 2.0F * TICK + 0.001F) {

@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.AnimationVariables;
@@ -24,8 +25,9 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * specials ({@code special/SpecialAnimation}) and for ordinary hits ({@link SprintHit}).
  * <ul>
  *   <li>With nobody in the way he goes as drawn, so that no foot slides.</li>
- *   <li>With somebody near, the clip begins later ({@link Later}) and the run-up is one curve of speed that ends at him
- *       when the limb arrives ({@link RunUpRules#next}, and with a jump {@link RunUpRules#leaps}).</li>
+ *   <li>With somebody near, the run-up is one curve of speed that ends at him
+ *       when the limb arrives ({@link RunUpRules#next}, and with a jump {@link RunUpRules#leaps}). An ordinary hit begins its clip later
+ *       then ({@link Later}); a special never does, so that whoever it is meant for sees all of its wind-up.</li>
  *   <li>From there on he goes as drawn. On the floor he gathers speed when he was slow ({@link RunUpRules#drives}); in the
  *       air he never gets faster ({@link RunUpRules#glides}), and whoever he hits takes some of his speed.</li>
  * </ul>
@@ -42,33 +44,49 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * @param keeps        what is left of his speed when he kicks somebody in the air, 0 to 1
  * @param quickens     up to somebody he gets faster from step to step, in place of arriving at the speed of his run
  * @param looksAside   with nobody in the way he also stops at somebody this many blocks beside it; 0 = he runs past
+ * @param brakes       for a drawing in which he brakes and gathers in front of somebody near; null for every other
  */
 public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float drawnBlocks, float standOff, float takesOff, float arrives,
-                    List<Later> later, boolean staysAtHim, float keeps, boolean quickens, double looksAside) {
+                    List<Later> later, boolean staysAtHim, float keeps, boolean quickens, double looksAside,
+                    @Nullable Brakes brakes) {
 
     public RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float drawnBlocks, float standOff, float takesOff, float arrives, List<Later> later) {
-        this(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, false, AFTER_A_KICK, false, 0.0);
+        this(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, false, AFTER_A_KICK, false, 0.0, null);
     }
 
     /** The same for a limb that stays at the first one it meets, wherever on the way that is: the sole of the slide. */
     public RunUp stayingAtHim() {
-        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, true, keeps, quickens, looksAside);
+        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, true, keeps, quickens, looksAside, brakes);
     }
 
     /** The same for a kick into which he puts all of himself: more of his speed is left. */
     public RunUp keeping(float share) {
-        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, staysAtHim, share, quickens, looksAside);
+        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, staysAtHim, share, quickens, looksAside, brakes);
     }
 
     /** The same for a clip of few long strides, each longer than the one before ({@link RunUpRules#quickens}). */
     public RunUp quickening() {
-        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, staysAtHim, keeps, true, looksAside);
+        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, staysAtHim, keeps, true, looksAside, brakes);
     }
 
     /** The same for a blow that is wider than the way: he does not run past somebody whom it would meet. */
     public RunUp lookingAside(double blocks) {
-        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, staysAtHim, keeps, quickens, blocks);
+        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, staysAtHim, keeps, quickens, blocks, brakes);
     }
+
+    /** The same way for the drawing in which he brakes: from the picture in which he leaves the floor on the two are one. */
+    public RunUp braking(@Nullable Brakes drawn) {
+        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, staysAtHim, keeps, quickens, looksAside, drawn);
+    }
+
+    /**
+     * The moments of a drawing in which one step brakes the run and he gathers over it. As long as a foot stands he goes exactly as drawn, or it would
+     * slip; what room there is besides, he covers in the air ({@link RunUpRules#flies}).
+     *
+     * @param lands  seconds in the clip at which the bound is over and the braking foot stands; 0 when one stands from the first picture on
+     * @param leaves seconds in the clip at which the last foot leaves the floor
+     */
+    public record Brakes(float lands, float leaves) {}
 
     private Optional<SpecialPaths.Ahead> whoIsAhead(LivingEntity mover, float yaw, double reach) {
         return SpecialPaths.whoIsAhead(mover, yaw, reach).or(() -> SpecialPaths.whoIsAheadOrBeside(mover, yaw, reach, looksAside));
@@ -140,7 +158,9 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
             RunUpRules.Step step;
             // With the limb out he only goes on: whoever it has met falls, and is nobody to run up to any more.
             boolean isOut = !blends && to >= clip.phases[0].preDelay;
-            if (somebody && !isOut) {
+            if (somebody && !isOut && brakes != null) {
+                step = brakes(drawn, clock, room, now, blends, blendLeft, blends ? enters : from, Math.min(to, arrives), tick);
+            } else if (somebody && !isOut) {
                 float air = takesOff < arrives ? clock.secondsBetween(Math.max(takesOff, blends ? enters : from), arrives) : 0.0F;
                 step = air > 0.0F ? RunUpRules.leaps(now, room, left - air, air, tick)
                     : quickens ? RunUpRules.quickens(now, room, left, tick) : RunUpRules.next(now, room, left, tick);
@@ -177,6 +197,37 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
         return oneTick(clip, blends, from, to, blocks);
     }
 
+    /**
+     * The way of one tick up to somebody in a drawing in which he brakes.
+     *
+     * @param from the moment of the clip this tick begins at; while he blends into it, the one it is entered at
+     * @param tick real seconds of this piece
+     */
+    private RunUpRules.Step brakes(Drawn drawn, PhaseClock clock, float room, float now, boolean blends, float blendLeft, float from, float to, float tick) {
+        float lands = brakes.lands();
+        float leaves = brakes.leaves();
+        float stands = drawn.at(leaves) - drawn.at(Math.clamp(from, lands, leaves));
+        float leap = clock.secondsBetween(Math.max(from, leaves), arrives);
+        float off = leap + blendLeft + (from < lands ? clock.secondsBetween(from, lands) : 0.0F);
+        // In the leap he gets no faster any more. Before it, a foot that is about to stand brings him down from the speed of his run.
+        float most = from > leaves ? now : blends || from < lands ? lands > 0.0F ? RunUpRules.BOUNDS_WITH : RunUpRules.PUTS_THE_FOOT_DOWN_WITH : Float.MAX_VALUE;
+        float flies = RunUpRules.flies(room, stands, off, most);
+        if (blends) {
+            return new RunUpRules.Step(flies * tick, flies);
+        }
+        float bound = from < lands ? clock.secondsBetween(from, Math.min(to, lands)) : 0.0F;
+        float leaps = to > leaves ? clock.secondsBetween(Math.max(from, leaves), to) : 0.0F;
+        float onTheFloor = tick - bound - leaps;
+        float walked = 0.0F;
+        if (to > lands && from < leaves) {
+            float begins = Math.max(from, lands);
+            walked = RunUpRules.onTheFoot(drawn.at(Math.min(to, leaves)) - drawn.at(begins), stands, room - flies * bound, leap,
+                onTheFloor / clock.secondsBetween(begins, leaves));
+        }
+        float then = leaps > 0.0F || to <= lands ? flies : Math.max(0.0F, walked / Math.max(onTheFloor, 0.001F));
+        return new RunUpRules.Step(flies * (bound + leaps) + walked, then);
+    }
+
     /** The way of one tick for Epic Fight: to the side and up as drawn, and so many blocks ahead. */
     public static TransformSheet oneTick(ActionAnimation clip, boolean blends, float from, float to, float ahead) {
         Vec3f before = blends ? new Vec3f() : clip.getCoord().getInterpolatedTranslation(from);
@@ -201,7 +252,8 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
 
         /** Blocks from the beginning of the clip to this moment of it. */
         private float at(float time) {
-            float longer = speed.get() / SPRINT;
+            // A foot that stands must not go further because the run is faster.
+            float longer = brakes == null ? speed.get() / SPRINT : 1.0F;
             if (time <= strikes) {
                 return longer * inTheClip(time);
             }
@@ -218,6 +270,13 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
     public float blocks(PhaseClock clock) {
         // About the speed of the run all the way: he gathers in the middle and pushes off at the end.
         return speed.get() * clock.secondsUntil(clock.drawn().strikes()) + attackBlocks.get();
+    }
+
+    /** Server, at the press. Blocks to the enemy in the way when the blow arrives, if he walks on as he does; infinite with nobody there. */
+    public double blocksAtTheBlow(LivingEntityPatch<?> patch, PhaseClock clock) {
+        float left = clock.secondsUntil(arrives);
+        return whoIsAhead(patch.getOriginal(), patch.getYRot(), blocks(clock) + standOff + FASTEST_ENEMY * left)
+            .map(him -> him.blocks() - him.comesNearer(patch.getYRot()) * left).orElse(Double.POSITIVE_INFINITY);
     }
 
     /**

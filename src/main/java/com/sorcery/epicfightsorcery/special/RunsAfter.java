@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -80,9 +81,11 @@ final class RunsAfter {
 
     /** While the kick lands: seconds until the blow at the end of the run has landed at the latest. */
     static float untilTheBlow(ServerPlayerPatch patch) {
-        SpecialAnimation kick = SorcerySpecials.DROPKICK.get();
+        SpecialCast cast = SpecialMoves.castOf(patch.getOriginal());
+        AnimationAccessor<SpecialAnimation> kicks = cast.near == null ? SorcerySpecials.DROPKICK : cast.near;
+        SpecialAnimation kick = kicks.get();
         SpecialAnimation run = SorcerySpecials.DROPKICK_CHASE.get();
-        float time = Math.max(0.0F, SpecialMoves.timeIn(patch, SorcerySpecials.DROPKICK));
+        float time = Math.max(0.0F, SpecialMoves.timeIn(patch, kicks));
         return kick.clock(patch).after(BlowOutcome.HIT).secondsBetween(time, SorcerySpecials.CHASE_FOLLOWS)
             + run.clock(patch).after(BlowOutcome.MISSED).secondsUntil(run.phases[0].contact);
     }

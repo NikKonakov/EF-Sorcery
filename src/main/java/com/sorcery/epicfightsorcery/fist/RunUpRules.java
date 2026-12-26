@@ -24,6 +24,11 @@ public final class RunUpRules {
     /** Blocks per second in the air when there is hardly any room. Slower, he would hang on the spot. */
     private static final float FLIES = 0.6F;
 
+    /** Blocks per second of the bound before a braking step at most. */
+    static final float BOUNDS_WITH = 7.4F;
+    /** And when there is no bound and the first picture already has a foot on the floor. */
+    static final float PUTS_THE_FOOT_DOWN_WITH = 2.0F;
+
     /**
      * A piece of the way.
      *
@@ -106,6 +111,33 @@ public final class RunUpRules {
         float onTheFloor = Math.min(seconds, floor);
         float then = first + (flies - first) * onTheFloor / floor;
         return new Step((first + then) / 2.0F * onTheFloor + flies * (seconds - onTheFloor), then);
+    }
+
+    /**
+     * Blocks per second in the air in a drawing in which he brakes and gathers in between ({@link RunUp.Brakes}): the same in the bound before it and in the
+     * leap after it, so that the two and the way over his foot together end at the enemy.
+     *
+     * @param room   blocks left until he is close enough to hit
+     * @param stands blocks he still goes while a foot stands
+     * @param off    seconds he is still in the air
+     * @param most   no faster than this
+     */
+    static float flies(float room, float stands, float off, float most) {
+        return Math.min(most, off > 0.0F ? Math.max(FLIES, (room - stands) / off) : FLIES);
+    }
+
+    /**
+     * A piece of the way over the braking foot: exactly as drawn. Only when there is less room than the drawing takes, he comes less far, evenly.
+     *
+     * @param drawn  blocks the clip goes in this piece, less than nothing when he sways back
+     * @param stands blocks it goes from here until he leaves the floor
+     * @param room   blocks left until he is close enough to hit
+     * @param leap   seconds in the air after it
+     * @param share  the part of the time left on the floor that this piece takes, 0 to 1
+     */
+    static float onTheFoot(float drawn, float stands, float room, float leap, float share) {
+        float tooFar = Math.clamp(stands + FLIES * leap - room, 0.0F, Math.max(0.0F, stands));
+        return drawn - tooFar * share;
     }
 
     /** A piece of the way after a kick in the air: as drawn, but never faster than he is. */

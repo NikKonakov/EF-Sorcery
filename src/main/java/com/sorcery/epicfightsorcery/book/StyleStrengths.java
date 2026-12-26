@@ -176,10 +176,7 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
         double windUp = lengths.windUp();
         double attack = lengths.attack();
         double after = lengths.endlagHit();
-        if (move == SpecialMove.GUARD_CRASH) {
-            // With an enemy within six blocks the clip begins later. Further away nobody could punch him either.
-            windUp = 0.75;
-        } else if (move == SpecialMove.SLIDE) {
+        if (move == SpecialMove.SLIDE) {
             // The sole touches as soon as its window opens. The kick needs 0.44 seconds more, the landing 0.39.
             attack = 0.44;
             after = 0.39;

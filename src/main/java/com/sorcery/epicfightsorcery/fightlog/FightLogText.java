@@ -31,7 +31,7 @@ public final class FightLogText {
     private static final Pattern AIR = Pattern.compile("(^|_)air(_?slash)?(_|$)");
     /** The mark of a move drawn a second time, as in "slide_kick_kip", or with a wind-up of its own, as in "slide_rush",
      * "guard_ram_charge" and "dropkick_drive". */
-    private static final Pattern SECOND_DRAWING = Pattern.compile("_(long|far|rush|kip|charge|impact|leap|drive)$");
+    private static final Pattern SECOND_DRAWING = Pattern.compile("(_(long|far|rush|kip|charge|impact|leap|drive|near))+$");
     /** The style's own word at the front of the clips of Dec 23, as in "planted_b_dropkick". */
     private static final Pattern STYLE = Pattern.compile("^(divergent_fist|compact|planted|loose)_b_");
     /** Mahito's leaps, as in "chase_b_low_circle". */
@@ -63,7 +63,7 @@ public final class FightLogText {
         if (AIR.matcher(name).find()) {
             return "Air attack";
         }
-        // "_follow", "_far" and the others mark a second drawing of a move; its name is the same.
+        // "_far", "_near" and the others mark a second drawing of a move; its name is the same.
         String move = LEAP.matcher(SECOND_DRAWING.matcher(name).replaceFirst("")).replaceFirst("leap_");
         String words = STYLE.matcher(move).replaceFirst("").replace('_', ' ').trim();
         return words.isEmpty() ? "Hit" : Character.toUpperCase(words.charAt(0)) + words.substring(1);

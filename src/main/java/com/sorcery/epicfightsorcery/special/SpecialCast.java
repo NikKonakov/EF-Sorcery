@@ -9,6 +9,7 @@ import javax.annotation.Nullable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 
 /**
  * One special move of one player on the server, from the key press to its end: which part is
@@ -119,8 +120,8 @@ public final class SpecialCast {
     boolean outOfARun;
     /** Mahito stands on the floor when his storm of kicks begins: a clip of its own, in which he hops up to the first kick. */
     boolean hopsUp;
-    /** Somebody stands right in front of Base when he pushes: a clip of its own with one step in place of three. */
-    boolean near;
+    /** Somebody is near: another drawing of the same move. Base pushes with one step in place of three, and out of a run he gathers in place of running. */
+    @Nullable AnimationAccessor<SpecialAnimation> near;
     /** The cartwheel in the middle of a series: the enemy staggers beside him, and this ordinary hit comes next ({@link FollowUps#extendsTheSeries}). */
     boolean extendsTheSeries;
     int nextOfTheSeries;
