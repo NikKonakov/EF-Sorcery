@@ -764,7 +764,7 @@ public final class SorcerySpecials {
             MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.kicksWhomHeTouched(0.330F, 0.74F, 1.5F);
             // The touch and the kick are one blow, so nothing gets in between (the author, Dec 25).
             return new SpecialAnimation(0.05F, clip, timing, List.of(SpecialHit.SLIDE_KICK), SpecialAims::strikeTouched,
-                strike(timing, 0.0F, 0.0F, 0.310F, foot(body().legR), foot(body().legL))).untouchable(Untouchable.ALL_OF_IT)
+                strike(timing, 0.0F, 0.0F, 0.310F, foot(body().legR), foot(body().legL))).untouchable(Untouchable.ALL_OF_IT).goesOnWith(GoesOn.SERIES)
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 3.2));
@@ -1127,7 +1127,7 @@ public final class SorcerySpecials {
     private static SpecialAnimation leapOutOfARun(AnimationAccessor<SpecialAnimation> clip, @Nullable RunUp.Brakes brakes) {
         RunUp run = charge(SpecialPhases.CHASE_RUN, 1.05F, 0.480F, 0.760F).lookingAside(LEAP_MEETS_BESIDE).braking(brakes);
         return leap(clip, SpecialHit.CHASE_START, startsTheChase(SpecialPhases.CHASE_RUN, 0.400F), 0.40F, 0.727F, run.way(), foot(body().legR),
-            JointColliderPair.of(body().rootJoint, BEHIND_THE_FOOT)).outOfASprint(run);
+            JointColliderPair.of(body().rootJoint, BEHIND_THE_FOOT)).outOfASprint(run).goesOnWith(GoesOn.LEAP);
     }
 
     /**

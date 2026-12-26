@@ -170,16 +170,16 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
         };
     }
 
-    /** From the press to the moment he is free again after a hit, without the impact. */
+    /** From the press to the moment he can go on with the fight after a hit, without the impact. */
     private static double secondsOf(SpecialMove move, boolean running) {
         Lengths lengths = phasesOf(move, running).defaults();
         double windUp = lengths.windUp();
         double attack = lengths.attack();
-        double after = lengths.endlagHit();
+        double early = phasesOf(move, running).goesOnSeconds();
+        double after = early > 0.0 ? early : lengths.endlagHit();
         if (move == SpecialMove.SLIDE) {
-            // The sole touches as soon as its window opens. The kick needs 0.44 seconds more, the landing 0.39.
+            // The sole touches as soon as its window opens. The kick needs 0.44 seconds more.
             attack = 0.44;
-            after = 0.39;
         } else if (move == SpecialMove.BRACE_ANSWER) {
             // He sets himself in 0.26, and the enemy's blow comes in the middle of the wait of 0.94.
             windUp += 0.26 + 0.47;

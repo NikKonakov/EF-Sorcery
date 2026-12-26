@@ -312,10 +312,11 @@ public final class SorceryConfig {
     /** How long the phases of every special last. Read them through {@link #specialLengths} and {@link #specialAttackBlocks}. */
     private static final Map<SpecialPhases, PhaseKeys> SPECIAL_PHASES = new EnumMap<>(SpecialPhases.class);
 
-    /** The config values of one special's phases. Null: the endlags of a movement that cannot fail, and attackBlocks for a move that is no dash. */
+    /** The config values of one special's phases. Null: the endlags of a movement that cannot fail, attackBlocks for a move that is no dash, and goesOn for one after which all comes at once. */
     private record PhaseKeys(ModConfigSpec.DoubleValue windUp, ModConfigSpec.DoubleValue attack,
                              ModConfigSpec.DoubleValue afterHit, @Nullable ModConfigSpec.DoubleValue afterBlock,
-                             @Nullable ModConfigSpec.DoubleValue afterMiss, @Nullable ModConfigSpec.DoubleValue attackBlocks) {}
+                             @Nullable ModConfigSpec.DoubleValue afterMiss, @Nullable ModConfigSpec.DoubleValue attackBlocks,
+                             @Nullable ModConfigSpec.DoubleValue goesOn) {}
     /** Seconds before a special that prolongs a combo or waits for a blow may be used again. Read them through {@link #specialCooldownSeconds}. */
     public static final Map<SpecialMove, ModConfigSpec.DoubleValue> SPECIAL_COOLDOWNS = new EnumMap<>(SpecialMove.class);
     /** Read it through {@link #specialEnergyFrom}. */
@@ -992,6 +993,8 @@ public final class SorceryConfig {
             "  block until it is over. Block and miss are the punishment; it is never shorter than half a second in the struck",
             "  pose and the way back out of it, or than the clip in which he loses his balance. After a hit he has to be on his feet, and then comes the pause",
             "  (style.hitPauseSeconds), in which he is free. He is never free before the held picture of the hit moves again (section hitStop).",
+            "goesOnSeconds: only for two moves: after a hit what goes on with the fight comes so soon after the attack, everything else when endlagHitSeconds",
+            "  is over. After the Trickster's leap out of a run it is the next leap; after the kick of the Brawler's slide the next hit, a dodge or a block.",
             "attackBlocks: only for the moves out of a sprint: blocks from the take-off to the end of the attack, with nobody in",
             "  the way. In the wind-up before it he runs on at about runUpSpeed, and that comes on top.",
             "First guesses, to be tuned in the game.").push("phases");
@@ -1009,7 +1012,8 @@ public final class SorceryConfig {
                 seconds(builder, "endlagHitSeconds", lengths.endlagHit()),
                 phases.canFail() ? seconds(builder, "endlagBlockSeconds", lengths.endlagBlock()) : null,
                 phases.canFail() ? seconds(builder, "endlagMissSeconds", lengths.endlagMiss()) : null,
-                phases.isDash() ? track(builder.defineInRange("attackBlocks", asWritten(phases.defaultAttackBlocks()), 0.5, 20.0)) : null));
+                phases.isDash() ? track(builder.defineInRange("attackBlocks", asWritten(phases.defaultAttackBlocks()), 0.5, 20.0)) : null,
+                phases.goesOnSeconds() > 0.0F ? seconds(builder, "goesOnSeconds", phases.goesOnSeconds()) : null));
             builder.pop();
         }
         builder.pop();
@@ -1651,6 +1655,12 @@ public final class SorceryConfig {
         float afterHit = number(keys.afterHit(), 0.0F);
         return new Lengths(number(keys.windUp(), 0.0F), number(keys.attack(), 0.0F), afterHit,
             number(keys.afterBlock(), afterHit), number(keys.afterMiss(), afterHit));
+    }
+
+    /** Seconds after a hit of this special from which what goes on with the fight may follow already ({@link SpecialPhases#goesOnSeconds}). */
+    public static float specialGoesOnSeconds(SpecialPhases phases) {
+        PhaseKeys keys = SPECIAL_PHASES.get(phases);
+        return keys == null ? phases.goesOnSeconds() : number(keys.goesOn(), 0.0F);
     }
 
     /** Blocks a special out of a sprint covers from its take-off to the end of its attack when nobody is in the way. */

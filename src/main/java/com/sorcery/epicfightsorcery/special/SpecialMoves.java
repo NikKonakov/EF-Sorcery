@@ -293,6 +293,10 @@ public final class SpecialMoves {
 
     /** The same with this movement key held: out of a hit that a shield stopped, only the kick from behind comes at once. */
     static boolean mayFollow(PlayerPatch<?> patch, ChaseRules.Held held) {
+        GoesOn early = goesOnNow(patch);
+        if (early != null) {
+            return early == GoesOn.LEAP && Chasing.nextLeap(patch, held).isPresent();
+        }
         if (BlowPause.isInEndlag(patch) && !followsTheHit(patch, held)) {
             return false;
         }
@@ -302,6 +306,18 @@ public final class SpecialMoves {
         boolean closesTheDistance = inAction && patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof SprintHit;
         return Chasing.nextLeap(patch, held).isPresent() || !closesTheDistance && SpecialRules.mayFollow(SorceryPlayers.view(patch.getOriginal()).styleStep(),
             inAction);
+    }
+
+    /** Both sides. He still lands after a special that has hit: what may he begin already? Null for nothing, and when he is free or in no such move. */
+    @Nullable
+    private static GoesOn goesOnNow(PlayerPatch<?> patch) {
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        return !playing.isEnd() && playing.getAnimation().get() instanceof SpecialAnimation clip ? clip.goesOnAt(patch, playing.getElapsedTime()) : null;
+    }
+
+    /** Both sides. He still lands after a leap that has hit, and the next one may begin already, with one of the movement keys. */
+    public static boolean leapsOn(PlayerPatch<?> patch) {
+        return goesOnNow(patch) == GoesOn.LEAP && mayFollow(patch);
     }
 
     /**

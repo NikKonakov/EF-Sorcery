@@ -276,6 +276,9 @@ class SorceryConfigTest {
             if (phases.isDash()) {
                 keys.put(section + "attackBlocks", null);
             }
+            if (phases.goesOnSeconds() > 0.0F) {
+                keys.put(section + "goesOnSeconds", null);
+            }
         }
         keys.put("special.waveRadius", null);
         keys.put("special.elbowSafeFall", null);

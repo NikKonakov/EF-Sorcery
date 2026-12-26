@@ -119,6 +119,7 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
     /** But never by more seconds of the clip than this, however long the impact: he would sink into the enemy. */
     private static final float CREEPS_AT_MOST = 0.032F;
     private static final float TICK = 0.05F;
+    private static final float ROUNDING = 0.001F;
     /** No phase takes no time at all, or a clip would jump. */
     private static final float SHORTEST = TICK;
 
@@ -320,6 +321,19 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
     /** After the attack: can he do something again? */
     public boolean isFree(float clipTime) {
         return pose(0.0F).hasBegun(clipTime);
+    }
+
+    /**
+     * After a hit: is a moment over at which he may already do a part of all that? It can lie before he stands. An impact comes on top, as with the endlag.
+     *
+     * @param after real seconds after the attack
+     */
+    public boolean isPast(float clipTime, float after) {
+        if (!hasHit() || clipTime < drawn.closes) {
+            return false;
+        }
+        float since = secondsBetween(drawn.closes, Math.min(clipTime, drawn.stands)) + pose(0.0F).stoodFor(clipTime);
+        return since >= after + impactAdds() - ROUNDING;
     }
 
     /**

@@ -397,6 +397,7 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 | Wind-up | He loads. The enemy can see it coming and answer | `windUpSeconds` |
 | Attack | The blow travels and can hit | `attackSeconds` |
 | Endlag | He can do nothing: no hit, no dodge, no block. After a hit at least until the held picture moves again | `endlagHitSeconds`, `endlagBlockSeconds`, `endlagMissSeconds` |
+| The fight goes on | Only after a hit, and in two moves: a part of all that a moment earlier, before he has landed. The endlag never ends before he stands, this moment can | `goesOnSeconds` |
 | Pause | Only after a hit: he still stands in the struck pose, and everything is allowed | `style.hitPauseSeconds` |
 
 The defaults, in seconds. They come from the proposal the author took as a start; he picks the final ones in the game.
@@ -410,7 +411,7 @@ The defaults, in seconds. They come from the proposal the author took as a start
 | Back Kick | `backKickAside` | 0.667 | 0.08 | 0.55, and the impact on top | 0.60 | 1.00 | 1.25 times | |
 | Guard Crash (put aside, no setting) | | 1.05 | 0.80 | 0.30 | 0.60 | 0.90 | 1.5 times, and he is pushed back | 7.2 |
 | Final Blow | `finalBlowWeight` | 2.00 | 0.20 | 0.40, and the impact on top | 0.40 | 1.10 | goes through | |
-| Slide | `slideStrides` | 0.85 | 0.60 | 0.25 | 0.80 | 1.38 | as a punch; no kick follows | 7.2 |
+| Slide | `slideLands` | 0.85 | 0.60 | 0.55; the next hit, a dodge or a block from 0.39 | 0.80 | 1.38 | as a punch; no kick follows | 7.2 |
 | Liver Blow | `liverBlowAside` | 0.46 | 0.05 | 0.25, and the impact on top | 0.60 | 0.95 | as a punch | |
 | Rising Knee | `kneeUp` | 0.30 | 0.05 | 0.25, and the impact on top | 0.50 | 0.95 | breaks it, and he staggers | |
 | Cartwheel to the side, put aside | `cartwheelKick` | 0.45 | 0.08 | 0.45, and the impact on top | 0.50 | 1.05 | as a punch, and he is shoved aside | |
@@ -428,7 +429,7 @@ The defaults, in seconds. They come from the proposal the author took as a start
 | Shoulder shove | `shoulderShove` | 0.40 | 0.12 | 0.35 | 0.55 | 0.95 | 1.5 times | |
 | Side sweep | `sideSweepAside` | 0.62 | 0.18 | 0.35 | 0.60 | 1.00 | as a punch | |
 | Answer after the brace | `braceAnswer` | 0.72 | 0.06 | 0.35 | 0.55 | 1.05 | breaks it | the wait before it is `braceWaitSeconds` |
-| The chase, first leap out of a run | `chaseRun` | 0.56 | 0.43 | 0.30 | 0.60 | 0.90 | as a punch | 5 |
+| The chase, first leap out of a run | `chaseRunLands` | 0.56 | 0.43 | 0.50; the next leap from 0.30 | 0.60 | 0.90 | as a punch | 5 |
 | The chase, leaps forward and up | `chaseLeap` | 0.35 | 0.15 | 0.20 | 0.70 | 0.90 | as a punch | |
 | The chase, leap down | `chaseLeapDown` | 0.62 | 0.12 | 0.20 | 0.70 | 0.90 | as a punch | |
 | The chase, storm of kicks | `chaseKickStorm` | 0.34 | 1.37 | 0.20 | 0.70 | 0.90 | as a punch, each kick | |

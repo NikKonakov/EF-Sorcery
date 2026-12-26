@@ -32,8 +32,11 @@ public enum SpecialPhases {
     GUARD_CRASH("guardCharge", new Lengths(1.05F, 0.80F, 0.30F, 0.60F, 0.90F), 7.2F),
     /** Not "finalBlow" and "finalBlowLong": a file with the times of the shorter ones of before would play this too fast. */
     FINAL_BLOW("finalBlowWeight", new Lengths(2.00F, 0.20F, 0.40F, 0.40F, 1.10F)),
-    /** Not "slideGlide" and "slideRush": a file with the times of the slower ones of before would play this too slowly. Its blocks are those with the sole out. */
-    SLIDE("slideStrides", new Lengths(0.85F, 0.60F, 0.25F, 0.80F, 1.38F), 7.2F),
+    /**
+     * Not "slideGlide" and "slideRush": a file with the times of the slower ones of before would play this too slowly, and one with "slideStrides"
+     * would cut the landing off. Its blocks are those with the sole out. After its kick he goes on with the series before he can do anything else.
+     */
+    SLIDE("slideLands", new Lengths(0.85F, 0.60F, 0.55F, 0.80F, 1.38F), 7.2F, 0.39F),
     /** To the side: the slip and the leap round him are all of its wind-up. */
     LIVER_BLOW("liverBlowAside", new Lengths(0.46F, 0.05F, 0.25F, 0.60F, 0.95F)),
     /** The leg goes up out of the step, and he stands on the other one until it is down again. */
@@ -76,8 +79,11 @@ public enum SpecialPhases {
     BRACE_ANSWER("braceAnswer", new Lengths(0.72F, 0.06F, 0.35F, 0.55F, 1.05F)),
     /** The slow leap from standing. No key gives it since the spinning top took its place; the author keeps it for a later follow-up. */
     CHASE_START("chaseStart", new Lengths(0.80F, 0.20F, 0.30F, 0.60F, 0.90F)),
-    /** The same leap out of a run. Its attack begins with the crouch before the jump. */
-    CHASE_RUN("chaseRun", new Lengths(0.56F, 0.43F, 0.30F, 0.60F, 0.90F), 5.0F),
+    /**
+     * The same leap out of a run. Its attack begins with the crouch before the jump. The next leap may follow before he can do anything else. Not "chaseRun": a
+     * file with the times of the shorter landing would cut that off.
+     */
+    CHASE_RUN("chaseRunLands", new Lengths(0.56F, 0.43F, 0.50F, 0.60F, 0.90F), 5.0F, 0.30F),
     CHASE_LEAP("chaseLeap", new Lengths(0.35F, 0.15F, 0.20F, 0.70F, 0.90F)),
     /** The leap down turns over first, so its blow comes later than those of the other two. */
     CHASE_DOWN("chaseLeapDown", new Lengths(0.62F, 0.12F, 0.20F, 0.70F, 0.90F)),
@@ -110,15 +116,21 @@ public enum SpecialPhases {
     private final String key;
     private final Lengths defaults;
     private final float attackBlocks;
+    private final float goesOnSeconds;
 
     SpecialPhases(String key, Lengths defaults) {
         this(key, defaults, 0.0F);
     }
 
     SpecialPhases(String key, Lengths defaults, float attackBlocks) {
+        this(key, defaults, attackBlocks, 0.0F);
+    }
+
+    SpecialPhases(String key, Lengths defaults, float attackBlocks, float goesOnSeconds) {
         this.key = key;
         this.defaults = defaults;
         this.attackBlocks = attackBlocks;
+        this.goesOnSeconds = goesOnSeconds;
     }
 
     /** The name of its part of the config: {@code special.phases.<key>}. */
@@ -143,6 +155,11 @@ public enum SpecialPhases {
     /** Blocks from the take-off to the end of the attack. The run-up before it comes on top. */
     public float defaultAttackBlocks() {
         return attackBlocks;
+    }
+
+    /** Seconds after a hit from which what goes on with the fight may follow already ({@link GoesOn}); 0 for a move after which all comes at once. */
+    public float goesOnSeconds() {
+        return goesOnSeconds;
     }
 
     /** The phases of a move; Mahito's first leap has others out of a run ({@link #CHASE_RUN}), his storm of kicks off the floor ({@link #CHASE_STORM_HOP}). */

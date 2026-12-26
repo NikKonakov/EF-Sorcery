@@ -267,8 +267,8 @@ class SpecialRulesTest {
         assertWorth(plain, 0.75 + ram.defaults().attack() + ram.defaults().endlagHit(), SpecialHit.CRASH_RAM);
         double stepIn = 1.0 / StyleStrengths.secondsPerHit(FightingStyle.STEP_IN);
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.FINAL_BLOW) + impact(SpecialHit.FINAL_BLOW), SpecialHit.FINAL_BLOW);
-        // The slide touches as soon as its window opens. The kick needs 0.44 more, the landing 0.39, and its impact is shorter.
-        assertWorth(stepIn, SpecialPhases.SLIDE.defaults().windUp() + 0.44 + 0.39 + impact(SpecialHit.SLIDE_KICK),
+        // The slide touches as soon as its window opens. The kick needs 0.44 more, and its impact is shorter.
+        assertWorth(stepIn, SpecialPhases.SLIDE.defaults().windUp() + 0.44 + SpecialPhases.SLIDE.goesOnSeconds() + impact(SpecialHit.SLIDE_KICK),
             SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
         // A quarter round the enemy since Dec 26, and the blow comes a seventh of a second later.
         assertWorth(LATER_BESIDE, stepIn, secondsOfAHit(SpecialPhases.LIVER_BLOW) + impact(SpecialHit.LIVER_BLOW), SpecialHit.LIVER_BLOW);
@@ -326,9 +326,10 @@ class SpecialRulesTest {
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_TOP) + impact(SpecialHit.CHASE_TOP), top);
     }
 
-    /** From the press to the moment he is free after a hit, with the config's defaults. */
+    /** From the press to the moment he can go on with the fight after a hit, with the config's defaults. */
     private static double secondsOfAHit(SpecialPhases phases) {
-        return phases.defaults().windUp() + phases.defaults().attack() + phases.defaults().endlagHit();
+        return phases.defaults().windUp() + phases.defaults().attack()
+            + (phases.goesOnSeconds() > 0.0F ? phases.goesOnSeconds() : phases.defaults().endlagHit());
     }
 
     /**
@@ -494,6 +495,8 @@ double share = damage / (punchesPerSecond * seconds);
             Lengths lengths = phases.defaults();
             assertTrue(lengths.endlagHit() <= lengths.endlagBlock() && lengths.endlagBlock() <= lengths.endlagMiss()
                 && (lengths.endlagHit() < lengths.endlagMiss() || !phases.canFail()), phases.key());
+            // What goes on with the fight comes before everything else, or it is no moment of its own.
+            assertTrue(phases.goesOnSeconds() < lengths.endlagHit(), phases.key());
             // The author, Dec 25: at least about five blocks, and that is the lunge alone.
             assertTrue(!phases.isDash() || phases.defaultAttackBlocks() >= 5.0F, phases.key());
         }

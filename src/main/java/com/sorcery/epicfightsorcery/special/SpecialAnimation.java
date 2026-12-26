@@ -63,7 +63,8 @@ import yesman.epicfight.world.damagesource.StunType;
  *   <li>It runs on a {@link PhaseClock}: wind-up, attack and endlag last as long as the config says, and the
  *       endlag depends on what the blow has come to. Attack speed changes none of that.</li>
  *   <li>Nothing else starts before the endlag is over: a dodge out of the middle of a dropkick would leave
- *       the player in the air. After a hit he is soon free and can break the struck pose off.</li>
+ *       the player in the air. After a hit he is soon free and can break the struck pose off. Two moves let what goes on with the
+ *       fight in a moment before that ({@link GoesOn}).</li>
  *   <li>After a heavy blow ({@link SpecialHit#isHeavy}) that has hit, it waits as long as the enemy is held. After every other one that has hit he is not
  *       free before the held picture moves again.</li>
  *   <li>It also hurts an enemy who lies on the ground. Epic Fight's tag for that is "finisher".</li>
@@ -89,6 +90,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     private Untouchable untouchable;
     @Nullable private SideAfterDodge.Later later;
     private boolean givesWayToTheGuard;
+    @Nullable private GoesOn goesOn;
 
     /**
      * @param timing where wind-up, attack and struck pose lie in the clip
@@ -169,13 +171,19 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
             states.remove(EntityState.ATTACK_RESULT);
             states.remove(EntityState.PROJECTILE_IMPACT_RESULT);
         }
+        if (goesOnAt(patch, time) == GoesOn.SERIES) {
+            // Without a word from the clip Epic Fight allows both.
+            states.remove(EntityState.COMBO_ATTACKS_DOABLE);
+            states.remove(EntityState.SKILL_EXECUTABLE);
+        }
         return states;
     }
 
     @Override
     public <T> T getState(StateFactor<T> factor, LivingEntityPatch<?> patch, float time) {
         boolean protection = factor == EntityState.ATTACK_RESULT || factor == EntityState.PROJECTILE_IMPACT_RESULT;
-        return protection && beganAfterADodge(patch) ? factor.defaultValue() : super.getState(factor, patch, clock(patch).askedAt(time, timing.opens()));
+        boolean goesOnWithTheSeries = (factor == EntityState.COMBO_ATTACKS_DOABLE || factor == EntityState.SKILL_EXECUTABLE) && goesOnAt(patch, time) == GoesOn.SERIES;
+        return protection && beganAfterADodge(patch) || goesOnWithTheSeries ? factor.defaultValue() : super.getState(factor, patch, clock(patch).askedAt(time, timing.opens()));
     }
 
     /** Makes it a move out of a sprint: he runs on in the wind-up, and the attack has a distance of its own. */
@@ -286,6 +294,24 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     /** After a hit: is the attack over, and can he do something again? */
     boolean isFreeAt(LivingEntityPatch<?> patch, float time) {
         return time >= phases[phases.length - 1].contact && clock(patch).isFree(time);
+    }
+
+    /** After a hit this comes a moment before everything else. */
+    public SpecialAnimation goesOnWith(GoesOn what) {
+        this.goesOn = what;
+        return this;
+    }
+
+    /** Both sides. He is not free yet: what may he begin already at this moment of the clip? Null for nothing, and once he is free. */
+    @Nullable
+    GoesOn goesOnAt(LivingEntityPatch<?> patch, float time) {
+        if (goesOn == null) {
+            return null;
+        }
+        PhaseClock clock = clock(patch);
+        // As with the endlag: what begins behind the held picture nobody sees.
+        float after = Math.max(SorceryConfig.specialGoesOnSeconds(timing.phases()), hits.getLast().isHeavy() ? 0.0F : pictureSeconds(patch));
+        return !clock.isFree(time) && clock.isPast(time, after) ? goesOn : null;
     }
 
     /** Is this the blow the clip ends with? */

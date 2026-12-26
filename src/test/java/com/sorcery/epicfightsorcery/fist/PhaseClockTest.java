@@ -299,6 +299,33 @@ class PhaseClockTest {
         }
     }
 
+    /** A part of what he may do comes before the endlag of a hit is over: in the pose, on the way to it, and later by the impact. */
+    @Test
+    void aMomentAfterAHitCanLieBeforeHeIsFree() {
+        for (Clip clip : CLIPS) {
+            float stands = clip.drawn.stands() - clip.drawn.closes();
+            for (float after : new float[] {stands / 2.0F, stands + 0.10F}) {
+                Lengths wanted = new Lengths(0.80F, 0.50F, stands + 0.30F, stands + 0.60F, stands + 1.10F);
+                for (float impact : new float[] {0.0F, IMPACT}) {
+                    PhaseClock clock = new PhaseClock(clip.drawn, wanted, BlowOutcome.HIT, PAUSE).withImpact(impact);
+                    float early = -1.0F;
+                    float free = -1.0F;
+                    float seconds = 0.0F;
+                    for (float time = clip.drawn.closes(); free < 0.0F && seconds < 3.0F; seconds += TICK) {
+                        early = early < 0.0F && clock.isPast(time, after) ? seconds : early;
+                        free = clock.isFree(time) ? seconds : free;
+                        time = clock.pose(clip.length).tick(time, time + clock.speed(time, TICK) * TICK, false);
+                    }
+                    assertEquals(after + impact, early, TWO_TICKS, clip.name + ", " + after + " after the attack, impact " + impact);
+                    assertEquals(clock.endlag(), free, TWO_TICKS, clip.name);
+                }
+            }
+            for (BlowOutcome none : List.of(BlowOutcome.MISSED, BlowOutcome.BLOCKED)) {
+                assertFalse(new PhaseClock(clip.drawn, PROPOSED, none, PAUSE).isPast(clip.drawn.stands(), 0.0F), clip.name);
+            }
+        }
+    }
+
     @Test
     void numbersInTheWrongOrderAreRefused() {
         assertThrows(IllegalArgumentException.class, () -> new Moments(BLENDS, 0.2F, 0.1F, 0.3F, 0.4F, 0.5F));

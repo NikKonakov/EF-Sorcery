@@ -1341,6 +1341,69 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
+    /**
+     * Two moves have two moments after a hit (the author, Dec 26): what goes on with the fight comes first, everything else when he has landed. After
+     * Mahito's leap out of a run it is the next leap, after the kick of Itadori's slide the next hit, a dodge and a block.
+     */
+    @GameTest(template = "empty")
+    public static void theFightGoesOnBeforeTheLandingIsOver(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        runway(helper, Blocks.STONE, 18, null);
+        for (Running running : List.of(Running.LEAP, Running.SLIDE)) {
+            boolean leap = running == Running.LEAP;
+            ServerPlayer player = sorcerer(helper, "sorcery_test_goes_on", running.style());
+            ServerPlayerPatch patch = patchOf(helper, player);
+            SorcererSkills.settle(player);
+            SpecialSlot.settle(player);
+            player.setData(SorceryAttachments.CHASE, new ChaseState());
+            // Another leap has to be paid.
+            SorceryData data = SorceryPlayers.get(player);
+            data.setStyleStep(StyleStep.MASTERY);
+            data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+            data.setFocus(1.0F);
+            FocusCharge.setKeyHeld(player, leap);
+            Mob husk = DropkickChaseGameTests.husk(helper, 5.0);
+            int[] since = {0};
+            // Ticks after the attack until each of them may begin: the special key, a dodge or a block, a hit, a step.
+            int[] first = {0, 0, 0, 0};
+            float[] later = {0.0F};
+            float[] impact = {0.0F};
+            run(patch, running, () -> {
+                AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+                if (!(playing.getAnimation().get() instanceof SpecialAnimation clip) || !leap && !plays(patch, SorcerySpecials.SLIDE_KICK)
+                        || playing.getElapsedTime() < clip.phases[clip.phases.length - 1].contact) {
+                    return;
+                }
+                since[0]++;
+                later[0] = clip.clock(patch).endlag();
+                impact[0] = later[0] - clip.clock(patch).withImpact(0.0F).endlag();
+                EntityState state = patch.getEntityState();
+                boolean[] may = {patch.getSkill(SkillSlots.WEAPON_INNATE).getSkill().isExecutableState(patch) && SpecialMoves.mayFollow(patch),
+                    state.canUseSkill(), state.canBasicAttack(), !state.movementLocked()};
+                for (int what = 0; what < may.length; what++) {
+                    first[what] = first[what] == 0 && may[what] ? since[0] : first[what];
+                }
+            });
+            SpecialPhases phases = leap ? SpecialPhases.CHASE_RUN : SpecialPhases.SLIDE;
+            double early = impact[0] + SorceryConfig.specialGoesOnSeconds(phases);
+            double[] meant = leap ? new double[] {early, later[0], later[0], later[0]} : new double[] {later[0], early, early, later[0]};
+            for (int what = 0; what < meant.length; what++) {
+                if (first[what] == 0 || Math.abs(first[what] - meant[what] / TICK) > 2.0) {
+                    wrong.add(running + ": special, dodge, hit and step came after " + Arrays.toString(first) + " ticks, meant were the seconds " + Arrays.toString(meant));
+                    break;
+                }
+            }
+            husk.discard();
+            TestPlayers.letTheEnergyKeyGo(player);
+            DivergentFist.forgetAfterDeath(player);
+            player.setData(SorceryAttachments.CHASE, new ChaseState());
+            data.reset();
+        }
+        runway(helper, Blocks.AIR, 18, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
     /** As fast as a zombie walks towards a player, in blocks per tick. */
     static final double ZOMBIE_WALKS = 0.115;
 
@@ -2532,11 +2595,15 @@ public final class SpecialMoveGameTests {
         if (staggersOn ? stood[0] > 0 : stood[0] * TICK < SHORTEST_POSE - 0.001F) {
             faults.add("stood for " + stood[0] * TICK + " s");
         }
+        // The kick of the slide lets the next hit in before he has landed.
+        float early = move == SpecialMove.SLIDE && expected == BlowOutcome.HIT
+            ? struck[0].clock(patch).withImpact(0.0F).endlag() - SorceryConfig.specialGoesOnSeconds(phases) : 0.0F;
+        named[0] -= early;
         if (Math.abs(endlag[0] * TICK - named[0]) > 2.0F * TICK + 0.001F) {
             faults.add("endlag " + endlag[0] * TICK + " s, not " + named[0]);
         }
         // The clip must not shorten the punishment. It may lengthen it: he has to come to his feet and stand for half a second.
-        float punishment = SorceryConfig.specialLengths(phases).endlag(expected);
+        float punishment = SorceryConfig.specialLengths(phases).endlag(expected) - early;
         if (endlag[0] * TICK < punishment - 2.0F * TICK - 0.001F) {
             faults.add("endlag " + endlag[0] * TICK + " s, the config says " + punishment);
         }
