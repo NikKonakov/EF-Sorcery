@@ -231,7 +231,7 @@
   "book.epicfight_sorcery.moves.when.after_last.alone": "Last hit",
   "book.epicfight_sorcery.moves.when.side_or_dodge": "Side or dodge",
   "book.epicfight_sorcery.moves.empty_slot": "%s: the empty slot",
-  "book.epicfight_sorcery.moves.empty_slot_in_battle": "battle mode or %s frees them",
+  "book.epicfight_sorcery.moves.empty_slot_in_battle": "battle mode, or the key %s",
   "book.epicfight_sorcery.move.divergent.combo": "Four blows",
   "book.epicfight_sorcery.move.divergent.combo.desc": "Third|hits up to three;Last|pushes back",
   "book.epicfight_sorcery.move.divergent.sprint": "Straight",
