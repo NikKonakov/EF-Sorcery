@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
@@ -20,6 +21,7 @@ import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryEntries;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.List;
@@ -443,7 +445,7 @@ public final class FightRulesGameTests {
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
         float level = SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue();
-        int windupTicks = (int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+        int windupTicks = stanceTicks(data.getFightingStyle(), 1.0F);
         boolean slows = SorceryConfig.FOCUS_BATTLE_MODE_SLOW.get() > 0.0;
         player.setHealth(player.getMaxHealth());
 
@@ -487,7 +489,7 @@ public final class FightRulesGameTests {
         while (shown <= windupTicks && FocusCharge.tickStance(player) == StanceWindup.Step.WINDING) {
             shown++;
         }
-        helper.assertTrue(shown == Math.round(windupTicks / 2.0F), "a stance that gives nothing took " + shown + " ticks of " + windupTicks);
+        helper.assertTrue(shown == stanceTicks(data.getFightingStyle(), 0.5F), "a stance that gives nothing took " + shown + " ticks of " + windupTicks);
         helper.assertTrue(data.getFocus() == level && !isSlowedByStance(player) && !FocusCharge.isInStanceWindup(player),
             "a stance that gives nothing left the Focus at " + data.getFocus() + ", or it went on");
 
@@ -555,6 +557,70 @@ public final class FightRulesGameTests {
         helper.succeed();
     }
 
+    /**
+     * The author, Dec 26: the Brawler gets ready with his right arm or with his left one, "50/50". The server draws it,
+     * the stance lasts until the clip has run, and everybody is told which one it is. A weapon has no such clip.
+     */
+    @GameTest(template = "empty")
+    public static void theBrawlerGetsReadyWithEitherArmAndHasTheTimeForIt(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-stance-entry-test");
+        SorceryData data = SorceryPlayers.get(player);
+        player.setHealth(player.getMaxHealth());
+        player.setData(SorceryAttachments.STANCE_WINDUP, new StanceWindup());
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        data.awaken();
+        data.setFightingStyle(FightingStyle.STEP_IN);
+        if (!FocusCharge.beginStance(player) || stanceTicks(FightingStyle.STEP_IN, 1.0F) == 0) {
+            // The config switched the stance off or made it instant: nothing to check here.
+            data.reset();
+            helper.succeed();
+            return;
+        }
+
+        int[] drawn = new int[3];
+        for (int time = 0; time < 200; time++) {
+            helper.assertTrue(FocusCharge.beginStance(player), "he could not take the stance again");
+            int entry = FocusCharge.stanceEntry(player);
+            helper.assertTrue(entry == 1 || entry == 2, "the server drew the way into the stance number " + entry);
+            helper.assertTrue(SorceryPlayers.view(player).entry() == entry, "the clients are told of another way than the one drawn");
+            drawn[entry]++;
+        }
+        // Fair dice give one side fewer than 60 of 200 about once in a hundred million runs.
+        helper.assertTrue(drawn[1] >= 60 && drawn[2] >= 60, "of 200 times the right arm came " + drawn[1] + " times, the left one " + drawn[2]);
+
+        // Only shown, and still as long as the clip.
+        data.setFocus(1.0F);
+        FocusCharge.beginStance(player);
+        int ticks = SorceryEntries.ticks(FightingStyle.STEP_IN, FocusCharge.stanceEntry(player));
+        helper.assertTrue(ticks >= 30 && ticks <= 42, "his way into the stance takes " + ticks + " ticks; the author's most is two seconds");
+        int lasted = 1;
+        while (lasted < 200 && FocusCharge.tickStance(player) == StanceWindup.Step.WINDING) {
+            lasted++;
+        }
+        helper.assertTrue(lasted == stanceTicks(FightingStyle.STEP_IN, 0.5F) && lasted >= ticks,
+            "the stance is over after " + lasted + " ticks, the clip after " + ticks);
+        helper.assertTrue(FocusCharge.stanceEntry(player) == 0 && SorceryPlayers.view(player).entry() == 0, "the clients still show a stance that is over");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        FocusCharge.beginStance(player);
+        int withASword = 1;
+        while (withASword < 200 && FocusCharge.tickStance(player) == StanceWindup.Step.WINDING) {
+            withASword++;
+        }
+        helper.assertTrue(withASword < lasted, "with a sword the stance waits " + withASword + " ticks for a clip that nobody sees");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setData(SorceryAttachments.STANCE_WINDUP, new StanceWindup());
+        data.reset();
+        helper.succeed();
+    }
+
+    /** How long a stance with bare hands takes: this share of the config's time, or the style's first way into the stance when that is longer. */
+    static int stanceTicks(FightingStyle style, float share) {
+        int ticks = (int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+        return ticks <= 0 ? 0 : Math.max(Math.round(ticks * share), SorceryEntries.ticks(style, 1));
+    }
+
     private static boolean isSlowedByStance(ServerPlayer player) {
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
         return speed != null && speed.hasModifier(FocusCharge.STANCE_SLOW_ID);
@@ -608,7 +674,7 @@ public final class FightRulesGameTests {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-stance-once-test");
         SorceryData data = SorceryPlayers.get(player);
         float level = SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue();
-        int windupTicks = (int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+        int windupTicks = stanceTicks(data.getFightingStyle(), 1.0F);
         player.setHealth(player.getMaxHealth());
         // The game keeps a stand-in player between tests, and with it what its last stance remembers.
         player.setData(SorceryAttachments.STANCE_WINDUP, new StanceWindup());

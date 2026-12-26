@@ -104,10 +104,11 @@ class SorceryStatePayloadTest {
     void theStanceAndTheFightArriveInTheirOwnPlaces() {
         SorceryView view = mixedData().toUpdate();
 
-        SorceryView inStance = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(true, false))).view();
+        SorceryView inStance = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(2, false))).view();
         assertTrue(inStance.inStance());
+        assertEquals(2, inStance.entry());
         assertFalse(inStance.inCombat());
-        SorceryView inCombat = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(false, true))).view();
+        SorceryView inCombat = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(0, true))).view();
         assertFalse(inCombat.inStance());
         assertTrue(inCombat.inCombat());
         assertEquals(42.0F, inCombat.cursedEnergy());

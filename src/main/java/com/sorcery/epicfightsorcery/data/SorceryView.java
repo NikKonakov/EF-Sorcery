@@ -34,16 +34,17 @@ import net.minecraft.resources.ResourceLocation;
  * @param divergentFist  true when the player's bare hands use the Divergent Fist moveset
  * @param fightingStyle  the fighting style of those bare hands
  * @param styleStep      the step on the style ladder (Lag, Echo, Rhythm, Mastery)
- * @param inStance       true while the player winds up the battle-mode stance; clients draw its pose
+ * @param entry          while the player winds up the battle-mode stance, which of his style's ways into it the server
+ *                       drew, counted from 1; clients draw it ({@code client/EntryIntoStance}). 0 = no stance
  * @param own            the numbers of the HUD; empty for other players
  * @param progress       CE steps, feats and the book's flags; empty for other players
  */
 public record SorceryView(SorceryPath path, TechniqueStage techniqueStage, boolean divergentFist, FightingStyle fightingStyle,
-                          StyleStep styleStep, boolean inStance, Optional<Own> own, Optional<Progress> progress) {
+                          StyleStep styleStep, int entry, Optional<Own> own, Optional<Progress> progress) {
 
     /** The view of a player nothing is known about yet: a plain Human. */
     public static final SorceryView DEFAULT = new SorceryView(SorceryPath.HUMAN, TechniqueStage.NONE, false, FightingStyle.DEFAULT,
-        StyleStep.LAG, false, Optional.empty(), Optional.empty());
+        StyleStep.LAG, 0, Optional.empty(), Optional.empty());
 
     /**
      * The numbers that only the player's own client gets.
@@ -130,6 +131,11 @@ public record SorceryView(SorceryPath path, TechniqueStage techniqueStage, boole
         return path == SorceryPath.SORCERER;
     }
 
+    /** True while the player winds up the battle-mode stance. */
+    public boolean inStance() {
+        return entry > 0;
+    }
+
     /** The player's cursed energy. 0 for another player: only a player's own client is told the number. */
     public float cursedEnergy() {
         return own.map(Own::cursedEnergy).orElse(0.0F);
@@ -145,20 +151,20 @@ public record SorceryView(SorceryPath path, TechniqueStage techniqueStage, boole
         return own.map(Own::inCombat).orElse(false);
     }
 
-    /** This view with the two flags that are worked out on the server and not stored in {@link SorceryData}. */
-    public SorceryView withUnsaved(boolean nowInStance, boolean nowInCombat) {
-        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, nowInStance,
+    /** This view with the two values that are worked out on the server and not stored in {@link SorceryData}. */
+    public SorceryView withUnsaved(int nowEntry, boolean nowInCombat) {
+        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, nowEntry,
             own.map(numbers -> new Own(numbers.cursedEnergy(), numbers.focus(), nowInCombat)), progress);
     }
 
     /** The same view with this progress. */
     public SorceryView withProgress(Optional<Progress> newProgress) {
-        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, inStance, own, newProgress);
+        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, entry, own, newProgress);
     }
 
     /** What the clients of other players are sent: this view without the two parts that are the player's own. */
     public SorceryView forWatchers() {
-        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, inStance, Optional.empty(), Optional.empty());
+        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, entry, Optional.empty(), Optional.empty());
     }
 
     /**

@@ -19,7 +19,9 @@ package com.sorcery.epicfightsorcery.ce;
  *   <li>in a fight the charge comes once (the new rules of the Focus, Dec 25): leaving battle mode and
  *       entering it again in the same fight gives nothing more. See {@link #mayBegin};</li>
  *   <li>outside a fight the stance is taken every time, also with nothing to give (the author, Dec 26: he saw it once and
- *       then never again). Then it is only shown: half as long, half as slow, and his own next move ends it.</li>
+ *       then never again). Then it is only shown: half as long, half as slow, and his own next move ends it;</li>
+ *   <li>it lasts at least as long as the clip that shows how he gets ready (the author, Dec 26: every style has its
+ *       own length). See {@link #lasts}.</li>
  * </ul>
  */
 public final class StanceWindup {
@@ -41,6 +43,10 @@ public final class StanceWindup {
     private float lastHealth;
     /** False for a stance that is only shown. */
     private boolean gives;
+    /** Which of his style's ways into the stance he takes, counted from 1, and how many ticks its clip runs. */
+    private int entry = 1;
+    private int entryTicks;
+    private boolean entryIsBroken;
     /** A stance has given its charge, and the fight it was given in, or that began right after it, is not over. */
     private boolean givenInThisFight;
 
@@ -82,10 +88,43 @@ public final class StanceWindup {
 
     /** The same. {@code gives}: whether it is to charge the Focus, or only to be seen. */
     public void begin(float health, boolean gives) {
+        begin(health, gives, 1, 0);
+    }
+
+    /** The same with the way into the stance that was drawn for him ({@code registry/SorceryEntries}) and the ticks its clip runs, 0 for none. */
+    public void begin(float health, boolean gives, int entry, int entryTicks) {
         this.gives = gives;
+        this.entry = entry;
+        this.entryTicks = entryTicks;
+        this.entryIsBroken = false;
         active = true;
         ticks = 0;
         lastHealth = health;
+    }
+
+    /** Which way into the stance he is taking, counted from 1; 0 while he takes none. */
+    public int entry() {
+        return active ? entry : 0;
+    }
+
+    /** He strikes, dodges or blocks while the stance charges the Focus: the charge goes on, but he no longer moves through his way into the stance. */
+    public void breakEntry() {
+        entryIsBroken = true;
+    }
+
+    /** Has the stance come to this tick of its clip, and is the clip still to be seen? True for one tick. */
+    public boolean entryIsAt(int tick) {
+        return active && !entryIsBroken && ticks == tick;
+    }
+
+    /**
+     * How many ticks this stance takes: its share of the config's time, and never less than its clip runs. A config of 0
+     * keeps meaning "at once".
+     *
+     * @param configTicks the time of the config, in ticks
+     */
+    public int lasts(int configTicks) {
+        return configTicks <= 0 ? 0 : Math.max(Math.round(configTicks * share()), entryTicks);
     }
 
     /** What of the wind-up's time and of its slow-down this stance has: all, or half when it is only shown. */

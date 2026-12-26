@@ -5,15 +5,18 @@ import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
+import com.sorcery.epicfightsorcery.registry.SorceryEntries;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.Map;
+import java.util.Optional;
 import java.util.WeakHashMap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -203,7 +206,8 @@ public final class FocusCharge {
 
     /**
      * A Sorcerer who enters battle mode takes a stance to charge the fists: for
-     * {@code focus.battleModeWindupSeconds} the game slows them by {@code focus.battleModeSlow},
+     * {@code focus.battleModeWindupSeconds}, and at least until the style's way into the stance has been
+     * shown ({@code registry/SorceryEntries}), the game slows them by {@code focus.battleModeSlow},
      * and then the Focus is charged a little ({@link #tickStance}). Outside a fight the stance may be
      * taken again as often as the player likes; in a fight its charge comes once
      * ({@link StanceWindup#mayBegin}).
@@ -230,7 +234,10 @@ public final class FocusCharge {
             FightLog.note(player, "No stance: this fight has had its charge of the Focus.");
             return false;
         }
-        stance(player).begin(player.getHealth(), gives);
+        // The server draws, so that everybody sees the same way into the stance. A weapon in the hand has none of its own.
+        FightingStyle style = styleInHand(player).orElse(null);
+        int entry = style == null ? 1 : 1 + player.getRandom().nextInt(SorceryEntries.of(style).size());
+        stance(player).begin(player.getHealth(), gives, entry, style == null ? 0 : SorceryEntries.ticks(style, entry));
         setSlowed(player, true);
         ChargeEffects.stanceBegun(player);
         return true;
@@ -243,6 +250,11 @@ public final class FocusCharge {
      */
     public static boolean isInStanceWindup(ServerPlayer player) {
         return stance(player).isActive();
+    }
+
+    /** Which of his style's ways into the stance the player is taking ({@code registry/SorceryEntries}), counted from 1; 0 for no stance. */
+    public static int stanceEntry(ServerPlayer player) {
+        return stance(player).entry();
     }
 
     /** How far the wind-up has come, from 0 to 1; 0 when no stance is being taken. */
@@ -265,13 +277,19 @@ public final class FocusCharge {
             return StanceWindup.Step.IDLE;
         }
         SorceryData data = SorceryPlayers.get(player);
-        if (!data.isSorcerer() || !player.isAlive() || player.isSpectator() || !stance.gives() && doesSomething(player)) {
+        boolean acts = doesSomething(player);
+        if (!data.isSorcerer() || !player.isAlive() || player.isSpectator() || !stance.gives() && acts) {
             cancelStance(player);
             return StanceWindup.Step.CANCELLED;
+        }
+        if (acts) {
+            stance.breakEntry();
         }
         StanceWindup.Step step = stance.tick(player.getHealth(), stanceWindupTicks(stance));
         if (step == StanceWindup.Step.WINDING) {
             ChargeEffects.stanceWindup(player);
+            styleInHand(player).ifPresent(style -> SorceryEntries.cues(style).stream().filter(cue -> stance.entryIsAt(cue.tick()))
+                .forEach(cue -> ChargeEffects.entryCue(player, cue.kind())));
             return step;
         }
         // Completed or cancelled: the player may move freely again.
@@ -323,7 +341,13 @@ public final class FocusCharge {
     }
 
     private static int stanceWindupTicks(StanceWindup stance) {
-        return (int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * stance.share() * CeTuning.TICKS_PER_SECOND);
+        return stance.lasts((int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND));
+    }
+
+    /** The style of his bare hands; empty with a weapon. */
+    private static Optional<FightingStyle> styleInHand(ServerPlayer player) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        return patch == null ? Optional.empty() : SpecialMoves.styleInHand(patch);
     }
 
     /** A blow, a special, a dodge, or a block that he holds. */

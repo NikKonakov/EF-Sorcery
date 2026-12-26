@@ -2,11 +2,13 @@ package com.sorcery.epicfightsorcery.ce;
 
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.sound.SoundStop;
+import java.util.List;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
@@ -18,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>
  * What it shows:
  * <ul>
+ *   <li>the moments of a style's way into that stance: a clap, a cracking neck, energy at the fists ({@link #entryCue});</li>
  *   <li>the stance on entering battle mode: a purple aura around the body while the Sorcerer stands
  *       still, with particles pulled toward the fists, and one strong pull when the charge is given;</li>
  *   <li>a charged hit that lands: a burst on the target, bigger for a fuller Focus.</li>
@@ -41,6 +44,8 @@ public final class ChargeEffects {
     private static final double FIST_FORWARD = 0.4;
     /** Tunes the height of the fists above the feet, in blocks. */
     private static final double FIST_HEIGHT = 1.0;
+    /** Tunes how far the energy of the plain style's entry flies from the middle to each side, in blocks. */
+    private static final double FIST_APART = 0.45;
 
     /**
      * One tick of the stance's wind-up: a Sorcerer entered battle mode and stands still, and the
@@ -62,6 +67,29 @@ public final class ChargeEffects {
     public static void stanceBegun(ServerPlayer player) {
         if (!hidden(player)) {
             sound(player, SorcerySounds.BATTLE_MODE_ENTER.get());
+        }
+    }
+
+    /**
+     * A moment in the style's way into the stance. The clap is the one of the Powerhouse's Zone. The cracks and the hum
+     * are stand-ins out of sounds that are there already, until they have their own. The energy is a handful of vanilla
+     * sparks thrown to both sides, because the fists are in front of him and his own body hides them from his camera.
+     */
+    public static void entryCue(ServerPlayer player, EntryCue.Kind cue) {
+        if (hidden(player)) {
+            return;
+        }
+        switch (cue) {
+            case CLAP -> sound(player, SorcerySounds.ZONE_CLAP.get());
+            case CRACK -> sound(player, SoundEvents.BONE_BLOCK_HIT);
+            case ENERGY -> {
+                sound(player, SorcerySounds.ENERGY_ON.get());
+                Vec3 fists = fists(player);
+                Vec3 toHisSide = Vec3.directionFromRotation(0.0F, player.getYRot() + 90.0F).scale(FIST_APART);
+                for (Vec3 fist : List.of(fists.add(toHisSide), fists.subtract(toHisSide))) {
+                    send(player.serverLevel(), ParticleTypes.WITCH, fist.x, fist.y, fist.z, 10, 0.15, 0.12, 0.15, 0.0);
+                }
+            }
         }
     }
 

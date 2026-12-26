@@ -1,12 +1,10 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.OncePerSwing;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -37,6 +35,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
@@ -60,6 +59,7 @@ import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProp
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.registry.entries.EpicFightSounds;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.StunType;
 
@@ -229,6 +229,48 @@ public final class SoundGameTests {
         zombie.discard();
     }
 
+    /** The Powerhouse's clap and the Trickster's neck are heard in their stance, and not when a blow has broken it off before. */
+    @GameTest(template = "empty")
+    public static void theWayIntoTheStanceIsHeard(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery_sound_entry");
+        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        data.awaken();
+        player.setHealth(player.getMaxHealth());
+
+        for (FightingStyle style : List.of(FightingStyle.BRACED, FightingStyle.FOLDING, FightingStyle.DIVERGENT)) {
+            Supplier<SoundEvent> wanted = switch (style) {
+                case BRACED -> SorcerySounds.ZONE_CLAP;
+                case FOLDING -> () -> SoundEvents.BONE_BLOCK_HIT;
+                default -> SorcerySounds.ENERGY_ON;
+            };
+            data.setFightingStyle(style);
+            data.setFocus(0.0F);
+            patch.playAnimationInstantly(Animations.BIPED_IDLE);
+            patch.preTick();
+            if (!FocusCharge.beginStance(player)) {
+                break; // Switched off in the config.
+            }
+            int ticks = FightRulesGameTests.stanceTicks(style, 1.0F);
+            Runnable stance = () -> {
+                for (int tick = 0; tick < ticks; tick++) {
+                    FocusCharge.tickStance(player);
+                }
+            };
+            assertHeard(helper, heard(stance), wanted, "the way into the stance of " + style.id());
+
+            data.setFocus(0.0F);
+            FocusCharge.beginStance(player);
+            patch.playAnimationInstantly(SorceryStyleHits.of(style).combo().getFirst());
+            patch.preTick();
+            assertNotHeard(helper, heard(stance), wanted, "a way into the stance that a blow of " + style.id() + " broke off");
+        }
+
+        data.reset();
+        helper.succeed();
+    }
+
     /** The drum begins with the stance, and "ready" is heard only when the stance is complete. */
     @GameTest(template = "empty")
     public static void theStanceHasItsDrum(GameTestHelper helper) {
@@ -236,7 +278,7 @@ public final class SoundGameTests {
         SorceryData data = SorceryPlayers.get(player);
         data.awaken();
         player.setHealth(player.getMaxHealth());
-        int ticks = (int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+        int ticks = FightRulesGameTests.stanceTicks(data.getFightingStyle(), 1.0F);
 
         assertHeard(helper, heard(() -> FocusCharge.beginStance(player)), SorcerySounds.BATTLE_MODE_ENTER, "the stance");
         List<SoundEvent> complete = heard(() -> {

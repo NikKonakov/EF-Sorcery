@@ -83,7 +83,7 @@ public final class SorceryPlayers {
 
     /** Adds what is worked out and not saved: the stance and the fight. */
     private static SorceryView withUnsaved(ServerPlayer player, SorceryView view) {
-        return view.withUnsaved(FocusCharge.isInStanceWindup(player), CombatTracker.isInCombat(player));
+        return view.withUnsaved(FocusCharge.stanceEntry(player), CombatTracker.isInCombat(player));
     }
 
     /** True for a Sorcerer, on either side. Cheap enough to call every tick. */

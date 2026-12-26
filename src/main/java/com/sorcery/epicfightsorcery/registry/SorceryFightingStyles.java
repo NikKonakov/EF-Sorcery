@@ -138,7 +138,7 @@ public final class SorceryFightingStyles {
     private static Moveset.Builder moveset(FightingStyle style) {
         Living living = living(style);
         SorceryStandardMotions.Motions motions = SorceryStandardMotions.of(style);
-        return SorceryIdleScenes.addTo(SorceryDefense.addTo(Moveset.builder(), style), style)
+        return SorceryEntries.addTo(SorceryIdleScenes.addTo(SorceryDefense.addTo(Moveset.builder(), style), style), style)
             .addLivingMotionModifier(LivingMotions.IDLE, living.idle())
             .addLivingMotionModifier(LivingMotions.WALK, living.walk())
             .addLivingMotionModifier(LivingMotions.CHASE, living.walk())

@@ -20,15 +20,15 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * <p>
  * A Sorcerer who turns battle mode on takes a stance: for a moment they are slowed, then the
  * Focus gets a small charge (milestone M2, {@code ce/FocusCharge.beginStance}; the author's
- * request of Dec 20). With bare hands nothing has to be done here: the moveset of the player's
- * fighting style brings its own stance and its own walk, and they are what the wind-up shows.
+ * request of Dec 20). With bare hands nothing has to be done here: {@link EntryIntoStance} shows
+ * how he gets ready, and under it lie the stance and the walk of the player's fighting style.
  * With a weapon in the main hand Epic Fight would show its idle for that weapon, so while the
  * wind-up lasts this class shows the plain style's stance instead,
  * {@code biped/living/divergent_fist_b_idle}. When the wind-up ends or is cancelled the player is
  * back in Epic Fight's clips.
  * <p>
  * The server knows who is winding up and says so in the synced state of the player
- * ({@code SorceryView.inStance}), also to somebody who comes into view half way through.
+ * ({@code SorceryView.entry}), also to somebody who comes into view half way through.
  * <p>
  * How the pose is swapped. Epic Fight decides every tick what a player is doing ("idle", "walk",
  * "run", ...) and plays the clip registered for that. Two hooks are used:

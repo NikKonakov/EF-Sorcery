@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fist.MountedLanding;
+import com.sorcery.epicfightsorcery.registry.SorceryEntries;
 import com.sorcery.epicfightsorcery.registry.SorceryGestures;
 import com.sorcery.epicfightsorcery.registry.SorceryIdleScenes;
 import com.sorcery.epicfightsorcery.registry.SorceryStandardMotions;
@@ -110,6 +111,32 @@ public final class StandardMotionGameTests {
                 helper.assertTrue(clip.get().isRepeat() == scene.isLoop(), scene + " of the style " + style.id() + " repeats, or does not");
             }
         }
+
+        data.reset();
+        helper.succeed();
+    }
+
+    /** Whoever enters battle mode with bare hands has the ways into the stance of his style ready, each under a motion of its own. */
+    @GameTest(template = "empty")
+    public static void everyStyleBringsItsWaysIntoTheStance(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery_test_entries");
+        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        data.awaken();
+
+        Set<Object> seen = new HashSet<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            data.setFightingStyle(style);
+            Map<LivingMotion, AnimationAccessor<? extends StaticAnimation>> held =
+                patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).getLivingMotionModifier(patch, InteractionHand.MAIN_HAND);
+            for (int number = 1; number <= SorceryEntries.of(style).size(); number++) {
+                AnimationAccessor<StaticAnimation> clip = SorceryEntries.of(style).get(number - 1);
+                helper.assertTrue(clip.equals(held.get(SorceryEntries.motionOf(number))), "the style " + style.id() + " does not bring its way " + number);
+                helper.assertTrue(seen.add(clip.registryName()) && !clip.get().isRepeat(), "the clip " + clip.registryName() + " is shared or repeats");
+            }
+        }
+        helper.assertTrue(SorceryEntries.of(FightingStyle.STEP_IN).size() == 2, "the Brawler has not one way for each arm");
 
         data.reset();
         helper.succeed();

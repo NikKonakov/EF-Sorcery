@@ -159,6 +159,44 @@ class StanceWindupTest {
         assertEquals(1.0F, stance.share(), 0.0F);
     }
 
+    /** The author, Dec 26: every style has its own way into the stance, and the time for it. */
+    @Test
+    void itLastsAtLeastAsLongAsItsClip() {
+        StanceWindup stance = new StanceWindup();
+        assertEquals(0, stance.entry());
+        stance.begin(20.0F, false, 2, 41);
+        assertEquals(2, stance.entry());
+        assertEquals(41, stance.lasts(WINDUP));
+        assertEquals(50, stance.lasts(100));
+        assertEquals(0, stance.lasts(0), "a config of 0 means at once");
+        stance.cancel();
+        assertEquals(0, stance.entry());
+
+        stance.begin(20.0F, true, 1, 0);
+        assertEquals(WINDUP, stance.lasts(WINDUP));
+    }
+
+    /** A clap is heard once, at its moment, and not at all when a blow came before it. */
+    @Test
+    void aMomentOfTheClipComesOnceAndNotAfterABlow() {
+        StanceWindup stance = new StanceWindup();
+        stance.begin(20.0F, true, 1, WINDUP);
+        int heard = 0;
+        for (int tick = 0; tick < WINDUP; tick++) {
+            stance.tick(20.0F, WINDUP);
+            heard += stance.entryIsAt(9) ? 1 : 0;
+        }
+        assertEquals(1, heard);
+
+        stance.begin(20.0F, true, 1, WINDUP);
+        stance.tick(20.0F, WINDUP);
+        stance.breakEntry();
+        for (int tick = 1; tick < WINDUP; tick++) {
+            assertEquals(StanceWindup.Step.WINDING.equals(stance.tick(20.0F, WINDUP)), stance.isActive());
+            assertFalse(stance.entryIsAt(9));
+        }
+    }
+
     /** Taken just before the fight: the fight that begins right after it has had its charge. */
     @Test
     void aChargeGivenRightBeforeTheFightCountsForIt() {

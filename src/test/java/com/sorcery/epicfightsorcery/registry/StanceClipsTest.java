@@ -101,4 +101,14 @@ class StanceClipsTest {
             assertSamePicture(style + "_b_kneel", true, style + "_b_kneel");
         }
     }
+
+    /** They begin in Epic Fight's own standing pose and not in ours; only the end has to meet. */
+    @Test
+    void theWaysIntoTheStanceEndInIt() throws IOException {
+        assertMeets("divergent_fist_b_enter", "divergent_fist_b_idle");
+        assertMeets("compact_b_enter_1", "compact_b_idle");
+        assertMeets("compact_b_enter_2", "compact_b_idle");
+        assertMeets("planted_b_enter", "planted_b_idle");
+        assertMeets("loose_b_enter", "loose_b_idle");
+    }
 }

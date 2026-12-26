@@ -34,7 +34,8 @@ import yesman.epicfight.client.world.capabilites.entitypatch.player.AbstractClie
  * <p>
  * <b>What breaks it off.</b> A step, a jump, a blow, a dodge, a parry and a stun by themselves, because they are other
  * motions or clips. Asked for here: a block or an item in use, a swing of the hand, a wound, an enemy near by or one
- * who is after somebody twice as far away, and a running fight, which only the player's own client knows of. Then he
+ * who is after somebody twice as far away, the stance he takes on entering battle mode ({@link EntryIntoStance}), and a
+ * running fight, which only the player's own client knows of. Then he
  * goes straight into his guard, in the short blend of every stance and not through the way back, and the count begins
  * anew. Only whoever just looks round takes the guard up again without a hurry, and that too ends with his first step.
  * <p>
@@ -133,7 +134,7 @@ public final class IdleScenes {
                 mob -> mob instanceof Enemy && mob.isAlive() && (mob.isAggressive() || mob.distanceTo(player) <= near)).isEmpty();
         }
         return standing.enemyIsNear || player.hurtTime > 0 || player.swinging || BlowPause.hasBusyHands(patch) || patch.currentCompositeMotion == LivingMotions.BLOCK
-            || SorceryPlayers.view(player).inCombat();
+            || SorceryPlayers.view(player).inCombat() || SorceryPlayers.view(player).inStance();
     }
 
     private static long dice(Player player) {

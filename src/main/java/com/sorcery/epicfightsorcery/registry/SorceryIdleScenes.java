@@ -60,7 +60,7 @@ public final class SorceryIdleScenes {
         return moveset;
     }
 
-    /** Called once, from the mod's one animation builder, last, so that no other clip's id moves. */
+    /** Called once, from the mod's one animation builder, after the older clips, so that none of their ids moves. */
     static void build(AnimationBuilder builder) {
         for (FightingStyle style : FightingStyle.values()) {
             Map<IdleScene, AnimationAccessor<StaticAnimation>> scenes = new EnumMap<>(IdleScene.class);

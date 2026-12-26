@@ -502,7 +502,9 @@ public final class SorceryConfig {
         FOCUS_BATTLE_MODE_WINDUP_SECONDS = track(builder
             .comment("Seconds the stance's wind-up lasts after a Sorcerer enters battle mode, before it charges the Focus.",
                 "For this time the Sorcerer is slowed by battleModeSlow. Losing health before the end cancels the stance,",
-                "with no charge. Not in the design doc; asked for by the author after the first play-test.",
+                "with no charge. With bare hands it lasts at least as long as the style's own way into the stance is shown",
+                "(the Brawler: 2 seconds, the others about 1.6). 0 = at once, with nothing to see.",
+                "Not in the design doc; asked for by the author after the first play-test.",
                 "Playtest value: first guess.")
             .defineInRange("battleModeWindupSeconds", 1.5, 0.0, 60.0));
         FOCUS_BATTLE_MODE_SLOW = track(builder

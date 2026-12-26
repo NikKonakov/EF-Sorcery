@@ -23,7 +23,8 @@ public final class SorceryMovesets {
      * keeps the two lists equal.
      */
     public static final DeferredMoveset DIVERGENT_FIST = REGISTRY.registerMoveset("divergent_fist",
-        () -> SorceryIdleScenes.addTo(SorceryDefense.addTo(Moveset.builder(), FightingStyle.DIVERGENT), FightingStyle.DIVERGENT)
+        () -> SorceryEntries.addTo(SorceryIdleScenes.addTo(SorceryDefense.addTo(Moveset.builder(), FightingStyle.DIVERGENT), FightingStyle.DIVERGENT),
+                FightingStyle.DIVERGENT)
             .addLivingMotionModifier(LivingMotions.IDLE, SorceryAnimations.DIVERGENT_FIST_B_IDLE)
             .addLivingMotionModifier(LivingMotions.WALK, SorceryAnimations.DIVERGENT_FIST_B_WALK)
             .addLivingMotionModifier(LivingMotions.CHASE, SorceryAnimations.DIVERGENT_FIST_B_WALK)

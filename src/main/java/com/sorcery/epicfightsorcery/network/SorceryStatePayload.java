@@ -43,7 +43,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         buffer.writeBoolean(view.divergentFist());
         buffer.writeEnum(view.fightingStyle());
         buffer.writeEnum(view.styleStep());
-        buffer.writeBoolean(view.inStance());
+        buffer.writeVarInt(view.entry());
         // The two parts for the player's own client are optional: one boolean each says whether it follows.
         buffer.writeBoolean(view.own().isPresent());
         if (view.own().isPresent()) {
@@ -83,7 +83,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         boolean divergentFist = buffer.readBoolean();
         FightingStyle fightingStyle = buffer.readEnum(FightingStyle.class);
         StyleStep styleStep = buffer.readEnum(StyleStep.class);
-        boolean inStance = buffer.readBoolean();
+        int entry = buffer.readVarInt();
         Optional<SorceryView.Own> own = buffer.readBoolean()
             // Java works arguments out from left to right, so they are read in the order they were written.
             ? Optional.of(new SorceryView.Own(buffer.readFloat(), buffer.readFloat(), buffer.readBoolean()))
@@ -104,7 +104,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             progress = Optional.of(new SorceryView.Progress(steps, new LinkedHashSet<>(featList), relicEaten, pathChosen,
                 unseenProgress, awakeningUnseen, style));
         }
-        return new SorceryStatePayload(entityId, new SorceryView(path, stage, divergentFist, fightingStyle, styleStep, inStance, own, progress));
+        return new SorceryStatePayload(entityId, new SorceryView(path, stage, divergentFist, fightingStyle, styleStep, entry, own, progress));
     }
 
     @Override
