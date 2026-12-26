@@ -278,6 +278,7 @@ Block, dash and dodge of the four fighting styles have `gametest/DefenseGameTest
 - `everyAnswerLandsOnce`: the counter hurts a zombie 1.2 blocks ahead once and holds him; where the config pushes, he slides.
 - `theDodgeKeyFollowsStyleAndDirection`: four styles, four directions: the clip, the price, how long no blow hurts him, and that he may punch before the clip is over.
 - `everyStylePaysItsOwnPriceForABlock`, `onlyStepInKeepsTheSeriesThroughADodge`, `aHeavyDodgeNeedsARest`: what the settings of each style do.
+- `aDodgeBeginsAsSoonAsHisBlowLetsHimGo`: after the first hit of the series and after two specials of each style, at somebody and at nobody, the dash and every dodge begin in the very tick in which he is free; the seconds stand in the log. That Epic Fight's client keeps a press that came early for 8 ticks (0.4 s) and no longer is not seen here.
 - `withAWeaponTheKeyIsEpicFightsStep`, `thePlainStyleDashesBehindItsGuard`, `bracedMakesRoom`, `foldingGoesRoundAndComesBack`: what only one style does.
 
 They do not see how far he goes or how fast he walks behind the guard: the player's own client does both.

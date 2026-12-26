@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.gametest;
 
+import com.mojang.logging.LogUtils;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -40,6 +42,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.slf4j.Logger;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.gameasset.Animations;
@@ -64,6 +67,8 @@ public final class DefenseGameTests {
     private DefenseGameTests() {
     }
 
+    /** What was measured stands in the log of the check, also when the test passes. */
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final int MORE_TICKS_THAN_ANY_CLIP = 60;
     private static final float TICK = 0.05F;
 
@@ -362,6 +367,89 @@ public final class DefenseGameTests {
                 wrong.add(style.id() + ": dodged again " + again + ", paid " + (before - patch.getStamina()));
             }
             leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    // =====================================================================
+    // When he may dodge after his own blows
+    // =====================================================================
+
+    /** The specials the dodge is tried after: two of each style that he begins on the floor. */
+    private static List<SpecialMove> specialsOf(FightingStyle style) {
+        return switch (style) {
+            case DIVERGENT -> List.of(SpecialMove.TWO_HAND_PUSH, SpecialMove.BACK_KICK);
+            case STEP_IN -> List.of(SpecialMove.CARTWHEEL_KICK, SpecialMove.RISING_UPPERCUT);
+            case BRACED -> List.of(SpecialMove.GROUND_BLOW, SpecialMove.SIDE_SWEEP);
+            case FOLDING -> List.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_HEADBUTT);
+        };
+    }
+
+    /**
+     * Strikes once and presses the dodge key in every tick from then on, as Epic Fight repeats a press that came early.
+     *
+     * @param special null for the first hit of the series
+     * @return what was wrong, or nothing
+     */
+    private static Optional<String> dodgesAfter(GameTestHelper helper, FightingStyle style, @Nullable SpecialMove special, boolean atSomebody, DefenseMove way) {
+        ServerPlayerPatch patch = fighter(helper, "sorcery_defense_after", style);
+        Mob enemy = atSomebody ? SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.8) : null;
+        if (enemy != null) {
+            enemy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+            enemy.setHealth(200.0F);
+        }
+        AnimationAccessor<DefenseStep> step = SorceryDefense.of(style).step(way);
+        String what = style.id() + ", " + (special == null ? "first hit" : special.id()) + (atSomebody ? " that hit, " : " at nobody, ") + way;
+        int struck = -1;
+        int free = -1;
+        int dodged = -1;
+        if (special == null) {
+            patch.playAnimationInstantly(SorceryStyleHits.of(style).combo().getFirst());
+        } else {
+            SpecialMoves.start(patch, special);
+        }
+        for (int tick = 1; tick < 2 * MORE_TICKS_THAN_ANY_CLIP && dodged < 0; tick++) {
+            float health = enemy == null ? 0.0F : enemy.getHealth();
+            patch.preTick();
+            SpecialMoves.tick(patch);
+            struck = enemy != null && enemy.getHealth() < health ? tick : struck;
+            free = free < 0 && patch.getEntityState().canUseSkill() ? tick : free;
+            dodged = dodgeKey(patch, way) ? tick : -1;
+        }
+        boolean right = plays(patch, step);
+        String playing = playing(patch);
+        if (enemy != null) {
+            enemy.discard();
+        }
+        for (int tick = 0; tick < 2 * MORE_TICKS_THAN_ANY_CLIP; tick++) {
+            patch.preTick();
+            SpecialMoves.tick(patch);
+        }
+        leave(patch);
+        LOGGER.info("Dodge after {}: {} s after the key, {} s after the blow", what, dodged * TICK, struck < 0 ? "-" : (dodged - struck) * TICK);
+        return dodged > 0 && dodged == free && right && atSomebody == struck > 0 ? Optional.empty()
+            : Optional.of(what + ": struck in tick " + struck + ", free in " + free + ", dodged in " + dodged + ", plays " + playing);
+    }
+
+    /**
+     * After a hit, after a special that hit and after one that met nobody: the dodge key begins the dash or dodge of the style in the very
+     * tick in which he is free again, whichever way he goes. When that is stands in the log.
+     */
+    @GameTest(template = "empty")
+    public static void aDodgeBeginsAsSoonAsHisBlowLetsHimGo(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            for (DefenseMove way : DefenseMove.values()) {
+                dodgesAfter(helper, style, null, true, way).ifPresent(wrong::add);
+            }
+            for (SpecialMove special : specialsOf(style)) {
+                for (boolean atSomebody : new boolean[] {true, false}) {
+                    for (DefenseMove way : DefenseMove.values()) {
+                        dodgesAfter(helper, style, special, atSomebody, way).ifPresent(wrong::add);
+                    }
+                }
+            }
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
