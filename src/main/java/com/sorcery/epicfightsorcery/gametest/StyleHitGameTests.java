@@ -35,6 +35,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
@@ -395,6 +396,48 @@ public final class StyleHitGameTests {
             });
             faults.forEach(fault -> wrong.add(charge.style().id() + ": " + fault));
         }
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Degrees he looks down at a silverfish that is a few steps away; Epic Fight bends the chest as far as it ever does from 30 on. */
+    private static final float LOOKS_DOWN_AT_IT = 40.0F;
+
+    /**
+     * Found by reading the clips, Dec 26: a fist out of a run passed over a silverfish, however he looked at it. With a look down
+     * the chest bends as in the series, and the hit of Base, of the Brawler and of the Powerhouse meets a silverfish and a small
+     * slime. The Trickster's knee does not hang at the chest; it is not asked here.
+     */
+    @GameTest(template = "empty")
+    public static void aHitOutOfASprintMeetsALowMobHeLooksDownAt(GameTestHelper helper) {
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_charge_low", FightingStyle.DIVERGENT);
+        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, null);
+        SpecialMoveGameTests.withoutTheRoll(() -> {
+            for (FightingStyle style : List.of(FightingStyle.DIVERGENT, FightingStyle.STEP_IN, FightingStyle.BRACED)) {
+                SorceryPlayers.get(player).setFightingStyle(style);
+                for (EntityType<? extends Mob> low : List.of(EntityType.SILVERFISH, EntityType.SLIME)) {
+                    Mob mob = SpecialMoveGameTests.put(helper, low, 0.0);
+                    if (mob instanceof Slime slime) {
+                        // The smallest one, half a block high.
+                        slime.setSize(1, true);
+                    }
+                    mob.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, style == FightingStyle.BRACED ? 2.4 : 3.0));
+                    player.setXRot(LOOKS_DOWN_AT_IT);
+                    List<Double> places = charge(patch, style, null);
+                    boolean met = mob.getHealth() < mob.getMaxHealth();
+                    mob.discard();
+                    if (!met) {
+                        wrong.add(style.id() + ": the hit out of a sprint passed over a " + low.toShortString() + ", he went " + places);
+                    }
+                }
+            }
+            return null;
+        });
+        player.setXRot(0.0F);
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, null);
         SorceryPlayers.get(player).reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();

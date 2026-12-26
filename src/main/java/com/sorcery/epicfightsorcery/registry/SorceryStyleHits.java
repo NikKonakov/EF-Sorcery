@@ -26,6 +26,7 @@ import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackAnimationProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
+import yesman.epicfight.api.animation.property.AnimationProperty.PoseModifier;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.types.AirSlashAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation;
@@ -394,10 +395,23 @@ public final class SorceryStyleHits {
         return hit;
     }
 
+    /**
+     * The chest follows the player's look as in the series, by Epic Fight's own rule, but only downwards: a fist out of a run
+     * passed over a silverfish, however he looked at it. A look up changes nothing, the clip is drawn for an enemy of his
+     * height. A limb that does not hang at the chest, the Trickster's knee, stays where it is drawn.
+     */
+    private static final PoseModifier LOOKS_DOWN = (playing, body, patch, time, partialTicks) -> {
+        // Epic Fight counts a look down as a pitch below zero.
+        if (patch.getAttackDirectionPitch(partialTicks) < 0.0F) {
+            Animations.ReusableSources.COMBO_ATTACK_DIRECTION_MODIFIER.modify(playing, body, patch, time, partialTicks);
+        }
+    };
+
     private static SprintHit sprintAsDrawn(AnimationAccessor<DashAttackAnimation> clip, Supplier<Float> windUp, float opens, float closes,
                                            float stands, float next, Limb limb) {
         SprintHit hit = new SprintHit(SPRINT_BLEND, clip, stands, next, windUp, strike(SPRINT_COMMITS, opens, closes, stands, stands + PhasedClip.A_MOMENT, limb)
             .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.HOLD));
+        hit.addProperty(StaticAnimationProperty.POSE_MODIFIER, LOOKS_DOWN);
         damageFromTheProfile(hit);
         sounding(clip, hit);
         return hit;
