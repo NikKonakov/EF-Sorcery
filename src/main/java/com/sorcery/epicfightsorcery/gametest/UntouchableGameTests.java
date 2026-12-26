@@ -21,10 +21,12 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.StunType;
 
 /**
  * GameTests of the second part of a special, in which nothing gets at him ({@code special/Untouchable}; the author, Dec 26). The slide's kick
@@ -140,6 +142,95 @@ public final class UntouchableGameTests {
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
+
+    /**
+     * The author, Dec 26, on the Trickster's special out of standing: a slime did not break it off, and he was hurt while he turned. In the wind-up
+     * the blow of a zombie ends it. A slime's touch costs him health and never stuns anybody, so it ends nothing. From the first kick that has
+     * landed until the last one has, and as long as that picture stands, neither another enemy nor a slime nor an arrow takes any health; also when
+     * whoever was kicked has died of something else meanwhile. A kick that a guard has stopped has not landed: until the last one, which goes through it, he can be hurt.
+     */
+    @GameTest(template = "empty")
+    public static void theSpinningTopIsOpenUntilItsFirstKickLands(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_open_top", FightingStyle.FOLDING);
+        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+        player.getAbilities().invulnerable = false;
+        Mob other = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, -6.0);
+        Mob slime = SpecialMoveGameTests.put(helper, EntityType.SLIME, -7.0);
+        Mob archer = SpecialMoveGameTests.put(helper, EntityType.SKELETON, -8.0);
+        Arrow arrow = new Arrow(EntityType.ARROW, helper.getLevel());
+        List<DamageSource> blows = List.of(player.damageSources().mobAttack(other), player.damageSources().mobAttack(slime), player.damageSources().arrow(arrow, archer));
+
+        for (boolean stuns : new boolean[] {true, false}) {
+            int[] tick = {0};
+            boolean[] hurt = {false};
+            boolean[] goesOn = {true};
+            SpecialMoveGameTests.play(patch, SpecialMove.CHASE_TOP, time -> {
+                if (tick[0]++ == 5) {
+                    hurt[0] = hurts(patch, blows.get(stuns ? 0 : 1));
+                    // What Epic Fight does after a blow of its own. The touch of a slime is the game's plain damage, and it stuns nobody.
+                    if (stuns) {
+                        patch.applyStun(StunType.SHORT, 0.5F);
+                    }
+                    goesOn[0] = SpecialMoveGameTests.plays(patch, SorcerySpecials.CHASE_TOP);
+                }
+            });
+            if (!hurt[0] || goesOn[0] == stuns) {
+                wrong.add("struck in the wind-up by " + (stuns ? "a zombie" : "a slime") + ": hurt " + hurt[0] + ", goes on " + goesOn[0]);
+            }
+        }
+
+        int[] firstKick = {0};
+        for (Kicked kicked : Kicked.values()) {
+            Mob enemy = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
+            enemy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+            enemy.setHealth(200.0F);
+            if (kicked == Kicked.BLOCKS) {
+                SpecialMoveGameTests.blocksEverything(enemy);
+            }
+            int[] tick = {0};
+            int[] landed = {-1};
+            List<Integer> open = new ArrayList<>();
+            List<Integer> safe = new ArrayList<>();
+            SpecialMoveGameTests.play(patch, SpecialMove.CHASE_TOP, time -> {
+                if (landed[0] < 0 && enemy.getHealth() < 200.0F) {
+                    landed[0] = tick[0];
+                    if (kicked == Kicked.DIES_MEANWHILE) {
+                        enemy.kill();
+                    }
+                }
+                if (SpecialMoveGameTests.plays(patch, SorcerySpecials.CHASE_TOP)) {
+                    long takes = blows.stream().filter(blow -> hurts(patch, blow)).count();
+                    if (takes == 0) {
+                        safe.add(tick[0]);
+                    } else {
+                        open.add(tick[0]);
+                    }
+                    if (takes != 0 && takes != blows.size()) {
+                        wrong.add(kicked + ", tick " + tick[0] + ": only " + takes + " of three blows hurt him");
+                    }
+                }
+                tick[0]++;
+            });
+            enemy.discard();
+            // The last kick alone goes through a block, and after it only its picture stands.
+            boolean lateEnough = kicked != Kicked.BLOCKS || landed[0] > firstKick[0] + 8;
+            firstKick[0] = kicked == Kicked.LIVES ? landed[0] : firstKick[0];
+            boolean asMeant = landed[0] >= 0 && lateEnough && !safe.isEmpty() && safe.getFirst() == landed[0] && inARow(safe)
+                && (kicked == Kicked.BLOCKS ? safe.size() <= PICTURE_AT_MOST : safe.size() >= 10);
+            if (!asMeant || open.isEmpty() || open.getFirst() != 0) {
+                wrong.add(kicked + ": the first kick lands in tick " + landed[0] + ", nothing hurts him in " + safe + ", and something does in " + open);
+            }
+        }
+        List.of(other, slime, archer).forEach(Mob::discard);
+        player.setData(SorceryAttachments.CHASE, new ChaseState());
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** What becomes of the enemy under the spinning top. */
+    private enum Kicked { LIVES, DIES_MEANWHILE, BLOCKS }
 
     /**
      * With nobody there is no second part: whoever strikes him hurts him all the time. Only while the blow itself is under way nobody

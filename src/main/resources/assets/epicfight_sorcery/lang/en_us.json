@@ -740,6 +740,7 @@
   "epicfight_sorcery.configuration.stompHopBlocks": "Trickster: stomp, height of the hop before it (blocks)",
   "epicfight_sorcery.configuration.crowdShare": "Trickster: stomp and spinning top, part of the blow for every further enemy",
   "epicfight_sorcery.configuration.stompRadius": "Trickster: stomp, radius of the splash (blocks)",
+  "epicfight_sorcery.configuration.lastBlowTakesOthersBlocks": "The last blow takes everybody spared along (blocks)",
   "epicfight_sorcery.configuration.topRadius": "Trickster: spinning top, reach (blocks)",
   "epicfight_sorcery.configuration.movementKeys": "Movement keys pick the leap",
   "epicfight_sorcery.configuration.zone": "Zone",

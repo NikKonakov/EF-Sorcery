@@ -365,7 +365,7 @@ public final class SpecialAims {
         return patch.getOriginal().getData(SorceryAttachments.SPECIAL_CAST);
     }
 
-    private static void hit(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase, LivingEntity target) {
+    static void hit(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase, LivingEntity target) {
         SpecialHit hit = clip.hitOf(phase);
         float place = clip.placeInItsRow(phase);
         FloorWave.hit(patch, clip.getEpicFightDamageSource(patch, target, phase), target, clip.getHitSound(patch, phase),

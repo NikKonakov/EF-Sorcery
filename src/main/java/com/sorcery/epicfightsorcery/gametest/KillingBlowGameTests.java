@@ -13,8 +13,10 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
@@ -24,9 +26,11 @@ import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -190,6 +194,87 @@ public final class KillingBlowGameTests {
     @GameTest(template = "empty")
     public static void whoeverHasNoHumansBodyFliesToo(GameTestHelper helper) {
         measure(helper, List.of(Blow.of(SpecialMove.TWO_HAND_PUSH, SpecialHit.TWO_HAND_PUSH, 1.6)), List.of(EntityType.CREEPER, EntityType.SILVERFISH));
+    }
+
+    /**
+     * The author, Dec 26: not only the one he strikes, but everybody whom the blows before have left half a heart. The first two blows of Return Blow
+     * have spared two husks at his sides and one behind a wall, and a healthy one stands there too. When the last blow lands ahead of him, the two die
+     * in the same tick and fly away from him. When it meets nobody, they live.
+     */
+    @GameTest(template = "empty")
+    public static void theLastBlowTakesEverybodyItHasSpared(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, RUNWAY_BLOCKS, null);
+        for (boolean lands : new boolean[] {true, false}) {
+            ServerPlayer player = sorcerer(helper, "sorcery_test_takes_along", FightingStyle.DIVERGENT);
+            ServerPlayerPatch patch = patchOf(helper, player);
+            SpecialCooldowns.clear(player);
+            player.setPos(RUNWAY);
+            Mob ahead = husk(helper, 0.0, lands ? 1.1 : 9.0);
+            Mob right = husk(helper, -1.3, 0.3);
+            Mob left = husk(helper, 1.3, -0.4);
+            Mob healthy = husk(helper, 0.2, -1.5);
+            Mob hidden = husk(helper, -2.6, -1.6);
+            List<BlockPos> wall = List.of(BlockPos.containing(RUNWAY.add(-1.6, 0.0, -1.0)), BlockPos.containing(RUNWAY.add(-1.6, 1.0, -1.0)),
+                BlockPos.containing(RUNWAY.add(-1.6, 0.0, -2.0)), BlockPos.containing(RUNWAY.add(-1.6, 1.0, -2.0)));
+            wall.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+            List<Mob> spared = List.of(right, left, hidden);
+            spared.forEach(mob -> mob.setHealth(1.5F));
+            boolean[] struck = {false};
+            int[] tick = {0};
+            int[] last = {-1};
+            int[] died = {-1, -1};
+            float[] health = {ahead.getHealth()};
+            int[] blows = {0};
+            SpecialMoveGameTests.play(patch, SpecialMove.RETURN_BLOW, time -> {
+                if (!struck[0]) {
+                    struck[0] = true;
+                    SpecialAnimation clip = SorcerySpecials.RETURN_BLOW.get();
+                    SpecialMoves.during(patch, SpecialHit.RETURN_RIGHT_JAB, () -> spared.forEach(mob ->
+                        patch.attack(clip.getEpicFightDamageSource(patch, mob, clip.phases[0]), mob, InteractionHand.MAIN_HAND)));
+                }
+                if (ahead.getHealth() < health[0]) {
+                    health[0] = ahead.getHealth();
+                    last[0] = ++blows[0] == 3 ? tick[0] : last[0];
+                }
+                died[0] = died[0] < 0 && right.isDeadOrDying() ? tick[0] : died[0];
+                died[1] = died[1] < 0 && left.isDeadOrDying() ? tick[0] : died[1];
+                tick[0]++;
+                for (Mob mob : List.of(right, left)) {
+                    EventHooks.fireEntityTickPre(mob);
+                    mob.tick();
+                    EventHooks.fireEntityTickPost(mob);
+                }
+            });
+            double wentRight = RUNWAY.x - 1.3 - right.getX();
+            double wentLeft = left.getX() - RUNWAY.x - 1.3;
+            boolean asMeant = lands ? last[0] >= 0 && died[0] == last[0] && died[1] == last[0] && wentRight > 1.0 && wentLeft > 1.0
+                : died[0] < 0 && died[1] < 0 && right.getHealth() <= 1.0F;
+            String seen = "the last blow lands in tick " + last[0] + ", the two at his sides die in " + died[0] + " and " + died[1] + " and fly " + wentRight + " and "
+                + wentLeft + " blocks, behind the wall " + hidden.getHealth() + " health, the healthy one " + healthy.getHealth();
+            LOGGER.info("Return Blow with somebody ahead {}: {}", lands, seen);
+            if (!asMeant || hidden.isDeadOrDying() || healthy.getHealth() < healthy.getMaxHealth()) {
+                wrong.add("somebody ahead " + lands + ": " + seen);
+            }
+            List.of(ahead, right, left, healthy, hidden).forEach(Mob::discard);
+            wall.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+            SpecialCooldowns.clear(player);
+            SorceryPlayers.get(player).reset();
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, RUNWAY_BLOCKS, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** One who does not walk and has health enough, so many blocks to the left of the player and ahead of him. */
+    private static Mob husk(GameTestHelper helper, double beside, double ahead) {
+        Mob husk = put(helper, EntityType.HUSK, 0.0);
+        husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+        husk.setHealth(200.0F);
+        husk.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+        husk.setPos(RUNWAY.add(beside, 0.0, ahead));
+        husk.setOnGround(true);
+        return husk;
     }
 
     /** Nothing changes for a living enemy, and an ordinary hit that kills throws nobody. */

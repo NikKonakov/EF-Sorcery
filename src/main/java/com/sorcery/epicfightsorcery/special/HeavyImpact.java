@@ -100,15 +100,15 @@ public final class HeavyImpact {
     }
 
     /**
-     * Ahead of the player; away from him for a blow that goes round; between ahead and his side for the cartwheel. Somebody
+     * Ahead of the player; away from him for a blow that goes round and for whoever dies of it at his side ({@link LastBlowKills}); between ahead and his side for the cartwheel. Somebody
      * right inside him has no way of his own, so he goes ahead too.
      */
     static Vec3 wayOf(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, SpecialHit hit) {
-        if (hit.throwsToHisSide()) {
+        if (hit.throwsToHisSide() && !cast.takenAlong.contains(target)) {
             return SpecialPaths.ahead(patch.getYRot() + (cast.toTheLeft ? -TO_THE_SIDE : TO_THE_SIDE));
         }
         Vec3 away = target.position().subtract(patch.getOriginal().position()).multiply(1.0, 0.0, 1.0).normalize();
-        return hit.goesRound() && away.lengthSqr() > 0.0 ? away : SpecialPaths.ahead(patch.getYRot());
+        return (hit.goesRound() || cast.takenAlong.contains(target)) && away.lengthSqr() > 0.0 ? away : SpecialPaths.ahead(patch.getYRot());
     }
 
     /**

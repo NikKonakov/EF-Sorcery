@@ -246,6 +246,7 @@ class SorceryConfigTest {
         keys.put("special.crowdShare", null);
         keys.put("special.stompHopBlocks", null);
         keys.put("special.topRadius", null);
+        keys.put("special.lastBlowTakesOthersBlocks", 3.5);
         keys.put("special.closeReach", null);
         keys.put("special.pushReach", null);
         // The author, Dec 25: a miss of the kick in the air costs Base a little.

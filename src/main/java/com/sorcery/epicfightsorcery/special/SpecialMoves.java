@@ -513,6 +513,7 @@ public final class SpecialMoves {
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = castOf(player);
         Chasing.tick(patch);
+        LastBlowKills.takesTheOthers(patch, cast);
         KillingBlow.tick(player);
         cast.waves.removeIf(wave -> !wave.runsOn(player));
         cast.sentAway.removeIf(enemy -> !enemy.mayStillHit(player));
@@ -715,7 +716,7 @@ public final class SpecialMoves {
             : SorcerySpecials.missOf(cast.move, cast.outOfARun);
     }
 
-    private static AnimationAccessor<? extends StaticAnimation> clipOf(SpecialCast cast) {
+    static AnimationAccessor<? extends StaticAnimation> clipOf(SpecialCast cast) {
         return switch (cast.part) {
             case KICK -> SorcerySpecials.SLIDE_KICK;
             case WAVE -> SorcerySpecials.GROUND_WAVE;
@@ -910,6 +911,9 @@ public final class SpecialMoves {
         if (event.getTarget() == cast.pressed) {
             // The elbow has come: whatever it does to him takes the place of the hold.
             cast.pressed = null;
+        }
+        if (!now.hit().leavesHimAlive() && !cast.spared.isEmpty()) {
+            cast.lastBlow = now.hit();
         }
         float share = shareOf(cast, now.hit(), event.getTarget());
         boolean blockBroken = SorceryConfig.specialBreaksBlock(now.hit()) && isGuardingAgainst(event.getTarget(), now.player());
@@ -1129,7 +1133,7 @@ public final class SpecialMoves {
     }
 
     /** Has he his guard or a plain shield up, and does he look at the attacker? The same question as Epic Fight's guard asks. */
-    private static boolean isGuardingAgainst(LivingEntity target, ServerPlayer attacker) {
+    static boolean isGuardingAgainst(LivingEntity target, ServerPlayer attacker) {
         ServerPlayerPatch patch = target instanceof ServerPlayer other ? EpicFightCapabilities.getServerPlayerPatch(other) : null;
         if ((patch == null || !(patch.getHoldingSkill() instanceof GuardSkill)) && !target.isBlocking()) {
             return false;

@@ -332,6 +332,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_CROWD_SHARE;
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_HOP;
     public static final ModConfigSpec.DoubleValue SPECIAL_TOP_RADIUS;
+    public static final ModConfigSpec.DoubleValue SPECIAL_LAST_BLOW_REACH;
     public static final ModConfigSpec.DoubleValue SPECIAL_CLOSE_REACH;
     public static final ModConfigSpec.DoubleValue SPECIAL_PUSH_REACH;
     public static final ModConfigSpec.DoubleValue SPECIAL_AXE_RADIUS;
@@ -1019,6 +1020,10 @@ public final class SorceryConfig {
         SPECIAL_TOP_RADIUS = track(builder
             .comment("Blocks from the Trickster to the edge of an enemy's body within which his spinning top reaches. Drawn, his feet go round at 1.0 to 1.2.")
             .defineInRange("topRadius", 1.4, 0.5, 8.0));
+        SPECIAL_LAST_BLOW_REACH = track(builder
+            .comment("In a special of several blows only the last one kills; the others leave half a heart. When it lands on somebody, everybody else they have left with that",
+                "dies of it too, up to so many blocks from the player, if he sees them and they do not block. 0 = only whom the blow itself meets.")
+            .defineInRange("lastBlowTakesOthersBlocks", 3.5, 0.0, 16.0));
         SPECIAL_CLOSE_REACH = track(builder
             .comment("Blocks from where the Brawler begins his Liver Blow or his Rising Knee to the edge of an enemy's body in front of him within which it reaches.",
                 "Drawn, fist and knee come about a block ahead; he goes up to 0.7 further than drawn to be there.")
