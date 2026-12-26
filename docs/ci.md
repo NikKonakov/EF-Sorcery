@@ -283,6 +283,7 @@ They do not see that the player's client is told or that its open skill screen f
 Block, dash and dodge of the four fighting styles have `gametest/DefenseGameTests.java`; the plain rules are in `DefenseRulesTest`:
 
 - `everyStyleBlocksParriesAndAnswersItsOwnWay`: a blocked and a parried blow play the clip of the style, the next punch is its counter, and the one after that the first of the series.
+- `outOfABlockInACrowdTheCounterBeginsAtOnce`: three plain blocks half a second apart, then the guard is let go and the counter begins in that very tick, in the middle of the recoil. The log says in which styles it lands before a fourth blow would. It does not see the player's own client, where the click could get lost and the guard stay up (`client/HeldGuard`): `ControlEngineMixinTest` checks only the names.
 - `everyAnswerLandsOnce`: the counter hurts a zombie 1.2 blocks ahead once and holds him; where the config pushes, he slides.
 - `theDodgeKeyFollowsStyleAndDirection`: four styles, four directions: the clip, the price, how long no blow hurts him, and that he may punch before the clip is over.
 - `everyStylePaysItsOwnPriceForABlock`, `onlyStepInKeepsTheSeriesThroughADodge`, `aHeavyDodgeNeedsARest`: what the settings of each style do.

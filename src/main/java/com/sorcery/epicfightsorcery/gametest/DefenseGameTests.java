@@ -48,6 +48,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.registry.entries.EpicFightMobEffects;
 import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
@@ -74,6 +75,8 @@ public final class DefenseGameTests {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int MORE_TICKS_THAN_ANY_CLIP = 60;
     private static final float TICK = 0.05F;
+    /** A crowd: Epic Fight lets nothing hit him for so long after a blocked blow. */
+    private static final int TICKS_BETWEEN_BLOWS = 10;
 
     /** A Sorcerer of this style with bare hands, all slots right, full stamina, nothing behind him. */
     private static ServerPlayerPatch fighter(GameTestHelper helper, String name, FightingStyle style) {
@@ -170,10 +173,8 @@ public final class DefenseGameTests {
                 ServerPlayer player = patch.getOriginal();
                 Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
                 String what = style.id() + (parry ? ", parry" : ", block");
-                CeGuardGameTests.raiseGuard(helper, player);
                 if (!parry) {
-                    int window = (int) Math.round(SorceryConfig.GUARD_PARRY_WINDOW_SECONDS.get() * 20.0);
-                    player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime() - window, 0, true);
+                    raiseGuardForAPlainBlock(helper, patch);
                 } else {
                     player.removeData(SorceryAttachments.PARRY_TIMER);
                     CeGuardGameTests.raiseGuard(helper, player);
@@ -237,6 +238,63 @@ public final class DefenseGameTests {
         helper.succeed();
     }
 
+    /**
+     * Three of them around him, a blow every half second, each a plain block. After the last one he lets go of the key and clicks
+     * at once: the counter begins in that very tick, in the middle of the recoil. Whether it lands before the fourth blow does stands
+     * in the log; nothing protects him in it.
+     */
+    @GameTest(template = "empty")
+    public static void outOfABlockInACrowdTheCounterBeginsAtOnce(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_defense_crowd", style);
+            List<Mob> crowd = List.of(toughZombie(helper, 1.2), toughZombie(helper, 1.4), toughZombie(helper, 1.6));
+            raiseGuardForAPlainBlock(helper, patch);
+            boolean stopped = true;
+            for (Mob zombie : crowd) {
+                stopped &= !blow(patch, zombie).dealtDamage() && plays(patch, SorceryDefense.of(style).recoil());
+                if (zombie != crowd.getLast()) {
+                    ticks(patch, TICKS_BETWEEN_BLOWS);
+                }
+            }
+            patch.getSkill(SkillSlots.GUARD).requestCancel(patch, null);
+            boolean lowered = !patch.isHoldingAny();
+            boolean begins = punch(patch) && plays(patch, SorceryDefense.of(style).answer());
+            float health = totalHealth(crowd);
+            ticks(patch, TICKS_BETWEEN_BLOWS);
+            LOGGER.info("Counter out of a crowd, {}: has landed when the next blow comes {}", style.id(), totalHealth(crowd) < health);
+            if (!stopped || !lowered || !begins) {
+                wrong.add(style.id() + ": all three blocked " + stopped + ", guard down " + lowered + ", counter begins at once " + begins + ", plays " + playing(patch));
+            }
+            crowd.forEach(Mob::discard);
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** The guard up for so long that a blow is a plain block and no parry. */
+    private static void raiseGuardForAPlainBlock(GameTestHelper helper, ServerPlayerPatch patch) {
+        ServerPlayer player = patch.getOriginal();
+        CeGuardGameTests.raiseGuard(helper, player);
+        int window = (int) Math.round(SorceryConfig.GUARD_PARRY_WINDOW_SECONDS.get() * 20.0);
+        player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime() - window, 0, true);
+    }
+
+    private static AttackResult.ResultType blow(ServerPlayerPatch patch, Mob zombie) {
+        return patch.tryHurt(patch.getOriginal().damageSources().mobAttack(zombie), 3.0F).resultType;
+    }
+
+    private static void ticks(ServerPlayerPatch patch, int ticks) {
+        for (int tick = 0; tick < ticks; tick++) {
+            patch.preTick();
+        }
+    }
+
+    private static float totalHealth(List<Mob> crowd) {
+        return (float) crowd.stream().mapToDouble(Mob::getHealth).sum();
+    }
+
     /** The same blow on the same guard costs each style its own share of Epic Fight's price. A blow Folding has blocked takes him back. */
     @GameTest(template = "empty")
     public static void everyStylePaysItsOwnPriceForABlock(GameTestHelper helper) {
@@ -247,9 +305,7 @@ public final class DefenseGameTests {
             ServerPlayer player = patch.getOriginal();
             player.setDeltaMovement(Vec3.ZERO);
             Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
-            CeGuardGameTests.raiseGuard(helper, player);
-            int window = (int) Math.round(SorceryConfig.GUARD_PARRY_WINDOW_SECONDS.get() * 20.0);
-            player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime() - window, 0, true);
+            raiseGuardForAPlainBlock(helper, patch);
             float before = patch.getStamina();
             patch.tryHurt(player.damageSources().mobAttack(zombie), 3.0F);
             paid[style.ordinal()] = (before - patch.getStamina()) / SorceryConfig.defense(style).blockCost();

@@ -25,6 +25,7 @@ import yesman.epicfight.api.animation.property.AnimationEvent.InTimeEvent;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.property.MoveCoordFunctions.MoveCoordSetter;
 import yesman.epicfight.api.animation.types.ComboAttackAnimation;
+import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.GuardAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.ex_cap.data.Moveset;
@@ -213,7 +214,7 @@ public final class SorceryDefense {
      * them, and the recoils of a mob in touch run into each other ({@code DashRules} has the story).
      */
     private static GuardAnimation recoil(AnimationAccessor<GuardAnimation> clip, FightingStyle style) {
-        GuardAnimation recoil = new GuardAnimation(RECOIL_BLEND, DashRules.GUARD_RECOIL_LOCK_SECONDS, clip, Armatures.BIPED);
+        GuardAnimation recoil = stoppedBlow(clip);
         if (style == FightingStyle.BRACED) {
             recoil.addEvents(InTimeEvent.create(SHOVES, (AnimationEvent.E0) (patch, self, params) -> {
                 if (patch instanceof ServerPlayerPatch player) {
@@ -224,8 +225,18 @@ public final class SorceryDefense {
         return recoil;
     }
 
+    /**
+     * He may strike back out of it from the first moment on (the author, Dec 26). Epic Fight refuses a punch as long as it locks
+     * walking, a quarter of a second with the blend, and in a crowd the next blow comes half a second after this one.
+     */
+    private static GuardAnimation stoppedBlow(AnimationAccessor<GuardAnimation> clip) {
+        GuardAnimation recoil = new GuardAnimation(RECOIL_BLEND, DashRules.GUARD_RECOIL_LOCK_SECONDS, clip, Armatures.BIPED);
+        recoil.removeState(EntityState.COMBO_ATTACKS_DOABLE);
+        return recoil;
+    }
+
     private static GuardAnimation parry(AnimationAccessor<GuardAnimation> clip) {
-        return BlowPause.hold(new GuardAnimation(RECOIL_BLEND, DashRules.GUARD_RECOIL_LOCK_SECONDS, clip, Armatures.BIPED),
+        return BlowPause.hold(stoppedBlow(clip),
             DashRules.GUARD_RECOIL_LOCK_SECONDS, PARRY_STANDS, PARRY_STANDS, SorceryConfig.STYLE_HIT_PAUSE_SECONDS::get);
     }
 }
