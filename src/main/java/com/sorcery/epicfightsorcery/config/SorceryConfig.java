@@ -460,8 +460,9 @@ public final class SorceryConfig {
         FOCUS_BATTLE_MODE_CHARGE = track(builder
             .comment("How full the Focus is made by the stance a Sorcerer takes on entering Epic Fight's battle mode, from 0 to 1.",
                 "0.25 = a quarter. It is given at the end of the stance's wind-up (battleModeWindupSeconds) and takes no",
-                "cursed energy. With a Focus that holds this much already there is no stance. The stance can be taken",
-                "again and again by leaving and entering battle mode. 0 switches the stance off.",
+                "cursed energy. With a Focus that holds this much already the stance is only shown, outside a fight: half as",
+                "long, half as slow, and the next move ends it. It can be taken again and again by leaving and entering",
+                "battle mode. 0 switches the stance off.",
                 "Not in the design doc; asked for by the author after the first play-test. Playtest value: first guess.")
             .defineInRange("battleModeCharge", 0.25, 0.0, 1.0));
         FOCUS_BATTLE_MODE_WINDUP_SECONDS = track(builder

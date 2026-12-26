@@ -17,7 +17,9 @@ package com.sorcery.epicfightsorcery.ce;
  *   <li>a cancelled or completed stance does nothing more until it is taken again, and outside a
  *       fight it may be taken again as often as the player likes;</li>
  *   <li>in a fight the charge comes once (the new rules of the Focus, Dec 25): leaving battle mode and
- *       entering it again in the same fight gives nothing more. See {@link #mayBegin}.</li>
+ *       entering it again in the same fight gives nothing more. See {@link #mayBegin};</li>
+ *   <li>outside a fight the stance is taken every time, also with nothing to give (the author, Dec 26: he saw it once and
+ *       then never again). Then it is only shown: half as long, half as slow, and his own next move ends it.</li>
  * </ul>
  */
 public final class StanceWindup {
@@ -37,6 +39,8 @@ public final class StanceWindup {
     private boolean active;
     private int ticks;
     private float lastHealth;
+    /** False for a stance that is only shown. */
+    private boolean gives;
     /** A stance has given its charge, and the fight it was given in, or that began right after it, is not over. */
     private boolean givenInThisFight;
 
@@ -71,11 +75,27 @@ public final class StanceWindup {
         return givenInThisFight;
     }
 
-    /** The player takes the stance, with this much health. Starts the time from zero. */
+    /** The player takes the stance, with this much health, and it is to charge the Focus. Starts the time from zero. */
     public void begin(float health) {
+        begin(health, true);
+    }
+
+    /** The same. {@code gives}: whether it is to charge the Focus, or only to be seen. */
+    public void begin(float health, boolean gives) {
+        this.gives = gives;
         active = true;
         ticks = 0;
         lastHealth = health;
+    }
+
+    /** What of the wind-up's time and of its slow-down this stance has: all, or half when it is only shown. */
+    public float share() {
+        return gives ? 1.0F : 0.5F;
+    }
+
+    /** Does this stance charge the Focus when it is complete? */
+    public boolean gives() {
+        return gives;
     }
 
     /** The player gave the stance up, for example by leaving battle mode. */

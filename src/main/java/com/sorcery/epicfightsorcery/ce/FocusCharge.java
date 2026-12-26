@@ -35,6 +35,7 @@ import yesman.epicfight.api.event.types.player.TogglePlayerModeEvent;
 import yesman.epicfight.api.utils.math.ValueModifier;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.capabilities.item.CapabilityItem;
 import yesman.epicfight.world.capabilities.item.WeaponCategory;
 
@@ -206,11 +207,12 @@ public final class FocusCharge {
      * taken again as often as the player likes; in a fight its charge comes once
      * ({@link StanceWindup#mayBegin}).
      * <p>
-     * There is no stance, and no slow-down, when it has nothing to give: the Focus already
-     * holds {@code focus.battleModeCharge} or more, or this fight has had its charge.
+     * With nothing to give, because the Focus already holds {@code focus.battleModeCharge} or more, it is only
+     * shown outside a fight: half as long, half as slow, and whatever he does ends it (the author, Dec 26). In a
+     * fight there is none then, and none when the fight has had its charge.
      *
-     * @return true when the wind-up started; false for a Human, a dead player or a spectator,
-     *         when the Focus is full enough already, and in a fight that has had its charge
+     * @return true when the wind-up started; false for a Human, a dead player or a spectator, when the config
+     *         switched it off, and in a fight in which it has nothing to give
      */
     public static boolean beginStance(ServerPlayer player) {
         SorceryData data = SorceryPlayers.get(player);
@@ -218,14 +220,16 @@ public final class FocusCharge {
             return false;
         }
         float level = SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue();
-        if (!(CeModel.raiseTo(data.getFocus(), level) > data.getFocus())) {
+        boolean inCombat = CombatTracker.isInCombat(player);
+        boolean gives = CeModel.raiseTo(data.getFocus(), level) > data.getFocus();
+        if (!(level > 0.0F) || !gives && inCombat) {
             return false;
         }
-        if (!stance(player).mayBegin(CombatTracker.isInCombat(player))) {
+        if (!stance(player).mayBegin(inCombat)) {
             FightLog.note(player, "No stance: this fight has had its charge of the Focus.");
             return false;
         }
-        stance(player).begin(player.getHealth());
+        stance(player).begin(player.getHealth(), gives);
         setSlowed(player, true);
         ChargeEffects.stanceBegun(player);
         return true;
@@ -242,13 +246,14 @@ public final class FocusCharge {
 
     /** How far the wind-up has come, from 0 to 1; 0 when no stance is being taken. */
     public static float stanceProgress(ServerPlayer player) {
-        return stance(player).progress(stanceWindupTicks());
+        return stance(player).progress(stanceWindupTicks(stance(player)));
     }
 
     /**
      * One tick of the stance. While it lasts the player is slowed and shows the charging aura;
      * when the time is up the Focus is raised to {@code focus.battleModeCharge}, for free.
-     * Being hit cancels it without a charge. Either way the slow-down ends.
+     * Being hit cancels it without a charge, and one that is only shown ends with his own next move too: a blow, a
+     * dodge, a block. Either way the slow-down ends.
      *
      * @return what this tick came to; {@code IDLE} when no stance is being taken
      */
@@ -259,11 +264,11 @@ public final class FocusCharge {
             return StanceWindup.Step.IDLE;
         }
         SorceryData data = SorceryPlayers.get(player);
-        if (!data.isSorcerer() || !player.isAlive() || player.isSpectator()) {
+        if (!data.isSorcerer() || !player.isAlive() || player.isSpectator() || !stance.gives() && doesSomething(player)) {
             cancelStance(player);
             return StanceWindup.Step.CANCELLED;
         }
-        StanceWindup.Step step = stance.tick(player.getHealth(), stanceWindupTicks());
+        StanceWindup.Step step = stance.tick(player.getHealth(), stanceWindupTicks(stance));
         if (step == StanceWindup.Step.WINDING) {
             ChargeEffects.stanceWindup(player);
             return step;
@@ -273,7 +278,7 @@ public final class FocusCharge {
         if (step == StanceWindup.Step.DONE) {
             float before = data.getFocus();
             float after = CeModel.raiseTo(before, SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue());
-            if (after > before) {
+            if (stance.gives() && after > before) {
                 data.setFocus(after);
                 hold(player).charged(after, player.level().getGameTime());
                 stance.given();
@@ -308,7 +313,7 @@ public final class FocusCharge {
         }
         // Taken off first in every case: adding a modifier that is already there is an error.
         speed.removeModifier(STANCE_SLOW_ID);
-        double slow = SorceryConfig.FOCUS_BATTLE_MODE_SLOW.get();
+        double slow = SorceryConfig.FOCUS_BATTLE_MODE_SLOW.get() * stance(player).share();
         if (slowed && slow > 0.0) {
             // ADD_MULTIPLIED_TOTAL with -0.8 leaves 20% of the final speed, whatever else changed it.
             speed.addTransientModifier(
@@ -316,8 +321,14 @@ public final class FocusCharge {
         }
     }
 
-    private static int stanceWindupTicks() {
-        return (int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+    private static int stanceWindupTicks(StanceWindup stance) {
+        return (int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * stance.share() * CeTuning.TICKS_PER_SECOND);
+    }
+
+    /** A blow, a special, a dodge, or a block that he holds. */
+    private static boolean doesSomething(ServerPlayer player) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        return patch != null && (patch.getEntityState().inaction() || patch.isHoldingAny());
     }
 
     private static StanceWindup stance(ServerPlayer player) {

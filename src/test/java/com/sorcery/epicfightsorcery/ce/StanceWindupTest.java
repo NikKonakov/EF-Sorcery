@@ -147,6 +147,18 @@ class StanceWindupTest {
         assertTrue(stance.mayBegin(IN_A_FIGHT));
     }
 
+    /** The author, Dec 26: every time, but without a gift it is only a moment. */
+    @Test
+    void aStanceThatIsOnlyShownHasHalfOfEverything() {
+        StanceWindup stance = new StanceWindup();
+        stance.begin(20.0F, false);
+        assertFalse(stance.gives());
+        assertEquals(0.5F, stance.share(), 0.0F);
+        stance.begin(20.0F);
+        assertTrue(stance.gives());
+        assertEquals(1.0F, stance.share(), 0.0F);
+    }
+
     /** Taken just before the fight: the fight that begins right after it has had its charge. */
     @Test
     void aChargeGivenRightBeforeTheFightCountsForIt() {

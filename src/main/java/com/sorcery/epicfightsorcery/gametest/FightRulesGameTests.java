@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.List;
 import java.util.UUID;
@@ -48,6 +49,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.utils.math.ValueModifier;
+import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageSource;
@@ -428,7 +430,7 @@ public final class FightRulesGameTests {
     /**
      * The stance a Sorcerer takes on entering battle mode: the game slows the player for the
      * config's time and then raises the Focus to the config's level for free. A Human takes no
-     * stance, there is none when the Focus holds the level already, it can be taken again to
+     * stance, it is only shown when the Focus holds the level already, it can be taken again to
      * refill a spent Focus, and losing health cancels it. The slow-down is gone in every case.
      * <p>
      * No key is pressed and nobody is hit: the test calls the methods Epic Fight's mode hook and
@@ -477,9 +479,17 @@ public final class FightRulesGameTests {
             "a completed stance went on");
         helper.assertTrue(!isSlowedByStance(player), "the slow-down stayed after the stance was complete");
 
-        // With the charge still there, there is no stance and no slow-down.
-        helper.assertTrue(!FocusCharge.beginStance(player) && !isSlowedByStance(player),
-            "a Sorcerer whose Focus holds the level already took the stance again");
+        // With the charge still there it is only shown: half the time, and nothing is given.
+        data.setFocus(level);
+        helper.assertTrue(FocusCharge.beginStance(player) && isSlowedByStance(player) == slows,
+            "a Sorcerer whose Focus holds the level already did not take the stance again");
+        int shown = 1;
+        while (shown <= windupTicks && FocusCharge.tickStance(player) == StanceWindup.Step.WINDING) {
+            shown++;
+        }
+        helper.assertTrue(shown == Math.round(windupTicks / 2.0F), "a stance that gives nothing took " + shown + " ticks of " + windupTicks);
+        helper.assertTrue(data.getFocus() == level && !isSlowedByStance(player) && !FocusCharge.isInStanceWindup(player),
+            "a stance that gives nothing left the Focus at " + data.getFocus() + ", or it went on");
 
         // Taken again after the charge was spent: the Focus is refilled.
         data.setFocus(0.0F);
@@ -498,6 +508,49 @@ public final class FightRulesGameTests {
         helper.assertTrue(!isSlowedByStance(player), "the slow-down stayed after the stance was cancelled");
 
         player.setHealth(player.getMaxHealth());
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * The author, Dec 26: he saw the stance once and then never again, because the Focus was full. Now he sees it every
+     * time he enters battle mode outside a fight. It holds nobody up: his own blow ends it at once, and in a fight there is none.
+     */
+    @GameTest(template = "empty")
+    public static void theStanceIsShownEveryTimeAndHoldsNobodyUp(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-stance-shown-test");
+        SorceryData data = SorceryPlayers.get(player);
+        player.setHealth(player.getMaxHealth());
+        player.setData(SorceryAttachments.STANCE_WINDUP, new StanceWindup());
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        data.awaken();
+        int windupTicks = (int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+        if (!(SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get() > 0.0) || windupTicks < 4) {
+            // The config switched the stance off or made it instant: nothing to check here.
+            data.reset();
+            helper.succeed();
+            return;
+        }
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        patch.playAnimationInstantly(Animations.BIPED_IDLE);
+        patch.preTick();
+
+        data.setFocus(1.0F);
+        for (int time = 1; time <= 5; time++) {
+            helper.assertTrue(FocusCharge.beginStance(player), "with a full Focus he saw the stance only " + (time - 1) + " times");
+            helper.assertTrue(FocusCharge.tickStance(player) == StanceWindup.Step.WINDING, "the stance was over in its first tick");
+        }
+        patch.playAnimationInstantly(SorceryStyleHits.of(data.getFightingStyle()).combo().getFirst());
+        patch.preTick();
+        helper.assertTrue(FocusCharge.tickStance(player) == StanceWindup.Step.CANCELLED && !isSlowedByStance(player)
+            && !FocusCharge.isInStanceWindup(player), "he strikes, and the stance still holds him");
+
+        player.getData(SorceryAttachments.COMBAT_STATE).opponentAttacked(UUID.randomUUID());
+        helper.assertTrue(!FocusCharge.beginStance(player), "in a fight, with nothing to give, he took the stance");
+
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        player.setData(SorceryAttachments.STANCE_WINDUP, new StanceWindup());
         data.reset();
         helper.succeed();
     }
