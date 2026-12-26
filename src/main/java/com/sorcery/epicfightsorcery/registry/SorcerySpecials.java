@@ -374,7 +374,7 @@ public final class SorcerySpecials {
     private static final float FORWARD_KICKED = 0.467F;
     private static final float START_KICKED = 0.827F;
     /** The same in {@link #CHASE_UP}, {@link #CHASE_DOWN}, {@link #CHASE_ROUND_RIGHT}, {@link #CHASE_ROUND_LEFT} and {@link #CHASE_LOW}. */
-    private static final float UP_KICKED = 0.340F;
+    private static final float UP_KICKED = 0.342F;
     private static final float DOWN_KICKED = 0.450F;
     private static final float ROUND_KICKED = 0.820F;
     private static final float LOW_SWEPT = 0.540F;
@@ -708,7 +708,7 @@ public final class SorcerySpecials {
         // These two are drawn for an enemy who stands right there. After another leap he has been pushed
         // away, so they travel up to him. The one forward does it too: it follows the leap off the enemy.
         CHASE_UP = builder.nextAccessor("biped/skill/chase_b_up", clip ->
-            struck(StruckPicture.UP, leap(clip, SpecialHit.CHASE_UP, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.190F, UP_KICKED, 0.620F, 0.700F), 0.10F, 0.240F,
+            struck(StruckPicture.UP, leap(clip, SpecialHit.CHASE_UP, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.190F, UP_KICKED, 0.675F, 0.755F), 0.10F, 0.240F,
                 SpecialPaths.fittedTo(0.280F, 0.80F, SorceryConfig::chaseCatchUp), foot(body().legR))));
         CHASE_DOWN = builder.nextAccessor("biped/skill/chase_b_down", clip ->
             struck(StruckPicture.DOWN, leap(clip, SpecialHit.CHASE_DOWN, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.300F, DOWN_KICKED, 0.600F, 0.700F), 0.10F, 0.333F,
