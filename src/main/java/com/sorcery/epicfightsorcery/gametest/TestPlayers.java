@@ -41,6 +41,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import yesman.epicfight.registry.entries.EpicFightAttributes;
 
 /**
  * The players the GameTests use. There are two kinds.
@@ -104,6 +105,14 @@ final class TestPlayers {
      */
     static void letTheEnergyKeyGo(ServerPlayer player) {
         player.setData(SorceryAttachments.ENERGY_KEY, new EnergyKey());
+    }
+
+    /**
+     * As heavy as a player without armor. Epic Fight weighs a player when he comes into the world, which a stand-in never does, and whoever weighs
+     * nothing pays no stamina.
+     */
+    static void weighsLikeAPlayer(ServerPlayer player) {
+        player.getAttribute(EpicFightAttributes.WEIGHT).setBaseValue(40.0);
     }
 
     /** How many chunks a stand-in client says it can take in one tick. */

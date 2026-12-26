@@ -63,6 +63,7 @@ public final class NeutralKeyGameTests {
     /** He stands on the field, and nothing has happened yet. */
     private static ServerPlayerPatch stands(GameTestHelper helper, FightingStyle style) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_neutral_key", style);
+        TestPlayers.weighsLikeAPlayer(player);
         ServerPlayerPatch patch = patchOf(helper, player);
         player.setData(SorceryAttachments.CHASE, new ChaseState());
         player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
@@ -176,14 +177,17 @@ public final class NeutralKeyGameTests {
         helper.succeed();
     }
 
-    /** A zombie comes towards him, wherever he goes, and nothing holds it: the move for the side meets it all the same. */
+    /**
+     * A zombie comes towards him, wherever he goes, and nothing holds it: the move for the side meets it all the same. From as near as it comes to as
+     * far as a blow of it reaches; further away the Brawler's short hook comes before the zombie does.
+     */
     @GameTest(template = "empty")
     public static void theMovesForTheSideMeetWhoeverWalksTowardsHim(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         SeriesSpecialGameTests.floor(helper, Blocks.STONE);
         for (FightingStyle style : FightingStyle.values()) {
             for (Held held : new Held[] {Held.LEFT, Held.RIGHT}) {
-                for (double ahead : new double[] {1.0, 1.6, 2.2, 2.8}) {
+                for (double ahead : new double[] {1.0, 1.6, 2.2}) {
                     ServerPlayerPatch patch = stands(helper, style);
                     ServerPlayer player = patch.getOriginal();
                     Mob enemy = zombie(helper, ahead);

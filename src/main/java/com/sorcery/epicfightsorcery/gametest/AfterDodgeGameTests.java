@@ -23,6 +23,7 @@ import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
+import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
@@ -78,6 +79,8 @@ public final class AfterDodgeGameTests {
      */
     private static Seen dodgeAndPress(GameTestHelper helper, FightingStyle style, boolean left, double ahead, int pressesFrom, Held held, Consumer<ServerPlayerPatch> spoils) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_after_dodge", style);
+        TestPlayers.weighsLikeAPlayer(player);
+        SpecialSlot.settle(player);
         ServerPlayerPatch patch = patchOf(helper, player);
         player.setData(SorceryAttachments.CHASE, new ChaseState());
         player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
