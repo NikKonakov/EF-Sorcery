@@ -79,7 +79,7 @@ class StaminaPlaceTest {
 
     @Test
     void thePlateIsAsWideAsItsMarks() {
-        DodgeMarks brawler = new DodgeMarks(2, 2, 1.0F, false, 1.0F, true, UiAccent.STRIKE, new DodgeMarks.Motion.Now(0, 0.0F, 0.0F));
+        DodgeMarks brawler = new DodgeMarks(2, 2, 1.0F, false, 0.0F, 1.0F, 0.0F, true, UiAccent.STRIKE, new DodgeMarks.Motion.Now(0, 0.0F, 0.0F));
         assertEquals(PLATE, StaminaFrame.plateWidth(brawler));
         for (int step = 0; step < Growth.STEPS; step++) {
             PixelGrid grid = new PixelGrid(PLATE + 2, StaminaPlace.PLATE_HEIGHT + 1);
