@@ -14,14 +14,17 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * The hold for everybody Epic Fight does not animate: slimes, chickens, mobs of other mods. They have no flinch to play, so
- * {@link HoldStun} could not hold them, and they hopped away between the two parts of a special (the author, Dec 26: "the first
- * phase stuns him, so that he can't move, and the second phase hits him").
+ * this is their stun: wherever a zombie flinches or staggers, such a one stands still for the same time ({@link HoldStun},
+ * {@link Stuns}). The author, Dec 26: "the first phase stuns him, so that he can't move, and the second phase hits him", and, for a
+ * slime that nothing stopped: every blow holds it on the spot like a zombie.
  * <p>
  * Such a one stands where he is: he neither walks nor jumps nor thinks ({@code mixin/LivingEntityMixin} gives the game's own
- * answer "he cannot move"), nothing knocks him back, his touch does not hurt, and in the air he falls straight down. It ends by itself after its ticks. They
- * are counted in his own ticks, and nothing is saved: after a reload he is free.
+ * answer "he cannot move"), his touch hurts nobody, the game's own knockback of a hit does not move him, and in the air he falls
+ * straight down. A push that a blow of the mod gives after the hold (Epic Fight's own way, {@link Pushes}) still slides him. It ends
+ * by itself after its ticks. They are counted in his own ticks, and nothing is saved: after a reload he is free, and the little
+ * ones a slime splits into are new and free.
  * <p>
- * {@link HoldStun} alone decides when and how long. Players and bosses are never held here. Server thread only.
+ * {@link HoldStun} and {@link Stuns} alone decide when and how long. Players and bosses are never held here. Server thread only.
  */
 public final class HeldStill {
     private HeldStill() {}
@@ -77,16 +80,16 @@ public final class HeldStill {
         }
     }
 
-    /** A slime hurts whoever touches it, also while it can do nothing. */
-    private static void beforeHeHurts(LivingIncomingDamageEvent event) {
-        if (event.getSource().getDirectEntity() instanceof LivingEntity by && isHeld(by)) {
+    /** The game's own push of a hit. A push of a special does not come this way. */
+    private static void beforeHeIsPushed(LivingKnockBackEvent event) {
+        if (isHeld(event.getEntity())) {
             event.setCanceled(true);
         }
     }
 
-    /** The game's own push of a hit. A push of a special does not come this way. */
-    private static void beforeHeIsPushed(LivingKnockBackEvent event) {
-        if (isHeld(event.getEntity())) {
+    /** A slime hurts by its touch alone, with no thought behind it. Held, it touches nobody; an arrow it shot before still flies. */
+    private static void beforeHeHurts(LivingIncomingDamageEvent event) {
+        if (event.getSource().getDirectEntity() instanceof LivingEntity attacker && attacker != event.getEntity() && isHeld(attacker)) {
             event.setCanceled(true);
         }
     }

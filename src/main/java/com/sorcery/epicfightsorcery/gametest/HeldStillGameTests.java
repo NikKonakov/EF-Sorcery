@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -26,8 +27,10 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -37,11 +40,14 @@ import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
+import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * GameTests of the hold for whoever Epic Fight does not animate ({@code combat/HeldStill}): the specials with more than one blow against
- * slimes (the author plays against them, Dec 26), and that the hold always ends. The slide has its own in {@link SlideGameTests}.
+ * slimes (the author plays against them, Dec 26), every punch against them, and that the hold always ends. The slide has its own in
+ * {@link SlideGameTests}.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -246,6 +252,234 @@ public final class HeldStillGameTests {
         SorceryPlayers.get(player).reset();
         helper.assertTrue(speeds[0] > 0.0 && Math.abs(speeds[0] - speeds[1]) < 0.02, "the first kick of the storm moves a zombie with " + speeds[0]
             + " and a small slime with " + speeds[1]);
+        helper.succeed();
+    }
+
+    // =====================================================================
+    // Every blow holds them like a zombie (the author, Dec 26)
+    // =====================================================================
+
+    /** A zombie may be a tick or two off from its own flinch, and the test looks before or after the mob's own tick. */
+    private static final int SLACK = 3;
+    private static final BlockPos IN_THE_TEST = new BlockPos(1, 1, 2);
+
+    /** Three sizes of slime and a chicken, which stay where they are and die of no punch. */
+    private static List<Mob> withoutAFlinch(GameTestHelper helper) {
+        List<Mob> mobs = new ArrayList<>();
+        for (int size : new int[] {1, 2, 4}) {
+            Slime slime = helper.spawn(EntityType.SLIME, IN_THE_TEST);
+            slime.setSize(size, true);
+            mobs.add(slime);
+        }
+        mobs.add(helper.spawn(EntityType.CHICKEN, IN_THE_TEST));
+        mobs.forEach(HeldStillGameTests::staysAndLives);
+        return mobs;
+    }
+
+    private static <M extends Mob> M staysAndLives(M mob) {
+        mob.setNoAi(true);
+        mob.setNoGravity(true);
+        mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+        mob.setHealth(200.0F);
+        return mob;
+    }
+
+    private static String nameOf(Mob mob) {
+        return mob instanceof Slime slime ? "a slime of size " + slime.getSize() : "a " + mob.getType().toShortString();
+    }
+
+    /** The damage of a real punch, without its swing, as in {@code HoldStunGameTests}. */
+    private static void punch(ServerPlayer player, Mob mob, AttackAnimation clip) {
+        mob.setHealth(mob.getMaxHealth());
+        mob.invulnerableTime = 0;
+        mob.hurt(clip.getEpicFightDamageSource(EpicFightCapabilities.getServerPlayerPatch(player), mob, clip.phases[0]), 1.0F);
+    }
+
+    /** Writes down in every tick whether a mob is held. */
+    private static final class Watch {
+        private final List<Boolean> held = new ArrayList<>();
+
+        private Watch(GameTestHelper helper, Mob mob) {
+            helper.onEachTick(() -> this.held.add(HeldStill.isHeld(mob) || TrainingDummy.isStunned(mob)));
+        }
+
+        private int longest(boolean state) {
+            int longest = 0;
+            int run = 0;
+            for (boolean now : this.held) {
+                run = now == state ? run + 1 : 0;
+                longest = Math.max(longest, run);
+            }
+            return longest;
+        }
+
+        /** Ticks until he was free for the first time. */
+        private int first() {
+            int free = this.held.indexOf(false);
+            return free < 0 ? this.held.size() : free;
+        }
+    }
+
+    /** One punch of the series, in every style: a slime of each size and a chicken stand still as long as a zombie flinches. */
+    @GameTest(template = "empty")
+    public static void aPunchHoldsThemAsLongAsAZombie(GameTestHelper helper) {
+        Map<String, Watch> watches = new LinkedHashMap<>();
+        Map<String, Watch> zombies = new LinkedHashMap<>();
+        List<ServerPlayer> players = new ArrayList<>();
+        List<Mob> everybody = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_punch_holds_" + style.id(), style);
+            players.add(player);
+            AttackAnimation first = SorceryStyleHits.of(style).combo().getFirst().get();
+            Mob zombie = staysAndLives(helper.spawn(EntityType.ZOMBIE, IN_THE_TEST));
+            everybody.add(zombie);
+            punch(player, zombie, first);
+            zombies.put(style.id(), new Watch(helper, zombie));
+            for (Mob mob : withoutAFlinch(helper)) {
+                everybody.add(mob);
+                punch(player, mob, first);
+                watches.put(style.id() + ", " + nameOf(mob), new Watch(helper, mob));
+            }
+        }
+        helper.runAfterDelay(60, () -> {
+            List<String> wrong = new ArrayList<>();
+            watches.forEach((who, watch) -> {
+                int zombie = zombies.get(who.substring(0, who.indexOf(','))).first();
+                if (watch.first() < 5 || Math.abs(watch.first() - zombie) > SLACK) {
+                    wrong.add(who + " was held for " + watch.first() + " ticks, the zombie for " + zombie);
+                }
+            });
+            everybody.forEach(Mob::discard);
+            players.forEach(player -> SorceryPlayers.get(player).reset());
+            helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Whole series without end, in every style: they are held through the pauses of the first one, never much longer than the limit in a
+     * row, and then they have their turn like a zombie.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void seriesWithoutEndLetThemHaveTheirTurn(GameTestHelper helper) {
+        int limit = (int) Math.round(SorceryConfig.HOLD_MOST_IN_A_ROW_SECONDS.get() * 20.0);
+        int turn = (int) Math.round(SorceryConfig.HOLD_TURN_SECONDS.get() * 20.0);
+        int between = 8;
+        int whole = 2 * (limit + turn);
+        Map<String, Watch> watches = new LinkedHashMap<>();
+        List<ServerPlayer> players = new ArrayList<>();
+        List<Mob> everybody = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_series_holds_" + style.id(), style);
+            players.add(player);
+            var combo = SorceryStyleHits.of(style).combo();
+            for (Mob mob : withoutAFlinch(helper)) {
+                everybody.add(mob);
+                punch(player, mob, combo.getFirst().get());
+                watches.put(style.id() + ", " + nameOf(mob), new Watch(helper, mob));
+                for (int hit = 1; hit * between < whole; hit++) {
+                    AttackAnimation clip = combo.get(hit % combo.size()).get();
+                    helper.runAfterDelay(hit * between, () -> punch(player, mob, clip));
+                }
+            }
+        }
+        helper.runAfterDelay(whole, () -> {
+            List<String> wrong = new ArrayList<>();
+            watches.forEach((who, watch) -> {
+                // Free not before the last hit of the first series, three pauses after the first one.
+                if (watch.first() < 3 * between - SLACK || watch.longest(true) > limit + 40 || watch.longest(false) < turn - SLACK) {
+                    wrong.add(who + ": first free after " + watch.first() + " ticks, held for " + watch.longest(true) + " in a row at most, the limit is "
+                        + limit + ", free for " + watch.longest(false) + " in a row, a turn is " + turn);
+                }
+            });
+            everybody.forEach(Mob::discard);
+            players.forEach(player -> SorceryPlayers.get(player).reset());
+            helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A crowd of five slimes that hop about by themselves, each punched once: held, none goes anywhere, whatever pushes it, none goes up,
+     * and its touch hurts nobody. Then each is free and its touch hurts again. The little ones a held slime splits into are free. The
+     * push of a last hit still moves a slime.
+     */
+    @GameTest(template = "empty")
+    public static void aCrowdOfSlimesStandsStillAndHurtsNobody(GameTestHelper helper) {
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_slime_crowd", FightingStyle.STEP_IN);
+        AttackAnimation first = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().getFirst().get();
+        List<String> wrong = new ArrayList<>();
+        floor(helper, Blocks.STONE);
+        Mob victim = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 5.0);
+        victim.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+        victim.setHealth(200.0F);
+        List<Slime> crowd = new ArrayList<>();
+        for (int which = 0; which < 5; which++) {
+            Slime slime = slime(helper, 2, 1.2);
+            // Far enough apart that none shoves another: bodies that overlap push each other, held or not.
+            slime.setPos(slime.position().add((which - 2) * 1.8, 0.0, (which % 2) * 2.0));
+            slime.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+            crowd.add(slime);
+        }
+        for (int tick = 0; tick < 15; tick++) {
+            crowd.forEach(HeldStillGameTests::tick);
+        }
+        for (Slime slime : crowd) {
+            punch(player, slime, first);
+            Vec3 stood = slime.position();
+            boolean heldAtOnce = HeldStill.isHeld(slime);
+            double aside = 0.0;
+            double up = 0.0;
+            int held = 0;
+            boolean hurt = false;
+            while (HeldStill.isHeld(slime) && held < 100) {
+                victim.invulnerableTime = 0;
+                hurt |= victim.hurt(slime.damageSources().mobAttack(slime), 1.0F);
+                slime.knockback(1.0, 0.0, 1.0);
+                tick(slime);
+                held++;
+                aside = Math.max(aside, slime.position().subtract(stood).horizontalDistance());
+                up = Math.max(up, slime.getY() - stood.y);
+            }
+            victim.invulnerableTime = 0;
+            boolean hurtsAgain = victim.hurt(slime.damageSources().mobAttack(slime), 1.0F);
+            if (!heldAtOnce || held < 10 || held > 16 + SLACK || aside > 0.05 || up > 0.01 || hurt || !hurtsAgain) {
+                wrong.add("slime " + crowd.indexOf(slime) + ": held at once " + heldAtOnce + ", for " + held + " ticks, went " + aside + " aside and " + up
+                    + " up, its touch hurt " + hurt + ", and after it " + hurtsAgain);
+            }
+        }
+        Slime splits = crowd.getFirst();
+        Vec3 where = splits.position();
+        crowd.subList(1, crowd.size()).forEach(Slime::discard);
+        punch(player, splits, first);
+        boolean held = HeldStill.isHeld(splits);
+        splits.setHealth(0.0F);
+        splits.remove(Entity.RemovalReason.KILLED);
+        List<Slime> little = helper.getLevel().getEntitiesOfClass(Slime.class, new AABB(where, where).inflate(3.0), Slime::isTiny);
+        if (!held || little.size() < 2 || little.stream().anyMatch(HeldStill::isHeld)) {
+            wrong.add("the slime that splits was held " + held + ", it left " + little.size() + " little ones, held "
+                + little.stream().filter(HeldStill::isHeld).count());
+        }
+        little.forEach(Slime::discard);
+        for (FightingStyle style : FightingStyle.values()) {
+            if (!SorceryConfig.styleFinisher(style).pushes()) {
+                continue;
+            }
+            ServerPlayer other = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_slime_last_hit", style);
+            Slime slime = slime(helper, 2, 1.2);
+            slime.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+            punch(other, slime, SorceryStyleHits.of(style).combo().getLast().get());
+            Vec3 away = slime.position().subtract(other.position());
+            if (!(slime.getDeltaMovement().dot(away) > 0.05)) {
+                wrong.add(style.id() + ": the last hit moves a slime with " + slime.getDeltaMovement());
+            }
+            slime.discard();
+            SorceryPlayers.get(other).reset();
+        }
+        victim.discard();
+        floor(helper, Blocks.AIR);
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 }

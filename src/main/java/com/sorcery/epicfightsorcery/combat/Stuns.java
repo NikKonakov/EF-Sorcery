@@ -45,6 +45,12 @@ public final class Stuns {
     @Nullable
     private static Wanted wanted;
 
+    /** The last stun given to somebody Epic Fight does not animate ({@link HeldStill}): {@link HoldStun#seriesOver} keeps it and no more. */
+    private record Still(LivingEntity target, int ticks, long gameTime) {}
+
+    @Nullable
+    private static Still still;
+
     /** Called once from the mod constructor. */
     public static void init() {
         EpicFightEventHooks.Entity.APPLY_STUN.registerEvent(Stuns::onApplyStun);
@@ -83,9 +89,10 @@ public final class Stuns {
 
     /**
      * Stuns the target for this many seconds. False when nothing happened: no time given, the
-     * target has Epic Fight's stun immunity, Epic Fight does not animate this kind of entity, the
-     * entity has no flinch animation, or it was held up to the limit and must get its turn now
-     * ({@link HoldStun#mustGetHisTurn}). Just before that turn the stun is cut to what is left of the hold.
+     * target has Epic Fight's stun immunity, the entity has no flinch animation, or it was held up to the
+     * limit and must get its turn now ({@link HoldStun#mustGetHisTurn}). Just before that turn the stun is
+     * cut to what is left of the hold. Whoever Epic Fight does not animate, a slime for example, stands still
+     * for that time instead ({@link HeldStill}).
      * <p>
      * Side effect to know about: Epic Fight stops the target where it stands and cancels every
      * vanilla knockback on it for the rest of this tick. A push meant to go with the stun has to
@@ -120,18 +127,32 @@ public final class Stuns {
         if (target.hasEffect(EpicFightMobEffects.STUN_IMMUNITY) || SpecialMoves.cannotBeBrokenOff(target)) {
             return false;
         }
-        // Null when Epic Fight does not animate this kind of entity.
+        // Null when Epic Fight does not animate this kind of entity and its rule "globalStun" is off.
         HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
-        // SHORT is the stun type whose length the caller sets. False when the mob has no flinch animation.
-        if (patch == null) {
+        // He has no flinch to play, so he stands still for the same time. No event tells of it, so the turn rules hear of it here.
+        boolean standsStill = HeldStill.fits(target);
+        if (patch == null && !standsStill) {
             return false;
         }
         wanted = stun;
         try {
-            return patch.applyStun(StunType.SHORT, stun.ticks() / 20.0F);
+            // SHORT is the stun type whose length the caller sets. False when the mob has no flinch animation.
+            boolean flinches = patch != null && patch.applyStun(StunType.SHORT, stun.ticks() / 20.0F);
+            if (standsStill) {
+                HeldStill.hold(target, stun.ticks());
+                HoldStun.stunnedByOther(target, stun.ticks());
+                still = new Still(target, stun.ticks(), target.level().getGameTime());
+            }
+            return flinches || standsStill;
         } finally {
             wanted = null;
         }
+    }
+
+    /** Asked by {@link HoldStun#seriesOver}: ticks for which a stun of this very tick holds somebody without a flinch; 0 for none. */
+    static int stillSinceThisTick(LivingEntity target) {
+        Still given = still;
+        return given != null && given.target() == target && given.gameTime() == target.level().getGameTime() ? given.ticks() : 0;
     }
 
     /**
@@ -227,8 +248,12 @@ public final class Stuns {
 
     private static boolean staggers(LivingEntity target, float seconds, AnimationAccessor<? extends StaticAnimation> accessor) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+        if (patch == null) {
+            // Nothing to bend over with: he stands still for that time.
+            return HeldStill.fits(target) && apply(target, seconds);
+        }
         // The flinch first, for the bookkeeping: see knockDown.
-        if (patch == null || !apply(target, seconds)) {
+        if (!apply(target, seconds)) {
             return false;
         }
         if (hasAHumansBody(target)) {

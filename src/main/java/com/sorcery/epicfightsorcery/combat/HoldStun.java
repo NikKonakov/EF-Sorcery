@@ -59,8 +59,9 @@ import yesman.epicfight.world.damagesource.StunType;
  * ({@link HoldRules#isByDefence}). A special that misses holds nobody during the rest of its clip: that time
  * is the player's punishment, and the enemy may strike.
  * <p>
- * Players are never held by it, only mobs. Whoever Epic Fight does not animate, a slime for example, has no stun to play: he is
- * held between the blows of one special by {@link HeldStill}, under the same rules, and punches do not hold him. Server thread only.
+ * Players are never held by it, only mobs. Whoever Epic Fight does not animate, a slime for example, has no stun to play: in every
+ * place where a zombie is stunned he stands still for the same time ({@link HeldStill}), by the same rules and with the same turn
+ * after it (the author, Dec 26: every blow holds a slime on the spot like a zombie). Server thread only.
  */
 public final class HoldStun {
     private HoldStun() {}
@@ -108,7 +109,7 @@ public final class HoldStun {
     public static void afterBlock(ServerPlayer player, LivingEntity attacker) {
         rulesOf(attacker).acted(now(attacker));
         LivingEntityPatch<?> patch = holdable(attacker);
-        if (patch != null && !patch.isStunned()) {
+        if (patch != null ? !patch.isStunned() : HeldStill.fits(attacker) && !HeldStill.isHeld(attacker)) {
             hold(player, attacker, ticks(SorceryConfig.HOLD_AFTER_BLOCK_SECONDS), "his blow was blocked");
         }
     }
@@ -194,6 +195,7 @@ public final class HoldStun {
      * the length of the hold, see {@link #lengthOfPunch}; in the enemy's turn it is switched off, a stagger only in
      * the turn after the limit. The hit out of a sprint holds for a time of its own, a setting of its style
      * ({@code style.<name>.sprint.sprintStunSeconds}), a Punish and a Zone for theirs, and never whom Epic Fight protects from stuns.
+     * Whoever Epic Fight does not animate is held right here for the same ticks ({@link HeldStill}).
      */
     private static void beforePunch(DealDamageEvent.Pre event) {
         punch = null;
@@ -209,17 +211,9 @@ public final class HoldStun {
         boolean zone = source.getAnimation() != null && source.getAnimation().get() instanceof GuardZone;
         boolean punish = source.getAnimation() != null && source.getAnimation().get() instanceof GuardPunish;
         boolean ofAParry = punish && StyleDefense.isPunishingByItself(player);
-        if ((zone || ofAParry) && HeldStill.fits(target)) {
-            // A punch holds nobody Epic Fight does not animate, but the Zone has to get him out of a crowd of slimes too, and after
-            // a parry the series has to find a slime there like anybody else.
-            HeldStill.letGo(target);
-            int granted = rulesOf(target).byDefence(now(target), player.getUUID(),
-                ticks(zone ? SorceryConfig.STYLE_ZONE_STUN_SECONDS : SorceryConfig.STYLE_PUNISH_PARRY_STUN_SECONDS), limits());
-            standsStill(target, granted);
-            remember(player, target, zone ? "the Zone met him" : "the Punish of a parry met him", granted);
-            return;
-        }
-        if (holdable(target) == null) {
+        // Somebody without a flinch of Epic Fight's: held by the same rules, but here and now, because no stun asks for its length later.
+        boolean still = HeldStill.fits(target);
+        if (holdable(target) == null && !still) {
             // Epic Fight gives the stun of a hold to everybody. Whoever it protects from stuns keeps his feet in front of a run too.
             if (outOfASprint && !(target instanceof Player) && !Stuns.canBeStunned(target)) {
                 source.setStunType(StunType.NONE);
@@ -242,8 +236,19 @@ public final class HoldStun {
         if (rulesOf(target).mayBeHeld(now(target))) {
             boolean inTheAir = source.getAnimation() != null && source.getAnimation().get() instanceof AirSlashAnimation;
             boolean defends = punish || SorceryDefense.isAnswer(source.getAnimation() == null ? null : source.getAnimation().registryName());
-            punch = new Punch(player, target, ticks + (inTheAir ? LANDING_TICKS : 0), now(target), defends,
-                flinch ? SorceryStyleHits.whipOf(source.getAnimation()).orElse(null) : null);
+            int wanted = ticks + (inTheAir ? LANDING_TICKS : 0);
+            if (still) {
+                int granted = defends ? rulesOf(target).byDefence(now(target), player.getUUID(), wanted, limits())
+                    : rulesOf(target).contact(now(target), player.getUUID(), wanted, limits());
+                // What the rules give from now on, also when it is shorter than before: the Punish of a parry ends the parry's long hold.
+                HeldStill.letGo(target);
+                HeldStill.hold(target, granted);
+                remember(player, target, "a punch landed", granted);
+                // Held before the damage: neither the game's knockback nor the push Epic Fight gives with every flinch carries him off.
+                source.setStunType(StunType.NONE);
+            } else {
+                punch = new Punch(player, target, wanted, now(target), defends, flinch ? SorceryStyleHits.whipOf(source.getAnimation()).orElse(null) : null);
+            }
         } else if (flinch || mustGetHisTurn(target)) {
             source.setStunType(StunType.NONE);
         }
@@ -344,14 +349,14 @@ public final class HoldStun {
      */
     public static float beforeLastHit(ServerPlayer player, LivingEntity target) {
         int ticks = ticks(SorceryConfig.HOLD_AFTER_HIT_SECONDS);
-        return holdable(target) == null ? 0.0F
+        return holdable(target) == null && !HeldStill.fits(target) ? 0.0F
             : rulesOf(target).contact(now(target), player.getUUID(), ticks, limits()) / 20.0F;
     }
 
     /** That stun was given. After it comes the target's turn, unless the player ends the series with a special first. */
     public static void afterLastHit(ServerPlayer player, LivingEntity target) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-        if (patch != null && target.isAlive() && !(target instanceof Player)) {
+        if ((patch != null || HeldStill.fits(target)) && target.isAlive() && !(target instanceof Player)) {
             rulesOf(target).lastHit(now(target), player.getUUID(), stunLeft(target), limits());
         }
     }
@@ -362,7 +367,10 @@ public final class HoldStun {
      */
     public static void seriesOver(LivingEntity target) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+        // He was held for a blow that has come. What the last blow's own stun gave him stays, and no more.
+        int stunned = Stuns.stillSinceThisTick(target);
         HeldStill.letGo(target);
+        HeldStill.hold(target, stunned);
         if ((patch != null || target.hasData(SorceryAttachments.HOLD_RULES)) && target.isAlive() && !(target instanceof Player)) {
             rulesOf(target).seriesOver(now(target), stunLeft(target), limits());
         }
@@ -412,9 +420,12 @@ public final class HoldStun {
         return !target.hasData(SorceryAttachments.HOLD_RULES) || rulesOf(target).mayBeThrown(now(target), limits());
     }
 
-    /** Ticks the stun or the fall he is in still lasts, 0 when he is in none or Epic Fight has no flinch for him. */
+    /** Ticks the stun or the fall he is in still lasts, 0 when he is in none. For whoever has no flinch: ticks he still stands still. */
     public static int stunLeft(LivingEntity target) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+        if (patch == null) {
+            return HeldStill.ticksLeft(target);
+        }
         boolean stunned = patch != null && patch.getHitAnimation(StunType.SHORT) != null
             && (patch.isStunned() || Stuns.isKnockedDown(target));
         return stunned ? ticksOfClip(patch) : 0;
