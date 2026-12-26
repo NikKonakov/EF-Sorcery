@@ -90,6 +90,7 @@ public final class DefenseGameTests {
     /** A Sorcerer of this style with bare hands, all slots right, full stamina, nothing behind him. */
     private static ServerPlayerPatch fighter(GameTestHelper helper, String name, FightingStyle style) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, name, style);
+        TestPlayers.weighsLikeAPlayer(player);
         player.getAbilities().invulnerable = false;
         player.setData(SorceryAttachments.DEFENSE_STATE, new DefenseState());
         player.setData(SorceryAttachments.CHASE, new ChaseState());
