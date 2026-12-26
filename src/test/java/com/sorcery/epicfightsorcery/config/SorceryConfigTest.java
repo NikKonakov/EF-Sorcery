@@ -152,6 +152,7 @@ class SorceryConfigTest {
         keys.put("style.todo.lastHoldSeconds", 0.23);
         // The pause after every ordinary hit (the author's rule of Dec 24: half a second).
         keys.put("style.hitPauseSeconds", 0.5);
+        keys.put("style.hitsReachDownToBlocks", 0.1);
         // The author, Dec 26: "a little endlag after the end of the combo". The length is a first guess.
         keys.put("style.seriesEndlagSeconds", null);
         // The gesture at the end of a series (the author's pick of Dec 25).

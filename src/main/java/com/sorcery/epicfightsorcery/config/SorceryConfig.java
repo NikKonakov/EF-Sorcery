@@ -205,6 +205,7 @@ public final class SorceryConfig {
         "Blocks the last hit of this style's ground combo pushes a zombie-weight target over flat ground. 0 = no push.";
 
     public static final ModConfigSpec.DoubleValue STYLE_HIT_PAUSE_SECONDS;
+    public static final ModConfigSpec.DoubleValue STYLE_HITS_DOWN_TO;
     public static final ModConfigSpec.DoubleValue STYLE_SERIES_ENDLAG_SECONDS;
     public static final ModConfigSpec.BooleanValue STYLE_SERIES_GESTURE;
     public static final ModConfigSpec.BooleanValue STYLE_IDLE_SCENES;
@@ -711,6 +712,9 @@ public final class SorceryConfig {
             "In it the next hit, a special, a dodge, a block, a jump and crouching start at once; walking waits until it is over. After the last hit of a series seriesEndlagSeconds comes first.",
             "It is not an endlag, the punishment for a special that missed. 0 = the arm comes back as soon as the next hit may start; a special and a sprint hit still stand for half a second.")
             .defineInRange("hitPauseSeconds", 0.5, 0.0, BlowPauseRules.LONGEST));
+        STYLE_HITS_DOWN_TO = track(builder.comment("Every hit and special of the bare hands reaches down to so many blocks above the floor, as wide and as far as drawn: a slime or a silverfish",
+            "in front of the fighter is met without a look down. 2 = as drawn, and most blows go over whoever is lower than a block.")
+            .defineInRange("hitsReachDownToBlocks", 0.1, 0.0, 2.0));
         STYLE_SERIES_ENDLAG_SECONDS = track(builder.comment("What the last hit of a series costs, in seconds: so long the fighter stands in the struck pose and can do nothing, whether it landed or not.",
             "Only the special that follows a last hit that landed may come sooner. It is the first part of the pause above and is not added to it. 0 = none.",
             "An enemy who was hit is held for at least hold.afterHitSeconds. Up to about 0.45 the fighter is free again before that is over.")

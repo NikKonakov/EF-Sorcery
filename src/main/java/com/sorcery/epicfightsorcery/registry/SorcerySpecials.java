@@ -637,7 +637,7 @@ public final class SorcerySpecials {
                 List.of(SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_STRAIGHT), null,
                 new Phase(0.0F, 0.60F, 0.667F, 0.780F, 0.800F, 0.800F, InteractionHand.MAIN_HAND, fist(body().toolR)),
                 new Phase(0.800F, 0.800F, 0.967F, 1.080F, 1.100F, 1.100F, InteractionHand.MAIN_HAND, fist(body().toolL)),
-                strike(timing, 1.100F, 1.100F, 1.500F, fist(body().toolR))).findsWhoIsLow().untouchable(Untouchable.withSomebodyThereFrom(0.500F))
+                strike(timing, 1.100F, 1.100F, 1.500F, fist(body().toolR))).untouchable(Untouchable.withSomebodyThereFrom(0.500F))
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
@@ -857,7 +857,7 @@ public final class SorcerySpecials {
             MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.slidesBackAndStepsIn(new SpecialPaths.OffTheFloor(0.430F, 0.690F), 0.700F, 1.10F,
                 SorceryConfig::followUpCatchUp);
             return new SpecialAnimation(STRUCK_BLEND, clip, timing, List.of(SpecialHit.BRACE_ANSWER), null,
-                strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolR))).findsWhoIsLow().untouchable(Untouchable.ALL_OF_IT)
+                strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolR))).untouchable(Untouchable.ALL_OF_IT)
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));

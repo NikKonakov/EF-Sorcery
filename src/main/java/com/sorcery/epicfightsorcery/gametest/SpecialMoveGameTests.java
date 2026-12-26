@@ -539,7 +539,7 @@ public final class SpecialMoveGameTests {
     }
 
     /** Asks Epic Fight's "damage is coming" hook, the place where a guard says no. */
-    private static boolean isStopped(ServerPlayerPatch patch, Mob attacker) {
+    static boolean isStopped(ServerPlayerPatch patch, Mob attacker) {
         return isStopped(patch, attacker, 3.0F);
     }
 
@@ -920,8 +920,9 @@ public final class SpecialMoveGameTests {
             TransformSheet way = new TransformSheet();
             // The ending of a miss has no rule for its way: it goes as drawn.
             clip.getProperty(ActionAnimationProperty.COORD_SET_TICK).orElse(MoveCoordFunctions.RAW_COORD).set(now, patch, way);
-            Vec3f step = clip.getProperty(ActionAnimationProperty.COORD_GET).orElseThrow()
-                .get(now, patch, way, playing.getPrevElapsedTime(), playing.getElapsedTime());
+            // A clip that says nothing about its way stays where it is.
+            Vec3f step = clip.getProperty(ActionAnimationProperty.COORD_GET)
+                .map(get -> get.get(now, patch, way, playing.getPrevElapsedTime(), playing.getElapsedTime())).orElseGet(Vec3f::new);
             // The drawing lifts him, and the game's gravity brings him down. While he is lifted Epic Fight gives back
             // what gravity takes in this tick (ActionAnimation.getCoordVector).
             if (step.y > 0.0F) {
@@ -2279,7 +2280,7 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
-    private static FightingStyle styleOf(SpecialMove move) {
+    static FightingStyle styleOf(SpecialMove move) {
         return move.isLeap() ? FightingStyle.FOLDING : Arrays.stream(FightingStyle.values())
             .filter(style -> Arrays.stream(SpecialRules.Situation.values()).anyMatch(now -> SpecialRules.pick(style, now).filter(move::equals).isPresent())
                 || FollowUps.gives(style, move))
