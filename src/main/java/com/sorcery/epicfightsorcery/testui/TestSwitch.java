@@ -40,7 +40,7 @@ public enum TestSwitch {
         player -> player.setData(SorceryAttachments.ENEMY_STATUS, !player.getData(SorceryAttachments.ENEMY_STATUS))),
     ENDLESS_FOCUS("focus", Endless.Meter.FOCUS, "The Focus is always full. A blow takes energy only with the energy key, as always"),
     ENDLESS_ENERGY("energy", Endless.Meter.ENERGY, "Cursed energy is always full"),
-    ENDLESS_STAMINA("stamina", Endless.Meter.STAMINA, "Epic Fight's stamina is always full: dodge and block as often as you like"),
+    ENDLESS_STAMINA("stamina", Endless.Meter.STAMINA, "Epic Fight's stamina is always full. A dash and a dodge still have to come back"),
     ENDLESS_HEALTH("health", Endless.Meter.HEALTH, "No blow kills you, and your health is full again at once"),
     /** The specials that prolong a combo can be used again at once. */
     NO_COOLDOWNS("cooldowns", "No cooldowns", "The specials that have a cooldown are ready again at once",

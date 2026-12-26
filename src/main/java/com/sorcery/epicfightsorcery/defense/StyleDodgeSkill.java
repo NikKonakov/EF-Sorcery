@@ -69,7 +69,16 @@ public final class StyleDodgeSkill extends DodgeSkill {
         return arguments.getBoolean(KEY_HELD) && StyleDefense.maySecond(patch, style);
     }
 
-    /** Both sides: every move has its own price. The server also refuses a move too soon after the last one. */
+    /** Server. A move too soon after the last one is refused, in creative mode too, where Epic Fight does not ask {@link #resourcePredicate}. */
+    static void refusesWhoRests(SkillCastEvent event) {
+        if (event.getPlayerPatch() instanceof ServerPlayerPatch patch && event.getArguments() != null
+                && event.getSkillContainer().getSkill() instanceof StyleDodgeSkill) {
+            styleOf(patch).filter(style -> !isSecond(patch, style, event.getArguments()) && !StyleDefense.hasRested(patch, style, moveOf(event.getArguments())))
+                .ifPresent(style -> event.cancel());
+        }
+    }
+
+    /** Both sides: every move has its own price. */
     @Override
     public boolean resourcePredicate(PlayerPatch<?> patch, SkillCastEvent event) {
         Optional<FightingStyle> style = styleOf(patch);
@@ -78,9 +87,6 @@ public final class StyleDodgeSkill extends DodgeSkill {
         }
         DefenseMove move = moveOf(event.getArguments());
         boolean second = isSecond(patch, style.get(), event.getArguments());
-        if (patch instanceof ServerPlayerPatch && !second && !StyleDefense.hasRested(patch, style.get(), move)) {
-            return false;
-        }
         return patch.consumeForSkill(this, this.resource, priceOf(patch, style.get(), move, second), false, event.getArguments());
     }
 

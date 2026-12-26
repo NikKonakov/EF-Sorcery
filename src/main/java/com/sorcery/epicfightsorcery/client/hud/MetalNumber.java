@@ -131,6 +131,17 @@ final class MetalNumber {
         }
     }
 
+    /** The digits by themselves, on whatever is there, with a dark edge of one pixel. @param middle the column under their middle */
+    static void over(Canvas canvas, String number, int middle, int top, int ink) {
+        int left = middle - width(number) / 2;
+        for (int down = -1; down <= 1; down++) {
+            for (int across = -1; across <= 1; across++) {
+                digits(canvas, number, left + across, top + down, row -> GateArt.DARK);
+            }
+        }
+        digits(canvas, number, left, top, row -> ink);
+    }
+
     private static void dark(Canvas canvas, String number, int left, int top, boolean gold, boolean enough) {
         if (gold) {
             digits(canvas, number, left, top, row -> !enough ? GOLD_SHALLOW : row < BRIGHT_ROWS ? GateArt.GOLD_LIGHT : GateArt.GOLD);

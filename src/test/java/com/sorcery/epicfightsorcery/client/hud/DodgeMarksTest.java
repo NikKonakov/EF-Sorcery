@@ -15,7 +15,7 @@ class DodgeMarksTest {
     private static final DodgeMarks.Motion.Now STILL = new DodgeMarks.Motion.Now(0, 0.0F, 0.0F);
 
     private static DodgeMarks marks(int left, int most, float next, boolean together, boolean enough) {
-        return new DodgeMarks(left, most, next, together, DodgeMarks.NO_DASH, enough, UiAccent.STRIKE, STILL);
+        return new DodgeMarks(left, most, next, together, 0.0F, DodgeMarks.NO_DASH, 0.0F, enough, UiAccent.STRIKE, STILL);
     }
 
     private static PixelGrid drawn(DodgeMarks marks) {
@@ -29,11 +29,15 @@ class DodgeMarksTest {
 
     /** How many pixels of the picture have the light color of the style, which only a dodge that is there has. */
     private static int light(DodgeMarks marks) {
+        return count(marks, 0xFF000000 | UiAccent.STRIKE.light());
+    }
+
+    private static int count(DodgeMarks marks, int color) {
         PixelGrid grid = drawn(marks);
         int count = 0;
         for (int y = 0; y < grid.height(); y++) {
             for (int x = 0; x < grid.width(); x++) {
-                count += grid.at(x, y) == (0xFF000000 | UiAccent.STRIKE.light()) ? 1 : 0;
+                count += grid.at(x, y) == color ? 1 : 0;
             }
         }
         return count;
@@ -72,6 +76,27 @@ class DodgeMarksTest {
         }
     }
 
+    /** The seconds until the next one: with a rest of 4 to 5 seconds the filling alone says too little. */
+    @Test
+    void theSecondsStandInPlaceOfTheOneThatComesNext() {
+        DodgeMarks waits = new DodgeMarks(1, 2, 0.4F, false, 2.4F, 0.4F, 2.4F, true, UiAccent.STRIKE, STILL);
+        int filled = white(new DodgeMarks(1, 2, 0.4F, false, 0.0F, 0.4F, 0.0F, true, UiAccent.STRIKE, STILL));
+        assertEquals(0, filled);
+        int one = white(new DodgeMarks(1, 2, 0.4F, false, 2.4F, 1.0F, 0.0F, true, UiAccent.STRIKE, STILL));
+        assertTrue(one > 0);
+        assertEquals(2 * one, white(waits), "the dash has its own");
+        assertEquals(one, white(new DodgeMarks(0, 2, 0.4F, true, 2.4F, DodgeMarks.NO_DASH, 0.0F, true, UiAccent.STRIKE, STILL)), "one for a pair that comes back together");
+        assertEquals(one, white(new DodgeMarks(1, 2, 0.4F, false, 2.6F, 1.0F, 0.0F, true, UiAccent.STRIKE, STILL)), "the same second");
+        assertEquals(0, white(new DodgeMarks(1, 2, 0.1F, false, 9.5F, 1.0F, 0.0F, true, UiAccent.STRIKE, STILL)), "two digits have no room");
+        assertEquals(light(marks(1, 2, 0.4F, false, true)), light(new DodgeMarks(1, 2, 0.4F, false, 2.4F, DodgeMarks.NO_DASH, 0.0F, true, UiAccent.STRIKE, STILL)),
+            "the one that is there looks as always");
+    }
+
+    /** How many pixels the numbers have. */
+    private static int white(DodgeMarks marks) {
+        return count(marks, 0xFFFFF6E0);
+    }
+
     @Test
     void withTooLittleStaminaNoneLooksReady() {
         assertEquals(0, light(marks(2, 2, 0.0F, false, false)));
@@ -104,8 +129,8 @@ class DodgeMarksTest {
     @Test
     void theDashHasAMarkOfItsOwnBesideTheStrokes() {
         DodgeMarks without = marks(2, 2, 0.0F, false, true);
-        DodgeMarks there = new DodgeMarks(2, 2, 0.0F, false, 1.0F, true, UiAccent.STRIKE, STILL);
-        DodgeMarks spent = new DodgeMarks(2, 2, 0.0F, false, 0.5F, true, UiAccent.STRIKE, STILL);
+        DodgeMarks there = new DodgeMarks(2, 2, 0.0F, false, 0.0F, 1.0F, 0.0F, true, UiAccent.STRIKE, STILL);
+        DodgeMarks spent = new DodgeMarks(2, 2, 0.0F, false, 0.0F, 0.5F, 0.0F, true, UiAccent.STRIKE, STILL);
         assertTrue(there.width() > without.width());
         assertTrue(light(there) > light(without));
         assertEquals(light(without), light(spent), "the strokes stay lit while the dash is away");
@@ -119,8 +144,8 @@ class DodgeMarksTest {
         DodgeMarks.Motion.Now back = motion.update(2, 1.0F, false, 5016L);
         assertEquals(1.0F, back.dashShine());
         assertEquals(0.0F, back.shine());
-        assertTrue(new DodgeMarks(2, 2, 1.0F, false, 1.0F, true, UiAccent.STRIKE, STILL).allBack());
-        assertTrue(!new DodgeMarks(2, 2, 1.0F, false, 0.9F, true, UiAccent.STRIKE, STILL).allBack());
+        assertTrue(new DodgeMarks(2, 2, 1.0F, false, 0.0F, 1.0F, 0.0F, true, UiAccent.STRIKE, STILL).allBack());
+        assertTrue(!new DodgeMarks(2, 2, 1.0F, false, 0.0F, 0.9F, 0.0F, true, UiAccent.STRIKE, STILL).allBack());
         assertTrue(!marks(1, 2, 0.5F, false, true).allBack());
         assertTrue(marks(2, 2, 1.0F, false, true).allBack());
     }

@@ -35,7 +35,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalDouble;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -54,6 +53,7 @@ import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -1349,28 +1349,28 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Step-in has two dodges aside (the author, Dec 26), in either direction, and goes back and forward as often as he likes. The marks
-     * of his stamina bar are told how many are left.
+     * Step-in has two dodges (the author, Dec 26), in any direction, and the dash beside them. The marks of his stamina bar are told how
+     * many are left.
      */
     @GameTest(template = "empty")
-    public static void stepInHasTwoDodgesAside(GameTestHelper helper) {
+    public static void stepInHasTwoDodges(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         ServerPlayerPatch patch = fighter(helper, "sorcery_defense_two_aside", FightingStyle.STEP_IN);
         List<Integer> left = new ArrayList<>(List.of(leftOf(patch)));
-        for (DefenseMove move : List.of(DefenseMove.LEFT, DefenseMove.BACK, DefenseMove.SLANT_RIGHT, DefenseMove.LEFT, DefenseMove.BACK, DefenseMove.DASH)) {
+        for (DefenseMove move : List.of(DefenseMove.LEFT, DefenseMove.SLANT_RIGHT, DefenseMove.LEFT, DefenseMove.BACK, DefenseMove.DASH)) {
             patch.setStamina(patch.getMaxStamina());
             patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
             patch.preTick();
             // The world's clock stands still in a test, so none comes back.
-            boolean third = left.size() == 4;
+            boolean third = left.size() == 3 || left.size() == 4;
             if (dodgeKey(patch, move) == third) {
-                wrong.add("number " + left.size() + ", " + move + ": " + (third ? "a third one aside" : "not let through"));
+                wrong.add("number " + left.size() + ", " + move + ": " + (third ? "a third one" : "not let through"));
             }
             left.add(leftOf(patch));
         }
         leave(patch);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
-        helper.assertTrue(left.equals(List.of(2, 1, 1, 0, 0, 0, 0)), "dodges left: " + left);
+        helper.assertTrue(left.equals(List.of(2, 1, 0, 0, 0, 0)), "dodges left: " + left);
         helper.succeed();
     }
 
@@ -1384,9 +1384,9 @@ public final class DefenseGameTests {
         for (FightingStyle style : FightingStyle.values()) {
             ServerPlayerPatch patch = fighter(helper, "sorcery_defense_dash_rest", style);
             boolean rests = style != FightingStyle.FOLDING;
-            OptionalDouble fresh = DodgesLeft.dashOf(patch, 0.0F);
+            Optional<DodgesLeft.Coming> fresh = DodgesLeft.dashOf(patch, 0.0F);
             boolean first = dodgeKey(patch, DefenseMove.DASH);
-            OptionalDouble used = DodgesLeft.dashOf(patch, 0.0F);
+            Optional<DodgesLeft.Coming> used = DodgesLeft.dashOf(patch, 0.0F);
             patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
             patch.preTick();
             float before = patch.getStamina();
@@ -1395,14 +1395,37 @@ public final class DefenseGameTests {
             if (!first || again == rests || rests && patch.getStamina() != before) {
                 wrong.add(style.id() + ": first dash " + first + ", at once again " + again + ", paid " + (before - patch.getStamina()));
             }
-            if (!fresh.equals(rests ? OptionalDouble.of(1.0) : OptionalDouble.empty())
-                    || !used.equals(rests ? OptionalDouble.of(0.0) : OptionalDouble.empty())) {
+            // The rest and what is left of the dash itself: it counts from the end.
+            float seconds = SorceryConfig.restSeconds(style, DefenseMove.DASH) + SorceryDefense.of(style).step(DefenseMove.DASH).get().free();
+            if (!fresh.equals(rests ? Optional.of(DodgesLeft.Coming.BACK) : Optional.empty())
+                    || used.isPresent() != rests || rests && (used.get().done() != 0.0F || Math.abs(used.get().seconds() - seconds) > 0.1F)) {
                 wrong.add(style.id() + ": the mark is told " + fresh + " and then " + used);
             }
             if (rests && !dodgeKey(patch, DefenseMove.LEFT)) {
                 wrong.add("no dodge aside after the dash");
             }
             leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** In creative mode a dash and a dodge cost nothing, but whoever tries the rests there has them too (the author tests in it). */
+    @GameTest(template = "empty")
+    public static void inCreativeModeHeRestsToo(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (DefenseMove move : List.of(DefenseMove.DASH, DefenseMove.BACK)) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_defense_creative", FightingStyle.DIVERGENT);
+            patch.getOriginal().gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+            boolean first = dodgeKey(patch, move);
+            patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+            patch.preTick();
+            boolean again = dodgeKey(patch, move);
+            patch.getOriginal().gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            leave(patch);
+            if (!first || again) {
+                wrong.add(move + " " + first + ", at once again " + again);
+            }
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
@@ -1508,8 +1531,8 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Nobody can dodge back again at once but Step-in, and nobody pays for the try. The dash is free of that, and so is Folding's
-     * second one, which needs a direction.
+     * Nobody can dodge back again at once but Step-in, who has two, and nobody pays for the try. The dash is free of that, and so is
+     * Folding's second one, which needs a direction.
      */
     @GameTest(template = "empty")
     public static void aHeavyDodgeNeedsARest(GameTestHelper helper) {
@@ -1531,7 +1554,6 @@ public final class DefenseGameTests {
             float before = patch.getStamina();
             // The world's clock stands still in a test, so it is still the moment of the first dodge.
             boolean again = dodgeKeyAlone(patch);
-            // Step-in uses up his dodges aside only.
             boolean rests = style != FightingStyle.STEP_IN;
             if (again == rests || rests && patch.getStamina() != before || rests && !dodgeKey(patch, DefenseMove.DASH)) {
                 wrong.add(style.id() + ": dodged again " + again + ", paid " + (before - patch.getStamina()));

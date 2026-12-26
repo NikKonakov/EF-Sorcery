@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.defense.DefenseNumbers;
+import com.sorcery.epicfightsorcery.defense.DodgeRestStretch;
 import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
@@ -221,6 +222,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_IDLE_ENEMY_BLOCKS;
     public static final ModConfigSpec.DoubleValue STYLE_IDLE_LOOK_DEGREES;
     public static final ModConfigSpec.IntValue STYLE_CHANGE_RELICS;
+    public static final ModConfigSpec.DoubleValue STYLE_DODGE_REST_TIMES;
     public static final ModConfigSpec.DoubleValue STYLE_ANSWER_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_BLOCK_ANSWER_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_PUNISH_REACH;
@@ -263,12 +265,11 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_HIT_STOP;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_GIVE_WAY_BLOCKS;
-    /** The double dodge: how long the second one may follow, its price, when it begins to protect, and the rest after it. */
+    /** The double dodge: how long the second one may follow, its price, and when it begins to protect. */
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_RUN_DOWN_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_SECOND_WINDOW;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_SECOND_STAMINA;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_SECOND_OPEN;
-    public static final ModConfigSpec.DoubleValue STYLE_MAHITO_PAIR_REST;
     /** Read it through {@link #secondDodgeBlocks}. */
     private static final Map<DefenseMove, ModConfigSpec.DoubleValue> STYLE_MAHITO_SECOND_BLOCKS = new EnumMap<>(DefenseMove.class);
 
@@ -791,6 +792,9 @@ public final class SorceryConfig {
         STYLE_CHANGE_RELICS = track(builder.comment("Cursed Relics that a change of the fighting style in the book uses up. The first choice, at the step Rhythm, is free.",
             "0 = a change costs nothing and is always open.")
             .defineInRange("changeRelics", 1, 0, 64));
+        STYLE_DODGE_REST_TIMES = track(builder.comment("Multiplier on the rest of every dash and every dodge of every style, 'dashBackAfterSeconds' and 'dodgeBackAfterSeconds' there. 1.0 = as written there.",
+            "The next dash or dodge has it. The test menu on F7 has buttons for it, row 'Dodge rest'.")
+            .defineInRange("dodgeRestTimes", 1.0, 0.0, 10.0));
         STYLE_ANSWER_SECONDS = track(builder.comment("How long the style's counter is open, in seconds: after a parry on the special key, after a blow that was dodged on the attack key. 0 = no counter.",
             "Every style has a section 'defense': its block, its dash and its dodge on Epic Fight's dodge key, and what the counter does.")
             .defineInRange("answerSeconds", 1.0, 0.0, 5.0));
@@ -840,7 +844,7 @@ public final class SorceryConfig {
         STYLE_ITADORI_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.5, 0.0, 5.0));
         STYLE_ITADORI_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 0.2, 0.0, 10.0));
         STYLE_ITADORI_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 0.8, 0.0, 5.0));
-        STYLE_ITADORI_SIDE_DODGES = track(builder.comment("How many dodges aside he has. Each one that he uses comes back after defense.dodgeRestSeconds, one after the other.")
+        STYLE_ITADORI_SIDE_DODGES = track(builder.comment("How many dodges he has. The one back counts too. Each one that he uses comes back after defense.dodgeBackAfterSeconds, one after the other.")
             .defineInRange("sideDodges", 2, 1, 5));
         STYLE_ITADORI_DASH_CRACK_BLOCKS = track(builder.comment("The dash breaks the floor under the foot that pushes him off: how many blocks, the more the deeper. They close again. 0 = none.",
                 "Only a picture: it hurts nobody and breaks no block.")
@@ -901,8 +905,6 @@ public final class SorceryConfig {
             .defineInRange("secondStamina", 1.5, 0.0, 10.0));
         STYLE_MAHITO_SECOND_OPEN = track(builder.comment("Seconds at the start of the second one in which he can still be hit. After that he is protected until defense.dodgeProtectedSeconds, or dashProtectedSeconds, are over.")
             .defineInRange("secondOpenSeconds", 0.10, 0.0, 2.0));
-        STYLE_MAHITO_PAIR_REST = track(builder.comment("Seconds from the start of the second one until he may dash or dodge again.")
-            .defineInRange("pairRestSeconds", asWritten(DefenseNumbers.FOLDING_RESTS_AFTER_A_PAIR), 0.0, 10.0));
         STYLE_MAHITO_SECOND_BLOCKS.put(DefenseMove.DASH, track(builder.comment("How many blocks the second dash goes. The start value of these three is what the move was drawn with.")
             .defineInRange("secondDashBlocks", 3.6, 0.5, 8.0)));
         ModConfigSpec.DoubleValue aside = track(builder.comment("How many blocks the cartwheel goes.").defineInRange("secondAsideBlocks", 2.3, 0.2, 6.0));
@@ -1453,6 +1455,23 @@ public final class SorceryConfig {
             keys.answerStun.get().floatValue(), keys.answerPush.get().floatValue());
     }
 
+    /** How long this dash or dodge needs to come back, with the multiplier for all of them ({@link DodgeRestStretch}). */
+    public static float restSeconds(FightingStyle style, DefenseMove move) {
+        DefenseKeys keys = STYLE_DEFENSE.get(style);
+        return (float) ((move.isDodge() ? keys.dodgeRest : keys.dashRest).get() * STYLE_DODGE_REST_TIMES.get());
+    }
+
+    /** Which button for that multiplier the setting is at; empty when it was changed by hand. */
+    public static Optional<DodgeRestStretch> dodgeRestStretch() {
+        return Arrays.stream(DodgeRestStretch.values()).filter(each -> STYLE_DODGE_REST_TIMES.get() == each.times()).findFirst();
+    }
+
+    /** Writes it into the settings and into their file. The next dash or dodge has it. */
+    public static void useDodgeRestStretch(DodgeRestStretch stretch) {
+        STYLE_DODGE_REST_TIMES.set(stretch.times());
+        SPEC.save();
+    }
+
     /** How many blocks this dash or dodge goes; {@link DefenseNumbers#blocks} has it with the rest. */
     public static ModConfigSpec.DoubleValue defenseBlocks(FightingStyle style, DefenseMove move) {
         DefenseKeys keys = STYLE_DEFENSE.get(style);
@@ -1741,10 +1760,10 @@ public final class SorceryConfig {
                 .defineInRange("dashProtectedSeconds", asWritten(first.dashProtectedSeconds()), 0.0, 2.0)),
             track(builder.comment("Seconds from the start of a dodge in which no blow can hurt him.")
                 .defineInRange("dodgeProtectedSeconds", asWritten(first.dodgeProtectedSeconds()), 0.0, 2.0)),
-            track(builder.comment("Seconds until a dodge is back after it has begun. 0 = as soon as he is free. Brawler's dodge back never waits.")
-                .defineInRange("dodgeRestSeconds", asWritten(first.dodgeRestSeconds()), 0.0, 10.0)),
-            track(builder.comment("Seconds until the dash is back after it has begun. 0 = as soon as he is free. The Trickster can't dodge in that time either, but for the second one right after it.")
-                .defineInRange("dashRestSeconds", asWritten(first.dashRestSeconds()), 0.0, 10.0)),
+            track(builder.comment("Seconds until a dodge is back, from its end on. 0 = at once.")
+                .defineInRange("dodgeBackAfterSeconds", asWritten(first.dodgeRestSeconds()), 0.0, 30.0)),
+            track(builder.comment("Seconds until the dash is back, from its end on. 0 = at once. The Trickster can't dodge in that time either, but for the second one right after it.")
+                .defineInRange("dashBackAfterSeconds", asWritten(first.dashRestSeconds()), 0.0, 30.0)),
             track(builder.comment("How many blocks the dash goes. With an enemy in the way it ends in front of him, whatever this says; only Braced goes on through.",
                     "The start value of these four is what the move was drawn with; far from it the feet slide.")
                 .defineInRange("dashBlocks", asWritten(first.dashBlocks()), 0.5, 8.0)),

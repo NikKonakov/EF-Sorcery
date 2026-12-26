@@ -63,11 +63,10 @@ class DefenseRulesTest {
                 assertTrue(style == FightingStyle.FOLDING || numbers.blocks(move) == plain.blocks(move) && further >= 0.0F,
                     "everybody dodges as far as the next, and Folding furthest: " + style.id() + " " + move);
             }
-            assertEquals(switch (style) {
-                case STEP_IN -> 2.0F;
-                case FOLDING -> DefenseNumbers.REST / 2.0F;
-                default -> DefenseNumbers.REST;
-            }, numbers.dashRestSeconds(), "Folding's dash comes back twice as fast, the strongest one slowly: " + style.id());
+            for (float rest : new float[] {numbers.dashRestSeconds(), numbers.dodgeRestSeconds()}) {
+                assertTrue(rest >= 4.0F && rest <= 5.0F, "the author's base for every rest is 4 to 5 seconds: " + style.id());
+                assertTrue(rest <= braced.dodgeRestSeconds(), "the rock rests longest: " + style.id());
+            }
         }
         assertEquals(1.0F, stepIn.guardWalk(), "Step-in walks on as if there were no guard");
         assertEquals(0.0F, braced.guardWalk(), "the rock stands");
@@ -165,49 +164,62 @@ class DefenseRulesTest {
         assertEquals(Kept.NOTHING, state.noPunishIsComing(), "a press in an old parry says nothing about the next");
     }
 
+    /** The rest counts from the end of the move on, and what is left of the move stands with it. */
     @Test
     void aDodgeMayHaveToWait() {
         DefenseState state = new DefenseState();
-        assertEquals(0, state.missing(0, 1.5F));
-        assertEquals(1.0F, state.next(0, 0.0F, 1.5F));
-        state.begins(100, 1.5F, 0);
-        assertEquals(1, state.missing(129, 1.5F));
-        assertEquals(0, state.missing(130, 1.5F));
-        assertEquals(0.5F, state.next(115, 0.0F, 1.5F), 0.001F);
-        assertEquals(0, state.missing(101, 0.0F), "a style without a rest");
-        state.begins(200, 0.0F, 0);
-        assertEquals(0, state.missing(200, 1.5F), "a dash uses none up");
+        assertEquals(0, state.missing(0));
+        assertEquals(1.0F, state.nextDodge(0).done(0, 0.0F));
+        assertEquals(0.0F, state.nextDodge(0).secondsLeft(0, 0.0F));
+        state.begins(100, 0);
+        state.usesDodgeUp(108, 1.5F);
+        assertEquals(1, state.missing(100));
+        assertEquals(0.0F, state.nextDodge(104).done(104, 0.0F), "he is still dodging");
+        assertEquals(1.7F, state.nextDodge(104).secondsLeft(104, 0.0F), 0.001F);
+        assertEquals(0.5F, state.nextDodge(123).done(123, 0.0F), 0.001F);
+        assertEquals(0.725F, state.nextDodge(123).secondsLeft(123, 0.5F), 0.001F);
+        assertEquals(1, state.missing(137));
+        assertEquals(0, state.missing(138));
+        state.begins(200, 0);
+        state.usesDodgeUp(208, 0.0F);
+        assertEquals(0, state.missing(200), "a style without a rest");
+        state.begins(300, 0);
+        assertEquals(0, state.missing(300), "a dash uses none up");
     }
 
     @Test
-    void theStrongestDashHasToComeBack() {
+    void theDashHasARestOfItsOwn() {
         DefenseState state = new DefenseState();
-        assertEquals(1.0F, state.dashNext(0, 0.0F, 2.0F), "never dashed");
-        state.begins(100, 0.0F, 0);
-        state.dashBegins(100, 2.0F);
-        assertEquals(0.0F, state.dashNext(100, 0.0F, 2.0F));
-        assertEquals(0.5125F, state.dashNext(120, 0.5F, 2.0F), 0.001F);
-        assertTrue(state.dashNext(139, 0.0F, 2.0F) < 1.0F);
-        assertEquals(1.0F, state.dashNext(140, 0.0F, 2.0F));
-        assertEquals(1.0F, state.dashNext(101, 0.0F, 0.0F), "a dash without a rest");
-        assertEquals(0, state.missing(101, 2.5F), "it uses no dodge up");
-        state.begins(110, 2.5F, 0);
-        assertTrue(state.dashNext(120, 0.0F, 2.0F) == 0.5F, "a dodge does not bring it back sooner or later");
+        assertTrue(state.mayDash(0), "never dashed");
+        state.begins(100, 0);
+        state.usesDashUp(110, 2.0F);
+        assertFalse(state.mayDash(100));
+        assertEquals(0.0F, state.dashRest().done(100, 0.0F));
+        assertEquals(0.5125F, state.dashRest().done(130, 0.5F), 0.001F);
+        assertFalse(state.mayDash(149));
+        assertTrue(state.mayDash(150));
+        assertEquals(0, state.missing(101), "it uses no dodge up");
+        state.begins(120, 0);
+        state.usesDodgeUp(128, 2.5F);
+        assertEquals(0.5F, state.dashRest().done(130, 0.0F), 0.001F, "a dodge does not bring it back sooner or later");
+        state.usesDashUp(210, 0.0F);
+        assertTrue(state.mayDash(200), "a dash without a rest");
     }
 
     @Test
     void usedDodgesComeBackOneAfterTheOther() {
         DefenseState state = new DefenseState();
-        state.begins(100, 2.5F, 0);
-        state.begins(110, 2.5F, 0);
-        assertEquals(2, state.missing(110, 2.5F));
-        assertEquals(0.2F, state.next(110, 0.0F, 2.5F), 0.001F);
-        assertEquals(0.21F, state.next(110, 0.5F, 2.5F), 0.001F);
-        assertEquals(2, state.missing(149, 2.5F));
-        assertEquals(1, state.missing(150, 2.5F));
-        assertEquals(0.0F, state.next(150, 0.0F, 2.5F), 0.001F);
-        assertEquals(1, state.missing(199, 2.5F));
-        assertEquals(0, state.missing(200, 2.5F));
+        state.begins(100, 0);
+        state.usesDodgeUp(108, 2.5F);
+        state.begins(110, 0);
+        state.usesDodgeUp(118, 2.5F);
+        assertEquals(2, state.missing(110));
+        assertEquals(0.04F, state.nextDodge(110).done(110, 0.0F), 0.001F);
+        assertEquals(2, state.missing(157));
+        assertEquals(1, state.missing(158));
+        assertEquals(0.0F, state.nextDodge(158).done(158, 0.0F), 0.001F, "only now the second one begins to rest");
+        assertEquals(1, state.missing(207));
+        assertEquals(0, state.missing(208));
     }
 
     @Test
@@ -215,7 +227,7 @@ class DefenseRulesTest {
         DefenseState state = new DefenseState();
         assertTrue(state.granted().isEmpty(), "nothing asked");
         state.asks(new DefenseState.Asked(DefenseMove.LEFT, false));
-        assertEquals(0, state.missing(110, 1.5F), "asked is not granted");
+        assertEquals(0, state.missing(110), "asked is not granted");
         assertEquals(DefenseMove.LEFT, state.granted().orElseThrow().move());
         assertTrue(state.granted().isEmpty(), "one answer for one press");
     }
@@ -224,23 +236,23 @@ class DefenseRulesTest {
     void aSecondDodgeMayFollowForAMoment() {
         DefenseState state = new DefenseState();
         assertFalse(state.maySecond(0));
-        state.begins(100, 0.0F, 118);
+        state.begins(100, 118);
+        state.usesDodgeUp(111, 4.0F);
         assertTrue(state.maySecond(118) && !state.maySecond(119));
         assertFalse(state.inSecond());
-        assertEquals(10.0F / 19.0F, state.pairNext(110, 0.0F), 0.001F);
-        state.secondBegins(110, 1.8F);
-        assertTrue(state.inSecond());
-        assertFalse(state.maySecond(110), "no third one");
-        assertFalse(state.hasRestedFromAPair(145));
-        assertTrue(state.hasRestedFromAPair(146));
-        assertEquals(0.5F, state.pairNext(128, 0.0F), 0.001F);
-        assertEquals(1.0F, state.pairNext(146, 0.0F));
-        state.begins(150, 0.0F, 0);
-        assertFalse(state.inSecond());
+        assertEquals(1, state.missing(119), "too late for the second one, and the first is not back");
+        assertEquals(0, state.missing(191));
 
-        state.begins(200, 1.2F, 218);
-        assertEquals(1, state.missing(219, 1.2F), "too late for the second one, and the first is not back");
-        assertEquals(0, state.missing(224, 1.2F));
+        state.begins(200, 218);
+        state.usesDodgeUp(211, 4.0F);
+        state.secondBegins();
+        state.usesDodgeUp(224, 4.0F);
+        assertTrue(state.inSecond());
+        assertFalse(state.maySecond(210), "no third one");
+        assertEquals(1, state.missing(303), "both come back with the second one, and not one after the other");
+        assertEquals(0, state.missing(304));
+        state.begins(310, 0);
+        assertFalse(state.inSecond());
     }
 
     @Test

@@ -99,8 +99,8 @@ public final class StaminaView {
         if (style == null || dodges == null) {
             return null;
         }
-        float dash = (float) DodgesLeft.dashOf(patch, partialTick).orElse(DodgeMarks.NO_DASH);
-        return new DodgeMarks(dodges.left(), dodges.most(), dodges.next(), dodges.together(), dash, enough, UiAccent.of(style),
-            DODGES.update(dodges.left(), dash, calm, millis));
+        DodgesLeft.Coming dash = DodgesLeft.dashOf(patch, partialTick).orElse(new DodgesLeft.Coming(DodgeMarks.NO_DASH, 0.0F));
+        return new DodgeMarks(dodges.left(), dodges.most(), dodges.next().done(), dodges.together(), dodges.next().seconds(), dash.done(), dash.seconds(), enough,
+            UiAccent.of(style), DODGES.update(dodges.left(), dash.done(), calm, millis));
     }
 }

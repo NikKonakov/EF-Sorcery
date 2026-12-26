@@ -7,9 +7,12 @@ import java.util.function.IntUnaryOperator;
 /**
  * The dodges a style has left, as slanted strokes in the plate on the stamina's frame ({@link StaminaFrame}): one stroke
  * for each (the author's wish and his pick of Dec 26). A stroke in the color of the style is there, a dark one is spent
- * and fills from below until it is back; then it shines once.
+ * until it is back; then it shines once.
  * <p>
- * A dash forward that has a rest of its own, as the Brawler's, has a mark of its own: an arrow head a little apart.
+ * A dash forward that has a rest of its own has a mark of its own: an arrow head a little apart.
+ * <p>
+ * The mark that comes back next is a number instead: the seconds until then, as over a special that waits. With a rest of 4 to 5
+ * seconds the filling alone does not say when to press (the author's numbers of Dec 26).
  * <p>
  * With too little stamina for a dodge the strokes are gray: the bar is red then, and the two must not contradict each other.
  * <p>
@@ -19,12 +22,14 @@ import java.util.function.IntUnaryOperator;
  * @param most     how many the style has
  * @param next     how full the next one is, 0 to 1
  * @param together all the spent ones come back at the same time, not one after the other
+ * @param seconds  seconds until the next one is there
  * @param dash     how full the mark of the dash is, 0 to 1, or {@link #NO_DASH}
+ * @param dashSeconds seconds until the dash is there
  * @param enough   the stamina is enough for one
  * @param accent   the color of the style
  * @param motion   what just happened to them
  */
-record DodgeMarks(int left, int most, float next, boolean together, float dash, boolean enough, UiAccent accent, Motion.Now motion) {
+record DodgeMarks(int left, int most, float next, boolean together, float seconds, float dash, float dashSeconds, boolean enough, UiAccent accent, Motion.Now motion) {
 
     /** One stroke without its dark edge: how high it is, and how wide in each row. It leans one pixel in two rows. */
     static final int HEIGHT = 10;
@@ -43,6 +48,11 @@ record DodgeMarks(int left, int most, float next, boolean together, float dash, 
     private static final int DASH_APART = 3;
     /** Its room with the edge. */
     private static final int DASH_WIDTH = LEAN + DASH_THICKNESS + 2;
+
+    /** The seconds stand in the middle of a mark's height. Two digits have no room: before that the mark only fills. */
+    private static final int NUMBER_TOP = (BOX_HEIGHT - MetalNumber.HEIGHT) / 2;
+    private static final int MOST_SECONDS = 9;
+    private static final int NUMBER = 0xFFFFF6E0;
 
     private static final int SPENT = 0xFF2E2642;
     private static final int GRAY = 0xFF96827A;
@@ -74,15 +84,34 @@ record DodgeMarks(int left, int most, float next, boolean together, float dash, 
             edge(grid, stroke(number), THICKNESS);
         }
         for (int number = 0; number < this.most; number++) {
-            this.fill(grid, stroke(number), THICKNESS, this.filled(number), number >= this.motion.shinesFrom() ? this.motion.shine() : 0.0F);
+            float filled = this.filled(number);
+            this.fill(grid, stroke(number), THICKNESS, filled < 1.0F && hasNumber(this.seconds) ? 0.0F : filled,
+                number >= this.motion.shinesFrom() ? this.motion.shine() : 0.0F);
+        }
+        if (this.left < this.most) {
+            // Those that come back together have one number for all of them.
+            int last = this.together ? this.most - 1 : this.left;
+            number(grid, this.seconds, ((this.left + last) * PITCH + BOX_WIDTH + 1) / 2);
         }
         if (this.hasDash()) {
             int left = this.strokesWidth() + DASH_APART + 1;
             IntUnaryOperator arrow = row -> left + Math.min(row, HEIGHT - 1 - row);
             edge(grid, arrow, DASH_THICKNESS);
-            this.fill(grid, arrow, DASH_THICKNESS, this.dash, this.motion.dashShine());
+            this.fill(grid, arrow, DASH_THICKNESS, this.dash < 1.0F && hasNumber(this.dashSeconds) ? 0.0F : this.dash, this.motion.dashShine());
+            number(grid, this.dashSeconds, left - 1 + DASH_WIDTH / 2);
         }
         grid.draw(canvas, x, y);
+    }
+
+    /** Whole seconds, as many as have begun: 1 stands there until the mark shines. */
+    private static void number(PixelGrid grid, float seconds, int middle) {
+        if (hasNumber(seconds)) {
+            MetalNumber.over(grid::fill, Integer.toString((int) Math.ceil(seconds)), middle, NUMBER_TOP, NUMBER);
+        }
+    }
+
+    private static boolean hasNumber(float seconds) {
+        return seconds > 0.0F && seconds <= MOST_SECONDS;
     }
 
     /** The first column of a stroke in each of its rows, in the grid with the edge. */

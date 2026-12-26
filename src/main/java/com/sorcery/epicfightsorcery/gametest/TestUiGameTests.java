@@ -5,10 +5,13 @@ import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.command.MenuAnswerPayload;
 import com.sorcery.epicfightsorcery.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.defense.DefenseMove;
+import com.sorcery.epicfightsorcery.defense.DodgeRestStretch;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
@@ -157,6 +160,12 @@ public final class TestUiGameTests {
                 TestPlayers.sendFromClient(player, new MenuCommandPayload("test freeze " + set.word()));
                 helper.assertTrue(SorceryConfig.hitStopSet().filter(set::equals).isPresent()
                     && Math.abs(SorceryConfig.impactSeconds(SpecialHit.SLIDE_KICK) - set.seconds(HitKind.HEAVY)) < 0.001, "the freeze is not " + set);
+            }
+            for (DodgeRestStretch stretch : List.of(DodgeRestStretch.DOUBLE, DodgeRestStretch.HALF, DodgeRestStretch.USUAL)) {
+                TestPlayers.sendFromClient(player, new MenuCommandPayload("test dodgerest " + stretch.word()));
+                float usual = SorceryConfig.defense(FightingStyle.BRACED).dodgeRestSeconds();
+                helper.assertTrue(SorceryConfig.dodgeRestStretch().filter(stretch::equals).isPresent()
+                    && Math.abs(SorceryConfig.restSeconds(FightingStyle.BRACED, DefenseMove.LEFT) - usual * stretch.times()) < 0.001, "the rest is not " + stretch);
             }
             SorceryData data = SorceryPlayers.get(player);
             helper.assertTrue(data.isSorcerer() && data.getStyleStep() == StyleStep.ECHO, "a button did not do what its command does");

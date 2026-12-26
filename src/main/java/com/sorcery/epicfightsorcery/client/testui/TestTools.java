@@ -15,8 +15,10 @@ import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.defense.DodgeRestStretch;
 import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
@@ -54,6 +56,7 @@ final class TestTools {
             .row("Style", List.of(
                 style(FightingStyle.DIVERGENT), style(FightingStyle.STEP_IN), style(FightingStyle.BRACED), style(FightingStyle.FOLDING)))
             .row("Freeze", List.of(freeze("Short", HitStopSet.SHORT), freeze("Medium", HitStopSet.MEDIUM), freeze("Long", HitStopSet.LONG)))
+            .row("Dodge rest", Arrays.stream(DodgeRestStretch.values()).map(TestTools::dodgeRest).toList())
             .row("Dummy", List.of(
                 command("Stands", "A dummy that never dies", "dummy", () -> false),
                 command("Can die", "A dummy that dies and comes back: kills on it count", "dummy mortal", () -> false),
@@ -118,6 +121,11 @@ final class TestTools {
     private static ButtonGrid.Button freeze(String words, HitStopSet set) {
         return command(words, "How long the picture stands still at a hit. Works from the next hit on", "test freeze " + set.word(),
             () -> SorceryConfig.hitStopSet().filter(set::equals).isPresent());
+    }
+
+    private static ButtonGrid.Button dodgeRest(DodgeRestStretch stretch) {
+        return command(stretch.shownName(), "How long a dash and a dodge need to come back, in every style. Works from the next one on", "test dodgerest " + stretch.word(),
+            () -> SorceryConfig.dodgeRestStretch().filter(stretch::equals).isPresent());
     }
 
     private static ButtonGrid.Button style(FightingStyle style) {

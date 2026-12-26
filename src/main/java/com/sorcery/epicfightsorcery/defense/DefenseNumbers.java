@@ -14,8 +14,8 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleRules.Finisher;
  * @param dodgeStamina           what a dodge costs
  * @param dashProtectedSeconds   how long no blow can hurt him from the start of the dash on
  * @param dodgeProtectedSeconds  the same for the dodges
- * @param dodgeRestSeconds       until a dodge that he has used up is back; 0 = as soon as he is free
- * @param dashRestSeconds        the same for the dash, which has a stock of one of its own, and shares that of the dodges only in Folding; 0 = it never waits
+ * @param dodgeRestSeconds       until a dodge that he has used up is back, from the end of the dodge on; 0 = at once
+ * @param dashRestSeconds        the same for the dash, which has a stock of one of its own, and shares that of the dodges only in Folding
  * @param dashBlocks             how far the dash goes with nobody in the way
  * @param slantBlocks            how far the dodge on the slant goes forward, and as far to the side
  * @param asideBlocks            how far a dodge to the left or right goes
@@ -29,13 +29,12 @@ public record DefenseNumbers(float blockCost, float guardWalk, float dashStamina
                              float answerStunSeconds, float answerPushBlocks) {
 
     /**
-     * Seconds until a dash is back. Folding rests half as long, after a single dash or dodge and after a pair: he turns about more than
-     * anybody, at the same price, and so is soon out of breath (the author, Dec 26). Step-in rests longer after his mighty dash.
+     * Seconds until a dash or a dodge is back, after the author had played with about one: "take 4 to 5 seconds as the base and go on from there"
+     * (Dec 26). The two who live from moving rest a little shorter, and the rock longest. The test menu on F7 stretches all of them at once.
      */
-    public static final float REST = 1.2F;
-    public static final float FOLDING_RESTS = REST / 2.0F;
-    /** A pair is longer than a single dash, and so is the rest after it. */
-    public static final float FOLDING_RESTS_AFTER_A_PAIR = 1.8F / 2.0F;
+    private static final float REST = 4.5F;
+    private static final float REST_OF_THE_QUICK = 4.0F;
+    private static final float REST_OF_THE_ROCK = 5.0F;
 
     /**
      * First guesses for the playtest (the proposal of Dec 24, sets 1, 3, 5 and 7). The blocks are the author's of Dec 26:
@@ -44,13 +43,13 @@ public record DefenseNumbers(float blockCost, float guardWalk, float dashStamina
     public static DefenseNumbers defaultsOf(FightingStyle style) {
         return switch (style) {
             // Shield and answer: the cheapest block, the hardest answer.
-            case DIVERGENT -> new DefenseNumbers(0.6F, 0.5F, 2.0F, 2.0F, 0.0F, 0.38F, 1.2F, REST, 3.0F, 1.31F, 1.6F, 1.6F, 1.4F, 0.4F);
+            case DIVERGENT -> new DefenseNumbers(0.6F, 0.5F, 2.0F, 2.0F, 0.0F, 0.38F, REST, REST, 3.0F, 1.31F, 1.6F, 1.6F, 1.4F, 0.4F);
             // Always at the enemy: walks on behind the guard, and pays for it. One mighty dash, and then none for a while.
-            case STEP_IN -> new DefenseNumbers(1.5F, 1.0F, 3.0F, 2.0F, 0.2F, 0.35F, 2.5F, 2.0F, 4.0F, 1.31F, 1.6F, 1.6F, 0.0F, 0.0F);
+            case STEP_IN -> new DefenseNumbers(1.5F, 1.0F, 3.0F, 2.0F, 0.2F, 0.35F, REST_OF_THE_QUICK, REST_OF_THE_QUICK, 4.0F, 1.31F, 1.6F, 1.6F, 0.0F, 0.0F);
             // The rock: he stands, and makes room.
-            case BRACED -> new DefenseNumbers(0.8F, 0.0F, 3.0F, 4.0F, 0.0F, 0.41F, 1.5F, REST, 3.0F, 1.31F, 1.6F, 1.6F, 1.0F, 3.5F);
-            // Out of reach: the worst block, the longest protection, the shortest rest.
-            case FOLDING -> new DefenseNumbers(1.3F, 0.5F, 3.0F, 4.0F, 0.38F, 0.47F, FOLDING_RESTS, FOLDING_RESTS, 3.6F, 1.63F, 1.6F, 2.8F, 0.0F, 0.0F);
+            case BRACED -> new DefenseNumbers(0.8F, 0.0F, 3.0F, 4.0F, 0.0F, 0.41F, REST_OF_THE_ROCK, REST_OF_THE_ROCK, 3.0F, 1.31F, 1.6F, 1.6F, 1.0F, 3.5F);
+            // Out of reach: the worst block, the longest protection, and two moves before each rest.
+            case FOLDING -> new DefenseNumbers(1.3F, 0.5F, 3.0F, 4.0F, 0.38F, 0.47F, REST_OF_THE_QUICK, REST_OF_THE_QUICK, 3.6F, 1.63F, 1.6F, 2.8F, 0.0F, 0.0F);
         };
     }
 

@@ -170,6 +170,7 @@ class SorceryConfigTest {
         // One relic for a change of style: the author, Dec 25.
         keys.put("style.changeRelics", 1);
         // Block, dash and dodge of every style, and its counter (the author's pick of Dec 24). First guesses.
+        keys.put("style.dodgeRestTimes", 1.0);
         keys.put("style.answerSeconds", null);
         // The author, Dec 26: "not within a second but within a quarter of a second".
         keys.put("style.blockAnswerSeconds", 0.25);
@@ -187,7 +188,7 @@ class SorceryConfigTest {
         keys.put("style.guardZone.zoneRestSeconds", 3.0);
         for (String style : List.of("divergent", "itadori", "todo", "mahito")) {
             for (String key : List.of("blockCost", "guardWalk", "dashStamina", "dodgeStamina", "dashProtectedSeconds",
-                "dodgeProtectedSeconds", "dodgeRestSeconds", "dashRestSeconds", "dashBlocks", "dodgeSlantBlocks", "dodgeAsideBlocks", "dodgeBackBlocks",
+                "dodgeProtectedSeconds", "dodgeBackAfterSeconds", "dashBackAfterSeconds", "dashBlocks", "dodgeSlantBlocks", "dodgeAsideBlocks", "dodgeBackBlocks",
                 "answerStunSeconds", "answerPushBlocks")) {
                 keys.put("style." + style + ".defense." + key, null);
             }
@@ -195,7 +196,7 @@ class SorceryConfigTest {
         for (String key : List.of("todo.shoveBlocks", "todo.shoveRestSeconds", "todo.bargeBlocks", "todo.ramMissSeconds", "todo.ram.blockDamage",
                 "todo.ram.lateBlockDamage", "todo.ram.latePushBlocks", "mahito.giveWayBlocks", "mahito.runDownSeconds",
                 "mahito.secondDodge.secondWindowSeconds", "mahito.secondDodge.secondStamina", "mahito.secondDodge.secondOpenSeconds",
-                "mahito.secondDodge.pairRestSeconds", "mahito.secondDodge.secondDashBlocks", "mahito.secondDodge.secondAsideBlocks",
+                "mahito.secondDodge.secondDashBlocks", "mahito.secondDodge.secondAsideBlocks",
                 "mahito.secondDodge.secondBackBlocks")) {
             keys.put("style." + key, null);
         }

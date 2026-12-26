@@ -8,10 +8,16 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.defense.DefenseMove;
+import com.sorcery.epicfightsorcery.defense.DodgeRestStretch;
 import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.testui.TestUi;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,7 +38,8 @@ final class TestCommand {
             })
             .then(Commands.literal("off").executes(context -> testMode(context, context.getSource().getPlayerOrException(), false)))
             .then(targeted(Commands.literal("guard"), TestCommand::guard))
-            .then(freeze());
+            .then(freeze())
+            .then(dodgeRest());
         for (TestSwitch each : TestSwitch.values()) {
             test.then(targeted(Commands.literal(each.word()), (context, target) -> flip(context, target, each)));
         }
@@ -53,6 +60,28 @@ final class TestCommand {
             }));
         }
         return freeze;
+    }
+
+    /** {@code /sorcery test dodgerest half|shorter|usual|longer|double}: how long every dash and dodge rests. For the world, like every setting. */
+    private static LiteralArgumentBuilder<CommandSourceStack> dodgeRest() {
+        LiteralArgumentBuilder<CommandSourceStack> rest = Commands.literal("dodgerest").executes(context -> {
+            say(context, "The rest of a dash and a dodge: " + SorceryConfig.dodgeRestStretch().map(DodgeRestStretch::word).orElse("a number of your own") + ". "
+                + restSeconds());
+            return 1;
+        });
+        for (DodgeRestStretch stretch : DodgeRestStretch.values()) {
+            rest.then(Commands.literal(stretch.word()).executes(context -> {
+                SorceryConfig.useDodgeRestStretch(stretch);
+                say(context, "The rest of a dash and a dodge is " + stretch.word() + " now. " + restSeconds());
+                return 1;
+            }));
+        }
+        return rest;
+    }
+
+    private static String restSeconds() {
+        return Arrays.stream(FightingStyle.values()).map(style -> String.format(Locale.ROOT, "%s %.1f s", style.shownName(),
+            SorceryConfig.restSeconds(style, DefenseMove.BACK))).collect(Collectors.joining(", ", "", "."));
     }
 
     /** The test windows on the HUD, and no limits on a real fight ({@code testui/TestUi}). Off switches everything for testing off. */

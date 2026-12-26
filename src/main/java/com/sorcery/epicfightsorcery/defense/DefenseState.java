@@ -1,9 +1,11 @@
 package com.sorcery.epicfightsorcery.defense;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 
 /**
@@ -52,13 +54,12 @@ public final class DefenseState {
     private boolean shotOnTheRight;
     private int side;
     private long sideUntil = Long.MIN_VALUE;
-    /** When the last dash or dodge began, and when every dodge that was used up is back. */
-    private long beganAt = Long.MIN_VALUE / 2;
-    private long allBackAt = Long.MIN_VALUE / 2;
+    /** The dodges that were used up, in the order in which they come back. Those that are back stay in it until the next one begins. */
+    private List<Rest> dodgeRests = List.of();
     private long secondUntil = Long.MIN_VALUE;
     private boolean inSecond;
-    /** When the dash is back, for a style whose dash has a rest. */
-    private long dashBackAt = Long.MIN_VALUE / 2;
+    /** That of the dash, for a style whose dash has one of its own. */
+    private Rest dashRest = Rest.OVER;
     @Nullable
     private Asked asked;
     /** Entity id to the time from which it may be shoved again. */
@@ -192,36 +193,70 @@ public final class DefenseState {
     }
 
     /**
+     * A rest between two moves.
+     *
+     * @param from  the tick in which it begins: the move is over, or the dodge used up before this one is back
+     * @param until the tick in which it is over
+     */
+    public record Rest(long from, long until) {
+        static final Rest OVER = new Rest(Long.MIN_VALUE / 2, Long.MIN_VALUE / 2);
+
+        private boolean isOver(long now) {
+            return now >= this.until;
+        }
+
+        /** 0 as long as he is still moving, 1 = it is over. {@code partialTick} is what has passed of the tick that runs. */
+        public float done(long now, float partialTick) {
+            return this.isOver(now) ? 1.0F : Math.clamp((now - this.from + partialTick) / (this.until - this.from), 0.0F, 1.0F);
+        }
+
+        /** Seconds until it is over, what is left of the move too. */
+        public float secondsLeft(long now, float partialTick) {
+            return Math.max(0.0F, (this.until - now - partialTick) / 20.0F);
+        }
+    }
+
+    /**
      * A dash or dodge begins that is not the second of a pair.
      *
-     * @param restSeconds how long the dodge that is used up needs to come back, after those that are missing already; 0 = none is used up
      * @param secondUntil the last tick in which a second one may follow it; anything before {@code now} = none may
      */
-    public void begins(long now, float restSeconds, long secondUntil) {
-        this.beganAt = now;
-        if (ticks(restSeconds) > 0) {
-            this.allBackAt = Math.max(this.allBackAt, now) + ticks(restSeconds);
-        }
+    public void begins(long now, long secondUntil) {
+        this.dodgeRests = this.dodgeRests.stream().filter(rest -> !rest.isOver(now)).toList();
         this.inSecond = false;
         this.secondUntil = secondUntil;
     }
 
-    /** The dash begins that has a rest of its own; it is told of beside {@link #begins}. */
-    public void dashBegins(long now, float restSeconds) {
-        this.dashBackAt = now + ticks(restSeconds);
+    /**
+     * The move that begins uses a dodge up. Beside {@link #begins} or {@link #secondBegins}.
+     *
+     * @param overAt      the tick in which the move is over
+     * @param restSeconds how long the dodge needs from then on, after those that are missing already
+     */
+    public void usesDodgeUp(long overAt, float restSeconds) {
+        if (ticks(restSeconds) > 0) {
+            long from = this.dodgeRests.isEmpty() ? overAt : Math.max(overAt, this.dodgeRests.getLast().until());
+            this.dodgeRests = Stream.concat(this.dodgeRests.stream(), Stream.of(new Rest(from, from + ticks(restSeconds)))).toList();
+        }
     }
 
-    /** How far the dash is back, 0 to 1. 1 = he can dash. */
-    public float dashNext(long now, float partialTick, float restSeconds) {
-        int rest = ticks(restSeconds);
-        float left = (this.dashBackAt - now) - partialTick;
-        return rest == 0 || left <= 0.0F ? 1.0F : Math.max(0.0F, 1.0F - left / rest);
+    /** The same for the dash that has a rest of its own. */
+    public void usesDashUp(long overAt, float restSeconds) {
+        this.dashRest = ticks(restSeconds) > 0 ? new Rest(overAt, overAt + ticks(restSeconds)) : Rest.OVER;
     }
 
-    /** The second of a pair begins: no third one follows, and the longer rest of both counts from now. */
-    public void secondBegins(long now, float restSeconds) {
-        this.beganAt = now;
-        this.allBackAt = now + ticks(restSeconds);
+    /** The rest of the dash. */
+    public Rest dashRest() {
+        return this.dashRest;
+    }
+
+    public boolean mayDash(long now) {
+        return this.dashRest.isOver(now);
+    }
+
+    /** The second of a pair begins: no third one follows. What the first one has used up comes back with this one. */
+    public void secondBegins() {
+        this.dodgeRests = List.of();
         this.inSecond = true;
         this.secondUntil = Long.MIN_VALUE;
     }
@@ -251,32 +286,14 @@ public final class DefenseState {
         return granted;
     }
 
-    /**
-     * How many dodges are used up. They come back one after the other.
-     *
-     * @param restSeconds how long one needs
-     */
-    public int missing(long now, float restSeconds) {
-        int rest = ticks(restSeconds);
-        return rest == 0 || now >= this.allBackAt ? 0 : (int) Math.ceilDiv(this.allBackAt - now, rest);
+    /** How many dodges are used up. They come back one after the other. */
+    public int missing(long now) {
+        return (int) this.dodgeRests.stream().filter(rest -> !rest.isOver(now)).count();
     }
 
-    /** How far the one is that comes back next, 0 to 1. 1 = none is missing. {@code partialTick} is what has passed of the tick that runs. */
-    public float next(long now, float partialTick, float restSeconds) {
-        int rest = ticks(restSeconds);
-        float left = (this.allBackAt - now) - partialTick;
-        return rest == 0 || left <= 0.0F ? 1.0F : 1.0F - (left / rest - (float) Math.ceil(left / rest) + 1.0F);
-    }
-
-    /** After a pair: is the rest of both over? */
-    public boolean hasRestedFromAPair(long now) {
-        return !this.inSecond || now >= this.allBackAt;
-    }
-
-    /** The same as {@link #next} for a pair, of which both come back together: how much of the time is over that began with the last move. */
-    public float pairNext(long now, float partialTick) {
-        long back = Math.max(this.allBackAt, this.secondUntil + 1);
-        return now >= back ? 1.0F : Math.min(1.0F, (now - this.beganAt + partialTick) / (back - this.beganAt));
+    /** The rest of the dodge that comes back next; one that is over when none is missing. */
+    public Rest nextDodge(long now) {
+        return this.dodgeRests.stream().filter(rest -> !rest.isOver(now)).findFirst().orElse(Rest.OVER);
     }
 
     private static int ticks(float seconds) {

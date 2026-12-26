@@ -123,6 +123,7 @@ public final class StyleDefense {
     public static void init() {
         EpicFightEventHooks.Player.CONSUME_SKILL.registerEvent(StyleDefense::blockCosts, BEFORE_THE_FOCUS_PAYS);
         EpicFightEventHooks.Player.CAST_SKILL.registerEvent(StyleDefense::aKeyWentDown);
+        EpicFightEventHooks.Player.CAST_SKILL.registerEvent(StyleDodgeSkill::refusesWhoRests);
         EpicFightEventHooks.Player.COMBO_ATTACK.registerEvent(StyleDefense::beforePunch);
         EpicFightEventHooks.Entity.TAKE_DAMAGE_INCOME.registerEvent(StyleDefense::duringAStep);
         EpicFightEventHooks.Entity.TAKE_DAMAGE_INCOME.registerContextAwareEvent(
@@ -561,16 +562,13 @@ public final class StyleDefense {
 
     /**
      * Both sides: may he begin this move, as far as his rest goes? A dodge that is used up comes back after
-     * {@link DefenseNumbers#dodgeRestSeconds}, Step-in's dash after {@link DefenseNumbers#dashRestSeconds}. Folding's dash
-     * and his dodges are one stock: after the first move he waits, unless the second of the pair follows at once, and after a pair he waits longer.
+     * {@link DefenseNumbers#dodgeRestSeconds}, the dash after {@link DefenseNumbers#dashRestSeconds}. Folding's dash
+     * and his dodges are one stock: after the first move he waits, unless the second of the pair follows at once.
      */
     static boolean hasRested(PlayerPatch<?> patch, FightingStyle style, DefenseMove move) {
         DefenseState state = stateOf(patch.getOriginal());
         long now = now(patch.getOriginal());
-        if (move == DefenseMove.DASH && dashRestsAlone(style) && state.dashNext(now, 0.0F, SorceryConfig.defense(style).dashRestSeconds()) < 1.0F) {
-            return false;
-        }
-        return state.hasRestedFromAPair(now) && state.missing(now, restAfter(style, move)) < dodgesInStock(style);
+        return move == DefenseMove.DASH && dashRestsAlone(style) ? state.mayDash(now) : state.missing(now) < dodgesInStock(style);
     }
 
     /** How many dodges he has before the first one has to come back. Two for Step-in, who circles his enemy (the author, Dec 26). */
@@ -583,29 +581,24 @@ public final class StyleDefense {
         return style != FightingStyle.FOLDING;
     }
 
-    /** Seconds until the dodge that this move uses up comes back; 0 = it uses none up. That is so for a dash that rests alone, and for Step-in's dodge back. */
-    private static float restAfter(FightingStyle style, DefenseMove move) {
-        if (move == DefenseMove.DASH) {
-            return dashRestsAlone(style) ? 0.0F : SorceryConfig.defense(style).dashRestSeconds();
-        }
-        boolean usesOneUp = style == FightingStyle.STEP_IN ? move.side() != 0 : move.isDodge();
-        return usesOneUp ? SorceryConfig.defense(style).dodgeRestSeconds() : 0.0F;
-    }
-
-    /** Both sides: this dash or dodge has just been let through. */
+    /** Both sides: this dash or dodge has just been let through. Its rest counts from when he is free again. */
     static void moveBegins(PlayerPatch<?> patch, FightingStyle style, DefenseMove move, boolean second) {
         DefenseState state = stateOf(patch.getOriginal());
         long now = now(patch.getOriginal());
+        double free = DefenseStep.BLEND + (second ? SorceryDefense.second(move) : SorceryDefense.of(style).step(move)).get().free();
         if (second) {
-            state.secondBegins(now, SorceryConfig.STYLE_MAHITO_PAIR_REST.get().floatValue());
-            return;
+            state.secondBegins();
+        } else {
+            double window = style == FightingStyle.FOLDING ? SorceryConfig.STYLE_MAHITO_SECOND_WINDOW.get() : 0.0;
+            state.begins(now, window > 0.0 ? now + Math.round((free + window) * 20.0) : Long.MIN_VALUE);
         }
+        long overAt = now + Math.round(free * 20.0);
+        float rest = SorceryConfig.restSeconds(style, move);
         if (move == DefenseMove.DASH && dashRestsAlone(style)) {
-            state.dashBegins(now, SorceryConfig.defense(style).dashRestSeconds());
+            state.usesDashUp(overAt, rest);
+        } else {
+            state.usesDodgeUp(overAt, rest);
         }
-        double window = style == FightingStyle.FOLDING ? SorceryConfig.STYLE_MAHITO_SECOND_WINDOW.get() : 0.0;
-        double free = DefenseStep.BLEND + SorceryDefense.of(style).step(move).get().free();
-        state.begins(now, restAfter(style, move), window > 0.0 ? now + Math.round((free + window) * 20.0) : Long.MIN_VALUE);
     }
 
     /** Both sides: between the two moves of a pair he can be hit. Seconds in the clip from which its protection holds. */
@@ -763,6 +756,9 @@ public final class StyleDefense {
             .row("Block", String.format(Locale.ROOT, "costs x%.2f, walks at %.0f%%", numbers.blockCost(), numbers.guardWalk() * 100.0F))
             .row("Dash / dodge", String.format(Locale.ROOT, "%.1f / %.1f stamina, protected %.2f / %.2f s", numbers.dashStamina(),
                 numbers.dodgeStamina(), numbers.dashProtectedSeconds(), numbers.dodgeProtectedSeconds()))
-            .row("Dodges left", DodgesLeft.of(patch, 0.0F).map(dodges -> dodges.left() + " of " + dodges.most()).orElse("-"));
+            .row("Dodges left", DodgesLeft.of(patch, 0.0F).map(dodges -> dodges.left() + " of " + dodges.most()
+                + (dodges.allBack() ? "" : String.format(Locale.ROOT, ", the next one in %.1f s", dodges.next().seconds()))).orElse("-"))
+            .row("Rest of a dash / dodge", String.format(Locale.ROOT, "%.1f / %.1f s", SorceryConfig.restSeconds(style.get(), DefenseMove.DASH),
+                SorceryConfig.restSeconds(style.get(), DefenseMove.BACK)));
     }
 }
