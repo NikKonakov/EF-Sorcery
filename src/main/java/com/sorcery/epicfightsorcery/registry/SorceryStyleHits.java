@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.defense.GuardZone;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.fist.BlowBox;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
@@ -26,6 +27,7 @@ import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
@@ -43,8 +45,6 @@ import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.api.animation.types.DashAttackAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.asset.AssetAccessor;
-import yesman.epicfight.api.collider.Collider;
-import yesman.epicfight.api.collider.MultiOBBCollider;
 import yesman.epicfight.api.utils.math.ValueModifier;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.gameasset.Armatures;
@@ -154,7 +154,9 @@ public final class SorceryStyleHits {
      * knee would cut a kick's reach by about 0.3 blocks. Three boxes along the way of one tick, as
      * with the fist.
      */
-    private static final Collider FOOT = new MultiOBBCollider(3, 0.4D, 0.4D, 0.4D, 0.0D, 0.3D, 0.0D);
+    private static final BlowBox.Shape FOOT = BlowBox.Shape.of(3, new Vec3(0.4, 0.4, 0.4), new Vec3(0.0, 0.3, 0.0));
+    /** Epic Fight's fist box itself. */
+    private static final BlowBox.Shape FIST = BlowBox.Shape.cube(ColliderPreset.FIST, 3, 0.4);
 
     /**
      * Braced's fist: half as wide again as Epic Fight's in every direction, 1.2 blocks instead of 0.8, and
@@ -162,7 +164,7 @@ public final class SorceryStyleHits {
      * reach). Standing in place such a hit reaches about 2.1 blocks ahead and well to both sides, and
      * nobody behind his back. A wall still stops it: Epic Fight asks whether the player sees the target.
      */
-    private static final Collider BRACED_FIST = new MultiOBBCollider(3, 0.6D, 0.6D, 0.6D, 0.0D, -0.1D, 0.0D);
+    private static final BlowBox.Shape BRACED_FIST = BlowBox.Shape.of(3, new Vec3(0.6, 0.6, 0.6), new Vec3(0.0, -0.1, 0.0));
     /** How many more enemies one swing of Braced hurts than the one Epic Fight allows a bare hand. */
     private static final float BRACED_EXTRA_TARGETS = 1.0F;
     /** The same for the wide swing of the plain style: three in all, one at each side and one in front. */
@@ -206,34 +208,34 @@ public final class SorceryStyleHits {
         JointColliderPair[] of(HumanoidArmature body);
     }
 
-    static final Limb LEFT_FIST = body -> strikers(JointColliderPair.of(body.toolL, ColliderPreset.FIST));
-    static final Limb RIGHT_FIST = body -> strikers(JointColliderPair.of(body.toolR, ColliderPreset.FIST));
-    private static final Limb BRACED_LEFT = body -> strikers(JointColliderPair.of(body.toolL, BRACED_FIST));
-    static final Limb BRACED_RIGHT = body -> strikers(JointColliderPair.of(body.toolR, BRACED_FIST));
+    static final Limb LEFT_FIST = body -> strikers(BlowBox.on(body.toolL, FIST));
+    static final Limb RIGHT_FIST = body -> strikers(BlowBox.on(body.toolR, FIST));
+    private static final Limb BRACED_LEFT = body -> strikers(BlowBox.on(body.toolL, BRACED_FIST));
+    static final Limb BRACED_RIGHT = body -> strikers(BlowBox.on(body.toolR, BRACED_FIST));
     static final Limb BRACED_BOTH = body -> strikers(
-        JointColliderPair.of(body.toolR, BRACED_FIST), JointColliderPair.of(body.toolL, BRACED_FIST));
-    private static final Limb LEFT_ELBOW = body -> strikers(JointColliderPair.of(body.elbowL, ColliderPreset.FIST));
+        BlowBox.on(body.toolR, BRACED_FIST), BlowBox.on(body.toolL, BRACED_FIST));
+    private static final Limb LEFT_ELBOW = body -> strikers(BlowBox.on(body.elbowL, FIST));
     /** Fist and elbow, so that somebody who stands close to him is met too. */
     private static final Limb LEFT_FOREARM = body -> strikers(
-        JointColliderPair.of(body.toolL, ColliderPreset.FIST), JointColliderPair.of(body.elbowL, ColliderPreset.FIST));
+        BlowBox.on(body.toolL, FIST), BlowBox.on(body.elbowL, FIST));
     /** The side kick goes straight ahead. The box on the knee meets who stands so close that the foot is past him. */
     private static final Limb SIDE_KICK = body -> strikers(
-        JointColliderPair.of(body.legL, FOOT), JointColliderPair.of(body.legL, ColliderPreset.FIST));
+        BlowBox.on(body.legL, FOOT), BlowBox.on(body.legL, FIST));
     /** Blocks between him and the middle of whoever stands in the way of that kick's step: the knee and the foot both meet him there. */
     private static final float SIDE_KICK_STAND_OFF = 0.80F;
-    static final Limb RIGHT_FOOT = body -> strikers(JointColliderPair.of(body.legR, FOOT));
-    private static final Limb BOTH_FEET = body -> strikers(JointColliderPair.of(body.legR, FOOT), JointColliderPair.of(body.legL, FOOT));
+    static final Limb RIGHT_FOOT = body -> strikers(BlowBox.on(body.legR, FOOT));
+    private static final Limb BOTH_FEET = body -> strikers(BlowBox.on(body.legR, FOOT), BlowBox.on(body.legL, FOOT));
     /**
      * He throws all of himself behind the knee, so whoever is in front of his body is met too, from the floor up to the chest: the knee
      * alone passed over everything lower than a child (the author, Dec 26: "it is often hard to hit the enemy with it"). At the root
-     * the box stands upright and turns with him: half widths, then its middle, to the side, up and, below zero, ahead.
+     * the box stands upright and turns with him: half widths, then its middle, to the side, up and, below zero, ahead. A larger one grows no deeper into the floor.
      */
-    private static final Collider BEHIND_THE_KNEE = new MultiOBBCollider(3, 1.05D, 0.75D, 0.75D, 0.0D, 0.80D, -0.60D);
+    private static final BlowBox.Shape BEHIND_THE_KNEE = BlowBox.Shape.of(3, new Vec3(1.05, 0.75, 0.75), new Vec3(0.0, 0.80, -0.60)).standing();
     /** Somebody so many blocks beside his way is met by that box; he stops at him. */
     private static final double KNEE_MEETS_BESIDE = 1.2;
     /** The joint of a leg is the knee, so here the plain box sits right. */
     private static final Limb RIGHT_KNEE = body -> strikers(
-        JointColliderPair.of(body.legR, ColliderPreset.FIST), JointColliderPair.of(body.rootJoint, BEHIND_THE_KNEE));
+        BlowBox.on(body.legR, FIST), BlowBox.on(body.rootJoint, BEHIND_THE_KNEE));
 
     private static JointColliderPair[] strikers(JointColliderPair... pairs) {
         return pairs;

@@ -210,6 +210,7 @@ public final class SorceryConfig {
 
     public static final ModConfigSpec.DoubleValue STYLE_HIT_PAUSE_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_HITS_DOWN_TO;
+    public static final ModConfigSpec.DoubleValue STYLE_HIT_BOX_TIMES;
     public static final ModConfigSpec.DoubleValue STYLE_LIGHT_FLY_TIMES;
     public static final ModConfigSpec.DoubleValue STYLE_KILLING_BLOW_TIMES;
     public static final ModConfigSpec.DoubleValue STYLE_SERIES_ENDLAG_SECONDS;
@@ -760,6 +761,9 @@ public final class SorceryConfig {
         STYLE_HITS_DOWN_TO = track(builder.comment("Every hit and special of the bare hands reaches down to so many blocks above the floor, as wide and as far as drawn: a slime or a silverfish",
             "in front of the fighter is met without a look down. 2 = as drawn, and most blows go over whoever is lower than a block.")
             .defineInRange("hitsReachDownToBlocks", 0.1, 0.0, 2.0));
+        STYLE_HIT_BOX_TIMES = track(builder.comment("Size of the hit boxes of the ordinary hits of all four styles, on the ground, out of a run and in the air, and of the blows after a block, a parry or a dodge.",
+            "1.0 = as drawn. Larger, a hit also meets who stands a little beside the fist; behind the fighter it never meets more than at 1.0. The Zone and the specials have areas of their own.")
+            .defineInRange("hitBoxTimes", 1.0, 0.75, 1.5));
         STYLE_LIGHT_FLY_TIMES = track(builder.comment("Nobody whom a blow throws flies more than so many times as far as a zombie, however light he is: slimes, silverfish, chickens.",
             "Epic Fight alone sends the smallest slime twenty times as far. A blow after which the attack goes on throws nobody further than a zombie.")
             .defineInRange("lightFliesAtMostTimes", 1.5, 1.0, 20.0));

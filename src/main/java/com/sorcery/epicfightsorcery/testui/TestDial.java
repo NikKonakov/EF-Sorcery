@@ -26,6 +26,8 @@ public enum TestDial {
         Unit.SECONDS, () -> List.copyOf(SorceryConfig.SPECIAL_COOLDOWNS.values()), 0.0, 30.0, 1.0),
     HIT_STUN("stun", "Stun after a hit", "How long an ordinary hit holds a mob. Specials keep their own stun",
         Unit.SECONDS, () -> List.of(SorceryConfig.HOLD_AFTER_HIT_SECONDS), 0.0, 2.0, 0.1),
+    HIT_BOX("hitbox", "Hit box size", "How far round the fist or the foot an ordinary hit meets somebody, in every style. F3 + B shows the boxes. Specials and the Zone keep theirs",
+        Unit.TIMES, () -> List.of(SorceryConfig.STYLE_HIT_BOX_TIMES), 0.75, 1.5, 0.05),
     THROW("throw", "Throw distance", "How far the last hit of a series, the Zone and every special send an enemy",
         Unit.TIMES, SorceryConfig::throwDistances, 0.0, 2.0, 0.1),
     BLOCK_ANSWER("window", "Punish, Zone time", "How long after a blocked blow a press gives the Punish or the Zone",
@@ -179,11 +181,8 @@ public enum TestDial {
         if (this == DODGE_REST) {
             return NumberText.oneDecimal((float) (number * SorceryConfig.defense(style).dashRestSeconds())) + Unit.SECONDS.after;
         }
-        if (this.unit == Unit.TIMES) {
-            return "x" + NumberText.oneDecimal((float) number);
-        }
-        boolean fine = this.step < 0.1;
-        return (this.step >= 1.0 ? String.valueOf(Math.round(number)) : fine ? NumberText.twoDecimals((float) number) : NumberText.oneDecimal((float) number)) + this.unit.after;
+        String shown = this.step >= 1.0 ? String.valueOf(Math.round(number)) : this.step < 0.1 ? NumberText.twoDecimals((float) number) : NumberText.oneDecimal((float) number);
+        return this.unit == Unit.TIMES ? "x" + shown : shown + this.unit.after;
     }
 
     /**

@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.special.TurnRound;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -36,6 +37,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Slime;
@@ -55,6 +57,7 @@ import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.api.animation.types.DashAttackAnimation;
+import yesman.epicfight.api.collider.Collider;
 import yesman.epicfight.network.server.SPCreateTerrainFracture;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -261,6 +264,79 @@ public final class StyleHitGameTests {
 
         data.reset();
         helper.succeed();
+    }
+
+    /**
+     * The size of the hit boxes, a number of the test menu: larger, each of the 24 meets somebody further ahead, smaller, nobody so far,
+     * and behind his back a larger one meets nobody whom the box as drawn does not meet. At 1 it is the very box as drawn. Asked is
+     * the question of Epic Fight itself, "who is in the box?", with zombies in a row ahead of him and in one behind him.
+     */
+    @GameTest(template = "empty")
+    public static void aLargerHitBoxReachesFurtherButNotBehindHim(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_hit_box_size");
+        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        ChunkPos field = new ChunkPos(BlockPos.containing(FIELD));
+        helper.getLevel().setChunkForced(field.x, field.z, true);
+        helper.getLevel().getChunk(field.x, field.z);
+        double before = SorceryConfig.STYLE_HIT_BOX_TIMES.get();
+        List<Mob> row = new ArrayList<>();
+        List<String> wrong = new ArrayList<>();
+        try {
+            for (double away = 0.6; away < 3.0; away += 0.05) {
+                row.add(put(helper, EntityType.ZOMBIE, new Vec3(0.0, 0.0, away)));
+                row.add(put(helper, EntityType.ZOMBIE, new Vec3(0.0, 0.0, -away)));
+            }
+            player.moveTo(FIELD.x, FIELD.y, FIELD.z, 0.0F, 0.0F);
+            patch.preTick();
+            for (FightingStyle style : FightingStyle.values()) {
+                data.setFightingStyle(style);
+                for (AnimationAccessor<? extends AttackAnimation> hit : hitsOf(patch)) {
+                    double[] ahead = new double[3];
+                    double[] behind = new double[3];
+                    double[] sizes = {0.75, 1.0, 1.5};
+                    for (int size = 0; size < sizes.length; size++) {
+                        SorceryConfig.STYLE_HIT_BOX_TIMES.set(sizes[size]);
+                        for (Entity met : inTheBox(patch, hit.get())) {
+                            double away = met.getZ() - player.getZ();
+                            ahead[size] = Math.max(ahead[size], away);
+                            behind[size] = Math.max(behind[size], -away);
+                        }
+                    }
+                    if (!(ahead[0] < ahead[1] && ahead[1] < ahead[2] && ahead[2] < ahead[1] + 0.8) || behind[2] > behind[1]) {
+                        wrong.add(hit.registryName().getPath() + " at 0.75, 1 and 1.5 reaches " + Arrays.toString(ahead) + " ahead and " + Arrays.toString(behind) + " behind him");
+                    }
+                    SorceryConfig.STYLE_HIT_BOX_TIMES.set(1.0);
+                    for (AttackAnimation.JointColliderPair limb : hit.get().phases[0].colliders) {
+                        Collider drawn = limb.getSecond();
+                        SorceryConfig.STYLE_HIT_BOX_TIMES.set(1.25);
+                        boolean changes = limb.getSecond() != drawn;
+                        SorceryConfig.STYLE_HIT_BOX_TIMES.set(1.0);
+                        if (!changes || limb.getSecond() != drawn) {
+                            wrong.add(hit.registryName().getPath() + " has not the box as drawn at 1, or the same one at 1.25");
+                        }
+                    }
+                }
+            }
+        } finally {
+            SorceryConfig.STYLE_HIT_BOX_TIMES.set(before);
+            row.forEach(Entity::discard);
+            helper.getLevel().setChunkForced(field.x, field.z, false);
+            data.reset();
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Everybody whom the box of this hit meets in its window, tick by tick, however many it may hurt. The player stands still. */
+    private static Set<Entity> inTheBox(ServerPlayerPatch patch, AttackAnimation hit) {
+        AttackAnimation.Phase strike = hit.phases[0];
+        Set<Entity> met = new HashSet<>();
+        for (float from = strike.preDelay; from < strike.contact; from += TICK) {
+            met.addAll(strike.getCollidingEntities(patch, hit, from, Math.min(from + TICK, strike.contact), 1.0F));
+        }
+        return met;
     }
 
     /**
