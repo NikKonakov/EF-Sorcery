@@ -4,7 +4,7 @@ import javax.annotation.Nullable;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.AnimationVariables;
-import yesman.epicfight.api.animation.AnimationVariables.IndependentVariableKey;
+import yesman.epicfight.api.animation.AnimationVariables.SharedVariableKey;
 import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
@@ -32,7 +32,8 @@ public final class WhipAnimation extends LongHitAnimation {
     private static final float BLEND = 0.05F;
     private static final float TICK = 0.05F;
 
-    private static final IndependentVariableKey<StunPace> PACE = AnimationVariables.unsyncIndependent(animator -> new StunPace(1.0F, 0.0F), true);
+    /** Of the last whip that began on him. Not one of Epic Fight's variables of a clip: it forgets those whenever a clip ends. */
+    private static final SharedVariableKey<StunPace> PACE = AnimationVariables.unsynchShared(animator -> new StunPace(1.0F, 0.0F), true);
 
     private boolean stretches;
 
@@ -58,7 +59,7 @@ public final class WhipAnimation extends LongHitAnimation {
     }
 
     private StunPace pace(LivingEntityPatch<?> patch) {
-        return patch.getAnimator().getVariables().getOrDefault(PACE, this.getAccessor());
+        return patch.getAnimator().getVariables().getOrDefaultSharedVariable(PACE);
     }
 
     /** The one of these clips he is in; null = none. */
@@ -75,7 +76,7 @@ public final class WhipAnimation extends LongHitAnimation {
         boolean goesOn = seconds < 0.0F && playing.getAnimation().get() == this;
         float enters = goesOn ? Math.min(playing.getElapsedTime(), this.getTotalTime() - TICK) : 0.0F;
         float left = this.getTotalTime() - enters;
-        patch.getAnimator().getVariables().put(PACE, this.getAccessor(),
+        patch.getAnimator().getVariables().putSharedVariable(PACE,
             this.stretches ? StunPace.stretched(left, Math.abs(seconds)) : StunPace.filling(left, Math.abs(seconds)));
         super.setLinkAnimation(from, startPose, isOnSameLayer, -enters, patch, link);
     }

@@ -1728,6 +1728,8 @@ public final class SpecialMoveGameTests {
                 for (double[] place : places) {
                     Mob zombie = put(helper, EntityType.ZOMBIE, place[1]);
                     zombie.setPos(FIELD.x + place[0] * side, FIELD.y, zombie.getZ());
+                    // Nothing has pressed him onto the floor yet, and in the air a push carries him half as far again.
+                    zombie.setOnGround(true);
                     crowd.add(zombie);
                 }
                 patch.preTick();
@@ -1879,7 +1881,8 @@ public final class SpecialMoveGameTests {
                     tick.run();
                 }
                 Vec3 went = zombie.position().subtract(struck);
-                boolean asDrawn = walls ? Math.abs(went.x) < 0.25 : -went.x * Math.signum(left[hit]) >= Math.abs(left[hit]) / 2.0;
+                // Between the walls he has a fifth of a block to each side.
+                boolean asDrawn = walls ? Math.abs(zombie.getX() - FIELD.x) < 0.25 : -went.x * Math.signum(left[hit]) >= Math.abs(left[hit]) / 2.0;
                 if (!missed.isEmpty() || !whips || !asDrawn || hit == 2 && went.z < 0.2 || hit == 3 && went.z < 0.8) {
                     faults.add("hit " + (hit + 1) + " [" + missed + "], whips " + whips + ", went " + went);
                 }

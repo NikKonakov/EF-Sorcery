@@ -151,8 +151,10 @@ public final class HoldStunGameTests {
         Watch ofZombie = new Watch(helper, zombie);
         Watch ofHusk = new Watch(helper, husk);
         Watch ofSpider = new Watch(helper, spider);
+        List<Float> times = new ArrayList<>();
+        helper.onEachTick(() -> times.add(plays(zombie, whip) ? timeOf(zombie) : -1.0F));
         helper.runAfterDelay(40, () -> {
-            about(helper, "1.2 s: the zombie was stunned", ofZombie.first(), 24);
+            about(helper, "1.2 s: in his clip at " + times + " the zombie was stunned", ofZombie.first(), 24);
             about(helper, "0.4 s: the husk was stunned", ofHusk.first(), 8);
             about(helper, "0.8 s: the spider was stunned", ofSpider.first(), 16);
             zombie.discard();
@@ -160,6 +162,10 @@ public final class HoldStunGameTests {
             spider.discard();
             helper.succeed();
         });
+    }
+
+    private static float timeOf(Mob mob) {
+        return EpicFightCapabilities.getEntityPatch(mob, LivingEntityPatch.class).getAnimator().getPlayerFor(null).getElapsedTime();
     }
 
     private static boolean plays(Mob mob, AnimationAccessor<WhipAnimation> whip) {
@@ -180,8 +186,7 @@ public final class HoldStunGameTests {
         int contact = HoldStun.ticksToContact(patchOf(player), hit(1).get());
         float[] seen = {0.0F};
         helper.runAfterDelay(begins, () -> patchOf(player).playAnimationSynchronized(hit(1), 0.0F));
-        helper.runAfterDelay(begins + 5, () -> seen[0] = plays(zombie, whip) ? EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class)
-            .getAnimator().getPlayerFor(null).getElapsedTime() : -1.0F);
+        helper.runAfterDelay(begins + 5, () -> seen[0] = plays(zombie, whip) ? timeOf(zombie) : -1.0F);
         // Out of reach of the hit itself, or he would whip round the other way.
         helper.runAfterDelay(begins + 1, () -> zombie.setPos(zombie.position().add(0.0, 0.0, 4.0)));
         helper.runAfterDelay(50, () -> {

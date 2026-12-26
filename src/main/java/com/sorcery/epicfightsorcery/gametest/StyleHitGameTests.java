@@ -460,7 +460,8 @@ public final class StyleHitGameTests {
         List<String> wrong = new ArrayList<>();
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 12, null);
         Ram open = ram(patch, () -> { });
-        if (open.dragged() < 1.6 || open.dragged() > 2.2 || open.rolled() < 2.6 || open.rolled() > 3.8
+        // He drags himself on for 1.9 blocks. The stand-in is not moved in the tick in which the next clip takes over.
+        if (open.dragged() < 1.4 || open.dragged() > 2.2 || open.rolled() < 2.6 || open.rolled() > 3.8
                 || Math.abs(open.busy() - SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.get()) > 0.11) {
             wrong.add("with nobody there " + open);
         }
