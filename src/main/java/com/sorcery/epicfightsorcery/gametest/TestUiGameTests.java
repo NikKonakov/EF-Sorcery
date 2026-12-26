@@ -205,8 +205,9 @@ public final class TestUiGameTests {
         TestPlayers.forgetReceived(player);
         try {
             for (TestSwitch each : TestSwitch.values()) {
+                boolean was = each.isOn(player);
                 TestPlayers.sendFromClient(player, new MenuCommandPayload("test " + each.word()));
-                helper.assertTrue(TestUi.isOn(player) && each.isOn(player), "the button for " + each + " did not switch it on");
+                helper.assertTrue(TestUi.isOn(player) && each.isOn(player) != was, "the button for " + each + " did not switch it");
             }
             TestPlayers.sendFromClient(player, new MenuCommandPayload("path sorcerer"));
             TestPlayers.sendFromClient(player, new MenuCommandPayload("stage echo"));
