@@ -221,6 +221,8 @@ public final class SorcerySpecials {
     public static AnimationAccessor<KnockdownAnimation> THROWN_AFTER;
     /** Epic Fight's death, the same for whoever a heavy blow has killed. */
     public static AnimationAccessor<LongHitAnimation> DIES_THROWN;
+    /** The same without the wait, for whoever another closing blow has killed ({@code combat/KillingBlow}). */
+    public static AnimationAccessor<LongHitAnimation> DIES_THROWN_AT_ONCE;
     /** {@link #THROWN_AFTER} and {@link #DIES_THROWN} for a blow from below: his head is thrown back in place of folding over. */
     public static AnimationAccessor<KnockdownAnimation> THROWN_UP;
     public static AnimationAccessor<LongHitAnimation> DIES_THROWN_UP;
@@ -451,6 +453,7 @@ public final class SorcerySpecials {
     private static final String REELS_ID = "biped/skill/reels_from_the_knee";
     private static final String DIES_FOLDED_ID = "biped/skill/dies_folded";
     private static final String DIES_THROWN_ID = "biped/skill/dies_thrown";
+    private static final String DIES_THROWN_AT_ONCE_ID = "biped/skill/dies_thrown_at_once";
     private static final String THROWN_UP_ID = "biped/skill/thrown_up_after_an_impact";
     private static final String DIES_THROWN_UP_ID = "biped/skill/dies_thrown_up";
     private static final String THROWN_LAST_ID = "biped/skill/thrown_after_the_heaviest_impact";
@@ -765,6 +768,7 @@ public final class SorcerySpecials {
         // --- Whoever a heavy blow has met ---
         THROWN_AFTER = builder.nextAccessor(THROWN_AFTER_ID, clip -> HeavyImpact.foldsAndWaits(staysAtTheFist(thrown(clip)), HitKind.HEAVY));
         DIES_THROWN = builder.nextAccessor(DIES_THROWN_ID, clip -> HeavyImpact.foldsAndWaits(staysAtTheFist(diesThrown(clip)), HitKind.HEAVY));
+        DIES_THROWN_AT_ONCE = builder.nextAccessor(DIES_THROWN_AT_ONCE_ID, clip -> staysAtTheFist(diesThrown(clip)));
 
         // --- Braced, once more ---
         // Crashes on his hip, is thrown over his heels into a roll over the left shoulder and brakes on a knee and both hands. He is

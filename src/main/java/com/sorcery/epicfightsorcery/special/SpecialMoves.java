@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.combat.Airborne;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.ForearmBlock;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
+import com.sorcery.epicfightsorcery.combat.KillingBlow;
 import com.sorcery.epicfightsorcery.combat.Pushes;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -499,6 +500,7 @@ public final class SpecialMoves {
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = castOf(player);
         Chasing.tick(patch);
+        KillingBlow.tick(player);
         cast.waves.removeIf(wave -> !wave.runsOn(player));
         cast.sentAway.removeIf(enemy -> !enemy.mayStillHit(player));
         if (cast.part == SpecialCast.Part.OVER) {
@@ -892,6 +894,10 @@ public final class SpecialMoves {
         }
         if (now.hit().isHeavy()) {
             HeavyImpact.lands(patch, cast, event.getTarget(), now.hit(), !staggers && !falls && share == 1.0F);
+        }
+        if (!event.getTarget().isAlive() && !now.hit().leavesHimAlive() && !(now.hit().isHeavy() && share == 1.0F)) {
+            KillingBlow.notes(now.player(), event.getTarget(), now.from() != null ? now.from() : pushesFrom(patch, cast, event.getTarget(), now.hit()),
+                share * SorceryConfig.specialPush(now.hit()), SorceryConfig.specialLift(now.hit()), now.hit().whenItKills());
         }
         boolean goesOnWithHim = cast.extendsTheSeries && (cast.staysInReach == null || cast.staysInReach == event.getTarget());
         if (goesOnWithHim) {

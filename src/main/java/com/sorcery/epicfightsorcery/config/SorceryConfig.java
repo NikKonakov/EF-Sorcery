@@ -211,6 +211,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_HIT_PAUSE_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_HITS_DOWN_TO;
     public static final ModConfigSpec.DoubleValue STYLE_LIGHT_FLY_TIMES;
+    public static final ModConfigSpec.DoubleValue STYLE_KILLING_BLOW_TIMES;
     public static final ModConfigSpec.DoubleValue STYLE_SERIES_ENDLAG_SECONDS;
     public static final ModConfigSpec.BooleanValue STYLE_SERIES_GESTURE;
     public static final ModConfigSpec.BooleanValue STYLE_IDLE_SCENES;
@@ -756,6 +757,9 @@ public final class SorceryConfig {
         STYLE_LIGHT_FLY_TIMES = track(builder.comment("Nobody whom a blow throws flies more than so many times as far as a zombie, however light he is: slimes, silverfish, chickens.",
             "Epic Fight alone sends the smallest slime twenty times as far. A blow after which the attack goes on throws nobody further than a zombie.")
             .defineInRange("lightFliesAtMostTimes", 1.5, 1.0, 20.0));
+        STYLE_KILLING_BLOW_TIMES = track(builder.comment("An enemy who dies of the closing blow of a special, or of the last hit of a series, flies so many times as far as that blow",
+            "throws a living one, and falls: one to two blocks at least, eight at most. Nothing changes for a living enemy. 0 = he falls where he stands.")
+            .defineInRange("killingBlowThrowsTimes", 1.5, 0.0, 5.0));
         STYLE_SERIES_ENDLAG_SECONDS = track(builder.comment("What the last hit of a series costs, in seconds: so long the fighter stands in the struck pose and can do nothing, whether it landed or not.",
             "Only the special that follows a last hit that landed may come sooner. It is the first part of the pause above and is not added to it. 0 = none.",
             "An enemy who was hit is held for at least hold.afterHitSeconds. Up to about 0.45 the fighter is free again before that is over.")

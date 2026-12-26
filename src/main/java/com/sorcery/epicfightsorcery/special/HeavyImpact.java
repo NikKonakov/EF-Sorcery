@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.KillingBlow;
 import com.sorcery.epicfightsorcery.combat.WhipAnimation;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
@@ -16,15 +17,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
-import yesman.epicfight.api.animation.LivingMotions;
 import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.types.KnockdownAnimation;
 import yesman.epicfight.api.animation.types.LongHitAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
-import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.utils.math.QuaternionUtils;
-import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
@@ -174,7 +172,7 @@ public final class HeavyImpact {
             LivingEntity target = struck.target();
             LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
             Fall fall = Fall.of(struck.hit());
-            if (patch != null && target.isDeadOrDying() && diesLikeAHuman(patch)
+            if (patch != null && target.isDeadOrDying() && KillingBlow.diesLikeAHuman(patch)
                     && !SpecialMoves.isPlaying(patch, fall.dies().registryName().toString())) {
                 patch.playAnimationSynchronized(fall.dies(), 0.0F);
                 // Whoever dies falls over backwards, so he looks against the way he will fly.
@@ -185,12 +183,7 @@ public final class HeavyImpact {
         }
     }
 
-    private static boolean diesLikeAHuman(LivingEntityPatch<?> patch) {
-        AssetAccessor<? extends StaticAnimation> own = patch.getAnimator().getLivingAnimation(LivingMotions.DEATH, Animations.EMPTY_ANIMATION);
-        return own != null && Animations.BIPED_DEATH.registryName().equals(own.registryName());
-    }
-
-    /** Server. The impact is over: everybody it has met flies the way of the fist, whoever it has killed too. */
+    /** Server. The impact is over: everybody it has met flies the way of the fist, and whoever it has killed further ({@link KillingBlow}). */
     static void throwThem(ServerPlayerPatch patch, SpecialCast cast) {
         for (Struck struck : cast.struck) {
             LivingEntity target = struck.target();
@@ -198,10 +191,15 @@ public final class HeavyImpact {
             if (thrown == null || target.isRemoved() || target.level() != patch.getOriginal().level()) {
                 continue;
             }
-            if (struck.hit().leavesHimStanding() && target.isAlive()) {
+            if (target.isDeadOrDying()) {
+                KillingBlow.throwDead(patch.getOriginal(), target, struck.pushedFrom(), SorceryConfig.specialPush(struck.hit()), SorceryConfig.specialLift(struck.hit()),
+                    struck.hit().whenItKills());
+                continue;
+            }
+            if (struck.hit().leavesHimStanding()) {
                 continue; // His own clip gives half a block, and he stays in reach.
             }
-            if (cast.extendsTheSeries && target.isAlive()) {
+            if (cast.extendsTheSeries) {
                 pushesInFrontOfHim(patch, cast, target);
             } else {
                 SpecialMoves.throwAway(target, thrown, struck.hit(), struck.pushedFrom(), false);

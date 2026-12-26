@@ -1,0 +1,214 @@
+package com.sorcery.epicfightsorcery.gametest;
+
+import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.RUNWAY;
+import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.patchOf;
+import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.put;
+import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.sorcerer;
+
+import com.mojang.logging.LogUtils;
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.KillingBlowRules;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.SpecialCast;
+import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.slf4j.Logger;
+import yesman.epicfight.api.animation.types.ActionAnimation;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * GameTests of the killing blow ({@code combat/KillingBlow}; the author, Dec 26): whoever dies of the closing blow of a special or of the last hit of a
+ * series flies further and lies on the floor before his body is gone. A living enemy is thrown as before.
+ */
+@GameTestHolder(EpicFightSorcery.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class KillingBlowGameTests {
+    private KillingBlowGameTests() {}
+
+    /** What was measured stands in the log of the check, also when the test passes. */
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final int TICKS = SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE;
+    private static final int RUNWAY_BLOCKS = 14;
+    /** Half a block for the first tick, in which Epic Fight's own death still moves him, and for a floor that is not quite even in numbers. */
+    private static final double ABOUT = 0.5;
+
+    /** A blow, the way of a real one. @param normal blocks it throws a living zombie, by the settings */
+    private record Blow(String name, FightingStyle style, double ahead, double normal, KillingBlowRules.Throw way, Consumer<ServerPlayerPatch> begins) {
+
+        private static Blow of(SpecialMove move, SpecialHit hit, double ahead) {
+            double normal = KillingBlowRules.flies(SorceryConfig.specialPush(hit), FightingStyleRules.liftSpeed(SorceryConfig.specialLift(hit), 0.08), 0.08);
+            return new Blow(move.id(), hit.style(), ahead, normal, hit.whenItKills(), patch -> SpecialMoves.start(patch, move));
+        }
+
+        private static Blow lastHitOf(FightingStyle style) {
+            return new Blow(style.id() + ", last hit", style, 1.2, SorceryConfig.styleFinisher(style).knockbackBlocks(),
+                FightingStyleRules.lastHitBends(style) ? KillingBlowRules.Throw.INTO_THE_BODY : KillingBlowRules.Throw.AHEAD,
+                patch -> patch.playAnimationSynchronized(SorceryStyleHits.of(style).combo().getLast(), 0.0F));
+        }
+
+        private double wanted() {
+            return KillingBlowRules.blocks(normal, SorceryConfig.STYLE_KILLING_BLOW_TIMES.get().floatValue(), way);
+        }
+    }
+
+    /**
+     * @param hit     the blow has taken health
+     * @param flew    blocks from where he was hit to where he lies, or stood last
+     * @param up      the highest he was
+     * @param lies    he was on the floor and lay still at the end
+     * @param dropped blocks from where he was hit to what he has dropped; -1 = nothing
+     */
+    private record Seen(boolean hit, double flew, double up, boolean lies, double dropped) {}
+
+    private static Seen strike(GameTestHelper helper, Blow blow, EntityType<? extends Mob> type, boolean kills) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_killing_blow", blow.style);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        player.setData(SorceryAttachments.CHASE, new ChaseState());
+        player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
+        SpecialCooldowns.clear(player);
+        player.setPos(RUNWAY);
+        patch.setModelYRot(0.0F, false);
+        patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+        patch.preTick();
+        Mob enemy = put(helper, type, 0.0);
+        enemy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+        enemy.setHealth(kills ? 0.2F : 400.0F);
+        // He does not walk, and he has something that he always drops.
+        enemy.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+        enemy.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND));
+        enemy.setGuaranteedDrop(EquipmentSlot.MAINHAND);
+        enemy.setPos(RUNWAY.add(0.0, 0.0, blow.ahead));
+        enemy.setOnGround(true);
+        float health = enemy.getHealth();
+        SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
+        Vec3 stood = null;
+        double up = 0.0;
+        boolean lies = false;
+        blow.begins.accept(patch);
+        for (int tick = 0; tick < TICKS && !enemy.isRemoved(); tick++) {
+            Vec3 before = enemy.position();
+            patch.preTick();
+            if (patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof ActionAnimation clip) {
+                traveller.go(patch, clip);
+            }
+            SpecialMoves.tick(patch);
+            stood = stood == null && enemy.getHealth() < health ? before : stood;
+            EventHooks.fireEntityTickPre(enemy);
+            enemy.tick();
+            EventHooks.fireEntityTickPost(enemy);
+            if (stood != null) {
+                up = Math.max(up, enemy.getY() - stood.y);
+                lies = enemy.onGround() && enemy.position().subtract(before).horizontalDistance() < 0.02;
+            }
+        }
+        double dropped = -1.0;
+        if (stood != null) {
+            for (ItemEntity item : helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(stood, stood).inflate(12.0))) {
+                dropped = Math.max(dropped, item.position().subtract(stood).horizontalDistance());
+                item.discard();
+            }
+        }
+        double flew = stood == null ? 0.0 : enemy.position().subtract(stood).horizontalDistance();
+        enemy.discard();
+        DivergentFist.forgetAfterDeath(player);
+        SpecialCooldowns.clear(player);
+        player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
+        SorceryPlayers.get(player).reset();
+        return new Seen(stood != null, flew, up, lies, dropped);
+    }
+
+    private static void measure(GameTestHelper helper, List<Blow> blows, List<EntityType<? extends Mob>> types) {
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, RUNWAY_BLOCKS, null);
+        for (Blow blow : blows) {
+            for (EntityType<? extends Mob> type : types) {
+                Seen dead = strike(helper, blow, type, true);
+                LOGGER.info("{} kills a {}: {}, wanted {} blocks", blow.name, type.toShortString(), dead, blow.wanted());
+                if (!dead.hit || Math.abs(dead.flew - blow.wanted()) > ABOUT + blow.wanted() * 0.15 || dead.up < 0.15 || !dead.lies || dead.dropped < 0.0 || dead.dropped > 1.0) {
+                    wrong.add(blow.name + " kills a " + type.toShortString() + ": " + dead + ", wanted " + blow.wanted() + " blocks");
+                }
+            }
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, RUNWAY_BLOCKS, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** One special of each style whose blow leaves a living enemy on his feet. Those with weight are in {@link HeavyImpactGameTests}. */
+    @GameTest(template = "empty")
+    public static void whoeverDiesOfASpecialFliesFurtherAndLies(GameTestHelper helper) {
+        measure(helper, List.of(Blow.of(SpecialMove.TWO_HAND_PUSH, SpecialHit.TWO_HAND_PUSH, 1.6), Blow.of(SpecialMove.KNEE_UP, SpecialHit.KNEE_UP, 1.0),
+            Blow.of(SpecialMove.LIVER_BLOW, SpecialHit.LIVER_BLOW, 1.0), Blow.of(SpecialMove.SHOULDER_SHOVE, SpecialHit.SHOULDER_SHOVE, 1.4),
+            Blow.of(SpecialMove.CHASE_FORWARD, SpecialHit.CHASE_FORWARD, 2.0)), List.of(EntityType.HUSK));
+    }
+
+    /** The last hits of the four series. */
+    @GameTest(template = "empty")
+    public static void whoeverDiesOfALastHitFliesFurtherAndLies(GameTestHelper helper) {
+        List<Blow> blows = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            blows.add(Blow.lastHitOf(style));
+        }
+        measure(helper, blows, List.of(EntityType.HUSK));
+    }
+
+    /** A creeper dies its own death, and a silverfish has no clip at all: both are only pushed. */
+    @GameTest(template = "empty")
+    public static void whoeverHasNoHumansBodyFliesToo(GameTestHelper helper) {
+        measure(helper, List.of(Blow.of(SpecialMove.TWO_HAND_PUSH, SpecialHit.TWO_HAND_PUSH, 1.6)), List.of(EntityType.CREEPER, EntityType.SILVERFISH));
+    }
+
+    /** Nothing changes for a living enemy, and an ordinary hit that kills throws nobody. */
+    @GameTest(template = "empty")
+    public static void theLivingAndTheOrdinaryHitsStayAsTheyWere(GameTestHelper helper) {
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, RUNWAY_BLOCKS, null);
+        List<String> wrong = new ArrayList<>();
+        for (Blow blow : List.of(Blow.of(SpecialMove.SHOULDER_SHOVE, SpecialHit.SHOULDER_SHOVE, 1.4), Blow.lastHitOf(FightingStyle.DIVERGENT), Blow.lastHitOf(FightingStyle.STEP_IN))) {
+            Seen alive = strike(helper, blow, EntityType.HUSK, false);
+            LOGGER.info("{} at a living husk: {}, the settings say {} blocks", blow.name, alive, blow.normal);
+            if (!alive.hit || Math.abs(alive.flew - blow.normal) > ABOUT || alive.up > 0.1 || alive.dropped >= 0.0) {
+                wrong.add(blow.name + " at a living husk: " + alive + ", the settings say " + blow.normal + " blocks");
+            }
+        }
+        for (FightingStyle style : FightingStyle.values()) {
+            Seen first = strike(helper, new Blow("first hit", style, 1.0, 0.0, KillingBlowRules.Throw.AHEAD,
+                patch -> patch.playAnimationSynchronized(SorceryStyleHits.of(style).combo().getFirst(), 0.0F)), EntityType.HUSK, true);
+            LOGGER.info("{}, first hit, kills: {}", style.id(), first);
+            if (!first.hit || first.flew > 1.3 || first.up > 0.1) {
+                wrong.add(style.id() + ", the first hit kills: " + first);
+            }
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, RUNWAY_BLOCKS, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+}

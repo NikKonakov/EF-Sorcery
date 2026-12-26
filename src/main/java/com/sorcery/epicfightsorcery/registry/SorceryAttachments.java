@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.combat.AirborneState;
 import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.combat.HoldRules;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
+import com.sorcery.epicfightsorcery.combat.KillingBlow;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.defense.DefenseState;
@@ -169,6 +170,10 @@ public final class SorceryAttachments {
     /** {@code epicfight_sorcery:held_still}: on the server, on somebody Epic Fight does not animate: ticks he is still held ({@code combat/HeldStill}). Unsaved. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> HELD_STILL =
         REGISTRY.register("held_still", () -> AttachmentType.builder(() -> 0).build());
+
+    /** {@code epicfight_sorcery:killing_blows}: on the server, on the player: whom his closing blows have just killed ({@code combat/KillingBlow}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<KillingBlow.State>> KILLING_BLOWS =
+        REGISTRY.register("killing_blows", () -> AttachmentType.builder(() -> new KillingBlow.State()).build());
 
     /** {@code epicfight_sorcery:last_hold}: the last enemy this player held, for the test panel. Unsaved. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<HoldStun.LastHold>>> LAST_HOLD =

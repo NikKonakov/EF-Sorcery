@@ -1,6 +1,8 @@
 package com.sorcery.epicfightsorcery.fist;
 
 import com.sorcery.epicfightsorcery.combat.HoldStun;
+import com.sorcery.epicfightsorcery.combat.KillingBlow;
+import com.sorcery.epicfightsorcery.combat.KillingBlowRules;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.Pushes;
 import com.sorcery.epicfightsorcery.combat.Stuns;
@@ -275,10 +277,17 @@ public final class FightingStyleEffects {
         }
         // In the "post" event this is the final damage, after the target's armor. A hit that
         // took nothing (blocked, absorbed) does not stun or push, as with every Epic Fight hit.
-        if (!(event.getModifiedDamage() > 0.0F) || !noted.target().isAlive()) {
+        if (!(event.getModifiedDamage() > 0.0F)) {
             return;
         }
         Vec3 from = event.getDamageSource().getInitialPosition();
+        if (!noted.target().isAlive()) {
+            if (noted.kind() == Kind.LAST_HIT) {
+                KillingBlow.notes(noted.attacker(), noted.target(), from != null ? from : noted.attacker().position(), noted.finisher().knockbackBlocks(), 0.0F,
+                    FightingStyleRules.lastHitBends(noted.style()) ? KillingBlowRules.Throw.INTO_THE_BODY : KillingBlowRules.Throw.AHEAD);
+            }
+            return;
+        }
         FightingStyleRules.Finisher finisher = noted.finisher();
         if (finisher.stuns() && noted.kind() != Kind.LATE_RAM) {
             float held = HoldStun.beforeLastHit(noted.attacker(), noted.target());

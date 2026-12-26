@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.KillingBlowRules.Throw;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import javax.annotation.Nullable;
@@ -395,6 +396,16 @@ public enum SpecialHit {
      */
     public boolean countsAsAHit() {
         return this != AXE_SPLASH;
+    }
+
+    /** How whoever dies of this blow flies ({@code combat/KillingBlow}). Not asked of a blow that {@link #leavesHimAlive}. */
+    public Throw whenItKills() {
+        return switch (this) {
+            case RETURN_STRAIGHT, LIVER_BLOW -> Throw.INTO_THE_BODY;
+            case KNEE_UP, RISING_UPPERCUT, CHASE_UP -> Throw.FROM_BELOW;
+            case AXE_KICK, GROUND_BLOW, DROPKICK_CHASE, HAMMER, ELBOW_DROP, CHASE_DOWN, CHASE_STORM_HEEL -> Throw.FROM_ABOVE;
+            default -> isSplash() ? Throw.FROM_ABOVE : Throw.AHEAD;
+        };
     }
 
     /** It goes over the floor or comes down on it, so nobody gets out of its way with a step to the side ({@link Counter}). */

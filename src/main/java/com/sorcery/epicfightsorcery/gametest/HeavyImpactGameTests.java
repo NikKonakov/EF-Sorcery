@@ -1,9 +1,11 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.KillingBlowRules;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -116,7 +118,12 @@ public final class HeavyImpactGameTests {
             // Whoever dies plays Epic Fight's own death for one tick, and it moves him a little.
             double sways = enemy == Enemy.IS_KILLED ? 0.1 : 0.0;
             boolean stays = seen.inTheImpact() < 0.1 + sways && seen.between() > 0.5 - sways;
-            if (!seen.hit() || !stays || !atTheRightTime || !waits || seen.back() < blow.least || seen.back() > blow.most
+            // Whoever it kills flies further (combat/KillingBlow).
+            double normal = KillingBlowRules.flies(SorceryConfig.specialPush(blow.hit), FightingStyleRules.liftSpeed(SorceryConfig.specialLift(blow.hit), 0.08), 0.08);
+            double dead = KillingBlowRules.blocks(normal, SorceryConfig.STYLE_KILLING_BLOW_TIMES.get().floatValue(), blow.hit.whenItKills());
+            double least = enemy == Enemy.IS_KILLED ? dead * 0.8 - 0.3 : blow.least;
+            double most = enemy == Enemy.IS_KILLED ? dead * 1.2 + 0.3 : blow.most;
+            if (!seen.hit() || !stays || !atTheRightTime || !waits || seen.back() < least || seen.back() > most
                     || seen.up() < 0.2 || seen.up() > 0.55) {
                 wrong.add(blow + ", " + enemy + " at " + away + " blocks, an impact of " + impact + " ticks: " + seen);
             }
