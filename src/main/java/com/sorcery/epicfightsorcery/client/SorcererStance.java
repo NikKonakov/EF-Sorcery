@@ -1,13 +1,12 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
+import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import com.sorcery.epicfightsorcery.stance.StanceRules;
-import com.sorcery.epicfightsorcery.stance.StanceSync;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.common.NeoForge;
 import yesman.epicfight.api.animation.LivingMotion;
 import yesman.epicfight.api.animation.LivingMotions;
 import yesman.epicfight.api.client.event.EpicFightClientEventHooks;
@@ -17,23 +16,27 @@ import yesman.epicfight.api.event.types.animation.InitAnimatorEvent;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
- * STAND-IN: the pose of the battle-mode stance.
+ * The pose of the battle-mode stance for a Sorcerer with a weapon in the main hand.
  * <p>
  * A Sorcerer who turns battle mode on takes a stance: for a moment they are slowed, then the
- * Buffer gets a small charge (milestone M2, {@code ce/BufferCharge.beginStance}; the author's
- * request of Dec 20). While that wind-up lasts, this class shows the player in the Divergent
- * Fist stance instead of Epic Fight's idle or walk. It plays the stance clip this mod already
- * has, {@code biped/living/divergent_fist_idle}; nothing new is animated here. When the wind-up
- * ends or is cancelled the player is back in Epic Fight's own clips.
+ * Focus gets a small charge (milestone M2, {@code ce/FocusCharge.beginStance}; the author's
+ * request of Dec 20). With bare hands nothing has to be done here: {@link EntryIntoStance} shows
+ * how he gets ready, and under it lie the stance and the walk of the player's fighting style.
+ * With a weapon in the main hand Epic Fight would show its idle for that weapon, so while the
+ * wind-up lasts this class shows the plain style's stance instead,
+ * {@code biped/living/divergent_fist_b_idle}. When the wind-up ends or is cancelled the player is
+ * back in Epic Fight's clips.
  * <p>
- * The server knows who is winding up; {@code stance/StanceSync} passes that on to the clients.
+ * The server knows who is winding up and says so in the synced state of the player
+ * ({@code SorceryView.entry}), also to somebody who comes into view half way through.
  * <p>
  * How the pose is swapped. Epic Fight decides every tick what a player is doing ("idle", "walk",
  * "run", ...) and plays the clip registered for that. Two hooks are used:
  * <ol>
  *   <li>When a player's animations are set up ({@code INIT_ANIMATOR}), the stance clip is
  *       registered for the motion "confront". Epic Fight defines that motion and never uses it
- *       for a player, so no clip of Epic Fight's is replaced.</li>
+ *       for a player, so no clip of Epic Fight's is replaced. This happens once per player,
+ *       before a style is known, so there is one stance here and not four.</li>
  *   <li>When Epic Fight has picked the motion of a player
  *       ({@code MODIFY_PLAYER_LIVING_MOTION_BASE}), it is changed to "confront" if
  *       {@link StanceRules#showsStance} says so.</li>
@@ -41,10 +44,6 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * The idle is not replaced as a clip on purpose: every player and every weapon without an idle
  * of its own would get the stance, at all times
  * ({@code docs/research/epic-fight-animator-traps.md}, traps 3.6 and 3.8).
- * <p>
- * What roadmap step 3.1 changes: it puts the whole Divergent Fist moveset on a Sorcerer's empty
- * hand, and that moveset uses the same clip as its idle. The wind-up then needs a clip of its
- * own, or this class goes (roadmap question 48).
  * <p>
  * Client only: the pose is drawn here. Epic Fight runs the same code for the other players a
  * client sees, so they are shown in the stance as well.
@@ -56,18 +55,12 @@ public final class SorcererStance {
     public SorcererStance() {
         EpicFightEventHooks.Animation.INIT_ANIMATOR.registerEvent(SorcererStance::onInitAnimator);
         EpicFightClientEventHooks.Entity.MODIFY_PLAYER_LIVING_MOTION_BASE.registerEvent(SorcererStance::onBaseMotion);
-        // Leaving a world: the list of players in the stance belongs to that world.
-        NeoForge.EVENT_BUS.addListener(SorcererStance::onLoggingOut);
-    }
-
-    private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        StanceSync.clearShown();
     }
 
     /** Fires when Epic Fight sets up the animations of an entity. Players get the stance clip under "confront". */
     private static void onInitAnimator(InitAnimatorEvent event) {
-        if (event.getEntityPatch() instanceof PlayerPatch<?> && SorceryAnimations.DIVERGENT_FIST_IDLE != null) {
-            event.getAnimator().addLivingAnimation(LivingMotions.CONFRONT, SorceryAnimations.DIVERGENT_FIST_IDLE);
+        if (event.getEntityPatch() instanceof PlayerPatch<?> && SorceryAnimations.DIVERGENT_FIST_B_IDLE != null) {
+            event.getAnimator().addLivingAnimation(LivingMotions.CONFRONT, SorceryAnimations.DIVERGENT_FIST_B_IDLE);
         }
     }
 
@@ -75,8 +68,12 @@ public final class SorcererStance {
     private static void onBaseMotion(ModifyPlayerLivingMotionEvent.BaseLayer event) {
         LivingMotion motion = event.getMotion();
         boolean onFeet = motion == LivingMotions.IDLE || motion == LivingMotions.WALK || motion == LivingMotions.RUN;
-        boolean windingUp = StanceSync.isShown(event.getPlayerPatch().getOriginal().getId());
-        if (StanceRules.showsStance(windingUp, onFeet)) {
+        boolean windingUp = SorceryPlayers.view(event.getPlayerPatch().getOriginal()).inStance();
+        // The clip registered for standing still tells whether a style's moveset is on the hands. Epic
+        // Fight's server sends it to everyone who sees the player, so this works for other players too.
+        boolean ownStance = windingUp && SorceryFightingStyles.isStyleStance(
+            event.getPlayerPatch().getAnimator().getLivingAnimation(LivingMotions.IDLE, null));
+        if (StanceRules.showsStance(windingUp, onFeet, ownStance)) {
             event.setMotion(LivingMotions.CONFRONT);
         }
     }

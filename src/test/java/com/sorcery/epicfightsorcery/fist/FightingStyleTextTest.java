@@ -1,0 +1,69 @@
+package com.sorcery.epicfightsorcery.fist;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.fist.FightingStyleRules.Finisher;
+import com.sorcery.epicfightsorcery.fist.FightingStyleRules.Modifiers;
+import java.util.HashSet;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/** The lines the /sorcery command prints about a fighting style. */
+class FightingStyleTextTest {
+
+    @Test
+    void theLineNamesTheStyleItsHitsAndItsNumbers() {
+        assertEquals(
+            "Brawler. Four hits, each a step forward: straight, cross, hook to the ribs, a heavy blow to the body. "
+                + "Attack speed x1.15, fist damage x0.90, second impact x1.00. "
+                + "Last hit of the combo: stuns 0.5 s, pushes 0.2 blocks.",
+            FightingStyleText.describe(FightingStyle.STEP_IN, new Modifiers(1.15F, 0.9F, 1.0F), new Finisher(0.5F, 0.2F)));
+    }
+
+    @Test
+    void aStyleThatChangesNothingSaysSo() {
+        assertEquals(
+            "Base. Four hits: left straight, right straight, a wide swing of the forearm through up to three, a side kick. It changes no numbers. "
+                + "Last hit of the combo: stuns 0.6 s, pushes 2.5 blocks.",
+            FightingStyleText.describe(FightingStyle.DIVERGENT, Modifiers.PLAIN, new Finisher(0.6F, 2.5F)));
+    }
+
+    @Test
+    void everyStyleHasItsOwnWords() {
+        Set<String> moves = new HashSet<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            assertTrue(moves.add(FightingStyleText.moves(style)), "two styles describe their moves with the same words");
+        }
+    }
+
+    @Test
+    void theFinisherSentenceSaysWhatIsSwitchedOff() {
+        assertEquals("Last hit of the combo: as the clip has it, no stun or push of the style.",
+            FightingStyleText.finisher(Finisher.NONE));
+        assertEquals("Last hit of the combo: keeps the clip's own stun, pushes 2.0 blocks.",
+            FightingStyleText.finisher(new Finisher(0.0F, 2.0F)));
+        assertEquals("Last hit of the combo: stuns 1.0 s, does not push.",
+            FightingStyleText.finisher(new Finisher(1.0F, 0.0F)));
+    }
+
+    @Test
+    void theChatLineOfALastHitSaysWhatHappenedToTheTarget() {
+        Finisher heavy = new Finisher(1.0F, 3.0F);
+        assertEquals("Last hit of the combo, Powerhouse: stun 1.0 s, push 3.0 blocks.",
+            FightingStyleText.finished("Last hit of the combo", FightingStyle.BRACED, heavy, true, true, false));
+        // The training dummy is held in place, and the line says so instead of leaving the tester to wonder.
+        assertEquals("Last hit of the combo, Powerhouse: stun 1.0 s, push 3.0 blocks "
+                + "(the dummy is held in place; hit a zombie to see the push).",
+            FightingStyleText.finished("Last hit of the combo", FightingStyle.BRACED, heavy, true, true, true));
+        // A target that cannot be stunned is not pushed either.
+        assertEquals("Last hit of the combo, Powerhouse: no stun, this target cannot be stunned, so no push either.",
+            FightingStyleText.finished("Last hit of the combo", FightingStyle.BRACED, heavy, false, false, false));
+        // A style with no stun of its own.
+        assertEquals("Last hit of the combo, Trickster: the clip's own stun, push 0.5 blocks.",
+            FightingStyleText.finished("Last hit of the combo", FightingStyle.FOLDING, new Finisher(0.0F, 0.5F), false, true, false));
+        assertEquals("Last hit of the combo, Brawler: stun 0.5 s.",
+            FightingStyleText.finished("Last hit of the combo", FightingStyle.STEP_IN, new Finisher(0.5F, 0.0F), true, false, false));
+    }
+}

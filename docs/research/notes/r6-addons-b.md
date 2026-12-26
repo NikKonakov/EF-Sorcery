@@ -8,7 +8,7 @@ Paths below are relative to:
 ## 0. Versions
 - **A**: MC 1.21.1, NeoForge `21.1.220`, Epic Fight `21.12.5` (Modrinth maven), ModDevGradle 2.0.140; also pulls Cloth Config 15.0.140 + Architectury 13.0.8 as `implementation` (unused by the code I read). EF is declared **optional** in `neoforge.mods.toml:92-96`, which is why every EF call goes through reflection.
 - **B**: MC 1.21.1, NeoForge `21.1.219`, compiles against EF `21.15.6-mc1.21.1-neoforge`, runtime range `[21.12.1,)`, required. Mod version 21.3.3, GPL. Controlify is compileOnly.
-- Both bind a default key to **N** (A `NEXT_WEAPON`; B `OPEN_SKILL_TREE`, `client/input/EpicSkillsKeyMappings.java:15`), so they clash out of the box. Pick a different default for Buffer.
+- Both bind a default key to **N** (A `NEXT_WEAPON`; B `OPEN_SKILL_TREE`, `client/input/EpicSkillsKeyMappings.java:15`), so they clash out of the box. Pick a different default for Focus.
 
 ## 1. (A) Perfect-guard timing window, and how it maps to Black Flash
 
@@ -43,11 +43,11 @@ Paths below are relative to:
 
 On NeoForge 1.21.1 the right tool is **`AttachmentType` with `.serialize(codec)` plus `.copyOnDeath()`** (B also skips this; see §3).
 
-**Packets**: `network/NetworkHandler.java:22-53` uses the standard `RegisterPayloadHandlersEvent` → `registrar("1").playToServer/playToClient` with record payloads and `StreamCodec` (e.g. `PerfectGuardStatePacket` byte+varint), sent with `PacketDistributor.sendToPlayer/sendToServer`. The handlers use `context.enqueueWork`. This is clean and copyable for `SyncCEPayload(int ce, int max, int bufferTicks)` (S2C) and `BufferKeyPayload(boolean pressed)` (C2S).
+**Packets**: `network/NetworkHandler.java:22-53` uses the standard `RegisterPayloadHandlersEvent` → `registrar("1").playToServer/playToClient` with record payloads and `StreamCodec` (e.g. `PerfectGuardStatePacket` byte+varint), sent with `PacketDistributor.sendToPlayer/sendToServer`. The handlers use `context.enqueueWork`. This is clean and copyable for `SyncCEPayload(int ce, int max, int bufferTicks)` (S2C) and `FocusKeyPayload(boolean pressed)` (C2S).
 
 **HUD**: a `@Mod(dist=CLIENT)` second entry class (`client/EFDCClient.java:26-39`) → `RegisterGuiLayersEvent`, then `event.registerAbove(VanillaGuiLayers.HOTBAR, id, layer)` (`client/gui/WeaponFlowHud.java:34-36`). The layer implements `LayeredDraw.Layer.render(GuiGraphics, DeltaTracker)` and draws with `graphics.fill` / item renders (`:39-75`). The crosshair registers above `VanillaGuiLayers.CROSSHAIR` (`PerfectGuardCrosshairOverlay.java:42-44`). Note its `RED_COLOR = 0xFF0000FF` (`:35`) is ARGB, so it actually draws **blue**. This is directly reusable for a CE bar (fill rect scaled by `ce/max`, sitting above HOTBAR or next to EF's stamina bar).
 
-**Keybinds**: static `KeyMapping`s (`client/input/EFDCKeyBindings.java:18-31`, KEYSYM V/N), registered in `RegisterKeyMappingsEvent` (`EFDCClient.java:44-47`) and polled with `consumeClick()` inside `InputEvent.Key` (`WeaponSwitchHandler.java:76-84`). For a hold-style **Buffer** key, poll `isDown()` in ClientTickEvent and send a packet only when the state changes. B adds a `KeyConflictContext.IN_GAME` to its mapping, which is worth copying.
+**Keybinds**: static `KeyMapping`s (`client/input/EFDCKeyBindings.java:18-31`, KEYSYM V/N), registered in `RegisterKeyMappingsEvent` (`EFDCClient.java:44-47`) and polled with `consumeClick()` inside `InputEvent.Key` (`WeaponSwitchHandler.java:76-84`). For a hold-style **Focus** key, poll `isDown()` in ClientTickEvent and send a packet only when the state changes. B adds a `KeyConflictContext.IN_GAME` to its mapping, which is worth copying.
 
 **Verdict:** the HUD layer, payload registration and KeyMapping patterns are reusable. Replace the capability storage and the reflection.
 

@@ -105,14 +105,14 @@ Paths below are relative to `addons/KadoMUI_Wither-May-Craft/src/main/java/com/v
 
 ---
 
-## 4. Mapping to Sorcery (CE, Buffer, Zone) and porting to NeoForge 1.21.1 / EF 1.21.1
+## 4. Mapping to Sorcery (CE, Focus, Zone) and porting to NeoForge 1.21.1 / EF 1.21.1
 
 **Take from DT for CE:**
 - A pure `CursedEnergyMeter` class (charge, capacity, min-activation, drain) that is unit-testable and reused to sanitise packets (`DevilTriggerMeter.java`).
 - Fill from **post-mitigation damage, capped to target HP** (`DevilTrigger.java:93`). Add a "taken" and "kill" contribution if wanted: WMC has none.
 - Throttled sync: the owner gets every change, trackers get only state flips (`DevilTrigger.java:94,107-108`).
 - HUD colours by state (`DevilTriggerClient.java:62-64`).
-- **Buffer** maps to DT's toggle flow (key → empty C2S → server validates threshold → rate-limit), with Sorcery's own semantics.
+- **Focus** maps to DT's toggle flow (key → empty C2S → server validates threshold → rate-limit), with Sorcery's own semantics.
 
 **Take from TrueBerserk/SoulSnatch for Zone:** make Zone an EF **skill** (DURATION or DURATION_INFINITE) with `SkillDataKey` state.
 - A `styleProvider` on the "Divergent Fist" weapon preset reads that key to switch to a Zone combo list and living motions.

@@ -1,0 +1,122 @@
+package com.sorcery.epicfightsorcery.book;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.ToDoubleFunction;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+
+/** The bars of the window where a style is chosen say what the numbers of the code say, and not what a style should be. */
+class StyleStrengthsTest {
+
+    private static final List<ToDoubleFunction<StyleStrengths>> NUMBERS =
+            List.of(StyleStrengths::damage, StyleStrengths::reach, StyleStrengths::enemies);
+
+    /**
+     * Dec 26: these are worth less than the punches of the same time, by this share. The somersault of Mahito's Leap Down got slower, and the specials to
+     * the side go further round now, so their blows come later, for the same damage. All damage is balanced in one step of its own (the author, Dec 25):
+     * then these exceptions go.
+     */
+    private static final Map<SpecialMove, Double> LESS_UNTIL_THE_BALANCE = Map.of(SpecialMove.CHASE_DOWN, 0.78, SpecialMove.CHASE_ROUND, 0.87,
+            SpecialMove.LIVER_BLOW, 0.90, SpecialMove.SIDE_SWEEP, 0.96, SpecialMove.FLYING_KICK, 0.93);
+
+    /** The rule of {@code SpecialHit}: a special is worth the punches of the same time, at most a third more. Wrong seconds or hits break it. */
+    @Test
+    void everySpecialIsCountedWithItsOwnHitsAndSeconds() {
+        for (FightingStyle style : FightingStyle.values()) {
+            for (BookMove move : StyleStrengths.movesOf(style)) {
+                if (move.group().special()) {
+                    double share = StyleStrengths.punchesPerSecond(style, move) * StyleStrengths.secondsPerHit(style);
+                    double least = LESS_UNTIL_THE_BALANCE.entrySet().stream().filter(entry -> entry.getKey().id().equals(move.id()))
+                            .mapToDouble(Map.Entry::getValue).findFirst().orElse(1.0);
+                    assertTrue(share >= least && share <= 4.0 / 3.0, move.id() + " " + move.when() + " is worth " + share + " of the punches");
+                }
+            }
+        }
+    }
+
+    /** Whoever gives a move a second blow finds it here. Not counted are the splashes, the rush, which costs Focus, what follows a broken block, and Todo's jump onto an enemy before his elbow. */
+    @Test
+    void everyBlowBelongsToAMove() {
+        Set<SpecialHit> left = EnumSet.of(SpecialHit.CHASE_RUSH, SpecialHit.DROPKICK_CHASE, SpecialHit.ELBOW_STOMP);
+        List<SpecialHit> counted = Arrays.stream(SpecialMove.values()).flatMap(move -> StyleStrengths.hitsOf(move).stream()).toList();
+        for (SpecialHit hit : SpecialHit.values()) {
+            assertEquals(!hit.isSplash() && !left.contains(hit), counted.contains(hit), hit.name());
+        }
+        for (FightingStyle style : FightingStyle.values()) {
+            Stream<SpecialHit> hits = Arrays.stream(SpecialMove.values()).filter(move -> StyleStrengths.movesOf(style).stream()
+                    .anyMatch(listed -> listed.id().equals(move.id()))).flatMap(move -> StyleStrengths.hitsOf(move).stream());
+            assertTrue(hits.allMatch(hit -> hit.style() == style), style.name());
+        }
+    }
+
+    /** The author, Dec 26: in a special of several blows the last one kills, and only that one. */
+    @Test
+    void onlyTheLastBlowOfASpecialKills() {
+        for (SpecialMove move : SpecialMove.values()) {
+            List<SpecialHit> hits = StyleStrengths.hitsOf(move);
+            for (int place = 0; place < hits.size(); place++) {
+                assertEquals(place < hits.size() - 1, hits.get(place).leavesHimAlive(), move + ", blow " + (place + 1));
+            }
+        }
+        assertTrue(SpecialHit.ELBOW_STOMP.leavesHimAlive());
+    }
+
+    @Test
+    void theBlocksAreThoseOfTheConfig() {
+        assertEquals(startValue("special.chase.catchUpBlocks"), StyleStrengths.CATCHES_UP);
+        assertEquals(startValue("special.hammerCatchUpBlocks"), StyleStrengths.HAMMER_CATCHES_UP);
+        assertEquals(startValue("special.followUpCatchUpBlocks"), StyleStrengths.FOLLOWS_UP);
+        assertEquals(startValue("special.sweepReachBlocks"), StyleStrengths.SWEEP_REACH);
+        assertEquals(startValue("special.topRadius"), StyleStrengths.TOP_RADIUS);
+        assertEquals(startValue("special.closeReach"), StyleStrengths.CLOSE_REACH);
+        assertEquals(startValue("special.twoHandPushReach"), StyleStrengths.PUSH_REACH);
+        assertEquals(startValue("special.returnCatchUpBlocks"), StyleStrengths.RETURN_CATCHES_UP);
+        assertEquals(startValue("special.crowdShare"), StyleStrengths.CROWD_SHARE);
+    }
+
+    private static double startValue(String path) {
+        return SorceryConfig.all().stream().filter(value -> String.join(".", value.getPath()).equals(path))
+                .mapToDouble(value -> ((Number) value.getDefault()).doubleValue()).findFirst().orElseThrow();
+    }
+
+    /** The author, Dec 26: Powerhouse is the strongest of the four. Slow as he is, no other hits as hard. */
+    @Test
+    void thePowerhouseHitsHardest() {
+        assertEquals(StyleStrengths.MOST, StyleStrengths.of(FightingStyle.BRACED).inParts().hit());
+    }
+
+    @Test
+    void theWeakestHasTwoPartsAndTheStrongestFour() {
+        List<StyleStrengths> bars = Arrays.stream(FightingStyle.values()).map(style -> StyleStrengths.of(style).inParts()).toList();
+        for (ToDoubleFunction<StyleStrengths> number : NUMBERS) {
+            assertEquals(2.0, bars.stream().mapToDouble(number).min().orElseThrow());
+            assertEquals(4.0, bars.stream().mapToDouble(number).max().orElseThrow());
+        }
+    }
+
+    /**
+     * The author, Dec 25: every value of the Base is exactly in the middle of the other three. A tenth of a part cannot be seen. The single
+     * hit, a bar since Dec 26, is a little below the middle; the numbers of the damage come in a phase of their own.
+     */
+    @Test
+    void theBaseIsInTheMiddle() {
+        for (ToDoubleFunction<StyleStrengths> number : NUMBERS) {
+            List<Double> others = Stream.of(FightingStyle.STEP_IN, FightingStyle.BRACED, FightingStyle.FOLDING)
+                    .map(style -> number.applyAsDouble(StyleStrengths.of(style))).sorted().toList();
+            double middle = (others.getFirst() + others.getLast()) / 2.0;
+            double part = (others.getLast() - others.getFirst()) / (StyleStrengths.MOST - StyleStrengths.FEWEST);
+            assertEquals(middle, number.applyAsDouble(StyleStrengths.of(FightingStyle.DIVERGENT)), 0.1 * part);
+        }
+    }
+}

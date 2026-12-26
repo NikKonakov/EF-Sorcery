@@ -1,0 +1,60 @@
+package com.sorcery.epicfightsorcery.data;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
+
+/** Who is told when something about a player changes. */
+class SyncPlanTest {
+
+    private static final SyncPlan NOBODY = new SyncPlan(false, false);
+    private static final SyncPlan OWNER_ONLY = new SyncPlan(true, false);
+    private static final SyncPlan EVERYBODY = new SyncPlan(true, true);
+
+    private final SorceryData data = new SorceryData();
+    private final SorceryView sent = data.toUpdate();
+
+    private SyncPlan plan() {
+        return SyncPlan.of(sent, data.toUpdate(), false);
+    }
+
+    @Test
+    void aPlayerAtRestCostsNoPackets() {
+        assertEquals(NOBODY, plan());
+    }
+
+    @Test
+    void theFirstSyncTellsEverybody() {
+        assertEquals(EVERYBODY, SyncPlan.of(null, sent, false));
+    }
+
+    @Test
+    void energyAndFocusAreForThePlayersOwnClient() {
+        data.setCursedEnergy(3.0F);
+        assertEquals(OWNER_ONLY, plan());
+        data.setCursedEnergy(0.0F);
+        data.setFocus(0.5F);
+        assertEquals(OWNER_ONLY, plan());
+    }
+
+    @Test
+    void aFightIsForThePlayersOwnClientAndAStanceForEverybody() {
+        assertEquals(OWNER_ONLY, SyncPlan.of(sent, sent.withUnsaved(0, true), false));
+        assertEquals(EVERYBODY, SyncPlan.of(sent, sent.withUnsaved(1, false), false));
+        assertEquals(EVERYBODY, SyncPlan.of(sent.withUnsaved(1, false), sent, false));
+    }
+
+    @Test
+    void whatOthersCanSeeIsForEverybody() {
+        data.setFightingStyle(FightingStyle.STEP_IN);
+        assertEquals(EVERYBODY, plan());
+        data.setFightingStyle(FightingStyle.DEFAULT);
+        data.setPath(SorceryPath.SORCERER);
+        assertEquals(EVERYBODY, plan());
+    }
+
+    @Test
+    void changedProgressIsForThePlayersOwnClient() {
+        assertEquals(OWNER_ONLY, SyncPlan.of(sent, sent, true));
+    }
+}

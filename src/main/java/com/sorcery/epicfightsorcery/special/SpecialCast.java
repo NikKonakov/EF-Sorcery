@@ -1,0 +1,193 @@
+package com.sorcery.epicfightsorcery.special;
+
+import com.sorcery.epicfightsorcery.fist.BlowOutcome;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import javax.annotation.Nullable;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+
+/**
+ * One special move of one player on the server, from the key press to its end: which part is
+ * playing, whom it has touched, and whether its Focus is spent. Only
+ * {@link SpecialMoves} changes it. It stays after the end, so that the test panel can say what
+ * the last special came to.
+ * <p>
+ * Kept in {@code SorceryAttachments.SPECIAL_CAST}: unsaved and gone after a death or a relog.
+ */
+public final class SpecialCast {
+
+    /** Which clip of the move is playing. */
+    enum Part {
+        /** The move's own clip. */
+        MOVE,
+        /** The slide touched somebody: the kick. */
+        KICK,
+        /** Todo's blow on the ground was charged: he tears the wave out. */
+        WAVE,
+        /** Todo was braced, or Itadori in his stance, and somebody has struck at him: the answer. */
+        ANSWER,
+        /** Mahito has pushed off the enemy with energy, and the long rush carries him back. */
+        RUSH,
+        /** Todo's dropkick has broken a block, and he runs after the enemy ({@link RunsAfter}). */
+        RUN,
+        /** Todo has jumped up from the enemy, or missed him: the elbow comes down ({@link AirDrop}). */
+        DROP,
+        /** Mahito's headbutt has killed: he drives the body into the floor ({@link DrivenDown}). */
+        DRIVES_DOWN,
+        /** It met nobody and has an ending of its own for that. */
+        MISSED,
+        /** Over, or never begun. */
+        OVER
+    }
+
+    /** Null only before a player's first special. */
+    @Nullable final SpecialMove move;
+    Part part;
+    /** Somebody was met in this part, whether he took the blow or blocked it. */
+    boolean touched;
+    /** Who has blocked this part's blow, with a guard or a shield. */
+    final List<LivingEntity> blockers = new ArrayList<>();
+    /**
+     * The one enemy this move is about: whom the slide touched, whom the cartwheel is meant for, who stood right under a blow on the floor, or
+     * who struck him while he waited for it.
+     */
+    @Nullable LivingEntity target;
+    /** Guard Crash: who is in front of the forearms and goes along. */
+    final List<LivingEntity> carried = new ArrayList<>();
+    /** Whom a heavy blow has met: they fly when its impact is over ({@link HeavyImpact}). */
+    final List<HeavyImpact.Struck> struck = new ArrayList<>();
+    /** Whom the blows of this move that weaken in a crowd have reached, in that order ({@link SpecialHit#weakensInACrowd}). */
+    private final List<Entity> crowd = new ArrayList<>();
+    /** Whom only the rule of the last blow has kept alive: that blow kills them ({@link LastBlowKills}). */
+    final Set<LivingEntity> spared = new HashSet<>();
+    /** That last blow has landed on somebody in this tick; null in every other one. */
+    @Nullable SpecialHit lastBlow;
+    /** Where the body of whoever the headbutt has killed will hit the floor; null before and after. */
+    @Nullable Vec3 drivenAt;
+    /** Whom it takes along though it has not touched them: they fly away from the player, and not the way of his fist. */
+    final Set<LivingEntity> takenAlong = new HashSet<>();
+    /** What is heard of the wind-up and the beginning of the blow in the clip that plays; null before its first tick. */
+    @Nullable WindUpSound sound;
+    /** The sound of that impact has been played, and that of the first one it threw. */
+    boolean weightHeard;
+    boolean gustHeard;
+    /** The blow against the floor has happened. */
+    boolean struckFloor;
+    /** The blow on the floor was charged ({@link SpecialCharge}): its energy goes into the wave. */
+    boolean charged;
+    /** The wave of a charged blow that has not left yet. */
+    @Nullable GroundWave held;
+    /** The waves that have left or will leave by themselves. They run on through the next special. */
+    final List<GroundWave> waves = new ArrayList<>();
+    /** Whom the shoulder has sent away and who may still meet a wall. Like a wave this runs on through the next special. */
+    final List<AgainstTheWall> sentAway = new ArrayList<>();
+    /** The move began with energy ({@link SpecialCharge#carriesEnergy}): its blow may take from the Focus. Letting the key go later changes nothing. */
+    boolean withEnergy;
+    boolean focusSpent;
+    /** A blow of this special has filled the Focus: a plain special fills like one blow, however many it has. */
+    boolean filledFocus;
+    /** The last leap of Mahito's chase: whoever it hits falls. */
+    boolean laysDown;
+    /** The move is a leap and counts in the chase. */
+    boolean inTheChase;
+    /** Mahito goes round the enemy on the left side, or Todo strikes, Itadori wheels or Base rolls to the left: a clip of its own, and no mirrored one. */
+    boolean toTheLeft;
+    /** Mahito pushes off with energy, and the Focus holds a second share: the flip goes further, a clip of its own, and the rush follows. */
+    boolean flipsFar;
+    /** The flip has come to the picture out of which the rush begins: it does or it does not, once. */
+    boolean rushAsked;
+    /** Whose block the dropkick has broken: Todo runs after him out of his roll. Null once that has been decided. */
+    @Nullable LivingEntity runsAfter;
+    /** That run has begun; the way he was turned then; and from here on he does it, whoever is there: the blow at its end, or the jump onto the enemy. */
+    boolean ran;
+    float ranTowards;
+    boolean committed;
+    /** Where he took off for that rush; for the cartwheel and the lariat, where he was when it began. */
+    @Nullable Vec3 tookOff;
+    /** Where the player stood a tick ago. */
+    @Nullable Vec3 lastPlace;
+    /** Todo's special in the air: which way it goes, null for every other move; and whom he turns to at the press. */
+    @Nullable AirDropRules.Way air;
+    @Nullable LivingEntity turnsTo;
+    /** Blocks he rises from the enemy's head, and he has turned over up there. */
+    double rise;
+    boolean turnedOver;
+    /** Who hangs under him until the elbow comes. */
+    @Nullable LivingEntity pressed;
+    /** The height from which his own fall counts; he is down; and he has paid for it. */
+    double fallsFrom;
+    boolean isDown;
+    boolean fallPaid;
+
+    /** Mahito's leap out of a run: the same drawing, but it carries him as far as a dash. */
+    boolean outOfARun;
+    /** Mahito stands on the floor when his storm of kicks begins: a clip of its own, in which he hops up to the first kick. */
+    boolean hopsUp;
+    /** Somebody is near: another drawing of the same move. Base pushes with one step in place of three, and out of a run he gathers in place of running. */
+    @Nullable AnimationAccessor<SpecialAnimation> near;
+    /** The cartwheel in the middle of a series: the enemy staggers beside him, and this ordinary hit comes next ({@link FollowUps#extendsTheSeries}). */
+    boolean extendsTheSeries;
+    int nextOfTheSeries;
+    /** Whom the sweep in the middle of a series leaves within reach of that hit; everybody else flies off. Null for every other move. */
+    @Nullable LivingEntity staysInReach;
+    /** Which stance Itadori waits in: 0 is the usual one, the others come rarely ({@link CounterRules#stance}). */
+    int stance;
+    /** Seconds at the beginning of the clip that were not played, because an enemy is near or he is in the air. */
+    float leavesOut;
+
+    /** How often it took health. A leap of the chase with none has missed; the test panel shows it too. */
+    int hits;
+    /** {@link #hits} when this part began. */
+    private int hitsBefore;
+    /** The last blow of the clip of this part has landed. */
+    boolean lastBlowDone;
+    /** Somebody stood in front of him when the part began in which nothing gets at him ({@link Untouchable.Once#SOMEBODY_IS_THERE}). */
+    boolean somebodyThere;
+    /** For the test panel only. */
+    float damage;
+
+    SpecialCast(@Nullable SpecialMove move, Part part) {
+        this.move = move;
+        this.part = part;
+    }
+
+    /** The value of a player who has not used a special yet. */
+    public static SpecialCast none() {
+        return new SpecialCast(null, Part.OVER);
+    }
+
+    void next(Part next) {
+        part = next;
+        touched = false;
+        blockers.clear();
+        hitsBefore = hits;
+        lastBlowDone = false;
+    }
+
+    Untouchable.State forUntouchable() {
+        return new Untouchable.State(hits - hitsBefore, hitsBefore, lastBlowDone, somebodyThere);
+    }
+
+    /** Has this move reached somebody else before him? */
+    boolean isOneMore(Entity target) {
+        if (!crowd.contains(target)) {
+            crowd.add(target);
+        }
+        return crowd.get(0) != target;
+    }
+
+    /**
+     * What the part that is playing has come to. The wave counts as a hit: he tears it out only when somebody is there.
+     */
+    BlowOutcome outcome() {
+        if (part == Part.WAVE) {
+            return BlowOutcome.HIT;
+        }
+        return hits > hitsBefore ? BlowOutcome.HIT : blockers.isEmpty() ? BlowOutcome.MISSED : BlowOutcome.BLOCKED;
+    }
+}

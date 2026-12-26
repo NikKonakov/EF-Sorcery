@@ -53,6 +53,26 @@ ALLOWED_CLIENT_USES = {
     #     "net.minecraft.client.gui.GuiGraphics",
     #     "yesman.epicfight.client.gui.BattleModeGui",
     # },
+    # Overrides HoldableSkill.gatherHoldArguments(SkillContainer, ControlEngine, CompoundTag), which
+    # runs only on a client; its body asks client/GuardPress and nothing else. Overrides Skill.shouldDraw
+    # and Skill.drawOnGui too, which only Epic Fight's battle interface calls; they ask client/hud/GuardSign.
+    "com/sorcery/epicfightsorcery/cemoves/CeGuardSkill.java": {
+        "net.minecraft.client.gui.GuiGraphics",
+        "yesman.epicfight.client.gui.BattleModeGui",
+        "com.sorcery.epicfightsorcery.client.hud.GuardSign",
+        "yesman.epicfight.client.events.engine.ControlEngine",
+        "com.sorcery.epicfightsorcery.client.GuardPress",
+    },
+    # Overrides Skill.drawOnGui and Skill.gatherArguments(SkillContainer, ControlEngine, CompoundTag),
+    # which run only on a client. The one calls client/SpecialSlotIcon and nothing else; the other, as
+    # in Epic Fight's own dodge, asks client/HeldKeys and nothing else.
+    "com/sorcery/epicfightsorcery/special/StyleSpecialSkill.java": {
+        "net.minecraft.client.gui.GuiGraphics",
+        "yesman.epicfight.client.gui.BattleModeGui",
+        "yesman.epicfight.client.events.engine.ControlEngine",
+        "com.sorcery.epicfightsorcery.client.SpecialSlotIcon",
+        "com.sorcery.epicfightsorcery.client.HeldKeys",
+    },
 }
 
 
@@ -542,7 +562,14 @@ def check_known_traps(repo, report):
         (r"\bsetModifiedDamage\s*\(", "calls setModifiedDamage, which Epic Fight never reads back; use attachDamageModifier(...)"),
         (r"\bcom\.example\b", 'still uses the placeholder package "com.example"; the mod\'s package is com.sorcery.epicfightsorcery'),
     )
+    # Every damage number is in the config. These files strike with one of those; a blow somewhere else has a clip,
+    # and its number comes with it.
+    strikes = ("combat/FloorWave.java", "technique/DivergentFist.java")
     for java in repo.java:
+        found = re.search(r"\.hurt\s*\(\s*[^)\s]|\.attack\s*\([^;]*InteractionHand", java.code)
+        if found and "/gametest/" not in java.path and not java.path.endswith(strikes):
+            report.error(java.path, "deals damage by itself; give the blow a number in config/DamageKey and strike through "
+                         "combat/FloorWave.hit (AGENTS.md, \"A damage number\")", java.code.count("\n", 0, found.start()) + 1)
         for pattern, message in traps:
             found = re.search(pattern, java.code)
             if found:
@@ -622,6 +649,32 @@ def check_committed_files(repo, report):
                     break
 
 
+def check_layout(repo, report):
+    """Every package of the mod has its line in the project layout of README.md, and the other way round.
+
+    People and agents look there to see where code belongs. In the layout, a
+    package is a line such as "├── combat/   # who is in a real fight" below
+    the path of the mod's root package. Sub-packages need no line.
+    """
+    entry = next((java.path for java in repo.java if java.path.endswith("/EpicFightSorcery.java")), None)
+    if not entry:
+        report.error(JAVA_ROOT, "has no EpicFightSorcery.java, so the mod's root package cannot be found")
+        return
+    root = entry[:entry.rindex("/") + 1]
+    packages = {java.path[len(root):].split("/")[0] for java in repo.java
+                if java.path.startswith(root) and "/" in java.path[len(root):]}
+    tree = re.search(r"^%s\n((?:[├└│].*\n)+)" % re.escape(root), repo.read("README.md") or "", re.M)
+    if not tree:
+        report.error("README.md", 'has no project layout: a line with only "%s", then the tree of packages' % root)
+        return
+    # Only a line with a description counts.
+    named = set(re.findall(r"^[├└]── (\w+)/ +# *\S", tree.group(1), re.M))
+    for package in sorted(packages - named):
+        report.error("README.md", 'the project layout has no line for the package "%s"; add one that says what it is for' % package)
+    for package in sorted(named - packages):
+        report.error("README.md", 'the project layout names the package "%s", which does not exist' % package)
+
+
 CHECKS = (
     ("json", check_json),
     ("file-names", check_file_names),
@@ -635,6 +688,7 @@ CHECKS = (
     ("known-traps", check_known_traps),
     ("mod-metadata", check_mod_metadata),
     ("committed-files", check_committed_files),
+    ("layout", check_layout),
 )
 
 

@@ -1,0 +1,401 @@
+package com.sorcery.epicfightsorcery.cemoves;
+
+import com.sorcery.epicfightsorcery.ce.FocusGain;
+import com.sorcery.epicfightsorcery.client.GuardPress;
+import com.sorcery.epicfightsorcery.client.hud.GuardSign;
+import com.sorcery.epicfightsorcery.combat.HoldStun;
+import com.sorcery.epicfightsorcery.combat.Pushes;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.defense.GuardPunish;
+import com.sorcery.epicfightsorcery.defense.StyleDefense;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fightlog.FightLogText;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import com.sorcery.epicfightsorcery.registry.HiddenCreativeTab;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryDefense;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import javax.annotation.Nullable;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.CreativeModeTab;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.api.event.EntityEventListener;
+import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
+import yesman.epicfight.client.events.engine.ControlEngine;
+import yesman.epicfight.client.gui.BattleModeGui;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
+import yesman.epicfight.skill.Skill;
+import yesman.epicfight.skill.SkillContainer;
+import yesman.epicfight.skill.guard.GuardSkill;
+import yesman.epicfight.skill.guard.ParryingSkill;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.capabilities.item.CapabilityItem;
+import yesman.epicfight.world.capabilities.item.CapabilityItem.Styles;
+import yesman.epicfight.world.capabilities.item.CapabilityItem.WeaponCategories;
+import yesman.epicfight.world.capabilities.item.WeaponCategory;
+
+/**
+ * CE Guard as a skill of its own: the block of every Sorcerer (the author's request of Dec 23).
+ * Held, it is Epic Fight's plain Guard. In its first moment it parries: the hit costs nothing,
+ * and a melee attacker staggers and is pushed away. A parry also moves cursed energy into the
+ * Focus, and a special move may follow it at once (his pick of Dec 24).
+ * <p>
+ * It extends Epic Fight's Parrying skill for three things: the parry clips of the weapons, the
+ * values Epic Fight keeps per skill class (they are found through the parent class), and that
+ * other mods which look for "a parrying skill" find one. The parry itself is decided here and not
+ * there, for two reasons. The window is a config value, and Epic Fight 21.17.3 reads its own from
+ * a data file. And in 21.17.3 a parry does nothing to the attacker; Epic Fight adds a stagger and
+ * a push only in its next version.
+ * <p>
+ * How the two are kept apart: {@code ParryingSkill.guard} does its own parry only when
+ * {@link #isHoldingWeaponAvailable} says yes to an "advanced guard", and is the plain guard
+ * otherwise. This class always says no to that question, so {@code super.guard} is the plain
+ * block, and {@link #guard} looks for a parry before calling it.
+ * <p>
+ * The rules of the window are in {@link ParryTimer}. Who has this skill, and why it cannot be
+ * swapped, is in {@link SorcererSkills}. What the Focus pays is in {@link CeGuard}, which
+ * listens to every guard skill and so to this one too.
+ */
+public final class CeGuardSkill extends ParryingSkill {
+
+    /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
+    public static void registerPayloads(PayloadRegistrar registrar) {
+        registrar.playToServer(GuardPressPayload.TYPE, GuardPressPayload.STREAM_CODEC, CeGuardSkill::onGuardPress);
+    }
+
+    public CeGuardSkill(GuardSkill.Builder builder) {
+        super(builder);
+    }
+
+    /**
+     * Epic Fight's plain guard for every weapon, plus the clips of a parry. The functions are
+     * asked while the game runs, so no clip is touched here. {@link BareHandGuard} adds the bare
+     * hands and the plain items for the block, as it does for every guard skill.
+     * <p>
+     * A weapon with no parry clip in this list still parries; it shows the recoil of a normal
+     * block ({@link #getGuardMotion}).
+     */
+    public static GuardSkill.Builder createBuilder() {
+        GuardSkill.Builder builder = GuardSkill.createGuardBuilder(CeGuardSkill::new)
+            // The same four as Epic Fight's Parrying.
+            .addAdvancedGuardMotion(WeaponCategories.SWORD, (item, patch) -> item.getStyle(patch) == Styles.ONE_HAND
+                ? List.of(Animations.SWORD_GUARD_ACTIVE_HIT1, Animations.SWORD_GUARD_ACTIVE_HIT2)
+                : List.of(Animations.SWORD_GUARD_ACTIVE_HIT2, Animations.SWORD_GUARD_ACTIVE_HIT3))
+            .addAdvancedGuardMotion(WeaponCategories.LONGSWORD, (item, patch) -> twoHanded())
+            .addAdvancedGuardMotion(WeaponCategories.UCHIGATANA, (item, patch) ->
+                List.of(Animations.SWORD_GUARD_ACTIVE_HIT1, Animations.SWORD_GUARD_ACTIVE_HIT2))
+            .addAdvancedGuardMotion(WeaponCategories.TACHI, (item, patch) -> twoHanded())
+            // Weapons Epic Fight's Parrying leaves out; the nearest clip for how they are held.
+            .addAdvancedGuardMotion(WeaponCategories.AXE, (item, patch) ->
+                List.of(Animations.SWORD_GUARD_ACTIVE_HIT1, Animations.SWORD_GUARD_ACTIVE_HIT2))
+            .addAdvancedGuardMotion(WeaponCategories.GREATSWORD, (item, patch) -> twoHanded());
+        for (WeaponCategory category : BareHandGuard.fallbackCategories()) {
+            builder.addAdvancedGuardMotion(category, (item, patch) -> bareHandParry(patch));
+        }
+        return builder;
+    }
+
+    private static List<AnimationAccessor<? extends StaticAnimation>> twoHanded() {
+        return List.of(Animations.LONGSWORD_GUARD_ACTIVE_HIT1, Animations.LONGSWORD_GUARD_ACTIVE_HIT2);
+    }
+
+    /**
+     * The parry with a plain item or a tool in hand: the plain style's, one arm and the other in turn. Bare hands have
+     * those of their own style in the moveset, which wins over this.
+     */
+    private static List<AnimationAccessor<? extends StaticAnimation>> bareHandParry(PlayerPatch<?> patch) {
+        return SorceryPlayers.isSorcerer(patch.getOriginal())
+            ? List.copyOf(SorceryDefense.of(FightingStyle.DEFAULT).parries())
+            : null;
+    }
+
+    // =====================================================================
+    // The parry
+    // =====================================================================
+
+    /**
+     * Runs on the client when it is about to ask the server to raise the guard. The client says
+     * first whether the button was pressed for it. The server cannot see that: Epic Fight's
+     * client also asks when the button only stayed down, after a punch, a stagger or a dash has
+     * ended the block.
+     * <p>
+     * The word travels in a packet of the mod's own: for a skill that is held, Epic Fight hands
+     * over no arguments here ({@code arguments} is null). The packet leaves at once, and Epic
+     * Fight's request only at the end of the client's tick, so the server hears them in this order.
+     * <p>
+     * The client class in the signature is why this file stands in ALLOWED_CLIENT_USES of
+     * tools/ci/check_repo.py.
+     */
+    @Override
+    public void gatherHoldArguments(SkillContainer container, ControlEngine controlEngine, @Nullable CompoundTag arguments) {
+        GuardPress.tellServer();
+    }
+
+    private static void onGuardPress(GuardPressPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            announce(player, payload.newPress());
+        }
+    }
+
+    /** What the client said about the block it is about to ask for. Public for the GameTests, which have no client. */
+    public static void announce(ServerPlayer player, boolean newPress) {
+        player.getData(SorceryAttachments.PARRY_TIMER).announce(newPress);
+    }
+
+    /** The server has accepted the block and the guard goes up: the moment the window is counted from. */
+    @Override
+    public void startHolding(SkillContainer container) {
+        super.startHolding(container);
+        container.runOnServer(patch -> {
+            ServerPlayer player = patch.getOriginal();
+            player.getData(SorceryAttachments.PARRY_TIMER).raisedAsAnnounced(player.level().getGameTime(), restTicks());
+            // Of the blows this guard stops, the first fills the Focus.
+            FocusGain.guardRaised(player);
+        });
+    }
+
+    /**
+     * Epic Fight calls this for every hit from the front while the guard is up. A hit that breaks
+     * through every guard (tag {@code epicfight:guard_puncture}) never gets here.
+     */
+    @Override
+    public void guard(SkillContainer container, CapabilityItem item, ServerPlayerPatch patch, TakeDamageEvent.Income event,
+                      float knockback, float impact, boolean advanced) {
+        DamageSource source = event.getDamageSource();
+        Entity offender = getOffender(source);
+        // "true" also accepts arrows and other projectiles, which a plain block lets through.
+        if (offender != null && isBlockableSource(source, true)) {
+            ServerPlayer player = patch.getOriginal();
+            long now = player.level().getGameTime();
+            ParryTimer.Result result = player.getData(SorceryAttachments.PARRY_TIMER).hit(now, windowTicks());
+            GuardDebug.parryChecked(player, result, now);
+            if (result.parried()) {
+                parry(container, item, patch, event, offender);
+                return;
+            }
+        }
+        // A shot does not push him.
+        plainBlock(container, item, patch, event, ShotAside.isMet(offender) ? 0.0F : knockback, impact, advanced);
+        // Epic Fight cancels the hit when it was blocked. A guard that broke stops it too, but then the
+        // player staggers, and nobody is held for him.
+        if (event.isCanceled() && offender instanceof LivingEntity attacker && !patch.getEntityState().hurt()) {
+            HoldStun.afterBlock(patch.getOriginal(), attacker);
+        }
+    }
+
+    /** Epic Fight's own guard. With bare hands, or something that is no weapon in them, the block has a sound of its own. */
+    private void plainBlock(SkillContainer container, CapabilityItem item, ServerPlayerPatch patch, TakeDamageEvent.Income event,
+                            float knockback, float impact, boolean advanced) {
+        Runnable guard = () -> super.guard(container, item, patch, event, knockback, impact, advanced);
+        if (!BareHandGuard.blocksWithArms(item)) {
+            guard.run();
+            return;
+        }
+        // CeGuard takes the price out of the Focus while the guard runs, so a Focus that shrank has paid.
+        SorceryData data = SorceryPlayers.get(patch.getOriginal());
+        float before = data.getFocus();
+        BlockSound.during(patch.getOriginal(), guard, () -> data.getFocus() < before);
+    }
+
+    /**
+     * The hit is stopped, the player pays nothing, and an attacker within reach staggers. What comes from far is stopped in the way of his style
+     * ({@link StyleDefense#stopsFromFar}).
+     */
+    private void parry(SkillContainer container, CapabilityItem item, ServerPlayerPatch patch, TakeDamageEvent.Income event,
+                       Entity offender) {
+        ServerPlayer player = patch.getOriginal();
+        // Other skills of Epic Fight ask for this flag, for example Revelation.
+        event.setParried(true);
+        // Each block in a row costs more stamina than the last. A parry starts that count again.
+        container.getDataManager().setDataSync(EpicFightSkillDataKeys.PENALTY, 0.0F);
+
+        // For an arrow the offender is the arrow, so a shooter far away feels nothing.
+        boolean punishes = StyleDefense.parryPunishes(patch, offender);
+        if (offender instanceof LivingEntity attacker) {
+            repel(attacker, player, punishes ? 0.0F : SorceryConfig.GUARD_PARRY_PUSH_BLOCKS.get().floatValue());
+        }
+
+        AnimationAccessor<? extends StaticAnimation> clip = StyleDefense.stopsFromFar(patch, offender, true).orElse(null);
+        if (clip == null) {
+            clip = getGuardMotion(container, patch, item, BlockType.ADVANCED_GUARD);
+        }
+        if (!ShotAside.isMet(offender)) {
+            ParrySign.show(player, offender, patch.getYRot());
+        }
+        if (clip != null) {
+            patch.playAnimationSynchronized(clip, 0.0F);
+        }
+        fillFocus(player, event.getDamageSource().getEntity(), Optional.ofNullable(clip).map(AnimationAccessor::registryName));
+        // After the stagger: a few mobs have a reaction of their own to a blocked attack (the
+        // Vex, the Ravager), which this call starts and which then stands.
+        dealEvent(patch, event, true);
+    }
+
+    /**
+     * A parry is good fighting and fills the Focus by a piece of the bar ({@code ce/FocusGain}): more after a
+     * blow of his own, less for somebody who only defends. It takes no cursed energy and gives none. Who counts
+     * as an opponent is decided there.
+     *
+     * @param opponent who dealt the hit: for an arrow the archer, not the arrow
+     * @param clip     the recoil that plays, for the picture
+     */
+    private static void fillFocus(ServerPlayer player, @Nullable Entity opponent, Optional<ResourceLocation> clip) {
+        if (!SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.get()) {
+            FightLog.note(player, "This parry does not fill the Focus: switched off.");
+            return;
+        }
+        float before = SorceryPlayers.get(player).getFocus();
+        float filled = FocusGain.parried(player, opponent);
+        SpecialFx.focusFilled(player, clip, filled);
+        if (filled > 0.0F) {
+            FightLog.add(player, FightLogText.parryFilled(before, SorceryPlayers.get(player).getFocus()), "");
+        }
+    }
+
+    /**
+     * The attacker staggers and slides back. The stun comes first, because it stops the attacker
+     * where it stands. A target that cannot be stunned (stun immunity, a boss with its stun
+     * shield up, a mob without a flinch clip) is only pushed.
+     *
+     * @param pushBlocks 0 when the Punish follows by itself: then he stays in reach
+     */
+    private static void repel(LivingEntity attacker, ServerPlayer player, float pushBlocks) {
+        HurtableEntityPatch<?> attackerPatch = EpicFightCapabilities.getEntityPatch(attacker, HurtableEntityPatch.class);
+        if (attackerPatch == null) {
+            return; // Epic Fight does not animate this kind of entity.
+        }
+        if (attackerPatch.getStunShield() <= 0.0F) {
+            HoldStun.afterParry(player, attacker, SorceryConfig.GUARD_PARRY_STUN_SECONDS.get().floatValue());
+        }
+        // Something heavier than a zombie slides less far. Something lighter does not fly further,
+        // or the punch after the parry could never reach it.
+        float strength = Pushes.strengthNear(attackerPatch, pushBlocks);
+        if (strength > 0.0F) {
+            attackerPatch.knockBackEntity(player.position(), strength);
+        }
+    }
+
+    static int windowTicks() {
+        return ticks(SorceryConfig.GUARD_PARRY_WINDOW_SECONDS);
+    }
+
+    static int restTicks() {
+        return ticks(SorceryConfig.GUARD_PARRY_REST_SECONDS);
+    }
+
+    private static int ticks(ModConfigSpec.DoubleValue seconds) {
+        return (int) Math.round(seconds.get() * 20.0);
+    }
+
+    // =====================================================================
+    // What Epic Fight asks a guard skill
+    // =====================================================================
+
+    /** See the class comment: "no" to the advanced guard switches Epic Fight's own parry off. */
+    @Override
+    public boolean isHoldingWeaponAvailable(PlayerPatch<?> patch, CapabilityItem item, BlockType blockType) {
+        return blockType != BlockType.ADVANCED_GUARD && super.isHoldingWeaponAvailable(patch, item, blockType);
+    }
+
+    /** Epic Fight's plain guard lets shots through. Bare hands stop those that {@link ShotAside} sees coming. */
+    @Override
+    protected boolean isBlockableSource(DamageSource source, boolean advanced) {
+        return super.isBlockableSource(source, advanced || ShotAside.isMet(source.getDirectEntity()));
+    }
+
+    /**
+     * The clip of a parry, or of a block for a weapon that has none for a parry. A blocked shot is waved aside. None for a block in the middle of a Punish: the blow is
+     * stopped and paid for, and the fist goes on.
+     */
+    @Nullable
+    @Override
+    protected AnimationAccessor<? extends StaticAnimation> getGuardMotion(SkillContainer container, PlayerPatch<?> patch,
+                                                                         CapabilityItem item, BlockType blockType) {
+        if (blockType == BlockType.GUARD && GuardPunish.playedBy(patch).isPresent()) {
+            return null;
+        }
+        Optional<AnimationAccessor<? extends StaticAnimation>> wave = blockType == BlockType.GUARD ? ShotAside.blockedNow(patch) : Optional.empty();
+        if (wave.isPresent()) {
+            return wave.get();
+        }
+        AnimationAccessor<? extends StaticAnimation> clip = super.getGuardMotion(container, patch, item, blockType);
+        return clip == null && blockType == BlockType.ADVANCED_GUARD
+            ? super.getGuardMotion(container, patch, item, BlockType.GUARD)
+            : clip;
+    }
+
+    /** Both on the screen, so only a client calls them. */
+    @Override
+    public boolean shouldDraw(SkillContainer container) {
+        return GuardSign.isSeen(container, isBreaking(container));
+    }
+
+    @Override
+    public void drawOnGui(BattleModeGui gui, SkillContainer container, GuiGraphics graphics, float x, float y, float partialTick) {
+        GuardSign.draw(container, graphics, (int) x, (int) y);
+    }
+
+    /** The clip with which a broken guard throws him back plays, or he blends into it. */
+    private boolean isBreaking(SkillContainer container) {
+        PlayerPatch<?> patch = container.getExecutor();
+        AnimationAccessor<? extends StaticAnimation> clip = getGuardMotion(container, patch, patch.getPrimaryItemCapability(), BlockType.GUARD_BREAK);
+        return clip != null && clip.registryName().equals(patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName());
+    }
+
+    /**
+     * Epic Fight's Parrying starts to use the held item when it is put into the slot. This skill
+     * is put in by itself, perhaps while bread is in the hand, so the use is stopped again.
+     */
+    @Override
+    public void onInitiate(SkillContainer container, EntityEventListener listener) {
+        boolean wasUsingItem = container.getExecutor().getOriginal().isUsingItem();
+        super.onInitiate(container, listener);
+        container.runOnServer(patch -> {
+            if (!wasUsingItem) {
+                patch.getOriginal().stopUsingItem();
+            }
+        });
+    }
+
+    /** Nothing has to be learned first: the skill comes with the path. */
+    @Nullable
+    @Override
+    public Skill getPriorSkill() {
+        return null;
+    }
+
+    /** The icons on the skill's page: everything it can block with, and so parry with. */
+    @Override
+    public Set<WeaponCategory> getAvailableWeaponCategories() {
+        return this.guardMotions.keySet();
+    }
+
+    /**
+     * Epic Fight fills its creative tab with a skill book for every skill that names no tab. This
+     * one names a tab that is never shown, so there is no book of a skill nobody can learn.
+     */
+    @Override
+    public CreativeModeTab getCreativeTab() {
+        return HiddenCreativeTab.get();
+    }
+}

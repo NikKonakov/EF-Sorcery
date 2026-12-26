@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -12,31 +13,35 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /**
  * Debug mode and the server side of the test UI (the author's request of 2026-12-21).
  * <p>
- * <b>Debug mode</b> is one switch per player: {@code /sorcery debug on} and
- * {@code /sorcery debug off}. It starts on in the development run and off in a built jar
- * ({@link TestUiRules#startsOn}). While it is on (and, in a built jar, the player may use the debug
- * commands), the server sends that player the rows of the test panel a few times a second, and the client
- * draws them ({@code client/testui}).
+ * <b>Debug mode</b> (the player reads "test mode") is one switch per player: {@code /sorcery test}. It starts on in the
+ * development run and off in a built jar ({@link TestUiRules#startsOn}), where the command is not
+ * registered and the test UI never shows ({@link TestUiRules#shows}). While it is on, the server
+ * sends that player the rows of the test panel a few times a second, and the client draws them
+ * ({@code client/testui}).
  * <p>
- * The test UI stands apart from the game a player gets. It only reads: the sources registered
- * in {@link TestPanelSources} ask the mod's own classes for their values. Nothing in the mod's
- * rules asks this package for anything, and for a player with debug mode off no row is built
+ * Debug mode also lifts the limits of a real fight, so that a tester's progress counts in
+ * creative and with every mob (the author, 2026-12-25). That is the one rule of the mod that
+ * asks this package, in one place: {@code combat/CombatTracker.debugLifts}. The meters that never
+ * run out ({@link Endless}) change values and ask nothing of a rule.
+ * <p>
+ * Apart from that the test UI stands apart from the game a player gets. It only reads: the sources
+ * registered in {@link TestPanelSources} ask the mod's own classes for their values. For a player
+ * with debug mode off no row is built
  * and no packet is sent; all that runs here is the one check in {@link #onPlayerTick}.
  * <p>
  * Three things the panel shows are remembered by the features themselves, for every player,
- * because a rule must not ask whether debug mode is on: the last hit given and the last hit
+ * because no other rule may ask whether debug mode is on: the last hit given and the last hit
  * taken ({@code ce/HitReport}) and the last block ({@code cemoves/GuardDebug}). Each is one
  * small record per player, replaced by the next one.
  */
 public final class TestUi {
     private TestUi() {}
 
-    /** The permission level of the {@code /sorcery} command: an operator, or a single-player world with cheats on. */
-    public static final int DEBUG_PERMISSION_LEVEL = 2;
-
     /** Called once from the mod constructor. */
     public static void init() {
         NeoForge.EVENT_BUS.addListener(TestUi::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(TestUi::onChangedDimension);
+        Endless.init();
         CoreTestPanelRows.register();
     }
 
@@ -55,16 +60,26 @@ public final class TestUi {
             : TestUiRules.startsOn(FMLEnvironment.production);
     }
 
-    /** Switches debug mode for this player. The choice is saved with the player and survives death. */
+    /**
+     * Switches debug mode for this player. The choice is saved with the player and survives death. Off means
+     * a player like every other: every switch for testing goes off with it.
+     */
     public static void setOn(ServerPlayer player, boolean on) {
+        if (!on) {
+            for (TestSwitch each : TestSwitch.values()) {
+                if (each.isOn(player)) {
+                    each.flip(player);
+                }
+            }
+        }
         player.setData(SorceryAttachments.DEBUG_MODE, on);
     }
 
-    /** True when this player gets the panel right now: debug mode on and, in a built jar, allowed to use the debug commands. */
+    /** True when debug mode works for this player right now (the panel, the fight log, no limits on a real fight): switched on, and not in a built jar. */
     public static boolean shows(ServerPlayer player) {
         // The switch is asked first: for a player with debug mode off this is all that runs.
         return isOn(player)
-            && TestUiRules.shows(true, player.hasPermissions(DEBUG_PERMISSION_LEVEL), FMLEnvironment.production);
+            && TestUiRules.shows(true, FMLEnvironment.production);
     }
 
     /** Server, every tick of every player: send the panel's rows when they are due, or "off" once. */
@@ -75,17 +90,30 @@ public final class TestUi {
         boolean clientHasIt = player.hasData(SorceryAttachments.TEST_PANEL_SENT) && player.getData(SorceryAttachments.TEST_PANEL_SENT);
         if (!shows(player)) {
             if (clientHasIt) {
-                // Switched off, or no longer an operator: the client is told once to stop drawing.
+                // Switched off: the client is told once to stop drawing.
                 PacketDistributor.sendToPlayer(player, new TestPanelPayload(TestPanel.Snapshot.OFF));
                 player.setData(SorceryAttachments.TEST_PANEL_SENT, false);
             }
             return;
         }
+        Endless.fill(player);
+        EnemyWatch.tick(player);
         if (TestUiRules.sendsNow(player.tickCount, clientHasIt)) {
             PacketDistributor.sendToPlayer(player, new TestPanelPayload(TestPanelSources.snapshot(player)));
             if (!clientHasIt) {
                 player.setData(SorceryAttachments.TEST_PANEL_SENT, true);
             }
+        }
+    }
+
+    /**
+     * After a portal the client has a new player object, whose panel starts empty, while the
+     * server's player is the same one. Forgetting that the rows were sent makes the next tick
+     * send them at once, so the panel does not blink off until the next regular send.
+     */
+    private static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            player.setData(SorceryAttachments.TEST_PANEL_SENT, false);
         }
     }
 

@@ -30,13 +30,13 @@ This file is for the presentation agent (Codex), which makes animations, effects
 
 | Option | How | Good | Catch |
 |---|---|---|---|
-| 1. Codex pushes a branch (suggested, not decided) | Codex gets write access to this repo and pushes `codex/<area>-<nn>`. A gameplay agent checks it and opens the draft pull request | No hand copying. One branch per area | Another vendor's agent can then write to the repo. The author decides this, and first turns on "require a pull request and a green Build" for `main` |
-| 2. Archive in the project chat (in use) | Codex packs an archive. The author drops it in the project chat. A gameplay agent checks it and opens the draft pull request | Works today. Used for Motion Studies 01 | The chat may refuse archives, audio and video. Then send the files inside one by one |
+| 1. Codex pushes a branch (suggested, not decided) | Codex gets write access to this repo and pushes `codex/<area>-<nn>`. A gameplay agent checks it and brings it in as one commit on the open pull request's branch | No hand copying. One branch per area | Another vendor's agent can then write to the repo. The author decides this, and first turns on "require a pull request and a green Build" for `main` |
+| 2. Archive in the project chat (in use) | Codex packs an archive. The author drops it in the project chat. A gameplay agent checks it and brings it in as one commit on the open pull request's branch | Works today. Used for Motion Studies 01 | The chat may refuse archives, audio and video. Then send the files inside one by one |
 | 3. Archive on the author's PC | The author saves the archive in a folder next to the repo. An agent session on that PC checks it and pushes the branch | Works for audio too | Not tried yet. Needs working `git push` on the PC |
 
 In every option the same rules hold:
 
-- One delivery covers one area: animations, or sound, or particles, or a Java prototype.
+- One delivery covers one area: animations, or sound, or particles, or a Java prototype. Since 2026-12-22 particles and textures are made by the Claude agents (`docs/agent-coordination.md`, "Who does what"), so a new delivery is animations or sound; the particle rules below stay for a pack the author hands over as a reference.
 - Nothing is merged by an agent. The author merges after the in-game test.
 - A delivery starts from the current `main`, files included: Codex takes the copy in `main` as its starting point, not its own older copy. The manifest names the base commit.
 
@@ -169,7 +169,7 @@ Who sets a hit window: the manifest's timing row comes from the presentation sid
 | `biped/lab/braced_sweep` | Wide right swing over a planted left leg | 1.20 s | 0.52 to 0.70 s | Right hand | Returns to its start; sways up to 0.18 blocks on the way |
 | `biped/lab/step_in_cross` | Short right straight with a step | 0.50 s | 0.20 to 0.28 s | Right hand | Ends 0.32 blocks forward |
 
-No moveset uses these clips. Each one plays only with a command, in a world with cheats on:
+**Out of the mod since Dec 25:** the three files are in [unused-moves](unused-moves/study-clips.md), which says how to put one back. Until then each one played with a command, in a world with cheats on:
 
 ```
 /epicfight animator play @s epicfight_sorcery:biped/lab/step_in_cross
@@ -207,7 +207,7 @@ Record of delivery 01:
 
 Hashes, delivered and committed:
 
-| Clip | sha256 as delivered (`studies/`) | sha256 as committed (`biped/lab/`) |
+| Clip | sha256 as delivered (`studies/`) | sha256 as committed (`biped/lab/`, now `docs/unused-moves/clips/lab/`) |
 |---|---|---|
 | `folding_reach.json` | `6085f6eafce10332202bbb2cc18dd5980dee49bdc31652a034778be948a196d8` | `5ae119e9db57e2225c06973442942e131c84468e277bbeea0853098a03c697ae` |
 | `braced_sweep.json` | `98bef56a5bdfc7adeb2ac23867759e3ec78951a2fea887b1c7774a0694ae6363` | `eda4fa942f2cdf0814ca02b126089d6a2028658c416df91802e660e3e3399840` |

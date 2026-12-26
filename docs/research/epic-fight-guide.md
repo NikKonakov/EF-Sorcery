@@ -4,7 +4,7 @@ As of Dec 13, 2026
 
 > Exported from the Claude Doc of the same name. The live, editable copy (with its diagrams) is the Claude Doc; this file is a snapshot for the repo.
 
-Every v0.1 feature can be built on Epic Fight 21.17.3 hooks plus one small mixin for bare hands, if CE, tier and Zone state live in Sorcery's own player data. Contents: 1 Start here · 2 Feature map · 3 Registration basics · 4 Divergent Fist · 5 Black Flash · 6 Zone · 7 CE and Buffer · 8 Cursed mobs and relics · 9 Animations without Blender · 10 Gaps and traps · 11 Addon lessons · 12 Sources.
+Every v0.1 feature can be built on Epic Fight 21.17.3 hooks plus one small mixin for bare hands, if CE, tier and Zone state live in Sorcery's own player data. Contents: 1 Start here · 2 Feature map · 3 Registration basics · 4 Divergent Fist · 5 Black Flash · 6 Zone · 7 CE and Focus · 8 Cursed mobs and relics · 9 Animations without Blender · 10 Gaps and traps · 11 Addon lessons · 12 Sources.
 
 ## 1. Start here
 
@@ -23,7 +23,7 @@ Next steps:
 - [ ] Register a `SORCERY_TECHNIQUE` skill category and slot (about 15 min).
 - [ ] Add the CE attachment, one sync payload and a HUD bar (about 1–2 h).
 - [ ] Prototype Black Flash: tick window + multiplier + one custom hit particle (about 2 h).
-- [ ] Generate one punch with `synth_anim.py` and test it in game (about 30 min).
+- [ ] Optional: generate one punch with `synth_anim.py` (section 9) and test it in game (about 30 min).
 
 ## 2. Feature map
 
@@ -38,7 +38,7 @@ Next steps:
 | Black Flash look | Custom `HitParticleType`, spawned server side; extensible entity pairing packet type (like `FLASH_WHITE`) | Screen flash layer, hitstop, camera shake |
 | Zone | Skill with `DURATION`, `setDurationSynchronize`, listeners in `onInitiate`; `EntityDecorations` for aura | Nothing major |
 | CE resource | Own `AttachmentType`; gain via `DELIVER_DAMAGE_POST`, `TAKE_DAMAGE_POST`, `KILL_ENTITY` | Resource type (`Skill.Resource` is closed) |
-| Buffer key | Own `KeyMapping` or `InputAction` enum entry, then `sendCastRequest` on the custom slot | No built-in key for custom slots |
+| Focus key | Own `KeyMapping` or `InputAction` enum entry, then `sendCastRequest` on the custom slot | No built-in key for custom slots |
 | Armor penalty above 7 | `player.getArmorValue()` + transient attribute modifier or `ValueModifier` | Threshold logic (Epic Fight only has weight) |
 | CE bar | `RegisterGuiLayersEvent` layer copying the stamina bar | No hook into `BattleModeGui` |
 | Cursed mobs | `EpicFightEventHooks.Registry.ENTITY_PATCH` + patch extending `ZombiePatch` | Own entity types |
@@ -147,7 +147,7 @@ Recommended Black Flash flow:
 2. **Input:** what the player times (a second press near contact, or landing the hit inside the window) is a design choice for you. The client may show a hint but must not decide.
 3. **Damage:** in `DELIVER_DAMAGE_PRE`, if the flag is set and `getDamageSource().getAnimation()` is a Divergent Fist attack, call `attachDamageModifier(ValueModifier.multiplier(x))`. Same place: `attachImpactModifier`, `setStunType(StunType.LONG)`. Templates: `skill/passive/BonebreakerSkill.java:45-55`, `VengeanceSkill.java:67-81`.
 4. **Particle:** register `BLACK_FLASH = new HitParticleType(true, CENTER_OF_TARGET, ATTACKER_XY_ROTATION)`, add a client provider (copy `HitBluntParticle`), and in `DELIVER_DAMAGE_POST` call `spawnParticleWithArgument((ServerLevel) level, target, attacker)` plus a sound.
-5. **Flash and hitstop:** send your own payload (or add a value to the extensible entity pairing packet type, like `FLASH_WHITE` in `HyperVitalitySkill`). Draw the flash in your own GUI layer. For hitstop, try `LivingEntityPatch.pauseAnimator(Action.HARD_PAUSE, ...)` for 2–4 ticks on attacker and target (`LivingEntityPatch.java:725-741`); untested, it does not freeze movement.
+5. **Flash and hitstop:** send your own payload (or add a value to the extensible entity pairing packet type, like `FLASH_WHITE` in `HyperVitalitySkill`). Draw the flash in your own GUI layer. For hitstop, try `LivingEntityPatch.pauseAnimator(Action.HARD_PAUSE, ...)` for 2–4 ticks on attacker and target (`LivingEntityPatch.java:725-741`); untested, it does not freeze movement. **Since Dec 23 the mod has its own hit-stop and does not use the pause: [hit-stop.md](hit-stop.md) says why.**
 6. **Camera shake:** none in core. Use NeoForge `ViewportEvent.ComputeCameraAngles`; for a zoom pulse, `ViewportEvent.ComputeFov`.
 
 **Trap, verified:** `DealDamageEvent.Pre.setModifiedDamage` has no effect. The event is posted at `VanillaEntityEventHooks.java:230-231` and its value is never read back.
@@ -172,7 +172,7 @@ A plain `MobEffect` plus attribute modifiers also works for the stat part. `STUN
 
 Avoid Devil Trigger's approach of forcing armour items into the player's slots; it is fragile. Use a render-only patched layer instead.
 
-## 7. CE and Buffer
+## 7. CE and Focus
 
 **Store CE in a NeoForge `AttachmentType` with `.serialize(codec)` and `.copyOnDeath()`, change it only on the server, and sync it with one small payload.**
 
@@ -194,12 +194,12 @@ Avoid Devil Trigger's approach of forcing armour items into the player's slots; 
 - **Spend from skills:** `Resource.NONE`, check CE in `canExecute`, subtract in `executeOnServer`. Or listen to `CONSUME_SKILL` like `ForbiddenStrengthSkill.java:22-50`.
 - **Global listener shape:** `EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(e -> {...}, "sorcery:ce_gain", 0)` in the mod constructor. All entity hooks are server side and fire only for Epic Fight attacks.
 
-**Buffer key**
+**Focus key**
 
 1. Register a `KeyMapping` (or an `InputAction` enum entry via `InputAction.ENUM_MANAGER.registerEnumCls`) with `KeyConflictContext.IN_GAME`. Do not use N; Drawlade Counter and Epic Skills both default to it.
 2. On press, check `ClientEngine.getInstance().isEpicFightMode()`.
 3. Call `playerpatch.getSkill(SORCERY_SLOT).sendCastRequest(playerpatch, ControlEngine.getInstance())` (as `RevelationSkill.java:114`). The server then runs `executeOnServer` and checks CE.
-4. For a hold-to-charge Buffer, implement `ChargeableSkill` (`skill/mover/DemolitionLeapSkill.java`) or `HoldableSkill` with `ActivateType.HELD`.
+4. For a hold-to-charge Focus, implement `ChargeableSkill` (`skill/mover/DemolitionLeapSkill.java`) or `HoldableSkill` with `ActivateType.HELD`.
 
 **HUD bar:** register a layer in `RegisterGuiLayersEvent` with `registerAbove(VanillaGuiLayers.HOTBAR, ...)` and copy the stamina bar look (`client/gui/BattleModeGui.java:63-93`). A skill in a custom slot with `shouldDraw()=true` also appears in Epic Fight's own skill row.
 
@@ -247,7 +247,7 @@ C = confirmed in code or data. I = inferred. Paths: `api/asset/JsonAssetLoader.j
 
 **Register and play:** register with `nextAccessor("biped/combat/x", acc -> new ComboAttackAnimation(..., Armatures.BIPED.get().toolR, acc, Armatures.BIPED))`, put the file at `assets/<modid>/animmodels/animations/biped/combat/x.json`, and play from the server with `LivingEntityPatch.playAnimationSynchronized(accessor, transition)` (`:665`). Line the contact key up with the phase's contact time to anchor the Black Flash window.
 
-**Synthesis script** (project files, `ef-sorcery/epicfight-research/anim-synth/`):
+**Synthesis script** (project files, `ef-sorcery/epicfight-research/anim-synth/`; also in the git history, commit `acbe713`, `tools/anim-synth/`):
 
 ```
 python3 synth_anim.py roundtrip <biped.json> <anim.json> [...]
@@ -279,7 +279,7 @@ Poses are written as Euler angles per joint at given times, then converted to de
 | Bare hands have no capability | No API can swap the empty-hand moveset | Mixin on `getHoldingItemCapability` (section 4) |
 | `ApplyStunEvent` never stores `stunTime` | `getStunTime()` starts at 0 | Do not rely on it |
 | Mob patch built before NBT loads | Tag-based datapack variants may not apply | Own entity types |
-| Custom skill slots have no key | Buffer key not automatic | Own key + `sendCastRequest` |
+| Custom skill slots have no key | Focus key not automatic | Own key + `sendCastRequest` |
 | Docs out of date | Slot example names crash; `api/neoevent` gone; `triggerOnPress` overload missing | Follow the code, not the docs |
 | Great Swordsman enum bug | Its bad `registerEnumCls` aborts enum loading for mod ids sorting after "greatswordsman", which includes `sorcery` | Test with Great Swordsman installed; consider a mod id sorting before "g" |
 

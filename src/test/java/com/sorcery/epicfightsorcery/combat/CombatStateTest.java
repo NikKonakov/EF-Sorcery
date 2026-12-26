@@ -277,6 +277,117 @@ class CombatStateTest {
         assertFalse(tick());
     }
 
+    // ---------------------------------------------------------------
+    // A clean fight: no health lost since the mob's first attack (the style ladder's step Mastery)
+    // ---------------------------------------------------------------
+
+    @Test
+    void aFightIsCleanUntilThePlayerLosesHealth() {
+        state.opponentAttacked(ZOMBIE);
+        tick(5);
+        assertTrue(state.isCleanFight(ZOMBIE), "the attack was blocked: nothing was lost");
+
+        state.playerLostHealth();
+
+        assertFalse(state.isCleanFight(ZOMBIE));
+        state.opponentAttacked(ZOMBIE);
+        state.playerHit(ZOMBIE);
+        assertFalse(state.isCleanFight(ZOMBIE), "more blows do not make it clean again");
+    }
+
+    @Test
+    void aMobThatNeverAttackedHasNoCleanFight() {
+        state.playerHit(ZOMBIE);
+
+        assertFalse(state.isCleanFight(ZOMBIE), "a kill from behind is not a fight");
+    }
+
+    @Test
+    void healthLostToAnythingSpoilsEveryOpenFightAndNoLaterOne() {
+        state.opponentAttacked(ZOMBIE);
+        state.playerLostHealth();
+        // The skeleton joins after the health was lost: its fight starts clean.
+        state.opponentAttacked(SKELETON);
+
+        assertFalse(state.isCleanFight(ZOMBIE));
+        assertTrue(state.isCleanFight(SKELETON));
+    }
+
+    @Test
+    void whenCleanFightsStartOverAnOpenFightIsNoLongerCleanAndGoesOn() {
+        // The style ladder calls this when a step opens: the fight began before the new goal did.
+        state.opponentAttacked(ZOMBIE);
+        state.cleanFightsStartOver();
+
+        assertFalse(state.isCleanFight(ZOMBIE));
+        assertTrue(state.isFighting(ZOMBIE), "the fight itself is not over");
+        // A mob that attacks from now on has a clean fight.
+        state.opponentAttacked(SKELETON);
+        assertTrue(state.isCleanFight(SKELETON));
+    }
+
+    @Test
+    void aFightThatIsNotCleanSaysWhy() {
+        assertEquals(CombatState.Clean.NO_FIGHT, state.cleanOf(ZOMBIE), "a mob that never attacked");
+        state.opponentAttacked(ZOMBIE);
+        assertEquals(CombatState.Clean.CLEAN, state.cleanOf(ZOMBIE));
+        assertEquals(1, state.cleanFights());
+
+        state.cleanFightsStartOver();
+        assertEquals(CombatState.Clean.BEGAN_BEFORE_GOAL, state.cleanOf(ZOMBIE));
+        assertEquals(0, state.cleanFights());
+
+        // Lost health is the answer when both are true: it is what the player can change.
+        state.playerLostHealth();
+        assertEquals(CombatState.Clean.HEALTH_LOST, state.cleanOf(ZOMBIE));
+
+        // The skeleton joins now: one of the two open fights is clean.
+        state.opponentAttacked(SKELETON);
+        assertEquals(2, state.opponents());
+        assertEquals(1, state.cleanFights());
+
+        // A fight that is over takes both marks with it.
+        state.opponentDied(ZOMBIE, 0);
+        assertEquals(CombatState.Clean.NO_FIGHT, state.cleanOf(ZOMBIE));
+        state.opponentAttacked(ZOMBIE);
+        assertEquals(CombatState.Clean.CLEAN, state.cleanOf(ZOMBIE), "the same mob attacks again: a new fight");
+    }
+
+    @Test
+    void healthLostBeforeTheFightDoesNotCount() {
+        state.playerLostHealth();
+        state.opponentAttacked(ZOMBIE);
+
+        assertTrue(state.isCleanFight(ZOMBIE));
+    }
+
+    @Test
+    void aFightThatEndedAndStartsAgainIsANewFight() {
+        state.opponentAttacked(ZOMBIE);
+        state.playerLostHealth();
+        tick(MEMORY + 1);
+        assertFalse(state.isFighting(ZOMBIE));
+        assertFalse(state.isCleanFight(ZOMBIE), "no fight, so no clean fight");
+
+        state.opponentAttacked(ZOMBIE);
+
+        assertTrue(state.isCleanFight(ZOMBIE));
+    }
+
+    @Test
+    void theDeathOfTheMobAndClearForgetTheMark() {
+        state.opponentAttacked(ZOMBIE);
+        state.playerLostHealth();
+        state.opponentDied(ZOMBIE, LINGER);
+        state.opponentAttacked(ZOMBIE);
+        assertTrue(state.isCleanFight(ZOMBIE), "the same id in a new fight starts clean");
+
+        state.playerLostHealth();
+        state.clear();
+        state.opponentAttacked(ZOMBIE);
+        assertTrue(state.isCleanFight(ZOMBIE));
+    }
+
     @Test
     void clearEndsEveryFight() {
         state.opponentAttacked(ZOMBIE);
@@ -309,5 +420,36 @@ class CombatStateTest {
             }
         }
         assertEquals(1200, combatTicks);
+    }
+
+    @Test
+    void aFightThePlayerOpenedInDebugModeEndsWithDebugModeAndARealOneDoesNot() {
+        state.opensInDebugMode(ZOMBIE);
+        state.opponentAttacked(SKELETON);
+        state.opensInDebugMode(SKELETON);
+        assertTrue(state.isFighting(ZOMBIE) && state.isCleanFight(ZOMBIE));
+        assertFalse(state.isRealFight(ZOMBIE));
+        assertTrue(state.isRealFight(SKELETON), "a hit back does not change who began");
+
+        state.endFightsOfDebugMode();
+        assertFalse(state.isFighting(ZOMBIE));
+        assertTrue(state.isFighting(SKELETON));
+    }
+
+    @Test
+    void aMobThatAttacksAfterThePlayersHitIsInARealFight() {
+        state.opensInDebugMode(ZOMBIE);
+        state.playerLostHealth();
+        state.cleanFightsStartOver();
+        state.opponentAttacked(ZOMBIE);
+        assertTrue(state.isCleanFight(ZOMBIE), "debug mode is stricter than ordinary play, where the fight begins now");
+        state.endFightsOfDebugMode();
+        assertTrue(state.isRealFight(ZOMBIE));
+
+        // Nothing of a fight that is over is remembered: the same mob begins the next one.
+        state.opensInDebugMode(SKELETON);
+        state.opponentDied(SKELETON, 0);
+        state.opponentAttacked(SKELETON);
+        assertTrue(state.isRealFight(SKELETON));
     }
 }

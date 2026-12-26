@@ -1,0 +1,220 @@
+package com.sorcery.epicfightsorcery.testui;
+
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
+import com.sorcery.epicfightsorcery.text.NumberText;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * The numbers a tester sets while he plays: the tab "Config" of the test menu on F7 and {@code /sorcery test set} (the author,
+ * Dec 26: tabs, "for example Set, Config"). Each stands for one or more settings of the mod's config file, all of them read anew
+ * whenever they are needed, so a change counts at once; it is written into the file and is still there after a restart.
+ * <p>
+ * No damage here: that is the balance profile's, and its turn comes later.
+ * <p>
+ * A new one is a value here and nothing else: the word, the row and its hint come from it.
+ */
+public enum TestDial {
+    /** The styles rest for different times, so this one is the multiplier on all of them. */
+    DODGE_REST("rest", "Dodge rest", "How long a dash and a dodge need to come back, from the next one on. All four styles change together, each keeps its own share",
+        Unit.TIMES, () -> List.of(SorceryConfig.STYLE_DODGE_REST_TIMES), 0.0, 2.0, 0.1),
+    SPECIAL_COOLDOWN("cooldown", "Special cooldown", "How long until the same special may be used again. Counts for one that waits already",
+        Unit.SECONDS, () -> List.copyOf(SorceryConfig.SPECIAL_COOLDOWNS.values()), 0.0, 30.0, 1.0),
+    HIT_STUN("stun", "Stun after a hit", "How long an ordinary hit holds a mob. Specials keep their own stun",
+        Unit.SECONDS, () -> List.of(SorceryConfig.HOLD_AFTER_HIT_SECONDS), 0.0, 2.0, 0.1),
+    HIT_BOX("hitbox", "Hit box size", "How far round the fist or the foot an ordinary hit meets somebody, in every style. F3 + B shows the boxes. Of the specials only the Lariat follows",
+        Unit.TIMES, () -> List.of(SorceryConfig.STYLE_HIT_BOX_TIMES), 0.75, 1.5, 0.05),
+    THROW("throw", "Throw distance", "How far the last hit of a series, the Zone and every special send an enemy",
+        Unit.TIMES, SorceryConfig::throwDistances, 0.0, 2.0, 0.1),
+    BLOCK_ANSWER("window", "Punish, Zone time", "How long after a blocked blow a press gives the Punish or the Zone",
+        Unit.SECONDS, () -> List.of(SorceryConfig.STYLE_BLOCK_ANSWER_SECONDS), 0.0, 1.0, 0.05),
+    ZONE_SIZE("zone", "Zone size", "How far round you the Zone reaches",
+        Unit.BLOCKS, () -> List.of(SorceryConfig.STYLE_ZONE_REACH), 1.0, 6.0, 0.5);
+
+    /** Typed in place of a number, it gives back the mod's own. */
+    public static final String USUAL = "usual";
+
+    /** What the number counts. */
+    private enum Unit {
+        SECONDS(" s"), BLOCKS(" blocks"),
+        /** How many times the usual number, for settings that differ from each other. */
+        TIMES("");
+
+        private final String after;
+
+        Unit(String after) {
+            this.after = after;
+        }
+    }
+
+    /** Two numbers this close are the same one: a factor comes back from the file with a rounding. */
+    private static final double SAME = 1.0E-4;
+
+    private final String word;
+    private final String shownName;
+    private final String effect;
+    private final Unit unit;
+    private final Supplier<List<ModConfigSpec.DoubleValue>> settings;
+    private final double min;
+    private final double max;
+    private final double step;
+
+    TestDial(String word, String shownName, String effect, Unit unit, Supplier<List<ModConfigSpec.DoubleValue>> settings, double min, double max, double step) {
+        this.word = word;
+        this.shownName = shownName;
+        this.effect = effect;
+        this.unit = unit;
+        this.settings = settings;
+        this.min = min;
+        this.max = max;
+        this.step = step;
+    }
+
+    /** What is typed after {@code /sorcery test set}. */
+    public String word() {
+        return this.word;
+    }
+
+    public String shownName() {
+        return this.shownName;
+    }
+
+    /** What it means, in one or two sentences without the last full stop. */
+    public String effect() {
+        return this.effect;
+    }
+
+    public double min() {
+        return this.min;
+    }
+
+    public double max() {
+        return this.max;
+    }
+
+    public double step() {
+        return this.step;
+    }
+
+    /** The settings behind it. */
+    public List<ModConfigSpec.DoubleValue> settings() {
+        return this.settings.get();
+    }
+
+    /** The number it has when nobody changed anything. */
+    public double usual() {
+        return this.unit == Unit.TIMES ? 1.0 : this.settings().getFirst().getDefault();
+    }
+
+    /** The number now. When the settings behind it differ from each other, it is that of the first one. */
+    public double number() {
+        for (ModConfigSpec.DoubleValue setting : this.settings()) {
+            if (this.unit != Unit.TIMES || setting.getDefault() > 0.0) {
+                return this.numberOf(setting);
+            }
+        }
+        return this.usual();
+    }
+
+    private double numberOf(ModConfigSpec.DoubleValue setting) {
+        return this.unit == Unit.TIMES ? setting.get() / setting.getDefault() : setting.get();
+    }
+
+    /** Whether every setting behind it has the number of the mod. */
+    public boolean isUsual() {
+        return this.settings().stream().allMatch(TestDial::isUsual);
+    }
+
+    static boolean isUsual(ModConfigSpec.DoubleValue setting) {
+        return Math.abs(setting.get() - setting.getDefault()) < SAME;
+    }
+
+    /** Writes the number into all its settings and into the file. */
+    public void set(double number) {
+        this.put(number);
+        SorceryConfig.SPEC.save();
+    }
+
+    /** The same without the file. Public for the GameTests. */
+    public void put(double number) {
+        double inside = Math.max(this.min, Math.min(this.max, number));
+        for (ModConfigSpec.DoubleValue setting : this.settings()) {
+            // Through a text of four digits, so that the file has 2.4 and not 2.4000000000000004.
+            setting.set(this.unit == Unit.TIMES ? Math.round(inside * setting.getDefault() * 10000.0) / 10000.0 : inside);
+        }
+    }
+
+    public void setUsual() {
+        this.settings().forEach(setting -> setting.set(setting.getDefault()));
+        SorceryConfig.SPEC.save();
+    }
+
+    /** All of them, and the freeze at a hit, as the mod has them. */
+    public static void setAllUsual() {
+        for (TestDial each : values()) {
+            each.settings().forEach(setting -> setting.set(setting.getDefault()));
+        }
+        // Writes the file.
+        SorceryConfig.useHitStopSet(HitStopSet.START);
+    }
+
+    /** Whether there is anything to give back. */
+    public static boolean areAllUsual() {
+        for (TestDial each : values()) {
+            if (!each.isUsual()) {
+                return false;
+            }
+        }
+        return SorceryConfig.hitStopSet().filter(HitStopSet.START::equals).isPresent();
+    }
+
+    /**
+     * A number of this dial as a player reads it.
+     *
+     * @param style whose rest is told for the rests, which differ from style to style
+     */
+    public String words(double number, FightingStyle style) {
+        if (this == DODGE_REST) {
+            return NumberText.oneDecimal((float) (number * SorceryConfig.defense(style).dashRestSeconds())) + Unit.SECONDS.after;
+        }
+        String shown = this.step >= 1.0 ? String.valueOf(Math.round(number)) : this.step < 0.1 ? NumberText.twoDecimals((float) number) : NumberText.oneDecimal((float) number);
+        return this.unit == Unit.TIMES ? "x" + shown : shown + this.unit.after;
+    }
+
+    /**
+     * Everything that is not as the mod has it, as plain text, for the tester to hand on: first the dials in words, then every
+     * changed setting of the file under its own name, also one that no dial stands for, or that is only left from an older build.
+     */
+    public static String changed(FightingStyle style) {
+        List<String> lines = new ArrayList<>();
+        SorceryConfig.hitStopSet().ifPresentOrElse(set -> {
+            if (set != HitStopSet.START) {
+                lines.add("Freeze: " + set.word() + " (usual " + HitStopSet.START.word() + ")");
+            }
+        }, () -> lines.add("Freeze: numbers of your own"));
+        for (TestDial each : values()) {
+            if (!each.isUsual()) {
+                lines.add(each.shownName + ": " + each.words(each.number(), style) + " (usual " + each.words(each.usual(), style) + ")");
+            }
+        }
+        List<String> settings = new ArrayList<>();
+        for (ModConfigSpec.ConfigValue<?> each : SorceryConfig.all()) {
+            boolean usual = each instanceof ModConfigSpec.DoubleValue number ? isUsual(number) : each.get().equals(each.getDefault());
+            if (!usual) {
+                settings.add(SorceryConfig.keyOf(each) + " = " + each.get() + " (usual " + each.getDefault() + ")");
+            }
+        }
+        if (settings.isEmpty()) {
+            return "Epic Fight: Sorcery: every number is as usual.";
+        }
+        lines.addFirst("Epic Fight: Sorcery, changed numbers");
+        lines.add("");
+        lines.add("In the config file:");
+        lines.addAll(settings);
+        return String.join("\n", lines);
+    }
+}

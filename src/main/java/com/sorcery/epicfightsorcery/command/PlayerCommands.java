@@ -1,0 +1,189 @@
+package com.sorcery.epicfightsorcery.command;
+
+import static com.sorcery.epicfightsorcery.command.CommandAnswers.choice;
+import static com.sorcery.epicfightsorcery.command.CommandAnswers.fail;
+import static com.sorcery.epicfightsorcery.command.CommandAnswers.name;
+import static com.sorcery.epicfightsorcery.command.CommandAnswers.percent;
+import static com.sorcery.epicfightsorcery.command.CommandAnswers.say;
+import static com.sorcery.epicfightsorcery.command.CommandAnswers.targeted;
+import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
+
+import com.mojang.brigadier.arguments.FloatArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.CursedEnergy;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPath;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.feat.Feat;
+import com.sorcery.epicfightsorcery.feat.FeatGrants;
+import com.sorcery.epicfightsorcery.feat.Feats;
+import com.sorcery.epicfightsorcery.fist.StyleLadder;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * The commands that set one value of a player: path, stage, style, energy, Focus and trials.
+ * <p>
+ * They only change the stored value. They do not play effects or run the rules that normally lead to
+ * it, which is what makes them useful for testing one feature alone. There is no command for the
+ * hidden meters (Flow, Spark, Zone); a test sets them on the player's data directly.
+ */
+final class PlayerCommands {
+    private PlayerCommands() {}
+
+    static List<LiteralArgumentBuilder<CommandSourceStack>> build() {
+        return List.of(
+            // A path that is only shown as locked in this version is not among the names.
+            choice("path", named(SorceryPath::id, Arrays.stream(SorceryPath.values()).filter(SorceryPath::playable).toList()),
+                PlayerCommands::setPath),
+            // The word is "stage" (the author's command scheme); what it sets is the step on the style ladder.
+            choice("stage", named(StyleStep::id, List.of(StyleStep.values())), PlayerCommands::setStage),
+            choice("style", styles(), PlayerCommands::setStyle),
+            Commands.literal("energy").then(targeted(
+                Commands.argument("amount", FloatArgumentType.floatArg(0.0F)), PlayerCommands::setCursedEnergy)),
+            Commands.literal("focus").then(targeted(
+                Commands.argument("percent", FloatArgumentType.floatArg(0.0F, 100.0F)), PlayerCommands::setFocus)),
+            Commands.literal("trial").then(targeted(
+                Commands.argument("trial", ResourceLocationArgument.id()).suggests(TRIAL_SUGGESTIONS), PlayerCommands::passTrial)));
+    }
+
+    /** The styles by the names a player reads. The names in saves still work ({@link OldNames}). */
+    private static Map<String, FightingStyle> styles() {
+        return named(FightingStyle::commandWord, List.of(FightingStyle.values()));
+    }
+
+    private static <T> Map<String, T> named(Function<T, String> name, List<T> values) {
+        Map<String, T> named = new LinkedHashMap<>();
+        values.forEach(value -> named.put(name.apply(value), value));
+        return named;
+    }
+
+    /**
+     * Offers the trials while typing (in the code a trial is a feat, {@link Feats}), by their short names: "ce_guard" for
+     * {@code epicfight_sorcery:ce_guard}. A trial another mod added keeps its full id.
+     */
+    private static final SuggestionProvider<CommandSourceStack> TRIAL_SUGGESTIONS = (context, builder) -> {
+        List<String> names = new ArrayList<>();
+        for (ResourceLocation id : Feats.ids()) {
+            names.add(shortName(id));
+        }
+        return SharedSuggestionProvider.suggest(names, builder);
+    };
+
+    private static int setPath(CommandContext<CommandSourceStack> context, ServerPlayer target, SorceryPath path) {
+        SorceryData data = SorceryPlayers.get(target);
+        if (path == SorceryPath.SORCERER) {
+            // The same call the real awakening uses, so a test Sorcerer also has Reinforcement.
+            boolean becameOne = data.awaken();
+            // And, like every new Sorcerer, with the reserve of cursed energy (step 2.4).
+            CursedEnergy.fillToReserve(target);
+            if (becameOne) {
+                // And with the first Focus: full, and it does not drain until it is used.
+                FocusCharge.firstFocus(target);
+            }
+        } else {
+            data.setPath(path);
+        }
+        say(context, name(target) + " is now on the path " + path.id() + ".");
+        return 1;
+    }
+
+    private static int setStage(CommandContext<CommandSourceStack> context, ServerPlayer target, StyleStep step) {
+        // Set without the announcement a step earned in a fight gets: this is a test tool.
+        StyleLadder.set(target, step);
+        say(context, name(target) + " is on the step " + step.id() + ".");
+        return 1;
+    }
+
+    private static int setStyle(CommandContext<CommandSourceStack> context, ServerPlayer target, FightingStyle style) {
+        SorceryData data = SorceryPlayers.get(target);
+        data.setFightingStyle(style);
+        // fist/SorcererFist sees the change in the next player tick and has Epic Fight send the new moves.
+        say(context, name(target) + " fights as " + style.shownName() + (data.usesDivergentFist() ? "." : " once a Sorcerer."));
+        return 1;
+    }
+
+    private static int setCursedEnergy(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        float amount = FloatArgumentType.getFloat(context, "amount");
+        SorceryPlayers.get(target).setCursedEnergy(amount);
+        say(context, "Cursed energy of " + name(target) + " set to " + oneDecimal(amount) + ".");
+        return 1;
+    }
+
+    private static int setFocus(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        // Typed in percent, like the bar shows it; kept as a share from 0 to 1.
+        float value = FloatArgumentType.getFloat(context, "percent") / 100.0F;
+        SorceryPlayers.get(target).setFocus(value);
+        // A Focus set by command keeps its level for focus.holdSeconds, like a charged one.
+        FocusCharge.heldFromNow(target);
+        say(context, "Focus of " + name(target) + " set to " + percent(value) + ".");
+        return 1;
+    }
+
+    private static int passTrial(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        ResourceLocation id = featId(ResourceLocationArgument.getId(context, "trial"));
+        Optional<Feat> feat = Feats.byId(id);
+        if (feat.isEmpty()) {
+            return fail(context, "Unknown trial \"" + shortName(id) + "\". Use " + joinIds(Feats.ids()) + ".");
+        }
+        // The same grant a real trial uses, without its rules: recorded once, opens its step or
+        // stage, sets the book's "!" and shows the toast.
+        if (!FeatGrants.grant(target, feat.get())) {
+            return fail(context, name(target) + " has passed the trial " + shortName(id) + " already.");
+        }
+        say(context, name(target) + " has passed the trial " + shortName(id) + ". It opens " + whatItOpens(feat.get()) + ".");
+        return 1;
+    }
+
+    /**
+     * The feat a typed name means. Minecraft reads a name without a namespace, such as
+     * "ce_guard", as "minecraft:ce_guard"; no feat lives there, so it is taken as the mod's own.
+     */
+    private static ResourceLocation featId(ResourceLocation typed) {
+        if (typed.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE) && Feats.byId(typed).isEmpty()) {
+            return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, typed.getPath());
+        }
+        return typed;
+    }
+
+    /** "ce_guard" for the mod's own feats, the full id for another mod's. */
+    private static String shortName(ResourceLocation id) {
+        return id.getNamespace().equals(EpicFightSorcery.MOD_ID) ? id.getPath() : id.toString();
+    }
+
+    /** For the grant message: the CE step or technique stage a feat opens. */
+    private static String whatItOpens(Feat feat) {
+        if (feat.ceStep().isPresent()) {
+            return "the CE step " + feat.ceStep().get().id();
+        }
+        if (feat.stage().isPresent()) {
+            return "the technique stage " + feat.stage().get().id();
+        }
+        return "nothing";
+    }
+
+    private static String joinIds(List<ResourceLocation> ids) {
+        List<String> texts = new ArrayList<>();
+        for (ResourceLocation id : ids) {
+            texts.add(shortName(id));
+        }
+        return String.join(", ", texts);
+    }
+}

@@ -1,0 +1,108 @@
+package com.sorcery.epicfightsorcery.ce;
+
+import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.Util;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+/**
+ * Tells a Sorcerer what his Focus is doing, so that he understands it without reading (step 4 of the new
+ * rules of the Focus): his own game is told about the key, the mix and each gain ({@link FocusSignsPayload}),
+ * a sound tells him that the key went on, his fists spark while the next blow really carries energy, and
+ * until his first blow with energy a line shows him the key.
+ * <p>
+ * Like {@link FocusCharge}, this class only connects. The server's part runs from the player tick.
+ */
+public final class FocusSignals {
+    private FocusSignals() {}
+
+    /** Tunes how often the sparks on the fists are sent: every this many ticks. */
+    private static final int SPARK_INTERVAL_TICKS = 4;
+    /** Tunes how often the line about the key comes back while it still applies. The game shows it for about three seconds. */
+    private static final int LINE_INTERVAL_TICKS = 200;
+
+    /** The game time at which each player was last shown the line about the key. Server thread only; forgets a player who left. */
+    private static final Map<ServerPlayer, Long> LINE_SHOWN_AT = new WeakHashMap<>();
+
+    /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
+    public static void registerPayloads(PayloadRegistrar registrar) {
+        registrar.playToClient(FocusSignsPayload.TYPE, FocusSignsPayload.STREAM_CODEC, FocusSignals::onSigns);
+    }
+
+    /** Client. No client-only class is used, so a dedicated server may load this. */
+    private static void onSigns(FocusSignsPayload payload, IPayloadContext context) {
+        context.player().getData(SorceryAttachments.FOCUS_SIGNS)
+            .told(payload.keyOn(), payload.mixTicksLeft(), payload.gain(), payload.doubled(), Util.getMillis());
+    }
+
+    /** Server, every tick of a player: the key went on or off for the next blow, its sound, the sparks, the line. */
+    static void tick(ServerPlayer player) {
+        SorceryData data = SorceryPlayers.get(player);
+        if (!data.isSorcerer()) {
+            return;
+        }
+        boolean keyOn = FocusCharge.asksEnergy(player);
+        // The key object is new after a respawn, so a new player entity is told first of all.
+        boolean changed = player.getData(SorceryAttachments.ENERGY_KEY).tell(keyOn);
+        if (changed) {
+            send(player, keyOn, 0.0F, false);
+        }
+        boolean carries = FocusCharge.nextBlowTakes(player);
+        // Heard once, when the key goes on, and only when the next blow will really carry energy, like the sparks:
+        // with too little Focus the silence says so.
+        if (changed && keyOn && carries) {
+            ChargeEffects.energyOn(player);
+        }
+        // A plain special shows no energy, although the blow after it may have some.
+        boolean inPlainSpecial = SpecialMoves.moveRunning(player).isPresent() && !SpecialMoves.beganWithEnergy(player);
+        if (keyOn && carries && !inPlainSpecial && player.tickCount % SPARK_INTERVAL_TICKS == 0) {
+            ChargeEffects.energyInFists(player);
+        }
+        if (!keyOn && carries && !data.knowsEnergyKey() && CombatTracker.isInCombat(player)) {
+            showTheKey(player);
+        }
+    }
+
+    /** Server. The Focus of this player has just grown by good fighting. */
+    static void gained(ServerPlayer player, float gain, boolean doubled) {
+        send(player, FocusCharge.asksEnergy(player), gain, doubled);
+    }
+
+    private static void send(ServerPlayer player, boolean keyOn, float gain, boolean doubled) {
+        PacketDistributor.sendToPlayer(player, new FocusSignsPayload(keyOn, FocusGain.mixTicksLeft(player), gain, doubled));
+    }
+
+    /**
+     * The line over the hotbar: "[key]: energy for your next hit". The key's name is filled in by the
+     * player's own game, which knows what he bound it to.
+     */
+    private static void showTheKey(ServerPlayer player) {
+        long now = player.level().getGameTime();
+        Long shownAt = LINE_SHOWN_AT.get(player);
+        if (shownAt != null && now >= shownAt && now - shownAt < LINE_INTERVAL_TICKS) {
+            return;
+        }
+        LINE_SHOWN_AT.put(player, now);
+        player.displayClientMessage(
+            Component.translatable("hud.epicfight_sorcery.energy_key_line", Component.keybind("key.epicfight_sorcery.charge")), true);
+    }
+
+    /** For a GameTest: was this player shown the line about the key, and not longer ago than it comes back? */
+    public static boolean wasShownTheKey(ServerPlayer player) {
+        return LINE_SHOWN_AT.containsKey(player);
+    }
+
+    /** For a GameTest: the game keeps a stand-in player between tests. */
+    public static void forget(ServerPlayer player) {
+        LINE_SHOWN_AT.remove(player);
+    }
+}

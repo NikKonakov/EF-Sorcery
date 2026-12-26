@@ -1,7 +1,16 @@
 package com.sorcery.epicfightsorcery.data;
 
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.fist.SpecialKills;
+import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.network.SorceryStatePayload;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.SpecialRules;
+import java.util.List;
+import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -13,7 +22,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * On the server:
  * <pre>{@code
  * SorceryData data = SorceryPlayers.get(serverPlayer);
- * data.setCursedEnergy(data.getCursedEnergy() + 5);   // clients are updated on the next tick
+ * data.setCursedEnergy(data.getCursedEnergy() + 5);   // the player tick tells the clients
  * }</pre>
  * On either side, for drawing and for checks that also run on clients:
  * <pre>{@code
@@ -39,13 +48,42 @@ public final class SorceryPlayers {
      * What this side knows about a player. Works on the server and on clients.
      * <p>
      * On a client this is the last copy the server sent. For your own player it includes the
-     * progress part; for other players only what they show.
+     * numbers and the progress; for other players only what they show.
      */
     public static SorceryView view(Player player) {
         if (player instanceof ServerPlayer serverPlayer) {
-            return get(serverPlayer).toView(true);
+            return fullView(serverPlayer);
         }
         return player.getData(SorceryAttachments.CLIENT_VIEW);
+    }
+
+    /**
+     * Everything the player's own client may know. The numbers of the style ladder's next goal come
+     * from the config: what the next step asks for, the combat minutes that also open it, and
+     * whether {@code /sorcery test goals} lets the book show every goal. Only the next goal's
+     * numbers are put in (plan decision 4.9).
+     */
+    private static SorceryView fullView(ServerPlayer player) {
+        SorceryData data = get(player);
+        StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
+        StyleStep step = data.getStyleStep();
+        // Rhythm asks for kills with each special of the style; the book shows them one by one.
+        List<SpecialKills.Row> specials = SpecialKills.rows(SpecialRules.all(data.getFightingStyle()), data.getSpecialKills(),
+            StyleLadderRules.killsPerSpecial(ladder));
+        List<SorceryView.SpecialCount> shown = step != StyleStep.ECHO ? List.of()
+            : specials.stream().map(row -> new SorceryView.SpecialCount(row.move().id(), row.done(), row.goal())).toList();
+        return withUnsaved(player, data.toView(StyleLadderRules.goal(step, ladder, specials.size()),
+            StyleLadderRules.combatMinutesGoal(step, ladder), player.getData(SorceryAttachments.SHOW_ALL_STYLE_GOALS), shown));
+    }
+
+    /** The view without progress, as it is right now: what the per-tick sync compares. */
+    private static SorceryView currentView(ServerPlayer player) {
+        return withUnsaved(player, get(player).toUpdate());
+    }
+
+    /** Adds what is worked out and not saved: the stance and the fight. */
+    private static SorceryView withUnsaved(ServerPlayer player, SorceryView view) {
+        return view.withUnsaved(FocusCharge.stanceEntry(player), CombatTracker.isInCombat(player));
     }
 
     /** True for a Sorcerer, on either side. Cheap enough to call every tick. */
@@ -68,35 +106,67 @@ public final class SorceryPlayers {
     }
 
     /**
-     * Sends the player's state to their own client (with progress) and to every player who can
-     * see them (without). Normally the player tick calls this when the data has changed; call it
-     * yourself only when the client entity was replaced, as after login or respawn.
+     * The fighting style this player's bare hands use right now, on either side, or empty when
+     * no style applies (a Human). Cheap enough to call every tick and every frame.
      */
-    public static void syncToAll(ServerPlayer player) {
-        SorceryData data = get(player);
-        PacketDistributor.sendToPlayer(player, new SorceryStatePayload(player.getId(), data.toView(true)));
-        PacketDistributor.sendToPlayersTrackingEntity(player, new SorceryStatePayload(player.getId(), data.toView(false)));
-        data.clearSyncFlags();
-    }
-
-    /** Tells one watcher what {@code about} looks like. Used when the watcher starts to see that player. */
-    public static void syncTo(ServerPlayer about, ServerPlayer watcher) {
-        PacketDistributor.sendToPlayer(watcher, new SorceryStatePayload(about.getId(), get(about).toView(false)));
+    public static Optional<FightingStyle> fightingStyleInUse(Player player) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            SorceryData data = get(serverPlayer);
+            return FightingStyleRules.inUse(data.usesDivergentFist(), data.getFightingStyle());
+        }
+        SorceryView view = player.getData(SorceryAttachments.CLIENT_VIEW);
+        return FightingStyleRules.inUse(view.divergentFist(), view.fightingStyle());
     }
 
     /**
-     * The per-tick sync: sends only when something changed, and leaves the progress part out of
-     * the player's own update unless that part changed.
+     * Sends the whole state to the player's own client and the shown part to every player who can
+     * see them, whether or not anything changed. Normally the player tick sends changes by itself
+     * ({@link #syncIfChanged}); call this only when the client entity was replaced, as after login,
+     * respawn or a portal, or when a debug switch changed the progress part. A goal of the style
+     * ladder that is changed in the config reaches the book with the next such update.
      */
-    static void syncIfChanged(ServerPlayer player) {
-        SorceryData data = get(player);
-        if (!data.needsSync()) {
-            return;
+    public static void syncToAll(ServerPlayer player) {
+        SorceryView view = fullView(player);
+        PacketDistributor.sendToPlayer(player, new SorceryStatePayload(player.getId(), view));
+        PacketDistributor.sendToPlayersTrackingEntity(player, new SorceryStatePayload(player.getId(), view.forWatchers()));
+        remember(player, view);
+    }
+
+    /**
+     * Tells one watcher what {@code about} looks like right now. Used when the watcher starts to see
+     * that player, so a flag that is set already, such as a stance half way through, is not missed.
+     */
+    public static void syncTo(ServerPlayer about, ServerPlayer watcher) {
+        PacketDistributor.sendToPlayer(watcher, new SorceryStatePayload(about.getId(), currentView(about).forWatchers()));
+    }
+
+    /**
+     * The per-tick sync: compares the view with the one that was sent last ({@link SyncPlan}) and
+     * sends only what differs. The player's own client gets an update when anything it draws
+     * changed, with the progress part only when that part changed; watchers get one only when
+     * something they can see changed.
+     *
+     * @return true when a packet was sent
+     */
+    public static boolean syncIfChanged(ServerPlayer player) {
+        SorceryView now = currentView(player);
+        boolean progressChanged = get(player).needsProgressSync();
+        SyncPlan plan = SyncPlan.of(player.getData(SorceryAttachments.VIEW_SENT).orElse(null), now, progressChanged);
+        if (!plan.toOwner()) {
+            return false;
         }
-        PacketDistributor.sendToPlayer(player, new SorceryStatePayload(player.getId(), data.toView(data.needsProgressSync())));
-        if (data.needsViewSync()) {
-            PacketDistributor.sendToPlayersTrackingEntity(player, new SorceryStatePayload(player.getId(), data.toView(false)));
+        PacketDistributor.sendToPlayer(player,
+            new SorceryStatePayload(player.getId(), progressChanged ? fullView(player) : now));
+        if (plan.toWatchers()) {
+            PacketDistributor.sendToPlayersTrackingEntity(player, new SorceryStatePayload(player.getId(), now.forWatchers()));
         }
-        data.clearSyncFlags();
+        remember(player, now);
+        return true;
+    }
+
+    /** Clients know this now. The progress part is not kept: the data itself marks when that changes. */
+    private static void remember(ServerPlayer player, SorceryView sent) {
+        player.setData(SorceryAttachments.VIEW_SENT, Optional.of(sent.withProgress(Optional.empty())));
+        get(player).clearSyncFlags();
     }
 }

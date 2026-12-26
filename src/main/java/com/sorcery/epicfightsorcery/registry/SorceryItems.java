@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.item.CursedRelicItem;
+import com.sorcery.epicfightsorcery.item.SorceryBookItem;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -20,6 +21,13 @@ public final class SorceryItems {
     public static final DeferredRegister.Items REGISTRY = DeferredRegister.createItems(EpicFightSorcery.MOD_ID);
 
     /**
+     * Opens the book screen on a right click. It does not stack: a second one is
+     * of no use. Crafted from a book and a spider eye: data/epicfight_sorcery/recipe/sorcery_book.json.
+     */
+    public static final DeferredItem<SorceryBookItem> SORCERY_BOOK = REGISTRY.register("sorcery_book",
+            () -> new SorceryBookItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+
+    /**
      * The relic gives no hunger and no saturation. It is a food only so that
      * the player eats it with the normal eating animation, and
      * {@code alwaysEdible} lets a player with a full hunger bar eat it too.
@@ -33,12 +41,11 @@ public final class SorceryItems {
     public static final DeferredItem<CursedRelicItem> CURSED_RELIC = REGISTRY.register("cursed_relic",
             () -> new CursedRelicItem(new Item.Properties().food(RELIC_FOOD).rarity(Rarity.UNCOMMON)));
 
-    /** Spawn egg colours as hex RGB: the shell, then the spots. */
-    private static final int CURSED_EGG_SHELL_COLOR = 0x2B0A12;
-    private static final int CURSED_ZOMBIE_EGG_SPOT_COLOR = 0x5E8A4A;
-    private static final int CURSED_HUSK_EGG_SPOT_COLOR = 0xC9B58A;
-    private static final int CURSED_SKELETON_EGG_SPOT_COLOR = 0xC1C1C1;
-    private static final int CURSED_SPIDER_EGG_SPOT_COLOR = 0xA80E0E;
+    /**
+     * White, which changes nothing. The game multiplies a spawn egg's picture by its two colours, meant
+     * for vanilla's gray egg. Ours have pictures of their own: textures/item/cursed_*_spawn_egg.png.
+     */
+    private static final int EGG_NOT_TINTED = 0xFFFFFF;
 
     /**
      * NeoForge's spawn egg class takes the entity type as a supplier, because
@@ -47,28 +54,31 @@ public final class SorceryItems {
     public static final DeferredItem<DeferredSpawnEggItem> CURSED_ZOMBIE_SPAWN_EGG = REGISTRY.register(
             "cursed_zombie_spawn_egg",
             () -> new DeferredSpawnEggItem(SorceryEntities.CURSED_ZOMBIE,
-                    CURSED_EGG_SHELL_COLOR, CURSED_ZOMBIE_EGG_SPOT_COLOR, new Item.Properties()));
+                    EGG_NOT_TINTED, EGG_NOT_TINTED, new Item.Properties()));
 
     public static final DeferredItem<DeferredSpawnEggItem> CURSED_HUSK_SPAWN_EGG = REGISTRY.register(
             "cursed_husk_spawn_egg",
             () -> new DeferredSpawnEggItem(SorceryEntities.CURSED_HUSK,
-                    CURSED_EGG_SHELL_COLOR, CURSED_HUSK_EGG_SPOT_COLOR, new Item.Properties()));
+                    EGG_NOT_TINTED, EGG_NOT_TINTED, new Item.Properties()));
 
     public static final DeferredItem<DeferredSpawnEggItem> CURSED_SKELETON_SPAWN_EGG = REGISTRY.register(
             "cursed_skeleton_spawn_egg",
             () -> new DeferredSpawnEggItem(SorceryEntities.CURSED_SKELETON,
-                    CURSED_EGG_SHELL_COLOR, CURSED_SKELETON_EGG_SPOT_COLOR, new Item.Properties()));
+                    EGG_NOT_TINTED, EGG_NOT_TINTED, new Item.Properties()));
 
     public static final DeferredItem<DeferredSpawnEggItem> CURSED_SPIDER_SPAWN_EGG = REGISTRY.register(
             "cursed_spider_spawn_egg",
             () -> new DeferredSpawnEggItem(SorceryEntities.CURSED_SPIDER,
-                    CURSED_EGG_SHELL_COLOR, CURSED_SPIDER_EGG_SPOT_COLOR, new Item.Properties()));
+                    EGG_NOT_TINTED, EGG_NOT_TINTED, new Item.Properties()));
 
     private SorceryItems() {
     }
 
-    /** Puts the mod's items into the vanilla creative tabs. */
+    /** Puts the mod's items into the vanilla creative tabs as well; all of them are in {@link SorceryCreativeTabs}. */
     public static void addToCreativeTabs(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(SORCERY_BOOK);
+        }
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(CURSED_RELIC);
         }

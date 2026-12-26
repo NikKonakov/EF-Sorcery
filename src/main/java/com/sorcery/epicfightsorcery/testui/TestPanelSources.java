@@ -75,6 +75,6 @@ public final class TestPanelSources {
         if (broken > 0) {
             panel.note("Sources that failed", broken + " (see the game log)");
         }
-        return panel.build();
+        return panel.switches(TestSwitch.allOf(player)).enemy(EnemyWatch.seenBy(player)).build();
     }
 }

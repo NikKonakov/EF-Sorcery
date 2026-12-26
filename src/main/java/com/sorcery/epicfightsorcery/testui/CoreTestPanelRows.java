@@ -1,40 +1,44 @@
 package com.sorcery.epicfightsorcery.testui;
 
+import static com.sorcery.epicfightsorcery.testui.TestPanel.percent;
+import static com.sorcery.epicfightsorcery.text.NumberText.inSeconds;
+import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
+import static com.sorcery.epicfightsorcery.text.NumberText.twoDecimals;
+
 import com.sorcery.epicfightsorcery.awakening.Reinforcement;
-import com.sorcery.epicfightsorcery.ce.BufferCharge;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.HitReport;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.FightVerdict;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.TechniqueStage;
-import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The rows of the test panel for what the mod tracked when the panel was made: the player's
- * path, cursed energy, the Buffer, the last hit given and taken, Epic Fight's own numbers and
+ * path, cursed energy, the Focus, the last hit given and taken, Epic Fight's own numbers and
  * the hidden meters. A later feature adds its own group from its own package
  * with {@link TestPanelSources#register}, as {@code cemoves/GuardDebug} does for the guard; it
  * does not edit this class.
  * <p>
  * Every row is read from the class that owns the value, with the same calls
- * {@code /sorcery inspect} makes. Names and values are short and plain on purpose: the panel is
+ * {@code /sorcery stats} makes. Names and values are short and plain on purpose: the panel is
  * read in the middle of a fight, and every letter makes it wider.
  * <p>
  * Left out on purpose: the config values (they do not change while playing;
- * {@code /sorcery config} lists them), the names of the feats (the panel shows how many;
- * {@code /sorcery inspect} names them), and anything about other players or mobs.
+ * {@code /sorcery config} opens the screen that shows them), the names of the feats (the panel shows how many;
+ * {@code /sorcery stats} names them), and anything about other players or mobs.
  */
 final class CoreTestPanelRows {
     private CoreTestPanelRows() {}
@@ -42,7 +46,7 @@ final class CoreTestPanelRows {
     static void register() {
         TestPanelSources.register(CoreTestPanelRows::player);
         TestPanelSources.register(CoreTestPanelRows::cursedEnergy);
-        TestPanelSources.register(CoreTestPanelRows::buffer);
+        TestPanelSources.register(CoreTestPanelRows::focus);
         TestPanelSources.register(CoreTestPanelRows::lastHit);
         TestPanelSources.register(CoreTestPanelRows::epicFight);
         TestPanelSources.register(CoreTestPanelRows::hiddenMeters);
@@ -58,29 +62,23 @@ final class CoreTestPanelRows {
             .row("Path", data.getPath().id())
             .row("Path chosen in book", yesNo(data.hasChosenPath()))
             .row("Relic eaten", yesNo(data.hasEatenRelic()))
-            .row("Technique stage", data.getTechniqueStage().id())
+            .row("Style step", data.getStyleStep().id())
             .row("CE steps", steps.isEmpty() ? "none" : String.join(", ", steps))
             .row("Feats", String.valueOf(data.getFeats().size()))
             .row("Book has news (!)", yesNo(data.hasUnseenProgress()))
-            // Why "In combat" stays "no" and nothing is earned: the mod counts no fight in these cases.
+            // Why "In combat" stays "no" and nothing is earned, or that only debug mode lifts the limits.
             .row("Fights count here", fightsCount(player));
     }
 
-    /** The first reason a fight does not count for this player, in the order the rule checks them. */
+    /** Whether a fight counts for this player, and what stops it, or would without debug mode. */
     private static String fightsCount(ServerPlayer player) {
-        if (CombatTracker.canFight(player)) {
-            return "yes";
+        FightVerdict verdict = CombatTracker.verdict(player);
+        if (!verdict.counts()) {
+            return "no: " + verdict.limit().words();
         }
-        if (player.isCreative()) {
-            return "no: creative";
-        }
-        if (player.isSpectator()) {
-            return "no: spectator";
-        }
-        if (player.level().getDifficulty() == Difficulty.PEACEFUL) {
-            return "no: peaceful";
-        }
-        return "no: dead";
+        return verdict.onlyByDebugMode()
+            ? "yes, only by debug mode (" + verdict.limit().words() + ")"
+            : "yes, with any mob (debug mode)"; // The panel is sent only in debug mode.
     }
 
     private static void cursedEnergy(ServerPlayer player, TestPanel.Builder panel) {
@@ -96,57 +94,75 @@ final class CoreTestPanelRows {
             inCombat = "yes, " + opponents + (opponents == 1 ? " mob" : " mobs");
         } else if (CombatTracker.isInCombat(player)) {
             // No open fight: a mob they were fighting just died, or one that is after them is still near.
-            inCombat = "yes, " + oneDecimal(CombatTracker.lingerTicksLeft(player) / 20.0F) + " s left";
+            inCombat = "yes, " + oneDecimal(inSeconds(CombatTracker.lingerTicksLeft(player))) + " s left";
         }
         panel.section("Cursed energy")
-            .row("CE", oneDecimal(data.getCursedEnergy()) + " / " + oneDecimal(SorceryConfig.CE_CAPACITY.get().floatValue()))
+            .fightRow("CE", oneDecimal(data.getCursedEnergy()) + " / " + oneDecimal(SorceryConfig.CE_CAPACITY.get().floatValue()))
             .row("Reserve", oneDecimal(CeModel.reserveOf(true, data.hasEatenRelic(), tuning)))
             .row("Armor", player.getArmorValue() + ", CE works x"
                 + twoDecimals(CeModel.armorStrength(player.getArmorValue(), tuning)))
-            .row("In combat", inCombat);
+            .fightRow("In combat", inCombat)
+            // One profile for the whole world; these two numbers come from it.
+            .row("Balance profile", SorceryConfig.profile().id() + ": CE x" + twoDecimals(tuning.gainPerDamageDealt())
+                + " of damage dealt, x" + twoDecimals(tuning.gainPerDamageTaken()) + " of damage taken");
     }
 
-    private static void buffer(ServerPlayer player, TestPanel.Builder panel) {
+    private static void focus(ServerPlayer player, TestPanel.Builder panel) {
         SorceryData data = SorceryPlayers.get(player);
         if (!data.isSorcerer()) {
             return;
         }
-        String hand = switch (BufferCharge.carrierOf(player.getMainHandItem())) {
-            case FIST -> "a fist";
+        String hand = switch (FocusCharge.carrierOf(player.getMainHandItem())) {
+            case FIST -> EmptySlot.isChosen(player) ? "a fist, in the empty slot" : "a fist";
             case WEAPON -> "a weapon";
             case UNBREAKABLE_WEAPON -> "a weapon that cannot break";
         };
-        panel.section("Buffer")
-            .row("Buffer", percent(data.getBuffer()))
-            // Decides how strong a charged hit is and what it costs.
+        panel.section("Focus")
+            .fightRow("Focus", percent(data.getFocus()))
+            .fightRow("Focus holds for", focusHold(player, data))
+            // Decides what a blow with energy does: a fist sends a second impact, a weapon hits harder itself.
             .row("The hand counts as", hand)
             .row("Fist bonus applies", yesNo(Reinforcement.appliesTo(player)))
-            .row("Charge key", BufferCharge.isCharging(player) ? "held" : "up")
-            .row("Stance wind-up", BufferCharge.isInStanceWindup(player) ? percent(BufferCharge.stanceProgress(player)) : "no");
+            .row("Energy key", FocusCharge.keyWords(player))
+            .row("Stance wind-up", FocusCharge.isInStanceWindup(player) ? percent(FocusCharge.stanceProgress(player)) : "no");
+    }
+
+    /** After charging the Focus keeps its level for a while and only then leaks ({@code focus.holdSeconds}). */
+    private static String focusHold(ServerPlayer player, SorceryData data) {
+        if (!(data.getFocus() > 0.0F)) {
+            return "empty";
+        }
+        float seconds = FocusCharge.holdSecondsLeft(player);
+        return seconds > 0.0F ? oneDecimal(seconds) + " s" : "0 s, leaking";
     }
 
     private static void lastHit(ServerPlayer player, TestPanel.Builder panel) {
         long now = player.level().getGameTime();
+        // A Human has no cursed energy, so the rows about it would only show a leftover number.
+        boolean sorcerer = SorceryPlayers.get(player).isSorcerer();
         panel.section("Last hit");
         HitReport.LastHit hit = HitReport.lastHit(player);
         if (hit == null) {
-            panel.row("Hit", "none yet");
+            panel.fightRow("Hit", "none yet");
         } else {
-            panel.row("Hit", oneDecimal(hit.damage()) + " damage to " + hit.targetName() + ", " + secondsAgo(now, hit.gameTime()))
+            panel.fightRow("Hit", oneDecimal(hit.damage()) + " damage to " + hit.targetName() + ", " + secondsAgo(now, hit.gameTime()))
+                // A fist's charge adds nothing to the punch: it shows up under "Last impact".
                 .row("Charge", hit.charged()
-                    ? "Buffer " + percent(hit.bufferSpent()) + " spent, +" + oneDecimal(hit.extraDamage())
-                    : "not charged")
-                .row("CE from the hit", oneDecimal(hit.ceBefore()) + " -> " + oneDecimal(hit.ceAfter()));
+                    ? "Focus " + percent(hit.focusSpent()) + " spent, +" + oneDecimal(hit.extraDamage()) + " on the hit"
+                    : "none spent");
+            if (sorcerer) {
+                panel.row("CE from the hit", oneDecimal(hit.ceBefore()) + " -> " + oneDecimal(hit.ceAfter()));
+            }
         }
         HitReport.LastHitTaken taken = HitReport.lastHitTaken(player);
         if (taken == null) {
             panel.row("Hit taken", "none yet");
         } else {
-            panel.row("Hit taken", oneDecimal(taken.damage()) + " damage from " + taken.attackerName() + ", " + secondsAgo(now, taken.gameTime()))
-                .row("CE from the hit taken", oneDecimal(taken.ceBefore()) + " -> " + oneDecimal(taken.ceAfter()));
+            panel.row("Hit taken", oneDecimal(taken.damage()) + " damage from " + taken.attackerName() + ", " + secondsAgo(now, taken.gameTime()));
+            if (sorcerer) {
+                panel.row("CE from the hit taken", oneDecimal(taken.ceBefore()) + " -> " + oneDecimal(taken.ceAfter()));
+            }
         }
-        // The test switch that belongs to hits; the guard's own switch is in the Guard group.
-        panel.row("Chat line per hit", player.getData(SorceryAttachments.DEBUG_HITS) ? "on" : "off");
     }
 
     private static void epicFight(ServerPlayer player, TestPanel.Builder panel) {
@@ -170,49 +186,25 @@ final class CoreTestPanelRows {
             return;
         }
         List<String> minutes = new ArrayList<>();
-        for (TechniqueStage stage : TechniqueStage.values()) {
-            if (data.getCombatTicks(stage) > 0) {
-                // "none" is the id of having no stage yet; "none 12.5" would read as nothing.
-                minutes.add(oneDecimal(data.getCombatMinutes(stage)) + (stage == TechniqueStage.NONE ? " with no stage" : " at " + stage.id()));
+        for (StyleStep step : StyleStep.values()) {
+            if (data.getStyleCombatTicks(step) > 0) {
+                minutes.add(oneDecimal(data.getStyleCombatMinutes(step)) + " at " + step.id());
             }
         }
         panel.section("Hidden meters")
             .row("Flow", percent(data.getFlow()))
             .row("Spark", percent(data.getSpark()))
             .row("Zone", data.isInZone()
-                ? oneDecimal(data.getZoneTicksLeft() / 20.0F) + " s left, chains " + data.getZoneChains()
+                ? oneDecimal(inSeconds(data.getZoneTicksLeft())) + " s left, chains " + data.getZoneChains()
                 : "not active")
             .row("Combat minutes", minutes.isEmpty() ? "none yet" : String.join(", ", minutes));
     }
 
     private static String secondsAgo(long now, long then) {
-        return oneDecimal(Math.max(0L, now - then) / 20.0F) + " s ago";
+        return oneDecimal(inSeconds(Math.max(0L, now - then))) + " s ago";
     }
 
     private static String yesNo(boolean value) {
         return value ? "yes" : "no";
-    }
-
-    private static String oneDecimal(float value) {
-        // Locale.ROOT keeps the decimal point a point on every computer.
-        return String.format(Locale.ROOT, "%.1f", value);
-    }
-
-    private static String twoDecimals(float value) {
-        return String.format(Locale.ROOT, "%.2f", value);
-    }
-
-    /**
-     * A share as a whole percentage, by the rule the Buffer bar uses ({@code client/hud/CeHudLayout}),
-     * so the panel and the bar never disagree: any amount shows at least 1, and only a full one shows 100.
-     */
-    private static String percent(float fraction) {
-        if (!(fraction > 0.0F)) {
-            return "0%";
-        }
-        if (fraction >= 1.0F) {
-            return "100%";
-        }
-        return Math.max(1, Math.min(99, (int) Math.floor(fraction * 100.0F))) + "%";
     }
 }

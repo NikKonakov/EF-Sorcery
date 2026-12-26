@@ -15,7 +15,7 @@ Lodestone is an optional dependency used through adapters: see LODESTONE.md for 
 | File | What it does |
 | --- | --- |
 | SorceryVfx.java | MODID, id() helper, init() |
-| HitStop.java | Server: freezes attacker and target Epic Fight animations for 3 ticks on Black Flash |
+| HitStop.java | Server: freezes attacker and target Epic Fight animations for 3 ticks on Black Flash. **Replaced on Dec 23 by the mod's own `hitstop/` package; do not move this file into `src/`** ([why](../hit-stop.md)) |
 | SorceryParticles.java | Registers the `ce_ember` particle type |
 | network/BlackFlashFxPayload.java | One packet per Black Flash (ids, hit point, seed) |
 | network/ZoneStatePayload.java | Zone on/off per entity |

@@ -10,52 +10,43 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
  * <p>
  * What CE Guard is in this mod: in Epic Fight a block already stops all of the hit's damage, and
  * what the block costs is stamina. A guard breaks when the stamina runs out. So CE Guard lets the
- * Buffer pay that stamina: every block draws on the Buffer first, and the guard breaks only when
- * the Buffer and the stamina are both used up.
+ * Focus pay that stamina: every block draws on the Focus first, and the guard breaks only when
+ * the Focus and the stamina are both used up.
  */
 public final class CeGuardRules {
     private CeGuardRules() {}
 
     /**
-     * What one block costs after the Buffer has paid its share.
+     * What one block costs after the Focus has paid its share.
      *
-     * @param bufferLeft  the Buffer after the block, from 0 to 1
-     * @param staminaCost the stamina the player still pays; 0 when the Buffer covered it all
+     * @param focusLeft  the Focus after the block, from 0 to 1
+     * @param staminaCost the stamina the player still pays; 0 when the Focus covered it all
      */
-    public record Payment(float bufferLeft, float staminaCost) {}
+    public record Payment(float focusLeft, float staminaCost) {}
 
     /**
-     * Splits the stamina cost of one block between the Buffer and the stamina bar. The Buffer
+     * Splits the stamina cost of one block between the Focus and the stamina bar. The Focus
      * pays first.
      *
      * @param staminaCost          what Epic Fight wants for this block
-     * @param buffer               the Buffer now, from 0 (empty) to 1 (full)
-     * @param staminaPerFullBuffer how much stamina a full Buffer can pay for (config
-     *                             {@code guard.staminaPerFullBuffer}); 0 switches the payment off
+     * @param focus               the Focus now, from 0 (empty) to 1 (full)
+     * @param staminaPerFullFocus how much stamina a full Focus can pay for (config
+     *                             {@code notUsedYet.guard.staminaPerFullFocus}); 0 switches the payment off
      * @param ceStrength           the armor rule: 1 in light armor, down to 0.3 in heavy armor. A
-     *                             weaker Buffer pays for less stamina
+     *                             weaker Focus pays for less stamina
      */
-    public static Payment pay(float staminaCost, float buffer, float staminaPerFullBuffer, float ceStrength) {
+    public static Payment pay(float staminaCost, float focus, float staminaPerFullFocus, float ceStrength) {
         // "x > 0 ? x : 0" also turns NaN ("not a number") into 0, which Math.max would pass on.
         float cost = staminaCost > 0.0F ? staminaCost : 0.0F;
-        float held = buffer > 0.0F ? buffer : 0.0F;
-        // Stamina that one full Buffer is worth right now.
-        float worth = staminaPerFullBuffer * ceStrength;
+        float held = focus > 0.0F ? focus : 0.0F;
+        // Stamina that one full Focus is worth right now.
+        float worth = staminaPerFullFocus * ceStrength;
         if (cost == 0.0F || held == 0.0F || !(worth > 0.0F)) {
             return new Payment(held, cost);
         }
         float covered = Math.min(cost, held * worth);
-        float bufferLeft = Math.max(0.0F, held - covered / worth);
-        return new Payment(bufferLeft, cost - covered);
-    }
-
-    /**
-     * True when a player should be given Epic Fight's basic Guard skill
-     * ({@link SorcererGuardSkill}): a Sorcerer whose guard slot is empty. A slot that already
-     * holds a guard skill is never touched, and a Human learns the skill the Epic Fight way.
-     */
-    public static boolean shouldGiveGuardSkill(boolean sorcerer, boolean guardSlotEmpty) {
-        return sorcerer && guardSlotEmpty;
+        float focusLeft = Math.max(0.0F, held - covered / worth);
+        return new Payment(focusLeft, cost - covered);
     }
 
     /**
@@ -83,16 +74,16 @@ public final class CeGuardRules {
     }
 
     /**
-     * Lets a player's Buffer pay for a block and returns the stamina that is left to pay. Changes
+     * Lets a player's Focus pay for a block and returns the stamina that is left to pay. Changes
      * nothing, and returns the full cost, for a Human and for a Sorcerer who has not opened CE
      * Guard yet.
      */
-    public static float payFromBuffer(SorceryData data, float staminaCost, float staminaPerFullBuffer, float ceStrength) {
+    public static float payFromFocus(SorceryData data, float staminaCost, float staminaPerFullFocus, float ceStrength) {
         if (!data.isSorcerer() || !data.hasCeStep(CeStep.CE_GUARD)) {
             return staminaCost;
         }
-        Payment payment = pay(staminaCost, data.getBuffer(), staminaPerFullBuffer, ceStrength);
-        data.setBuffer(payment.bufferLeft());
+        Payment payment = pay(staminaCost, data.getFocus(), staminaPerFullFocus, ceStrength);
+        data.setFocus(payment.focusLeft());
         return payment.staminaCost();
     }
 }

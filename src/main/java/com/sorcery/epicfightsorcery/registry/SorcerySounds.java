@@ -1,0 +1,118 @@
+package com.sorcery.epicfightsorcery.registry;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.sounds.SoundEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/**
+ * The mod's own sounds, the author's picks of Dec 25. Which files an event plays, one of them at random,
+ * is in {@code assets/epicfight_sorcery/sounds.json}.
+ * <p>
+ * Epic Fight plays a hit always at the same volume and pitch, so what varies has to be the files: an
+ * event that comes often has two or three. The files are as loud as Epic Fight's own, so they need no volume.
+ * <p>
+ * Every file was made from scratch, in code: no recording, no library, nothing out of the anime.
+ */
+public final class SorcerySounds {
+
+    public static final DeferredRegister<SoundEvent> REGISTRY = DeferredRegister.create(Registries.SOUND_EVENT, EpicFightSorcery.MOD_ID);
+
+    // Blows. "Quick" is the set of the light, fast styles and "massive" that of the heavy ones: sound/BlowSounds.
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_QUICK_LIGHT = sound("hit.quick_light");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_QUICK_HEAVY = sound("hit.quick_heavy");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_QUICK_SPECIAL = sound("hit.quick_special");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_LIGHT = sound("hit.massive_light");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_HEAVY = sound("hit.massive_heavy");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_SPECIAL = sound("hit.massive_special");
+    /** One special only: Braced has taken a blow and answers with his fist into the belly. Dense, and the weight sinks in after it. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_BODY = sound("hit.massive_body");
+    /** One special only: Braced's whole arm goes across the chest of everyone at his side. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_SWEEP = sound("hit.massive_sweep");
+    /** A heavy kick, whatever the style: the sole, and the body behind it. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_KICK = sound("hit.massive_kick");
+    /** A shin that whips in: the leaps of Folding's chase. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_QUICK_KICK = sound("hit.quick_kick");
+    /** Final Blow alone: a crack, the shock and a second of depth. Nothing else is as long. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_FINAL = sound("hit.final");
+    /** Under the hit of a heavy special: depth in two pushes, and no hit in it. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> IMPACT_WEIGHT = sound("impact.weight");
+    /** Whoever a heavy special throws tears off: a soft gust. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> IMPACT_THROWN = sound("impact.thrown");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING_QUICK_LIGHT = sound("swing.quick_light");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING_QUICK_HEAVY = sound("swing.quick_heavy");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING_MASSIVE_LIGHT = sound("swing.massive_light");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING_MASSIVE_HEAVY = sound("swing.massive_heavy");
+    /** The same arm on its way: slow, deep air. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING_MASSIVE_SWEEP = sound("swing.massive_sweep");
+    /** He runs up for an attack out of a run, whatever the style: low air and cloth, over when the blow lands. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING_RUSH = sound("swing.rush");
+
+    // A special can be broken off in its wind-up and not in its blow, and one hears which it is: special/WindUpSound.
+    /** Breath and cloth rise for 0.3 seconds and stop dead. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINDUP_SHORT = sound("windup.short");
+    /** The same for 0.75 seconds, with more weight in it. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINDUP_LONG = sound("windup.long");
+    /** Two seconds for the one blow that nothing breaks off from the press on: a dense hum with a heartbeat in it. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINDUP_FINAL = sound("windup.final");
+    /** The blow begins: air that is loudest at once. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING_BLOW_LIGHT = sound("swing.blow_light");
+    /** The same for a blow with weight: lower and longer. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING_BLOW_HEAVY = sound("swing.blow_heavy");
+
+    /** The second impact of a whole Focus: one drum with a long tail. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SECOND_IMPACT_WHOLE = sound("second_impact.whole");
+    /** The second impact of about half a Focus: a burst from inside. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SECOND_IMPACT_HALF = sound("second_impact.half");
+    /** The same burst, shorter, for a third or a quarter: several of them follow each other closely. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SECOND_IMPACT_PART = sound("second_impact.part");
+
+    /** The floor cracks under a blow, less than 1.5 blocks wide. It lies under the hit and is quieter. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLOOR_CRACK_SMALL = sound("floor.crack_small");
+    /** The same from 1.5 blocks on: lower, and the crumbs fall longer. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLOOR_CRACK_BIG = sound("floor.crack_big");
+
+    // The Zone of two styles, one sound for the whole move, also when nobody stands near. The enemies have their hits on top.
+    /** The heavy style claps his palms together, and the air rolls outwards. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZONE_CLAP = sound("zone.clap");
+    /** The aggressive style drives his fist into the floor, and the slab gives way under it. The crack itself is {@link #FLOOR_CRACK_SMALL}. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ZONE_FLOOR = sound("zone.floor");
+
+    /** Bare forearms stop a blow. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOCK_PLAIN = sound("block.plain");
+    /** The same, and cursed energy pays for it. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOCK_CHARGED = sound("block.charged");
+
+    /** A parry that has worked: wood and iron. It rings, and nothing else in a guard does. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PARRY_HIT = sound("parry.hit");
+    /** The same, small and dry, for an arrow or another shot. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PARRY_SHOT = sound("parry.shot");
+
+    /** Epic Fight's own Step, when a Sorcerer has it on. The dash and the dodges of his style have the sounds of the feet below. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> DASH_STEP = sound("dash.step");
+    /** A movement too fast to follow, such as the leap that ends behind the enemy. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> DASH_SWIFT = sound("dash.swift");
+
+    // The feet in a dash or dodge, light and heavy styles: sound/FootSounds.
+    public static final DeferredHolder<SoundEvent, SoundEvent> DODGE_QUICK_PUSH = sound("dodge.quick_push");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DODGE_QUICK_LAND = sound("dodge.quick_land");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DODGE_MASSIVE_PUSH = sound("dodge.massive_push");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DODGE_MASSIVE_LAND = sound("dodge.massive_land");
+
+    /** The stance on entering battle mode begins. Drawn for its usual 1.5 seconds. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BATTLE_MODE_ENTER = sound("battle_mode.enter");
+    /** The stance is complete. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BATTLE_MODE_READY = sound("battle_mode.ready");
+
+    /** The energy key goes on and the next blow really carries energy. Heard very often, so it is short and soft. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_ON = sound("energy.on");
+
+    private SorcerySounds() {
+    }
+
+    /** "Variable range": heard for 16 blocks, the game's usual distance. */
+    private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
+        return REGISTRY.register(name, SoundEvent::createVariableRangeEvent);
+    }
+}

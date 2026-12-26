@@ -1,0 +1,36 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.sorcery.epicfightsorcery.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AttackPhaseMixin",
+    "ComboAttacksMixin",
+    "DeathHarvestOrbMixin",
+    "InventoryMixin",
+    "LivingEntityMixin",
+    "LivingEntityPatchMixin",
+    "PlayerMixin",
+    "PlayerStepMixin",
+    "SkillContainerMixin",
+    "SkillReloadListenerMixin",
+    "VanillaEntityEventHooksMixin"
+  ],
+  "client": [
+    "client.BattleModeGuiMixin",
+    "client.ClientAnimatorMixin",
+    "client.ControlEngineMixin",
+    "client.GuiMixin",
+    "client.InventoryWheelMixin",
+    "client.LocalPlayerPatchMixin",
+    "client.MinecraftMixin",
+    "client.MultiPlayerGameModeInvoker",
+    "client.SkillEditScreenMixin",
+    "client.SkillBookScreenAccessor",
+    "client.SkillRowButtonMixin",
+    "client.SkillSlotButtonMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

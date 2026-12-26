@@ -1,13 +1,16 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
-import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.ForearmBlock;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.feat.Feats;
+import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import yesman.epicfight.api.event.EpicFightEventHooks;
@@ -20,9 +23,10 @@ import yesman.epicfight.skill.guard.GuardSkill;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * CE Guard, the second step of the cursed energy track (roadmap step 6.1): when a Sorcerer blocks
- * with Epic Fight's guard, the Buffer pays the stamina the block costs. The feat that opens it is
- * blocking a hit worth more than half of your health.
+ * CE Guard, the second step of the cursed energy track (roadmap step 6.1). Until Dec 25 the Focus paid the
+ * stamina a block costs; with the new rules of the Focus that fell away, and a block costs stamina again
+ * until cursed energy pays for it (a later step of those rules: while the aura of the body burns). The feat
+ * that opens the step is blocking a hit worth more than half of your health, and that stays.
  * <p>
  * This class only listens to Epic Fight and checks who is asking; the numbers are in
  * {@link CeGuardRules}. Everything here runs on the server.
@@ -58,8 +62,7 @@ public final class CeGuard {
      * <p>
      * A block is recognised by three things together: the skill is a guard (parry and impact
      * guard extend {@link GuardSkill}), it asks for stamina, and the player is holding that guard
-     * right now. Raising the guard costs 0 stamina, and a cost of 0 leaves the Buffer alone, so
-     * only a blocked hit draws on it.
+     * right now. Raising the guard costs 0 stamina, so only a blocked hit is noted.
      */
     private static void onConsumeSkill(SkillConsumeEvent event) {
         if (!(event.getEntityPatch() instanceof ServerPlayerPatch playerPatch)
@@ -69,36 +72,39 @@ public final class CeGuard {
             return;
         }
         ServerPlayer player = playerPatch.getOriginal();
-        SorceryData data = SorceryPlayers.get(player);
-        float staminaPerFullBuffer = SorceryConfig.GUARD_STAMINA_PER_FULL_BUFFER.get().floatValue();
         float cost = event.getAmount();
-        float bufferBefore = data.getBuffer();
-        // The armor rule (design section 3): cursed energy is weaker in heavy armor, so the
-        // same Buffer pays for less stamina. The curve is the one every CE feature uses.
-        float ceStrength = CeModel.armorStrength(player.getArmorValue(), SorceryConfig.ceTuning());
-        float staminaLeftToPay = CeGuardRules.payFromBuffer(data, cost, staminaPerFullBuffer, ceStrength);
-        // setAmount is read back by Epic Fight right after the listeners ran.
-        event.setAmount(staminaLeftToPay);
-
+        // Since Dec 25 nothing but stamina pays: the Focus is kept for blows (the new rules of the Focus).
+        // Cursed energy will pay while the aura of the strengthened body burns; that step puts its payer here,
+        // and CeGuardRules.payFromFocus and GuardDebugText.payment wait for it.
+        float focus = SorceryPlayers.get(player).getFocus();
         if (cost > 0.0F) {
-            // Remembered for the test panel. The payment above is done by now.
-            GuardDebug.blockPaid(player, cost, bufferBefore, data.getBuffer(), staminaLeftToPay);
+            // Remembered for the test panel.
+            GuardDebug.blockPaid(player, cost, focus, focus, cost);
         }
-        // Only for a player who typed /sorcery debug guard.
-        if (cost > 0.0F && GuardDebug.isWatching(player)) {
-            GuardDebug.tell(player, GuardDebugText.payment(data.isSorcerer(), data.hasCeStep(CeStep.CE_GUARD),
-                cost, bufferBefore, data.getBuffer(), staminaLeftToPay));
+        // Only for a player with debug mode on.
+        if (cost > 0.0F && FightLog.reaches(player)) {
+            FightLog.add(player, FightLogText.blockPaid(cost, focus, focus),
+                "Block cost " + cost + " stamina. Stamina pays all of it: the Focus no longer pays for a block.");
         }
     }
 
     /**
      * Epic Fight fires this for every hit that is about to reach a living entity. A guard that
-     * blocks the hit cancels the event and sets its result to BLOCKED; by then the Buffer payment
-     * above has already happened, so the block that earns the feat is never paid by the Buffer.
+     * blocks the hit cancels the event and sets its result to BLOCKED; by then the Focus payment
+     * above has already happened, so the block that earns the feat is never paid by the Focus.
+     * A parry comes here too, with nothing paid: it is a block of its first moment, so a parried
+     * hit that is big enough earns the feat as well.
+     * <p>
+     * The raised forearms of two special moves and of the plain style's dash stop a blow as well and
+     * set the same result ({@link ForearmBlock}, roadmap question 120). That is no block of a guard: it
+     * earns nothing here, and the move writes its own line into the fight log.
      */
     private static void onDamageIncome(TakeDamageEvent.Income event, EventContext context) {
         if (event.getResult() != AttackResult.ResultType.BLOCKED
                 || !(event.getEntityPatch().getOriginal() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (ForearmBlock.stopped(event)) {
             return;
         }
         SorceryData data = SorceryPlayers.get(player);
@@ -107,13 +113,18 @@ public final class CeGuard {
         // peaceful), opens the CE Guard step and shows the toast. True only the first time.
         boolean earnedNow = isFeatBlock(player, event) && FeatGrants.earn(player, Feats.CE_GUARD);
 
-        // Only for a player who typed /sorcery debug guard.
-        if (GuardDebug.isWatching(player)) {
+        // Only for a player with debug mode on.
+        if (FightLog.reaches(player)) {
             Entity attacker = event.getDamageSource().getEntity();
             String attackerName = attacker == null ? "something" : attacker.getName().getString();
             float featThreshold = player.getMaxHealth() * SorceryConfig.GUARD_FEAT_HP_FRACTION.get().floatValue();
-            GuardDebug.tell(player, GuardDebugText.blocked(attackerName, event.getDamage(), data.isSorcerer(),
-                hadCeGuard, earnedNow, featThreshold));
+            Optional<ParryTimer.Result> parryCheck = GuardDebug.parryCheckOfThisHit(player);
+            String shown = event.isParried()
+                ? FightLogText.parried(attackerName, event.getDamage(), parryCheck.map(ParryTimer.Result::ticksHeld).orElse(-1))
+                : FightLogText.blocked(attackerName, event.getDamage(), parryCheck.map(GuardDebugText::noParry).orElse(""));
+            FightLog.add(player, shown,
+                GuardDebugText.blocked(attackerName, event.getDamage(), data.isSorcerer(), hadCeGuard, earnedNow, featThreshold)
+                    + parryCheck.map(check -> " Parry: " + GuardDebugText.parryCheck(check) + ".").orElse(""));
         }
     }
 
@@ -128,7 +139,7 @@ public final class CeGuard {
      */
     private static boolean isFeatBlock(ServerPlayer player, TakeDamageEvent.Income event) {
         Entity attacker = event.getDamageSource().getEntity();
-        if (attacker == null || !CombatTracker.canBeOpponent(attacker)) {
+        if (attacker == null || !CombatTracker.canBeOpponent(player, attacker)) {
             return false;
         }
         float hpFraction = SorceryConfig.GUARD_FEAT_HP_FRACTION.get().floatValue();

@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.testui;
 
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 
 /**
  * What the test panel shows, as plain data with no Minecraft in it: groups of "name: value"
@@ -29,15 +30,28 @@ public final class TestPanel {
     /** Nor a longer name or value. A longer text is cut and ends in "...". */
     public static final int MAX_TEXT = 96;
 
-    /** One line of the panel: what the value is and the value, both as text. */
-    public record Row(String label, String value) {
+    /** The title of the one group the short view has. */
+    public static final String SHORT_TITLE = "Fight";
+
+    /**
+     * One line of the panel: what the value is and the value, both as text.
+     *
+     * @param fight true for a row that matters while fighting; the panel's short view shows
+     *              only these ({@link Snapshot#shortView})
+     */
+    public record Row(String label, String value, boolean fight) {
         public Row {
             label = clean(label);
             value = clean(value);
         }
+
+        /** A row that the short view leaves out. */
+        public Row(String label, String value) {
+            this(label, value, false);
+        }
     }
 
-    /** A group of rows under a title, for example "Buffer". */
+    /** A group of rows under a title, for example "Focus". */
     public record Section(String title, List<Row> rows) {
         public Section {
             title = clean(title);
@@ -50,14 +64,44 @@ public final class TestPanel {
      *
      * @param on       false = debug mode is off for this player and the client draws no panel
      * @param sections the groups, in the order they are drawn
+     * @param switches which switches for testing are on, one bit for each {@link TestSwitch}
+     * @param enemy    what the window "Enemy" shows, or null while it is switched off
      */
-    public record Snapshot(boolean on, List<Section> sections) {
+    public record Snapshot(boolean on, List<Section> sections, int switches, @Nullable EnemyState enemy) {
         /** Debug mode off: nothing to draw. Also what a client has before the first packet. */
-        public static final Snapshot OFF = new Snapshot(false, List.of());
+        public static final Snapshot OFF = new Snapshot(false, List.of(), 0);
+
+        public Snapshot(boolean on, List<Section> sections, int switches) {
+            this(on, sections, switches, null);
+        }
 
         public Snapshot {
             sections = sections == null ? List.of()
                 : List.copyOf(sections.size() > MAX_SECTIONS_IN_PACKET ? sections.subList(0, MAX_SECTIONS_IN_PACKET) : sections);
+        }
+
+        /**
+         * The short view of the panel (the author's request of 2026-12-22: a way to shorten
+         * it): one group with the rows marked as mattering in a fight, in their order, and
+         * nothing else. A panel with no such row says so in one line, so the short view is
+         * never an empty frame.
+         */
+        public Snapshot shortView() {
+            if (!on) {
+                return this;
+            }
+            List<Row> rows = new ArrayList<>();
+            for (Section section : sections) {
+                for (Row row : section.rows()) {
+                    if (row.fight() && rows.size() < MAX_ROWS) {
+                        rows.add(row);
+                    }
+                }
+            }
+            if (rows.isEmpty()) {
+                rows.add(new Row("Short view", "no fight values yet"));
+            }
+            return new Snapshot(true, List.of(new Section(SHORT_TITLE, rows)), switches, enemy);
         }
 
         /** How many rows all groups have together. */
@@ -84,6 +128,8 @@ public final class TestPanel {
         private List<Row> rows;
         private int groupsCut;
         private int rowsCut;
+        private int switches;
+        private EnemyState enemy;
 
         /** Starts a new group. */
         public Builder section(String newTitle) {
@@ -95,8 +141,20 @@ public final class TestPanel {
 
         /** Adds a row to the group that was started last. Without a group, or in a full group, it is cut and counted. */
         public Builder row(String label, String value) {
+            return add(new Row(label, value, false));
+        }
+
+        /**
+         * The same for a row that matters while fighting: the panel's short view shows these
+         * rows and no others. Keep them few: the short view is meant to be about six lines.
+         */
+        public Builder fightRow(String label, String value) {
+            return add(new Row(label, value, true));
+        }
+
+        private Builder add(Row row) {
             if (rows != null && rows.size() < MAX_ROWS) {
-                rows.add(new Row(label, value));
+                rows.add(row);
             } else {
                 rowsCut++;
             }
@@ -119,6 +177,18 @@ public final class TestPanel {
             return this;
         }
 
+        /** Which switches for testing are on, see {@link Snapshot#switches}. */
+        Builder switches(int on) {
+            switches = on;
+            return this;
+        }
+
+        /** What the window "Enemy" shows, see {@link Snapshot#enemy}. */
+        Builder enemy(@Nullable EnemyState seen) {
+            enemy = seen;
+            return this;
+        }
+
         public Snapshot build() {
             close();
             List<Section> all = new ArrayList<>(sections);
@@ -132,7 +202,7 @@ public final class TestPanel {
             if (!own.isEmpty()) {
                 all.add(new Section(NOTES_TITLE, own));
             }
-            return new Snapshot(true, all);
+            return new Snapshot(true, all, switches, enemy);
         }
 
         private void close() {
@@ -146,6 +216,22 @@ public final class TestPanel {
             }
             rows = null;
         }
+    }
+
+    /**
+     * A share between 0 and 1 as a whole percentage, by the rule the Focus bar uses
+     * ({@code client/hud/CeHudLayout}), so that the panel and the bar never disagree and two rows
+     * never round the same value differently: any amount shows at least 1, and only a full one
+     * shows 100.
+     */
+    public static String percent(float share) {
+        if (!(share > 0.0F)) {
+            return "0%";
+        }
+        if (share >= 1.0F) {
+            return "100%";
+        }
+        return Math.max(1, Math.min(99, (int) Math.floor(share * 100.0F))) + "%";
     }
 
     /** No null, no line breaks, not longer than {@link #MAX_TEXT}. */

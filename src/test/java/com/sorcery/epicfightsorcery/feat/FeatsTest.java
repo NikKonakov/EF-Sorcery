@@ -25,23 +25,45 @@ class FeatsTest {
         return ResourceLocation.fromNamespaceAndPath("epicfight_sorcery", path);
     }
 
+    /** The three feats of the book and the four of the old technique ladder. */
+    private static List<Feat> allSeven() {
+        List<Feat> all = new java.util.ArrayList<>(Feats.ALL);
+        all.addAll(Feats.OLD_TECHNIQUE);
+        return all;
+    }
+
     // =====================================================================
     // The list
     // =====================================================================
 
     @Test
-    void theSevenFeatsOfTheDesignDocAreListedInBookOrder() {
+    void theThreeFeatsThatCanBeEarnedAreListedInOrder() {
+        // Plan decision 2.15: the four feats of the old technique ladder cannot be earned in
+        // v0.1, so they are not in the list of feats a player can get.
+        assertEquals(List.of(id("ce_guard"), id("ce_rush"), id("black_flash")), Feats.ids());
+        assertEquals(3, Feats.ALL.size());
+    }
+
+    @Test
+    void theFourFeatsOfTheOldTechniqueLadderStayInTheCode() {
+        assertEquals(List.of(Feats.SPARK, Feats.CONTROL, Feats.MASTERY, Feats.MAXIMUM), Feats.OLD_TECHNIQUE);
+        // The command still finds them, so an old save's feats can be granted.
         assertEquals(
             List.of(id("ce_guard"), id("ce_rush"), id("black_flash"), id("spark"), id("control"), id("mastery"), id("maximum")),
-            Feats.ids());
+            Feats.everyId());
+        for (Feat old : Feats.OLD_TECHNIQUE) {
+            assertEquals(Optional.of(old), Feats.byId(old.id()));
+            assertFalse(Feats.ALL.contains(old), old.id() + " must not be shown in the book");
+        }
     }
 
     @Test
     void noTwoFeatsShareAnId() {
         Set<ResourceLocation> seen = new HashSet<>();
-        for (Feat feat : Feats.ALL) {
-            assertTrue(seen.add(feat.id()), feat.id() + " is listed twice");
+        for (ResourceLocation feat : Feats.everyId()) {
+            assertTrue(seen.add(feat), feat + " is listed twice");
         }
+        assertEquals(7, seen.size());
     }
 
     @Test
@@ -59,7 +81,7 @@ class FeatsTest {
 
     @Test
     void everyFeatOpensExactlyOneThing() {
-        for (Feat feat : Feats.ALL) {
+        for (Feat feat : allSeven()) {
             assertTrue(feat.ceStep().isPresent() != feat.stage().isPresent(),
                 feat.id() + " must open a CE step or a technique stage, and not both");
         }
@@ -69,7 +91,7 @@ class FeatsTest {
     void everyCeStepButReinforcementAndEveryStageButNoneHasItsFeat() {
         Set<CeStep> steps = new HashSet<>();
         Set<TechniqueStage> stages = new HashSet<>();
-        for (Feat feat : Feats.ALL) {
+        for (Feat feat : allSeven()) {
             feat.ceStep().ifPresent(steps::add);
             feat.stage().ifPresent(stages::add);
         }

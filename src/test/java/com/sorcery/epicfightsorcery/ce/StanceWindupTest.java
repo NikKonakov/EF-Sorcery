@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
  */
 class StanceWindupTest {
 
-    /** One and a half seconds, the default of {@code buffer.battleModeWindupSeconds}. */
+    /** One and a half seconds, the default of {@code focus.battleModeWindupSeconds}. */
     private static final int WINDUP = 30;
     private final StanceWindup windup = new StanceWindup();
 
@@ -88,5 +88,121 @@ class StanceWindupTest {
             tickWith(20.0F);
         }
         assertEquals(0.5F, windup.progress(WINDUP), 0.0001F);
+    }
+
+    // =====================================================================
+    // Once per fight (the new rules of the Focus, Dec 25)
+    // =====================================================================
+
+    private static final boolean IN_A_FIGHT = true;
+    private static final boolean NO_FIGHT = false;
+
+    /** The check of the design: battle mode off and on five times in one fight, and the quarter comes once. */
+    @Test
+    void inOneFightTheChargeComesOnce() {
+        StanceWindup stance = new StanceWindup();
+        int given = 0;
+        for (int time = 1; time <= 5; time++) {
+            if (stance.mayBegin(IN_A_FIGHT)) {
+                stance.begin(20.0F);
+                assertEquals(StanceWindup.Step.DONE, stance.tick(20.0F, 1));
+                stance.given();
+                given++;
+            }
+        }
+        assertEquals(1, given);
+        assertTrue(stance.wasGivenInThisFight());
+    }
+
+    @Test
+    void outsideAFightItMayBeTakenAsOftenAsHeLikes() {
+        StanceWindup stance = new StanceWindup();
+        for (int time = 1; time <= 5; time++) {
+            assertTrue(stance.mayBegin(NO_FIGHT), "time " + time);
+            stance.begin(20.0F);
+            stance.tick(20.0F, 1);
+            stance.given();
+        }
+    }
+
+    @Test
+    void theNextFightHasItsOwnCharge() {
+        StanceWindup stance = new StanceWindup();
+        assertTrue(stance.mayBegin(IN_A_FIGHT));
+        stance.given();
+        assertFalse(stance.mayBegin(IN_A_FIGHT));
+        // The fight is over: the game says so once a second.
+        stance.fightIs(NO_FIGHT);
+        assertFalse(stance.wasGivenInThisFight());
+        assertTrue(stance.mayBegin(IN_A_FIGHT), "the first stance of the next fight");
+    }
+
+    /** A stance that was broken by a hit gave nothing, so the next one in the same fight still may. */
+    @Test
+    void aStanceThatGaveNothingDoesNotCount() {
+        StanceWindup stance = new StanceWindup();
+        assertTrue(stance.mayBegin(IN_A_FIGHT));
+        stance.begin(20.0F);
+        assertEquals(StanceWindup.Step.CANCELLED, stance.tick(15.0F, 30));
+        assertTrue(stance.mayBegin(IN_A_FIGHT));
+    }
+
+    /** The author, Dec 26: every time, but without a gift it is only a moment. */
+    @Test
+    void aStanceThatIsOnlyShownHasHalfOfEverything() {
+        StanceWindup stance = new StanceWindup();
+        stance.begin(20.0F, false);
+        assertFalse(stance.gives());
+        assertEquals(0.5F, stance.share(), 0.0F);
+        stance.begin(20.0F);
+        assertTrue(stance.gives());
+        assertEquals(1.0F, stance.share(), 0.0F);
+    }
+
+    /** The author, Dec 26: every style has its own way into the stance, and the time for it. */
+    @Test
+    void itLastsAtLeastAsLongAsItsClip() {
+        StanceWindup stance = new StanceWindup();
+        assertEquals(0, stance.entry());
+        stance.begin(20.0F, false, 2, 41);
+        assertEquals(2, stance.entry());
+        assertEquals(41, stance.lasts(WINDUP));
+        assertEquals(50, stance.lasts(100));
+        assertEquals(0, stance.lasts(0), "a config of 0 means at once");
+        stance.cancel();
+        assertEquals(0, stance.entry());
+
+        stance.begin(20.0F, true, 1, 0);
+        assertEquals(WINDUP, stance.lasts(WINDUP));
+    }
+
+    /** A clap is heard once, at its moment, and not at all when a blow came before it. */
+    @Test
+    void aMomentOfTheClipComesOnceAndNotAfterABlow() {
+        StanceWindup stance = new StanceWindup();
+        stance.begin(20.0F, true, 1, WINDUP);
+        int heard = 0;
+        for (int tick = 0; tick < WINDUP; tick++) {
+            stance.tick(20.0F, WINDUP);
+            heard += stance.entryIsAt(9) ? 1 : 0;
+        }
+        assertEquals(1, heard);
+
+        stance.begin(20.0F, true, 1, WINDUP);
+        stance.tick(20.0F, WINDUP);
+        stance.breakEntry();
+        for (int tick = 1; tick < WINDUP; tick++) {
+            assertEquals(StanceWindup.Step.WINDING.equals(stance.tick(20.0F, WINDUP)), stance.isActive());
+            assertFalse(stance.entryIsAt(9));
+        }
+    }
+
+    /** Taken just before the fight: the fight that begins right after it has had its charge. */
+    @Test
+    void aChargeGivenRightBeforeTheFightCountsForIt() {
+        StanceWindup stance = new StanceWindup();
+        assertTrue(stance.mayBegin(NO_FIGHT));
+        stance.given();
+        assertFalse(stance.mayBegin(IN_A_FIGHT));
     }
 }

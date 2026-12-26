@@ -1,0 +1,301 @@
+{
+  "hit.massive_body": {
+    "subtitle": "subtitles.epicfight_sorcery.hit",
+    "sounds": [
+      "epicfight_sorcery:hit/massive_body"
+    ]
+  },
+  "hit.massive_sweep": {
+    "subtitle": "subtitles.epicfight_sorcery.hit",
+    "sounds": [
+      "epicfight_sorcery:hit/massive_sweep"
+    ]
+  },
+  "hit.massive_heavy": {
+    "subtitle": "subtitles.epicfight_sorcery.hit",
+    "sounds": [
+      "epicfight_sorcery:hit/massive_heavy_1",
+      "epicfight_sorcery:hit/massive_heavy_2"
+    ]
+  },
+  "hit.massive_light": {
+    "subtitle": "subtitles.epicfight_sorcery.hit",
+    "sounds": [
+      "epicfight_sorcery:hit/massive_light_1",
+      "epicfight_sorcery:hit/massive_light_2",
+      "epicfight_sorcery:hit/massive_light_3"
+    ]
+  },
+  "hit.massive_special": {
+    "subtitle": "subtitles.epicfight_sorcery.hit",
+    "sounds": [
+      "epicfight_sorcery:hit/massive_special"
+    ]
+  },
+  "hit.quick_heavy": {
+    "subtitle": "subtitles.epicfight_sorcery.hit",
+    "sounds": [
+      "epicfight_sorcery:hit/quick_heavy_1",
+      "epicfight_sorcery:hit/quick_heavy_2"
+    ]
+  },
+  "hit.quick_light": {
+    "subtitle": "subtitles.epicfight_sorcery.hit",
+    "sounds": [
+      "epicfight_sorcery:hit/quick_light_1",
+      "epicfight_sorcery:hit/quick_light_2",
+      "epicfight_sorcery:hit/quick_light_3"
+    ]
+  },
+  "hit.quick_special": {
+    "subtitle": "subtitles.epicfight_sorcery.hit",
+    "sounds": [
+      "epicfight_sorcery:hit/quick_special"
+    ]
+  },
+  "swing.massive_heavy": {
+    "subtitle": "subtitles.epicfight_sorcery.swing",
+    "sounds": [
+      "epicfight_sorcery:swing/massive_heavy_1",
+      "epicfight_sorcery:swing/massive_heavy_2"
+    ]
+  },
+  "swing.massive_light": {
+    "subtitle": "subtitles.epicfight_sorcery.swing",
+    "sounds": [
+      "epicfight_sorcery:swing/massive_light_1",
+      "epicfight_sorcery:swing/massive_light_2",
+      "epicfight_sorcery:swing/massive_light_3"
+    ]
+  },
+  "swing.quick_heavy": {
+    "subtitle": "subtitles.epicfight_sorcery.swing",
+    "sounds": [
+      "epicfight_sorcery:swing/quick_heavy_1",
+      "epicfight_sorcery:swing/quick_heavy_2"
+    ]
+  },
+  "swing.quick_light": {
+    "subtitle": "subtitles.epicfight_sorcery.swing",
+    "sounds": [
+      "epicfight_sorcery:swing/quick_light_1",
+      "epicfight_sorcery:swing/quick_light_2",
+      "epicfight_sorcery:swing/quick_light_3"
+    ]
+  },
+  "swing.massive_sweep": {
+    "subtitle": "subtitles.epicfight_sorcery.swing",
+    "sounds": [
+      "epicfight_sorcery:swing/massive_sweep"
+    ]
+  },
+  "swing.rush": {
+    "subtitle": "subtitles.epicfight_sorcery.swing.rush",
+    "sounds": [
+      "epicfight_sorcery:swing/rush_1",
+      "epicfight_sorcery:swing/rush_2"
+    ]
+  },
+  "floor.crack_small": {
+    "subtitle": "subtitles.epicfight_sorcery.floor.crack",
+    "sounds": [
+      "epicfight_sorcery:floor/crack_small"
+    ]
+  },
+  "floor.crack_big": {
+    "subtitle": "subtitles.epicfight_sorcery.floor.crack",
+    "sounds": [
+      "epicfight_sorcery:floor/crack_big"
+    ]
+  },
+  "zone.clap": {
+    "subtitle": "subtitles.epicfight_sorcery.zone.clap",
+    "sounds": [
+      "epicfight_sorcery:zone/clap"
+    ]
+  },
+  "zone.floor": {
+    "subtitle": "subtitles.epicfight_sorcery.zone.floor",
+    "sounds": [
+      "epicfight_sorcery:zone/floor"
+    ]
+  },
+  "windup.short": {
+    "subtitle": "subtitles.epicfight_sorcery.windup",
+    "sounds": [
+      "epicfight_sorcery:windup/short_1",
+      "epicfight_sorcery:windup/short_2"
+    ]
+  },
+  "windup.long": {
+    "subtitle": "subtitles.epicfight_sorcery.windup",
+    "sounds": [
+      "epicfight_sorcery:windup/long_1",
+      "epicfight_sorcery:windup/long_2"
+    ]
+  },
+  "windup.final": {
+    "subtitle": "subtitles.epicfight_sorcery.windup.final",
+    "sounds": [
+      "epicfight_sorcery:windup/final"
+    ]
+  },
+  "swing.blow_light": {
+    "subtitle": "subtitles.epicfight_sorcery.swing.blow",
+    "sounds": [
+      "epicfight_sorcery:swing/blow_light_1",
+      "epicfight_sorcery:swing/blow_light_2"
+    ]
+  },
+  "swing.blow_heavy": {
+    "subtitle": "subtitles.epicfight_sorcery.swing.blow",
+    "sounds": [
+      "epicfight_sorcery:swing/blow_heavy_1",
+      "epicfight_sorcery:swing/blow_heavy_2"
+    ]
+  },
+  "hit.massive_kick": {
+    "subtitle": "subtitles.epicfight_sorcery.hit.kick",
+    "sounds": [
+      "epicfight_sorcery:hit/massive_kick_1",
+      "epicfight_sorcery:hit/massive_kick_2"
+    ]
+  },
+  "hit.quick_kick": {
+    "subtitle": "subtitles.epicfight_sorcery.hit.kick",
+    "sounds": [
+      "epicfight_sorcery:hit/quick_kick_1",
+      "epicfight_sorcery:hit/quick_kick_2"
+    ]
+  },
+  "hit.final": {
+    "subtitle": "subtitles.epicfight_sorcery.hit",
+    "sounds": [
+      "epicfight_sorcery:hit/final"
+    ]
+  },
+  "impact.weight": {
+    "subtitle": "subtitles.epicfight_sorcery.impact.weight",
+    "sounds": [
+      "epicfight_sorcery:impact/weight"
+    ]
+  },
+  "impact.thrown": {
+    "subtitle": "subtitles.epicfight_sorcery.impact.thrown",
+    "sounds": [
+      "epicfight_sorcery:impact/thrown_1",
+      "epicfight_sorcery:impact/thrown_2"
+    ]
+  },
+  "second_impact.half": {
+    "subtitle": "subtitles.epicfight_sorcery.second_impact",
+    "sounds": [
+      "epicfight_sorcery:second_impact/half_1",
+      "epicfight_sorcery:second_impact/half_2"
+    ]
+  },
+  "second_impact.part": {
+    "subtitle": "subtitles.epicfight_sorcery.second_impact",
+    "sounds": [
+      "epicfight_sorcery:second_impact/part_1",
+      "epicfight_sorcery:second_impact/part_2"
+    ]
+  },
+  "second_impact.whole": {
+    "subtitle": "subtitles.epicfight_sorcery.second_impact",
+    "sounds": [
+      "epicfight_sorcery:second_impact/whole_1",
+      "epicfight_sorcery:second_impact/whole_2"
+    ]
+  },
+  "block.charged": {
+    "subtitle": "subtitles.epicfight_sorcery.block.charged",
+    "sounds": [
+      "epicfight_sorcery:block/charged_1",
+      "epicfight_sorcery:block/charged_2",
+      "epicfight_sorcery:block/charged_3"
+    ]
+  },
+  "block.plain": {
+    "subtitle": "subtitles.epicfight_sorcery.block.plain",
+    "sounds": [
+      "epicfight_sorcery:block/plain_1",
+      "epicfight_sorcery:block/plain_2",
+      "epicfight_sorcery:block/plain_3"
+    ]
+  },
+  "parry.hit": {
+    "subtitle": "subtitles.epicfight_sorcery.parry",
+    "sounds": [
+      "epicfight_sorcery:parry/hit_1",
+      "epicfight_sorcery:parry/hit_2"
+    ]
+  },
+  "parry.shot": {
+    "subtitle": "subtitles.epicfight_sorcery.parry",
+    "sounds": [
+      "epicfight_sorcery:parry/shot"
+    ]
+  },
+  "dash.step": {
+    "subtitle": "subtitles.epicfight_sorcery.dash.step",
+    "sounds": [
+      "epicfight_sorcery:dash/step_1",
+      "epicfight_sorcery:dash/step_2"
+    ]
+  },
+  "dash.swift": {
+    "subtitle": "subtitles.epicfight_sorcery.dash.swift",
+    "sounds": [
+      "epicfight_sorcery:dash/swift_1",
+      "epicfight_sorcery:dash/swift_2"
+    ]
+  },
+  "dodge.quick_push": {
+    "subtitle": "subtitles.epicfight_sorcery.dodge.push",
+    "sounds": [
+      "epicfight_sorcery:dodge/quick_push_1",
+      "epicfight_sorcery:dodge/quick_push_2"
+    ]
+  },
+  "dodge.quick_land": {
+    "subtitle": "subtitles.epicfight_sorcery.dodge.land",
+    "sounds": [
+      "epicfight_sorcery:dodge/quick_land_1",
+      "epicfight_sorcery:dodge/quick_land_2"
+    ]
+  },
+  "dodge.massive_push": {
+    "subtitle": "subtitles.epicfight_sorcery.dodge.push",
+    "sounds": [
+      "epicfight_sorcery:dodge/massive_push_1",
+      "epicfight_sorcery:dodge/massive_push_2"
+    ]
+  },
+  "dodge.massive_land": {
+    "subtitle": "subtitles.epicfight_sorcery.dodge.land",
+    "sounds": [
+      "epicfight_sorcery:dodge/massive_land_1",
+      "epicfight_sorcery:dodge/massive_land_2"
+    ]
+  },
+  "battle_mode.enter": {
+    "subtitle": "subtitles.epicfight_sorcery.battle_mode.enter",
+    "sounds": [
+      "epicfight_sorcery:battle_mode/enter"
+    ]
+  },
+  "battle_mode.ready": {
+    "subtitle": "subtitles.epicfight_sorcery.battle_mode.ready",
+    "sounds": [
+      "epicfight_sorcery:battle_mode/ready"
+    ]
+  },
+  "energy.on": {
+    "subtitle": "subtitles.epicfight_sorcery.energy.on",
+    "sounds": [
+      "epicfight_sorcery:energy/on_1",
+      "epicfight_sorcery:energy/on_2"
+    ]
+  }
+}

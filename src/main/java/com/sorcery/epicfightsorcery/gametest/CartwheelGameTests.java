@@ -1,0 +1,1025 @@
+package com.sorcery.epicfightsorcery.gametest;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
+import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.fist.BlowPause;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
+import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.SpecialCast;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialRules;
+import com.sorcery.epicfightsorcery.special.SpecialSlot;
+import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
+import com.sorcery.epicfightsorcery.special.TurnRound;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.types.ActionAnimation;
+import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.api.utils.AttackResult;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
+import yesman.epicfight.registry.entries.EpicFightSkills;
+import yesman.epicfight.skill.SkillContainer;
+import yesman.epicfight.skill.SkillSlots;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * GameTests of the specials to a side (the author, Dec 25 and 26): Itadori slips the blow, and his hook goes under the ribs; Base rolls aside
+ * and kicks backwards out of both hands. Itadori's knee, which goes on with a series as the hook does, is played by the same stand-in. Itadori's cartwheel, which had the key before, is put aside: here it is begun without one. The player's way and the ticks of the enemy are played
+ * here one after the other, as in the game.
+ */
+@GameTestHolder(EpicFightSorcery.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class CartwheelGameTests {
+
+    private CartwheelGameTests() {
+    }
+
+    private static final int NEVER = -1;
+    /** Six blocks of floor to every side of it lie in the chunks round the one that is kept loaded. */
+    private static final Vec3 PLACE = SpecialMoveGameTests.RUNWAY.add(4.0, 0.0, 5.0);
+    private static final int WIDE = 6;
+    private static final int LONG = 8;
+
+    /** Stone under him, up to this many blocks to his right and left; air takes it away again. */
+    private static void floor(GameTestHelper helper, Block block, int toTheSide) {
+        BlockPos middle = BlockPos.containing(PLACE).below();
+        for (int side = -toTheSide; side <= toTheSide; side++) {
+            for (int ahead = -3; ahead <= LONG; ahead++) {
+                helper.getLevel().setBlockAndUpdate(middle.offset(side, 0, ahead), block.defaultBlockState());
+            }
+        }
+    }
+
+    /** A wall three blocks high along the way he looks, this many blocks beside him in the direction of the x-axis. */
+    private static void wall(GameTestHelper helper, Block block, int side) {
+        BlockPos middle = BlockPos.containing(PLACE);
+        for (int ahead = -3; ahead <= LONG; ahead++) {
+            for (int up = 0; up < 3; up++) {
+                helper.getLevel().setBlockAndUpdate(middle.offset(side, up, ahead), block.defaultBlockState());
+            }
+        }
+    }
+
+    /** Which of the two, with its style. */
+    private enum Kick {
+        LIVER_BLOW(FightingStyle.STEP_IN, SpecialMove.LIVER_BLOW),
+        /** Straight ahead; the side means nothing. */
+        KNEE_UP(FightingStyle.STEP_IN, SpecialMove.KNEE_UP),
+        CARTWHEEL(FightingStyle.STEP_IN, SpecialMove.CARTWHEEL_KICK),
+        BACK_KICK(FightingStyle.DIVERGENT, SpecialMove.BACK_KICK),
+        SIDE_SWEEP(FightingStyle.BRACED, SpecialMove.SIDE_SWEEP);
+
+        private final FightingStyle style;
+        private final SpecialMove move;
+
+        Kick(FightingStyle style, SpecialMove move) {
+            this.style = style;
+            this.move = move;
+        }
+
+        private SorcerySpecials.ToOneSide clips(boolean toTheLeft) {
+            return switch (this) {
+                case LIVER_BLOW -> SorcerySpecials.liverBlow(toTheLeft);
+                case KNEE_UP -> new SorcerySpecials.ToOneSide(SorcerySpecials.KNEE_UP, SorcerySpecials.kneeMiss());
+                case CARTWHEEL -> SorcerySpecials.cartwheel(toTheLeft);
+                case BACK_KICK -> SorcerySpecials.backKick(toTheLeft);
+                case SIDE_SWEEP -> toTheLeft ? new SorcerySpecials.ToOneSide(SorcerySpecials.SIDE_SWEEP_LEFT, SorcerySpecials.missOfTheLeftSweep())
+                    : new SorcerySpecials.ToOneSide(SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.missOf(move, false).orElseThrow());
+            };
+        }
+    }
+
+    /** One such kick, tick by tick. */
+    private static final class Wheel {
+        private final ServerPlayer player;
+        private final ServerPlayerPatch patch;
+        private final Kick kick;
+        private final boolean toTheLeft;
+        private final SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
+        /** Nobody when it meets the air. */
+        private final Mob enemy;
+        private final LivingEntityPatch<?> hurt;
+        private final Vec3 stood;
+        private int blows;
+        private int kicked = NEVER;
+        /** Where he was then, seen from where the enemy stood. */
+        private Vec3 struckFrom = Vec3.ZERO;
+        /** The way his body faced when it had turned in the clip, and by how many degrees that was past the enemy; none while it has not. */
+        private Float turnedTo;
+        private double looksPast;
+        private boolean missed;
+        private boolean tippedOver;
+        private boolean folded;
+        private boolean knockedDown;
+        private double lowest = PLACE.y;
+        private double widest;
+        /** What the last ordinary hit was like, for the message. */
+        private String lastHit = "";
+
+        /** @param away blocks in front of him; nobody when it is null */
+        private Wheel(GameTestHelper helper, boolean toTheLeft, Double away) {
+            this(helper, Kick.CARTWHEEL, toTheLeft, away);
+        }
+
+        private Wheel(GameTestHelper helper, Kick kick, boolean toTheLeft, Double away) {
+            this.kick = kick;
+            this.toTheLeft = toTheLeft;
+            this.player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_" + kick.move.id(), kick.style);
+            this.patch = SpecialMoveGameTests.patchOf(helper, player);
+            DivergentFist.forgetAfterDeath(player);
+            player.setPos(PLACE);
+            patch.setModelYRot(0.0F, false);
+            patch.preTick();
+            this.enemy = away == null ? null : SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0);
+            if (enemy != null) {
+                enemy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+                enemy.setHealth(400.0F);
+                enemy.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+                // Without a will of his own: once he is up again he could step at the player, and the way he flew would be wrong.
+                enemy.goalSelector.removeAllGoals(goal -> true);
+                enemy.targetSelector.removeAllGoals(goal -> true);
+                enemy.setPos(PLACE.add(0.0, 0.0, away));
+                enemy.setYRot(180.0F);
+                enemy.setYBodyRot(180.0F);
+                enemy.setYHeadRot(180.0F);
+                enemy.setOnGround(true);
+            }
+            this.hurt = enemy == null ? null : EpicFightCapabilities.getEntityPatch(enemy, LivingEntityPatch.class);
+            this.stood = enemy == null ? PLACE : enemy.position();
+        }
+
+        /** Everything a special with energy needs. The stand-in holds the energy key already. */
+        private Wheel withEnergy(StyleStep step) {
+            SorceryData data = SorceryPlayers.get(player);
+            data.setStyleStep(step);
+            data.setFocus(1.0F);
+            return this;
+        }
+
+        private Wheel play() {
+            return play(tick -> { });
+        }
+
+        /** @param eachTick hears the number of the tick after the player's part of it */
+        private Wheel play(Consumer<Integer> eachTick) {
+            // The way of Itadori's moves is in a track that a dedicated server does not load; that of the others is in the body's own.
+            return kick.style == FightingStyle.STEP_IN ? SpecialMoveGameTests.withItsWay(kick.clips(toTheLeft).kick(), () -> goThrough(eachTick))
+                : goThrough(eachTick);
+        }
+
+        private Wheel goThrough(Consumer<Integer> eachTick) {
+            begin();
+            for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE; tick++) {
+                oneTick(tick, eachTick);
+            }
+            return this;
+        }
+
+        private void begin() {
+            blows = 0;
+            kicked = NEVER;
+            SpecialMoves.start(patch, kick.move, toTheLeft);
+        }
+
+        private void oneTick(int tick, Consumer<Integer> eachTick) {
+            SorcerySpecials.ToOneSide clips = kick.clips(toTheLeft);
+            List<AnimationAccessor<? extends ActionAnimation>> his = List.of(clips.kick(), clips.miss().clip());
+            float health = enemy == null ? 0.0F : enemy.getHealth();
+            patch.preTick();
+            if (TurnRound.hasTurned(patch) && turnedTo == null) {
+                turnedTo = patch.getYRot();
+                looksPast = enemy == null ? 0.0 : Math.abs(Mth.wrapDegrees(TurnRound.yawTo(player.position(), enemy.position()) - turnedTo));
+            }
+            SpecialMoveGameTests.looksWhereHeTurns(patch);
+            for (AnimationAccessor<? extends ActionAnimation> clip : his) {
+                if (SpecialMoveGameTests.plays(patch, clip)) {
+                    traveller.go(patch, clip.get());
+                    break;
+                }
+            }
+            SpecialMoves.tick(patch);
+            missed |= SpecialMoveGameTests.plays(patch, clips.miss().clip());
+            lowest = Math.min(lowest, player.getY());
+            widest = Math.max(widest, went());
+            eachTick.accept(tick);
+            if (enemy != null && !enemy.isRemoved()) {
+                look(tick, health);
+            }
+        }
+
+        /** He can punch, and this ordinary hit is the next, counted from 0. */
+        private Wheel inASeries(int next) {
+            SorcererSkills.settle(player);
+            SkillContainer punches = patch.getSkill(SkillSlots.COMBO_ATTACKS);
+            if (punches.getSkill() == null) {
+                punches.setSkill(EpicFightSkills.COMBO_ATTACKS.get());
+            }
+            punches.getDataManager().setData(EpicFightSkillDataKeys.COMBO_COUNTER, next);
+            player.setData(SorceryAttachments.CHASE, new ChaseState());
+            patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+            patch.preTick();
+            return this;
+        }
+
+        /**
+         * The game presses a real player onto the floor in every tick. Between two steps of a stand-in it takes him for somebody in the air,
+         * and then a press would give him the hit or the special in the air.
+         */
+        private void standsOnTheFloor() {
+            player.setOnGround(!player.level().noCollision(player, player.getBoundingBox().move(0.0, -0.1, 0.0)));
+        }
+
+        /** Asks for an ordinary hit in every tick until it may begin. True when it was this one of the series and has hurt the enemy; his pause has begun then. */
+        private boolean hits(int index) {
+            AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(index);
+            boolean begins = false;
+            int waited = 0;
+            for (; waited < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && !begins; waited++) {
+                standsOnTheFloor();
+                begins = patch.getSkill(SkillSlots.COMBO_ATTACKS).requestCasting(patch, new CompoundTag());
+                if (!begins) {
+                    oneTick(waited, none -> { });
+                }
+            }
+            lastHit = String.format(Locale.ROOT, "hit %d: begins %s after %d ticks as %s, the enemy %.2f ahead and %.2f aside", index + 1, begins, waited,
+                patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName(), enemy.getZ() - player.getZ(), enemy.getX() - player.getX());
+            if (!begins || !SpecialMoveGameTests.plays(patch, hit)) {
+                return false;
+            }
+            float before = enemy.getHealth();
+            for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && SpecialMoveGameTests.plays(patch, hit) && !BlowPause.hasBegun(patch); tick++) {
+                oneTick(tick, none -> { });
+            }
+            return enemy.getHealth() < before;
+        }
+
+        /** Right in front of him, as near as an ordinary hit reaches. */
+        private boolean standsInFrontOfHim() {
+            Vec3 there = enemy.position().subtract(player.position());
+            Vec3 ahead = Vec3.directionFromRotation(0.0F, patch.getYRot());
+            double far = there.dot(ahead);
+            return far > 0.5 && far < 2.0 && there.subtract(ahead.scale(far)).horizontalDistance() < 0.7;
+        }
+
+        private void look(int tick, float health) {
+            if (enemy.getHealth() < health) {
+                blows++;
+                struckFrom = kicked == NEVER ? player.position().subtract(stood) : struckFrom;
+                kicked = kicked == NEVER ? tick : kicked;
+            }
+            // To the player's left it is his own right, because he looks at the player.
+            tippedOver |= SpecialMoveGameTests.plays(hurt, toTheLeft ? SorcerySpecials.KICKED_OVER_RIGHT : SorcerySpecials.KICKED_OVER_LEFT);
+            folded |= SpecialMoveGameTests.plays(hurt, kick == Kick.KNEE_UP ? SorcerySpecials.REELS_FROM_THE_KNEE : SorcerySpecials.FOLDED_OVER_THE_HOOK);
+            knockedDown |= Stuns.isKnockedDown(enemy);
+            EventHooks.fireEntityTickPre(enemy);
+            enemy.tick();
+            EventHooks.fireEntityTickPost(enemy);
+        }
+
+        /** Blocks to the side he wheels to. He looks along +z, so his left is +x. */
+        private double toHisSide(Vec3 way) {
+            return toTheLeft ? way.x : -way.x;
+        }
+
+        private double went() {
+            return toHisSide(player.position().subtract(PLACE));
+        }
+
+        private Vec3 flew() {
+            return enemy.position().subtract(stood);
+        }
+
+        /** Degrees round the enemy at the blow, from where he stood before: 90 = straight beside him. */
+        private double round() {
+            return Math.toDegrees(Math.atan2(toHisSide(struckFrom), -struckFrom.z));
+        }
+
+        /** Degrees between the way the enemy went and straight ahead, to the side away from the player. */
+        private double flewAside() {
+            return Math.toDegrees(Math.atan2(-toHisSide(flew()), flew().z));
+        }
+
+        private BlowOutcome outcome() {
+            return player.getData(SorceryAttachments.SPECIAL_OUTCOME);
+        }
+
+        private float focus() {
+            return SorceryPlayers.get(player).getFocus();
+        }
+
+        /** He holds a shield up in front of him and looks at the player. */
+        private Wheel behindAShield() {
+            Vec3 place = enemy.position();
+            enemy.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+            enemy.startUsingItem(InteractionHand.OFF_HAND);
+            // A shield protects from the sixth tick on.
+            for (int tick = 0; tick < 6; tick++) {
+                enemy.tick();
+            }
+            enemy.setPos(place);
+            enemy.setDeltaMovement(Vec3.ZERO);
+            enemy.setYRot(180.0F);
+            enemy.setYHeadRot(180.0F);
+            return this;
+        }
+
+        private void leave() {
+            if (enemy != null) {
+                enemy.discard();
+            }
+            CartwheelGameTests.leave(player);
+        }
+
+        @Override
+        public String toString() {
+            return String.format(Locale.ROOT, "%s to the %s: went %.2f to the side, at most %.2f, and %.2f ahead, %d blows, kicked in tick %d, came to %s, miss clip %s, "
+                    + "enemy went %.2f to that side and %.2f ahead, tipped over %s, folded %s, down %s, Focus %.2f, struck from %.2f to the side and %.2f ahead of the enemy: "
+                    + "%.0f degrees round, his body turned to %s and %.0f degrees past him",
+                kick, toTheLeft ? "left" : "right", went(), widest, player.getZ() - PLACE.z, blows, kicked, outcome(), missed,
+                enemy == null ? 0.0 : toHisSide(flew()), enemy == null ? 0.0 : flew().z, tippedOver, folded, knockedDown, focus(),
+                toHisSide(struckFrom), struckFrom.z, round(), turnedTo, looksPast);
+        }
+    }
+
+    private static void leave(ServerPlayer player) {
+        DivergentFist.forgetAfterDeath(player);
+        player.setData(SorceryAttachments.CHASE, new ChaseState());
+        player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
+        SorceryPlayers.get(player).reset();
+    }
+
+    private static void check(boolean right, Wheel wheel, List<String> wrong) {
+        if (!right) {
+            wrong.add(wheel.toString());
+        }
+        wheel.leave();
+    }
+
+    private static void succeed(GameTestHelper helper, List<String> wrong) {
+        floor(helper, Blocks.AIR, WIDE);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    // =====================================================================
+    // Which key gives it
+    // =====================================================================
+
+    /** In the series the side keys give it, from standing not (the author, Dec 26): there it is Final Blow; with "sneak" he waits for a blow, out of a run the slide, and in the air the air kick. */
+    @GameTest(template = "empty")
+    public static void aSideKeyGivesTheLiverBlowOnlyInTheSeries(GameTestHelper helper) {
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_side_key", FightingStyle.STEP_IN);
+        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        for (Held held : Held.values()) {
+            SpecialMove expected = held == Held.SNEAK ? SpecialMove.COUNTER_BARRAGE : SpecialMove.FINAL_BLOW;
+            Optional<SpecialMove> standing = SpecialMoves.moveNow(patch, held);
+            player.setOnGround(false);
+            Optional<SpecialMove> inTheAir = SpecialMoves.moveNow(patch, held);
+            player.setOnGround(true);
+            if (!standing.equals(Optional.of(expected)) || !inTheAir.equals(Optional.of(SpecialMove.AIR_KICK))) {
+                wrong.add(held + " held: standing " + standing + ", in the air " + inTheAir);
+            }
+        }
+        player.setSprinting(true);
+        for (int tick = 0; tick <= SpecialRules.SPRINT_TICKS; tick++) {
+            patch.preTick();
+            patch.preTickServer();
+        }
+        for (Held held : Held.values()) {
+            Optional<SpecialMove> running = SpecialMoves.moveNow(patch, held);
+            if (!running.equals(Optional.of(SpecialMove.SLIDE))) {
+                wrong.add(held + " held: running " + running);
+            }
+        }
+        player.setSprinting(false);
+        leave(player);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** After a hit of the ground combo, from the pause on, the press goes the way of a real one, and he slips to the side of the key. */
+    @GameTest(template = "empty")
+    public static void itFollowsAHitThatLandedToTheSideOfTheKey(GameTestHelper helper) {
+        followsAHit(helper, Kick.LIVER_BLOW);
+    }
+
+    /** Base's roll too. It takes its stamina, and without any the key does nothing. */
+    @GameTest(template = "empty")
+    public static void theBackKickFollowsAHitAndCostsStamina(GameTestHelper helper) {
+        followsAHit(helper, Kick.BACK_KICK);
+    }
+
+    private static void followsAHit(GameTestHelper helper, Kick kick) {
+        List<String> wrong = new ArrayList<>();
+        SeriesSpecialGameTests.floor(helper, Blocks.STONE);
+        for (Held held : List.of(Held.LEFT, Held.RIGHT)) {
+            ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_follows_" + kick.move.id(), kick.style);
+            TestPlayers.weighsLikeAPlayer(player);
+            ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+            SpecialSlot.settle(player);
+            Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, 1.2);
+            float before = husk.getHealth();
+            AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(kick.style).combo().get(0);
+            patch.preTick();
+            patch.playAnimationInstantly(hit);
+            for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && !BlowPause.hasBegun(patch); tick++) {
+                patch.preTick();
+                SpecialMoves.tick(patch);
+            }
+            boolean landed = husk.getHealth() < before;
+            CompoundTag arguments = new CompoundTag();
+            arguments.putInt(StyleSpecialSkill.HELD, held.ordinal());
+            float price = kick == Kick.BACK_KICK ? patch.getModifiedStaminaConsume(SorceryConfig.SPECIAL_BACK_KICK_STAMINA.get().floatValue()) : 0.0F;
+            patch.setStamina(price / 2.0F);
+            boolean withTooLittle = SpecialMoves.moveNow(patch, held).isPresent();
+            patch.setStamina(patch.getMaxStamina());
+            float full = patch.getStamina();
+            boolean begins = patch.getSkill(SkillSlots.WEAPON_INNATE).requestCasting(patch, arguments);
+            boolean thatSide = SpecialMoveGameTests.plays(patch, kick.clips(held == Held.LEFT).kick());
+            float paid = full - patch.getStamina();
+            husk.discard();
+            leave(player);
+            if (!landed || !begins || !thatSide || withTooLittle != (kick != Kick.BACK_KICK) || Math.abs(paid - price) > 0.001F) {
+                wrong.add(held + " held: the hit landed " + landed + ", the press was taken " + begins + ", goes to that side " + thatSide
+                    + ", with too little stamina " + withTooLittle + ", paid " + paid + " of " + price);
+            }
+        }
+        SeriesSpecialGameTests.floor(helper, Blocks.AIR);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** A press of the special key, the way of a real one. */
+    private static boolean press(Wheel wheel, Held held) {
+        CompoundTag arguments = new CompoundTag();
+        arguments.putInt(StyleSpecialSkill.HELD, held.ordinal());
+        return wheel.patch.getSkill(SkillSlots.WEAPON_INNATE).requestCasting(wheel.patch, arguments);
+    }
+
+    /**
+     * The author, Dec 26: Final Blow comes from neutral only, or it breaks the series. After a hit that met nobody the key does nothing, to a
+     * side neither, because there is nobody to go round: his hit stands, the next one is still the second, and the press is gone. When the pause is over the key gives Final Blow.
+     */
+    @GameTest(template = "empty")
+    public static void finalBlowComesFromNeutralOnly(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().getFirst();
+        Wheel wheel = new Wheel(helper, false, 5.0).inASeries(0);
+        SpecialSlot.settle(wheel.player);
+        boolean landed = wheel.hits(0);
+        Optional<SpecialMove> inThePause = SpecialMoves.moveNow(wheel.patch);
+        Optional<SpecialMove> toTheSide = SpecialMoves.moveNow(wheel.patch, Held.LEFT);
+        boolean taken = press(wheel, Held.NONE);
+        int next = wheel.patch.getSkill(SkillSlots.COMBO_ATTACKS).getDataManager().getDataValue(EpicFightSkillDataKeys.COMBO_COUNTER);
+        boolean stands = SpecialMoveGameTests.plays(wheel.patch, hit);
+        if (landed || inThePause.isPresent() || toTheSide.isPresent() || taken || next != 1 || !stands) {
+            wrong.add("in the pause: the hit landed " + landed + ", the key gives " + inThePause + ", with left " + toTheSide + ", the press was taken "
+                + taken + ", the next hit is " + next + ", he still stands in the hit " + stands);
+        }
+        for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && SpecialMoves.moveNow(wheel.patch).isEmpty(); tick++) {
+            wheel.oneTick(tick, none -> { });
+        }
+        Optional<SpecialMove> afterIt = SpecialMoves.moveNow(wheel.patch);
+        boolean begins = press(wheel, Held.NONE) && SpecialMoveGameTests.plays(wheel.patch, SorcerySpecials.FINAL_BLOW);
+        if (!begins) {
+            wrong.add("after the pause the key gives " + afterIt + ", and it does not begin");
+        }
+        wheel.leave();
+        succeed(helper, wrong);
+    }
+
+    /**
+     * Inside a series that a liver blow has gone on with, the key gives nothing in the blow's own pause, and to a side it waits after the next hit
+     * for the cooldown ({@code SpecialCooldownGameTests}).
+     */
+    @GameTest(template = "empty")
+    public static void theSecondPressInTheSeriesGivesNothing(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.withItsWay(SorcerySpecials.liverBlow(false).kick(), () -> {
+            Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, false, 1.2).inASeries(0);
+            SpecialSlot.settle(wheel.player);
+            boolean first = wheel.hits(0);
+            wheel.begin();
+            for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && !BlowPause.hasBegun(wheel.patch); tick++) {
+                wheel.oneTick(tick, none -> { });
+            }
+            wheel.standsOnTheFloor();
+            Optional<SpecialMove> inTheBlow = SpecialMoves.moveNow(wheel.patch).or(() -> SpecialMoves.moveNow(wheel.patch, Held.RIGHT));
+            boolean taken = press(wheel, Held.NONE) || press(wheel, Held.RIGHT);
+            boolean second = wheel.hits(1);
+            Optional<SpecialMove> afterTheSecond = SpecialMoves.moveNow(wheel.patch, Held.RIGHT);
+            taken |= press(wheel, Held.RIGHT);
+            if (!first || inTheBlow.isPresent() || !second || afterTheSecond.isPresent() || taken) {
+                wrong.add("the hits landed " + first + " and " + second + ", in the liver blow the key gives " + inTheBlow + ", after the second hit "
+                    + afterTheSecond + ", a press was taken " + taken);
+            }
+            wheel.leave();
+            return null;
+        });
+        succeed(helper, wrong);
+    }
+
+    // =====================================================================
+    // The liver blow
+    // =====================================================================
+
+    /**
+     * After an ordinary hit before the last (the author, Dec 26): the enemy doubles up right in front of him, and the next ordinary
+     * hit is the second of the series and finds him. So it is with a second liver blow in the same series: how often he may use it is the
+     * business of its cooldown alone, which this test goes round.
+     */
+    @GameTest(template = "empty")
+    public static void afterAHitTheSeriesGoesOn(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            SpecialMoveGameTests.withItsWay(SorcerySpecials.liverBlow(toTheLeft).kick(), () -> {
+                Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, 1.2).inASeries(0);
+                boolean first = wheel.hits(0);
+                wheel.begin();
+                boolean second = wheel.hits(1);
+                boolean inFront = wheel.standsInFrontOfHim();
+                String after = wheel.toString();
+                wheel.goThrough(tick -> { });
+                boolean onHisFeet = wheel.folded && !wheel.knockedDown;
+                if (!first || !second || !inFront || !onHisFeet || wheel.blows != 1) {
+                    wrong.add("the first hit landed " + first + ", the second after the liver blow " + second + ", the enemy in front " + inFront
+                        + ", on his feet after both " + onHisFeet + ", " + wheel.lastHit + " (" + after + "), the second liver blow: " + wheel);
+                }
+                wheel.leave();
+                return null;
+            });
+        }
+        succeed(helper, wrong);
+    }
+
+    /**
+     * The author, Dec 26: to the side he goes round somebody, and with nobody in reach the key gives the special without a direction. So it is too when
+     * that one is too wide, or beside him is a wall or no floor.
+     */
+    @GameTest(template = "empty")
+    public static void withNobodyToGoRoundTheKeyGivesTheKnee(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (Held held : List.of(Held.LEFT, Held.RIGHT)) {
+            // He looks along +z, so his left is +x.
+            int side = held == Held.LEFT ? 1 : -1;
+            for (String now : List.of("near", "far", "wide", "wall", "no floor")) {
+                floor(helper, Blocks.STONE, WIDE);
+                Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, side > 0, 1.2).inASeries(0);
+                SpecialSlot.settle(wheel.player);
+                boolean landed = wheel.hits(0);
+                wheel.standsOnTheFloor();
+                Mob there = wheel.enemy;
+                switch (now) {
+                    case "far" -> there.setPos(PLACE.add(0.0, 0.0, 2.4));
+                    case "wide" -> {
+                        there.discard();
+                        there = SpecialMoveGameTests.put(helper, EntityType.RAVAGER, 0.0);
+                        there.setNoAi(true);
+                        there.setPos(PLACE.add(0.0, 0.0, 1.7));
+                    }
+                    case "wall" -> wall(helper, Blocks.STONE, side);
+                    case "no floor" -> {
+                        floor(helper, Blocks.AIR, WIDE);
+                        floor(helper, Blocks.STONE, 0);
+                    }
+                    default -> there.setPos(PLACE.add(0.0, 0.0, 1.2));
+                }
+                Optional<SpecialMove> given = SpecialMoves.moveNow(wheel.patch, held);
+                SpecialMove expected = now.equals("near") ? SpecialMove.LIVER_BLOW : SpecialMove.KNEE_UP;
+                if (!landed || !given.equals(Optional.of(expected))) {
+                    wrong.add(held + ", " + now + ": the hit landed " + landed + ", the key gives " + given);
+                }
+                there.discard();
+                wall(helper, Blocks.AIR, side);
+                wheel.leave();
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /** Nobody hits him after that: he is stunned about as long as the player needs for the next hit, and then free by himself. */
+    @GameTest(template = "empty")
+    public static void theStaggerAfterThatEndsByItself(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        int impact = Math.round(SorceryConfig.impactSeconds(SpecialHit.LIVER_BLOW) * 20.0F);
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, 1.2).inASeries(0);
+            boolean first = wheel.hits(0);
+            int[] stunned = new int[1];
+            wheel.play(tick -> stunned[0] += wheel.kicked != NEVER && wheel.hurt.isStunned() ? 1 : 0);
+            boolean right = first && wheel.blows == 1 && wheel.folded && stunned[0] >= 10 + impact && stunned[0] <= 30 + impact && !wheel.hurt.isStunned()
+                && wheel.standsInFrontOfHim();
+            check(right, wheel, wrong);
+            if (!right) {
+                wrong.add("first hit " + first + ", stunned for " + stunned[0] + " ticks after the blow");
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /** After the last hit of the series, and with energy from Mastery on, it folds him too, and never throws. */
+    @GameTest(template = "empty")
+    public static void afterTheLastHitAndWithEnergyHeStaysOnHisFeetToo(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean last : new boolean[] {false, true}) {
+            int hit = last ? 3 : 0;
+            Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, false, last ? 0.9 : 1.2).inASeries(hit);
+            boolean landed = wheel.hits(hit);
+            if (last) {
+                // It knocks him a block back, and in the game the player goes after his fist; the stand-in has stayed where he was.
+                wheel.enemy.setPos(PLACE.add(0.0, 0.0, 1.2));
+            } else {
+                wheel.withEnergy(StyleStep.MASTERY);
+            }
+            wheel.play();
+            check(landed && wheel.blows == 1 && wheel.folded && !wheel.knockedDown, wheel, wrong);
+            if (!landed) {
+                wrong.add("hit " + (hit + 1) + " has not landed");
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /**
+     * To both sides: somebody right in front of him, a step away, and as far as he goes after him. The hook comes from straight beside him, he gives way along
+     * the new line by about half a block, and the player's body has turned to him.
+     */
+    @GameTest(template = "empty")
+    public static void theLiverBlowFoldsHimOnTheSpot(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            for (double away : new double[] {0.9, 1.3, 1.7}) {
+                Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, away).play();
+                double flew = wheel.flew().horizontalDistance();
+                check(wheel.blows == 1 && wheel.outcome() == BlowOutcome.HIT && wheel.folded && !wheel.knockedDown && !wheel.missed
+                    && flew > 0.2 && flew < 1.0 && Math.abs(wheel.flewAside() - 90.0) < 25.0
+                    && Math.abs(wheel.round() - 90.0) < 20.0 && wheel.turnedTo != null && wheel.looksPast < 5.0, wheel, wrong);
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /** A block stops it, and whoever is out of reach or behind him is not met; the Focus stays. He does not walk off an edge beside or before him. */
+    @GameTest(template = "empty")
+    public static void aBlockStopsTheLiverBlowAndNobodyThereIsAMiss(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            floor(helper, Blocks.STONE, WIDE);
+            Wheel blocked = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, 1.2).withEnergy(StyleStep.MASTERY);
+            SpecialMoveGameTests.blocksEverything(blocked.enemy);
+            blocked.play();
+            check(blocked.blows == 0 && blocked.outcome() == BlowOutcome.BLOCKED && !blocked.folded && !blocked.missed && blocked.focus() > 0.999F, blocked, wrong);
+            for (Double away : new Double[] {null, 3.5, -1.2}) {
+                Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, away).withEnergy(StyleStep.MASTERY).play();
+                check(wheel.blows == 0 && wheel.outcome() == BlowOutcome.MISSED && wheel.missed && wheel.focus() > 0.999F, wheel, wrong);
+            }
+            floor(helper, Blocks.AIR, WIDE);
+            helper.getLevel().setBlockAndUpdate(BlockPos.containing(PLACE).below(), Blocks.STONE.defaultBlockState());
+            Wheel onOneBlock = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, null).play();
+            check(onOneBlock.lowest > PLACE.y - 0.2, onOneBlock, wrong);
+        }
+        succeed(helper, wrong);
+    }
+
+    // =====================================================================
+    // The knee
+    // =====================================================================
+
+    /**
+     * Out of a hit before the last that landed, without a key to the side or back. Out of one that a shield has stopped with every key. The last
+     * hit of the series opens nothing when it is stopped.
+     */
+    @GameTest(template = "empty")
+    public static void theKneeFollowsAHitThatLandedAndOneThatWasStopped(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (int hit : new int[] {0, 2, 3}) {
+            for (boolean blocks : new boolean[] {false, true}) {
+                for (Held held : Held.values()) {
+                    if (hit == 3 && !blocks) {
+                        continue;
+                    }
+                    Wheel wheel = new Wheel(helper, Kick.KNEE_UP, false, 1.0).inASeries(hit);
+                    SpecialSlot.settle(wheel.player);
+                    if (blocks) {
+                        wheel.behindAShield();
+                    }
+                    boolean hurt = wheel.hits(hit);
+                    boolean knee = SpecialMoves.moveNow(wheel.patch, held).equals(Optional.of(SpecialMove.KNEE_UP));
+                    boolean wanted = hit < 3 && (blocks || held == Held.NONE || held == Held.BACK);
+                    if (hurt == blocks || knee != wanted) {
+                        wrong.add("hit " + (hit + 1) + (blocks ? " stopped, " : ", ") + held + ": hurt him " + hurt + ", the knee " + knee + " (" + wheel.lastHit + ")");
+                    }
+                    wheel.leave();
+                }
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /** His shield goes down or his head flies back, he keeps his feet, and the next ordinary hit is the second of the series and finds him. */
+    @GameTest(template = "empty")
+    public static void theKneeOpensAGuardAndTheSeriesGoesOn(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean blocks : new boolean[] {false, true}) {
+            SpecialMoveGameTests.withItsWay(SorcerySpecials.KNEE_UP, () -> {
+                Wheel wheel = new Wheel(helper, Kick.KNEE_UP, false, 1.0).inASeries(0);
+                if (blocks) {
+                    wheel.behindAShield();
+                }
+                boolean first = wheel.hits(0);
+                float before = wheel.enemy.getHealth();
+                wheel.begin();
+                boolean second = wheel.hits(1);
+                boolean right = first != blocks && second && before > wheel.enemy.getHealth() && wheel.outcome() == BlowOutcome.HIT && !wheel.enemy.isBlocking()
+                    && wheel.folded != blocks && !wheel.knockedDown && wheel.standsInFrontOfHim();
+                check(right, wheel, wrong);
+                if (!right) {
+                    wrong.add((blocks ? "behind a shield" : "without a shield") + ": the first hit hurt him " + first + ", the second " + second + ", " + wheel.lastHit);
+                }
+                return null;
+            });
+        }
+        succeed(helper, wrong);
+    }
+
+    /** Near, a step away, and somebody who is not as high as the knee. Nobody there, out of reach or behind him: the lunge of the miss, and the Focus stays. */
+    @GameTest(template = "empty")
+    public static void whomTheKneeMeets(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (double away : new double[] {0.9, 1.3, 1.7}) {
+            Wheel wheel = new Wheel(helper, Kick.KNEE_UP, false, away).play();
+            check(wheel.blows == 1 && wheel.outcome() == BlowOutcome.HIT && wheel.folded && !wheel.knockedDown && !wheel.missed
+                && wheel.flew().horizontalDistance() < 1.0, wheel, wrong);
+        }
+        for (Double away : new Double[] {null, 3.5, -1.2}) {
+            Wheel wheel = new Wheel(helper, Kick.KNEE_UP, false, away).withEnergy(StyleStep.MASTERY).play();
+            check(wheel.blows == 0 && wheel.outcome() == BlowOutcome.MISSED && wheel.missed && wheel.focus() > 0.999F, wheel, wrong);
+        }
+        Wheel low = new Wheel(helper, Kick.KNEE_UP, false, null);
+        Mob silverfish = SpecialMoveGameTests.put(helper, EntityType.SILVERFISH, 0.0);
+        silverfish.setPos(PLACE.add(0.0, 0.0, 1.0));
+        float before = silverfish.getHealth();
+        low.play();
+        if (silverfish.getHealth() >= before) {
+            wrong.add("a silverfish was not met: " + low);
+        }
+        silverfish.discard();
+        low.leave();
+        succeed(helper, wrong);
+    }
+
+    // =====================================================================
+    // The cartwheel, put aside
+    // =====================================================================
+
+    /** Both sides: he ends beside the place where he stood, and the enemy tips over and flies about three blocks, to that side and ahead. */
+    @GameTest(template = "empty")
+    public static void theCartwheelThrowsHimTheWayItGoes(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            for (double away : new double[] {0.9, 1.6}) {
+                Wheel wheel = new Wheel(helper, toTheLeft, away).play();
+                Vec3 flew = wheel.flew();
+                check(wheel.blows == 1 && wheel.outcome() == BlowOutcome.HIT && wheel.tippedOver && wheel.knockedDown && !wheel.missed
+                    && wheel.went() > 1.3 && wheel.went() < 2.2 && wheel.toHisSide(flew) > flew.z && flew.z > 0.8
+                    && Math.abs(flew.horizontalDistance() - 3.0) < 0.6, wheel, wrong);
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /** Whoever blocks stays on his feet, shoved a little aside with his guard up. With energy too, and the Focus stays. */
+    @GameTest(template = "empty")
+    public static void aBlockStopsTheCartwheel(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            for (StyleStep step : List.of(StyleStep.LAG, StyleStep.MASTERY)) {
+                Wheel wheel = new Wheel(helper, toTheLeft, 1.2).withEnergy(step);
+                SpecialMoveGameTests.blocksEverything(wheel.enemy);
+                wheel.play();
+                Vec3 flew = wheel.flew();
+                check(wheel.blows == 0 && wheel.outcome() == BlowOutcome.BLOCKED && !wheel.tippedOver && !wheel.knockedDown
+                    && !wheel.missed && wheel.focus() > 0.999F && wheel.toHisSide(flew) > 0.1 && flew.horizontalDistance() < 2.5, wheel, wrong);
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /** Nobody there, somebody out of reach, and somebody behind him: the ending of a miss, and the Focus stays. */
+    @GameTest(template = "empty")
+    public static void aCartwheelThatMeetsNobodyEndsInTheMiss(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            for (Double away : new Double[] {null, 3.5, -1.2}) {
+                Wheel wheel = new Wheel(helper, toTheLeft, away).withEnergy(StyleStep.MASTERY).play();
+                check(wheel.blows == 0 && wheel.outcome() == BlowOutcome.MISSED && wheel.missed && wheel.focus() > 0.999F
+                    && wheel.went() > 1.3, wheel, wrong);
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /** A wall beside him holds him up, an edge too, and he kicks all the same. */
+    @GameTest(template = "empty")
+    public static void theCartwheelStopsAtWallsAndEdges(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            int side = toTheLeft ? 1 : -1;
+            floor(helper, Blocks.STONE, WIDE);
+            wall(helper, Blocks.STONE, side);
+            Wheel atTheWall = new Wheel(helper, toTheLeft, 1.2).play();
+            // Half a block to the wall, and half of that is his own body.
+            check(atTheWall.blows == 1 && atTheWall.went() < 0.3, atTheWall, wrong);
+            wall(helper, Blocks.AIR, side);
+
+            floor(helper, Blocks.AIR, WIDE);
+            floor(helper, Blocks.STONE, 1);
+            Wheel atTheEdge = new Wheel(helper, toTheLeft, 1.2).play();
+            check(atTheEdge.blows == 1 && atTheEdge.went() < 1.9 && atTheEdge.lowest > PLACE.y - 0.2, atTheEdge, wrong);
+        }
+        succeed(helper, wrong);
+    }
+
+    /** While he slips, no blow finds him: the first fifth of a second. Before the fist or the leg arrives he can be hit again. */
+    @GameTest(template = "empty")
+    public static void theBeginningSlipsABlow(GameTestHelper helper) {
+        slipsABlow(helper, Kick.CARTWHEEL);
+    }
+
+    @GameTest(template = "empty")
+    public static void onlyTheSlipOfTheLiverBlowSlipsABlow(GameTestHelper helper) {
+        slipsABlow(helper, Kick.LIVER_BLOW);
+    }
+
+    private static void slipsABlow(GameTestHelper helper, Kick kick) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<Integer> safe = new ArrayList<>();
+        Wheel wheel = new Wheel(helper, kick, false, 1.2);
+        wheel.play(tick -> {
+            if (wheel.patch.getEntityState().attackResult(wheel.player.damageSources().mobAttack(wheel.enemy)) != AttackResult.ResultType.SUCCESS) {
+                safe.add(tick);
+            }
+        });
+        boolean right = safe.size() >= 3 && safe.size() <= 6 && safe.getLast() < wheel.kicked;
+        List<String> wrong = new ArrayList<>();
+        check(right, wheel, wrong);
+        if (!right) {
+            wrong.add("safe in the ticks " + safe);
+        }
+        succeed(helper, wrong);
+    }
+
+    // =====================================================================
+    // The back kick
+    // =====================================================================
+
+    /** Both sides: he rolls a block out of the line, comes back at him from there, and the enemy flies away from him along that line, also one a step further off. */
+    @GameTest(template = "empty")
+    public static void theBackKickThrowsHimAwayFromTheSide(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            for (double away : new double[] {0.9, 1.3, 2.2}) {
+                Wheel wheel = new Wheel(helper, Kick.BACK_KICK, toTheLeft, away).play();
+                double flew = wheel.flew().horizontalDistance();
+                check(wheel.blows == 1 && wheel.outcome() == BlowOutcome.HIT && wheel.knockedDown && !wheel.missed && wheel.widest > 0.9
+                    && flew > 2.5 && flew < 6.0 && Math.abs(wheel.flewAside() - 45.0) < 15.0
+                    && Math.abs(wheel.round() - 45.0) < 15.0 && wheel.turnedTo != null && wheel.looksPast < 15.0, wheel, wrong);
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /** A block stops it, and whoever is out of reach or behind him is not met. */
+    @GameTest(template = "empty")
+    public static void aBlockStopsTheBackKickAndNobodyThereIsAMiss(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            Wheel blocked = new Wheel(helper, Kick.BACK_KICK, toTheLeft, 1.2);
+            SpecialMoveGameTests.blocksEverything(blocked.enemy);
+            blocked.play();
+            check(blocked.blows == 0 && blocked.outcome() == BlowOutcome.BLOCKED && !blocked.knockedDown && !blocked.missed, blocked, wrong);
+            for (Double away : new Double[] {null, 3.6, -1.2}) {
+                Wheel wheel = new Wheel(helper, Kick.BACK_KICK, toTheLeft, away).play();
+                check(wheel.blows == 0 && wheel.outcome() == BlowOutcome.MISSED && wheel.missed, wheel, wrong);
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /** No blow finds him while he rolls, and any does once his hands are on the floor. */
+    @GameTest(template = "empty")
+    public static void onlyTheRollOfTheBackKickSlipsABlow(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<Integer> safe = new ArrayList<>();
+        Wheel wheel = new Wheel(helper, Kick.BACK_KICK, false, 1.2);
+        wheel.play(tick -> {
+            if (wheel.patch.getEntityState().attackResult(wheel.player.damageSources().mobAttack(wheel.enemy)) != AttackResult.ResultType.SUCCESS) {
+                safe.add(tick);
+            }
+        });
+        boolean right = safe.size() >= 5 && safe.size() <= 9 && safe.getLast() < wheel.kicked - 1;
+        List<String> wrong = new ArrayList<>();
+        check(right, wheel, wrong);
+        if (!right) {
+            wrong.add("safe in the ticks " + safe);
+        }
+        succeed(helper, wrong);
+    }
+
+    // =====================================================================
+    // The side sweep. Who is hit and where they fly: SpecialMoveGameTests
+    // =====================================================================
+
+    /** One big step takes him round whoever stands in front of him: further round one who is near, and the body turns by as much as the drawing. */
+    @GameTest(template = "empty")
+    public static void theSweepComesFromBesideTheEnemy(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            for (Double away : new Double[] {0.9, 1.5, 2.0, null}) {
+                Wheel wheel = new Wheel(helper, Kick.SIDE_SWEEP, toTheLeft, away).play();
+                boolean turned = wheel.turnedTo != null && Math.abs(wheel.turnedTo - (toTheLeft ? SorcerySpecials.SWEEP_TURNS : -SorcerySpecials.SWEEP_TURNS)) < 1.0F;
+                check(turned && wheel.widest > 0.8 && (away == null ? wheel.missed
+                    : wheel.blows == 1 && !wheel.missed && wheel.round() > 25.0 && wheel.round() < 75.0), wheel, wrong);
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    // =====================================================================
+    // With energy
+    // =====================================================================
+
+    /** The same blow at every step. From Mastery on, with the key held, it carries the Focus, and one impact follows. */
+    @GameTest(template = "empty")
+    public static void fromMasteryOnTheLiverBlowAndTheKneeCarryTheFocus(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (Kick kick : List.of(Kick.LIVER_BLOW, Kick.KNEE_UP)) {
+            for (StyleStep step : StyleStep.values()) {
+                Wheel wheel = new Wheel(helper, kick, false, 1.2).withEnergy(step).play();
+                int impacts = DivergentFist.waiting(wheel.player);
+                boolean spent = step == StyleStep.MASTERY;
+                boolean right = wheel.blows == 1 && wheel.folded && (spent ? wheel.focus() < 0.002F : wheel.focus() > 0.999F) && impacts == (spent ? 1 : 0);
+                check(right, wheel, wrong);
+                if (!right) {
+                    wrong.add("at " + step + ", impacts on their way: " + impacts);
+                }
+            }
+        }
+        succeed(helper, wrong);
+    }
+}

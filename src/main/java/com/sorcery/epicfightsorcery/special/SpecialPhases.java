@@ -1,0 +1,202 @@
+package com.sorcery.epicfightsorcery.special;
+
+import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
+
+/**
+ * How long the phases of the special moves last (the author's request of 2026-12-24): one part of the config
+ * section {@code special.phases} for each row here, with these defaults. They are first guesses from the
+ * proposal he took as a start; he picks the final numbers while he plays.
+ * <p>
+ * The leaps forward, up and down after a hit share one row: they are three pictures of one step in Mahito's chase.
+ * <p>
+ * Plain Java without a Minecraft import.
+ */
+public enum SpecialPhases {
+    /** The same with the bound and with one step: the short clip gathers for longer. */
+    TWO_HAND_PUSH("twoHandPush", new Lengths(0.83F, 0.10F, 0.30F, 0.50F, 0.95F)),
+    /**
+     * Its attack is the flight, from the jump to the kick. After a hit he lands and catches his balance before he can do anything. Not
+     * "flyingKick": a file with the times of the shorter landing would cut that off.
+     */
+    FLYING_KICK("flyingKickLands", new Lengths(0.75F, 0.40F, 0.65F, 0.75F, 1.43F), 5.0F),
+    /** Its wind-up is that of a jump. Out of a deeper fall he waits with the leg up until the floor is near. */
+    AXE_KICK("axeKick", new Lengths(0.55F, 0.12F, 0.40F, 0.60F, 0.95F)),
+    /** Not named "returnBlow" or "returnSeries" in the config: a file with the times of before would play its last wind-up too fast. */
+    RETURN_BLOW("returnHeavy", new Lengths(0.60F, 1.00F, 0.30F, 0.50F, 0.80F)),
+    /**
+     * Roll, hands on the floor and kick in one. On his feet again after a hit; after a miss he lies on his belly. Not "backKick", and below not "liverBlow"
+     * and "sideSweep": a file with the times of the ones that hardly left the line would play these too fast.
+     */
+    BACK_KICK("backKickAside", new Lengths(0.667F, 0.08F, 0.55F, 0.60F, 1.00F)),
+    /** Not "guardCrash": a file with the times of the shorter one of before would play this too fast. */
+    GUARD_CRASH("guardCharge", new Lengths(1.05F, 0.80F, 0.30F, 0.60F, 0.90F), 7.2F),
+    /** Not "finalBlow" and "finalBlowLong": a file with the times of the shorter ones of before would play this too fast. */
+    FINAL_BLOW("finalBlowWeight", new Lengths(2.00F, 0.20F, 0.40F, 0.40F, 1.10F)),
+    /**
+     * Not "slideGlide" and "slideRush": a file with the times of the slower ones of before would play this too slowly, and one with "slideStrides"
+     * would cut the landing off. Its blocks are those with the sole out. After its kick he goes on with the series before he can do anything else.
+     */
+    SLIDE("slideLands", new Lengths(0.85F, 0.60F, 0.61F, 0.80F, 1.38F), 7.2F, 0.39F),
+    /** To the side: the slip and the leap round him are all of its wind-up. */
+    LIVER_BLOW("liverBlowAside", new Lengths(0.46F, 0.05F, 0.25F, 0.60F, 0.95F)),
+    /** The leg goes up out of the step, and he stands on the other one until it is down again. */
+    KNEE_UP("kneeUp", new Lengths(0.30F, 0.05F, 0.25F, 0.50F, 0.95F)),
+    /** To the side: slip, wheel and kick in one. The landing is the same after a hit and a block. */
+    CARTWHEEL_KICK("cartwheelKick", new Lengths(0.45F, 0.08F, 0.45F, 0.50F, 1.05F)),
+    /**
+     * The stance of Counter Barrage. Its attack is the time in which it answers a blow; the endlag comes when nobody struck. It listens a
+     * third longer than drawn: the enemy is still held by the hit before it, for half a second, and a zombie's blow needs another half.
+     */
+    COUNTER_STANCE("counterStance", new Lengths(0.20F, 1.50F, 0.45F, 0.45F, 0.45F)),
+    /** Its answer: slip and hook, then the punches up to the last blow. Its impact comes on top. */
+    COUNTER_ANSWER("counterAnswer", new Lengths(0.27F, 1.90F, 0.13F, 0.60F, 0.80F)),
+    /** The leap with the fist up. After a hit he may dodge at the top of it. */
+    /** Not "risingUppercut": a file with the times of the one before would play its short attack too slowly. */
+    RISING_UPPERCUT("uppercutFromBelow", new Lengths(0.38F, 0.05F, 0.39F, 0.75F, 1.36F)),
+    AIR_KICK("airKick", new Lengths(0.38F, 0.12F, 0.53F, 0.70F, 0.99F)),
+    GROUND_BLOW("groundBlow", new Lengths(1.00F, 0.20F, 0.50F, 0.50F, 1.10F)),
+    /**
+     * The second movement of a charged blow on the ground, in place of its endlag: he tears the wave out. He makes it
+     * only with an enemy in the wave's reach, so it has no endlag for a block or a miss.
+     */
+    GROUND_WAVE("groundWave", new Lengths(0.375F, 0.10F, 0.40F, 0.40F, 0.40F)),
+    /** Not "dropkickRun" and "dropkickLeap", for the same reason. After a hit he rolls over his shoulder before he can do anything. */
+    DROPKICK("dropkickDrive", new Lengths(1.00F, 0.62F, 0.80F, 0.80F, 1.36F), 5.8F),
+    /** What follows a dropkick that has broken a block: he runs after the enemy and strikes from above. Its wind-up is the run. */
+    DROPKICK_CHASE("dropkickChase", new Lengths(0.95F, 0.10F, 0.30F, 0.50F, 0.90F)),
+    /**
+     * Not "elbowDrop": a file with the times of the drop of before would play this too slowly. The wind-up is that of a long
+     * fall, without the wait for the floor; the two other ways into it begin later ({@link AirDropRules.Way}) and take less.
+     */
+    ELBOW_DROP("elbowCrash", new Lengths(0.60F, 0.10F, 0.55F, 0.60F, 0.85F)),
+    /** Its wind-up is that of a jump. From higher up he waits with the arm back until the floor is near. The endlag after a miss is counted from the landing. */
+    AIR_LARIAT("airLariat", new Lengths(0.38F, 0.17F, 0.38F, 0.60F, 0.98F)),
+    /** The end of Todo's series. It begins in the pose the last hit leaves him in. */
+    HAMMER("hammer", new Lengths(0.53F, 0.10F, 0.30F, 0.50F, 0.90F)),
+    SHOULDER_SHOVE("shoulderShove", new Lengths(0.40F, 0.12F, 0.35F, 0.55F, 0.95F)),
+    SIDE_SWEEP("sideSweepAside", new Lengths(0.62F, 0.18F, 0.35F, 0.60F, 1.00F)),
+    /** Only the answer: its wind-up begins with the enemy's blow. How long he waits for that is {@code special.braceWaitSeconds}. */
+    BRACE_ANSWER("braceAnswer", new Lengths(0.72F, 0.06F, 0.35F, 0.55F, 1.05F)),
+    /** The slow leap from standing. No key gives it since the spinning top took its place; the author keeps it for a later follow-up. */
+    CHASE_START("chaseStart", new Lengths(0.80F, 0.20F, 0.30F, 0.60F, 0.90F)),
+    /**
+     * The same leap out of a run. Its attack begins with the crouch before the jump. The next leap may follow before he can do anything else. Not "chaseRun": a
+     * file with the times of the shorter landing would cut that off.
+     */
+    CHASE_RUN("chaseRunLands", new Lengths(0.56F, 0.43F, 0.50F, 0.60F, 0.90F), 5.0F, 0.30F),
+    CHASE_LEAP("chaseLeap", new Lengths(0.35F, 0.15F, 0.20F, 0.70F, 0.90F)),
+    /** The leap down turns over first, so its blow comes later than those of the other two. */
+    CHASE_DOWN("chaseLeapDown", new Lengths(0.62F, 0.12F, 0.20F, 0.70F, 0.90F)),
+    /** The storm of kicks out of the air. Its attack is all of it, from the first kick to the heel on the floor. */
+    /** Not "chaseStorm" and "chaseStormHop": a file with the times of the quicker somersault would play both faster than they are drawn. */
+    CHASE_STORM("chaseKickStorm", new Lengths(0.34F, 1.37F, 0.20F, 0.70F, 0.90F)),
+    /** The same off the floor: first he hops up to where the kicks begin. */
+    CHASE_STORM_HOP("chaseKickStormHop", new Lengths(0.49F, 1.37F, 0.20F, 0.70F, 0.90F)),
+    /**
+     * The three a movement key chooses. Each is a move of its own, and the push off the enemy is the safest of them. Not
+     * "chaseRound" and "chaseSideKick": those were the way round on both hands and the shorter one, which ended at his side.
+     */
+    CHASE_ROUND("chaseAllRound", new Lengths(1.00F, 0.12F, 0.20F, 0.45F, 1.10F)),
+    CHASE_OFF("chaseOff", new Lengths(0.30F, 0.08F, 0.46F, 0.60F, 0.70F)),
+    /**
+     * The rush after it, for more of the Focus. Its attack is the part of the way in which the fist can meet somebody. Not
+     * "chaseRush": a file with the times of the first rush would play the longer wind-up of this one quicker.
+     */
+    CHASE_RUSH("chaseLongRush", new Lengths(0.80F, 0.16F, 0.76F, 0.90F, 1.85F)),
+    CHASE_LOW("chaseLow", new Lengths(0.25F, 0.39F, 0.15F, 0.70F, 1.00F)),
+    CHASE_HEADBUTT("chaseHeadbutt", new Lengths(0.60F, 0.10F, 0.40F, 0.60F, 1.00F)),
+    /**
+     * Not "chaseStompLeap" and "chaseStompHop": a file with the times of the leap off the floor or of the quicker roll would play this
+     * one at a wrong speed. The fall from high up comes on top.
+     */
+    CHASE_STOMP("chaseStompRoll", new Lengths(0.80F, 0.10F, 0.35F, 0.45F, 1.15F)),
+    /** The spinning top. Its attack is all of it, from the first quick kick to the last one. */
+    CHASE_TOP("chaseTop", new Lengths(0.96F, 0.99F, 0.35F, 0.45F, 1.25F));
+
+    private final String key;
+    private final Lengths defaults;
+    private final float attackBlocks;
+    private final float goesOnSeconds;
+
+    SpecialPhases(String key, Lengths defaults) {
+        this(key, defaults, 0.0F);
+    }
+
+    SpecialPhases(String key, Lengths defaults, float attackBlocks) {
+        this(key, defaults, attackBlocks, 0.0F);
+    }
+
+    SpecialPhases(String key, Lengths defaults, float attackBlocks, float goesOnSeconds) {
+        this.key = key;
+        this.defaults = defaults;
+        this.attackBlocks = attackBlocks;
+        this.goesOnSeconds = goesOnSeconds;
+    }
+
+    /** The name of its part of the config: {@code special.phases.<key>}. */
+    public String key() {
+        return key;
+    }
+
+    public Lengths defaults() {
+        return defaults;
+    }
+
+    /** False for a movement that strikes nobody or cannot fail: it has one endlag, whatever comes of it. */
+    public boolean canFail() {
+        return this != GROUND_WAVE && this != COUNTER_STANCE;
+    }
+
+    /** True for a move out of a sprint that covers ground ({@code attackBlocks} in the config). */
+    public boolean isDash() {
+        return attackBlocks > 0.0F;
+    }
+
+    /** Blocks from the take-off to the end of the attack. The run-up before it comes on top. */
+    public float defaultAttackBlocks() {
+        return attackBlocks;
+    }
+
+    /** Seconds after a hit from which what goes on with the fight may follow already ({@link GoesOn}); 0 for a move after which all comes at once. */
+    public float goesOnSeconds() {
+        return goesOnSeconds;
+    }
+
+    /** The phases of a move; Mahito's first leap has others out of a run ({@link #CHASE_RUN}), his storm of kicks off the floor ({@link #CHASE_STORM_HOP}). */
+    public static SpecialPhases of(SpecialMove move) {
+        return switch (move) {
+            case TWO_HAND_PUSH -> TWO_HAND_PUSH;
+            case FLYING_KICK -> FLYING_KICK;
+            case AXE_KICK -> AXE_KICK;
+            case RETURN_BLOW -> RETURN_BLOW;
+            case BACK_KICK -> BACK_KICK;
+            case GUARD_CRASH -> GUARD_CRASH;
+            case FINAL_BLOW -> FINAL_BLOW;
+            case SLIDE -> SLIDE;
+            case LIVER_BLOW -> LIVER_BLOW;
+            case KNEE_UP -> KNEE_UP;
+            case CARTWHEEL_KICK -> CARTWHEEL_KICK;
+            case COUNTER_BARRAGE -> COUNTER_STANCE;
+            case RISING_UPPERCUT -> RISING_UPPERCUT;
+            case AIR_KICK -> AIR_KICK;
+            case GROUND_BLOW -> GROUND_BLOW;
+            case DROPKICK -> DROPKICK;
+            case AIR_LARIAT -> AIR_LARIAT;
+            case ELBOW_DROP -> ELBOW_DROP;
+            case HAMMER -> HAMMER;
+            case SHOULDER_SHOVE -> SHOULDER_SHOVE;
+            case SIDE_SWEEP -> SIDE_SWEEP;
+            case BRACE_ANSWER -> BRACE_ANSWER;
+            case CHASE_START -> CHASE_START;
+            case CHASE_FORWARD, CHASE_UP -> CHASE_LEAP;
+            case CHASE_DOWN -> CHASE_DOWN;
+            case CHASE_STORM -> CHASE_STORM;
+            case CHASE_ROUND -> CHASE_ROUND;
+            case CHASE_OFF -> CHASE_OFF;
+            case CHASE_LOW -> CHASE_LOW;
+            case CHASE_HEADBUTT -> CHASE_HEADBUTT;
+            case CHASE_STOMP -> CHASE_STOMP;
+            case CHASE_TOP -> CHASE_TOP;
+        };
+    }
+}

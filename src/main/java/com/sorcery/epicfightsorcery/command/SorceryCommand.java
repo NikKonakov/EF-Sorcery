@@ -1,72 +1,71 @@
 package com.sorcery.epicfightsorcery.command;
 
-import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.FloatArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.brigadier.builder.ArgumentBuilder;
+import static com.sorcery.epicfightsorcery.command.CommandAnswers.say;
+
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.brigadier.suggestion.SuggestionProvider;
-import com.sorcery.epicfightsorcery.ce.CursedEnergy;
-import com.sorcery.epicfightsorcery.ce.HitReport;
-import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
-import com.sorcery.epicfightsorcery.combat.CombatTracker;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.CeStep;
-import com.sorcery.epicfightsorcery.data.SorceryData;
-import com.sorcery.epicfightsorcery.data.SorceryPath;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.TechniqueStage;
-import com.sorcery.epicfightsorcery.feat.Feat;
-import com.sorcery.epicfightsorcery.feat.FeatGrants;
-import com.sorcery.epicfightsorcery.feat.Feats;
-import com.sorcery.epicfightsorcery.testui.TestUi;
+import com.sorcery.epicfightsorcery.testui.TestDial;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * The {@code /sorcery} command (roadmap step 1.4): the admin's and the developer's window into
- * values the game never shows.
+ * The {@code /sorcery} command: the admin's and the developer's way to set what the game
+ * otherwise only changes by play.
+ * <p>
+ * One word per subject (the author's scheme of 2026-12-22), and what is only for testing apart from the rest
+ * (his ask of 2026-12-25), and everything on the test menu can be typed (his ask of 2026-12-26).
+ * <pre>
+ * /sorcery                                          the list below
+ * /sorcery path &lt;human|sorcerer&gt; [player]
+ * /sorcery style &lt;base|brawler|powerhouse|trickster&gt; [player]   the fighting style of a Sorcerer's bare hands
+ * /sorcery stage &lt;lag|echo|rhythm|mastery&gt; [player] the step on the style ladder of the bare hands
+ * /sorcery energy &lt;amount&gt; [player]                 cursed energy
+ * /sorcery focus &lt;0 to 100&gt; [player]                the Focus, in percent
+ * /sorcery trial &lt;name&gt; [player]                    passes a trial: toast, "!", and its step opens
+ * /sorcery stats [player]                           every value of the player's Sorcery data, in groups
+ * /sorcery stats reset [player]                     back to a brand new player
+ * /sorcery config                                   on a game client: the settings screen (client/SorceryConfigClient);
+ *                                                   on a server: where the file is
+ * /sorcery config profile &lt;balanced|canon&gt;          the balance profile of the whole world, in one step
+ * </pre>
+ * And in the development run only, not registered in a built jar:
+ * <pre>
+ * /sorcery dummy [player]                           a training dummy in front of the player
+ * /sorcery dummy mortal|cursed [player]             a dummy that can die and comes back; kills on it count for the steps
+ * /sorcery dummy remove [player]                    removes the training dummies within 64 blocks of the player
+ * /sorcery test                                     test mode on or off: the test windows on the HUD, and no limits on a real fight
+ * /sorcery test off                                 test mode and every switch below off
+ * /sorcery test focus|energy|stamina|health|food [player]   that meter never runs out; again to stop, as for every switch
+ * /sorcery test cooldowns [player]                  no special has to wait before it can be used again
+ * /sorcery test goals [player]                      the book shows the goal of every step of the style ladder
+ * /sorcery test voices [player]                     every Cursed mob the player kills says a line
+ * /sorcery test charged [player]                    Todo's blows on the floor count as charged: wider, and with the wave
+ * /sorcery test enemy [player]                      a window says what the enemy does, and whether he is stunned
+ * /sorcery test set <word> <number>|usual           a number to tune while playing, the same as on the tab "Config" of the test menu (testui/TestDial);
+ *                                                   set usual: all of them as the mod has them
+ * /sorcery test guard [player]                      can the player block now, and will CE Guard pay
+ * /sorcery test lightning                           opens the book's Style page and lets one black lightning after the other strike.
+ *                                                   A command of the game client, registered in client/book/CrackCommand
+ * /sorcery test blocks                              the left button breaks blocks in battle mode.
+ *                                                   A command of the game client, registered in client/dig/BattleDig
+ * </pre>
+ * An old name answers with the new one, see {@link OldNames}.
  * <p>
  * Every subcommand needs permission level 2, the level of a singleplayer world with cheats on
  * or a server operator. The check sits on the root word and again on every first word after it,
  * see {@link #OPERATOR}. A subcommand that works on a player takes the player's name as an
  * optional last argument; without it, it works on whoever typed the command.
- * <pre>
- * /sorcery inspect [player]                       every value of the player's Sorcery data
- * /sorcery config                                 every config value as the game sees it now
- * /sorcery set path &lt;human|sorcerer&gt; [player]
- * /sorcery set stage &lt;none|spark|control|mastery|maximum&gt; [player]
- * /sorcery set ce &lt;amount&gt; [player]
- * /sorcery set buffer|flow|spark &lt;0..1&gt; [player]
- * /sorcery set zone &lt;seconds&gt; [player]
- * /sorcery feat grant &lt;id&gt; [player]                grants a feat of the registry: toast, "!", and its step or stage opens
- * /sorcery feat revoke &lt;id&gt; [player]               takes a feat back; what it opened stays open
- * /sorcery cestep unlock &lt;step&gt; [player]          opens one CE step without its feat, for testing
- * /sorcery debug on [player]                      debug mode: the test panel with the mod's values on the HUD
- * /sorcery debug off [player]                     no test panel
- * /sorcery debug fill [player]                    recognisable test values in every field
- * /sorcery debug hits [player]                    a chat line for every melee hit, on or off
- * /sorcery debug guard [player]                   can the player block now, and will CE Guard pay; chat lines on
- * /sorcery debug guard off [player]               chat lines off
- * /sorcery reset [player]                         back to a brand new player
- * </pre>
- * The setters only change the stored values. They do not play effects or run the rules that
- * normally lead to a value, which is what makes them useful for testing one feature alone.
+ * <p>
+ * This class holds the root word, who may use it and the list of the words. What a word does is in the class
+ * of its subject: {@link PlayerCommands}, {@link StatsCommand}, {@link ConfigCommand}, {@link TestCommand}
+ * and {@link DummyCommand}.
  * <p>
  * Commands are built with Brigadier, Minecraft's command library: {@code literal} is a fixed
  * word, {@code argument} is a typed value, {@code then} adds the next word and {@code executes}
@@ -87,415 +86,49 @@ public final class SorceryCommand {
     private static final Predicate<CommandSourceStack> OPERATOR =
         source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS);
 
-    /** Offers the path names while typing. Heavenly Restriction is left out: it is locked in v0.1. */
-    private static final SuggestionProvider<CommandSourceStack> PATH_SUGGESTIONS = (context, builder) -> {
-        List<String> ids = new ArrayList<>();
-        for (SorceryPath path : SorceryPath.values()) {
-            if (path.playable()) {
-                ids.add(path.id());
-            }
-        }
-        return SharedSuggestionProvider.suggest(ids, builder);
-    };
-
-    private static final SuggestionProvider<CommandSourceStack> STAGE_SUGGESTIONS = (context, builder) -> {
-        List<String> ids = new ArrayList<>();
-        for (TechniqueStage stage : TechniqueStage.values()) {
-            ids.add(stage.id());
-        }
-        return SharedSuggestionProvider.suggest(ids, builder);
-    };
-
-    /**
-     * Offers the feats of the feat registry (step 2.3) while typing. Type the id in full:
-     * "ce_guard" alone would be read as "minecraft:ce_guard", which is not a feat.
-     */
-    private static final SuggestionProvider<CommandSourceStack> FEAT_SUGGESTIONS =
-        (context, builder) -> SharedSuggestionProvider.suggestResource(Feats.ids(), builder);
-
-    /** Offers the four CE step names while typing. */
-    private static final SuggestionProvider<CommandSourceStack> CE_STEP_SUGGESTIONS = (context, builder) -> {
-        List<String> ids = new ArrayList<>();
-        for (CeStep step : CeStep.values()) {
-            ids.add(step.id());
-        }
-        return SharedSuggestionProvider.suggest(ids, builder);
-    };
-
-    /** What a subcommand does once its target player is known. */
-    @FunctionalInterface
-    private interface PlayerAction {
-        int run(CommandContext<CommandSourceStack> context, ServerPlayer target) throws CommandSyntaxException;
-    }
-
     /** Listener for the game event bus. NeoForge fires this event whenever commands are (re)built. */
     public static void register(RegisterCommandsEvent event) {
-        build(event.getDispatcher());
-    }
-
-    private static void build(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("sorcery")
-            .requires(OPERATOR)
-            .then(targeted(Commands.literal("inspect").requires(OPERATOR), SorceryCommand::inspect))
-            .then(Commands.literal("config").requires(OPERATOR).executes(SorceryCommand::showConfig))
-            .then(Commands.literal("set").requires(OPERATOR)
-                .then(Commands.literal("path").then(targeted(
-                    Commands.argument("path", StringArgumentType.word()).suggests(PATH_SUGGESTIONS),
-                    SorceryCommand::setPath)))
-                .then(Commands.literal("stage").then(targeted(
-                    Commands.argument("stage", StringArgumentType.word()).suggests(STAGE_SUGGESTIONS),
-                    SorceryCommand::setStage)))
-                .then(Commands.literal("ce").then(targeted(
-                    Commands.argument("amount", FloatArgumentType.floatArg(0.0F)),
-                    SorceryCommand::setCursedEnergy)))
-                .then(Commands.literal("buffer").then(targeted(
-                    Commands.argument("value", FloatArgumentType.floatArg(0.0F, 1.0F)),
-                    SorceryCommand::setBuffer)))
-                .then(Commands.literal("flow").then(targeted(
-                    Commands.argument("value", FloatArgumentType.floatArg(0.0F, 1.0F)),
-                    SorceryCommand::setFlow)))
-                .then(Commands.literal("spark").then(targeted(
-                    Commands.argument("value", FloatArgumentType.floatArg(0.0F, 1.0F)),
-                    SorceryCommand::setSpark)))
-                .then(Commands.literal("zone").then(targeted(
-                    Commands.argument("seconds", FloatArgumentType.floatArg(0.0F, 3600.0F)),
-                    SorceryCommand::setZone))))
-            .then(Commands.literal("feat").requires(OPERATOR)
-                .then(Commands.literal("grant").then(targeted(
-                    Commands.argument("feat", ResourceLocationArgument.id()).suggests(FEAT_SUGGESTIONS),
-                    SorceryCommand::grantFeat)))
-                .then(Commands.literal("revoke").then(targeted(
-                    Commands.argument("feat", ResourceLocationArgument.id()).suggests(FEAT_SUGGESTIONS),
-                    SorceryCommand::revokeFeat))))
-            .then(Commands.literal("cestep").requires(OPERATOR)
-                .then(Commands.literal("unlock").then(targeted(
-                    Commands.argument("step", StringArgumentType.word()).suggests(CE_STEP_SUGGESTIONS),
-                    SorceryCommand::unlockCeStep))))
-            .then(Commands.literal("debug").requires(OPERATOR)
-                .then(targeted(Commands.literal("on"), SorceryCommand::debugOn))
-                .then(targeted(Commands.literal("off"), SorceryCommand::debugOff))
-                .then(targeted(Commands.literal("fill"), SorceryCommand::debugFill))
-                .then(targeted(Commands.literal("hits"), SorceryCommand::debugHits))
-                .then(targeted(Commands.literal("guard"), SorceryCommand::debugGuard)
-                    .then(targeted(Commands.literal("off"), SorceryCommand::debugGuardOff))))
-            .then(targeted(Commands.literal("reset").requires(OPERATOR), SorceryCommand::reset)));
+        List<LiteralArgumentBuilder<CommandSourceStack>> words = new ArrayList<>(PlayerCommands.build());
+        words.add(StatsCommand.build());
+        words.add(ConfigCommand.build());
+        if (debugIsRegistered()) {
+            words.add(DummyCommand.build());
+            words.add(TestCommand.build());
+        }
+        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("sorcery").requires(OPERATOR).executes(SorceryCommand::help);
+        for (LiteralArgumentBuilder<CommandSourceStack> word : words) {
+            root.then(word.requires(OPERATOR));
+        }
+        event.getDispatcher().register(root);
     }
 
     /**
-     * Makes a command node work both ways: ending right there (the target is whoever typed it)
-     * and with a player name after it.
-     * <p>
-     * The odd-looking {@code <T extends ArgumentBuilder<CommandSourceStack, T>>} is how Brigadier
-     * types its builders; it lets this method take a literal or an argument node and hand back
-     * the same kind.
+     * The words for testing, test and dummy, exist only in the development run (the author's scheme of 2026-12-22): a
+     * built jar has no way to switch debug mode on, so the test panel and the fight log stay
+     * off there. "Production" is NeoForge's word for a built jar in a normal game.
      */
-    private static <T extends ArgumentBuilder<CommandSourceStack, T>> T targeted(T node, PlayerAction action) {
-        return node
-            // getPlayerOrException fails with a clear message when the console types the command.
-            .executes(context -> action.run(context, context.getSource().getPlayerOrException()))
-            .then(Commands.argument("player", EntityArgument.player())
-                .executes(context -> action.run(context, EntityArgument.getPlayer(context, "player"))));
+    public static boolean debugIsRegistered() {
+        return !FMLEnvironment.production;
     }
 
-    // =====================================================================
-    // inspect and config
-    // =====================================================================
-
-    private static int inspect(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        SorceryData data = SorceryPlayers.get(target);
+    /** {@code /sorcery} alone: the words, one line each. */
+    private static int help(CommandContext<CommandSourceStack> context) {
         List<String> lines = new ArrayList<>();
-        lines.add("Sorcery data of " + target.getGameProfile().getName());
-        lines.add("Path: " + data.getPath().id() + (data.hasChosenPath() ? " (chosen in the book)" : " (no book choice yet)"));
-        lines.add("Cursed energy: " + oneDecimal(data.getCursedEnergy()));
-        lines.add("Relic eaten: " + (data.hasEatenRelic() ? "yes" : "no"));
-
-        List<String> stepIds = new ArrayList<>();
-        for (CeStep step : data.getCeSteps()) {
-            stepIds.add(step.id());
+        lines.add("/sorcery path <human|sorcerer> [player]: the path");
+        lines.add("/sorcery style <base|brawler|powerhouse|trickster> [player]: the fighting style of the bare hands");
+        lines.add("/sorcery stage <lag|echo|rhythm|mastery> [player]: the step on the style ladder of the bare hands");
+        lines.add("/sorcery energy <amount> [player]: cursed energy");
+        lines.add("/sorcery focus <0 to 100> [player]: the Focus, in percent");
+        lines.add("/sorcery trial <name> [player]: pass a trial");
+        lines.add("/sorcery stats [player], or stats reset [player]: every value of a player, or back to a new player");
+        lines.add("/sorcery config: every number of the mod; config profile <balanced|canon> switches the balance profile");
+        if (debugIsRegistered()) {
+            lines.add("Development run only: /sorcery dummy, dummy mortal|cursed|remove: a training dummy");
+            lines.add("/sorcery test: test mode on or off; test focus|energy|stamina|health|food: that meter never runs out; test cooldowns: no special has to wait");
+            lines.add("/sorcery test set <" + Arrays.stream(TestDial.values()).map(TestDial::word).collect(Collectors.joining("|")) + "> <number|usual>: a number to tune while playing; set usual: all of them");
+            lines.add("/sorcery test goals|voices|charged|enemy|guard|lightning|blocks; test off: everything for testing off");
         }
-        lines.add("CE steps: " + (stepIds.isEmpty() ? "none" : String.join(", ", stepIds)));
-
-        lines.add("Technique stage: " + data.getTechniqueStage().id());
-
-        List<String> featIds = new ArrayList<>();
-        for (ResourceLocation feat : data.getFeats()) {
-            featIds.add(feat.toString());
-        }
-        lines.add("Feats (" + featIds.size() + "): " + (featIds.isEmpty() ? "none" : String.join(", ", featIds)));
-        lines.add("Unseen progress (the book's \"!\"): " + (data.hasUnseenProgress() ? "yes" : "no"));
-
-        int opponents = CombatTracker.opponents(target);
-        String inCombat = "no";
-        if (opponents > 0) {
-            inCombat = "yes, fighting " + opponents + (opponents == 1 ? " mob" : " mobs");
-        } else if (CombatTracker.isInCombat(target)) {
-            // No open fight: a mob they were fighting just died, or one that is after them is still near.
-            inCombat = "yes, no open fight (after a kill, or a mob is still after you)";
-        }
-        lines.add("In combat: " + inCombat);
-
-        List<String> minutes = new ArrayList<>();
-        for (TechniqueStage stage : TechniqueStage.values()) {
-            minutes.add(stage.id() + " " + oneDecimal(data.getCombatMinutes(stage)));
-        }
-        lines.add("Combat minutes: " + String.join(", ", minutes));
-
-        lines.add("Buffer: " + percent(data.getBuffer()) + "  Flow: " + percent(data.getFlow())
-            + "  Spark: " + percent(data.getSpark()));
-        lines.add(data.isInZone()
-            ? "Zone: " + oneDecimal(data.getZoneTicksLeft() / 20.0F) + " s left, chains " + data.getZoneChains()
-            : "Zone: not active");
-
-        tell(context, String.join("\n", lines));
+        say(context, String.join("\n", lines));
         return 1;
-    }
-
-    private static int showConfig(CommandContext<CommandSourceStack> context) {
-        List<String> lines = new ArrayList<>();
-        lines.add("Sorcery config (" + SorceryConfig.all().size() + " values)");
-        for (ModConfigSpec.ConfigValue<?> value : SorceryConfig.all()) {
-            Object current = value.get();
-            Object byDefault = value.getDefault();
-            String line = SorceryConfig.keyOf(value) + " = " + current;
-            if (!Objects.equals(current, byDefault)) {
-                // Makes an edited value easy to spot in a long list.
-                line += "  (changed, default " + byDefault + ")";
-            }
-            lines.add(line);
-        }
-        tell(context, String.join("\n", lines));
-        return 1;
-    }
-
-    // =====================================================================
-    // setters
-    // =====================================================================
-
-    private static int setPath(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        String id = StringArgumentType.getString(context, "path");
-        Optional<SorceryPath> path = SorceryPath.byId(id);
-        if (path.isEmpty()) {
-            return fail(context, "Unknown path \"" + id + "\". Use human or sorcerer.");
-        }
-        if (!path.get().playable()) {
-            return fail(context, "The path " + id + " is locked in this version.");
-        }
-        SorceryData data = SorceryPlayers.get(target);
-        if (path.get() == SorceryPath.SORCERER) {
-            // The same call the real awakening uses, so a test Sorcerer also has Reinforcement.
-            data.awaken();
-            // And, like every new Sorcerer, with the reserve of cursed energy (step 2.4).
-            CursedEnergy.fillToReserve(target);
-        } else {
-            data.setPath(path.get());
-        }
-        say(context, name(target) + " is now on the path " + path.get().id() + ".");
-        return 1;
-    }
-
-    private static int setStage(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        String id = StringArgumentType.getString(context, "stage");
-        Optional<TechniqueStage> stage = TechniqueStage.byId(id);
-        if (stage.isEmpty()) {
-            return fail(context, "Unknown stage \"" + id + "\". Use none, spark, control, mastery or maximum.");
-        }
-        SorceryPlayers.get(target).setTechniqueStage(stage.get());
-        say(context, "Technique stage of " + name(target) + " set to " + stage.get().id() + ".");
-        return 1;
-    }
-
-    private static int setCursedEnergy(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        float amount = FloatArgumentType.getFloat(context, "amount");
-        SorceryPlayers.get(target).setCursedEnergy(amount);
-        say(context, "Cursed energy of " + name(target) + " set to " + oneDecimal(amount) + ".");
-        return 1;
-    }
-
-    private static int setBuffer(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        float value = FloatArgumentType.getFloat(context, "value");
-        SorceryPlayers.get(target).setBuffer(value);
-        say(context, "Buffer of " + name(target) + " set to " + percent(value) + ".");
-        return 1;
-    }
-
-    private static int setFlow(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        float value = FloatArgumentType.getFloat(context, "value");
-        SorceryPlayers.get(target).setFlow(value);
-        say(context, "Flow of " + name(target) + " set to " + percent(value) + ".");
-        return 1;
-    }
-
-    private static int setSpark(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        float value = FloatArgumentType.getFloat(context, "value");
-        SorceryPlayers.get(target).setSpark(value);
-        say(context, "Spark of " + name(target) + " set to " + percent(value) + ".");
-        return 1;
-    }
-
-    private static int setZone(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        float seconds = FloatArgumentType.getFloat(context, "seconds");
-        SorceryData data = SorceryPlayers.get(target);
-        // 20 game ticks are one second. The chain count is kept as it was.
-        data.setZone(Math.round(seconds * 20.0F), data.getZoneChains());
-        say(context, "Zone of " + name(target) + " set to " + oneDecimal(seconds) + " s. This sets the timer only; no effects play.");
-        return 1;
-    }
-
-    private static int grantFeat(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        ResourceLocation id = ResourceLocationArgument.getId(context, "feat");
-        Optional<Feat> feat = Feats.byId(id);
-        if (feat.isEmpty()) {
-            return fail(context, "Unknown feat " + id + ". The feats are: " + joinIds(Feats.ids()) + ".");
-        }
-        // The same grant a real feat uses, without its rules: recorded once, opens its step or
-        // stage, sets the book's "!" and shows the toast.
-        if (!FeatGrants.grant(target, feat.get())) {
-            return fail(context, name(target) + " already has the feat " + id + ".");
-        }
-        say(context, "Granted the feat " + id + " to " + name(target) + ". It opens " + whatItOpens(feat.get()) + ".");
-        return 1;
-    }
-
-    private static int revokeFeat(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        ResourceLocation feat = ResourceLocationArgument.getId(context, "feat");
-        if (!SorceryPlayers.get(target).revokeFeat(feat)) {
-            return fail(context, name(target) + " does not have the feat " + feat + ".");
-        }
-        say(context, "Took the feat " + feat + " back from " + name(target) + ". What it opened stays open; use /sorcery reset to start over.");
-        return 1;
-    }
-
-    /**
-     * Opens one CE step and nothing else: no feat is recorded and the path is not changed. It
-     * exists so that a step such as CE Guard can be tested without earning its feat first.
-     * There is no "lock": {@code /sorcery reset} takes every step back.
-     */
-    private static int unlockCeStep(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        String id = StringArgumentType.getString(context, "step");
-        Optional<CeStep> step = CeStep.byId(id);
-        if (step.isEmpty()) {
-            return fail(context, "Unknown CE step \"" + id + "\". Use reinforcement, ce_guard, ce_rush or black_flash.");
-        }
-        if (!SorceryPlayers.get(target).unlockCeStep(step.get())) {
-            return fail(context, name(target) + " already has the CE step " + step.get().id() + ".");
-        }
-        say(context, "Opened the CE step " + step.get().id() + " for " + name(target) + ".");
-        return 1;
-    }
-
-    /** For the grant message: the CE step or technique stage a feat opens. */
-    private static String whatItOpens(Feat feat) {
-        if (feat.ceStep().isPresent()) {
-            return "the CE step " + feat.ceStep().get().id();
-        }
-        if (feat.stage().isPresent()) {
-            return "the technique stage " + feat.stage().get().id();
-        }
-        return "nothing";
-    }
-
-    private static String joinIds(List<ResourceLocation> ids) {
-        List<String> texts = new ArrayList<>();
-        for (ResourceLocation id : ids) {
-            texts.add(id.toString());
-        }
-        return String.join(", ", texts);
-    }
-
-    private static int debugFill(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        SorceryPlayers.get(target).debugFill();
-        say(context, "Filled every Sorcery value of " + name(target) + " with test data. Check it with /sorcery inspect.");
-        return 1;
-    }
-
-    /**
-     * The guard check: answers whether the player can block right now and whether CE Guard will
-     * pay, line by line, and switches on chat lines for that player's guards, blocks and Buffer
-     * payments. Made for testing CE Guard, where nothing else on screen shows that it ran.
-     */
-    private static int debugGuard(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        GuardDebug.setWatching(target, true);
-        List<String> lines = new ArrayList<>(GuardDebug.check(target));
-        lines.add("Guard messages in the chat of " + name(target) + ": ON. Turn them off with /sorcery debug guard off");
-        tell(context, String.join("\n", lines));
-        return 1;
-    }
-
-    private static int debugGuardOff(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        GuardDebug.setWatching(target, false);
-        tell(context, "Guard messages in the chat of " + name(target) + ": off.");
-        return 1;
-    }
-
-    /**
-     * Debug mode: the test panel with the mod's values on the HUD ({@code testui/TestUi}). It
-     * starts on in the development run and off in a built jar; the switch is kept per player.
-     */
-    private static int debugOn(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        TestUi.setOn(target, true);
-        say(context, "Debug mode is on for " + name(target) + ": the test panel shows the mod's values. "
-            + "Press the \"Move the test UI\" key (F7 unless changed) to drag the panel, the bars and the combat label. "
-            + "/sorcery debug off hides the panel."
-            + (TestUi.shows(target) ? ""
-                : " " + name(target) + " will not see it: in a built jar the panel is only sent to a player who may use /sorcery."));
-        return 1;
-    }
-
-    private static int debugOff(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        TestUi.setOn(target, false);
-        say(context, "Debug mode is off for " + name(target) + ": no test panel, and nothing of it is sent. "
-            + "Parts you moved stay where you put them.");
-        return 1;
-    }
-
-    /** Switches the chat line about every melee hit on or off (see {@code ce/HitReport}). */
-    private static int debugHits(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        boolean on = HitReport.toggleDebug(target);
-        say(context, on
-            ? name(target) + " now gets a chat line for every melee hit: damage, what the Buffer added, cursed energy before and after. Run the command again to switch it off."
-            : "The chat line for every melee hit is off for " + name(target) + ".");
-        return 1;
-    }
-
-    private static int reset(CommandContext<CommandSourceStack> context, ServerPlayer target) {
-        SorceryPlayers.get(target).reset();
-        say(context, "Sorcery data of " + name(target) + " reset: Human, nothing unlocked.");
-        return 1;
-    }
-
-    // =====================================================================
-    // small helpers
-    // =====================================================================
-
-    /**
-     * Answers in chat after a change. The {@code true} also writes the line to the server log and
-     * shows it to other operators, as vanilla does for commands that change something.
-     */
-    private static void say(CommandContext<CommandSourceStack> context, String text) {
-        context.getSource().sendSuccess(() -> Component.literal(text), true);
-    }
-
-    /** Answers only to whoever typed the command. For commands that just read, like inspect. */
-    private static void tell(CommandContext<CommandSourceStack> context, String text) {
-        context.getSource().sendSuccess(() -> Component.literal(text), false);
-    }
-
-    /** Answers with a red error line and returns 0, the "did nothing" result. */
-    private static int fail(CommandContext<CommandSourceStack> context, String text) {
-        context.getSource().sendFailure(Component.literal(text));
-        return 0;
-    }
-
-    private static String name(ServerPlayer player) {
-        return player.getGameProfile().getName();
-    }
-
-    /** Locale.ROOT keeps the decimal point a point on every computer. */
-    private static String oneDecimal(float value) {
-        return String.format(Locale.ROOT, "%.1f", value);
-    }
-
-    private static String percent(float fraction) {
-        return Math.round(fraction * 100.0F) + "%";
     }
 }

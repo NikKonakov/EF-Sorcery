@@ -1,8 +1,15 @@
 package com.sorcery.epicfightsorcery;
 
-import com.sorcery.epicfightsorcery.ce.BufferCharge;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.ce.FocusGain;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
+import com.sorcery.epicfightsorcery.combat.Airborne;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.fist.MountedLanding;
+import com.sorcery.epicfightsorcery.fist.StyleLadder;
+import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -13,11 +20,28 @@ final class SorceryFightSetup {
     private SorceryFightSetup() {}
 
     static void init() {
-        // Step 2.2: who is in a real fight, and combat time per technique stage.
+        // Step 2.2: who is in a real fight, and combat time per step of the style ladder.
         CombatTracker.register(NeoForge.EVENT_BUS);
+        // Who was thrown off the floor by a blow, and has not jumped.
+        Airborne.register(NeoForge.EVENT_BUS);
         // Step 2.4: cursed energy from hits, and its slow regeneration out of combat.
         CursedEnergy.register(NeoForge.EVENT_BUS);
-        // Step 2.6: charging the Buffer, its leak, and the charged hit.
-        BufferCharge.register(NeoForge.EVENT_BUS);
+        // Step 2.6: charging the Focus, its leak, and the charged hit.
+        FocusCharge.register(NeoForge.EVENT_BUS);
+        // The new rules of the Focus, first step (the author, Dec 25): good fighting fills it.
+        FocusGain.register(NeoForge.EVENT_BUS);
+        // Steps 3.2 and 3.3: Divergent Fist's second impact. It is switched on here, with the
+        // fight rules, because the charged hit above asks it how much of the Focus a hit takes.
+        DivergentFist.register(NeoForge.EVENT_BUS);
+        // Build plan block 2: the style ladder. It counts what a Sorcerer does in a fight toward
+        // the next step (Lag, Echo, Rhythm, Mastery) and opens it.
+        StyleLadder.register(NeoForge.EVENT_BUS);
+        // The styles' landing clip is for a player on foot; a rider keeps Epic Fight's reaction.
+        MountedLanding.register(NeoForge.EVENT_BUS);
+        // The empty hotbar slot for bare hands (the author's request of Dec 25).
+        EmptySlot.register(NeoForge.EVENT_BUS);
+        // A testing tool, not a game feature: the training dummy of /sorcery dummy reports
+        // the hits, second impacts and stuns it takes.
+        TrainingDummy.register(NeoForge.EVENT_BUS);
     }
 }

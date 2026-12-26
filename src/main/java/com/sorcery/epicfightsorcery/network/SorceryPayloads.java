@@ -1,10 +1,21 @@
 package com.sorcery.epicfightsorcery.network;
 
-import com.sorcery.epicfightsorcery.ce.BufferCharge;
-import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.book.SorceryBook;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.ce.FocusSignals;
+import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
+import com.sorcery.epicfightsorcery.command.MenuCommands;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.feat.FeatNetwork;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fist.SprintStartPayload;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import com.sorcery.epicfightsorcery.hitstop.HitStop;
+import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.Chasing;
+import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -13,31 +24,51 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
- * Registers the mod's packets for player state and says what happens when one arrives. Packets
- * of the fight rules (milestone M2) are registered from here too, each by its own class.
+ * The one list of the mod's packets. Every packet is registered from {@link #register}, by the
+ * class that handles it; no class asks NeoForge for a registrar of its own.
+ * {@code PayloadsTest} fails for a packet it does not know and for a second registrar.
+ * <p>
+ * This class also handles the state packet, which carries what clients know about a player. State
+ * that clients must know gets no packet of its own: it becomes a value of {@link SorceryView}. A
+ * packet of its own is for a moment, such as a feat that was earned, or for a key of a client. The
+ * one exception is {@code special/ChasePayload}, what the special key may follow right now.
  */
 public final class SorceryPayloads {
     private SorceryPayloads() {}
 
     /**
-     * The version of this packet set. A client and a server with different versions refuse to
-     * connect instead of misreading each other, so raise it whenever a payload's layout changes.
+     * The version of the mod's packets, the only such number in the mod. A client and a server
+     * with different versions refuse to connect instead of misreading each other, so raise it
+     * when a packet is added or its layout changes, and when an enum that a packet sends gains,
+     * loses or reorders a value (enums travel as their place in the list).
      */
-    private static final String PROTOCOL_VERSION = "2";
+    private static final String PROTOCOL_VERSION = "31";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
-        // playToClient: this packet only ever travels from the server to a client.
+
+        // From the server to a client (playToClient).
         registrar.playToClient(SorceryStatePayload.TYPE, SorceryStatePayload.STREAM_CODEC, SorceryPayloads::handleState);
-        // Step 2.3: "you earned this feat", which shows the toast.
-        FeatNetwork.register(registrar);
-        // Step 2.6: "the Charge key went down or came up", from a client to the server.
-        BufferCharge.registerPayloads(registrar);
-        // After the author's review of M2: "you are in a fight" or "you are not", for the combat indicator.
-        CombatTracker.registerPayloads(registrar);
-        // The test UI: the rows of the test panel, for a player with debug mode on.
-        TestUi.registerPayloads(registrar);
+        FeatNetwork.register(registrar);         // "you earned this feat", which shows the toast
+        HitStop.registerPayloads(registrar);     // hold the picture of these two fighters
+        Chasing.registerPayloads(registrar);     // what the special key gives now: after a hit, a parry or a block
+        SpecialCooldowns.registerPayloads(registrar); // which specials of this player have to wait, and for how long
+        SpecialMoves.registerPayloads(registrar); // has this player's special hit, or was it blocked; and back: the block key broke it off
+        SprintStartPayload.registerPayloads(registrar); // where in its clip the next hit out of a sprint begins
+        SpecialFx.registerPayloads(registrar);   // what a move has just done, mostly with cursed energy, to be drawn
+        TestUi.registerPayloads(registrar);      // the rows of the test panel, in debug mode
+        FightLog.registerPayloads(registrar);    // one line of the fight log, in debug mode
+        MenuCommands.registerPayloads(registrar); // a button of the test menu was pressed; and back: why nothing happened
+
+        // From a client to the server (playToServer).
+        FocusCharge.registerPayloads(registrar); // the energy key went down or came up
+        FocusSignals.registerPayloads(registrar); // to the player's own game: the key is on, the mix runs, a gain came
+        CeGuardSkill.registerPayloads(registrar); // was the guard button pressed for this block
+        SorceryBook.registerPayloads(registrar); // the book was opened, a path or a style was confirmed
+
+        // In both directions (playBidirectional).
+        EmptySlot.registerPayloads(registrar);   // the empty hotbar slot was chosen or left
     }
 
     /**

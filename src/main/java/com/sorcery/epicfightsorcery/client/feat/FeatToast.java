@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.feat;
 
 import com.sorcery.epicfightsorcery.client.book.BookIcon;
 import com.sorcery.epicfightsorcery.feat.Feat;
+import com.sorcery.epicfightsorcery.feat.ProgressNotice;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,7 +16,7 @@ import net.minecraft.sounds.SoundEvents;
 
 /**
  * The toast for a feat: the small panel that slides in at the top right, like the one for a
- * vanilla advancement (roadmap step 2.3). It shows the book's icon, "Feat earned" and the
+ * vanilla advancement (roadmap step 2.3). It shows the book's icon, "Trial passed" and the
  * feat's name for five seconds.
  * <p>
  * A toast is an object Minecraft asks to draw itself every frame until it answers HIDE.
@@ -38,16 +39,28 @@ public final class FeatToast implements Toast {
     private static final int TITLE_COLOR = 0xFFFFFF00;
     private static final int NAME_COLOR = 0xFFFFFFFF;
 
-    private final Component featName;
+    private final Component name;
     private boolean playedSound;
 
-    private FeatToast(Component featName) {
-        this.featName = featName;
+    private FeatToast(Component name) {
+        this.name = name;
     }
 
-    /** Queues a toast for the feat with this id. Minecraft shows queued toasts one below the other. */
+    /**
+     * Queues a toast for the feat with this id. Minecraft shows queued toasts one below the other. What opens a step has a
+     * title in the middle of the screen ({@link ProgressNotice}): there only the sound is left.
+     */
     public static void show(ResourceLocation feat) {
-        Minecraft.getInstance().getToasts().addToast(new FeatToast(Component.translatable(Feat.nameKey(feat))));
+        if (ProgressNotice.hasTitle(feat)) {
+            playSound(Minecraft.getInstance());
+        } else {
+            Minecraft.getInstance().getToasts().addToast(new FeatToast(Component.translatable(Feat.nameKey(feat))));
+        }
+    }
+
+    private static void playSound(Minecraft minecraft) {
+        // forUI plays a sound at full volume with no position in the world.
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(STAND_IN_SOUND, 1.0F, 1.0F));
     }
 
     @Override
@@ -57,12 +70,11 @@ public final class FeatToast implements Toast {
 
         Font font = toasts.getMinecraft().font;
         graphics.drawString(font, TITLE, 30, 7, TITLE_COLOR, false);
-        graphics.drawString(font, featName, 30, 18, NAME_COLOR, false);
+        graphics.drawString(font, name, 30, 18, NAME_COLOR, false);
 
         if (!playedSound && timeSinceLastVisible > 0L) {
             playedSound = true;
-            // forUI plays a sound at full volume with no position in the world.
-            toasts.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(STAND_IN_SOUND, 1.0F, 1.0F));
+            playSound(toasts.getMinecraft());
         }
 
         boolean timeIsUp = timeSinceLastVisible >= SHOW_MILLIS * toasts.getNotificationDisplayTimeMultiplier();

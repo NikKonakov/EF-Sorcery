@@ -1,19 +1,31 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.cemoves.DashRules;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.hint.LastWords;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Husk;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.animation.types.EntityState;
+import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.registry.entries.EpicFightSkills;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.capabilities.item.CapabilityItem;
 import yesman.epicfight.world.capabilities.item.WeaponCategory;
 
@@ -88,8 +100,8 @@ public final class SorceryGameTests {
      */
     @GameTest(template = "empty")
     public static void ceGuardConfigIsLoaded(GameTestHelper helper) {
-        double staminaPerFullBuffer = SorceryConfig.GUARD_STAMINA_PER_FULL_BUFFER.get();
-        helper.assertTrue(staminaPerFullBuffer >= 0.0, "guard.staminaPerFullBuffer is negative: " + staminaPerFullBuffer);
+        double staminaPerFullFocus = SorceryConfig.GUARD_STAMINA_PER_FULL_FOCUS.get();
+        helper.assertTrue(staminaPerFullFocus >= 0.0, "notUsedYet.guard.staminaPerFullFocus is negative: " + staminaPerFullFocus);
         double hpFraction = SorceryConfig.GUARD_FEAT_HP_FRACTION.get();
         helper.assertTrue(hpFraction >= 0.0 && hpFraction <= 1.0, "guard.feat.hpFraction is outside 0 to 1: " + hpFraction);
         helper.succeed();
@@ -122,6 +134,77 @@ public final class SorceryGameTests {
         helper.assertTrue(categories.contains(CapabilityItem.WeaponCategories.SWORD),
             "Epic Fight's guard skill lost the sword category");
         helper.succeed();
+    }
+
+    /**
+     * The recoil of a blocked hit holds a bare-handed Sorcerer in place only for its first
+     * {@code DashRules.GUARD_RECOIL_LOCK_SECONDS}, not for the whole half second: a mob in touch
+     * lands a blocked hit every half second, and with a whole-clip lock the player could never
+     * walk or turn between two of them. Epic Fight is asked what the registered clip allows at
+     * two moments. It also has to allow a skill during the lock, or a dash could not start there.
+     */
+    @GameTest(template = "empty")
+    public static void theGuardRecoilLetsGoBeforeTheNextBlockedHit(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery_test_recoil");
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        for (FightingStyle style : FightingStyle.values()) {
+            checkRecoil(helper, patch, SorceryDefense.of(style).recoil().get());
+        }
+        helper.succeed();
+    }
+
+    private static void checkRecoil(GameTestHelper helper, ServerPlayerPatch patch, StaticAnimation recoil) {
+        float early = DashRules.GUARD_RECOIL_LOCK_SECONDS / 2.0F;
+        float late = DashRules.GUARD_RECOIL_LOCK_SECONDS + 0.05F;
+
+        helper.assertTrue(recoil.getState(EntityState.MOVEMENT_LOCKED, patch, early), "the recoil does not hold the player at its start");
+        helper.assertTrue(recoil.getState(EntityState.TURNING_LOCKED, patch, early), "the recoil does not stop turning at its start");
+        helper.assertTrue(recoil.getState(EntityState.SKILL_EXECUTABLE, patch, early), "no skill may start during the recoil, so a dash could not");
+        helper.assertFalse(recoil.getState(EntityState.MOVEMENT_LOCKED, patch, late), "the recoil still locks walking after its lock time");
+        helper.assertFalse(recoil.getState(EntityState.TURNING_LOCKED, patch, late), "the recoil still locks turning after its lock time");
+        helper.assertTrue(recoil.getState(EntityState.SKILL_EXECUTABLE, patch, late), "no skill may start after the lock time, so a dash could not");
+    }
+
+    /**
+     * A Cursed mob killed by a player reaches the rule of its last words ({@code hint/LastWords});
+     * a plain mob does not, and neither does a Cursed one while hints are off in the config.
+     * <p>
+     * The line itself is not seen here: a stand-in player has no screen and gets no player ticks.
+     */
+    @GameTest(template = "empty")
+    public static void onlyACursedMobHasLastWords(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "last_words");
+        // The game keeps one stand-in per name, so a second run in the same world would find the first one's switch.
+        player.removeData(SorceryAttachments.LAST_WORDS);
+        helper.assertTrue(LastWords.toggleAlways(player), "the tester's switch did not go on");
+
+        kill(helper, EntityType.HUSK, player);
+        helper.assertFalse(LastWords.aboutToSpeak(player), "a plain husk spoke");
+
+        // Set for this one kill only. Tests share the server's one thread, so no other test sees it.
+        boolean before = SorceryConfig.HINTS_ENABLED.get();
+        SorceryConfig.HINTS_ENABLED.set(false);
+        try {
+            kill(helper, SorceryEntities.CURSED_HUSK.get(), player);
+        } finally {
+            SorceryConfig.HINTS_ENABLED.set(true);
+        }
+        helper.assertFalse(LastWords.aboutToSpeak(player), "a Cursed husk spoke although hints are off");
+
+        try {
+            kill(helper, SorceryEntities.CURSED_HUSK.get(), player);
+        } finally {
+            SorceryConfig.HINTS_ENABLED.set(before);
+        }
+        helper.assertTrue(LastWords.aboutToSpeak(player), "a Cursed husk killed by a player did not speak");
+        helper.succeed();
+    }
+
+    private static void kill(GameTestHelper helper, EntityType<? extends Husk> type, ServerPlayer player) {
+        Husk husk = helper.spawn(type, new BlockPos(1, 1, 1));
+        husk.hurt(helper.getLevel().damageSources().playerAttack(player), 10_000.0F);
+        helper.assertFalse(husk.isAlive(), "the " + EntityType.getKey(type) + " survived");
     }
 
     private static void assertInTag(GameTestHelper helper, EntityType<?> type, TagKey<EntityType<?>> tag) {

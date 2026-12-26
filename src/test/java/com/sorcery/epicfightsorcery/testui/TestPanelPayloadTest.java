@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.testui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.netty.buffer.Unpooled;
@@ -23,10 +24,26 @@ class TestPanelPayloadTest {
     @Test
     void thePanelsRowsArriveUnchanged() {
         TestPanel.Snapshot snapshot = new TestPanel.Builder()
-            .section("Cursed energy").row("CE", "57.0 / 100.0").row("In combat", "yes, 2 mobs")
-            .section("Buffer").row("Buffer", "85%")
+            .section("Cursed energy").fightRow("CE", "57.0 / 100.0").row("Reserve", "30.0")
+            .section("Focus").row("Focus", "85%")
+            .switches(5)
             .build();
-        assertEquals(snapshot, throughTheWire(new TestPanelPayload(snapshot)).snapshot());
+        TestPanel.Snapshot received = throughTheWire(new TestPanelPayload(snapshot)).snapshot();
+        assertEquals(snapshot, received);
+        // Which rows belong to the short view arrives too, so the client can build that view.
+        assertEquals(snapshot.shortView(), received.shortView());
+        assertEquals(1, received.shortView().rowCount());
+    }
+
+    @Test
+    void theEnemyOfTheWindowArrivesUnchanged() {
+        EnemyState enemy = new EnemyState("Husk", EnemyState.Kind.KNOCKED_DOWN, 17, EnemyState.Kind.STUNNED, 8, 12.5F, 20.0F, true);
+        TestPanel.Snapshot received = throughTheWire(
+            new TestPanelPayload(new TestPanel.Builder().section("Focus").row("Focus", "85%").enemy(enemy).build())).snapshot();
+        assertEquals(enemy, received.enemy());
+        // The panel's short view leaves out rows, not the other window.
+        assertEquals(enemy, received.shortView().enemy());
+        assertNull(throughTheWire(new TestPanelPayload(new TestPanel.Builder().build())).snapshot().enemy());
     }
 
     @Test
@@ -56,6 +73,7 @@ class TestPanelPayloadTest {
     void aPacketThatNamesMoreGroupsThanPossibleIsRefused() {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         buffer.writeBoolean(true);
+        buffer.writeVarInt(0); // no switch is on
         buffer.writeVarInt(TestPanel.MAX_SECTIONS_IN_PACKET + 1);
         assertThrows(DecoderException.class, () -> TestPanelPayload.STREAM_CODEC.decode(buffer));
     }

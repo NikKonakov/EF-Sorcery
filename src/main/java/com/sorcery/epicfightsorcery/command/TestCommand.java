@@ -1,0 +1,126 @@
+package com.sorcery.epicfightsorcery.command;
+
+import static com.sorcery.epicfightsorcery.command.CommandAnswers.name;
+import static com.sorcery.epicfightsorcery.command.CommandAnswers.say;
+import static com.sorcery.epicfightsorcery.command.CommandAnswers.targeted;
+
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
+import com.sorcery.epicfightsorcery.testui.TestDial;
+import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.testui.TestUi;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * {@code /sorcery test}: debug mode, called "test mode" where a player reads it, and the switches for
+ * testing. Registered in the development run only. The words of the switches come from {@link TestSwitch}.
+ */
+final class TestCommand {
+    private TestCommand() {}
+
+    static LiteralArgumentBuilder<CommandSourceStack> build() {
+        LiteralArgumentBuilder<CommandSourceStack> test = Commands.literal("test")
+            // No player argument: the windows are on the screen of whoever tests.
+            .executes(context -> {
+                ServerPlayer player = context.getSource().getPlayerOrException();
+                return testMode(context, player, !TestUi.isOn(player));
+            })
+            .then(Commands.literal("off").executes(context -> testMode(context, context.getSource().getPlayerOrException(), false)))
+            .then(targeted(Commands.literal("guard"), TestCommand::guard))
+            .then(freeze())
+            .then(set());
+        for (TestSwitch each : TestSwitch.values()) {
+            test.then(targeted(Commands.literal(each.word()), (context, target) -> flip(context, target, each)));
+        }
+        return test;
+    }
+
+    /** {@code /sorcery test freeze short|medium|long}: how long the picture stands still at a hit. For the world, like every setting. */
+    private static LiteralArgumentBuilder<CommandSourceStack> freeze() {
+        LiteralArgumentBuilder<CommandSourceStack> freeze = Commands.literal("freeze").executes(context -> {
+            say(context, "The freeze at a hit: " + SorceryConfig.hitStopSet().map(HitStopSet::word).orElse("numbers of your own") + ".");
+            return 1;
+        });
+        for (HitStopSet set : HitStopSet.values()) {
+            freeze.then(Commands.literal(set.word()).executes(context -> {
+                SorceryConfig.useHitStopSet(set);
+                say(context, "The freeze at a hit is " + set.word() + " now.");
+                return 1;
+            }));
+        }
+        return freeze;
+    }
+
+    /**
+     * {@code /sorcery test set <word> <number>}: a number the tester tunes ({@link TestDial}); {@code usual} in place of the number gives
+     * the mod's own back, and {@code set usual} all of them. For the world, like every setting.
+     */
+    private static LiteralArgumentBuilder<CommandSourceStack> set() {
+        LiteralArgumentBuilder<CommandSourceStack> set = Commands.literal("set").then(Commands.literal(TestDial.USUAL).executes(context -> {
+            TestDial.setAllUsual();
+            say(context, "Every number of the test menu is as usual.");
+            return 1;
+        }));
+        for (TestDial each : TestDial.values()) {
+            set.then(Commands.literal(each.word())
+                .then(Commands.literal(TestDial.USUAL).executes(context -> {
+                    each.setUsual();
+                    say(context, each.shownName() + " is as usual.");
+                    return 1;
+                }))
+                .then(Commands.argument("number", DoubleArgumentType.doubleArg(each.min(), each.max())).executes(context -> {
+                    each.set(DoubleArgumentType.getDouble(context, "number"));
+                    say(context, each.shownName() + ": " + each.words(each.number(), styleOf(context.getSource())) + ".");
+                    return 1;
+                })));
+        }
+        return set;
+    }
+
+    private static FightingStyle styleOf(CommandSourceStack source) {
+        return source.getPlayer() == null ? FightingStyle.DIVERGENT : SorceryPlayers.get(source.getPlayer()).getFightingStyle();
+    }
+
+    /** The test windows on the HUD, and no limits on a real fight ({@code testui/TestUi}). Off switches everything for testing off. */
+    private static int testMode(CommandContext<CommandSourceStack> context, ServerPlayer target, boolean on) {
+        TestUi.setOn(target, on);
+        say(context, on ? "Test mode is on. F7 has the test menu." : "Test mode is off, and every test switch with it.");
+        return 1;
+    }
+
+    private static int flip(CommandContext<CommandSourceStack> context, ServerPlayer target, TestSwitch which) {
+        if (!TestUi.isOn(target)) {
+            // A switch does nothing without test mode, and nobody would see why.
+            TestUi.setOn(target, true);
+        }
+        boolean on = which.flip(target);
+        say(context, which.shownName() + (on ? " is on for " : " is off for ") + name(target) + "." + (on ? whyUnseen(target, which) : ""));
+        return 1;
+    }
+
+    /** Why a switch that is on does nothing yet, as a second short sentence, or empty. */
+    private static String whyUnseen(ServerPlayer target, TestSwitch which) {
+        return switch (which) {
+            case VOICES -> SorceryConfig.HINTS_ENABLED.get() ? "" : " Hints are off in the config, so nobody speaks.";
+            case ENDLESS_FOCUS, ENDLESS_ENERGY, NO_COOLDOWNS -> SorceryPlayers.get(target).isSorcerer() ? "" : " It works once a Sorcerer.";
+            default -> "";
+        };
+    }
+
+    /**
+     * The guard check: whether the player can block right now and whether CE Guard will pay, line by
+     * line. It is a question and no switch, so it is only typed and has no button.
+     */
+    private static int guard(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        say(context, String.join("\n", GuardDebug.check(target)));
+        return 1;
+    }
+}

@@ -86,6 +86,14 @@ dependencies {
     runtimeOnly("maven.modrinth:gvQqBUqZ:DDUrRVCA") // Lithium
     runtimeOnly("maven.modrinth:5ZwdcRci:zxT50PTW") // ImmediatelyFast
     runtimeOnly("maven.modrinth:PezbUFun:JMg5fI2B") // Epic Fight: Skill Tree
+    // A target dummy to test attacks on: it shows damage numbers and a damage-per-second
+    // readout (asked for by the author on 2026-12-21). It needs the library mod Moonlight Lib.
+    // The two versions were published a day apart, in November 2025.
+    runtimeOnly("maven.modrinth:Adega8YN:l7knRSW7") // MmmMmmMmmMmm (Target Dummy) 1.21-2.0.11-neoforge
+    runtimeOnly("maven.modrinth:twkfQtEc:Rcu2Fupg") // Moonlight Lib 1.21-2.26.1-neoforge
+    // Damage numbers that float up from a mob when it is hit, for testing damage on any target
+    // (asked for by the author on 2026-12-22). No library needed. Version published 2026-12-08.
+    runtimeOnly("maven.modrinth:KjuuviMx:zwci7CZj") // Floating Damage Indicators 4.1.4+mc1.21.1 neoforge
 }
 
 tasks.processResources {

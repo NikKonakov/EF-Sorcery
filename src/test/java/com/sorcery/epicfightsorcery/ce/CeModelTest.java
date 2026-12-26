@@ -29,11 +29,8 @@ class CeModelTest {
             1.5F,   // CE per second out of combat, below the reserve: the fast part
             100.0F, // capacity
             30.0F,  // reserve
-            0.02F,  // Buffer leak per second
-            1.0F,   // Buffer charge per second in combat
-            0.5F,   // Buffer charge per second out of combat
-            20.0F,  // CE cost of a full Buffer
-            6.0F);  // damage a fist hit with a full Buffer adds
+            0.02F,  // Focus leak per second
+            6.0F);  // damage a weapon hit with a full Focus adds, before the weapon's share
     }
 
     // =====================================================================
@@ -170,7 +167,7 @@ class CeModelTest {
 
     @Test
     void aGainNeverLowersCursedEnergyThatIsAlreadyAboveTheCapacity() {
-        // An admin can set any amount with /sorcery set ce. A hit must not take it away.
+        // An admin can set any amount with /sorcery energy. A hit must not take it away.
         assertEquals(500.0F, CeModel.add(500.0F, 6.0F, DEFAULTS), CLOSE);
     }
 
@@ -198,12 +195,6 @@ class CeModelTest {
     @Test
     void aPlainHumanHasNoReserve() {
         assertEquals(0.0F, CeModel.reserveOf(false, false, DEFAULTS), CLOSE);
-    }
-
-    @Test
-    void theReserveIsEnoughForOneFullCharge() {
-        // The design doc: "a small permanent CE reserve: enough for one charged hit".
-        assertTrue(CeModel.reserveOf(true, true, DEFAULTS) >= DEFAULTS.ceCostOfFullBuffer());
     }
 
     @Test
@@ -307,94 +298,8 @@ class CeModelTest {
     @Test
     void theFastPartIsNeverSlowerThanTheSlowPart() {
         // A config with the two speeds swapped must not make the pool crawl below the reserve.
-        CeTuning swapped = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 2.0F, 0.0F, 100.0F, 30.0F, 0.02F, 0.5F, 0.25F, 20.0F, 6.0F);
+        CeTuning swapped = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 2.0F, 0.0F, 100.0F, 30.0F, 0.02F, 6.0F);
         assertEquals(7.0F, CeModel.regen(5.0F, 30.0F, false, 20, swapped), CLOSE);
-    }
-
-    // =====================================================================
-    // Charging the Buffer (design doc section 4)
-    // =====================================================================
-
-    @Test
-    void oneTickOfChargingInCombatMovesCursedEnergyIntoTheBuffer() {
-        // A whole Buffer per second is 0.05 per tick; a full Buffer costs 20 CE, so 1 CE.
-        CeModel.Charge charge = CeModel.chargeTick(0.0F, 50.0F, true, DEFAULTS);
-        assertEquals(0.05F, charge.buffer(), CLOSE);
-        assertEquals(49.0F, charge.cursedEnergy(), CLOSE);
-    }
-
-    @Test
-    void chargingIsFasterInCombatThanOutOfCombat() {
-        float inCombat = CeModel.chargeTick(0.0F, 50.0F, true, DEFAULTS).buffer();
-        float outOfCombat = CeModel.chargeTick(0.0F, 50.0F, false, DEFAULTS).buffer();
-        assertEquals(0.025F, outOfCombat, CLOSE);
-        assertTrue(inCombat > outOfCombat);
-    }
-
-    @Test
-    void aFullChargeTakesOneSecondInCombatAndCostsTheFullPrice() {
-        float buffer = 0.0F;
-        float cursedEnergy = 50.0F;
-        int ticks = 0;
-        while (buffer < 1.0F && ticks < 1000) {
-            CeModel.Charge charge = CeModel.chargeTick(buffer, cursedEnergy, true, DEFAULTS);
-            buffer = charge.buffer();
-            cursedEnergy = charge.cursedEnergy();
-            ticks++;
-        }
-        assertEquals(1.0F, buffer, 0.0F);
-        // It was two seconds until the author found the charge slow in play.
-        assertTrue(ticks >= 20 && ticks <= 21, "took " + ticks + " ticks");
-        assertEquals(30.0F, cursedEnergy, 0.001F);
-    }
-
-    @Test
-    void aFullBufferTakesNoMoreCursedEnergy() {
-        CeModel.Charge charge = CeModel.chargeTick(1.0F, 50.0F, true, DEFAULTS);
-        assertEquals(1.0F, charge.buffer(), 0.0F);
-        assertEquals(50.0F, charge.cursedEnergy(), 0.0F);
-    }
-
-    @Test
-    void theLastTickOfAChargeTakesOnlyWhatStillFits() {
-        // 0.99 full: only 0.01 of the Buffer is missing, which costs 0.2 CE and not 1.
-        CeModel.Charge charge = CeModel.chargeTick(0.99F, 50.0F, true, DEFAULTS);
-        assertEquals(1.0F, charge.buffer(), 0.0F);
-        assertEquals(49.8F, charge.cursedEnergy(), CLOSE);
-    }
-
-    @Test
-    void chargingStopsWhenTheCursedEnergyRunsOut() {
-        // 0.2 CE pays for 0.01 of the Buffer. The pool ends at exactly zero, never below.
-        CeModel.Charge last = CeModel.chargeTick(0.3F, 0.2F, true, DEFAULTS);
-        assertEquals(0.31F, last.buffer(), CLOSE);
-        assertEquals(0.0F, last.cursedEnergy(), 0.0F);
-
-        CeModel.Charge empty = CeModel.chargeTick(0.31F, 0.0F, true, DEFAULTS);
-        assertEquals(0.31F, empty.buffer(), 0.0F);
-        assertEquals(0.0F, empty.cursedEnergy(), 0.0F);
-    }
-
-    @Test
-    void theReservePaysForOneFullBufferAndHalfOfTheNext() {
-        float buffer = 0.0F;
-        float cursedEnergy = CeModel.reserveOf(true, false, DEFAULTS);
-        for (int tick = 0; tick < 200; tick++) {
-            CeModel.Charge charge = CeModel.chargeTick(buffer, cursedEnergy, false, DEFAULTS);
-            buffer = charge.buffer();
-            cursedEnergy = charge.cursedEnergy();
-        }
-        // 30 in the pool, 20 for a full Buffer: 10 are left, half of the next charge.
-        assertEquals(1.0F, buffer, 0.001F);
-        assertEquals(10.0F, cursedEnergy, 0.001F);
-    }
-
-    @Test
-    void aCostOfZeroMakesChargingFree() {
-        CeTuning free = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 1.5F, 100.0F, 30.0F, 0.02F, 0.5F, 0.25F, 0.0F, 6.0F);
-        CeModel.Charge charge = CeModel.chargeTick(0.0F, 0.0F, true, free);
-        assertEquals(0.025F, charge.buffer(), CLOSE);
-        assertEquals(0.0F, charge.cursedEnergy(), 0.0F);
     }
 
     // =====================================================================
@@ -403,90 +308,41 @@ class CeModelTest {
     // =====================================================================
 
     @Test
-    void theStanceRaisesAnEmptyBufferToItsLevel() {
+    void theStanceRaisesAnEmptyFocusToItsLevel() {
         assertEquals(0.25F, CeModel.raiseTo(0.0F, 0.25F), CLOSE);
         assertEquals(0.25F, CeModel.raiseTo(0.1F, 0.25F), CLOSE);
     }
 
     @Test
-    void theStanceNeverLowersABufferThatHoldsMore() {
+    void theStanceNeverLowersAFocusThatHoldsMore() {
         assertEquals(0.6F, CeModel.raiseTo(0.6F, 0.25F), 0.0F);
         // Taking the stance again right away gives nothing more.
         assertEquals(0.25F, CeModel.raiseTo(CeModel.raiseTo(0.0F, 0.25F), 0.25F), CLOSE);
     }
 
     @Test
-    void aBrokenStanceLevelNeverLowersTheBufferOrOverfillsIt() {
+    void aBrokenStanceLevelNeverLowersTheFocusOrOverfillsIt() {
         assertEquals(0.4F, CeModel.raiseTo(0.4F, -1.0F), 0.0F);
         assertEquals(0.4F, CeModel.raiseTo(0.4F, Float.NaN), 0.0F);
         assertEquals(1.0F, CeModel.raiseTo(0.4F, 9.0F), 0.0F);
     }
 
     // =====================================================================
-    // What charging looks like: the rule behind the charging aura
-    // (added after the author's play-test of milestone M2)
+    // The Focus leaks slowly
     // =====================================================================
 
     @Test
-    void aBufferThatGrowsLooksLikeCharging() {
-        assertEquals(CeModel.ChargeLook.CHARGING, CeModel.chargeLook(0.2F, 0.25F));
-    }
-
-    @Test
-    void theTickThatFillsTheBufferLooksDifferentFromHoldingAFullOne() {
-        assertEquals(CeModel.ChargeLook.JUST_FULL, CeModel.chargeLook(0.95F, 1.0F));
-        assertEquals(CeModel.ChargeLook.FULL, CeModel.chargeLook(1.0F, 1.0F));
-    }
-
-    @Test
-    void aBufferThatCannotGrowShowsNothing() {
-        // The key is held but the pool is empty: nothing is charging, so nothing is shown.
-        assertEquals(CeModel.ChargeLook.NONE, CeModel.chargeLook(0.3F, 0.3F));
-        assertEquals(CeModel.ChargeLook.NONE, CeModel.chargeLook(0.0F, 0.0F));
-        assertEquals(CeModel.ChargeLook.NONE, CeModel.chargeLook(Float.NaN, Float.NaN));
-    }
-
-    @Test
-    void chargingThroughAWholeBufferShowsEachLookInOrder() {
-        float buffer = 0.0F;
-        float cursedEnergy = 50.0F;
-        boolean sawCharging = false;
-        int justFull = 0;
-        for (int tick = 0; tick < 40; tick++) {
-            CeModel.Charge charge = CeModel.chargeTick(buffer, cursedEnergy, true, DEFAULTS);
-            CeModel.ChargeLook look = CeModel.chargeLook(buffer, charge.buffer());
-            if (look == CeModel.ChargeLook.CHARGING) {
-                assertEquals(0, justFull, "the Buffer charged again after it was full");
-                sawCharging = true;
-            } else if (look == CeModel.ChargeLook.JUST_FULL) {
-                justFull++;
-            } else {
-                assertEquals(CeModel.ChargeLook.FULL, look);
-                assertEquals(1, justFull, "a full Buffer was held before the tick that filled it");
-            }
-            buffer = charge.buffer();
-            cursedEnergy = charge.cursedEnergy();
-        }
-        assertTrue(sawCharging);
-        assertEquals(1, justFull, "the Buffer must become full exactly once");
-    }
-
-    // =====================================================================
-    // The Buffer leaks slowly
-    // =====================================================================
-
-    @Test
-    void oneTickLeaksATinyShareOfTheBuffer() {
+    void oneTickLeaksATinyShareOfTheFocus() {
         // 0.02 per second is 0.001 per tick.
         assertEquals(0.499F, CeModel.leakTick(0.5F, DEFAULTS), CLOSE);
     }
 
     @Test
-    void aFullBufferNeedsAbout50SecondsToLeakAway() {
-        float buffer = 1.0F;
+    void aFullFocusNeedsAbout50SecondsToLeakAway() {
+        float focus = 1.0F;
         int ticks = 0;
-        while (buffer > 0.0F && ticks < 100000) {
-            buffer = CeModel.leakTick(buffer, DEFAULTS);
+        while (focus > 0.0F && ticks < 100000) {
+            focus = CeModel.leakTick(focus, DEFAULTS);
             ticks++;
         }
         int seconds = ticks / CeTuning.TICKS_PER_SECOND;
@@ -494,14 +350,14 @@ class CeModelTest {
     }
 
     @Test
-    void theBufferNeverLeaksBelowEmpty() {
+    void theFocusNeverLeaksBelowEmpty() {
         assertEquals(0.0F, CeModel.leakTick(0.0005F, DEFAULTS), 0.0F);
         assertEquals(0.0F, CeModel.leakTick(0.0F, DEFAULTS), 0.0F);
     }
 
     @Test
-    void aLeakOfZeroKeepsTheBufferForGood() {
-        CeTuning noLeak = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 1.5F, 100.0F, 30.0F, 0.0F, 0.5F, 0.25F, 20.0F, 6.0F);
+    void aLeakOfZeroKeepsTheFocusForGood() {
+        CeTuning noLeak = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 1.5F, 100.0F, 30.0F, 0.0F, 6.0F);
         assertEquals(0.5F, CeModel.leakTick(0.5F, noLeak), 0.0F);
     }
 
@@ -519,22 +375,59 @@ class CeModelTest {
     }
 
     // =====================================================================
-    // The charged hit: the whole Buffer on one hit (step 2.6)
+    // A charged Focus holds its level first (the author's word of 2026-12-21)
+    // =====================================================================
+
+    /** The default hold: 20 seconds. */
+    private static final int HOLD = 20 * CeTuning.TICKS_PER_SECOND;
+
+    @Test
+    void forTwentySecondsAfterChargingTheFocusKeepsItsLevel() {
+        // Charged 1 second ago, then 10 and 20 seconds ago: nothing is lost yet.
+        assertEquals(1.0F, CeModel.leakAfterHold(1.0F, 20, 20, HOLD, DEFAULTS), 0.0F);
+        assertEquals(1.0F, CeModel.leakAfterHold(1.0F, 200, 20, HOLD, DEFAULTS), 0.0F);
+        assertEquals(1.0F, CeModel.leakAfterHold(1.0F, HOLD, 20, HOLD, DEFAULTS), 0.0F);
+    }
+
+    @Test
+    void afterTheHoldTheFocusLeaksAsBefore() {
+        // 21 seconds after charging: the first second of leak, 2% of a full Focus.
+        assertEquals(0.98F, CeModel.leakAfterHold(1.0F, HOLD + 20, 20, HOLD, DEFAULTS), CLOSE);
+        // Much later the hold changes nothing any more.
+        assertEquals(CeModel.leak(0.5F, 20, DEFAULTS), CeModel.leakAfterHold(0.5F, 5000, 20, HOLD, DEFAULTS), 0.0F);
+    }
+
+    @Test
+    void aStepThatCrossesTheEndOfTheHoldLeaksOnlyForItsLaterPart() {
+        // The step covers one second, and the hold ended half a second ago: 10 ticks of leak.
+        assertEquals(CeModel.leak(1.0F, 10, DEFAULTS), CeModel.leakAfterHold(1.0F, HOLD + 10, 20, HOLD, DEFAULTS), 0.0F);
+    }
+
+    @Test
+    void aHoldOfZeroIsTheOldRuleTheLeakStartsAtOnce() {
+        assertEquals(CeModel.leak(1.0F, 20, DEFAULTS), CeModel.leakAfterHold(1.0F, 20, 20, 0, DEFAULTS), 0.0F);
+        // A negative hold from a broken config counts as none.
+        assertEquals(CeModel.leak(1.0F, 20, DEFAULTS), CeModel.leakAfterHold(1.0F, 20, 20, -5, DEFAULTS), 0.0F);
+    }
+
+    // =====================================================================
+    // The charged hit: the whole Focus on one hit (step 2.6)
     // =====================================================================
 
     @Test
-    void aFistHitWithAFullBufferAddsTheFullChargedDamage() {
-        // A bare fist deals only a few points of damage, so the charge is added, not multiplied: +6.
+    void aHitWithAFullFocusAddsTheFullChargedDamage() {
+        // The base number of a charged hit, before the weapon's share: +6. Since Dec 22 a fist
+        // adds none of it to the punch (CeModel.chargedHit); a weapon still does.
         assertEquals(6.0F, CeModel.chargedHitDamage(1.0F, 1.0F, DEFAULTS), CLOSE);
     }
 
     @Test
-    void aHitWithHalfABufferAddsHalf() {
+    void aHitWithHalfAFocusAddsHalf() {
         assertEquals(3.0F, CeModel.chargedHitDamage(0.5F, 1.0F, DEFAULTS), CLOSE);
     }
 
     @Test
-    void aHitWithAnEmptyBufferIsAnOrdinaryHit() {
+    void aHitWithAnEmptyFocusIsAnOrdinaryHit() {
         assertEquals(0.0F, CeModel.chargedHitDamage(0.0F, 1.0F, DEFAULTS), 0.0F);
     }
 
@@ -547,7 +440,7 @@ class CeModelTest {
     }
 
     @Test
-    void aBrokenBufferValueNeverLowersOrExplodesTheDamage() {
+    void aBrokenFocusValueNeverLowersOrExplodesTheDamage() {
         assertEquals(0.0F, CeModel.chargedHitDamage(Float.NaN, 1.0F, DEFAULTS), 0.0F);
         assertEquals(0.0F, CeModel.chargedHitDamage(-1.0F, 1.0F, DEFAULTS), 0.0F);
         assertEquals(6.0F, CeModel.chargedHitDamage(7.0F, 1.0F, DEFAULTS), CLOSE);
@@ -557,112 +450,76 @@ class CeModelTest {
     // Fists and weapons: fists stay the best carrier (step 2.7)
     // =====================================================================
 
-    /** The default config: 60% of the effect, 2 extra durability, half the price again, and half more if unbreakable. */
-    private static final WeaponTuning WEAPON_DEFAULTS = new WeaponTuning(0.6F, 2, 0.5F, 0.5F);
+    /** The default config: 60% of the effect and 2 extra durability. */
+    private static final WeaponTuning WEAPON_DEFAULTS = new WeaponTuning(0.6F, 2);
 
-    private static CeModel.ChargedHit hit(float buffer, float cursedEnergy, CeModel.Carrier carrier) {
-        return CeModel.chargedHit(buffer, cursedEnergy, 1.0F, carrier, DEFAULTS, WEAPON_DEFAULTS);
+    private static CeModel.ChargedHit hit(float focus, CeModel.Carrier carrier) {
+        return CeModel.chargedHit(focus, 1.0F, carrier, DEFAULTS, WEAPON_DEFAULTS);
     }
 
     @Test
-    void aChargedFistHitGetsTheFullBonusAndPaysNothingMore() {
-        CeModel.ChargedHit fist = hit(1.0F, 50.0F, CeModel.Carrier.FIST);
-        assertEquals(6.0F, fist.extraDamage(), CLOSE);
-        assertEquals(50.0F, fist.cursedEnergy(), 0.0F);
+    void aFistHitWithTheFocusAddsNothingToThePunch() {
+        // Since 2026-12-22 the energy of a fist arrives as the second impact of Divergent Fist
+        // (DivergentFistRulesTest); the punch itself stays a plain punch. It was +6 before.
+        CeModel.ChargedHit fist = hit(1.0F, CeModel.Carrier.FIST);
+        assertEquals(0.0F, fist.extraDamage(), 0.0F);
         assertEquals(0, fist.extraDurabilityLoss());
     }
 
     @Test
-    void aChargedWeaponHitIsWeakerCostsMoreAndWearsTheWeapon() {
-        CeModel.ChargedHit sword = hit(1.0F, 50.0F, CeModel.Carrier.WEAPON);
-        // 60% of the fist's +6.
+    void aWeaponHitWithTheFocusIsWeakerThanTheFistsEnergyAndWearsTheWeapon() {
+        CeModel.ChargedHit sword = hit(1.0F, CeModel.Carrier.WEAPON);
+        // 60% of focus.chargedHitDamage, 6.
         assertEquals(3.6F, sword.extraDamage(), CLOSE);
-        // The full Buffer cost 20 when it was charged; the weapon takes half of that again.
-        assertEquals(40.0F, sword.cursedEnergy(), CLOSE);
         assertEquals(2, sword.extraDurabilityLoss());
     }
 
+    /** Until Dec 25 it paid cursed energy for that. The Focus has no price any more, so nothing is owed. */
     @Test
-    void anUnbreakableWeaponPaysInCursedEnergyInsteadOfDurability() {
-        CeModel.ChargedHit unbreakable = hit(1.0F, 50.0F, CeModel.Carrier.UNBREAKABLE_WEAPON);
+    void anUnbreakableWeaponDoesNotWear() {
+        CeModel.ChargedHit unbreakable = hit(1.0F, CeModel.Carrier.UNBREAKABLE_WEAPON);
         assertEquals(3.6F, unbreakable.extraDamage(), CLOSE);
-        // Half the price again as for any weapon, and half more for not wearing: 20 on top.
-        assertEquals(30.0F, unbreakable.cursedEnergy(), CLOSE);
         assertEquals(0, unbreakable.extraDurabilityLoss());
     }
 
     @Test
-    void aWeaponIsNeverBetterThanAFistWhateverTheBufferHolds() {
-        for (float buffer = 0.0F; buffer <= 1.0F; buffer += 0.125F) {
-            CeModel.ChargedHit fist = hit(buffer, 100.0F, CeModel.Carrier.FIST);
-            CeModel.ChargedHit sword = hit(buffer, 100.0F, CeModel.Carrier.WEAPON);
-            CeModel.ChargedHit unbreakable = hit(buffer, 100.0F, CeModel.Carrier.UNBREAKABLE_WEAPON);
-            assertTrue(sword.extraDamage() <= fist.extraDamage(), "a sword hit harder than a fist at Buffer " + buffer);
-            assertTrue(sword.cursedEnergy() <= fist.cursedEnergy(), "a sword was cheaper than a fist at Buffer " + buffer);
-            assertTrue(unbreakable.cursedEnergy() <= sword.cursedEnergy(), "an unbreakable weapon was cheaper at Buffer " + buffer);
+    void aFistNeverGetsDamageFromTheFocusWhateverItHolds() {
+        for (float focus = 0.0F; focus <= 1.0F; focus += 0.125F) {
+            assertEquals(0.0F, hit(focus, CeModel.Carrier.FIST).extraDamage(), 0.0F, "a fist got damage from the Focus at " + focus);
         }
     }
 
+    /** The game lets a weapon spend only an almost full Focus (DivergentFistRulesTest); the amount itself is a straight line. */
     @Test
-    void halfABufferOnAWeaponCostsAndGivesHalf() {
-        CeModel.ChargedHit sword = hit(0.5F, 50.0F, CeModel.Carrier.WEAPON);
+    void halfAFocusOnAWeaponGivesHalf() {
+        CeModel.ChargedHit sword = hit(0.5F, CeModel.Carrier.WEAPON);
         assertEquals(1.8F, sword.extraDamage(), CLOSE);
-        assertEquals(45.0F, sword.cursedEnergy(), CLOSE);
         assertEquals(2, sword.extraDurabilityLoss());
     }
 
     @Test
-    void anEmptyPoolDoesNotDodgeTheWeaponPrice() {
-        // The Buffer cost 20, the weapon owes 10 more and the pool has nothing: two thirds of
-        // the whole price were paid, so two thirds of the weapon's +3.6 are left.
-        CeModel.ChargedHit sword = hit(1.0F, 0.0F, CeModel.Carrier.WEAPON);
-        assertEquals(2.4F, sword.extraDamage(), CLOSE);
-        assertEquals(0.0F, sword.cursedEnergy(), 0.0F);
-
-        // Owes 10, has 4: 24 of 30 paid.
-        CeModel.ChargedHit partly = hit(1.0F, 4.0F, CeModel.Carrier.WEAPON);
-        assertEquals(3.6F * 24.0F / 30.0F, partly.extraDamage(), CLOSE);
-        assertEquals(0.0F, partly.cursedEnergy(), 0.0F);
-
-        // An unbreakable weapon owes 20: half of the price was paid.
-        CeModel.ChargedHit unbreakable = hit(1.0F, 0.0F, CeModel.Carrier.UNBREAKABLE_WEAPON);
-        assertEquals(1.8F, unbreakable.extraDamage(), CLOSE);
-    }
-
-    @Test
-    void anEmptyBufferOnAWeaponIsAnOrdinaryHitThatCostsNothing() {
-        CeModel.ChargedHit sword = hit(0.0F, 50.0F, CeModel.Carrier.WEAPON);
+    void anEmptyFocusOnAWeaponIsAnOrdinaryHit() {
+        CeModel.ChargedHit sword = hit(0.0F, CeModel.Carrier.WEAPON);
         assertEquals(0.0F, sword.extraDamage(), 0.0F);
-        assertEquals(50.0F, sword.cursedEnergy(), 0.0F);
         assertEquals(0, sword.extraDurabilityLoss());
     }
 
     @Test
-    void armorWeakensAWeaponHitTheSameWayAsAFistHit() {
+    void armorWeakensAWeaponHitTheSameWayAsTheFistsEnergy() {
         float diamond = CeModel.armorStrength(20, DEFAULTS);
-        CeModel.ChargedHit sword = CeModel.chargedHit(1.0F, 50.0F, diamond, CeModel.Carrier.WEAPON, DEFAULTS, WEAPON_DEFAULTS);
+        CeModel.ChargedHit sword = CeModel.chargedHit(1.0F, diamond, CeModel.Carrier.WEAPON, DEFAULTS, WEAPON_DEFAULTS);
         // 30% of the charge is left by the armor, and 60% of that by the weapon.
         assertEquals(1.08F, sword.extraDamage(), CLOSE);
     }
 
     @Test
-    void whenChargingIsFreeAWeaponOwesNoCursedEnergy() {
-        CeTuning free = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 1.5F, 100.0F, 30.0F, 0.02F, 0.5F, 0.25F, 0.0F, 6.0F);
-        CeModel.ChargedHit sword = CeModel.chargedHit(1.0F, 0.0F, 1.0F, CeModel.Carrier.WEAPON, free, WEAPON_DEFAULTS);
-        assertEquals(3.6F, sword.extraDamage(), CLOSE);
-        assertEquals(0.0F, sword.cursedEnergy(), 0.0F);
-    }
-
-    @Test
-    void brokenWeaponNumbersNeverMakeAHitWeakerThanOrdinaryOrThePoolNegative() {
-        WeaponTuning broken = new WeaponTuning(-3.0F, -5, -1.0F, Float.NaN);
-        CeModel.ChargedHit sword = CeModel.chargedHit(1.0F, 50.0F, 1.0F, CeModel.Carrier.UNBREAKABLE_WEAPON, DEFAULTS, broken);
+    void brokenWeaponNumbersNeverMakeAHitWeakerThanOrdinary() {
+        WeaponTuning broken = new WeaponTuning(-3.0F, -5);
+        CeModel.ChargedHit sword = CeModel.chargedHit(1.0F, 1.0F, CeModel.Carrier.WEAPON, DEFAULTS, broken);
         assertEquals(0.0F, sword.extraDamage(), 0.0F);
-        assertEquals(50.0F, sword.cursedEnergy(), 0.0F);
         assertEquals(0, sword.extraDurabilityLoss());
 
-        CeModel.ChargedHit nanPool = hit(1.0F, Float.NaN, CeModel.Carrier.WEAPON);
-        assertEquals(0.0F, nanPool.cursedEnergy(), 0.0F);
-        assertTrue(nanPool.extraDamage() >= 0.0F);
+        CeModel.ChargedHit nanFocus = hit(Float.NaN, CeModel.Carrier.WEAPON);
+        assertEquals(0.0F, nanFocus.extraDamage(), 0.0F);
     }
 }

@@ -1,18 +1,16 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
@@ -26,35 +24,51 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Makes the guard visible for testing: {@code /sorcery debug guard} answers whether a player can
- * block right now, and switches on chat lines for every raised guard, every blocked hit and every
- * payment by CE Guard. Nothing here changes how a block works.
+ * Makes the guard visible for testing: {@code /sorcery test guard} answers whether a player can
+ * block right now, the test panel has a group about the guard, and every press of the guard key
+ * is noted in the fight log's file. Nothing here changes how a block works.
  * <p>
- * Who gets the chat lines is kept in memory only. It is forgotten when the server stops, and it
- * is never saved with the player.
+ * The lines about a blocked hit and about who paid for a block are written by {@link CeGuard}
+ * into the fight log ({@code fightlog/FightLog}), for a player with debug mode on. Until
+ * 2026-12-22 they were chat lines with a switch of their own.
  */
 public final class GuardDebug {
     private GuardDebug() {}
-
-    /** Players who asked for the chat lines. Commands and game events run on the server thread. */
-    private static final Set<UUID> WATCHING = ConcurrentHashMap.newKeySet();
 
     /**
      * What the last blocked hit cost a player, for the test panel. Nothing in the rules reads it.
      * Kept in {@code SorceryAttachments.LAST_BLOCK}.
      *
      * @param cost             the stamina Epic Fight asked for the block
-     * @param bufferBefore     the Buffer before the block, 0 to 1
-     * @param bufferAfter      the Buffer after it
+     * @param focusBefore     the Focus before the block, 0 to 1
+     * @param focusAfter      the Focus after it
      * @param staminaLeftToPay what the stamina bar still paid
      * @param gameTime         the level's game time of the block
      */
-    public record LastBlock(float cost, float bufferBefore, float bufferAfter, float staminaLeftToPay, long gameTime) {}
+    public record LastBlock(float cost, float focusBefore, float focusAfter, float staminaLeftToPay, long gameTime) {}
 
     /** Called by {@link CeGuard} after a block was paid for. */
-    static void blockPaid(ServerPlayer player, float cost, float bufferBefore, float bufferAfter, float staminaLeftToPay) {
+    static void blockPaid(ServerPlayer player, float cost, float focusBefore, float focusAfter, float staminaLeftToPay) {
         player.setData(SorceryAttachments.LAST_BLOCK,
-            Optional.of(new LastBlock(cost, bufferBefore, bufferAfter, staminaLeftToPay, player.level().getGameTime())));
+            Optional.of(new LastBlock(cost, focusBefore, focusAfter, staminaLeftToPay, player.level().getGameTime())));
+    }
+
+    /**
+     * How the last hit on the guard was judged ({@link ParryTimer}), for the test panel and for
+     * the fight log's line about the same hit. No rule reads it. Kept in
+     * {@code SorceryAttachments.LAST_PARRY_CHECK}.
+     */
+    public record LastParryCheck(ParryTimer.Result result, long gameTime) {}
+
+    /** Called by {@link CeGuardSkill} for every hit it could parry, before the hit is stopped. */
+    static void parryChecked(ServerPlayer player, ParryTimer.Result result, long gameTime) {
+        player.setData(SorceryAttachments.LAST_PARRY_CHECK, Optional.of(new LastParryCheck(result, gameTime)));
+    }
+
+    /** The check of a hit that is being dealt right now; empty when this hit was not checked. */
+    static Optional<ParryTimer.Result> parryCheckOfThisHit(ServerPlayer player) {
+        long now = player.level().getGameTime();
+        return player.getData(SorceryAttachments.LAST_PARRY_CHECK).filter(check -> check.gameTime() == now).map(LastParryCheck::result);
     }
 
     /** Called once from the mod constructor. */
@@ -91,44 +105,40 @@ public final class GuardDebug {
         } else {
             canBlock = "yes";
         }
-        boolean cePays = data.isSorcerer() && data.hasCeStep(CeStep.CE_GUARD) && data.getBuffer() > 0.0F;
+        boolean cePays = data.isSorcerer() && data.hasCeStep(CeStep.CE_GUARD) && data.getFocus() > 0.0F;
         boolean guardUp = skill != null && patch.isHoldingSkill(skill);
         panel.row("Guard skill", skill == null ? "none" : String.valueOf(skill.getRegistryName()))
             .row("Can block now", canBlock)
             .row("Guard is up", guardUp ? "yes" : "no")
-            .row("Next block is paid by", cePays ? "the Buffer (CE Guard)" : "stamina");
+            .row("Next block is paid by", cePays ? "the Focus (CE Guard)" : "stamina");
+        if (skill instanceof CeGuardSkill) {
+            parryRows(player, panel, guardUp);
+        }
         LastBlock block = player.getData(SorceryAttachments.LAST_BLOCK).orElse(null);
         if (block == null) {
             panel.row("Last block", "none yet");
         } else {
             float secondsAgo = Math.max(0L, player.level().getGameTime() - block.gameTime()) / 20.0F;
-            // The block's price is in stamina; the Buffer's share of it is what the stamina bar did not pay.
+            // The block's price is in stamina; the Focus's share of it is what the stamina bar did not pay.
             panel.row("Last block", String.format(Locale.ROOT, "cost %.1f stamina, %.1f s ago", block.cost(), secondsAgo))
-                .row("Paid by", String.format(Locale.ROOT, "Buffer %.1f (%d%% -> %d%%), stamina %.1f",
-                    block.cost() - block.staminaLeftToPay(), Math.round(block.bufferBefore() * 100.0F),
-                    Math.round(block.bufferAfter() * 100.0F), block.staminaLeftToPay()));
-        }
-        panel.row("Chat line per block", isWatching(player) ? "on" : "off");
-    }
-
-    /** Switches the chat lines on or off for a player. */
-    public static void setWatching(ServerPlayer player, boolean on) {
-        if (on) {
-            WATCHING.add(player.getUUID());
-        } else {
-            WATCHING.remove(player.getUUID());
+                .row("Paid by", String.format(Locale.ROOT, "Focus %.1f (%s -> %s), stamina %.1f",
+                    block.cost() - block.staminaLeftToPay(), TestPanel.percent(block.focusBefore()),
+                    TestPanel.percent(block.focusAfter()), block.staminaLeftToPay()));
         }
     }
 
-    /** Sends one line to the player's chat, if the player asked for the lines. */
-    static void tell(ServerPlayer player, String text) {
-        if (WATCHING.contains(player.getUUID())) {
-            player.sendSystemMessage(Component.literal("[Guard] " + text));
-        }
-    }
-
-    static boolean isWatching(ServerPlayer player) {
-        return WATCHING.contains(player.getUUID());
+    /** The parry: what it would do now, how the last hit was judged, and the config values it uses. */
+    private static void parryRows(ServerPlayer player, TestPanel.Builder panel, boolean guardUp) {
+        long now = player.level().getGameTime();
+        int window = CeGuardSkill.windowTicks();
+        ParryTimer timer = player.getData(SorceryAttachments.PARRY_TIMER);
+        panel.fightRow("Parry", GuardDebugText.parryNow(timer.look(now, window), guardUp, window, timer.restLeft(now, CeGuardSkill.restTicks())));
+        LastParryCheck last = player.getData(SorceryAttachments.LAST_PARRY_CHECK).orElse(null);
+        panel.row("Last hit on the guard", last == null ? "none yet" : GuardDebugText.parryCheck(last.result()));
+        panel.row("Parry values", String.format(Locale.ROOT, "window %.2f s, wait %.2f s, stagger %.2f s, push %.1f blocks, fills the Focus: %s",
+            SorceryConfig.GUARD_PARRY_WINDOW_SECONDS.get(), SorceryConfig.GUARD_PARRY_REST_SECONDS.get(),
+            SorceryConfig.GUARD_PARRY_STUN_SECONDS.get(), SorceryConfig.GUARD_PARRY_PUSH_BLOCKS.get(),
+            SorceryConfig.GUARD_PARRY_CHARGES_FOCUS.get() ? "yes" : "no"));
     }
 
     /**
@@ -162,7 +172,7 @@ public final class GuardDebug {
         }
 
         return GuardDebugText.checklist(name, patch.isEpicFightMode(), skillId, held, handProblem,
-            data.isSorcerer(), data.hasCeStep(CeStep.CE_GUARD), data.getBuffer());
+            data.isSorcerer(), data.hasCeStep(CeStep.CE_GUARD), data.getFocus());
     }
 
     /**
@@ -175,10 +185,8 @@ public final class GuardDebug {
                 || !(event.getSkillContainer().getSkill() instanceof GuardSkill)) {
             return;
         }
-        ServerPlayer player = patch.getOriginal();
-        if (isWatching(player)) {
-            tell(player, GuardDebugText.guardKey(event.isSkillExecutable(), event.isStateExecutable()));
-        }
+        // File only: a line for every press of the guard key would push the hits off the screen.
+        FightLog.note(patch.getOriginal(), GuardDebugText.guardKey(event.isSkillExecutable(), event.isStateExecutable()));
     }
 
     private static boolean isShield(ItemStack stack) {

@@ -1,23 +1,31 @@
 package com.sorcery.epicfightsorcery.book;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.feat.Feat;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.item.RelicOutcome;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -46,6 +54,9 @@ class BookLangTest {
             keys.add(BookText.nameKey(step));
             keys.add(BookText.descriptionKey(step));
         }
+        for (CeStep step : EnergyPage.BUILT) {
+            keys.add(BookText.goalKey(step));
+        }
         for (TechniqueStage stage : TechniqueStage.values()) {
             keys.add(BookText.nameKey(stage));
             keys.add(BookText.descriptionKey(stage));
@@ -53,30 +64,140 @@ class BookLangTest {
         for (TechniqueStats.Stat stat : TechniqueStats.DIVERGENT_FIST) {
             keys.add(stat.nameKey());
         }
+        for (BookStep step : StylePage.LADDER) {
+            // The ??? step has no name and no goal, and so no text that could give one away.
+            if (!step.nameless()) {
+                keys.add(step.nameKey());
+                keys.add(step.descriptionKey());
+            }
+            if (step.hasGoal()) {
+                keys.add(step.goalKey());
+            }
+        }
         for (Feat feat : Feats.ALL) {
-            // The book builds its keys from the id (BookFeat); the toast uses the feat's own. Both must exist.
-            BookFeat line = new BookFeat(feat.id(), true);
-            keys.add(line.nameKey());
-            keys.add(line.descriptionKey());
             keys.add(feat.nameKey());
             keys.add(feat.descriptionKey());
+        }
+        for (TreeNode node : TrialsPageTest.everyNode()) {
+            keys.addAll(Stream.of(node.step().nameKey(), node.step().goalKey(), node.opensKey(), node.pageKey())
+                .filter(Objects::nonNull).toList());
+        }
+        for (String line : List.of("count", "all_done", "or_choose", "opens", "beyond")) {
+            keys.add("book.epicfight_sorcery.trials." + line); // client/book/TrialsView and GoalTreeView
+        }
+        for (String line : List.of("count", "goal_and_count", "minutes", "kills_left", "kills_with_it")) {
+            keys.add("book.epicfight_sorcery.style." + line); // client/book/StepHint and KillsLeftView
         }
         keys.add("toast.epicfight_sorcery.feat");
         for (RelicOutcome outcome : RelicOutcome.values()) {
             keys.add(outcome.messageKey());
         }
-        for (String tab : List.of("path", "ce", "technique", "feats")) {
+        for (String tab : List.of("path", "ce", "style", "feats")) {
             // The same keys client/book/BookTab builds. That class is client code, so it is not used here.
             keys.add("book.epicfight_sorcery.tab." + tab);
             keys.add("book.epicfight_sorcery.tab." + tab + ".hint");
         }
+        for (FightingStyle style : FightingStyle.values()) {
+            keys.add(BookText.nameKey(style));
+            keys.add(BookText.descriptionKey(style));
+            keys.add(BookText.weakKey(style));
+            for (BookMove move : MovesPage.of(style)) {
+                keys.add(move.nameKey());
+                keys.add(move.descriptionKey());
+                MovesPage.styleKey(style, move).ifPresent(keys::add);
+                if (move.when() != BookMove.When.ALWAYS) {
+                    keys.add(move.when().nameKey());
+                    keys.add(move.when().aloneKey());
+                }
+            }
+            for (GuideMove move : GuideMove.of(style, SpecialHit::breaksBlockByDefault)) {
+                keys.add(move.whenKey(true));
+                keys.add(move.whenKey(false));
+            }
+        }
+        for (String text : List.of("hit", "special", "hold", "keys", "bare", "battle", "when", "side_or_dodge", "this_style", "attacks", "wind_up",
+                "hands_full", "empty_slot", "empty_slot_in_battle", "sort")) {
+            keys.add("book.epicfight_sorcery.moves." + text); // client/book/MovesView and MoveOrderMenu
+        }
+        for (MoveOrder order : MoveOrder.values()) {
+            keys.add(order.nameKey());
+        }
+        for (MoveTrait trait : MoveTrait.values()) {
+            keys.add(trait.nameKey());
+            keys.add(trait.descriptionKey());
+        }
+        keys.add("book.epicfight_sorcery.style.view.steps");
+        keys.add("book.epicfight_sorcery.style.view.moves");
+        keys.add("book.epicfight_sorcery.style.view.styles");
+        for (String line : List.of("about.block", "about.dash", "choose", "change", "later")) {
+            keys.add("book.epicfight_sorcery.styles." + line); // client/book/StylePanel and SorceryBookScreen
+        }
+        for (String text : List.of("title", "title.change", "calls", "click", "bar.hit", "bar.reach", "bar.crowds", "back", "yes", "first", "free",
+                "cost", "closed", "price.none", "price.one", "price.many", "ask.keep", "ask.take", "ask.cost")) {
+            keys.add("book.epicfight_sorcery.styles." + text);
+        }
+        keys.add("message.epicfight_sorcery.style.no_relic");
+        keys.add("message.epicfight_sorcery.style.in_a_fight");
         keys.add("item.epicfight_sorcery.cursed_relic.tooltip");
+        keys.add("book.epicfight_sorcery.path.hint");
+        keys.add("book.epicfight_sorcery.path.mark.selected");
         keys.add("book.epicfight_sorcery.sorcerer_only");
         keys.add("book.epicfight_sorcery.sorcerer_only.chosen");
 
         JsonObject lang = lang();
         for (String key : keys) {
             assertTrue(lang.has(key), "en_us.json has no text for '" + key + "'");
+        }
+    }
+
+    /** The hint of the next step as a player reads it, built the way the game fills in the %s. */
+    @Test
+    void theNextGoalReadsLikeAQuest() throws IOException {
+        JsonObject lang = lang();
+        StepNode next = StylePage.nodes(new StyleProgress(0, 0, 5, 0, 60, false, false)).get(1);
+
+        String count = String.format(lang.get("book.epicfight_sorcery.style.count").getAsString(), next.count(), next.goal());
+        String goal = String.format(lang.get("book.epicfight_sorcery.style.goal_and_count").getAsString(),
+            lang.get(next.goalKey()).getAsString(), count);
+        String minutes = String.format(lang.get("book.epicfight_sorcery.style.minutes").getAsString(),
+            next.minutes(), next.minutesGoal());
+
+        assertEquals("Kills by the second impact: 0 of 5", goal);
+        assertEquals("Or minutes in real fights: 0 of 60", minutes);
+    }
+
+    /** The author's wish of 2026-12-22: a trial must not be mistaken for a step or a stage. */
+    @Test
+    void noTrialIsNamedLikeAStepOrAStage() throws IOException {
+        JsonObject lang = lang();
+        Set<String> taken = new HashSet<>();
+        for (BookStep step : StylePage.LADDER) {
+            if (!step.nameless()) {
+                taken.add(lang.get(step.nameKey()).getAsString());
+            }
+        }
+        for (CeStep step : CeStep.values()) {
+            taken.add(lang.get(BookText.nameKey(step)).getAsString());
+        }
+        for (TechniqueStage stage : TechniqueStage.values()) {
+            taken.add(lang.get(BookText.nameKey(stage)).getAsString());
+        }
+        Set<String> names = new HashSet<>();
+        for (TreeNode node : TrialsPageTest.everyNode()) {
+            if (!node.step().nameHidden()) {
+                String name = lang.get(node.step().nameKey()).getAsString();
+                assertFalse(taken.contains(name), name + " is also a step or a stage");
+                names.add(name);
+            }
+        }
+        assertEquals(Set.of("Cursed Meal", "Back from the Brink", "Chosen Path", "Second Knock", "No Reply", "Untouched",
+            "Unbroken"), names);
+    }
+
+    @Test
+    void theUnknownStepHasNoTexts() throws IOException {
+        for (String key : lang().keySet()) {
+            assertFalse(key.contains("nameless"), key + " would tell what is behind the ??? step");
         }
     }
 }

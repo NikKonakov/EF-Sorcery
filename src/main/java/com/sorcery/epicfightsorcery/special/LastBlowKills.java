@@ -1,0 +1,79 @@
+package com.sorcery.epicfightsorcery.special;
+
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import java.util.List;
+import java.util.stream.Stream;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * In a special of several blows only the last one kills (the author, Dec 26): the blows before it ({@link SpecialHit#leavesHimAlive})
+ * take no more than down to half a heart, and go on landing. Whoever they have spared so dies of the last blow, whatever he wears. And when it
+ * lands on anybody, everybody else near him whom they have spared dies with that one ({@link #takesTheOthers}).
+ * <p>
+ * Only the player's own blows are held back. Fire, another player and the second impact of an earlier punch still kill in between.
+ */
+final class LastBlowKills {
+    private LastBlowKills() {}
+
+    static void init() {
+        // After Epic Fight has worked the damage out in its own listener, and after armor: what is left takes health, or absorption first.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, LastBlowKills::beforeDamage);
+    }
+
+    private static void beforeDamage(LivingDamageEvent.Pre event) {
+        // 0 for a blow a shield has stopped or that he is immune to: nothing is added to it.
+        if (!(event.getNewDamage() > 0.0F) || !(event.getSource().getEntity() instanceof ServerPlayer player)
+                || !SpecialMoves.isStriking(player) || !MeleeHits.isBlowOf(event.getSource(), player)) {
+            return;
+        }
+        LivingEntity target = event.getEntity();
+        float damage = event.getNewDamage();
+        float left = target.getHealth() + target.getAbsorptionAmount();
+        SpecialCast cast = SpecialMoves.castOf(player);
+        if (SpecialMoves.hitOfBlow().filter(SpecialHit::leavesHimAlive).isPresent()) {
+            float sparing = SpecialRules.leavingHimAlive(damage, left);
+            if (sparing < damage) {
+                cast.spared.add(target);
+                event.setNewDamage(sparing);
+            }
+        } else if (cast.spared.contains(target) && left <= SpecialRules.HALF_A_HEART) {
+            event.setNewDamage(Math.max(damage, left));
+        }
+    }
+
+    /**
+     * Server, in the tick of the last blow, once it has landed on somebody (the author, Dec 26: "not only the enemy who struck me, but all for whom
+     * the condition holds"). Everybody else whom the blows before it have left half a heart is struck by it too, if he is near and seen and
+     * holds no block against the player. It is the same blow in every way, so he dies of it and flies away from the player. Nobody healthier is touched.
+     */
+    static void takesTheOthers(ServerPlayerPatch patch, SpecialCast cast) {
+        SpecialHit last = cast.lastBlow;
+        cast.lastBlow = null;
+        double reach = SorceryConfig.SPECIAL_LAST_BLOW_REACH.get();
+        if (last == null || !(reach > 0.0) || !(SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip)) {
+            return;
+        }
+        ServerPlayer player = patch.getOriginal();
+        Phase phase = Stream.of(clip.phases).filter(one -> clip.hitOf(one) == last).findFirst().orElse(null);
+        if (phase == null) {
+            return;
+        }
+        Vec3 from = player.position();
+        for (LivingEntity other : List.copyOf(cast.spared)) {
+            if (other.isAlive() && other.level() == player.level() && other.getHealth() + other.getAbsorptionAmount() <= SpecialRules.HALF_A_HEART
+                    && other.distanceTo(player) <= reach && player.hasLineOfSight(other) && !SpecialMoves.isGuardingAgainst(other, player)) {
+                cast.takenAlong.add(other);
+                SpecialMoves.during(patch, last, SorceryConfig.specialDamage(last), from, false, () -> SpecialAims.hit(patch, clip, phase, other));
+            }
+        }
+        cast.lastBlow = null;
+    }
+}

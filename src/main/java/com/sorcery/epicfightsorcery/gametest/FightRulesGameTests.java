@@ -1,23 +1,30 @@
 package com.sorcery.epicfightsorcery.gametest;
 
-import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.awakening.Reinforcement;
-import com.sorcery.epicfightsorcery.ce.BufferCharge;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.ce.StanceWindup;
 import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
+import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryEntries;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -25,6 +32,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -33,14 +41,21 @@ import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Silverfish;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Unbreakable;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.utils.math.ValueModifier;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.EpicFightDamageSource;
+import yesman.epicfight.world.damagesource.EpicFightDamageSources;
 
 /**
  * GameTests of roadmap milestone M2, "Fight rules and Cursed Energy". They run inside the real
@@ -56,19 +71,6 @@ import yesman.epicfight.api.utils.math.ValueModifier;
 public final class FightRulesGameTests {
 
     private FightRulesGameTests() {
-    }
-
-    /**
-     * A stand-in player for a test. NeoForge's "fake player" is a real server-side player object
-     * with no client behind it: packets sent to it go nowhere. Each test asks for its own name,
-     * and resets the Sorcery data first, because NeoForge keeps a fake player between tests.
-     */
-    private static ServerPlayer testPlayer(GameTestHelper helper, String name) {
-        // nameUUIDFromBytes gives the same id for the same name every time.
-        ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
-            new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8)), name));
-        SorceryPlayers.get(player).reset();
-        return player;
     }
 
     /**
@@ -91,10 +93,8 @@ public final class FightRulesGameTests {
 
         helper.assertTrue(tuning.capacity() == SorceryConfig.CE_CAPACITY.get().floatValue(), "ce.capacity did not reach the CE numbers");
         helper.assertTrue(tuning.reserve() == SorceryConfig.CE_RESERVE.get().floatValue(), "ce.reserve did not reach the CE numbers");
-        helper.assertTrue(tuning.ceCostOfFullBuffer() == SorceryConfig.BUFFER_CE_COST_FULL.get().floatValue(),
-            "buffer.ceCostFull did not reach the CE numbers");
-        helper.assertTrue(tuning.chargePerSecondOutOfCombat() == SorceryConfig.BUFFER_CHARGE_SPEED_OUT_OF_COMBAT.get().floatValue(),
-            "buffer.chargeSpeedOutOfCombat did not reach the CE numbers");
+        helper.assertTrue(tuning.focusLeakPerSecond() == SorceryConfig.FOCUS_LEAK_PER_SECOND.get().floatValue(),
+            "focus.leakPerSecond did not reach the CE numbers");
         helper.succeed();
     }
 
@@ -110,19 +110,20 @@ public final class FightRulesGameTests {
      */
     @GameTest(template = "empty")
     public static void mobsFromASpawnerAreNotOpponents(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-spawner-test");
         BlockPos middle = new BlockPos(1, 1, 1);
 
         Silverfish ordinary = helper.spawn(EntityType.SILVERFISH, middle);
-        helper.assertTrue(CombatTracker.canBeOpponent(ordinary), "an ordinary mob cannot be an opponent");
+        helper.assertTrue(CombatTracker.canBeOpponent(player, ordinary), "an ordinary mob cannot be an opponent");
 
         Silverfish fromSpawner = helper.spawn(EntityType.SILVERFISH, middle);
         // The same call a monster spawner makes for the mob it creates.
         EventHooks.finalizeMobSpawn(fromSpawner, helper.getLevel(),
             helper.getLevel().getCurrentDifficultyAt(helper.absolutePos(middle)), MobSpawnType.SPAWNER, null);
-        helper.assertTrue(!CombatTracker.canBeOpponent(fromSpawner), "a mob from a monster spawner can be an opponent");
+        helper.assertTrue(!CombatTracker.canBeOpponent(player, fromSpawner), "a mob from a monster spawner can be an opponent");
 
         ArmorStand armorStand = helper.spawn(EntityType.ARMOR_STAND, middle);
-        helper.assertTrue(!CombatTracker.canBeOpponent(armorStand), "an armor stand can be an opponent");
+        helper.assertTrue(!CombatTracker.canBeOpponent(player, armorStand), "an armor stand can be an opponent");
 
         ordinary.discard();
         fromSpawner.discard();
@@ -139,7 +140,7 @@ public final class FightRulesGameTests {
      */
     @GameTest(template = "empty")
     public static void aFeatIsGrantedOnceAndOpensItsStep(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-feat-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-feat-test");
         SorceryData data = SorceryPlayers.get(player);
 
         helper.assertTrue(!FeatGrants.mayEarn(player), "a Human may earn feats");
@@ -153,8 +154,8 @@ public final class FightRulesGameTests {
         helper.assertTrue(data.hasCeStep(CeStep.CE_GUARD), "the feat did not open its CE step");
         helper.assertTrue(data.hasUnseenProgress(), "the feat did not set the book's \"!\"");
 
-        // A feat that opens a technique stage. Granting it also sends the title and the chat
-        // line of ProgressNotice; a stand-in player has no screen, so the test only proves that
+        // A feat that opens a technique stage. Granting it also sends the title
+        // of ProgressNotice; a stand-in player has no screen, so the test only proves that
         // sending them does not fail.
         helper.assertTrue(FeatGrants.grant(player, Feats.SPARK), "the grant of a stage feat was refused");
         helper.assertTrue(data.getTechniqueStage() == TechniqueStage.SPARK, "the feat did not open its technique stage");
@@ -174,7 +175,7 @@ public final class FightRulesGameTests {
      */
     @GameTest(template = "empty")
     public static void aSorcererGainsCursedEnergyFromRealFights(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-ce-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-ce-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
         BlockPos middle = new BlockPos(1, 1, 1);
@@ -235,73 +236,90 @@ public final class FightRulesGameTests {
     }
 
     /**
-     * The Buffer in a running server (step 2.6): holding the Charge key fills it from the
-     * cursed energy pool, a Human cannot charge, a Buffer left alone leaks, and one hit spends
-     * all of it for the added damage the config gives.
+     * Roadmap question 32: an arrow or another projectile gives nothing. The hits are real ones
+     * with Epic Fight's own damage class, as its battle mode deals them, so this fails when the
+     * rule listens to Epic Fight's hooks without asking {@link MeleeHits}. A punch still gives.
+     */
+    @GameTest(template = "empty")
+    public static void onlyABlowGivesCursedEnergy(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-arrow-ce-test");
+        SorceryData data = SorceryPlayers.get(player);
+        data.awaken();
+        Arrow arrow = new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), null);
+        ThrownTrident trident = new ThrownTrident(helper.getLevel(), player, new ItemStack(Items.TRIDENT));
+
+        for (DamageSource shot : List.of(player.damageSources().arrow(arrow, player), player.damageSources().trident(trident, player))) {
+            helper.assertTrue(energyFromHit(helper, data, shot) == 0.0F, shot.type().msgId() + " gave cursed energy");
+        }
+        helper.assertTrue(energyFromHit(helper, data, player.damageSources().playerAttack(player)) > 0.0F, "a punch gave no cursed energy");
+
+        data.reset();
+        helper.succeed();
+    }
+
+    /** Deals 4 damage of battle mode to a fresh zombie and returns the cursed energy the player got for it. */
+    private static float energyFromHit(GameTestHelper helper, SorceryData data, DamageSource source) {
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        float health = zombie.getHealth();
+        data.setCursedEnergy(10.0F);
+        zombie.hurt(EpicFightDamageSources.fromVanillaDamageSource(source), 4.0F);
+        helper.assertTrue(zombie.getHealth() < health, source.type().msgId() + " took no health in the test");
+        zombie.discard();
+        return data.getCursedEnergy() - 10.0F;
+    }
+
+    /**
+     * The Focus in a running server (step 2.6): holding the Charge key fills it from the
+     * cursed energy pool, a Human cannot charge, a Focus left alone leaks, a fist hit that
+     * fires no technique keeps it (plan decision 1.12), and one weapon hit spends all of it for
+     * the added damage the config gives.
      * <p>
      * No key is pressed and no punch is thrown: the test calls the same methods the key packet,
      * the player tick and Epic Fight's hook call. That the key reaches the server and that the
      * hook fires shows only in game.
      */
     @GameTest(template = "empty")
-    public static void theBufferChargesLeaksAndIsSpentOnOneHit(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-buffer-test");
+    public static void theFocusChargesLeaksAndIsSpentOnOneHit(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-focus-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
-        helper.assertTrue(tuning.chargedHitDamage() == SorceryConfig.BUFFER_CHARGED_HIT_DAMAGE.get().floatValue(),
-            "buffer.chargedHitDamage did not reach the CE numbers");
+        helper.assertTrue(tuning.chargedHitDamage() == SorceryConfig.damage(DamageKey.WEAPON_ENERGY),
+            "chargedHitDamage of the balance profile did not reach the CE numbers");
 
-        // A Human who holds the key charges nothing.
-        BufferCharge.setKeyHeld(player, true);
-        helper.assertTrue(BufferCharge.isCharging(player), "the held Charge key was not remembered");
-        BufferCharge.charge(player);
-        helper.assertTrue(data.getBuffer() == 0.0F, "a Human charged the Buffer");
-
-        // A Sorcerer out of combat: one tick moves a little cursed energy into the Buffer.
+        // The energy key is remembered. Holding it charges nothing: since Dec 25 there is no charging.
+        TestPlayers.letTheEnergyKeyGo(player);
+        helper.assertTrue(!FocusCharge.isKeyHeld(player) && !FocusCharge.asksEnergy(player), "a key that is up asks for energy");
+        FocusCharge.setKeyHeld(player, true);
+        helper.assertTrue(FocusCharge.isKeyHeld(player) && FocusCharge.asksEnergy(player), "the held energy key was not remembered");
         data.awaken();
         data.setCursedEnergy(tuning.capacity());
-        BufferCharge.charge(player);
-        float oneTick = tuning.chargePerSecondOutOfCombat() / CeTuning.TICKS_PER_SECOND;
-        helper.assertTrue(Math.abs(data.getBuffer() - oneTick) < 0.0001F,
-            "one tick of charging gave a Buffer of " + data.getBuffer() + ", expected " + oneTick);
-        float paid = tuning.capacity() - data.getCursedEnergy();
-        helper.assertTrue(Math.abs(paid - oneTick * tuning.ceCostOfFullBuffer()) < 0.001F,
-            "one tick of charging cost " + paid + " cursed energy, expected " + oneTick * tuning.ceCostOfFullBuffer());
 
-        // The last tick of a charge fills the Buffer, and a full Buffer takes nothing more. These
-        // two ticks also run the temporary particle effects of a full Buffer in a real level.
-        data.setBuffer(0.999F);
-        BufferCharge.charge(player);
-        helper.assertTrue(data.getBuffer() >= 1.0F, "the last tick of charging left the Buffer at " + data.getBuffer());
-        float poolAtFull = data.getCursedEnergy();
-        BufferCharge.charge(player);
-        helper.assertTrue(data.getBuffer() == 1.0F && data.getCursedEnergy() == poolAtFull,
-            "holding the key on a full Buffer changed the Buffer or the pool");
-        data.setBuffer(0.25F);
+        // A Focus left alone leaks.
+        data.setFocus(1.0F);
+        FocusCharge.leak(player, 20);
+        float afterLeak = Math.max(0.0F, 1.0F - tuning.focusLeakPerSecond());
+        helper.assertTrue(Math.abs(data.getFocus() - afterLeak) < 0.0001F,
+            "after one second a full Focus is " + data.getFocus() + ", expected " + afterLeak);
 
-        // With an empty pool the Buffer cannot grow.
-        data.setCursedEnergy(0.0F);
-        float before = data.getBuffer();
-        BufferCharge.charge(player);
-        helper.assertTrue(data.getBuffer() == before, "the Buffer grew with no cursed energy to pay for it");
+        // A fist hit with no technique to fire (this hit names no target): the punch gets nothing
+        // from the Focus, and the Focus is kept. The charge of a fist is the second impact.
+        data.setFocus(1.0F);
+        float addedToFist = FocusCharge.spendOnHit(player, ItemStack.EMPTY);
+        helper.assertTrue(addedToFist == 0.0F, "a full Focus adds " + addedToFist + " damage to a fist hit, expected none");
+        helper.assertTrue(data.getFocus() == 1.0F, "a fist hit that fired nothing took from the Focus: " + data.getFocus());
 
-        // Released: a Buffer left alone leaks.
-        BufferCharge.setKeyHeld(player, false);
-        helper.assertTrue(!BufferCharge.isCharging(player), "the released Charge key still counts as held");
-        data.setBuffer(1.0F);
-        BufferCharge.leak(player, 20);
-        float afterLeak = Math.max(0.0F, 1.0F - tuning.bufferLeakPerSecond());
-        helper.assertTrue(Math.abs(data.getBuffer() - afterLeak) < 0.0001F,
-            "after one second a full Buffer is " + data.getBuffer() + ", expected " + afterLeak);
-
-        // One hit spends everything. The stand-in player wears no armor and holds nothing.
-        data.setBuffer(1.0F);
-        float added = BufferCharge.spendOnHit(player, ItemStack.EMPTY);
-        float expected = tuning.chargedHitDamage();
+        // One weapon hit spends everything, for the weapon's share of chargedHitDamage.
+        // The stand-in player wears no armor.
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        player.setItemInHand(InteractionHand.MAIN_HAND, sword);
+        data.setCursedEnergy(tuning.capacity());
+        float added = FocusCharge.spendOnHit(player, sword);
+        float expected = tuning.chargedHitDamage() * SorceryConfig.weaponTuning().efficiency();
         helper.assertTrue(Math.abs(added - expected) < 0.0001F,
-            "a full Buffer adds " + added + " damage to a fist hit, expected " + expected);
-        helper.assertTrue(data.getBuffer() == 0.0F, "the Buffer is not empty after the charged hit");
-        helper.assertTrue(BufferCharge.spendOnHit(player, ItemStack.EMPTY) == 0.0F, "an empty Buffer made a hit stronger");
+            "a full Focus adds " + added + " damage to a sword hit, expected " + expected);
+        helper.assertTrue(data.getFocus() == 0.0F, "the Focus is not empty after the charged sword hit");
+        helper.assertTrue(FocusCharge.spendOnHit(player, sword) == 0.0F, "an empty Focus made a hit stronger");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
         data.reset();
         helper.succeed();
@@ -309,83 +327,101 @@ public final class FightRulesGameTests {
 
     /**
      * Fists stay the best carrier of cursed energy (step 2.7), with real items in a running
-     * server: Epic Fight tells a sword from a fist, a charged sword hit is weaker than a fist
-     * hit, costs extra cursed energy and wears the sword, and an unbreakable sword pays in
-     * cursed energy instead.
+     * server: Epic Fight tells a sword from a fist, a sword hit with the Focus adds less than the
+     * second impact the same Focus gives a fist and wears the sword, and an unbreakable sword does
+     * not wear. Since Dec 25 a weapon takes no cursed energy on top, and only an almost full Focus.
      * <p>
      * No punch is thrown: the test calls the method Epic Fight's hook calls, with the item the
      * stand-in player holds.
      */
     @GameTest(template = "empty")
     public static void aChargedWeaponHitIsWeakerAndCostsMoreThanAFist(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-weapon-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-weapon-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
         WeaponTuning weapon = SorceryConfig.weaponTuning();
-        helper.assertTrue(weapon.extraCeCost() == SorceryConfig.WEAPON_EXTRA_CE_COST.get().floatValue(),
-            "weapon.extraCeCost did not reach the weapon numbers");
-        helper.assertTrue(weapon.unbreakableExtraCeCost() == SorceryConfig.WEAPON_UNBREAKABLE_EXTRA_CE_COST.get().floatValue(),
-            "weapon.unbreakableExtraCeCost did not reach the weapon numbers");
+        helper.assertTrue(weapon.extraDurabilityLoss() == SorceryConfig.WEAPON_EXTRA_DURABILITY_LOSS.get(),
+            "weapon.extraDurabilityLoss did not reach the weapon numbers");
 
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         ItemStack unbreakable = new ItemStack(Items.IRON_SWORD);
         unbreakable.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
 
         // What Epic Fight and vanilla say about the items.
-        helper.assertTrue(BufferCharge.carrierOf(ItemStack.EMPTY) == CeModel.Carrier.FIST, "an empty hand is not a fist");
-        helper.assertTrue(BufferCharge.carrierOf(new ItemStack(Items.STICK)) == CeModel.Carrier.FIST, "a stick is not swung like a fist");
-        helper.assertTrue(BufferCharge.carrierOf(sword) == CeModel.Carrier.WEAPON, "an iron sword is not a weapon");
-        helper.assertTrue(BufferCharge.carrierOf(unbreakable) == CeModel.Carrier.UNBREAKABLE_WEAPON,
+        helper.assertTrue(FocusCharge.carrierOf(ItemStack.EMPTY) == CeModel.Carrier.FIST, "an empty hand is not a fist");
+        helper.assertTrue(FocusCharge.carrierOf(new ItemStack(Items.STICK)) == CeModel.Carrier.FIST, "a stick is not swung like a fist");
+        helper.assertTrue(FocusCharge.carrierOf(sword) == CeModel.Carrier.WEAPON, "an iron sword is not a weapon");
+        // Epic Fight 21.17.3 calls the first three fists, because it names no category for them.
+        for (ItemStack tool : List.of(new ItemStack(Items.IRON_AXE), new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.IRON_SHOVEL), new ItemStack(Items.IRON_HOE))) {
+            helper.assertTrue(FocusCharge.carrierOf(tool) == CeModel.Carrier.WEAPON, tool + " is not a weapon");
+        }
+        helper.assertTrue(FocusCharge.carrierOf(unbreakable) == CeModel.Carrier.UNBREAKABLE_WEAPON,
             "an unbreakable iron sword is not an unbreakable weapon");
 
         data.awaken();
         float pool = tuning.capacity();
 
-        // A fist: the full bonus, nothing more to pay.
-        data.setBuffer(1.0F);
+        // A fist: nothing on the punch itself and nothing more to pay. What the full Focus is
+        // worth to a fist is its second impact, here at the first step, Lag, with no armor.
+        data.setFocus(1.0F);
         data.setCursedEnergy(pool);
-        float fist = BufferCharge.spendOnHit(player, ItemStack.EMPTY);
+        float onThePunch = FocusCharge.spendOnHit(player, ItemStack.EMPTY);
+        helper.assertTrue(onThePunch == 0.0F, "a charged fist hit added " + onThePunch + " damage to the punch itself");
         helper.assertTrue(data.getCursedEnergy() == pool, "a charged fist hit took cursed energy from the pool");
+        float fist = DivergentFistRules.impactDamage(StyleStep.LAG, 1.0F, 1.0F, SorceryConfig.divergentTuning());
 
         // A sword in the main hand.
         player.setItemInHand(InteractionHand.MAIN_HAND, sword);
-        data.setBuffer(1.0F);
+        data.setFocus(1.0F);
         data.setCursedEnergy(pool);
-        float withSword = BufferCharge.spendOnHit(player, sword);
+        float withSword = FocusCharge.spendOnHit(player, sword);
         float swordPaid = pool - data.getCursedEnergy();
-        if (weapon.efficiency() < 1.0F && tuning.chargedHitDamage() > 0.0F) {
-            helper.assertTrue(withSword < fist, "a charged sword hit adds " + withSword + " damage, not less than a fist hit (" + fist + ")");
+        float expectedWithSword = tuning.chargedHitDamage() * weapon.efficiency();
+        helper.assertTrue(Math.abs(withSword - expectedWithSword) < 0.001F,
+            "a charged sword hit adds " + withSword + " damage, expected " + expectedWithSword + " as before");
+        // Holds with the default numbers (3.6 against 6); an edited config may turn it round.
+        if (weapon.efficiency() < 1.0F && tuning.chargedHitDamage() > 0.0F && fist >= tuning.chargedHitDamage()) {
+            helper.assertTrue(withSword < fist,
+                "a charged sword hit adds " + withSword + " damage, not less than the second impact of a fist (" + fist + ")");
         }
         helper.assertTrue(withSword >= 0.0F, "a charged sword hit is weaker than an ordinary hit");
-        float expectedPaid = tuning.ceCostOfFullBuffer() * weapon.extraCeCost();
-        helper.assertTrue(Math.abs(swordPaid - expectedPaid) < 0.001F,
-            "a charged sword hit took " + swordPaid + " extra cursed energy, expected " + expectedPaid);
+        // Until Dec 25 a weapon took cursed energy on top. The Focus has no price any more, so nothing is owed.
+        helper.assertTrue(swordPaid == 0.0F, "a sword hit with the Focus took " + swordPaid + " cursed energy");
         helper.assertTrue(sword.getDamageValue() == weapon.extraDurabilityLoss(),
             "the sword lost " + sword.getDamageValue() + " durability, expected " + weapon.extraDurabilityLoss());
-        helper.assertTrue(data.getBuffer() == 0.0F, "the Buffer is not empty after the charged sword hit");
+        helper.assertTrue(data.getFocus() == 0.0F, "the Focus is not empty after the charged sword hit");
 
-        // An unbreakable sword: no wear, more cursed energy.
+        // An unbreakable sword: no wear, and nothing instead of it.
         player.setItemInHand(InteractionHand.MAIN_HAND, unbreakable);
-        data.setBuffer(1.0F);
+        data.setFocus(1.0F);
         data.setCursedEnergy(pool);
-        BufferCharge.spendOnHit(player, unbreakable);
+        FocusCharge.spendOnHit(player, unbreakable);
         float unbreakablePaid = pool - data.getCursedEnergy();
-        float expectedUnbreakablePaid = tuning.ceCostOfFullBuffer() * (weapon.extraCeCost() + weapon.unbreakableExtraCeCost());
-        helper.assertTrue(Math.abs(unbreakablePaid - expectedUnbreakablePaid) < 0.001F,
-            "a charged unbreakable sword hit took " + unbreakablePaid + " extra cursed energy, expected " + expectedUnbreakablePaid);
+        helper.assertTrue(unbreakablePaid == 0.0F, "an unbreakable sword hit with the Focus took " + unbreakablePaid + " cursed energy");
+
+        // With less than an almost full Focus a weapon takes nothing: never "a bit".
+        float needed = DivergentFistRules.weaponFocusNeeded(SorceryConfig.divergentTuning());
+        if (needed > 0.5F) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, sword);
+            data.setFocus(0.5F);
+            int wearAtHalf = sword.getDamageValue();
+            helper.assertTrue(FocusCharge.spendOnHit(player, sword) == 0.0F && data.getFocus() == 0.5F && sword.getDamageValue() == wearAtHalf,
+                "a sword hit took from half a Focus: " + data.getFocus() + " left");
+            data.setFocus(0.0F);
+        }
         helper.assertTrue(unbreakable.getDamageValue() == 0, "an unbreakable sword lost durability");
 
         // An uncharged sword hit costs nothing and wears nothing extra.
         int wearBefore = sword.getDamageValue();
         data.setCursedEnergy(pool);
-        helper.assertTrue(BufferCharge.spendOnHit(player, sword) == 0.0F, "an empty Buffer made a sword hit stronger");
+        helper.assertTrue(FocusCharge.spendOnHit(player, sword) == 0.0F, "an empty Focus made a sword hit stronger");
         helper.assertTrue(data.getCursedEnergy() == pool && sword.getDamageValue() == wearBefore,
-            "a sword hit with an empty Buffer cost cursed energy or durability");
+            "a sword hit with an empty Focus cost cursed energy or durability");
 
-        // What death costs, on the data of a running server (step 1.2): the Buffer goes, the pool stays.
-        data.setBuffer(1.0F);
+        // What death costs, on the data of a running server (step 1.2): the Focus goes, the pool stays.
+        data.setFocus(1.0F);
         data.clearOnDeath();
-        helper.assertTrue(data.getBuffer() == 0.0F, "death did not empty the Buffer");
+        helper.assertTrue(data.getFocus() == 0.0F, "death did not empty the Focus");
         helper.assertTrue(data.getCursedEnergy() == pool && data.isSorcerer(), "death took cursed energy or the path");
 
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -395,25 +431,25 @@ public final class FightRulesGameTests {
 
     /**
      * The stance a Sorcerer takes on entering battle mode: the game slows the player for the
-     * config's time and then raises the Buffer to the config's level for free. A Human takes no
-     * stance, there is none when the Buffer holds the level already, it can be taken again to
-     * refill a spent Buffer, and losing health cancels it. The slow-down is gone in every case.
+     * config's time and then raises the Focus to the config's level for free. A Human takes no
+     * stance, it is only shown when the Focus holds the level already, it can be taken again to
+     * refill a spent Focus, and losing health cancels it. The slow-down is gone in every case.
      * <p>
      * No key is pressed and nobody is hit: the test calls the methods Epic Fight's mode hook and
      * the player tick call, and lowers the stand-in player's health by hand. That the hook fires
      * when the player switches mode, and how the slow-down feels, shows only in game.
      */
     @GameTest(template = "empty")
-    public static void theBattleModeStanceSlowsThenChargesTheBuffer(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-stance-test");
+    public static void theBattleModeStanceSlowsThenChargesTheFocus(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-stance-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
-        float level = SorceryConfig.BUFFER_BATTLE_MODE_CHARGE.get().floatValue();
-        int windupTicks = (int) Math.round(SorceryConfig.BUFFER_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
-        boolean slows = SorceryConfig.BUFFER_BATTLE_MODE_SLOW.get() > 0.0;
+        float level = SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue();
+        int windupTicks = stanceTicks(data.getFightingStyle(), 1.0F);
+        boolean slows = SorceryConfig.FOCUS_BATTLE_MODE_SLOW.get() > 0.0;
         player.setHealth(player.getMaxHealth());
 
-        helper.assertTrue(!BufferCharge.beginStance(player) && !BufferCharge.isInStanceWindup(player),
+        helper.assertTrue(!FocusCharge.beginStance(player) && !FocusCharge.isInStanceWindup(player),
             "a Human took the stance");
         helper.assertTrue(!isSlowedByStance(player), "a Human was slowed");
 
@@ -426,43 +462,51 @@ public final class FightRulesGameTests {
             return;
         }
 
-        helper.assertTrue(BufferCharge.beginStance(player) && BufferCharge.isInStanceWindup(player),
+        helper.assertTrue(FocusCharge.beginStance(player) && FocusCharge.isInStanceWindup(player),
             "a Sorcerer could not take the stance");
         helper.assertTrue(isSlowedByStance(player) == slows, "the stance's slow-down is " + isSlowedByStance(player));
 
         // Until the last tick of the wind-up nothing is charged.
         for (int tick = 1; tick < windupTicks; tick++) {
-            StanceWindup.Step step = BufferCharge.tickStance(player);
+            StanceWindup.Step step = FocusCharge.tickStance(player);
             helper.assertTrue(step == StanceWindup.Step.WINDING, "tick " + tick + " of the wind-up answered " + step);
         }
-        helper.assertTrue(data.getBuffer() == 0.0F, "the stance charged the Buffer before its time was up");
-        StanceWindup.Step last = BufferCharge.tickStance(player);
+        helper.assertTrue(data.getFocus() == 0.0F, "the stance charged the Focus before its time was up");
+        StanceWindup.Step last = FocusCharge.tickStance(player);
         helper.assertTrue(last == StanceWindup.Step.DONE, "the last tick of the wind-up answered " + last);
-        helper.assertTrue(Math.abs(data.getBuffer() - level) < 0.0001F,
-            "the stance left the Buffer at " + data.getBuffer() + ", expected " + level);
+        helper.assertTrue(Math.abs(data.getFocus() - level) < 0.0001F,
+            "the stance left the Focus at " + data.getFocus() + ", expected " + level);
         helper.assertTrue(data.getCursedEnergy() == tuning.capacity(), "the stance took cursed energy from the pool");
-        helper.assertTrue(!BufferCharge.isInStanceWindup(player) && BufferCharge.tickStance(player) == StanceWindup.Step.IDLE,
+        helper.assertTrue(!FocusCharge.isInStanceWindup(player) && FocusCharge.tickStance(player) == StanceWindup.Step.IDLE,
             "a completed stance went on");
         helper.assertTrue(!isSlowedByStance(player), "the slow-down stayed after the stance was complete");
 
-        // With the charge still there, there is no stance and no slow-down.
-        helper.assertTrue(!BufferCharge.beginStance(player) && !isSlowedByStance(player),
-            "a Sorcerer whose Buffer holds the level already took the stance again");
+        // With the charge still there it is only shown: half the time, and nothing is given.
+        data.setFocus(level);
+        helper.assertTrue(FocusCharge.beginStance(player) && isSlowedByStance(player) == slows,
+            "a Sorcerer whose Focus holds the level already did not take the stance again");
+        int shown = 1;
+        while (shown <= windupTicks && FocusCharge.tickStance(player) == StanceWindup.Step.WINDING) {
+            shown++;
+        }
+        helper.assertTrue(shown == stanceTicks(data.getFightingStyle(), 0.5F), "a stance that gives nothing took " + shown + " ticks of " + windupTicks);
+        helper.assertTrue(data.getFocus() == level && !isSlowedByStance(player) && !FocusCharge.isInStanceWindup(player),
+            "a stance that gives nothing left the Focus at " + data.getFocus() + ", or it went on");
 
-        // Taken again after the charge was spent: the Buffer is refilled.
-        data.setBuffer(0.0F);
+        // Taken again after the charge was spent: the Focus is refilled.
+        data.setFocus(0.0F);
         completeStance(player, windupTicks);
-        helper.assertTrue(Math.abs(data.getBuffer() - level) < 0.0001F, "the stance did not refill a spent Buffer");
+        helper.assertTrue(Math.abs(data.getFocus() - level) < 0.0001F, "the stance did not refill a spent Focus");
 
         // Losing health cancels the stance, with no charge, and the slow-down ends.
-        data.setBuffer(0.0F);
-        BufferCharge.beginStance(player);
-        BufferCharge.tickStance(player);
+        data.setFocus(0.0F);
+        FocusCharge.beginStance(player);
+        FocusCharge.tickStance(player);
         player.setHealth(player.getHealth() - 4.0F);
-        StanceWindup.Step hit = BufferCharge.tickStance(player);
+        StanceWindup.Step hit = FocusCharge.tickStance(player);
         helper.assertTrue(hit == StanceWindup.Step.CANCELLED, "losing health answered " + hit);
-        helper.assertTrue(data.getBuffer() == 0.0F && !BufferCharge.isInStanceWindup(player),
-            "a cancelled stance charged the Buffer or went on");
+        helper.assertTrue(data.getFocus() == 0.0F && !FocusCharge.isInStanceWindup(player),
+            "a cancelled stance charged the Focus or went on");
         helper.assertTrue(!isSlowedByStance(player), "the slow-down stayed after the stance was cancelled");
 
         player.setHealth(player.getMaxHealth());
@@ -470,9 +514,116 @@ public final class FightRulesGameTests {
         helper.succeed();
     }
 
+    /**
+     * The author, Dec 26: he saw the stance once and then never again, because the Focus was full. Now he sees it every
+     * time he enters battle mode outside a fight. It holds nobody up: his own blow ends it at once, and in a fight there is none.
+     */
+    @GameTest(template = "empty")
+    public static void theStanceIsShownEveryTimeAndHoldsNobodyUp(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-stance-shown-test");
+        SorceryData data = SorceryPlayers.get(player);
+        player.setHealth(player.getMaxHealth());
+        player.setData(SorceryAttachments.STANCE_WINDUP, new StanceWindup());
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        data.awaken();
+        int windupTicks = (int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+        if (!(SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get() > 0.0) || windupTicks < 4) {
+            // The config switched the stance off or made it instant: nothing to check here.
+            data.reset();
+            helper.succeed();
+            return;
+        }
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        patch.playAnimationInstantly(Animations.BIPED_IDLE);
+        patch.preTick();
+
+        data.setFocus(1.0F);
+        for (int time = 1; time <= 5; time++) {
+            helper.assertTrue(FocusCharge.beginStance(player), "with a full Focus he saw the stance only " + (time - 1) + " times");
+            helper.assertTrue(FocusCharge.tickStance(player) == StanceWindup.Step.WINDING, "the stance was over in its first tick");
+        }
+        patch.playAnimationInstantly(SorceryStyleHits.of(data.getFightingStyle()).combo().getFirst());
+        patch.preTick();
+        helper.assertTrue(FocusCharge.tickStance(player) == StanceWindup.Step.CANCELLED && !isSlowedByStance(player)
+            && !FocusCharge.isInStanceWindup(player), "he strikes, and the stance still holds him");
+
+        player.getData(SorceryAttachments.COMBAT_STATE).opponentAttacked(UUID.randomUUID());
+        helper.assertTrue(!FocusCharge.beginStance(player), "in a fight, with nothing to give, he took the stance");
+
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        player.setData(SorceryAttachments.STANCE_WINDUP, new StanceWindup());
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * The author, Dec 26: the Brawler gets ready with his right arm or with his left one, "50/50". The server draws it,
+     * the stance lasts until the clip has run, and everybody is told which one it is. A weapon has no such clip.
+     */
+    @GameTest(template = "empty")
+    public static void theBrawlerGetsReadyWithEitherArmAndHasTheTimeForIt(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-stance-entry-test");
+        SorceryData data = SorceryPlayers.get(player);
+        player.setHealth(player.getMaxHealth());
+        player.setData(SorceryAttachments.STANCE_WINDUP, new StanceWindup());
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        data.awaken();
+        data.setFightingStyle(FightingStyle.STEP_IN);
+        if (!FocusCharge.beginStance(player) || stanceTicks(FightingStyle.STEP_IN, 1.0F) == 0) {
+            // The config switched the stance off or made it instant: nothing to check here.
+            data.reset();
+            helper.succeed();
+            return;
+        }
+
+        int[] drawn = new int[3];
+        for (int time = 0; time < 200; time++) {
+            helper.assertTrue(FocusCharge.beginStance(player), "he could not take the stance again");
+            int entry = FocusCharge.stanceEntry(player);
+            helper.assertTrue(entry == 1 || entry == 2, "the server drew the way into the stance number " + entry);
+            helper.assertTrue(SorceryPlayers.view(player).entry() == entry, "the clients are told of another way than the one drawn");
+            drawn[entry]++;
+        }
+        // Fair dice give one side fewer than 60 of 200 about once in a hundred million runs.
+        helper.assertTrue(drawn[1] >= 60 && drawn[2] >= 60, "of 200 times the right arm came " + drawn[1] + " times, the left one " + drawn[2]);
+
+        // Only shown, and still as long as the clip.
+        data.setFocus(1.0F);
+        FocusCharge.beginStance(player);
+        int ticks = SorceryEntries.ticks(FightingStyle.STEP_IN, FocusCharge.stanceEntry(player));
+        helper.assertTrue(ticks >= 30 && ticks <= 42, "his way into the stance takes " + ticks + " ticks; the author's most is two seconds");
+        int lasted = 1;
+        while (lasted < 200 && FocusCharge.tickStance(player) == StanceWindup.Step.WINDING) {
+            lasted++;
+        }
+        helper.assertTrue(lasted == stanceTicks(FightingStyle.STEP_IN, 0.5F) && lasted >= ticks,
+            "the stance is over after " + lasted + " ticks, the clip after " + ticks);
+        helper.assertTrue(FocusCharge.stanceEntry(player) == 0 && SorceryPlayers.view(player).entry() == 0, "the clients still show a stance that is over");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        FocusCharge.beginStance(player);
+        int withASword = 1;
+        while (withASword < 200 && FocusCharge.tickStance(player) == StanceWindup.Step.WINDING) {
+            withASword++;
+        }
+        helper.assertTrue(withASword < lasted, "with a sword the stance waits " + withASword + " ticks for a clip that nobody sees");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setData(SorceryAttachments.STANCE_WINDUP, new StanceWindup());
+        data.reset();
+        helper.succeed();
+    }
+
+    /** How long a stance with bare hands takes: this share of the config's time, or the style's first way into the stance when that is longer. */
+    static int stanceTicks(FightingStyle style, float share) {
+        int ticks = (int) Math.round(SorceryConfig.FOCUS_BATTLE_MODE_WINDUP_SECONDS.get() * CeTuning.TICKS_PER_SECOND);
+        return ticks <= 0 ? 0 : Math.max(Math.round(ticks * share), SorceryEntries.ticks(style, 1));
+    }
+
     private static boolean isSlowedByStance(ServerPlayer player) {
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        return speed != null && speed.hasModifier(BufferCharge.STANCE_SLOW_ID);
+        return speed != null && speed.hasModifier(FocusCharge.STANCE_SLOW_ID);
     }
 
     /**
@@ -485,7 +636,7 @@ public final class FightRulesGameTests {
      */
     @GameTest(template = "empty")
     public static void aMobThatIsAfterThePlayerIsAThreat(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-threat-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-threat-test");
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
         player.setPos(zombie.getX(), zombie.getY(), zombie.getZ());
 
@@ -504,26 +655,77 @@ public final class FightRulesGameTests {
 
     /** Takes the stance and holds it until it is over. */
     private static void completeStance(ServerPlayer player, int windupTicks) {
-        BufferCharge.beginStance(player);
+        FocusCharge.beginStance(player);
         // One tick more than needed does no harm: a stance that is over answers IDLE.
         for (int tick = 0; tick <= windupTicks; tick++) {
-            BufferCharge.tickStance(player);
+            FocusCharge.tickStance(player);
         }
+    }
+
+    /**
+     * In one fight the stance gives its charge once (the new rules of the Focus, Dec 25): battle mode off and
+     * on five times brings the quarter one time. The next fight has its own.
+     * <p>
+     * The fight is opened directly on the stand-in player's combat state, and the stance is taken by the call
+     * the mode switch makes.
+     */
+    @GameTest(template = "empty")
+    public static void inOneFightTheStanceChargesOnce(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-stance-once-test");
+        SorceryData data = SorceryPlayers.get(player);
+        float level = SorceryConfig.FOCUS_BATTLE_MODE_CHARGE.get().floatValue();
+        int windupTicks = stanceTicks(data.getFightingStyle(), 1.0F);
+        player.setHealth(player.getMaxHealth());
+        // The game keeps a stand-in player between tests, and with it what its last stance remembers.
+        player.setData(SorceryAttachments.STANCE_WINDUP, new StanceWindup());
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        data.awaken();
+        if (!(level > 0.0F)) {
+            // The config switched the stance off: nothing to check here.
+            data.reset();
+            helper.succeed();
+            return;
+        }
+
+        player.getData(SorceryAttachments.COMBAT_STATE).opponentAttacked(UUID.randomUUID());
+        helper.assertTrue(CombatTracker.isInCombat(player), "an attack did not start a fight");
+        int given = 0;
+        for (int time = 1; time <= 5; time++) {
+            data.setFocus(0.0F);
+            completeStance(player, windupTicks);
+            if (data.getFocus() > 0.0F) {
+                given++;
+            }
+        }
+        helper.assertTrue(given == 1, "in one fight the stance charged the Focus " + given + " times");
+        helper.assertTrue(!isSlowedByStance(player), "a stance that may not be taken slowed the player");
+
+        // The fight is over: the stance charges again.
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        helper.assertTrue(!CombatTracker.isInCombat(player), "the fight did not end");
+        data.setFocus(0.0F);
+        completeStance(player, windupTicks);
+        helper.assertTrue(data.getFocus() > 0.0F, "after the fight the stance charged nothing");
+
+        player.setData(SorceryAttachments.STANCE_WINDUP, new StanceWindup());
+        data.reset();
+        helper.succeed();
     }
 
     /**
      * A Sorcerer's plain punch is stronger than a Human's (Reinforcement, changed after the
      * author's play-test): the config's bonus is added to the fist's damage and the config's
      * multiplier is applied to the sum. A Human gets nothing, and neither does a Sorcerer who
-     * holds something in the main hand.
+     * holds a weapon in the main hand. What is no weapon leaves the fist a fist:
+     * {@code RealEventGameTests.whatAFighterPicksUpDoesNotWeakenTheFist}.
      * <p>
-     * No punch is thrown: the test asks for the modifier that Epic Fight's base-damage hook
-     * attaches and lets Epic Fight's own calculator work it out for a fist of 1. That the hook
-     * fires on a real punch shows only in game.
+     * No punch is thrown: the test asks for the modifier that is attached to a punch and lets
+     * Epic Fight's own calculator work it out for a fist of 1. Real punches are in
+     * {@link RealEventGameTests}.
      */
     @GameTest(template = "empty")
     public static void aSorcerersBareFistHitsHarderThanAHumans(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-fist-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-fist-test");
         SorceryData data = SorceryPlayers.get(player);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
@@ -532,8 +734,8 @@ public final class FightRulesGameTests {
         data.awaken();
         ValueModifier modifier = Reinforcement.fistModifier(player);
         helper.assertTrue(modifier != null, "a Sorcerer's bare fist was not reinforced");
-        float bonus = SorceryConfig.REINFORCEMENT_FIST_DAMAGE_BONUS.get().floatValue();
-        float multiplier = SorceryConfig.REINFORCEMENT_FIST_DAMAGE_MULTIPLIER.get().floatValue();
+        float bonus = SorceryConfig.damage(DamageKey.FIST_BONUS);
+        float multiplier = SorceryConfig.damage(DamageKey.FIST_MULTIPLIER);
         float fist = ValueModifier.calculator().attach(modifier).getResult(1.0F);
         float expected = (1.0F + bonus) * multiplier;
         helper.assertTrue(Math.abs(fist - expected) < 0.0001F,
@@ -558,21 +760,56 @@ public final class FightRulesGameTests {
      */
     @GameTest(template = "empty")
     public static void theClientIsToldWhenAFightStartsAndEnds(GameTestHelper helper) {
-        ServerPlayer player = testPlayer(helper, "sorcery-combat-test");
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-combat-test");
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
-        player.setData(SorceryAttachments.COMBAT_STATE_SENT, false);
+        // The first look tells the client whatever is there.
+        SorceryPlayers.syncIfChanged(player);
 
-        helper.assertTrue(!CombatTracker.tellClient(player), "a player at peace was sent a combat packet");
+        helper.assertTrue(!SorceryPlayers.syncIfChanged(player), "a player at peace was sent a packet");
 
         player.getData(SorceryAttachments.COMBAT_STATE).opponentAttacked(UUID.randomUUID());
         helper.assertTrue(CombatTracker.isInCombat(player), "an attack did not start a fight");
-        helper.assertTrue(CombatTracker.tellClient(player), "the start of a fight was not sent to the client");
-        helper.assertTrue(!CombatTracker.tellClient(player), "the same answer was sent twice");
+        helper.assertTrue(SorceryPlayers.view(player).inCombat(), "the view of a fighting player does not say \"in combat\"");
+        helper.assertTrue(SorceryPlayers.syncIfChanged(player), "the start of a fight was not sent to the client");
+        helper.assertTrue(!SorceryPlayers.syncIfChanged(player), "the same answer was sent twice");
 
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
-        helper.assertTrue(CombatTracker.tellClient(player), "the end of a fight was not sent to the client");
-        helper.assertTrue(!CombatTracker.tellClient(player), "the same answer was sent twice");
+        helper.assertTrue(SorceryPlayers.syncIfChanged(player), "the end of a fight was not sent to the client");
+        helper.assertTrue(!SorceryPlayers.syncIfChanged(player), "the same answer was sent twice");
 
+        helper.succeed();
+    }
+
+    /**
+     * Every rule about a player's hit asks {@link MeleeHits} whose blow it was. A punch is the
+     * player's own on both ways a hit can come; his arrow, his thorns and the blow of a mob are not.
+     */
+    @GameTest(template = "empty")
+    public static void onlyWhatThePlayerTouchedIsHisBlow(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-blow-test");
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        Arrow arrow = helper.spawn(EntityType.ARROW, new BlockPos(1, 2, 1));
+        DamageSource punch = player.damageSources().playerAttack(player);
+        DamageSource shot = player.damageSources().arrow(arrow, player);
+
+        helper.assertTrue(MeleeHits.isBlowOf(punch, player), "a punch is not the player's blow");
+        helper.assertTrue(MeleeHits.vanillaAttacker(punch) == player, "nobody is behind a vanilla punch");
+        for (DamageSource other : List.of(shot, player.damageSources().thorns(player), player.damageSources().mobAttack(zombie))) {
+            helper.assertTrue(!MeleeHits.isBlowOf(other, player), other.type().msgId() + " counts as the player's blow");
+            helper.assertTrue(MeleeHits.vanillaAttacker(other) == null, other.type().msgId() + " has a player behind it");
+        }
+
+        // The other way: Epic Fight's hooks, with Epic Fight's own damage class.
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        EpicFightDamageSource battlePunch = EpicFightDamageSources.fromVanillaDamageSource(punch);
+        helper.assertTrue(MeleeHits.vanillaAttacker(battlePunch) == null, "a hit of battle mode would be counted twice");
+        helper.assertTrue(MeleeHits.epicFightAttacker(new DealDamageEvent.Post(patch, zombie, battlePunch, 1.0F)) == player,
+            "nobody is behind a punch of battle mode");
+        helper.assertTrue(MeleeHits.epicFightAttacker(new DealDamageEvent.Post(
+            patch, zombie, EpicFightDamageSources.fromVanillaDamageSource(shot), 1.0F)) == null, "an arrow counts as a blow of battle mode");
+
+        arrow.discard();
+        zombie.discard();
         helper.succeed();
     }
 }

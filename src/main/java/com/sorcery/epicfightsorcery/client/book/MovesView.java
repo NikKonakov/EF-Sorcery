@@ -1,0 +1,307 @@
+package com.sorcery.epicfightsorcery.client.book;
+
+import com.sorcery.epicfightsorcery.book.BookMove;
+import com.sorcery.epicfightsorcery.book.BookMove.Group;
+import com.sorcery.epicfightsorcery.book.BookMove.When;
+import com.sorcery.epicfightsorcery.book.GuideMove;
+import com.sorcery.epicfightsorcery.book.MoveOrder;
+import com.sorcery.epicfightsorcery.book.MoveOrder.Section;
+import com.sorcery.epicfightsorcery.book.MoveTrait;
+import com.sorcery.epicfightsorcery.book.MovesPage;
+import com.sorcery.epicfightsorcery.client.EmptySlotClient;
+import com.sorcery.epicfightsorcery.client.FistsInBattle;
+import com.sorcery.epicfightsorcery.client.ui.UiAccent;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.special.ChaseRules;
+import com.sorcery.epicfightsorcery.special.SpecialIcons;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+
+/**
+ * Draws the guide to the moves of one fighting style on the Style page: the moves under the headings of the order the player has picked
+ * ({@link MoveOrder}, {@link MoveOrderMenu}), in two columns, and at the foot the keys. A special has the icon of its slot, when it comes, and small
+ * signs for what else it is good for ({@link TraitSign}); an ordinary hit is one line. The moves are {@link GuideMove}'s.
+ * <p>
+ * The page says when and what. What is special about a move stands on the cursor, as a {@link HintTable}, and so does what a sign means.
+ */
+final class MovesView {
+
+    // The page below its title, in GUI pixels from the page's corner.
+    static final int LEFT = 10;
+    static final int WIDTH = 280;
+    static final int TOP = 28;
+    static final int BOTTOM = 178;
+    /** The keys at the foot, in two columns: a name and its key. */
+    private static final int KEYS_Y = BOTTOM - 25;
+    private static final int KEYS_X = 6;
+    private static final int SECOND_KEYS_X = 156;
+    private static final int HIT_KEY_X = 61;
+    private static final int KEY_NAME_WIDTH = 72;
+    private static final int KEY_WIDTH = 60;
+    private static final int KEY_ROW = 13;
+    private static final int KEYS_HEAD = 15;
+
+    private static final int COLUMN_GAP = 10;
+    private static final int COLUMN = (WIDTH - COLUMN_GAP) / 2;
+    /** The height for the headings and the moves of one column. */
+    static final int ROOM = KEYS_Y - TOP - 1;
+    private static final int HEAD = 12;
+    private static final int CARD = 19;
+    private static final int HIT = 10;
+    /** The most between two headings of one column, when there is room to spare. */
+    private static final int WIDEST_GAP = 6;
+    /** The icons of the specials at half their size. */
+    private static final float ICON_SCALE = 0.5F;
+    /** From the left of a column to its texts. */
+    private static final int TEXT_X = 21;
+    private static final int SIGN_ROW = 7;
+    private static final int SIGN_WIDTH = TraitSign.SIZE + 3;
+    static final int TEXT_WIDTH = COLUMN - TEXT_X;
+    /** The line of the first heading ends before the funnel. */
+    static final int HEAD_WIDTH = TEXT_WIDTH - MoveOrderMenu.SIZE;
+    private static final int SPACE = 5;
+
+    private static final int SOLID = 0xFF000000;
+    private static final String TEXT = "book.epicfight_sorcery.moves.";
+
+    /** Where something stands on the screen, with its hint for the cursor. */
+    private record Spot(int x, int y, int width, int height, Supplier<HintBox> hint) {
+        boolean holds(int pointX, int pointY) {
+            return pointX >= this.x && pointX < this.x + this.width && pointY >= this.y && pointY < this.y + this.height;
+        }
+    }
+
+    private final Font font;
+    private final UiAccent accent;
+    private final FightingStyle style;
+    private final MoveOrder order;
+    private final List<List<Section>> columns;
+    private final List<BookMove> lines;
+    private final int left;
+    private final int top;
+    /** Filled anew by every drawing. The first one under the cursor counts. */
+    private final List<Spot> spots = new ArrayList<>();
+
+    /** @param left the page's corner on the screen */
+    MovesView(Font font, UiAccent accent, FightingStyle style, MoveOrder order, int left, int top) {
+        this.font = font;
+        this.accent = accent;
+        this.style = style;
+        this.order = order;
+        this.columns = columnsOf(order.sections(GuideMove.of(style, SorceryConfig::specialBreaksBlock)));
+        this.lines = MovesPage.of(style);
+        this.left = left;
+        this.top = top;
+    }
+
+    /** A heading stays with its moves: what does not fit under the ones before it begins the second column. */
+    static List<List<Section>> columnsOf(List<Section> sections) {
+        int inTheFirst = 0;
+        int used = 0;
+        while (inTheFirst < sections.size() && used + heightOf(sections.get(inTheFirst)) <= ROOM) {
+            used += heightOf(sections.get(inTheFirst));
+            inTheFirst++;
+        }
+        return List.of(sections.subList(0, inTheFirst), sections.subList(inTheFirst, sections.size()));
+    }
+
+    static int heightOf(Section section) {
+        return HEAD + section.moves().stream().mapToInt(MovesView::heightOf).sum();
+    }
+
+    private static int heightOf(GuideMove move) {
+        return move.isHit() ? HIT : CARD;
+    }
+
+    /** What is left for the words beside this many signs. */
+    static int whenWidth(int signs) {
+        return TEXT_WIDTH - signs * SIGN_WIDTH;
+    }
+
+    void draw(GuiGraphics graphics) {
+        this.spots.clear();
+        int x = this.left + LEFT;
+        // One dark ground for all texts: stars and dust would make them hard to read.
+        graphics.fill(x - 4, this.top + TOP - 3, x + WIDTH + 4, this.top + BOTTOM + 14, BookColors.PLATE);
+        for (List<Section> column : this.columns) {
+            this.drawColumn(graphics, column, x, this.top + TOP);
+            x += COLUMN + COLUMN_GAP;
+        }
+        this.drawKeys(graphics, this.left + LEFT, this.top + KEYS_Y);
+    }
+
+    private void drawColumn(GuiGraphics graphics, List<Section> column, int x, int y) {
+        int free = ROOM - column.stream().mapToInt(MovesView::heightOf).sum();
+        int gap = Math.clamp(free / Math.max(1, column.size() - 1), 0, WIDEST_GAP);
+        for (Section section : column) {
+            this.drawHead(graphics, section.head(), x, y);
+            y += HEAD;
+            for (GuideMove move : section.moves()) {
+                if (move.isHit()) {
+                    this.drawHit(graphics, move, x, y);
+                } else {
+                    this.drawSpecial(graphics, move, x, y);
+                }
+                y += heightOf(move);
+            }
+            y += gap;
+        }
+    }
+
+    private void drawHead(GuiGraphics graphics, MoveTrait trait, int x, int y) {
+        TraitSign.of(trait).draw(graphics, x + 3, y - 2);
+        Component name = Component.translatable(trait.nameKey());
+        int end = x + TEXT_X + this.font.width(name);
+        graphics.drawString(this.font, name, x + TEXT_X, y, BookColors.GOLD, false);
+        graphics.fill(end + SPACE, y + 4, x + COLUMN - (y == this.top + TOP ? MoveOrderMenu.SIZE : 0), y + 5, SOLID | this.accent.dark());
+        this.spots.add(new Spot(x, y - 2, end - x, HEAD, () -> this.hintOf(trait)));
+    }
+
+    private void drawSpecial(GuiGraphics graphics, GuideMove move, int x, int y) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(x, y, 0.0F);
+        graphics.pose().scale(ICON_SCALE, ICON_SCALE, 1.0F);
+        graphics.blit(SpecialIcons.of(move.special()), 0, 0, 0.0F, 0.0F, StyleSign.SIZE, StyleSign.SIZE, StyleSign.SIZE, StyleSign.SIZE);
+        graphics.pose().popPose();
+        graphics.drawString(this.font, Component.translatable(move.line().nameKey()), x + TEXT_X, y, BookColors.TEXT, false);
+        graphics.drawString(this.font, this.whenOf(move), x + TEXT_X, y + this.font.lineHeight, SOLID | this.accent.light(), false);
+        List<MoveTrait> signs = this.order.signsOf(move);
+        int sign = x + COLUMN - signs.size() * SIGN_WIDTH;
+        for (MoveTrait trait : signs) {
+            TraitSign.of(trait).draw(graphics, sign, y + SIGN_ROW);
+            this.spots.add(new Spot(sign - 1, y + SIGN_ROW - 1, SIGN_WIDTH, TraitSign.SIZE + 2, () -> this.hintOf(trait)));
+            sign += SIGN_WIDTH;
+        }
+        this.addMove(move, x, y);
+    }
+
+    private void drawHit(GuiGraphics graphics, GuideMove move, int x, int y) {
+        graphics.drawString(this.font, Component.translatable(move.line().nameKey()), x + TEXT_X, y, BookColors.TEXT_DIM, false);
+        // The series is what a click always gives.
+        if (move.line().when() != When.IN_A_ROW) {
+            Component when = this.whenOf(move);
+            graphics.drawString(this.font, when, x + COLUMN - this.font.width(when), y, SOLID | this.accent.base(), false);
+        }
+        this.addMove(move, x, y);
+    }
+
+    private Component whenOf(GuideMove move) {
+        return Component.translatable(move.whenKey(this.order == MoveOrder.WHEN));
+    }
+
+    private void addMove(GuideMove move, int x, int y) {
+        this.spots.add(new Spot(x, y, COLUMN, heightOf(move), () -> hintOf(this.font, this.accent, this.style, move)));
+    }
+
+    /** The two buttons of all moves in the head line, then what every Sorcerer has a key for, and the mode of Epic Fight without which none of the moves comes. */
+    private void drawKeys(GuiGraphics graphics, int x, int y) {
+        graphics.drawString(this.font, Component.translatable(TEXT + "keys"), x, y, BookColors.GOLD, false);
+        graphics.fill(x, y + 10, x + WIDTH, y + 11, SOLID | this.accent.dark());
+        this.drawButton(graphics, "hit", Group.HITS, x + HIT_KEY_X, y);
+        this.drawButton(graphics, "special", Group.STARTERS, x + SECOND_KEYS_X, y);
+        List<BookMove> keys = MovesPage.part(this.lines, Group.ENERGY);
+        y += KEYS_HEAD;
+        for (int i = 0; i <= keys.size(); i++) {
+            int left = x + (i % 2 == 0 ? KEYS_X : SECOND_KEYS_X);
+            int top = y + i / 2 * KEY_ROW;
+            BookMove move = i < keys.size() ? keys.get(i) : null;
+            graphics.drawString(this.font, Component.translatable(move == null ? TEXT + "battle" : move.nameKey()), left, top, BookColors.TEXT, false);
+            KeySign.of(move == null ? BookMove.Key.BATTLE_MODE : move.key()).draw(graphics, this.font, left + KEY_NAME_WIDTH, top, KEY_WIDTH);
+            if (move != null) {
+                this.spots.add(new Spot(left - 2, top - 3, KEY_NAME_WIDTH + KEY_WIDTH, KEY_ROW, () -> hintOf(this.font, this.accent, this.style, move)));
+            }
+        }
+    }
+
+    /** "Special", its key, and "hold" while that key also gives the ordinary hit. */
+    private void drawButton(GuiGraphics graphics, String id, Group group, int x, int y) {
+        Component name = Component.translatable(TEXT + id);
+        BookMove move = MovesPage.part(this.lines, group).getFirst();
+        KeySign key = KeySign.of(move.key());
+        int next = x + this.font.width(name) + SPACE;
+        graphics.drawString(this.font, name, x, y, BookColors.TEXT, false);
+        key.draw(graphics, this.font, next, y, KEY_WIDTH);
+        if (KeySign.pressOf(move) == BookMove.Press.HOLD) {
+            graphics.drawString(this.font, Component.translatable(TEXT + "hold"), next + key.width(this.font, KEY_WIDTH) + SPACE, y, BookColors.TEXT_DIM, false);
+        }
+        if (group == Group.HITS) {
+            this.spots.add(new Spot(x, y - 3, next + key.width(this.font, KEY_WIDTH) - x, KEY_ROW, () -> this.hintOf(name, TEXT + "bare")));
+        }
+    }
+
+    /** Draws the hint of what is under the cursor. Call it last, after the page's buttons. */
+    void drawHint(GuiGraphics graphics, int mouseX, int mouseY, int screenWidth, int screenHeight) {
+        for (Spot spot : this.spots) {
+            if (spot.holds(mouseX, mouseY)) {
+                spot.hint().get().draw(graphics, mouseX, mouseY, screenWidth, screenHeight);
+                return;
+            }
+        }
+    }
+
+    private HintBox hintOf(MoveTrait trait) {
+        return this.hintOf(Component.translatable(trait.nameKey()), trait.descriptionKey());
+    }
+
+    private HintBox hintOf(Component name, String text) {
+        return new HintBox(this.font, this.accent).add(name, BookColors.GOLD, 0).add(Component.translatable(text), BookColors.TEXT, HintBox.GAP);
+    }
+
+    /** What the hint of a move says on this page. Beside a move to the side is no room for both of its moments, so they stand here. */
+    private static HintBox hintOf(Font font, UiAccent accent, FightingStyle style, GuideMove move) {
+        return hintOf(font, accent, style, move.line(), move.isToTheSide() ? row("when", Component.translatable(TEXT + "side_or_dodge")) : "");
+    }
+
+    private static HintBox hintOf(Font font, UiAccent accent, FightingStyle style, BookMove move) {
+        return hintOf(font, accent, style, move, "");
+    }
+
+    /** The hint of a move for a page that does not say when it comes. */
+    static HintBox hintWithMoment(Font font, UiAccent accent, FightingStyle style, BookMove move) {
+        return hintOf(font, accent, style, move, row("when", Component.translatable(move.when().aloneKey())));
+    }
+
+    private static HintBox hintOf(Font font, UiAccent accent, FightingStyle style, BookMove move, String first) {
+        StringBuilder table = new StringBuilder(first).append(Component.translatable(move.descriptionKey(), numbersOf(move)).getString());
+        if (move.when() == When.IN_A_ROW) {
+            // True of every attack (special/Protection). It stands once, in the hint of the first one.
+            table.append(HintTable.ROW_END).append(row("attacks", Component.translatable(TEXT + "wind_up")));
+            if (EmptySlotClient.isReachable()) {
+                table.append(row("hands_full", Component.translatable(
+                    TEXT + (isFreedByBattleMode() ? "empty_slot_in_battle" : "empty_slot"), EmptySlotClient.KEY.getTranslatedKeyMessage())));
+            }
+        }
+        MovesPage.styleKey(style, move).ifPresent(own -> table.append(HintTable.ROW_END)
+                .append(Component.translatable(TEXT + "this_style").getString()).append(HintTable.LABEL_END).append(Component.translatable(own).getString()));
+        return new HintBox(font, accent).add(Component.translatable(move.nameKey()), BookColors.GOLD, 0).tell(Component.literal(table.toString()), HintBox.GAP);
+    }
+
+    private static boolean isFreedByBattleMode() {
+        LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();
+        return patch != null && patch.getOriginal() != null && FistsInBattle.leavesTheItem(patch.getOriginal(), patch);
+    }
+
+    private static String row(String label, Component words) {
+        return Component.translatable(TEXT + label).getString() + HintTable.LABEL_END + words.getString() + HintTable.ROW_END;
+    }
+
+    /** What the texts of two moves take from the settings: the step from which specials carry energy, and how many leaps come in a row. */
+    private static Object[] numbersOf(BookMove move) {
+        if (move.key() == BookMove.Key.CHARGE) {
+            return new Object[] {Component.translatable("book.epicfight_sorcery.style_step." + SorceryConfig.specialEnergyFrom().id())};
+        }
+        if (move.id().equals(SpecialMove.CHASE_FORWARD.id())) {
+            ChaseRules.Limits limits = SorceryConfig.chaseLimits();
+            return new Object[] {Math.min(limits.leaps(), limits.leapsUncharged()), limits.leaps()};
+        }
+        return new Object[0];
+    }
+}

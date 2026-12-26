@@ -2,14 +2,17 @@ package com.sorcery.epicfightsorcery.book;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
-import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.feat.Feats;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -25,23 +28,81 @@ class BookStateTest {
     private static final ResourceLocation CE_GUARD_FEAT =
         ResourceLocation.fromNamespaceAndPath("epicfight_sorcery", "ce_guard");
 
+    @Test
+    void theStepRhythmCallsUntilAStyleIsChosen() {
+        SorceryData data = new SorceryData();
+        data.awaken();
+        data.setStyleStep(StyleStep.ECHO);
+        assertFalse(bookOf(data).styleCalls());
+        data.setStyleStep(StyleStep.RHYTHM);
+        assertTrue(bookOf(data).styleCalls());
+        // The test command changes the style, and that is not the player's choice.
+        data.setFightingStyle(FightingStyle.BRACED);
+        assertTrue(bookOf(data).styleCalls());
+        data.setStyleChosen(true);
+        assertFalse(bookOf(data).styleCalls());
+        assertTrue(bookOf(data).style().chosen());
+        data.setStyleStep(StyleStep.MASTERY);
+        assertFalse(bookOf(data).styleCalls());
+    }
+
     /** What the player's own client would show for this data. */
     private static BookState bookOf(SorceryData data) {
-        return BookState.fromView(data.toView(true));
+        return BookState.fromView(data.toView());
     }
 
     @Test
-    void aNewPlayerSeesAHumanWithEveryFeatHidden() {
+    void aNewPlayerSeesAHumanWhoHasDoneNothing() {
         BookState book = bookOf(new SorceryData());
 
         assertEquals(SorceryPath.HUMAN, book.path());
         assertFalse(book.pathChosen());
         assertFalse(book.isSorcerer());
         assertTrue(book.ceSteps().isEmpty());
-        assertEquals(TechniqueStage.NONE, book.stage());
-        assertEquals(Feats.ALL.size(), book.feats().size());
-        assertEquals(0, book.doneFeatCount());
+        assertFalse(book.relicEaten());
         assertTrue(book.hasNew(), "a new player gets the \"!\" icon until they open the book once");
+    }
+
+    @Test
+    void theBookOfAPlayerNothingIsKnownAboutHasNoStyleNumbers() {
+        assertEquals(StyleProgress.EMPTY, BookState.fromView(SorceryView.DEFAULT).style());
+        assertEquals(StyleProgress.EMPTY, BookState.EMPTY.style());
+        // What other players' clients get has no progress part, so no numbers either.
+        SorceryData echo = new SorceryData();
+        echo.awaken();
+        echo.setStyleStep(StyleStep.ECHO);
+        echo.setStyleCount(3);
+        assertEquals(StyleProgress.EMPTY, BookState.fromView(echo.toUpdate().forWatchers()).style());
+    }
+
+    @Test
+    void theBookShowsTheStepAndTheNumbersOfTheNextGoalTheServerSent() {
+        SorceryData data = new SorceryData();
+        data.awaken();
+        data.setStyleStep(StyleStep.ECHO);
+        data.setStyleCount(4);
+        data.setStyleCombatTicks(StyleStep.ECHO, 12 * 60 * 20);
+        // goal 6, 60 combat minutes, and the goals of the later steps stay hidden.
+        BookState book = BookState.fromView(data.toView(6, 60, false));
+        assertEquals(new StyleProgress(1, 4, 6, 12, 60, false, false), book.style());
+        assertTrue(BookState.fromView(data.toView(6, 60, true)).style().showAll());
+    }
+
+    @Test
+    void theBookKnowsHowManyKillsEachSpecialStillNeeds() {
+        SorceryData data = new SorceryData();
+        data.awaken();
+        data.setStyleStep(StyleStep.ECHO);
+        BookState book = BookState.fromView(data.toView(6, 60, false, List.of(
+            new SorceryView.SpecialCount(SpecialMove.AXE_KICK.id(), 1, 3),
+            new SorceryView.SpecialCount("a_special_of_a_newer_server", 0, 3),
+            new SorceryView.SpecialCount(SpecialMove.BACK_KICK.id(), 3, 3))));
+
+        assertEquals(List.of(new StyleProgress.SpecialGoal(SpecialMove.AXE_KICK, 1, 3), new StyleProgress.SpecialGoal(SpecialMove.BACK_KICK, 3, 3)),
+            book.style().specials());
+        assertEquals(2, book.style().specials().get(0).left());
+        assertEquals(0, book.style().specials().get(1).left());
+        assertTrue(BookState.fromView(data.toView(6, 60, false)).style().specials().isEmpty());
     }
 
     @Test
@@ -51,12 +112,11 @@ class BookStateTest {
         assertEquals(BookState.EMPTY.path(), book.path());
         assertEquals(BookState.EMPTY.pathChosen(), book.pathChosen());
         assertEquals(BookState.EMPTY.ceSteps(), book.ceSteps());
-        assertEquals(BookState.EMPTY.stage(), book.stage());
         assertEquals(BookState.EMPTY.hasNew(), book.hasNew());
     }
 
     @Test
-    void anAwakenedSorcererHasReinforcementAndNoStage() {
+    void anAwakenedSorcererHasReinforcement() {
         SorceryData data = new SorceryData();
         data.awaken();
 
@@ -64,25 +124,14 @@ class BookStateTest {
 
         assertTrue(book.isSorcerer());
         assertEquals(Set.of(CeStep.REINFORCEMENT), book.ceSteps());
-        assertEquals(TechniqueStage.NONE, book.stage());
         assertFalse(book.pathChosen(), "awakening is not the book's one-time choice");
     }
 
     @Test
-    void theFeatsTabListsEveryFeatInOrderAndMarksTheDoneOnes() {
+    void theBookKnowsThatTheRelicWasEaten() {
         SorceryData data = new SorceryData();
-        data.grantFeat(CE_GUARD_FEAT);
-        // A feat the book does not list, as "/sorcery debug fill" grants. It is not shown.
-        data.grantFeat(ResourceLocation.fromNamespaceAndPath("epicfight_sorcery", "debug_feat"));
-
-        BookState book = bookOf(data);
-
-        assertEquals(Feats.ALL.size(), book.feats().size());
-        for (int i = 0; i < Feats.ALL.size(); i++) {
-            assertEquals(Feats.ALL.get(i).id(), book.feats().get(i).id());
-        }
-        assertEquals(1, book.doneFeatCount());
-        assertTrue(book.feats().get(Feats.ids().indexOf(CE_GUARD_FEAT)).done());
+        data.setRelicEaten(true);
+        assertTrue(bookOf(data).relicEaten());
     }
 
     @Test
@@ -98,18 +147,21 @@ class BookStateTest {
         assertFalse(bookOf(data).hasNew());
     }
 
+    /** The book shows the awakening once: at the first opening after it, whatever else has happened by then. */
     @Test
-    void theLadderMarksTheStagesUpToTheCurrentOne() {
-        BookState book = new BookState(SorceryPath.SORCERER, false, Set.of(), TechniqueStage.CONTROL, List.of(), false);
+    void theAwakeningIsNewUntilTheBookIsOpened() {
+        SorceryData data = new SorceryData();
+        data.setPathChosen(true); // chose Human, and ate a relic later
+        assertFalse(bookOf(data).awakeningUnseen());
 
-        assertFalse(book.hasReached(TechniqueStage.NONE), "the starting stage is never drawn as reached");
-        assertTrue(book.hasReached(TechniqueStage.SPARK));
-        assertTrue(book.hasReached(TechniqueStage.CONTROL));
-        assertFalse(book.hasReached(TechniqueStage.MASTERY));
-        assertFalse(book.hasReached(TechniqueStage.MAXIMUM));
+        data.awaken();
+        data.grantFeat(CE_GUARD_FEAT);
+        assertTrue(bookOf(data).awakeningUnseen());
 
-        BookState fresh = new BookState(SorceryPath.SORCERER, false, Set.of(), TechniqueStage.NONE, List.of(), false);
-        assertFalse(fresh.hasReached(TechniqueStage.SPARK));
+        data.markBookSeen();
+        data.grantFeat(Feats.SPARK.id());
+        data.awaken(); // nothing changes for a player who is a Sorcerer already
+        assertFalse(bookOf(data).awakeningUnseen());
     }
 
     @Test
@@ -117,12 +169,12 @@ class BookStateTest {
         SorceryData data = new SorceryData();
         data.debugFill();
 
-        // toView(false) is what other players' clients receive: no CE steps, no feats, no flags.
-        BookState book = BookState.fromView(data.toView(false));
+        // toUpdate().forWatchers() is what other players' clients receive: no CE steps, no feats, no flags.
+        BookState book = BookState.fromView(data.toUpdate().forWatchers());
 
         assertTrue(book.isSorcerer());
         assertTrue(book.ceSteps().isEmpty());
-        assertEquals(0, book.doneFeatCount());
+        assertFalse(book.relicEaten());
         assertFalse(book.pathChosen());
         assertFalse(book.hasNew());
     }
@@ -130,10 +182,26 @@ class BookStateTest {
     @Test
     void aSnapshotDoesNotChangeWhenTheSetItWasBuiltFromChanges() {
         Set<CeStep> steps = EnumSet.of(CeStep.REINFORCEMENT);
-        BookState book = new BookState(SorceryPath.SORCERER, true, steps, TechniqueStage.NONE, List.of(), false);
+        BookState book = new BookState(SorceryPath.SORCERER, true, steps, StyleProgress.EMPTY, FightingStyle.DEFAULT,
+            false, false, false);
 
         steps.add(CeStep.CE_GUARD);
 
         assertEquals(Set.of(CeStep.REINFORCEMENT), book.ceSteps());
+    }
+
+    /** The guide to the moves shows this style, so a change of style has to reach the open book. */
+    @Test
+    void theBookKnowsTheFightingStyle() {
+        assertEquals(FightingStyle.DEFAULT, BookState.EMPTY.fightingStyle());
+        SorceryData data = new SorceryData();
+        for (FightingStyle style : FightingStyle.values()) {
+            data.setFightingStyle(style);
+            BookState book = BookState.fromView(data.toView());
+            assertEquals(style, book.fightingStyle());
+            // An open book redraws its page when the snapshot is no longer equal to the one it shows.
+            data.setFightingStyle(FightingStyle.values()[(style.ordinal() + 1) % FightingStyle.values().length]);
+            assertNotEquals(book, BookState.fromView(data.toView()));
+        }
     }
 }

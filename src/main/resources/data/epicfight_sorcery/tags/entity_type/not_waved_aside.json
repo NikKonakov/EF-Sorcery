@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:potion",
+    "minecraft:experience_bottle",
+    "minecraft:ender_pearl",
+    "minecraft:fishing_bobber",
+    "minecraft:shulker_bullet"
+  ]
+}

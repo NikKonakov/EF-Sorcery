@@ -40,6 +40,7 @@ Keys already taken:
 | Source | Default keys |
 | --- | --- |
 | Vanilla 1.21.1 | W A S D, Space, Left Shift, Left Ctrl, E, Q, F, T, L, P, C, X, Tab, /, 1 to 9, F2, F5, F11, all three mouse buttons |
+| Epic Fight: Sorcery | H (book), mouse button 4 (energy), F7 (change the interface), 0 (the empty slot beside the hotbar, since Dec 25) |
 | Epic Fight 21.17.3 | K (skill editor), Y (emotes), R (switch mode), G (lock on), Left Alt (dodge), Space (mover skill), Left Shift (tooltip, in menus), Left and Right arrows, all three mouse buttons |
 | Epic Fight: Skill Tree 21.3.3 | N |
 | Drawlade Counter | V, N |
@@ -60,7 +61,7 @@ The vanilla row is the standard Controls list, written from memory. Section 6 ch
 
 C and X are not offered: vanilla binds them (save and load hotbar), so the Controls screen marks them red.
 
-A third key came with the test panel on Dec 21: **F7**, "Move the test UI", which opens the screen for dragging the panel, the bars and the combat label. It only does something in debug mode. No row of the table has F7: vanilla uses F1, F2, F3, F5 and F11, and Epic Fight uses no function key.
+A third key is **F7**, "Change the interface" (it came on Dec 21 as "Move the test UI", for debug mode only, and was "Arrange the interface" until Dec 26). Since Dec 22 it frees the mouse for every player to change the mod's interface; since Dec 26 there is no list, and the buttons for the size, the look, hiding and putting back are on each part itself. Since Dec 24 it is also the key that frees the mouse for the buttons on the test panel and the fight log; from Dec 23 to then a key of its own, F8, did that in the development run. The test windows are there in debug mode only. No row of the table has F7: vanilla uses F1, F2, F3, F4, F5 and F11, and Epic Fight uses no function key. Some light level mods default to F7 (from memory, not checked); a player who has one rebinds either key.
 
 The vanilla row lists only keys that can be rebound. Vanilla also has fixed shortcuts that the Controls screen does not show: Esc, F1, F3 and its combinations, and Ctrl+B, which switches the narrator.
 
@@ -144,7 +145,7 @@ To get the jar (not tried: my session cannot build NeoForge projects):
 
 **Three checks, one `runClient` session. Tick each when done.**
 
-- [ ] **Keys:** open Options > Controls > Key Binds and look for the lines "Charge Cursed Energy (hold)", "Open Sorcery Book" and "Move the test UI" (on F7, not marked red). Expected: Charge is on "Button 4" (the Charge key of step 2.6; on Z if your options file is from before Dec 20, see the note in section 2), and on H only "Open Sorcery Book" (the book key of M7; on B if your options file is from before the change, see the note in section 2), neither marked red.
+- [ ] **Keys:** open Options > Controls > Key Binds and look for the lines "Charge Cursed Energy (hold)", "Open Sorcery Book" and "Change the interface" (on F7, not marked red). Expected: Charge is on "Button 4" (the Charge key of step 2.6; on Z if your options file is from before Dec 20, see the note in section 2), and on H only "Open Sorcery Book" (the book key of M7; on B if your options file is from before the change, see the note in section 2), neither marked red.
 - [ ] **Advancements:** in a world with cheats, run `/advancement grant @s only minecraft:nether/obtain_blaze_rod`, then `/advancement grant @s only minecraft:end/root`. Expected: each answers that the advancement was granted.
 - [ ] **Great Swordsman:** with its jar in `run/mods/`, the game reaches the title screen, a world opens, R switches to Epic Fight mode and a punch lands. Then remove the jar.
 

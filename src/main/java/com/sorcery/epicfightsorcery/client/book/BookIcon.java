@@ -10,8 +10,7 @@ import net.minecraft.resources.ResourceLocation;
  * <p>
  * The texture is one tall strip of 16 x 16 frames. As an item icon, Minecraft
  * would animate it by itself; drawn straight from the file, as here, we pick
- * the frame from the clock. No book item is registered in v0.1 (roadmap open
- * question 7), so this is how the art still gets used.
+ * the frame from the clock.
  */
 public final class BookIcon {
 

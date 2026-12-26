@@ -39,3 +39,13 @@ eventListener.registerEvent(EpicFightEventHooks.Player.CHANGE_INNATE_SKILL, even
 }, this);
 ```
 Steps: preset with category FIST (parent FIST, EpicFightItemCapabilityPresets.java:185-193); cache build, rebuild on /reload; sync flag to self+trackers; on flag/tier change refresh server innate + client updateHeldItem; isActive must be cheap (called every tick and frame).
+
+## What was built (2026-12-20, pull request #36)
+
+Built as sketched, with these differences. Proven in a running dedicated server by `gametest/BareHandGameTests`; not played in game.
+
+- The mixin is `mixin/LivingEntityPatchMixin`, listed in `epicfight_sorcery.mixins.json`, which `neoforge.mods.toml` names. It compiles and applies without a refmap: the target is an Epic Fight class and NeoForge 1.21.1 runs on Mojang's names.
+- The helper is `fist/SorcererFist`, not `SorceryFist`. It builds one capability per fighting style with `WeaponCapabilityPresets.registerPreset(preset, Items.AIR).build()`, the call Epic Fight makes when a datapack binds a preset to an item, and keeps it until the game's data is loaded again (`TagsUpdatedEvent`). The registry hooks `EX_CAP_*` were not used for that: they are deprecated for removal.
+- No `CHANGE_INNATE_SKILL` listener. The moveset has no innate skill yet; when it gets one, the listener of the sketch is needed, because the equipment-change code reads the stack and sees an empty hand.
+- No own sync flag. The client decides from the path and the fighting style in the mod's state packet. The server sends the standing and running clips with `ServerPlayerPatch.modifyLivingMotionByCurrentItem(false)` from the player tick, when the path or the style changes with nothing in the hand.
+- A torch, bread or a block in the main hand counts as empty for Epic Fight (`BlockItem`s and unknown items get no capability), so the swap covers them too.

@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.ce;
 
 /**
  * Every cursed energy (CE) number as plain arithmetic (roadmap step 2.1): how much CE a hit
- * gives, how armor weakens it, how it regenerates, and how the Buffer charges and leaks.
+ * gives, how armor weakens it, how it regenerates, and how the Focus charges and leaks.
  * <p>
  * The class has no Minecraft import and keeps no state. Each method takes numbers and returns
  * numbers, so {@code CeModelTest} can prove every rule without starting the game. The game code
@@ -11,15 +11,12 @@ package com.sorcery.epicfightsorcery.ce;
  * Two measures are used throughout:
  * <ul>
  *   <li><b>Cursed energy</b> is a pool counted in points, from 0 to {@link CeTuning#capacity}.</li>
- *   <li><b>The Buffer</b> is a share from 0 (empty) to 1 (full), as in the player data.</li>
+ *   <li><b>The Focus</b> is a share from 0 (empty) to 1 (full), as in the player data.</li>
  * </ul>
  * Methods that end in {@code Tick} describe one game tick, a twentieth of a second.
  */
 public final class CeModel {
     private CeModel() {}
-
-    /** What one tick of holding the Charge key leaves behind. */
-    public record Charge(float buffer, float cursedEnergy) {}
 
     // =====================================================================
     // Armor
@@ -81,7 +78,7 @@ public final class CeModel {
 
     /**
      * Adds a gain to the pool and stops at the capacity. An amount that is already above the
-     * capacity (set by an admin with {@code /sorcery set ce}) is left as it is.
+     * capacity (set by an admin with {@code /sorcery energy}) is left as it is.
      */
     public static float add(float cursedEnergy, float gain, CeTuning tuning) {
         if (!(gain > 0.0F) || cursedEnergy >= tuning.capacity()) {
@@ -163,107 +160,73 @@ public final class CeModel {
     }
 
     // =====================================================================
-    // The Buffer
+    // The Focus
     // =====================================================================
 
     /**
-     * One tick of holding the Charge key: cursed energy moves from the pool into the Buffer.
-     * <p>
-     * The Buffer grows by the charge speed (faster in combat), but never past full and never by
-     * more than the pool can pay for. A whole Buffer costs {@link CeTuning#ceCostOfFullBuffer},
-     * a part of it costs that part of the price.
-     *
-     * @return the Buffer and the pool after the tick; both unchanged when nothing could be charged
-     */
-    public static Charge chargeTick(float buffer, float cursedEnergy, boolean inCombat, CeTuning tuning) {
-        float speed = inCombat ? tuning.chargePerSecondInCombat() : tuning.chargePerSecondOutOfCombat();
-        float step = Math.min(perTick(speed), 1.0F - buffer);
-        if (!(step > 0.0F)) {
-            return new Charge(buffer, cursedEnergy);
-        }
-        float fullPrice = tuning.ceCostOfFullBuffer();
-        if (!(fullPrice > 0.0F)) {
-            // A price of zero: charging is free.
-            return new Charge(buffer + step, cursedEnergy);
-        }
-        float price = step * fullPrice;
-        if (price >= cursedEnergy) {
-            // The pool cannot pay for the whole step: it pays for what it can and ends at
-            // exactly zero. Subtracting instead could leave a tiny rounding remainder.
-            float affordable = Math.max(0.0F, cursedEnergy) / fullPrice;
-            return new Charge(buffer + affordable, 0.0F);
-        }
-        return new Charge(buffer + step, cursedEnergy - price);
-    }
-
-    /**
-     * The charge of the stance a Sorcerer takes on entering battle mode: the Buffer is raised to
+     * The charge of the stance a Sorcerer takes on entering battle mode: the Focus is raised to
      * {@code level} if it holds less, and left alone if it holds as much or more.
      * <p>
      * It takes nothing from the pool. Its price is the time the Sorcerer has to stand still
-     * before it is given ({@link StanceWindup}). Because the Buffer is raised to a level and
+     * before it is given ({@link StanceWindup}). Because the Focus is raised to a level and
      * not by an amount, taking the stance again and again never stacks.
      *
      * @param level the level to reach, 0 to 1
      */
-    public static float raiseTo(float buffer, float level) {
+    public static float raiseTo(float focus, float level) {
         float goal = clamp01(level);
-        // The comparison is false for a NaN Buffer, which is then left as it is.
-        return buffer < goal ? goal : buffer;
+        // The comparison is false for a NaN Focus, which is then left as it is.
+        return focus < goal ? goal : focus;
     }
 
-    /** What a tick of holding the Charge key looks like to the people around: the rule behind the charging aura. */
-    public enum ChargeLook {
-        /** Nothing is charging: the key does nothing, for example because the pool is empty. */
-        NONE,
-        /** The Buffer grew and is not full yet. */
-        CHARGING,
-        /** This tick filled the Buffer. It happens once per charge. */
-        JUST_FULL,
-        /** The Buffer was full already and the key is still held. */
-        FULL
-    }
-
-    /**
-     * Compares the Buffer before and after one tick of {@link #chargeTick}.
-     * <p>
-     * The look follows what really happened, not the key: a held key with an empty pool charges
-     * nothing, so it shows nothing.
-     */
-    public static ChargeLook chargeLook(float bufferBefore, float bufferAfter) {
-        if (bufferAfter >= 1.0F) {
-            return bufferBefore < 1.0F ? ChargeLook.JUST_FULL : ChargeLook.FULL;
-        }
-        // Both comparisons are false for NaN, which ends as NONE.
-        return bufferAfter > bufferBefore ? ChargeLook.CHARGING : ChargeLook.NONE;
-    }
-
-    /** One tick of a Buffer that is not being charged: it leaks slowly and never drops below empty. */
-    public static float leakTick(float buffer, CeTuning tuning) {
-        return leak(buffer, 1, tuning);
+    /** One tick of a Focus that is not being charged: it leaks slowly and never drops below empty. */
+    public static float leakTick(float focus, CeTuning tuning) {
+        return leak(focus, 1, tuning);
     }
 
     /** The same leak over several ticks in one step. The game calls it once a second with {@code ticks = 20}. */
-    public static float leak(float buffer, int ticks, CeTuning tuning) {
+    public static float leak(float focus, int ticks, CeTuning tuning) {
         if (ticks <= 0) {
-            return buffer;
+            return focus;
         }
-        return Math.max(0.0F, buffer - perTick(tuning.bufferLeakPerSecond()) * ticks);
+        return Math.max(0.0F, focus - perTick(tuning.focusLeakPerSecond()) * ticks);
     }
 
     /**
-     * The damage a charged fist hit adds: the hit that spends the whole Buffer.
-     * <p>
-     * It is an amount that is added, not a multiplier. A bare fist deals only a few points of damage, so
-     * doubling it would hardly show, and a sword would gain far more from the same charge than
-     * a fist. An empty Buffer adds 0. A full one adds {@link CeTuning#chargedHitDamage}. Armor
-     * weakens the added part only, so a charged hit is never weaker than an ordinary one.
+     * The leak with the hold in front of it: a Focus that was charged keeps its level for
+     * {@code holdTicks} and only then starts to leak (the author's word of 2026-12-21: "I
+     * charged it, and I have 20 seconds of grace"). Only the part of the step that lies after
+     * the hold leaks.
      *
-     * @param buffer   the Buffer at the moment of the hit, 0 to 1
+     * @param ticksSinceCharged how many ticks ago the Focus last grew, counted at the end of this step
+     * @param ticks             how many ticks this step covers; the game calls it once a second with 20
+     * @param holdTicks         {@code focus.holdSeconds} in ticks; 0 or less means the leak starts at once
+     */
+    public static float leakAfterHold(float focus, long ticksSinceCharged, int ticks, int holdTicks, CeTuning tuning) {
+        long afterHold = ticksSinceCharged - Math.max(0, holdTicks);
+        if (afterHold <= 0L) {
+            return focus;
+        }
+        return leak(focus, (int) Math.min(ticks, afterHold), tuning);
+    }
+
+    /**
+     * The base of the damage a charged weapon hit adds, before the weapon's own share
+     * ({@link WeaponTuning#efficiency}) is taken from it.
+     * <p>
+     * It is an amount that is added, not a multiplier: a multiplier would give a strong sword
+     * far more from the same charge than a weak one. An empty Focus adds 0. A full one adds
+     * {@link CeTuning#chargedHitDamage}. Armor weakens the added part only, so a charged hit is
+     * never weaker than an ordinary one.
+     * <p>
+     * A fist adds nothing of this to its punch (plan decision 1.1): its charge travels in the
+     * second impact of Divergent Fist, see {@code technique/DivergentFistRules.impactDamage}.
+     *
+     * @param focus   the Focus at the moment of the hit, 0 to 1
      * @param strength {@link #armorStrength} of the Sorcerer
      */
-    public static float chargedHitDamage(float buffer, float strength, CeTuning tuning) {
-        return clamp01(buffer) * atLeastZero(tuning.chargedHitDamage()) * clamp01(strength);
+    public static float chargedHitDamage(float focus, float strength, CeTuning tuning) {
+        return clamp01(focus) * atLeastZero(tuning.chargedHitDamage()) * clamp01(strength);
     }
 
     // =====================================================================
@@ -281,51 +244,35 @@ public final class CeModel {
     }
 
     /**
-     * What one charged hit comes to.
+     * What one hit that spends the Focus comes to.
      *
-     * @param extraDamage         the damage the charge adds to the hit; 0 is an ordinary hit
-     * @param cursedEnergy        the cursed energy pool after the hit
+     * @param extraDamage         the damage the Focus adds to the hit; 0 is an ordinary hit
      * @param extraDurabilityLoss durability the weapon loses on top of normal wear
      */
-    public record ChargedHit(float extraDamage, float cursedEnergy, int extraDurabilityLoss) {}
+    public record ChargedHit(float extraDamage, int extraDurabilityLoss) {}
 
     /**
-     * The hit that spends the whole Buffer, for a fist or a weapon.
+     * The hit that spends Focus, for a fist or a weapon.
      * <p>
-     * A fist gets the full damage of {@link #chargedHitDamage} and pays nothing more.
-     * A weapon gets only {@link WeaponTuning#efficiency} of that damage, takes extra cursed
-     * energy from the pool and wears faster. A weapon that cannot wear pays more cursed energy
-     * instead. If the pool cannot pay the extra, the added damage shrinks by the unpaid part of the
-     * whole price, so an empty pool is not a way around the higher cost.
+     * A fist gets no damage from it: the energy of a fist arrives a moment later as the second impact of
+     * Divergent Fist ({@code technique/DivergentFistRules}), so that the punch and the energy are not both
+     * paid out for the same Focus.
+     * A weapon gets {@link WeaponTuning#efficiency} of {@link #chargedHitDamage} and wears faster; a weapon
+     * that cannot wear pays nothing for it. Until Dec 25 a weapon also took cursed energy from the pool, as a
+     * share of what the Focus had cost when it was charged. The Focus is earned in the fight now and has no
+     * price, so that fell away.
      *
-     * @param buffer       the Buffer at the moment of the hit, 0 to 1
-     * @param cursedEnergy the cursed energy pool at the moment of the hit
-     * @param strength     {@link #armorStrength} of the Sorcerer
+     * @param focus    the Focus the hit spends, 0 to 1
+     * @param strength {@link #armorStrength} of the Sorcerer
      */
-    public static ChargedHit chargedHit(float buffer, float cursedEnergy, float strength, Carrier carrier,
-                                        CeTuning tuning, WeaponTuning weapon) {
-        float pool = cursedEnergy > 0.0F ? cursedEnergy : 0.0F; // also turns NaN into 0
-        float fistDamage = chargedHitDamage(buffer, strength, tuning);
-        float spent = clamp01(buffer);
+    public static ChargedHit chargedHit(float focus, float strength, Carrier carrier, CeTuning tuning, WeaponTuning weapon) {
+        float spent = clamp01(focus);
         if (carrier == Carrier.FIST || spent <= 0.0F) {
-            return new ChargedHit(fistDamage, pool, 0);
+            return new ChargedHit(0.0F, 0);
         }
-
-        float weaponDamage = fistDamage * clamp01(weapon.efficiency());
-
-        // The extra price is a share of what the spent Buffer cost when it was charged.
-        float extraShare = atLeastZero(weapon.extraCeCost());
-        if (carrier == Carrier.UNBREAKABLE_WEAPON) {
-            extraShare += atLeastZero(weapon.unbreakableExtraCeCost());
-        }
-        float alreadyPaid = spent * atLeastZero(tuning.ceCostOfFullBuffer());
-        float owed = alreadyPaid * extraShare;
-        float paidNow = Math.min(pool, owed);
-        // With nothing owed (free charging, or no extra price) the whole added damage stands.
-        float paidPart = owed > 0.0F ? (alreadyPaid + paidNow) / (alreadyPaid + owed) : 1.0F;
-
+        float weaponDamage = chargedHitDamage(focus, strength, tuning) * clamp01(weapon.efficiency());
         int wear = carrier == Carrier.WEAPON ? Math.max(0, weapon.extraDurabilityLoss()) : 0;
-        return new ChargedHit(weaponDamage * paidPart, pool - paidNow, wear);
+        return new ChargedHit(weaponDamage, wear);
     }
 
     // =====================================================================

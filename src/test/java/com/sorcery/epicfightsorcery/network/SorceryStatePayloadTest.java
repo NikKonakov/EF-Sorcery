@@ -7,8 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import io.netty.buffer.Unpooled;
+import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
@@ -33,7 +35,7 @@ class SorceryStatePayloadTest {
         SorceryData data = new SorceryData();
         data.awaken();
         data.setCursedEnergy(42.0F);
-        data.setBuffer(0.75F);
+        data.setFocus(0.75F);
         data.setTechniqueStage(TechniqueStage.CONTROL);
         data.unlockCeStep(CeStep.CE_GUARD);
         data.grantFeat(ResourceLocation.fromNamespaceAndPath("epicfight_sorcery", "ce_guard"));
@@ -44,7 +46,7 @@ class SorceryStatePayloadTest {
 
     @Test
     void theOwnPlayersStateArrivesUnchanged() {
-        SorceryStatePayload sent = new SorceryStatePayload(7, mixedData().toView(true));
+        SorceryStatePayload sent = new SorceryStatePayload(7, mixedData().toView());
 
         SorceryStatePayload received = throughTheWire(sent);
 
@@ -53,6 +55,33 @@ class SorceryStatePayloadTest {
         assertTrue(progress.relicEaten());
         assertFalse(progress.pathChosen());
         assertTrue(progress.unseenProgress());
+        assertTrue(progress.awakeningUnseen());
+    }
+
+    @Test
+    void theStyleLaddersStepAndNumbersArriveInTheirOwnPlaces() {
+        SorceryData data = mixedData();
+        data.setStyleStep(StyleStep.RHYTHM);
+        data.setStyleCount(4);
+        data.setStyleCombatTicks(StyleStep.RHYTHM, 7 * SorceryData.TICKS_PER_MINUTE);
+
+        // Four different numbers, so two of them swapped on the wire would show.
+        SorceryView received = throughTheWire(new SorceryStatePayload(7, data.toView(6, 60, true))).view();
+
+        assertEquals(StyleStep.RHYTHM, received.styleStep());
+        assertEquals(new SorceryView.Style(4, 6, 7, 60, true, false), received.progress().orElseThrow().style());
+
+        // What Rhythm asks for travels special by special, in the style's order.
+        List<SorceryView.SpecialCount> specials = List.of(new SorceryView.SpecialCount("two_hand_push", 3, 3),
+            new SorceryView.SpecialCount("flying_kick", 1, 3), new SorceryView.SpecialCount("axe_kick", 0, 3));
+        SorceryView withSpecials = throughTheWire(new SorceryStatePayload(7, data.toView(9, 60, false, specials))).view();
+        assertEquals(new SorceryView.Style(4, 9, 7, 60, false, false, specials), withSpecials.progress().orElseThrow().style());
+        assertTrue(received.progress().orElseThrow().style().specials().isEmpty(), "a goal that asks for no special sends none");
+
+        // Another player sees the step, and none of the numbers.
+        SorceryView forOthers = throughTheWire(new SorceryStatePayload(7, data.toUpdate().forWatchers())).view();
+        assertEquals(StyleStep.RHYTHM, forOthers.styleStep());
+        assertTrue(forOthers.progress().isEmpty());
     }
 
     @Test
@@ -63,20 +92,37 @@ class SorceryStatePayloadTest {
         data.markBookSeen();
 
         SorceryView.Progress progress =
-            throughTheWire(new SorceryStatePayload(7, data.toView(true))).view().progress().orElseThrow();
+            throughTheWire(new SorceryStatePayload(7, data.toView())).view().progress().orElseThrow();
 
         assertFalse(progress.relicEaten());
         assertTrue(progress.pathChosen());
         assertFalse(progress.unseenProgress());
+        assertFalse(progress.awakeningUnseen());
     }
 
     @Test
-    void anotherPlayersStateArrivesWithoutProgress() {
-        SorceryStatePayload sent = new SorceryStatePayload(12, mixedData().toView(false));
+    void theStanceAndTheFightArriveInTheirOwnPlaces() {
+        SorceryView view = mixedData().toUpdate();
+
+        SorceryView inStance = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(2, false))).view();
+        assertTrue(inStance.inStance());
+        assertEquals(2, inStance.entry());
+        assertFalse(inStance.inCombat());
+        SorceryView inCombat = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(0, true))).view();
+        assertFalse(inCombat.inStance());
+        assertTrue(inCombat.inCombat());
+        assertEquals(42.0F, inCombat.cursedEnergy());
+        assertEquals(0.75F, inCombat.focus());
+    }
+
+    @Test
+    void anotherPlayersStateArrivesWithoutNumbersAndProgress() {
+        SorceryStatePayload sent = new SorceryStatePayload(12, mixedData().toUpdate().forWatchers());
 
         SorceryStatePayload received = throughTheWire(sent);
 
         assertEquals(sent, received);
+        assertTrue(received.view().own().isEmpty());
         assertTrue(received.view().progress().isEmpty());
     }
 }

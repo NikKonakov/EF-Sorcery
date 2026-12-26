@@ -1,38 +1,39 @@
 package com.sorcery.epicfightsorcery.ce;
 
+import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
+import static com.sorcery.epicfightsorcery.text.NumberText.percent;
+import static com.sorcery.epicfightsorcery.text.NumberText.twoDecimals;
+
 import com.sorcery.epicfightsorcery.awakening.Reinforcement;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fightlog.AttackClip;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * Tells a player what a melee hit of theirs came to, in words (added after the author's review
- * of milestone M2, where a charged hit could not be told from an ordinary one).
- * <p>
- * Two things, both server-side:
- * <ul>
- *   <li>Always: a short line above the hotbar when a charged hit lands, with the damage and how
- *       much of it the Buffer added. It is a stand-in until the presentation side gives a
- *       charged hit its own flash, sound and particles.</li>
- *   <li>With {@code /sorcery debug hits} switched on: one chat line for every melee hit, charged
- *       or not, with the damage, the Buffer and the cursed energy before and after.</li>
- * </ul>
+ * Tells a tester what a melee hit of theirs came to, in words (added after the author's review
+ * of milestone M2, where a charged hit could not be told from an ordinary one): for a player with
+ * debug mode on, one line in the fight log ({@code fightlog/FightLog}) for every melee hit dealt,
+ * charged or not, and for every hit taken. Nothing goes to the chat (the author's request of
+ * 2026-12-22), and nothing over the hotbar any more: nobody reads numbers in the middle of a
+ * fight (his request of 2026-12-26). It all runs on the server.
  */
 public final class HitReport {
     private HitReport() {}
 
     /** What a charge did, remembered from just before the hit until just after it. */
-    private record Charged(float bufferSpent, float extraDamage, CeModel.Carrier carrier, long gameTime) {}
+    private record Charged(float focusSpent, float extraDamage, CeModel.Carrier carrier, long gameTime) {}
 
     /**
      * One entry per player, between the "before" and the "after" event of the same hit. Both
@@ -47,13 +48,14 @@ public final class HitReport {
      * @param targetName  what was hit
      * @param damage      the final damage of the hit
      * @param charged     the hit spent a charge
-     * @param bufferSpent the share of the Buffer it spent, 0 when not charged
-     * @param extraDamage the damage the charge added, 0 when not charged
+     * @param focusSpent the share of the Focus it spent, 0 when not charged
+     * @param extraDamage the damage the charge added to the hit itself: 0 when not charged, and 0
+     *                    for a fist, whose charge arrives with the second impact
      * @param ceBefore    the player's cursed energy before the hit's gain
      * @param ceAfter     and after it
      * @param gameTime    the level's game time when it landed
      */
-    public record LastHit(String targetName, float damage, boolean charged, float bufferSpent, float extraDamage,
+    public record LastHit(String targetName, float damage, boolean charged, float focusSpent, float extraDamage,
                           float ceBefore, float ceAfter, long gameTime) {}
 
     /** The last melee hit of this player that landed, or null when there was none since this player entity was made (joining, respawning). */
@@ -82,14 +84,18 @@ public final class HitReport {
 
     /** Called by {@link CursedEnergy} after a hit reached the player and its cursed energy gain, if any, was given. */
     static void taken(ServerPlayer player, @Nullable Entity attacker, float damage, float ceBefore, float ceAfter) {
+        String attackerName = attacker == null ? "something" : attacker.getName().getString();
         player.setData(SorceryAttachments.LAST_HIT_TAKEN, Optional.of(new LastHitTaken(
-            attacker == null ? "something" : attacker.getName().getString(),
-            damage, ceBefore, ceAfter, player.level().getGameTime())));
+            attackerName, damage, ceBefore, ceAfter, player.level().getGameTime())));
+        if (FightLog.reaches(player)) {
+            FightLog.add(player, FightLogText.taken(attackerName, damage),
+                "Cursed energy " + oneDecimal(ceBefore) + " -> " + oneDecimal(ceAfter) + ".");
+        }
     }
 
-    /** Called by {@link BufferCharge} at the moment a hit spends the Buffer. */
-    static void charged(ServerPlayer player, float bufferSpent, float extraDamage, CeModel.Carrier carrier) {
-        PENDING.put(player, new Charged(bufferSpent, extraDamage, carrier, player.level().getGameTime()));
+    /** Called by {@link FocusCharge} at the moment a hit spends the Focus. */
+    static void charged(ServerPlayer player, float focusSpent, float extraDamage, CeModel.Carrier carrier) {
+        PENDING.put(player, new Charged(focusSpent, extraDamage, carrier, player.level().getGameTime()));
     }
 
     /**
@@ -98,8 +104,9 @@ public final class HitReport {
      * @param damage   the final damage of the hit
      * @param ceBefore the player's cursed energy before the hit's gain
      * @param ceAfter  and after it
+     * @return true when the hit spent a charge
      */
-    static void landed(ServerPlayer player, LivingEntity target, float damage, float ceBefore, float ceAfter) {
+    static boolean landed(ServerPlayer player, LivingEntity target, float damage, float ceBefore, float ceAfter) {
         Charged charged = PENDING.remove(player);
         // A charge whose hit never landed (it dealt no damage) must not be pinned on a later hit.
         if (charged != null && charged.gameTime() != player.level().getGameTime()) {
@@ -108,54 +115,55 @@ public final class HitReport {
 
         // Remembered for the test panel; the rules are done with this hit.
         player.setData(SorceryAttachments.LAST_HIT, Optional.of(new LastHit(target.getName().getString(), damage, charged != null,
-            charged != null ? charged.bufferSpent() : 0.0F, charged != null ? charged.extraDamage() : 0.0F,
+            charged != null ? charged.focusSpent() : 0.0F, charged != null ? charged.extraDamage() : 0.0F,
             ceBefore, ceAfter, player.level().getGameTime())));
 
         if (charged != null) {
-            // Temporary stand-in for the presentation side's hit effect.
-            ChargeEffects.chargedHit(target, charged.bufferSpent());
-            // "true" puts the line above the hotbar instead of into the chat.
-            player.displayClientMessage(Component.translatable("message.epicfight_sorcery.charged_hit",
-                oneDecimal(damage), oneDecimal(charged.extraDamage()), percent(charged.bufferSpent())), true);
+            // Temporary stand-in for the hit effect the mod does not have yet.
+            ChargeEffects.chargedHit(target, charged.focusSpent());
         }
 
-        if (player.getData(SorceryAttachments.DEBUG_HITS)) {
-            player.sendSystemMessage(Component.literal(debugLine(player, target, damage, charged, ceBefore, ceAfter)));
+        // Asked first: the clip's name is read from Epic Fight, which nobody else needs to pay for.
+        if (FightLog.reaches(player)) {
+            String clip = AttackClip.shortNameOf(player);
+            FightLog.add(player,
+                FightLogText.hit(FightLogText.moveName(clip), damage, target.getName().getString(), charged != null,
+                    charged != null ? charged.extraDamage() : 0.0F, charged != null ? charged.focusSpent() : 0.0F),
+                "clip=" + (clip.isEmpty() ? "none" : clip) + " " + detail(player, charged, ceBefore, ceAfter));
         }
+        return charged != null;
     }
 
-    /** Switches the chat line for every hit on or off for this player. Returns the new state. */
-    public static boolean toggleDebug(ServerPlayer player) {
-        boolean on = !player.getData(SorceryAttachments.DEBUG_HITS);
-        player.setData(SorceryAttachments.DEBUG_HITS, on);
-        return on;
-    }
-
-    private static String debugLine(ServerPlayer player, LivingEntity target, float damage, Charged charged,
-                                    float ceBefore, float ceAfter) {
-        StringBuilder line = new StringBuilder("[hits] ")
-            .append(oneDecimal(damage)).append(" damage to ").append(target.getName().getString()).append(". ");
+    /** What the fight log's file says about a hit beyond its short line: why the damage is what it is. */
+    private static String detail(ServerPlayer player, Charged charged, float ceBefore, float ceAfter) {
+        StringBuilder line = new StringBuilder();
         if (!SorceryPlayers.get(player).isSorcerer()) {
-            return line.append("You are Human: no cursed energy rules apply.").toString();
+            return line.append("A Human: no cursed energy rules apply.").toString();
         }
         if (Reinforcement.appliesTo(player)) {
             // The two numbers that make a Sorcerer's plain punch stronger than a Human's.
-            line.append("Bare fist: +").append(oneDecimal(SorceryConfig.REINFORCEMENT_FIST_DAMAGE_BONUS.get().floatValue()))
-                .append(", then x").append(twoDecimals(SorceryConfig.REINFORCEMENT_FIST_DAMAGE_MULTIPLIER.get().floatValue()))
+            line.append("Bare fist: +").append(oneDecimal(SorceryConfig.damage(DamageKey.FIST_BONUS)))
+                .append(", then x").append(twoDecimals(SorceryConfig.damage(DamageKey.FIST_MULTIPLIER)))
                 .append(" (Reinforcement). ");
         }
-        if (charged != null) {
-            line.append("Charged: Buffer ").append(percent(charged.bufferSpent())).append("% spent, +")
+        if (charged != null && charged.carrier() == CeModel.Carrier.FIST) {
+            line.append("Focus ").append(percent(charged.focusSpent()))
+                .append("% spent on Divergent Fist: the punch gets nothing from it, the second impact carries it. ");
+        } else if (charged != null) {
+            line.append("Charged: Focus ").append(percent(charged.focusSpent())).append("% spent, +")
                 .append(oneDecimal(charged.extraDamage())).append(" added before the move's own multiplier (")
                 .append(carrierName(charged.carrier())).append("). ");
         } else {
-            line.append("Not charged: the Buffer was empty. ");
+            float focus = SorceryPlayers.get(player).getFocus();
+            line.append(focus > 0.0F
+                ? "Focus kept at " + percent(focus) + "%: this hit carried no second impact, and a fist spends Focus only on one. "
+                : "Not charged: the Focus was empty. ");
         }
         line.append("Cursed energy ").append(oneDecimal(ceBefore)).append(" -> ").append(oneDecimal(ceAfter)).append(". ");
-        // The combat label and the regeneration rule follow this answer.
+        // The combat icon and the regeneration rule follow this answer.
         return line.append(CombatTracker.isInCombat(player)
             ? "Real fight: yes."
-            : "Real fight: no (it starts when a mob attacks you; never in creative mode).").toString();
+            : "Real fight: no.").toString();
     }
 
     private static String carrierName(CeModel.Carrier carrier) {
@@ -164,18 +172,5 @@ public final class HitReport {
             case WEAPON -> "weapon";
             case UNBREAKABLE_WEAPON -> "unbreakable weapon";
         };
-    }
-
-    private static String oneDecimal(float value) {
-        // Locale.ROOT keeps the decimal point a point on every computer.
-        return String.format(Locale.ROOT, "%.1f", value);
-    }
-
-    private static String twoDecimals(float value) {
-        return String.format(Locale.ROOT, "%.2f", value);
-    }
-
-    private static int percent(float fraction) {
-        return Math.round(Math.max(0.0F, Math.min(1.0F, fraction)) * 100.0F);
     }
 }

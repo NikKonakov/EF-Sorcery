@@ -1,0 +1,144 @@
+package com.sorcery.epicfightsorcery.network;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
+import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
+import com.sorcery.epicfightsorcery.book.network.ChooseStylePayload;
+import com.sorcery.epicfightsorcery.ce.ChargeKeyPayload;
+import com.sorcery.epicfightsorcery.ce.FocusSignsPayload;
+import com.sorcery.epicfightsorcery.cemoves.GuardPressPayload;
+import com.sorcery.epicfightsorcery.command.MenuAnswerPayload;
+import com.sorcery.epicfightsorcery.command.MenuCommandPayload;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPath;
+import com.sorcery.epicfightsorcery.feat.FeatEarnedPayload;
+import com.sorcery.epicfightsorcery.fightlog.FightLogPayload;
+import com.sorcery.epicfightsorcery.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.fist.SprintStartPayload;
+import com.sorcery.epicfightsorcery.fx.FxMoment;
+import com.sorcery.epicfightsorcery.fx.FxShape;
+import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
+import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
+import com.sorcery.epicfightsorcery.hotbar.EmptySlotPayload;
+import com.sorcery.epicfightsorcery.special.ChasePayload;
+import com.sorcery.epicfightsorcery.special.ChaseRules;
+import com.sorcery.epicfightsorcery.special.FeintPayload;
+import com.sorcery.epicfightsorcery.special.FollowUpChoice;
+import com.sorcery.epicfightsorcery.special.OutcomePayload;
+import com.sorcery.epicfightsorcery.special.SpecialCooldown;
+import com.sorcery.epicfightsorcery.special.SpecialCooldownsPayload;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.testui.TestPanel;
+import com.sorcery.epicfightsorcery.testui.TestPanelPayload;
+import io.netty.buffer.Unpooled;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Every packet of the mod is written into a buffer and read back, as the network does. A value
+ * that is written and not read compiles, and then breaks the game of a real client.
+ */
+class PayloadsTest {
+
+    /** A packet and the codec it travels with. */
+    private record Sent<T extends CustomPacketPayload>(T payload, StreamCodec<FriendlyByteBuf, T> codec) {
+        void arrivesUnchanged() {
+            FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+            codec.encode(buffer, payload);
+            assertEquals(payload, codec.decode(buffer));
+            assertEquals(0, buffer.readableBytes(), payload + ": the reader must use up everything the writer wrote");
+        }
+    }
+
+    /** At least one of every kind. Neighbours of one type get different values, so a swap shows. */
+    private static final List<Sent<?>> ALL = List.of(
+        new Sent<>(new SorceryStatePayload(7, new SorceryData().toView()), SorceryStatePayload.STREAM_CODEC),
+        new Sent<>(new FeatEarnedPayload(ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "ce_guard")),
+            FeatEarnedPayload.STREAM_CODEC),
+        new Sent<>(new HitStopPayload(12, false, 34, 150, true, new HitStopPayload.From(56, 350)), HitStopPayload.STREAM_CODEC),
+        new Sent<>(new ChasePayload(Optional.empty(), 0, 8, 0, Optional.of("epicfight_sorcery:biped/skill/a_wheel")), ChasePayload.STREAM_CODEC),
+        new Sent<>(new ChasePayload(Optional.of(new FollowUpChoice(FightingStyle.FOLDING, Optional.of(SpecialMove.CHASE_FORWARD),
+            Optional.of(ChaseRules.Opening.COMBO), Optional.empty())), 0, 0, 0, Optional.empty()),
+            ChasePayload.STREAM_CODEC),
+        new Sent<>(new ChasePayload(Optional.of(new FollowUpChoice(FightingStyle.STEP_IN, Optional.empty(), Optional.empty(), Optional.of(SpecialMove.CHASE_ROUND))),
+            20, 3, 60, Optional.empty()), ChasePayload.STREAM_CODEC),
+        new Sent<>(new SpecialCooldownsPayload(List.of(new SpecialCooldown(SpecialMove.CHASE_FORWARD, 9_000_000_000L, 240), new SpecialCooldown(SpecialMove.CHASE_ROUND, 9_000_000_020L, 100))),
+            SpecialCooldownsPayload.STREAM_CODEC),
+        new Sent<>(new SpecialFxPayload(FxMoment.FOCUS_FILLED, FxShape.NONE, 7,
+            Optional.of(ResourceLocation.fromNamespaceAndPath("epicfight", "biped/skill/a_parry")), 2, List.of(21, 22), 1.5, 2.5, 3.5,
+            0.1F, 0.2F, 0.3F, 4.0F, 5.0F, 6.0F, 0.7F, 8, 9_000_000_000L, -10), SpecialFxPayload.STREAM_CODEC),
+        new Sent<>(new SprintStartPayload(7, 0.27F), SprintStartPayload.STREAM_CODEC),
+        new Sent<>(new OutcomePayload(7, BlowOutcome.BLOCKED), OutcomePayload.STREAM_CODEC),
+        new Sent<>(new TestPanelPayload(new TestPanel.Builder().section("Focus").row("Focus", "85%").build()),
+            TestPanelPayload.STREAM_CODEC),
+        new Sent<>(new MenuCommandPayload("test focus"), MenuCommandPayload.STREAM_CODEC),
+        new Sent<>(new MenuAnswerPayload("No dummy on Peaceful"), MenuAnswerPayload.STREAM_CODEC),
+        new Sent<>(new FightLogPayload("Zombie hit you: 3.0"), FightLogPayload.STREAM_CODEC),
+        new Sent<>(new ChargeKeyPayload(true, true), ChargeKeyPayload.STREAM_CODEC),
+        new Sent<>(new FocusSignsPayload(true, 120, 0.12F, true), FocusSignsPayload.STREAM_CODEC),
+        new Sent<>(new EmptySlotPayload(true, false), EmptySlotPayload.STREAM_CODEC),
+        new Sent<>(new GuardPressPayload(true), GuardPressPayload.STREAM_CODEC),
+        new Sent<>(new FeintPayload(), FeintPayload.STREAM_CODEC),
+        new Sent<>(new ChoosePathPayload(SorceryPath.SORCERER), ChoosePathPayload.STREAM_CODEC),
+        new Sent<>(new ChooseStylePayload(FightingStyle.BRACED), ChooseStylePayload.STREAM_CODEC),
+        new Sent<>(new BookOpenedPayload(), BookOpenedPayload.STREAM_CODEC));
+
+    @Test
+    void everyPacketArrivesUnchanged() {
+        ALL.forEach(Sent::arrivesUnchanged);
+    }
+
+    @Test
+    void noPacketOfTheModIsMissingHere() throws IOException {
+        Set<String> tested = ALL.stream().map(sent -> sent.payload().getClass().getSimpleName()).collect(Collectors.toSet());
+        assertEquals(sourcesWith("implements CustomPacketPayload"), tested);
+        // Two packets must not share a name on the wire either.
+        assertEquals(tested.size(), ALL.stream().map(sent -> sent.payload().type().id()).distinct().count());
+    }
+
+    /** Only a running server knows whether a packet is registered, and in which direction. That GameTest has its own lists. */
+    @Test
+    void theGameTestAsksForEveryPacketToo() throws IOException {
+        String test = read(Path.of("src/main/java/com/sorcery/epicfightsorcery/gametest/RealEventGameTests.java"));
+        Set<String> asked = Pattern.compile("(\\w+Payload)\\.TYPE").matcher(test).results().map(found -> found.group(1)).collect(Collectors.toSet());
+        assertEquals(sourcesWith("implements CustomPacketPayload"), asked);
+    }
+
+    @Test
+    void onlyOneClassAsksForARegistrar() throws IOException {
+        assertEquals(Set.of("SorceryPayloads"), sourcesWith(".registrar("));
+    }
+
+    /** The classes of the mod whose source holds this text. The tests run in the project's folder. */
+    private static Set<String> sourcesWith(String text) throws IOException {
+        try (Stream<Path> files = Files.walk(Path.of("src/main/java"))) {
+            return files.filter(file -> file.toString().endsWith(".java") && read(file).contains(text))
+                .map(file -> file.getFileName().toString().replace(".java", ""))
+                .collect(Collectors.toSet());
+        }
+    }
+
+    private static String read(Path file) {
+        try {
+            return Files.readString(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+}

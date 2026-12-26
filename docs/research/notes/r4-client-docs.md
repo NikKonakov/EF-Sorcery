@@ -27,10 +27,10 @@ Paths below are relative to `src/main/java/yesman/epicfight/` unless they start 
 - `InputManager.isBoundToSamePhysicalInput(a, b)` (`:147`) checks whether two actions share a key.
 - `getInputState` / `setInputState` (`:176-202`) are the movement state API.
 
-**Custom actions.** `InputAction` is an `ExtensibleEnum` (`api/client/input/action/InputAction.java:26-27`). An addon can declare `enum SorceryInputAction implements InputAction { BUFFER, ... }` whose `keyMapping()` returns its own `KeyMapping`. It then registers it with `InputAction.ENUM_MANAGER.registerEnumCls(MODID, ...)`, as Epic Fight does at `main/EpicFightMod.java:216-217`, and loads it with `InputAction.ENUM_MANAGER::loadEnum` in setup (`:274`). `controllerBinding()` may only be called when a controller mod is present (`EpicFightInputAction.java:72-77`).
+**Custom actions.** `InputAction` is an `ExtensibleEnum` (`api/client/input/action/InputAction.java:26-27`). An addon can declare `enum SorceryInputAction implements InputAction { FOCUS, ... }` whose `keyMapping()` returns its own `KeyMapping`. It then registers it with `InputAction.ENUM_MANAGER.registerEnumCls(MODID, ...)`, as Epic Fight does at `main/EpicFightMod.java:216-217`, and loads it with `InputAction.ENUM_MANAGER::loadEnum` in setup (`:274`). `controllerBinding()` may only be called when a controller mod is present (`EpicFightInputAction.java:72-77`).
 
 **Battle-mode gating.**
-- `CombatKeyMapping` (`client/input/CombatKeyMapping.java:36-49`) is a `KeyMapping` with `KeyConflictContext.IN_GAME` whose `isActiveAndMatches` is false outside Epic Fight mode. You can use it for the Buffer key.
+- `CombatKeyMapping` (`client/input/CombatKeyMapping.java:36-49`) is a `KeyMapping` with `KeyConflictContext.IN_GAME` whose `isActiveAndMatches` is false outside Epic Fight mode. You can use it for the Focus key.
 - Its own javadoc says other mods should not rely on that gating, and should check `ClientEngine.getInstance().isEpicFightMode()` themselves.
 - Register the mapping with NeoForge `RegisterKeyMappingsEvent`. Epic Fight does the same through its own registrar (`client/input/EpicFightKeyMappings.java:149-160`).
 
@@ -39,10 +39,10 @@ Paths below are relative to `src/main/java/yesman/epicfight/` unless they start 
 - Each built-in action is hard-wired to a slot there: ATTACK→`COMBO_ATTACKS`, DODGE→`DODGE`, GUARD→`GUARD`, WEAPON_INNATE_SKILL→`WEAPON_INNATE`, MOBILITY→`MOVER`. **There is no generic "custom slot ↔ key" table.**
 - So an addon writes its own client tick handler (NeoForge `ClientTickEvent` or `InputEvent`) and calls:
   ```java
-  InputManager.triggerOnPress(SorceryInputAction.BUFFER, () -> {
+  InputManager.triggerOnPress(SorceryInputAction.FOCUS, () -> {
       LocalPlayerPatch pp = EpicFightCapabilities.getCachedLocalPlayerPatch();
       if (pp != null && pp.isEpicFightMode())
-          pp.getSkill(SorcerySlots.BUFFER).sendCastRequest(pp, ControlEngine.getInstance());
+          pp.getSkill(SorcerySlots.FOCUS).sendCastRequest(pp, ControlEngine.getInstance());
   });
   ```
 
@@ -54,7 +54,7 @@ Paths below are relative to `src/main/java/yesman/epicfight/` unless they start 
 
 `HELD` skills implement `HoldableSkill` and must return their `KeyMapping` from `getKeyMapping()` (`skill/modules/HoldableSkill.java:53`).
 
-**Recommendation.** Make Buffer a `Skill` in its own `SkillSlot` and trigger it as above. That gives the server-authoritative cast/feedback flow and client hooks for free. A raw custom packet is only needed for things that are not skill casts.
+**Recommendation.** Make Focus a `Skill` in its own `SkillSlot` and trigger it as above. That gives the server-authoritative cast/feedback flow and client hooks for free. A raw custom packet is only needed for things that are not skill casts.
 
 ## 3. Camera, flash, trail and screen effects
 
@@ -128,8 +128,8 @@ Paths below are relative to `src/main/java/yesman/epicfight/` unless they start 
 - **Entity-model.en.md**: a work-in-progress stub with only a skinning reference.
 
 **Key takeaways for Sorcery v0.1:**
-- Divergent Fist and Buffer: custom `SkillSlot` + `Skill` with `drawOnGui`/`shouldDraw`.
-- Buffer key: your own `InputAction` + `KeyMapping` + `sendCastRequest`.
+- Divergent Fist and Focus: custom `SkillSlot` + `Skill` with `drawOnGui`/`shouldDraw`.
+- Focus key: your own `InputAction` + `KeyMapping` + `sendCastRequest`.
 - CE bar: your own GUI layer.
 - Black Flash: a server-driven `SPSkillFeedback` → `executeOnClient` (or your own S2C payload), then a custom GUI-layer flash, a `ComputeCameraAngles` shake, `SPPlayUISound` and particles.
 - Zone: `EntityDecorations` overlay/color plus a trail modifier.

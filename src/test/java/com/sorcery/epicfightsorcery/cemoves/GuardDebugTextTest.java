@@ -8,7 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * The sentences of {@code /sorcery debug guard}. The author reads them in game to decide what to
+ * The sentences of {@code /sorcery test guard}. The author reads them in game to decide what to
  * fix, so a wrong "you can block" would send him looking in the wrong place.
  */
 class GuardDebugTextTest {
@@ -21,8 +21,8 @@ class GuardDebugTextTest {
 
         assertEquals("Guard check for Steve", lines.get(0));
         assertTrue(lines.contains("=> You can block: hold the right mouse button and face the attacker."));
-        assertTrue(lines.contains("=> CE Guard will pay for the next block from the Buffer."));
-        assertTrue(lines.contains("[ok] 6. Buffer: 100%"));
+        assertTrue(lines.contains("=> CE Guard will pay for the next block from the Focus."));
+        assertTrue(lines.contains("[ok] 6. Focus: 100%"));
         assertFalse(String.join("\n", lines).contains("[NO]"));
     }
 
@@ -61,33 +61,33 @@ class GuardDebugTextTest {
     }
 
     @Test
-    void anEmptyBufferOrAClosedStepMeansStaminaPays() {
+    void anEmptyFocusOrAClosedStepMeansStaminaPays() {
         List<String> empty = GuardDebugText.checklist("Steve", true, SKILL, "nothing", null, true, true, 0.0F);
-        assertTrue(empty.contains("[NO] 6. Buffer: 0%, nothing to pay with. Type /sorcery set buffer 1"));
+        assertTrue(empty.contains("[NO] 6. Focus: 0%, nothing to pay with. Type /sorcery focus 100"));
         assertTrue(empty.contains("=> CE Guard will not pay for a block yet. Stamina pays."));
 
         List<String> closed = GuardDebugText.checklist("Steve", true, SKILL, "nothing", null, true, false, 1.0F);
-        assertTrue(closed.contains("[NO] 5. CE Guard step: not open. Earn the feat, or type /sorcery cestep unlock ce_guard"));
+        assertTrue(closed.contains("[NO] 5. CE Guard step: not open. Earn the feat, or type /sorcery trial ce_guard"));
         assertTrue(closed.contains("=> CE Guard will not pay for a block yet. Stamina pays."));
     }
 
     @Test
     void aPaymentLineShowsWhoPaidWhat() {
         assertEquals(
-            "Block cost 0.60 stamina. CE Guard: the Buffer paid 0.60 (Buffer 100% -> 80%), stamina pays 0.00.",
+            "Block cost 0.60 stamina. CE Guard: the Focus paid 0.60 (Focus 100% -> 80%), stamina pays 0.00.",
             GuardDebugText.payment(true, true, 0.6F, 1.0F, 0.8F, 0.0F));
         assertEquals(
-            "Block cost 0.60 stamina. CE Guard: the Buffer paid 0.30 (Buffer 10% -> 0%), stamina pays 0.30.",
+            "Block cost 0.60 stamina. CE Guard: the Focus paid 0.30 (Focus 10% -> 0%), stamina pays 0.30.",
             GuardDebugText.payment(true, true, 0.6F, 0.1F, 0.0F, 0.3F));
     }
 
     @Test
-    void aPaymentLineSaysWhyTheBufferPaidNothing() {
+    void aPaymentLineSaysWhyTheFocusPaidNothing() {
         assertEquals("Block cost 0.60 stamina. A Human has no CE Guard: stamina pays all of it.",
             GuardDebugText.payment(false, false, 0.6F, 1.0F, 1.0F, 0.6F));
         assertEquals("Block cost 0.60 stamina. CE Guard is not open yet: stamina pays all of it.",
             GuardDebugText.payment(true, false, 0.6F, 1.0F, 1.0F, 0.6F));
-        assertEquals("Block cost 0.60 stamina. CE Guard: the Buffer is empty, stamina pays all of it.",
+        assertEquals("Block cost 0.60 stamina. CE Guard: the Focus is empty, stamina pays all of it.",
             GuardDebugText.payment(true, true, 0.6F, 0.0F, 0.0F, 0.6F));
     }
 
@@ -96,8 +96,7 @@ class GuardDebugTextTest {
         assertEquals("Blocked 13.0 damage from Vindicator. The CE Guard feat is earned: CE Guard is open now.",
             GuardDebugText.blocked("Vindicator", 13.0F, true, false, true, 10.0F));
         assertEquals(
-            "Blocked 3.0 damage from Zombie. No feat: it needs a hit above 10.0 from a hostile mob,"
-                + " outside creative mode and peaceful difficulty.",
+            "Blocked 3.0 damage from Zombie. No feat: it needs a hit above 10.0 from a mob.",
             GuardDebugText.blocked("Zombie", 3.0F, true, false, false, 10.0F));
         // Nothing to add once CE Guard is open, or for a Human.
         assertEquals("Blocked 3.0 damage from Zombie.", GuardDebugText.blocked("Zombie", 3.0F, true, true, false, 10.0F));
@@ -110,5 +109,40 @@ class GuardDebugTextTest {
         assertEquals("Guard key pressed, but what you hold cannot guard.", GuardDebugText.guardKey(false, true));
         assertEquals("Guard key pressed, but you cannot guard right now (in the air, stunned or busy).",
             GuardDebugText.guardKey(true, false));
+    }
+
+    @Test
+    void aBlockSaysWhyItWasNoParryOnlyWhenThatHelps() {
+        assertEquals("0.30 s too early", GuardDebugText.noParry(check(ParryTimer.Verdict.RAISED_TOO_EARLY, 13, 5)));
+        assertEquals("0.05 s too early", GuardDebugText.noParry(check(ParryTimer.Verdict.RAISED_TOO_EARLY, 8, 0)));
+        assertEquals("", GuardDebugText.noParry(check(ParryTimer.Verdict.RAISED_TOO_EARLY, 60, 52)), "a guard held on purpose");
+        assertEquals("raised again too soon", GuardDebugText.noParry(check(ParryTimer.Verdict.TAPPED, 2, 0)));
+        assertEquals("not pressed again", GuardDebugText.noParry(check(ParryTimer.Verdict.KEPT_HELD, 2, 0)));
+        assertEquals("one per block", GuardDebugText.noParry(check(ParryTimer.Verdict.ALREADY_PARRIED, 4, 0)));
+        assertEquals("", GuardDebugText.noParry(check(ParryTimer.Verdict.PARRIED, 2, 0)));
+        assertEquals("", GuardDebugText.noParry(check(ParryTimer.Verdict.NO_WINDOW, 0, 0)));
+    }
+
+    @Test
+    void thePanelSaysWhatTheParryWouldDoNow() {
+        assertEquals("OPEN, 0.25 s left", GuardDebugText.parryNow(check(ParryTimer.Verdict.PARRIED, 3, 0), true, 8, 13));
+        assertEquals("over, this is a block now", GuardDebugText.parryNow(check(ParryTimer.Verdict.RAISED_TOO_EARLY, 9, 1), true, 8, 7));
+        assertEquals("none: raised again too soon", GuardDebugText.parryNow(check(ParryTimer.Verdict.TAPPED, 1, 0), true, 8, 15));
+        assertEquals("wait 0.50 s", GuardDebugText.parryNow(check(ParryTimer.Verdict.PARRIED, 6, 0), false, 8, 10));
+        assertEquals("ready", GuardDebugText.parryNow(check(ParryTimer.Verdict.NO_WINDOW, 0, 0), false, 8, 0));
+        assertEquals("off in the config", GuardDebugText.parryNow(check(ParryTimer.Verdict.NO_WINDOW, 0, 0), true, 0, 0));
+    }
+
+    @Test
+    void theFileSaysHowEveryHitOnTheGuardWasJudged() {
+        assertEquals("parried, guard up for 0.15 s", GuardDebugText.parryCheck(check(ParryTimer.Verdict.PARRIED, 3, 0)));
+        for (ParryTimer.Verdict verdict : ParryTimer.Verdict.values()) {
+            assertEquals(verdict == ParryTimer.Verdict.PARRIED, !GuardDebugText.parryCheck(check(verdict, 3, 0)).startsWith("not parried"),
+                verdict.name());
+        }
+    }
+
+    private static ParryTimer.Result check(ParryTimer.Verdict verdict, int held, int late) {
+        return new ParryTimer.Result(verdict, held, late);
     }
 }

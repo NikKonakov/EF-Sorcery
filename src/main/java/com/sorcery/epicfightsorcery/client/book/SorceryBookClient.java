@@ -2,12 +2,11 @@ package com.sorcery.epicfightsorcery.client.book;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -25,22 +24,22 @@ public final class SorceryBookClient {
     public SorceryBookClient(IEventBus modEventBus) {
         // Mod bus: one-time registration.
         modEventBus.addListener(SorceryBookClient::registerKeys);
-        modEventBus.addListener(SorceryBookClient::registerGuiLayers);
+        BookHudIcon.register();
 
         // Game bus: things that happen while playing.
         NeoForge.EVENT_BUS.addListener(SorceryBookClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(SorceryBookClient::onLoggingOut);
         NeoForge.EVENT_BUS.addListener(InventoryBookButton::onScreenInit);
+        NeoForge.EVENT_BUS.addListener(CrackCommand::register);
+        NeoForge.EVENT_BUS.addListener(CrackCommand::onClientTick);
     }
 
     private static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(BookKeys.OPEN_BOOK);
     }
 
-    private static void registerGuiLayers(RegisterGuiLayersEvent event) {
-        // "Above all" draws the icon over the rest of the HUD.
-        event.registerAboveAll(
-                ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "book_new_icon"),
-                BookHudIcon::render);
+    private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        SorceryBookScreen.forgetWorld();
     }
 
     private static void onClientTick(ClientTickEvent.Post event) {
