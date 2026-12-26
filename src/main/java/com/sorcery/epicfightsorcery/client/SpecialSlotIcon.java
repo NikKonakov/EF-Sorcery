@@ -2,10 +2,17 @@ package com.sorcery.epicfightsorcery.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.sorcery.epicfightsorcery.client.CooldownsShown.Cooling;
+import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialIcons;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import java.lang.ref.WeakReference;
+import java.util.List;
+import java.util.Optional;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.skill.SkillContainer;
 
 /**
@@ -14,9 +21,10 @@ import yesman.epicfight.skill.SkillContainer;
  * a window of its own ({@link SpecialWindow}), which lights up for a moment when the move begins.
  * <p>
  * Epic Fight's own drawing is not used. In 21.17.3 it paints a skill that is ready blue, which makes
- * the four styles look alike, and leaves one that is not in full color. It could also draw a
- * cooldown, charges and a time left around the icon; the special moves have none of them. Since
- * nothing of it is called, a newer Epic Fight that draws its icons differently changes nothing here.
+ * the four styles look alike, and leaves one that is not in full color. Since nothing of it is
+ * called, a newer Epic Fight that draws its icons differently changes nothing here.
+ * <p>
+ * A move on cooldown stands behind chains, with the seconds left ({@link SpecialCooldownView}).
  */
 public final class SpecialSlotIcon {
     private SpecialSlotIcon() {}
@@ -28,6 +36,10 @@ public final class SpecialSlotIcon {
     /** The player's age in ticks when a move last began. Only one player is on this screen. */
     private static int begunAt = Integer.MIN_VALUE / 2;
 
+    private static final CooldownsShown COOLDOWNS = new CooldownsShown();
+    /** Whose cooldowns those are. */
+    private static WeakReference<Player> cooldownsOf = new WeakReference<>(null);
+
     /** A gray icon is also darker, so that it does not read as a white sign. */
     private static final float GRAY_LIGHT = 0.8F;
 
@@ -36,23 +48,37 @@ public final class SpecialSlotIcon {
         begunAt = slot.getExecutor().getOriginal().tickCount;
     }
 
+    /** The moves to draw as waiting, the newest first. */
+    private static List<Cooling> cooling(Player player, float partialTick) {
+        if (cooldownsOf.get() != player) {
+            cooldownsOf = new WeakReference<>(player);
+            COOLDOWNS.forget();
+        }
+        return COOLDOWNS.show(SpecialCooldowns.of(player), player.level().getGameTime(), partialTick);
+    }
+
     /** Called in every frame while the skill is in the slot. The slot's sliding in and out is in the pose already. */
-    public static void draw(SkillContainer slot, GuiGraphics graphics, int x, int y) {
+    public static void draw(SkillContainer slot, GuiGraphics graphics, int x, int y, float partialTick) {
         // None for the moment between a weapon leaving the hand and the slot being emptied: the skill's own icon.
-        ResourceLocation icon = SpecialMoves.moveShown(slot.getExecutor(), HeldKeys.now()).map(SpecialIcons::of)
-            .orElseGet(slot.getSkill()::getSkillTexture);
+        Optional<SpecialMove> shown = SpecialMoves.moveShown(slot.getExecutor(), HeldKeys.now());
+        ResourceLocation icon = shown.map(SpecialIcons::of).orElseGet(slot.getSkill()::getSkillTexture);
+        List<Cooling> cooling = cooling(slot.getExecutor().getOriginal(), partialTick);
+        Optional<Cooling> onSlot = cooling.stream().filter(one -> shown.filter(one.move()::equals).isPresent()).findFirst();
+        boolean waits = onSlot.filter(Cooling::waits).isPresent();
         boolean works = !slot.isDisabled() && SpecialMoves.moveNow(slot.getExecutor(), HeldKeys.now()).isPresent();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         int since = slot.getExecutor().getOriginal().tickCount - begunAt;
         SpecialWindow.draw(graphics, SpecialWindow.stateOf(since, works), x - SIGN_OVER, y - SIGN_OVER);
-        if (!works) {
-            graphics.setColor(GRAY_LIGHT, GRAY_LIGHT, GRAY_LIGHT, 1.0F);
-        }
-        ResourceLocation sign = works ? icon : DerivedTexture.of(icon, "gray", SpecialSlotIcon::gray);
+        float light = waits ? SpecialCooldownView.BEHIND_CHAINS : works ? 1.0F : GRAY_LIGHT;
+        graphics.setColor(light, light, light, 1.0F);
+        ResourceLocation sign = works || waits ? icon : DerivedTexture.of(icon, "gray", SpecialSlotIcon::gray);
         blit(graphics, sign, x - SIGN_OVER, y - SIGN_OVER, SIGN);
         graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.disableBlend();
+        onSlot.ifPresent(one -> SpecialCooldownView.drawOnSlot(graphics, one, x - SIGN_OVER, y - SIGN_OVER));
+        SpecialCooldownView.drawOthers(graphics, cooling.stream().filter(one -> !onSlot.filter(one::equals).isPresent()).toList(),
+            x - SIGN_OVER, y - SIGN_OVER);
     }
 
     /** The whole picture, whatever its size: from 0, 0 one whole of one whole. */

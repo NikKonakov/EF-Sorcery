@@ -35,14 +35,14 @@ public final class ClosedArt {
      * One link of the small chain and the bar to the next, running down to the right. The letters are
      * the ones of {@link ChainArt}. {@link #cross} repeats it from corner to corner.
      */
-    private static final String[] SMALL_LINK = {
+    static final String[] SMALL_LINK = {
             "hh...",
             "h.m..",
             ".mdd.",
             "..dh.",
             "....m"};
     /** The same for the larger icon in the fight, with room for a hole in the link. */
-    private static final String[] LARGE_LINK = {
+    static final String[] LARGE_LINK = {
             "hhh.....",
             "h..h....",
             "h...m...",
@@ -170,6 +170,12 @@ public final class ClosedArt {
                 }
             }
         }
+        return outlined(metal);
+    }
+
+    /** The metal as rows of characters, with a dark outline of one pixel around it. Every place that is 0 is empty. */
+    static String[] outlined(char[][] metal) {
+        int size = metal.length;
         String[] rows = new String[size];
         for (int y = 0; y < size; y++) {
             StringBuilder row = new StringBuilder();

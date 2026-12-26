@@ -64,7 +64,7 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
     /** The slot on the screen. Only a client calls it; why Epic Fight's own drawing is not used is said there. */
     @Override
     public void drawOnGui(BattleModeGui gui, SkillContainer container, GuiGraphics guiGraphics, float x, float y, float partialTick) {
-        SpecialSlotIcon.draw(container, guiGraphics, (int) x, (int) y);
+        SpecialSlotIcon.draw(container, guiGraphics, (int) x, (int) y, partialTick);
     }
 
     /** Epic Fight allows no skill in the air; the elbow drop and Mahito's leap down are two. {@link SpecialRules#situation} has the rest. And none while the last hit of a series costs him time, but the one that follows it. */
