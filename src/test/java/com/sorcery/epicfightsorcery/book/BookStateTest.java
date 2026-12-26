@@ -12,7 +12,9 @@ import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.feat.Feats;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
@@ -84,6 +86,23 @@ class BookStateTest {
         BookState book = BookState.fromView(data.toView(6, 60, false));
         assertEquals(new StyleProgress(1, 4, 6, 12, 60, false, false), book.style());
         assertTrue(BookState.fromView(data.toView(6, 60, true)).style().showAll());
+    }
+
+    @Test
+    void theBookKnowsHowManyKillsEachSpecialStillNeeds() {
+        SorceryData data = new SorceryData();
+        data.awaken();
+        data.setStyleStep(StyleStep.ECHO);
+        BookState book = BookState.fromView(data.toView(6, 60, false, List.of(
+            new SorceryView.SpecialCount(SpecialMove.AXE_KICK.id(), 1, 3),
+            new SorceryView.SpecialCount("a_special_of_a_newer_server", 0, 3),
+            new SorceryView.SpecialCount(SpecialMove.BACK_KICK.id(), 3, 3))));
+
+        assertEquals(List.of(new StyleProgress.SpecialGoal(SpecialMove.AXE_KICK, 1, 3), new StyleProgress.SpecialGoal(SpecialMove.BACK_KICK, 3, 3)),
+            book.style().specials());
+        assertEquals(2, book.style().specials().get(0).left());
+        assertEquals(0, book.style().specials().get(1).left());
+        assertTrue(BookState.fromView(data.toView(6, 60, false)).style().specials().isEmpty());
     }
 
     @Test

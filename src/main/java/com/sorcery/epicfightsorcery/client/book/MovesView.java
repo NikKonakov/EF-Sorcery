@@ -179,21 +179,22 @@ final class MovesView {
     void drawHint(GuiGraphics graphics, int mouseX, int mouseY, int screenWidth, int screenHeight) {
         for (Row row : this.rows) {
             if (row.holds(mouseX, mouseY)) {
-                this.hintOf(row.move()).draw(graphics, mouseX, mouseY, screenWidth, screenHeight);
+                hintOf(this.font, this.accent, this.style, row.move()).draw(graphics, mouseX, mouseY, screenWidth, screenHeight);
                 return;
             }
         }
     }
 
-    private HintBox hintOf(BookMove move) {
+    /** What the hint of a move says, on every page that shows one. */
+    static HintBox hintOf(Font font, UiAccent accent, FightingStyle style, BookMove move) {
         // "Hold Right Button": here the key's whole name has room, also one that is cut on the page.
         Component how = Component.translatable(KeySign.pressOf(move).sentenceKey(), KeySign.of(move.key()).name());
-        HintBox hint = new HintBox(this.font, this.accent).add(Component.translatable(move.nameKey()), BookColors.GOLD, 0);
-        int moment = SOLID | this.accent.light();
+        HintBox hint = new HintBox(font, accent).add(Component.translatable(move.nameKey()), BookColors.GOLD, 0);
+        int moment = SOLID | accent.light();
         if (move.when() != BookMove.When.ALWAYS) {
             hint.add(Component.translatable(move.when().sentenceKey(), KeySign.movementNames()), moment, HintBox.GAP);
         }
-        if (MovesPage.alsoAfterAHit(this.style, move)) {
+        if (MovesPage.alsoAfterAHit(style, move)) {
             hint.add(Component.translatable(AFTER_A_HIT_TOO), moment, 0);
         }
         List<String> before = MovesPage.leapsBefore(move);
@@ -209,7 +210,7 @@ final class MovesView {
             hint.add(Component.translatable("book.epicfight_sorcery.moves.empty_slot", EmptySlotClient.KEY.getTranslatedKeyMessage()),
                     BookColors.TEXT_DIM, HintBox.GAP);
         }
-        MovesPage.styleKey(this.style, move).ifPresent(own -> hint.add(Component.translatable(own), BookColors.TEXT, HintBox.GAP));
+        MovesPage.styleKey(style, move).ifPresent(own -> hint.add(Component.translatable(own), BookColors.TEXT, HintBox.GAP));
         return hint;
     }
 }

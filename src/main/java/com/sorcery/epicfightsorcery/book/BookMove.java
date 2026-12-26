@@ -123,7 +123,7 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
         return nameKey(this.id);
     }
 
-    static String nameKey(String id) {
+    public static String nameKey(String id) {
         return "book.epicfight_sorcery.move." + id;
     }
 

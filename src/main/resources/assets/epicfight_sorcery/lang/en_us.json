@@ -127,6 +127,8 @@
   "book.epicfight_sorcery.style_step.mastery": "Mastery",
   "book.epicfight_sorcery.style_step.mastery.desc": "One full Focus is enough for four punches, each with its own late energy. Your specials can carry energy too.",
   "book.epicfight_sorcery.style_goal.impact_kills": "Kills by the second impact",
+  "book.epicfight_sorcery.style.kills_left": "Kills left",
+  "book.epicfight_sorcery.style.kills_with_it": "Kills with it",
   "book.epicfight_sorcery.style_goal.special_kills": "Kills with your specials, the same number with each",
   "book.epicfight_sorcery.style_goal.cursed_kill": "Cursed mobs killed without being hit",
 

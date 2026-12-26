@@ -1,7 +1,9 @@
 package com.sorcery.epicfightsorcery.book;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 import com.sorcery.epicfightsorcery.data.CeStep;
@@ -10,6 +12,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.StyleChoiceRules;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
 
 /**
  * Everything the book shows for one player, as one read-only snapshot.
@@ -76,10 +79,17 @@ public record BookState(
             // (data/SorceryPlayers). A step's place in the StyleStep enum is its place on StylePage.LADDER.
             SorceryView.Style numbers = progress.style();
             style = new StyleProgress(view.styleStep().place(), numbers.count(), numbers.goal(),
-                numbers.combatMinutes(), numbers.combatMinutesGoal(), numbers.showAll(), numbers.chosen());
+                numbers.combatMinutes(), numbers.combatMinutesGoal(), numbers.showAll(), numbers.chosen(), specialsOf(numbers));
         }
 
         return new BookState(view.path(), pathChosen, steps, style, view.fightingStyle(), relicEaten, hasNew, awakeningUnseen);
+    }
+
+    /** The specials of the next goal. One this client does not know, sent by a newer server, has no row. */
+    private static List<StyleProgress.SpecialGoal> specialsOf(SorceryView.Style numbers) {
+        return numbers.specials().stream().flatMap(special -> Arrays.stream(SpecialMove.values())
+            .filter(move -> move.id().equals(special.specialId()))
+            .map(move -> new StyleProgress.SpecialGoal(move, special.done(), special.goal()))).toList();
     }
 
     public boolean isSorcerer() {

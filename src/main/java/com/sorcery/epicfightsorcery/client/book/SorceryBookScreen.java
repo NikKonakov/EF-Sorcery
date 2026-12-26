@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.book.BookText;
 import com.sorcery.epicfightsorcery.book.EnergyPage;
 import com.sorcery.epicfightsorcery.book.StepNode;
 import com.sorcery.epicfightsorcery.book.StylePage;
+import com.sorcery.epicfightsorcery.book.StyleProgress.SpecialGoal;
 import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
@@ -113,6 +114,8 @@ public class SorceryBookScreen extends Screen {
     private StepDiagramView diagram;
     /** The guide to the moves; null while the Style page shows its steps, on the other tabs and for a Human. */
     private MovesView moves;
+    /** The kills with each special the next step still asks for, beside the steps; null while it asks for none. */
+    private KillsLeftView killsLeft;
     /** The burned palm on the step that calls the player to choose a style, or null. */
     private BrandButton brand;
     /** The button that opens the choice of a style later on, or null. */
@@ -211,6 +214,9 @@ public class SorceryBookScreen extends Screen {
         this.moves = stylePage && lastShowsMoves
                 ? new MovesView(this.font, this.look().accent(), this.shown.fightingStyle(), lastMoves, this.left, this.top) : null;
         this.diagram = this.shown.isSorcerer() && this.moves == null ? this.createDiagram() : null;
+        List<SpecialGoal> asked = this.shown.style().specials();
+        this.killsLeft = stylePage && this.moves == null && !asked.isEmpty()
+                ? new KillsLeftView(this.font, this.look().accent(), this.shown.fightingStyle(), asked, this.left + MARGIN, this.top + STYLE_PLATE_Y) : null;
         if (stylePage && this.diagram != null && this.shown.styleCalls()) {
             int step = StyleChoiceRules.FROM.place();
             this.brand = new BrandButton(this.diagram.xFrom(0)[step], this.diagram.yFrom(0)[step],
@@ -492,6 +498,9 @@ public class SorceryBookScreen extends Screen {
             } else if (this.diagram != null) {
                 this.diagram.drawHint(graphics, mouseX, mouseY, this.width, this.height);
             }
+            if (this.killsLeft != null) {
+                this.killsLeft.drawHint(graphics, mouseX, mouseY, this.width, this.height);
+            }
             if (this.trials != null) {
                 this.trials.drawHint(graphics, mouseX, mouseY, this.width, this.height);
             }
@@ -645,6 +654,8 @@ public class SorceryBookScreen extends Screen {
             this.drawDiagram(graphics, mouseX, mouseY);
             if (this.shown.style().chosen()) {
                 StyleSign.drawPlate(graphics, this.font, this.shown.fightingStyle(), this.left + MARGIN, this.top + STYLE_PLATE_Y);
+            } else if (this.killsLeft != null) {
+                this.killsLeft.draw(graphics);
             }
         }
         this.drawStyleNote(graphics);

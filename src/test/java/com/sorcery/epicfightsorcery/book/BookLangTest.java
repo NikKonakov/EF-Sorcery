@@ -86,6 +86,9 @@ class BookLangTest {
         for (String line : List.of("count", "next", "next_counted", "all_done", "or_choose", "opens", "beyond")) {
             keys.add("book.epicfight_sorcery.trials." + line); // client/book/TrialsView and GoalTreeView
         }
+        for (String line : List.of("count", "goal_and_count", "minutes", "kills_left", "kills_with_it")) {
+            keys.add("book.epicfight_sorcery.style." + line); // client/book/StepHint and KillsLeftView
+        }
         keys.add("toast.epicfight_sorcery.feat");
         for (RelicOutcome outcome : RelicOutcome.values()) {
             keys.add(outcome.messageKey());
