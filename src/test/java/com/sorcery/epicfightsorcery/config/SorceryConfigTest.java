@@ -162,6 +162,8 @@ class SorceryConfigTest {
         keys.put("blackFlash.strike.markWeaker", 0.33);
         keys.put("blackFlash.strike.markBossShare", 0.5);
         keys.put("blackFlash.strike.crackBlocks", 2.5);
+        keys.put("notUsedYet.answerStance.waitSeconds", 1.0);
+        keys.put("notUsedYet.answerStance.openSeconds", 0.5);
         keys.put("notUsedYet.zone.baseSeconds", 7.2);
         keys.put("notUsedYet.zone.chainSeconds", 2.4);
         keys.put("notUsedYet.zone.maxChains", 4);
