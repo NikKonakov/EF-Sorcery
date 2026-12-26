@@ -47,8 +47,6 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.player.ComboAttackEvent;
-import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
-import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.skill.guard.GuardSkill;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
@@ -358,7 +356,7 @@ public final class BlackFlash {
         }
         patch.playAnimationSynchronized(SorceryStyleHits.of(style).combo().getFirst(), 0.0F);
         // The attack key goes on with the second one.
-        patch.getSkill(SkillSlots.COMBO_ATTACKS).getDataManager().setData(EpicFightSkillDataKeys.COMBO_COUNTER, 1);
+        Chasing.seriesGoesOn(patch, 1);
         beginsAt(patch, flash.target);
         FightLog.note(player, "After the Black Flash the series begins by itself.");
     }

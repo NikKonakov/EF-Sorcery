@@ -26,6 +26,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
 import yesman.epicfight.registry.entries.EpicFightSkills;
 import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.SkillSlots;
@@ -56,7 +57,7 @@ public final class BlackFlashGameTests {
      * @param movesAfter ticks from the hit until the enemy began to move; -1 = he never did
      * @param gauge      what was left in the gauge
      * @param marked     the mark hangs on him
-     * @param nextBlow   the first hit of the series began by itself
+     * @param nextBlow   the first hit of the series began by itself, and the attack key goes on with the second
      */
     private record Seen(float damage, boolean fell, int movesAfter, float gauge, boolean marked, boolean nextBlow) {}
 
@@ -69,6 +70,10 @@ public final class BlackFlashGameTests {
         player.setPos(SpecialMoveGameTests.RUNWAY);
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
         patch.toEpicFightMode(false);
+        SkillContainer punches = patch.getSkill(SkillSlots.COMBO_ATTACKS);
+        if (!punches.hasSkill()) {
+            punches.setSkill(EpicFightSkills.COMBO_ATTACKS.get());
+        }
         return patch;
     }
 
@@ -107,7 +112,8 @@ public final class BlackFlashGameTests {
                 moves[0] = since[0];
             }
             saw[0] |= struck != null && Stuns.isKnockedDown(enemy);
-            saw[1] |= SpecialMoveGameTests.plays(patch, SorceryStyleHits.of(SorceryPlayers.get(player).getFightingStyle()).combo().getFirst());
+            saw[1] |= SpecialMoveGameTests.plays(patch, SorceryStyleHits.of(SorceryPlayers.get(player).getFightingStyle()).combo().getFirst())
+                && patch.getSkill(SkillSlots.COMBO_ATTACKS).getDataManager().getDataValue(EpicFightSkillDataKeys.COMBO_COUNTER) == 1;
         });
         return new Seen(damage[0], saw[0], moves[0], SorceryPlayers.get(player).getFlow(), enemy.hasEffect(SorceryEffects.BLACK_FLASH_MARK), saw[1]);
     }
@@ -193,9 +199,6 @@ public final class BlackFlashGameTests {
         fills(patch.getOriginal());
         Mob husk = DropkickChaseGameTests.husk(helper, AHEAD);
         SkillContainer punches = patch.getSkill(SkillSlots.COMBO_ATTACKS);
-        if (!punches.hasSkill()) {
-            punches.setSkill(EpicFightSkills.COMBO_ATTACKS.get());
-        }
         strikes(patch, SpecialMove.LIVER_BLOW, husk);
         patch.getOriginal().setPos(SpecialMoveGameTests.RUNWAY);
         patch.getOriginal().setYRot(0.0F);
