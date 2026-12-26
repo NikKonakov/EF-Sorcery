@@ -280,7 +280,11 @@ public final class SlideGameTests {
         helper.succeed();
     }
 
-    /** From the touch until the kick has landed a blow of somebody else neither hurts nor stops him (the author, Dec 26). Before and after it does. */
+    /**
+     * From the touch until the kick has landed, and on while the picture of the kick stands, a blow of somebody else neither hurts nor stops
+     * him (the author, Dec 26). Nobody stops or pushes him from the moment the sole is out until he is free again after the kick; in
+     * the run before that anybody does.
+     */
     @GameTest(template = "empty")
     public static void aBlowOfSomebodyElseDoesNotBreakTheKick(GameTestHelper helper) {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 20, null);
@@ -304,10 +308,13 @@ public final class SlideGameTests {
             slide.player.setDeltaMovement(speed);
         });
         SpecialMoveGameTests.runway(helper, Blocks.AIR, 20, null);
-        // The kick lands in the tick called "kicked", and with that his reward is safe.
-        for (List<Integer> ticks : List.of(firm, stands, unhurt)) {
-            helper.assertTrue(slide.isKickedInTime() && !ticks.isEmpty() && ticks.get(0) == slide.touched && ticks.contains(slide.kicked - 1)
-                && ticks.get(ticks.size() - 1) <= slide.kicked, "firm in " + firm + ", not pushed in " + stands + ", not hurt in " + unhurt + ", " + slide);
+        // The kick lands in the tick called "kicked". Its picture stands for a third of a second after that.
+        boolean unhurtAsMeant = !unhurt.isEmpty() && unhurt.get(0) == slide.touched && unhurt.contains(slide.kicked - 1) && UntouchableGameTests.inARow(unhurt)
+            && unhurt.getLast() <= slide.kicked + 14;
+        helper.assertTrue(slide.isKickedInTime() && unhurtAsMeant, "not hurt in " + unhurt + ", " + slide);
+        for (List<Integer> ticks : List.of(firm, stands)) {
+            helper.assertTrue(ticks.containsAll(unhurt) && !ticks.contains(0) && ticks.getFirst() <= slide.touched && ticks.getLast() >= unhurt.getLast(),
+                "firm in " + firm + ", not pushed in " + stands + ", not hurt in " + unhurt + ", " + slide);
         }
         helper.succeed();
     }

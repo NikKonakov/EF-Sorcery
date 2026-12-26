@@ -41,12 +41,21 @@ public final class UntouchableGameTests {
      * @param needs blows that have to land before it may begin; 0 = it begins with another clip, or when a block is over
      * @param blows all it has
      * @param from  seconds in the clip before which it may not begin
+     * @param heavy its last blow has weight: nothing hurts him either while its picture stands ({@code special/Protection})
      */
-    private record Case(FightingStyle style, SpecialMove move, int needs, int blows, double from) {}
+    private record Case(FightingStyle style, SpecialMove move, int needs, int blows, double from, boolean heavy) {}
 
-    private static final List<Case> CASES = List.of(new Case(FightingStyle.DIVERGENT, SpecialMove.RETURN_BLOW, 0, 3, 0.5),
-        new Case(FightingStyle.STEP_IN, SpecialMove.COUNTER_BARRAGE, 0, 19, 0.0), new Case(FightingStyle.BRACED, SpecialMove.BRACE_ANSWER, 0, 1, 0.0),
-        new Case(FightingStyle.FOLDING, SpecialMove.CHASE_STORM, 1, 8, 0.0), new Case(FightingStyle.FOLDING, SpecialMove.CHASE_TOP, 1, 6, 0.0));
+    private static final List<Case> CASES = List.of(new Case(FightingStyle.DIVERGENT, SpecialMove.RETURN_BLOW, 0, 3, 0.5, false),
+        new Case(FightingStyle.STEP_IN, SpecialMove.COUNTER_BARRAGE, 0, 19, 0.0, true), new Case(FightingStyle.BRACED, SpecialMove.BRACE_ANSWER, 0, 1, 0.0, false),
+        new Case(FightingStyle.FOLDING, SpecialMove.CHASE_STORM, 1, 8, 0.0, false), new Case(FightingStyle.FOLDING, SpecialMove.CHASE_TOP, 1, 6, 0.0, true));
+
+    /** Ticks the picture of a blow with weight stands at most, with room for the rest of its window. */
+    private static final int PICTURE_AT_MOST = 14;
+
+    /** Do these ticks follow one another without a gap? */
+    static boolean inARow(List<Integer> ticks) {
+        return ticks.isEmpty() || ticks.getLast() - ticks.getFirst() == ticks.size() - 1;
+    }
 
     /** Would this take his health now? A stand-in cannot be hurt for real, but what is asked before the damage is asked all the same. */
     private static boolean hurts(ServerPlayerPatch patch, DamageSource source) {
@@ -104,7 +113,11 @@ public final class UntouchableGameTests {
         return new Seen(safe, firm, notEvenAFall, began[0], lastBlow[0], blows[0]);
     }
 
-    /** From the beginning of the second part to its last blow nothing hurts or stuns him, and not one tick before or after it. A fall and the void still count. */
+    /**
+     * From the beginning of the second part to its last blow nothing hurts or stuns him, and not one tick before it. After a last blow with
+     * weight that goes on while its picture stands, and after every other one he can be hurt at once. Nobody breaks him off from the
+     * beginning of his attack until he is free again, but in the wind-up anybody does. A fall and the void still count.
+     */
     @GameTest(template = "empty")
     public static void inTheSecondPartNothingGetsAtHim(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -114,9 +127,13 @@ public final class UntouchableGameTests {
             for (int tick = seen.began(); tick < seen.lastBlow(); tick++) {
                 meant.add(tick);
             }
-            // Todo stands firm already in the tick in which the blow meets him.
-            boolean stands = seen.firm().containsAll(meant) && seen.firm().size() <= meant.size() + 1;
-            if (meant.isEmpty() || seen.blows() != tried.blows() || !seen.safe().equals(meant) || !stands || !seen.otherwise().isEmpty()) {
+            List<Integer> safe = seen.safe();
+            int picture = safe.size() - meant.size();
+            boolean safeAsMeant = !meant.isEmpty() && safe.size() >= meant.size() && safe.subList(0, meant.size()).equals(meant) && inARow(safe)
+                && (tried.heavy() ? picture >= 1 && picture <= PICTURE_AT_MOST : picture == 0);
+            // He stands through all of it and on until he is free, and the first picture of every move is wind-up.
+            boolean stands = seen.firm().containsAll(safe) && !seen.firm().contains(0) && seen.firm().getLast() < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE - 1;
+            if (seen.blows() != tried.blows() || !safeAsMeant || !stands || !seen.otherwise().isEmpty()) {
                 wrong.add(tried.move() + ": " + seen);
             }
         }
@@ -124,13 +141,19 @@ public final class UntouchableGameTests {
         helper.succeed();
     }
 
-    /** With nobody there is no second part: whoever strikes him hurts him all the time. */
+    /**
+     * With nobody there is no second part: whoever strikes him hurts him all the time. Only while the blow itself is under way nobody
+     * breaks him off, and when it has gone past he is open again.
+     */
     @GameTest(template = "empty")
     public static void withNobodyThereHeCanAlwaysBeHurt(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (Case tried : CASES) {
             Seen seen = play(helper, tried, false);
-            if (!seen.safe().isEmpty() || !seen.firm().isEmpty()) {
+            List<Integer> firm = seen.firm();
+            // The longest attack of these, the storm of kicks, lasts a second and a half.
+            boolean onlyInTheAttack = firm.isEmpty() || !firm.contains(0) && inARow(firm) && firm.size() <= 40;
+            if (!seen.safe().isEmpty() || !onlyInTheAttack) {
                 wrong.add(tried.move() + ": " + seen);
             }
         }

@@ -346,6 +346,48 @@ public final class BlowPauseGameTests {
         helper.succeed();
     }
 
+    /**
+     * The author, Dec 26: an attack can be broken off in its wind-up, before it goes through. So nobody stops an ordinary hit while its blow
+     * is under way, from the moment its window opens until it closes, and before and after that anybody does ({@code special/Protection}).
+     */
+    @GameTest(template = "empty")
+    public static void anOrdinaryBlowThatIsUnderWayIsNotBrokenOff(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        int[] held = {0};
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_test_blow_under_way", style);
+            for (AnimationAccessor<? extends AttackAnimation> hit : SorceryStyleHits.of(style).inEpicFightsOrder()) {
+                List<Integer> firm = new ArrayList<>();
+                List<Integer> underWay = new ArrayList<>();
+                SpecialMoveGameTests.withoutTheRoll(() -> {
+                    patch.playAnimationInstantly(hit);
+                    for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP; tick++) {
+                        patch.preTick();
+                        if (!plays(patch, hit)) {
+                            break;
+                        }
+                        float time = playing(patch).getElapsedTime();
+                        AttackAnimation.Phase blow = hit.get().getPhaseByTime(time);
+                        if (time >= blow.preDelay && time < blow.contact) {
+                            underWay.add(tick);
+                        }
+                        if (!SpecialMoveGameTests.stunsHim(patch)) {
+                            firm.add(tick);
+                        }
+                    }
+                    return null;
+                });
+                held[0] += firm.size();
+                if (!firm.equals(underWay)) {
+                    wrong.add(hit.registryName().getPath() + ": no stun in the ticks " + firm + ", the blow was under way in " + underWay);
+                }
+            }
+            SorceryPlayers.get(patch.getOriginal()).reset();
+        }
+        helper.assertTrue(wrong.isEmpty() && held[0] > 0, "in " + held[0] + " ticks of all hits he could not be stunned; " + String.join("; ", wrong));
+        helper.succeed();
+    }
+
     /** A block goes up at once out of the pause of every hit, ends it, and stops a blow in that very tick. */
     @GameTest(template = "empty")
     public static void aBlockStandsOutOfEveryPause(GameTestHelper helper) {

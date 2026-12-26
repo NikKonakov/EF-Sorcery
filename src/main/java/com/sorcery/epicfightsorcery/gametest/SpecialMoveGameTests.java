@@ -598,6 +598,68 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
+    /**
+     * The author, Dec 26: a slime touched him in the middle of the kick out of a run, he was thrown back, and the kick went past. Now: in the
+     * run before the jump anybody stops him. From the jump on nobody stops or pushes him, and a blow still costs its damage. When the kick
+     * has landed, nothing hurts him while its picture stands, and nobody stops him until he is free. A kick that went past leaves him open.
+     */
+    @GameTest(template = "empty")
+    public static void aTouchDoesNotTakeTheKickOutOfARunOffItsLine(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (boolean somebodyThere : new boolean[] {true, false}) {
+            ServerPlayer player = sorcerer(helper, "sorcery_test_kick_and_slime", FightingStyle.DIVERGENT);
+            ServerPlayerPatch patch = patchOf(helper, player);
+            player.getAbilities().invulnerable = false;
+            Mob zombie = put(helper, EntityType.ZOMBIE, somebodyThere ? 1.1 : -6.0);
+            zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+            zombie.setHealth(200.0F);
+            List<Integer> firm = new ArrayList<>();
+            List<Integer> stands = new ArrayList<>();
+            List<Integer> unhurt = new ArrayList<>();
+            int[] tick = {0};
+            int[] landed = {-1};
+            play(patch, SpecialMove.FLYING_KICK, time -> {
+                if (landed[0] < 0 && zombie.getHealth() < 200.0F) {
+                    landed[0] = tick[0];
+                }
+                if (!patch.tryHurt(player.damageSources().generic(), 1.0F).resultType.dealtDamage()) {
+                    unhurt.add(tick[0]);
+                }
+                if (!stunsHim(patch)) {
+                    firm.add(tick[0]);
+                }
+                // A slime's touch pushes with this strength and stuns nobody.
+                Vec3 speed = player.getDeltaMovement();
+                player.knockback(0.4, 0.0, 1.0);
+                if (player.getDeltaMovement().equals(speed)) {
+                    stands.add(tick[0]);
+                }
+                player.setDeltaMovement(speed);
+                tick[0]++;
+            });
+            zombie.discard();
+            SorceryPlayers.get(player).reset();
+            boolean inARow = !firm.isEmpty() && firm.getLast() - firm.getFirst() == firm.size() - 1 && stands.equals(firm)
+                && firm.getLast() < MORE_TICKS_THAN_ANY_MOVE - 1;
+            boolean asMeant;
+            if (somebodyThere) {
+                // The picture of the kick stands for a third of a second, and after it he needs about as long to be free.
+                boolean picture = !unhurt.isEmpty() && unhurt.getFirst() >= landed[0] && unhurt.getLast() - unhurt.getFirst() == unhurt.size() - 1
+                    && unhurt.size() >= 3 && unhurt.size() <= 14;
+                asMeant = landed[0] > 0 && inARow && picture && firm.contains(landed[0] - 1) && firm.containsAll(unhurt) && firm.getLast() > unhurt.getLast();
+            } else {
+                // The run before the jump lasts three quarters of a second, the flight four tenths.
+                asMeant = landed[0] < 0 && inARow && unhurt.isEmpty() && firm.getFirst() >= 5 && firm.size() >= 4 && firm.size() <= 14;
+            }
+            if (!asMeant) {
+                wrong.add((somebodyThere ? "a zombie in the way" : "nobody there") + ": no stun in the ticks " + firm + ", no push in " + stands
+                    + ", no damage in " + unhurt + ", landed in " + landed[0]);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
     /** One heavy kick for the one in the way: he flies and lies. With nobody there the player rolls on through the air. */
     @GameTest(template = "empty")
     public static void theFlyingKickThrowsHimOrGoesPast(GameTestHelper helper) {
@@ -668,8 +730,9 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * The author, Dec 25: while he charges he can be hurt, but the attack cannot be broken off. From the press until the blow has landed
-     * or gone past no blow stuns or pushes him, and each one costs him its damage. After that he can be stunned like anybody.
+     * The author, Dec 25: while he charges he can be hurt, but the attack cannot be broken off. From the press until the blow has gone
+     * past no blow stuns or pushes him, and each one costs him its damage; after a miss he can be stunned like anybody. A blow that
+     * has landed is not broken off either, until he is free again ({@code special/Protection}).
      */
     @GameTest(template = "empty")
     public static void nothingBreaksFinalBlowOff(GameTestHelper helper) {
@@ -712,9 +775,11 @@ public final class SpecialMoveGameTests {
             float lost = 200.0F - zombie.getHealth();
             zombie.discard();
             SorceryPlayers.get(player).reset();
-            // The wind-up lasts two seconds, and the window of the blow is short.
-            boolean asLong = firm.size() >= 38 && firm.size() <= 48 && firm.getLast() == firm.size() - 1 && stands.equals(firm);
-            boolean lands = away > 2.0 ? landed[0] < 0 : landed[0] == firm.size() && lost > 6.0F;
+            // The wind-up lasts two seconds, and the window of the blow is short. After a hit come its picture and the way to the pose: under a second.
+            boolean inARow = !firm.isEmpty() && firm.getLast() == firm.size() - 1 && stands.equals(firm);
+            boolean asLong = inARow && (away > 2.0 ? firm.size() >= 38 && firm.size() <= 48
+                : landed[0] >= 38 && landed[0] <= 48 && firm.size() > landed[0] && firm.size() <= landed[0] + 30);
+            boolean lands = away > 2.0 ? landed[0] < 0 : lost > 6.0F;
             if (!asLong || !lands || stopped[0] || stopped[1] || stopped[2]) {
                 wrong.add("a zombie " + away + " blocks away: no stun in the ticks " + firm + ", no push in " + stands + ", landed in " + landed[0] + " for " + lost
                     + ", a blow at him was stopped " + stopped[0] + ", our own stun worked " + stopped[1] + ", he stood dead " + stopped[2]);

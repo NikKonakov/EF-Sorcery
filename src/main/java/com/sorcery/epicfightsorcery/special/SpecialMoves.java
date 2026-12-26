@@ -56,6 +56,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
+import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.EventContext;
@@ -991,13 +992,16 @@ public final class SpecialMoves {
     }
 
     /**
-     * Does a blow that reaches this one now only hurt him? He neither staggers nor flies, and what he does goes on: a clip with
-     * {@link SpecialAnimation#withHyperArmor hyper armor} until its blow has landed, the Zone out of a block until then too, and Todo when
-     * the blow he was braced for has come. In the second part of a special it does not even hurt him ({@link #isUntouchable}).
-     * Everything that stuns or pushes asks here ({@code combat/Stuns}, {@link #push}, Epic Fight's own events).
+     * Does a blow that reaches this one now only hurt him? He neither staggers nor flies, and what he does goes on: a special whose blow
+     * has begun, or that has hit, until he is free again ({@link Protection}, the one rule for all of them), the Zone out of a block until
+     * its blow has landed, and Todo when the blow he was braced for has come. Where nothing gets at him it does not even hurt him
+     * ({@link #isUntouchable}).
+     * Everything that stuns or pushes asks here ({@code combat/Stuns}, {@link #push}, Epic Fight's own events, and with them the push of
+     * a slime's touch).
      */
     public static boolean cannotBeBrokenOff(LivingEntity target) {
-        return target instanceof ServerPlayer player && player.isAlive() && (hasHyperArmor(player) || standsFirm(player) || isUntouchable(player) || isInAZone(player));
+        return target instanceof ServerPlayer player && player.isAlive()
+            && (protectionOf(player) != Protection.NONE || standsFirm(player) || isInAZone(player) || ofHisOrdinaryHit(player) != Protection.NONE);
     }
 
     private static boolean isInAZone(ServerPlayer player) {
@@ -1005,23 +1009,40 @@ public final class SpecialMoves {
         return patch != null && GuardZone.isOnItsWay(patch);
     }
 
-    private static boolean hasHyperArmor(ServerPlayer player) {
-        SpecialCast cast = castOf(player);
-        ServerPlayerPatch patch = cast.part == SpecialCast.Part.OVER || cast.outcome() != BlowOutcome.MISSED ? null
-            : EpicFightCapabilities.getServerPlayerPatch(player);
-        return patch != null && clipOf(cast).get() instanceof SpecialAnimation clip && clip.hasHyperArmorAt(timeIn(patch, clipOf(cast)));
+    /** Server. The same rule for an ordinary hit of his fists: only while its blow is under way. Epic Fight's weapons are not asked. */
+    private static Protection ofHisOrdinaryHit(ServerPlayer player) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        if (patch == null || styleInHand(patch).isEmpty()) {
+            return Protection.NONE;
+        }
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        if (playing.getAnimation().get().isLinkAnimation() || !(playing.getRealAnimation().get() instanceof AttackAnimation hit) || hit instanceof SpecialAnimation) {
+            return Protection.NONE;
+        }
+        AttackAnimation.Phase blow = hit.getPhaseByTime(playing.getElapsedTime());
+        return Protection.ofAnOrdinaryHit(playing.getElapsedTime(), blow.preDelay, blow.contact);
     }
 
     /**
-     * Server. Is he in the second part of a special ({@link Untouchable}; which clip has one stands in {@code registry/SorcerySpecials})? No
-     * blow, shot, fire or spell hurts him then, and nothing stuns or pushes him. Only a fall, the void and {@code /kill} do.
+     * Server. Does nothing get at him now: the second part of a special ({@link Untouchable}; which clip has one stands in
+     * {@code registry/SorcerySpecials}), or the held picture of a blow with weight that has hit ({@link Protection})? No blow, shot, fire
+     * or spell hurts him then, and nothing stuns or pushes him. Only a fall, the void and {@code /kill} do.
      */
     public static boolean isUntouchable(ServerPlayer player) {
+        return protectionOf(player) == Protection.UNTOUCHABLE;
+    }
+
+    /** Server. What the special he is in gives him at this moment. Nothing in the ending of a miss, and nothing when no special plays. */
+    private static Protection protectionOf(ServerPlayer player) {
         SpecialCast cast = castOf(player);
         ServerPlayerPatch patch = cast.part == SpecialCast.Part.OVER || cast.part == SpecialCast.Part.MISSED ? null
             : EpicFightCapabilities.getServerPlayerPatch(player);
-        return patch != null && clipOf(cast).get() instanceof SpecialAnimation clip
-            && clip.isUntouchableAt(timeIn(patch, clipOf(cast)), cast.forUntouchable());
+        if (patch == null || !(clipOf(cast).get() instanceof SpecialAnimation clip)) {
+            return Protection.NONE;
+        }
+        float time = timeIn(patch, clipOf(cast));
+        return Protection.at(time, clip.forProtection(patch), cast.outcome(), cast.lastBlowDone, clip.isFreeAt(patch, time),
+            clip.isUntouchableAt(time, cast.forUntouchable()));
     }
 
     /** Has the blow he was braced for just come? It costs him its damage, but he neither staggers nor flies. */

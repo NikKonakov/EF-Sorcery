@@ -221,7 +221,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     /**
      * Hyper armor, as in For Honor (the author, Dec 25): from the press until its last blow has landed or gone past, whoever strikes him
      * hurts him and breaks nothing off. No stun, no push, only his shoulders give for a moment ({@link SpecialMoves#cannotBeBrokenOff}).
-     * What comes after the blow is his punishment, and there he can be stunned like anybody.
+     * Every other special has that only from the beginning of its attack ({@link Protection}). After a miss he can be stunned like anybody.
      */
     public SpecialAnimation withHyperArmor() {
         this.hyperArmor = true;
@@ -271,6 +271,17 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
 
     boolean isUntouchableAt(float time, Untouchable.State state) {
         return untouchable != null && untouchable.holdsAt(time, phases[phases.length - 1].contact, state);
+    }
+
+    /** The moments of this clip that the one rule of what gets at him asks for ({@link Protection}). */
+    Protection.Clip forProtection(LivingEntityPatch<?> patch) {
+        Phase last = phases[phases.length - 1];
+        return new Protection.Clip(timing.strikes(), last.contact, Math.max(last.contact, clock(patch).goesOnAt()), hits.getLast().isHeavy(), hyperArmor);
+    }
+
+    /** After a hit: is the attack over, and can he do something again? */
+    boolean isFreeAt(LivingEntityPatch<?> patch, float time) {
+        return time >= phases[phases.length - 1].contact && clock(patch).isFree(time);
     }
 
     /** Is this the blow the clip ends with? */
