@@ -42,7 +42,7 @@ class SpecialRulesTest {
     @Test
     void whatTheKeyGivesDependsOnStyleAndSituation() {
         assertEquals(Optional.of(SpecialMove.TWO_HAND_PUSH), SpecialRules.pick(FightingStyle.DIVERGENT, Situation.STANDING));
-        assertEquals(Optional.of(SpecialMove.GUARD_CRASH), SpecialRules.pick(FightingStyle.DIVERGENT, Situation.RUNNING));
+        assertEquals(Optional.of(SpecialMove.FLYING_KICK), SpecialRules.pick(FightingStyle.DIVERGENT, Situation.RUNNING));
         assertEquals(Optional.empty(), SpecialRules.pick(FightingStyle.DIVERGENT, Situation.AIR));
         assertEquals(Optional.of(SpecialMove.FINAL_BLOW), SpecialRules.pick(FightingStyle.STEP_IN, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.SLIDE), SpecialRules.pick(FightingStyle.STEP_IN, Situation.RUNNING));
@@ -72,7 +72,7 @@ class SpecialRulesTest {
         assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN,
             SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STORM,
             SpecialMove.CHASE_STOMP, SpecialMove.HAMMER, SpecialMove.SHOULDER_SHOVE, SpecialMove.SIDE_SWEEP, SpecialMove.BRACE_ANSWER,
-            SpecialMove.COUNTER_BARRAGE, SpecialMove.RISING_UPPERCUT, SpecialMove.RETURN_BLOW)), given);
+            SpecialMove.COUNTER_BARRAGE, SpecialMove.RISING_UPPERCUT, SpecialMove.RETURN_BLOW, SpecialMove.GUARD_CRASH)), given);
         // Every other one has a row of its own, or it could never be begun. The second and third leap follow a leap.
         for (SpecialMove move : EnumSet.complementOf(EnumSet.copyOf(given))) {
             assertTrue(Arrays.stream(FightingStyle.values()).anyMatch(style -> FollowUps.gives(style, move)) || move == SpecialMove.CHASE_STOMP
@@ -231,6 +231,7 @@ class SpecialRulesTest {
     void aSpecialThatLandsIsWorthThePunchesOfTheSameTime() {
         double plain = 1.0 / StyleStrengths.secondsPerHit(FightingStyle.DIVERGENT);
         assertWorth(plain, secondsOfAHit(SpecialPhases.TWO_HAND_PUSH), SpecialHit.TWO_HAND_PUSH);
+        assertWorth(plain, secondsOfAHit(SpecialPhases.FLYING_KICK) + 0.9 * 0.32 * SpecialHit.FLYING_KICK.impactShare(), SpecialHit.FLYING_KICK);
         assertWorth(plain, secondsOfAHit(SpecialPhases.RETURN_BLOW), SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_HOOK);
         // Three quarters of a second of wind-up with an enemy within six blocks. Further away nobody could punch him either.
         SpecialPhases ram = SpecialPhases.GUARD_CRASH;

@@ -11,6 +11,8 @@ package com.sorcery.epicfightsorcery.special;
 public enum SpecialMove {
     /** Plain style, standing: sinks onto the rear foot, runs in three steps, one when somebody is near, and both palms send everybody in front of him away. */
     TWO_HAND_PUSH("two_hand_push", 0.0F, 0.0F),
+    /** Plain style, out of a sprint: a jump, a turn to the right in the air, and the left leg goes straight through the enemy, the body one line with it. */
+    FLYING_KICK("flying_kick", 0.0F, 0.0F),
     /** Plain style, after a hit of its series: a short block, then the answer: right jab, left jab, and a right hook that throws the enemy to his left. */
     RETURN_BLOW("return_blow", 0.15F, 0.50F),
     /** Plain style, running: covered by both forearms he runs the enemy over: one collision, no punch. */

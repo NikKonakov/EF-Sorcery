@@ -14,6 +14,8 @@ import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
 public enum SpecialPhases {
     /** The same with three steps and with one: the short clip gathers for longer. */
     TWO_HAND_PUSH("twoHandPush", new Lengths(0.83F, 0.10F, 0.30F, 0.50F, 0.95F)),
+    /** Its attack is the flight, from the jump to the kick. */
+    FLYING_KICK("flyingKick", new Lengths(0.75F, 0.40F, 0.35F, 0.60F, 1.10F), 5.0F),
     /** Not named "returnBlow" in the config: a file with the times of its two punches of before would play the three too fast. */
     RETURN_BLOW("returnSeries", new Lengths(0.60F, 0.90F, 0.30F, 0.50F, 0.80F)),
     /** Not "guardCrash": a file with the times of the shorter one of before would play this too fast. */
@@ -121,6 +123,7 @@ public enum SpecialPhases {
     public static SpecialPhases of(SpecialMove move) {
         return switch (move) {
             case TWO_HAND_PUSH -> TWO_HAND_PUSH;
+            case FLYING_KICK -> FLYING_KICK;
             case RETURN_BLOW -> RETURN_BLOW;
             case GUARD_CRASH -> GUARD_CRASH;
             case FINAL_BLOW -> FINAL_BLOW;

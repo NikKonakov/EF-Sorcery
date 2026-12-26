@@ -20,6 +20,8 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 public enum SpecialHit {
     /** Both palms, for everybody in front of him. They keep their feet, and he has room again. */
     TWO_HAND_PUSH("twoHandPush", 3.2, 4.0, SpecialHit.STAGGER_SECONDS, 1.5),
+    /** The heel out of the flight, with the whole run behind it: heavy as the kick of the slide, and with the lift he flies as far. A block stops it. */
+    FLYING_KICK("flyingKick", 4.5, 2.8, SpecialHit.KNOCKDOWN),
     /** Return Blow, right out of the block. The two jabs push nobody, or the hook would come too short. */
     RETURN_RIGHT_JAB("returnRightJab", 1.2, 0.0, 0.5F),
     RETURN_LEFT_JAB("returnLeftJab", 1.2, 0.0, 0.5F),
@@ -156,7 +158,7 @@ public enum SpecialHit {
     /** Whose special it belongs to. */
     public FightingStyle style() {
         return switch (this) {
-            case TWO_HAND_PUSH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
+            case TWO_HAND_PUSH, FLYING_KICK, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_HOOK, COUNTER_PUNCH, COUNTER_LAST,
                  RISING_UPPERCUT, AIR_KICK -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_STOMP, ELBOW_DROP, ELBOW_SPLASH, SHOULDER_SHOVE,
@@ -209,7 +211,7 @@ public enum SpecialHit {
             case RISING_UPPERCUT -> 3.3;
             case AIR_KICK -> 0.5;
             case FINAL_BLOW, COUNTER_LAST -> 0.3;
-            case SLIDE_KICK, CARTWHEEL_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP, CHASE_RUSH -> 0.4;
+            case FLYING_KICK, SLIDE_KICK, CARTWHEEL_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP, CHASE_RUSH -> 0.4;
             default -> 0.0;
         };
     }
@@ -228,7 +230,7 @@ public enum SpecialHit {
     public float impactShare() {
         return switch (this) {
             case FINAL_BLOW, AIR_KICK -> 1.0F;
-            case SLIDE_KICK, CARTWHEEL_KICK, COUNTER_LAST, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> 0.75F;
+            case FLYING_KICK, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_LAST, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> 0.75F;
             default -> 0.0F;
         };
     }

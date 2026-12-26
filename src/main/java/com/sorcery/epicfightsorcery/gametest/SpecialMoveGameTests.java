@@ -307,7 +307,7 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.CHASE_STORM_HOP, SorcerySpecials.CHASE_OFF_FAR, SorcerySpecials.RISING_UPPERCUT, SorcerySpecials.AIR_KICK,
             SorcerySpecials.ELBOW_DROP, SorcerySpecials.ELBOW_DROP_SHORT, SorcerySpecials.ELBOW_DROP_TURNED, SorcerySpecials.ELBOW_STOMP);
         List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.TWO_HAND_PUSH, SorcerySpecials.TWO_HAND_PUSH_NEAR,
-            SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
+            SorcerySpecials.FLYING_KICK, SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
             SorcerySpecials.GROUND_WAVE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER,
             SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.SIDE_SWEEP_LEFT, SorcerySpecials.BRACE_ANSWER_STRIKE,
             SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
@@ -503,6 +503,32 @@ public final class SpecialMoveGameTests {
         return !event.isCanceled();
     }
 
+    /** One heavy kick for the one in the way: he flies and lies. With nobody there the player rolls on through the air. */
+    @GameTest(template = "empty")
+    public static void theFlyingKickThrowsHimOrGoesPast(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_flying_kick", FightingStyle.DIVERGENT);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        Mob zombie = put(helper, EntityType.ZOMBIE, 1.1);
+        boolean[] missed = {false, false};
+        boolean[] lies = {false};
+        List<Float> losses = new ArrayList<>();
+        float[] health = {zombie.getHealth()};
+        play(patch, SpecialMove.FLYING_KICK, time -> {
+            missed[0] |= plays(patch, SorcerySpecials.FLYING_KICK_MISS);
+            lies[0] |= Stuns.isKnockedDown(zombie);
+            if (zombie.getHealth() < health[0]) {
+                losses.add(health[0] - zombie.getHealth());
+                health[0] = zombie.getHealth();
+            }
+        });
+        zombie.discard();
+        play(patch, SpecialMove.FLYING_KICK, time -> missed[1] |= plays(patch, SorcerySpecials.FLYING_KICK_MISS));
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(losses.size() == 1 && lies[0] && !missed[0], "with a zombie there: hits " + losses + ", lies " + lies[0] + ", missed " + missed[0]);
+        helper.assertTrue(missed[1], "with nobody there the ending of the miss does not play");
+        helper.succeed();
+    }
+
     /** One collision; the enemy goes along on the forearms, then flies. With nobody there he stumbles. */
     @GameTest(template = "empty")
     public static void guardCrashCarriesAndThrowsOrStumbles(GameTestHelper helper) {
@@ -688,6 +714,7 @@ public final class SpecialMoveGameTests {
      * The clips out of a sprint whose way is measured, with the number of blocks their attack goes at least.
      */
     private enum Running {
+        KICK(SpecialMove.FLYING_KICK, SorcerySpecials.FLYING_KICK, 4.8),
         SLIDE(SpecialMove.SLIDE, SorcerySpecials.SLIDE, 9.2),
         RAM(SpecialMove.GUARD_CRASH, SorcerySpecials.GUARD_CRASH, 7.5),
         DROPKICK(SpecialMove.DROPKICK, SorcerySpecials.DROPKICK, 5.6),
@@ -706,7 +733,7 @@ public final class SpecialMoveGameTests {
         private FightingStyle style() {
             return switch (this) {
                 case SLIDE -> FightingStyle.STEP_IN;
-                case RAM -> FightingStyle.DIVERGENT;
+                case KICK, RAM -> FightingStyle.DIVERGENT;
                 case DROPKICK -> FightingStyle.BRACED;
                 case LEAP -> FightingStyle.FOLDING;
             };
@@ -987,6 +1014,7 @@ public final class SpecialMoveGameTests {
         runway(helper, Blocks.STONE, 18, null);
         // How far the enemy is, and how many ticks after the press the hit window opens.
         checkTheCharge(helper, patch, Running.RAM, new double[][] {{2.5, 13}, {3.0, 13}, {4.4, 14}, {5.5, 14}, {6.5, 20}}, wrong);
+        checkTheCharge(helper, patch, Running.KICK, new double[][] {{2.0, 8.3}, {3.0, 8.3}, {4.0, 8.3}, {6.0, 11.5}, {8.0, 16.1}}, wrong);
         checkTheCharge(helper, patch, Running.DROPKICK, new double[][] {{2.0, 8}, {3.0, 8}, {4.0, 9}, {6.0, 11}, {8.0, 16.4}, {11.0, 25}}, wrong);
         checkTheCharge(helper, patch, Running.SLIDE, new double[][] {{2.5, 11}, {3.0, 11}, {4.5, 14}, {5.5, 14}, {6.5, 18}}, wrong);
         checkTheCharge(helper, patch, Running.LEAP, new double[][] {{2.0, 9.5}, {3.0, 9.5}, {4.4, 9.5}, {6.0, 11.7}, {7.5, 16.7}}, wrong);
@@ -1120,7 +1148,7 @@ public final class SpecialMoveGameTests {
     /** The author, Dec 25: whoever misses out of a sprint loses his balance, and that is forward, because he was going there. */
     @GameTest(template = "empty")
     public static void aMissOutOfASprintGoesOnForward(GameTestHelper helper) {
-        for (AnimationAccessor<MissAnimation> miss : List.of(SorcerySpecials.GUARD_CRASH_MISS, SorcerySpecials.DROPKICK_MISS,
+        for (AnimationAccessor<MissAnimation> miss : List.of(SorcerySpecials.FLYING_KICK_MISS, SorcerySpecials.GUARD_CRASH_MISS, SorcerySpecials.DROPKICK_MISS,
                 SorcerySpecials.CHASE_RUN_MISS, SorcerySpecials.SLIDE_MISS)) {
             TransformSheet way = miss.get().getCoord();
             float end = miss.get().getTotalTime();
@@ -1129,9 +1157,10 @@ public final class SpecialMoveGameTests {
             for (float time = 0.0F; time <= end; time += TICK) {
                 aside = Math.max(aside, Math.abs(way.getInterpolatedTranslation(time).x - way.getInterpolatedTranslation(0.0F).x));
             }
-            // The dropkick's is the longest: he flies past, crashes and rolls.
-            float most = miss == SorcerySpecials.DROPKICK_MISS ? 6.5F : 4.5F;
-            helper.assertTrue(ahead > 2.0F && ahead < most && aside < 0.1F, miss.registryName() + " goes " + ahead + " ahead and " + aside + " aside");
+            // The dropkick's is the longest: he flies past, crashes and rolls. In the flying kick he lay a little to the right of his line, and he comes back to it.
+            float most = miss == SorcerySpecials.DROPKICK_MISS ? 6.5F : 4.8F;
+            float line = miss == SorcerySpecials.FLYING_KICK_MISS ? 0.45F : 0.1F;
+            helper.assertTrue(ahead > 2.0F && ahead < most && aside < line, miss.registryName() + " goes " + ahead + " ahead and " + aside + " aside");
         }
         helper.succeed();
     }
@@ -1748,7 +1777,7 @@ public final class SpecialMoveGameTests {
         boolean staggersOn = expected == BlowOutcome.MISSED && (move == SpecialMove.GUARD_CRASH || move == SpecialMove.DROPKICK
             || move == SpecialMove.SLIDE || move == SpecialMove.HAMMER || move.isLeap() && move != SpecialMove.CHASE_OFF
             || move == SpecialMove.SHOULDER_SHOVE || move == SpecialMove.SIDE_SWEEP || move == SpecialMove.BRACE_ANSWER || move == SpecialMove.CARTWHEEL_KICK
-            || move == SpecialMove.RISING_UPPERCUT || move == SpecialMove.AIR_KICK || move == SpecialMove.TWO_HAND_PUSH);
+            || move == SpecialMove.RISING_UPPERCUT || move == SpecialMove.AIR_KICK || move == SpecialMove.TWO_HAND_PUSH || move == SpecialMove.FLYING_KICK);
         if (staggersOn ? stood[0] > 0 : stood[0] * TICK < SHORTEST_POSE - 0.001F) {
             faults.add("stood for " + stood[0] * TICK + " s");
         }
@@ -1851,7 +1880,8 @@ public final class SpecialMoveGameTests {
         attacker.moveTo(FIELD.x, FIELD.y, FIELD.z + 1.2, 180.0F, 0.0F);
         ServerPlayerPatch striker = patchOf(helper, attacker);
         List<String> wrong = new ArrayList<>();
-        List<AnimationAccessor<SpecialAnimation>> clips = List.of(SorcerySpecials.TWO_HAND_PUSH, SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW,
+        List<AnimationAccessor<SpecialAnimation>> clips = List.of(SorcerySpecials.TWO_HAND_PUSH, SorcerySpecials.FLYING_KICK, SorcerySpecials.RETURN_BLOW,
+            SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW,
             SorcerySpecials.SLIDE, SorcerySpecials.GROUND_BLOW, SorcerySpecials.DROPKICK, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER,
             SorcerySpecials.ELBOW_DROP, SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.BRACE_ANSWER_STRIKE,
             SorcerySpecials.CHASE_FORWARD,

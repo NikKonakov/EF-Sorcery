@@ -2,7 +2,7 @@
 
 As of: December 25, 2026.
 
-**Twelve moves and sets were drawn, or even played, and are not in the game now. Nothing is lost: each one has a page that says what it was, why it went and how it comes back.** The author asked for this folder on December 25: "Put all the moves we do not use into a folder of their own with documentation. Say what it is, what it was, and what its point was."
+**Thirteen moves and sets were drawn, or even played, and are not in the game now. Nothing is lost: each one has a page that says what it was, why it went and how it comes back.** The author asked for this folder on December 25: "Put all the moves we do not use into a folder of their own with documentation. Say what it is, what it was, and what its point was."
 
 1. [Hidden in the build](#hidden-in-the-build): one line brings them back
 2. [Taken out of the game](#taken-out-of-the-game): the clip is here, in `clips/`
@@ -17,6 +17,7 @@ As of: December 25, 2026.
 |---|---|---|
 | [Low Sweep](low-sweep.md) | Mahito | Too many specials; the Spinning Top goes round already |
 | [Slow Leap from standing](slow-leap.md) | Mahito | The Spinning Top took its key. Out of a run it stays |
+| [Guard Crash](guard-crash.md) | Base | The author's flying kick took its key |
 
 ## Taken out of the game
 
@@ -42,7 +43,7 @@ As of: December 25, 2026.
 |---|---|---|
 | [Three Kicks](itadori-three-kicks.md) | Itadori | He hung in the air for a second. The slide took its place |
 | [Flying Knee](itadori-flying-knee.md) | Itadori | The Air Kick took its place; rather the beginning of a series |
-| [Ground Launch](base-ground-launch.md) | Base | He glided instead of leaping. Guard Crash took its place |
+| [Ground Launch](base-ground-launch.md) | Base | He glided instead of leaping. Guard Crash took its place, and the flying kick after that |
 | [Over the Head](over-the-head.md) | Mahito | Does the same as Round Them. Kept for his cursed technique |
 
 ## Rules

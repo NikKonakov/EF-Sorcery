@@ -46,7 +46,7 @@ public final class SpecialRules {
         SpecialMove move = switch (style) {
             case DIVERGENT -> switch (situation) {
                 case STANDING -> SpecialMove.TWO_HAND_PUSH;
-                case RUNNING -> SpecialMove.GUARD_CRASH;
+                case RUNNING -> SpecialMove.FLYING_KICK;
                 default -> null;
             };
             case STEP_IN -> switch (situation) {

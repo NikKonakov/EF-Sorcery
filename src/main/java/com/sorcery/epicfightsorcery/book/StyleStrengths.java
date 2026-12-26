@@ -180,6 +180,7 @@ public record StyleStrengths(double damage, double reach, double enemies) {
     static List<SpecialHit> hitsOf(SpecialMove move) {
         return switch (move) {
             case TWO_HAND_PUSH -> List.of(SpecialHit.TWO_HAND_PUSH);
+            case FLYING_KICK -> List.of(SpecialHit.FLYING_KICK);
             case RETURN_BLOW -> List.of(SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_HOOK);
             case GUARD_CRASH -> List.of(SpecialHit.CRASH_RAM);
             case FINAL_BLOW -> List.of(SpecialHit.FINAL_BLOW);
@@ -253,7 +254,7 @@ public record StyleStrengths(double damage, double reach, double enemies) {
             case CHASE_STOMP -> 1.4 + HEAVY_CATCHES_UP + FLOOR_BLOW;
             case CHASE_TOP -> 0.62 + HEAVY_CATCHES_UP + TOP_RADIUS + HALF_A_BODY;
             // Out of a sprint and out of a jump: not counted.
-            case GUARD_CRASH, SLIDE, AIR_KICK, DROPKICK, ELBOW_DROP -> throw new IllegalArgumentException(move.id());
+            case FLYING_KICK, GUARD_CRASH, SLIDE, AIR_KICK, DROPKICK, ELBOW_DROP -> throw new IllegalArgumentException(move.id());
         };
     }
 
@@ -272,7 +273,7 @@ public record StyleStrengths(double damage, double reach, double enemies) {
             // Everybody but the one behind him.
             case TWO_HAND_PUSH -> CROWD - 1;
             case GUARD_CRASH -> 3.0;
-            case RETURN_BLOW, FINAL_BLOW, SLIDE, CARTWHEEL_KICK, COUNTER_BARRAGE, RISING_UPPERCUT, AIR_KICK, DROPKICK, SHOULDER_SHOVE,
+            case FLYING_KICK, RETURN_BLOW, FINAL_BLOW, SLIDE, CARTWHEEL_KICK, COUNTER_BARRAGE, RISING_UPPERCUT, AIR_KICK, DROPKICK, SHOULDER_SHOVE,
                  BRACE_ANSWER, CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_STORM, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_HEADBUTT -> 1.0;
         };
     }

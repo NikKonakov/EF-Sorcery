@@ -70,6 +70,10 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> TWO_HAND_PUSH_NEAR;
     /** Nobody was there: his arms pull him on over the front foot, and one big step catches him. */
     public static AnimationAccessor<MissAnimation> TWO_HAND_PUSH_MISS;
+    /** Base, running: a jump, a turn to the right, and the left leg straight through the enemy. */
+    public static AnimationAccessor<SpecialAnimation> FLYING_KICK;
+    /** Nobody was there: he comes down on the other foot, jumps on off it, somersaults with a turn and kneels, facing ahead. */
+    public static AnimationAccessor<MissAnimation> FLYING_KICK_MISS;
     public static AnimationAccessor<SpecialAnimation> GUARD_CRASH;
     /** The end of Guard Crash when the ram met nobody: he stumbles on and stands open. */
     public static AnimationAccessor<MissAnimation> GUARD_CRASH_MISS;
@@ -286,6 +290,8 @@ public final class SorcerySpecials {
     private static final float PUSHED = 0.917F;
     private static final float PUSHED_NEAR = 0.583F;
 
+    /** In {@link #FLYING_KICK}: the kick is over, and with nobody hit {@link #FLYING_KICK_MISS} goes on from this picture. */
+    private static final float FLYING_KICKED = 1.133F;
     /** In {@link #GUARD_CRASH}: with nobody hit by now, {@link #GUARD_CRASH_MISS} goes on from this picture. */
     public static final float CRASH_MISSED = 1.800F;
     /** In {@link #DROPKICK}: the kick is over, and with nobody hit {@link #DROPKICK_MISS} goes on from this picture. */
@@ -376,6 +382,8 @@ public final class SorcerySpecials {
 
     /** The same foot as in {@code SorceryStyleHits}: a leg's joint is the knee, the foot is 0.39 blocks further down. */
     private static final Collider FOOT = new MultiOBBCollider(3, 0.4D, 0.4D, 0.4D, 0.0D, 0.3D, 0.0D);
+    /** The foot of the flying kick is at the height of a chest, and it meets a wolf too. */
+    private static final Collider WIDE_FOOT = new MultiOBBCollider(3, 0.65D, 0.4D, 0.65D, 0.0D, 0.3D, 0.0D);
 
     /** The shoulder and the upper arm: the joint is the shoulder, and the arm hangs down along the body when he shoves. */
     private static final Collider SHOULDER = new MultiOBBCollider(3, 0.45D, 0.45D, 0.45D, 0.0D, 0.1D, 0.0D);
@@ -394,6 +402,7 @@ public final class SorcerySpecials {
     public static AnimationAccessor<? extends StaticAnimation> of(SpecialMove move) {
         return switch (move) {
             case TWO_HAND_PUSH -> TWO_HAND_PUSH;
+            case FLYING_KICK -> FLYING_KICK;
             case RETURN_BLOW -> RETURN_BLOW;
             case GUARD_CRASH -> GUARD_CRASH;
             case FINAL_BLOW -> FINAL_BLOW;
@@ -487,6 +496,7 @@ public final class SorcerySpecials {
     public static Optional<Miss> missOf(SpecialMove move, boolean outOfARun) {
         return Optional.ofNullable(switch (move) {
             case TWO_HAND_PUSH -> new Miss(TWO_HAND_PUSH_MISS, PUSHED);
+            case FLYING_KICK -> new Miss(FLYING_KICK_MISS, FLYING_KICKED);
             case GUARD_CRASH -> new Miss(GUARD_CRASH_MISS, CRASH_MISSED);
             case DROPKICK -> new Miss(DROPKICK_MISS, DROPKICK_MISSED);
             case SLIDE -> new Miss(SLIDE_MISS, SLIDE_MISSED);
@@ -822,6 +832,23 @@ public final class SorcerySpecials {
                 SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.290F, 0.450F), 0.567F, 1.10F, () -> ONE_STEP_FURTHER)));
         TWO_HAND_PUSH_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_push_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.TWO_HAND_PUSH, 0.900F, 0.950F)));
+        FLYING_KICK = builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick", SorcerySpecials::flyingKick);
+        FLYING_KICK_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick_miss", clip ->
+            staggers(clip, SpecialTiming.missed(SpecialPhases.FLYING_KICK, 1.100F, 1.350F)));
+    }
+
+    /**
+     * He runs, jumps off the right foot at 0.733 and lies in the air with his back up when the left foot goes out at 1.05. It is
+     * 0.65 blocks ahead of him then. As with the dropkick, the nearer the enemy, the fewer steps before the jump.
+     */
+    private static SpecialAnimation flyingKick(AnimationAccessor<SpecialAnimation> clip) {
+        float jumps = 0.733F;
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.FLYING_KICK, jumps, jumps, FLYING_KICKED, 1.400F, 1.700F);
+        return new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.FLYING_KICK), null,
+            strike(timing, 0.0F, jumps, 1.050F, JointColliderPair.of(body().legL, WIDE_FOOT)))
+            .outOfASprint(charge(SpecialPhases.FLYING_KICK, 1.10F, jumps, 1.080F, new RunUp.Later(4.4F, 0.600F, 0.180F),
+                new RunUp.Later(6.6F, 0.450F, 0.390F), new RunUp.Later(8.3F, 0.220F, 0.700F)))
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
     }
 
     /**

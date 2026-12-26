@@ -22,6 +22,11 @@ class PutAsideTest {
     }
 
     @Test
+    void basesRamIsPutAside() {
+        assertTrue(PutAside.is(SpecialMove.GUARD_CRASH) && PutAside.is(SpecialHit.CRASH_RAM) && PutAside.is(SpecialPhases.GUARD_CRASH));
+    }
+
+    @Test
     void noKeyGivesItAndTheBookDoesNotNameIt() {
         for (SpecialMove move : SpecialMove.values()) {
             if (!PutAside.is(move)) {

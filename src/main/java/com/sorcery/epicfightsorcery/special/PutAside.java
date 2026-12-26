@@ -26,6 +26,8 @@ public final class PutAside {
     private static final List<Aside> ALL = List.of(
         // Nine specials are too many, and the spinning top goes round already.
         new Aside(SpecialMove.CHASE_LOW, List.of(SpecialHit.CHASE_LOW), SpecialPhases.CHASE_LOW),
+        // Base's flying kick took its key. It waits for a key of its own (docs/unused-moves/guard-crash.md).
+        new Aside(SpecialMove.GUARD_CRASH, List.of(SpecialHit.CRASH_RAM), SpecialPhases.GUARD_CRASH),
         // The leap from standing: the spinning top took its key. Out of a run the leap stays, with phases of its own.
         new Aside(null, List.of(), SpecialPhases.CHASE_START));
 
