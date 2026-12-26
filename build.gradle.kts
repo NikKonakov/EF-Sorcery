@@ -48,6 +48,14 @@ neoForge {
             type.set("gameTestServer")
             systemProperty("neoforge.enabledGameTestNamespaces", modId)
         }
+        // A game window that plays by itself for a minute and closes: client/check/ClientCheck.
+        // CI starts it on a screen that exists only in memory: ./gradlew runClientCheck
+        create("clientCheck") {
+            client()
+            systemProperty("epicfight_sorcery.clientCheck", "true")
+            gameDirectory.set(layout.projectDirectory.dir("run/client-check"))
+            programArguments.addAll("--width", "1280", "--height", "720")
+        }
         create("data") {
             data()
             programArguments.addAll(

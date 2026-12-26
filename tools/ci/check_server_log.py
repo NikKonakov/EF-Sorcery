@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reads the log of the GameTest server and decides whether the run was clean.
+"""Reads the log of the GameTest server, or of the game that plays by itself, and decides whether the run was clean.
 
 "./gradlew runGameTestServer" already fails when the server crashes or a
 GameTest fails. Two things it does not notice:
@@ -15,7 +15,12 @@ This script fails in both cases. Errors that do not mention this mod (other
 mods, Minecraft itself) and warnings that do mention it are listed but do not
 fail the run.
 
+With --client it reads the log of "./gradlew runClientCheck" by the same rules. In
+place of the GameTests it looks for the line with which that run ends
+(client/check/ClientCheck): without it the game stopped in the middle.
+
 Usage:  python3 tools/ci/check_server_log.py run/logs/latest.log
+        python3 tools/ci/check_server_log.py --client run/client-check/logs/latest.log
 """
 import os
 import re
@@ -31,6 +36,8 @@ TESTS_FAILED = re.compile(r"(\d+) required tests failed")
 # The line the game logs for one failed test, as seen in a real run:
 # "throwawayfailingtest failed at -10498745, -60, -5307434! <message>".
 TEST_FAILURE = re.compile(r"\]: (\S+) failed(?: at [-\d, ]+)?! (.*)")
+# The last line of a game that has played to its end.
+CLIENT_FINISHED = re.compile(r"Client check finished: (\d+) pictures, (\d+) problems")
 # Errors every fresh server logs. They say nothing about any mod.
 HARMLESS = (
     "Failed to load properties from file: server.properties",  # the file does not exist before the first start
@@ -49,8 +56,8 @@ def read_entries(text):
     return entries
 
 
-def judge(log_text):
-    """Reads the text of a server log. Returns (problems, lines of the report); no problems means clean."""
+def judge(log_text, client=False):
+    """Reads the text of the log of a server, or of a client. Returns (problems, lines of the report); no problems means clean."""
     entries = read_entries(log_text)
 
     passed = [int(m.group(1)) for _, text in entries for m in [TESTS_PASSED.search(text)] if m]
@@ -64,17 +71,24 @@ def judge(log_text):
     others = [text for text in errors if text not in ours]
     warnings = [text for level, text in entries if level == "WARN" and any(mark in text for mark in OURS)]
 
+    side = "client" if client else "server"
+    finished = [m for _, text in entries for m in [CLIENT_FINISHED.search(text)] if m]
     problems = []
-    if some_failed:
+    if client:
+        if not finished:
+            problems.append("The game stopped before the end of its check. Read the errors below and the output of the step above.")
+    elif some_failed:
         names = "; ".join("%s (%s)" % (name, message.strip()) for name, message in failed_tests) or "see the log"
         problems.append("%d GameTest(s) failed: %s" % (len(failed_tests) or 1, names))
     elif not passed or passed[-1] < 1:
         problems.append("No GameTest ran. The server stopped before the tests, or the mod has none. "
                         "Read the errors below and the output of the step above.")
     if ours:
-        problems.append("The server logged %d error(s) about this mod." % len(ours))
+        problems.append("The %s logged %d error(s) about this mod." % (side, len(ours)))
 
-    lines = ["### Server start: %s" % ("problems found" if problems else "clean"), ""]
+    lines = ["### %s start: %s" % (side.capitalize(), "problems found" if problems else "clean"), ""]
+    if finished:
+        lines.append("Pictures taken: %s." % finished[-1].group(1))
     if passed:
         lines.append("GameTests passed: %d." % passed[-1])
     lines += ["- **%s**" % p for p in problems]
@@ -91,16 +105,18 @@ def judge(log_text):
 
 
 def main():
-    path = Path(sys.argv[1] if len(sys.argv) > 1 else "run/logs/latest.log")
+    arguments = [argument for argument in sys.argv[1:] if argument != "--client"]
+    client = "--client" in sys.argv
+    path = Path(arguments[0] if arguments else "run/logs/latest.log")
     if not path.is_file():
-        print("::error::%s does not exist: the server did not get far enough to write a log. Read the step above." % path)
+        print("::error::%s does not exist: the game did not get far enough to write a log. Read the step above." % path)
         return 1
-    problems, lines = judge(path.read_text(encoding="utf-8", errors="replace"))
+    problems, lines = judge(path.read_text(encoding="utf-8", errors="replace"), client)
 
     print("\n".join(lines))
     if os.environ.get("GITHUB_ACTIONS") == "true":
         for problem in problems:
-            print("::error title=server-start::%s" % problem.replace("%", "%25"))
+            print("::error title=%s::%s" % ("client-start" if client else "server-start", problem.replace("%", "%25")))
     summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary_file:
         with open(summary_file, "a", encoding="utf-8") as out:

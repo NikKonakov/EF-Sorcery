@@ -1,0 +1,283 @@
+package com.sorcery.epicfightsorcery.client.check;
+
+import com.sorcery.epicfightsorcery.client.book.BookKeys;
+import com.sorcery.epicfightsorcery.client.book.SorceryBookScreen;
+import com.sorcery.epicfightsorcery.client.charge.ChargeKey;
+import com.sorcery.epicfightsorcery.client.testui.TestUiClient;
+import com.sorcery.epicfightsorcery.client.ui.ArrangeScreen;
+import com.sorcery.epicfightsorcery.client.ui.UiKeys;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import java.util.List;
+import java.util.stream.StreamSupport;
+import javax.annotation.Nullable;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import yesman.epicfight.api.client.input.action.EpicFightInputAction;
+import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+
+/**
+ * What {@link ClientCheck} does: a flat world, a Sorcerer, a blow and a special with Focus in every style, a Black Flash, the signs at the
+ * edge of the screen, every tab of the test menu and every page of the book. A new thing that is drawn gets its lines here.
+ * <p>
+ * The keys are pressed as a player presses them, and the enemy is one that stands still, so the pictures of two runs can be compared.
+ */
+final class ClientCheckStory {
+
+    private static final String WORLD = "client-check";
+    private static final int SECOND = 20;
+    /** A flat world has its grass here. */
+    private static final String FEET = "0.5 -60 0.5";
+    /** In reach of every first hit. He does not walk and lives through everything. */
+    private static final String ENEMY = "summon epicfight_sorcery:cursed_husk 0.5 -60 2.1 {NoAI:1b,Rotation:[180f,0f],PersistenceRequired:1b,"
+        + "attributes:[{id:\"minecraft:generic.max_health\",base:500}],Health:500f}";
+    /** The attack key held for so long is the special. */
+    private static final int LONG_PRESS = 14;
+    private static final int BOOK_TABS = 4;
+    /** Counted among the buttons of the book: after the tabs come the views of the Style page. */
+    private static final int STYLE_TAB = 2;
+    private static final List<Integer> STYLE_VIEWS = List.of(BOOK_TABS + 1, BOOK_TABS + 2);
+
+    private static final KeyMapping ATTACK = EpicFightInputAction.ATTACK.keyMapping();
+    private static final Minecraft GAME = Minecraft.getInstance();
+
+    private final ClientCheck check;
+    /** The health of the enemy when a blow began. */
+    private float healthBefore;
+
+    private ClientCheckStory(ClientCheck check) {
+        this.check = check;
+    }
+
+    static void write(ClientCheck check) {
+        ClientCheckStory story = new ClientCheckStory(check);
+        story.world();
+        story.stance();
+        for (FightingStyle style : FightingStyle.values()) {
+            story.fightsAs(style);
+        }
+        story.blackFlash();
+        story.moves();
+        story.edgeOfTheScreen();
+        story.testMenu();
+        story.book();
+    }
+
+    private void world() {
+        check.until("the first screen", 60 * SECOND, () -> GAME.screen != null);
+        check.pause(SECOND);
+        check.picture("first-screen");
+        check.run("a new flat world", () -> {
+            GAME.options.pauseOnLostFocus = false;
+            GAME.options.renderDistance().set(4);
+            GAME.options.guiScale().set(2);
+            GAME.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            GAME.createWorldOpenFlows().createFreshLevel(WORLD,
+                new LevelSettings(WORLD, GameType.SURVIVAL, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+                new WorldOptions(0L, false, false),
+                registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                GAME.screen);
+        });
+        check.until("the world", 120 * SECOND, () -> GAME.player != null && GAME.level != null && GAME.screen == null);
+        for (String rule : List.of("doMobSpawning", "doDaylightCycle", "doWeatherCycle")) {
+            check.command("gamerule " + rule + " false");
+        }
+        check.command("time set noon");
+        check.command("tp @s " + FEET + " 0 5");
+        check.command("sorcery path sorcerer");
+        check.command("sorcery stage mastery");
+        for (String endless : List.of("focus", "energy", "stamina", "cooldowns")) {
+            check.command("sorcery test " + endless);
+        }
+        check.pause(3 * SECOND);
+    }
+
+    private void stance() {
+        check.run("battle mode", () -> {
+            LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();
+            if (patch != null && patch.isEpicFightMode()) {
+                patch.toVanillaMode(true);
+            }
+        });
+        check.pause(SECOND);
+        check.tap(EpicFightInputAction.SWITCH_MODE.keyMapping());
+        check.pause(SECOND);
+        check.picture("stance");
+        check.until("battle mode", SECOND, () -> {
+            LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();
+            return patch != null && patch.isEpicFightMode();
+        });
+        check.pause(3 * SECOND);
+    }
+
+    private void fightsAs(FightingStyle style) {
+        String name = style.commandWord();
+        check.command("sorcery style " + name);
+        meets();
+        check.picture(name + "-stands");
+        check.hold(ChargeKey.CHARGE);
+        check.pause(SECOND / 2);
+        check.picture(name + "-focus-in-the-fists");
+        check.run("remembers his health", this::remember);
+        check.tap(ATTACK);
+        check.until("the blow of " + name, 3 * SECOND, this::isStruck);
+        check.picture(name + "-blow");
+        check.pause(2 * SECOND);
+        meets();
+        special(name + "-special", 4 * SECOND);
+        check.letGo(ChargeKey.CHARGE);
+        check.pause(3 * SECOND);
+        if (style == FightingStyle.DIVERGENT) {
+            // From here on over the shoulder: from behind, the player hides most of what he does.
+            check.command("sorcery test camera");
+        }
+    }
+
+    /** The special key, and pictures from the moment it lands. */
+    private void special(String name, int mostTicks) {
+        check.run("remembers his health", this::remember);
+        check.hold(ATTACK);
+        check.pause(LONG_PRESS);
+        check.letGo(ATTACK);
+        check.until("the hit of " + name, mostTicks, this::isStruck);
+        check.picture(name);
+        check.pause(3);
+        check.picture(name + "-a-moment-later");
+    }
+
+    /** Both on their places, the enemy unhurt. */
+    private void meets() {
+        check.command("kill @e[type=epicfight_sorcery:cursed_husk]");
+        check.pause(2 * SECOND);
+        check.command("tp @s " + FEET + " 0 5");
+        check.command(ENEMY);
+        check.until("the enemy", 3 * SECOND, () -> enemy() != null);
+        check.pause(SECOND);
+    }
+
+    @Nullable
+    private static LivingEntity enemy() {
+        return StreamSupport.stream(GAME.level.entitiesForRendering().spliterator(), false)
+            .filter(entity -> entity instanceof Husk && entity.isAlive()).map(LivingEntity.class::cast).findFirst().orElse(null);
+    }
+
+    private void remember() {
+        LivingEntity enemy = enemy();
+        healthBefore = enemy == null ? 0.0F : enemy.getHealth();
+    }
+
+    private boolean isStruck() {
+        LivingEntity enemy = enemy();
+        return enemy != null && enemy.getHealth() < healthBefore;
+    }
+
+    /** The Brawler's blow from standing is one, with a full gauge. */
+    private void blackFlash() {
+        check.command("sorcery style " + FightingStyle.STEP_IN.commandWord());
+        check.command("sorcery test gauge");
+        meets();
+        check.hold(ChargeKey.CHARGE);
+        special("black-flash", 6 * SECOND);
+        check.letGo(ChargeKey.CHARGE);
+        check.command("sorcery test gauge");
+        check.pause(3 * SECOND);
+        check.command("sorcery test camera");
+        check.command("kill @e[type=epicfight_sorcery:cursed_husk]");
+    }
+
+    private void moves() {
+        check.hold(GAME.options.keyUp);
+        check.pause(SECOND);
+        check.picture("walks");
+        check.hold(GAME.options.keySprint);
+        check.pause(2 * SECOND);
+        check.picture("runs");
+        check.letGo(GAME.options.keySprint);
+        check.letGo(GAME.options.keyUp);
+        check.pause(SECOND);
+        check.tap(EpicFightInputAction.DODGE.keyMapping());
+        check.pause(3);
+        check.picture("dodges");
+        check.pause(2 * SECOND);
+    }
+
+    private void edgeOfTheScreen() {
+        check.run("a new step", () -> GAME.getSingleplayerServer().execute(() -> {
+            ServerPlayer player = GAME.getSingleplayerServer().getPlayerList().getPlayer(GAME.player.getUUID());
+            SpecialFx.newStep(player);
+        }));
+        check.pause(6);
+        check.picture("new-step");
+        check.pause(2 * SECOND);
+        check.command("damage @s 17 minecraft:generic");
+        check.until("low health", SECOND, () -> GAME.player.getHealth() < GAME.player.getMaxHealth() / 2.0F);
+        check.pause(SECOND);
+        check.picture("near-death");
+        check.command("effect give @s minecraft:instant_health 1 5");
+        check.pause(2 * SECOND);
+    }
+
+    private void testMenu() {
+        check.tap(UiKeys.ARRANGE);
+        opens(ArrangeScreen.class);
+        for (String tab : TestUiClient.testTabs()) {
+            check.run("the tab " + tab, () -> TestUiClient.openTestTab(tab));
+            check.pause(5);
+            check.picture("f7-" + tab);
+        }
+        closes();
+    }
+
+    private void book() {
+        check.tap(BookKeys.OPEN_BOOK);
+        opens(SorceryBookScreen.class);
+        for (int tab = 0; tab < BOOK_TABS; tab++) {
+            presses(tab);
+            check.picture("book-" + (tab + 1));
+        }
+        presses(STYLE_TAB);
+        for (int view : STYLE_VIEWS) {
+            presses(view);
+            check.picture("book-style-" + (view - BOOK_TABS + 1));
+        }
+        closes();
+    }
+
+    private void opens(Class<? extends Screen> screen) {
+        check.until("the screen " + screen.getSimpleName(), 2 * SECOND, () -> screen.isInstance(GAME.screen));
+    }
+
+    private void closes() {
+        check.run("closes the screen", () -> GAME.setScreen(null));
+        check.pause(SECOND / 2);
+    }
+
+    /** One of the buttons of the open screen, by its place. */
+    private void presses(int place) {
+        check.run("presses button " + place, () -> {
+            List<AbstractButton> buttons = GAME.screen == null ? List.of() : GAME.screen.children().stream()
+                .filter(AbstractButton.class::isInstance).map(AbstractButton.class::cast).toList();
+            if (place < buttons.size()) {
+                buttons.get(place).onPress();
+            } else {
+                check.problem("the open screen has no button " + place);
+            }
+        });
+        check.pause(SECOND / 2);
+    }
+}

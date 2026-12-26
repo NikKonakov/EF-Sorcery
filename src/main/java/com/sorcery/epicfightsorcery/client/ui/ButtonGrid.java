@@ -142,6 +142,15 @@ public final class ButtonGrid {
         return this;
     }
 
+    public List<String> tabIds() {
+        return this.tabs.stream().map(Tab::id).toList();
+    }
+
+    /** As if the player had pressed it. */
+    public void openTab(String id) {
+        this.opens.accept(id);
+    }
+
     /** The tab that is open, or null for a grid without tabs. */
     private Tab open() {
         String id = this.openTab.get();

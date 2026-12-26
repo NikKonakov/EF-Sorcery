@@ -141,6 +141,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 │   ├── book/                    # the book's screen and pages; the moving backgrounds (backdrop/); the
 │   │                            #   window's frame, its living edges, the black lightning and its
 │   │                            #   cracks in the frame (window/)
+│   ├── check/                   # the game that plays by itself for the check client-start (./gradlew runClientCheck)
 │   ├── dig/                     # hit or dig in battle mode, and the test switch /sorcery test blocks
 │   └── ui/                      # the interface: UiBuilder, its colors and buttons, windows with
 │                                #   a title bar, and the F7 screen on which all of it is used

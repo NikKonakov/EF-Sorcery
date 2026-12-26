@@ -22,6 +22,11 @@ BROKEN_LOOT_TABLE = (
     "[20Dec2026 00:04:07.029] [Worker-Main-1/ERROR] [net.minecraft.world.level.storage.loot.LootDataType/]: Couldn't parse element "
     "ResourceKey[minecraft:root / minecraft:loot_table]:epicfight_sorcery:gameplay/cursed_relic_drop - Failed to parse either.\n")
 
+CLIENT_FINISHED = ("[27Dec2026 00:04:07.029] [Render thread/INFO] [com.sorcery.epicfightsorcery.client.check.ClientCheck/]: "
+                   "Client check finished: 30 pictures, 0 problems\n")
+CLIENT_MISSED = ("[27Dec2026 00:04:05.029] [Render thread/ERROR] [com.sorcery.epicfightsorcery.client.check.ClientCheck/]: "
+                 "Client check: waited 60 ticks in vain for the blow of base\n")
+
 
 class CheckServerLogTest(unittest.TestCase):
 
@@ -43,6 +48,21 @@ class CheckServerLogTest(unittest.TestCase):
     def test_an_error_about_the_mod_fails_a_run_whose_tests_passed(self):
         problems, _ = check_server_log.judge(START + BROKEN_LOOT_TABLE + ALL_PASSED)
         self.assertEqual(["The server logged 1 error(s) about this mod."], problems)
+
+
+    def test_a_game_that_played_to_its_end(self):
+        problems, lines = check_server_log.judge(CLIENT_FINISHED, client=True)
+        self.assertEqual([], problems)
+        self.assertIn("Pictures taken: 30.", lines)
+
+    def test_a_game_that_stopped_in_the_middle(self):
+        problems, _ = check_server_log.judge("", client=True)
+        self.assertEqual(1, len(problems))
+        self.assertTrue(problems[0].startswith("The game stopped before the end"))
+
+    def test_a_step_of_the_game_that_did_not_happen(self):
+        problems, _ = check_server_log.judge(CLIENT_MISSED + CLIENT_FINISHED, client=True)
+        self.assertEqual(["The client logged 1 error(s) about this mod."], problems)
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@
 #   static-checks  reads the resource and data files for mistakes that compile fine and
 #                  only show in game: missing textures, text keys, ids with a typo
 #   server-start   starts a real dedicated server with the mod and runs the GameTests
+#   client-start   starts a real game window, plays a minute by itself and takes pictures
 #
 # A red check names the job; open it and read the Summary page first. docs/ci.md explains
 # each check and what only a person in game can test.
@@ -132,3 +133,68 @@ jobs:
             run/crash-reports/
           if-no-files-found: ignore
           retention-days: 14
+
+  # Starts the game itself on a screen that exists only in memory, drawn by the processor. The run
+  # "clientCheck" makes a flat world, fights in every style, opens the test menu and the book, takes
+  # pictures and stops (src/main/java/.../client/check). A crash, a step that does not happen and an
+  # error about the mod in the log make it fail.
+  client-start:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # The screen in memory, Mesa's drawing without a graphics card, and what makes the pictures small.
+      - name: Install a screen
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb libgl1-mesa-dri libglx-mesa0 imagemagick
+
+      # New and not proven: until this check has been green once, a failure is only a warning.
+      - name: Start the game and let it play
+        id: play
+        continue-on-error: true
+        timeout-minutes: 14
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "true"
+          GALLIUM_DRIVER: llvmpipe
+          ALSOFT_DRIVERS: "null"
+        run: xvfb-run -a -s "-screen 0 1280x720x24" bash tools/ci/gradle_retry.sh runClientCheck
+
+      - name: Read the log of the game
+        if: always()
+        continue-on-error: true
+        run: python3 tools/ci/check_server_log.py --client run/client-check/logs/latest.log
+
+      # Only the log and the pictures, nothing of the game's own files.
+      - name: Upload the pictures and the log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: client-pictures
+          path: |
+            run/client-check/pictures/
+            run/client-check/logs/latest.log
+            run/client-check/crash-reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # An agent in a cloud session can read this page and not the download above.
+      - name: Small copies of the pictures, as text
+        if: always()
+        run: |
+          shopt -s nullglob
+          for picture in run/client-check/pictures/*.png; do
+            echo "::group::$(basename "$picture" .png)"
+            convert "$picture" -resize 640x -quality 60 jpg:- | base64 -w 4000
+            echo "::endgroup::"
+          done
