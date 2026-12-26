@@ -1,0 +1,129 @@
+package com.sorcery.epicfightsorcery.energy;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.FloorWave;
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
+import com.sorcery.epicfightsorcery.combat.OncePerSwing;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
+import com.sorcery.epicfightsorcery.fist.HitSplash;
+import com.sorcery.epicfightsorcery.fist.OrdinaryHit;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.text.NumberText;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import yesman.epicfight.api.event.EpicFightEventHooks;
+import yesman.epicfight.api.event.types.entity.DealDamageEvent;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * Pierce: an ordinary attack with the skill key on goes through the enemy it hits, and the enemies beside him take a small share
+ * of it (the author: "if it did 10 damage, the nearest take about 2"). They are scratched and not stopped: no push, no stagger
+ * ({@link Prick}). The price grows with the blow, and with nobody beside him nothing is paid.
+ * <p>
+ * The share is of the blow's final damage, so a blow with Focus in it scratches more and costs more. One swing pierces once,
+ * through the first enemy it hurts, and whoever the swing hits himself is not scratched on top. Specials, the two blows out of the block
+ * (there the key feeds the block), a splash on the floor and the second impact of Divergent Fist do not pierce.
+ */
+public final class Pierce {
+    private Pierce() {}
+
+    /** {@code epicfight_sorcery:pierce}. */
+    public static final ResourceKey<DamageType> DAMAGE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE,
+        ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "pierce"));
+
+    /** A blow that landed and pierces at the end of this server tick, when it is known whom else the swing has hit. */
+    private record Landed(ServerPlayer player, LivingEntity target, float damage) {}
+
+    /** Only of the running tick, so nobody is kept here. Server thread only. */
+    private static final List<Landed> LANDED = new ArrayList<>();
+    private static final OncePerSwing PIERCED = new OncePerSwing();
+
+    /** Call once from the mod's set-up. */
+    public static void register() {
+        EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(Pierce::afterHitDealt);
+        NeoForge.EVENT_BUS.addListener(Pierce::afterServerTick);
+    }
+
+    /** Server, battle mode. The final damage of a hit is known. */
+    private static void afterHitDealt(DealDamageEvent.Post event) {
+        if (!(event.getEntityPatch().getOriginal() instanceof ServerPlayer player) || !(event.getModifiedDamage() > 0.0F)
+                || DivergentFist.isStriking() || HitSplash.isStriking() || !MeleeHits.isBlowOf(event.getDamageSource(), player)
+                || !asks(player) || PIERCED.isDone(player)
+                || FightingStyleEffects.ordinaryHitOf(event.getEntityPatch(), event.getDamageSource().getAnimation())
+                    .filter(hit -> hit != OrdinaryHit.ZONE && hit != OrdinaryHit.PUNISH).isEmpty()) {
+            return;
+        }
+        PIERCED.done(player);
+        LANDED.add(new Landed(player, event.getTarget(), event.getModifiedDamage()));
+    }
+
+    private static boolean asks(ServerPlayer player) {
+        return EnergySkill.PIERCE.has(player) && SkillKey.isOn(player);
+    }
+
+    private static void afterServerTick(ServerTickEvent.Post event) {
+        if (LANDED.isEmpty()) {
+            return;
+        }
+        List<Landed> now = List.copyOf(LANDED);
+        LANDED.clear();
+        for (Landed blow : now) {
+            if (!blow.player().isRemoved()) {
+                ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(blow.player(), ServerPlayerPatch.class);
+                pierces(blow.player(), blow.target(), blow.damage(), patch == null ? List.of() : patch.getCurrentlyActuallyHitEntities());
+            }
+        }
+    }
+
+    /**
+     * Server. A blow of this player went through this enemy: scratches the ones beside him, and takes the price if it scratched
+     * anybody. Public for the GameTests.
+     *
+     * @param damage what the blow did in the end
+     * @param hit    whom the swing has hit by itself
+     * @return whom it scratched: the picture of it, a ray from the target to each, belongs here
+     */
+    public static List<LivingEntity> pierces(ServerPlayer player, LivingEntity target, float damage, Collection<? extends LivingEntity> hit) {
+        float share = EnergyRules.pierced(damage, SorceryConfig.ENERGY_SKILLS.pierceShare.get().floatValue(), SorceryConfig.ENERGY_SKILLS.pierceMost.get().floatValue());
+        // Above its most a harder blow scratches no more, so it does not cost more either.
+        float counted = share / SorceryConfig.ENERGY_SKILLS.pierceShare.get().floatValue();
+        if (share <= 0.0F || !EnergySkill.PIERCE.canPay(player, counted)) {
+            return List.of();
+        }
+        List<LivingEntity> scratched = beside(player, target, hit).stream()
+            .filter(other -> Prick.hurts(player, other, DAMAGE_TYPE, share)).toList();
+        if (!scratched.isEmpty() && EnergySkill.PIERCE.pay(player, counted)) {
+            FightLog.note(player, "Pierce: " + NumberText.oneDecimal(share) + " to each of " + scratched.size() + " beside " + target.getName().getString() + ".");
+        }
+        return scratched;
+    }
+
+    /** The nearest enemies beside the one he hit, with no wall between: not himself, not the target, nobody the swing hit too. */
+    private static List<LivingEntity> beside(ServerPlayer player, LivingEntity target, Collection<? extends LivingEntity> hit) {
+        double reach = SorceryConfig.ENERGY_SKILLS.pierceReach.get();
+        return target.level().getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(reach + 1.0, 1.0, reach + 1.0),
+                other -> other != target && other != player && other.isAlive() && !hit.contains(other) && FloorWave.isEnemyOf(player, other)
+                    && EnergyRules.isBeside(other.position().distanceTo(target.position()), reach, target.getBbWidth(), other.getBbWidth())
+                    && target.hasLineOfSight(other))
+            .stream().sorted(Comparator.comparingDouble(other -> other.distanceToSqr(target)))
+            .limit(SorceryConfig.ENERGY_SKILLS.pierceTargets.get()).toList();
+    }
+
+    /** For the test panel ({@link EnergyPanel}): how it stands with this skill. */
+    static String panelWords(ServerPlayer player) {
+        return SkillKey.isOn(player) ? "the next attack scratches the enemies beside its target" : "ready; needs the skill key";
+    }
+}

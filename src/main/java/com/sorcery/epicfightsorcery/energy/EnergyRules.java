@@ -36,7 +36,18 @@ public final class EnergyRules {
     }
 
     /**
-     * Redirect: does this one stand beside the attacker, near enough to take his blow?
+     * Pierce: what each enemy beside the target takes of a blow.
+     *
+     * @param blow  what the blow did in the end
+     * @param share {@code pierceShare}
+     * @param most  {@code pierceMost}: the most one of them takes
+     */
+    public static float pierced(float blow, float share, float most) {
+        return Math.min(atLeastZero(blow) * atLeastZero(share), atLeastZero(most));
+    }
+
+    /**
+     * Redirect: does this one stand beside the attacker, near enough to take his blow? The Pierce asks the same about the one it goes through.
      *
      * @param distance      blocks from the middle of the one to the middle of the other
      * @param reach         {@code redirectReach}: blocks between the two bodies at most

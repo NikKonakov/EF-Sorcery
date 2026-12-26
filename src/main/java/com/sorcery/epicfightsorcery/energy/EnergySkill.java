@@ -26,6 +26,8 @@ public enum EnergySkill {
     QUICK_LEGS("Quick legs", SorceryConfig.ENERGY_SKILLS.quickLegsOn, SorceryConfig.ENERGY_SKILLS.quickLegsPrice),
     /** A parry with energy leads the blow into the enemy beside the attacker ({@link Redirect}). */
     REDIRECT("Redirect", SorceryConfig.ENERGY_SKILLS.redirectOn, SorceryConfig.ENERGY_SKILLS.redirectPrice),
+    /** An ordinary attack goes through its target and scratches the enemies beside him ({@link Pierce}). The price is for one point of the blow's damage. */
+    PIERCE("Pierce", SorceryConfig.ENERGY_SKILLS.pierceOn, SorceryConfig.ENERGY_SKILLS.piercePrice),
     /** A wall sends a thrown enemy back to his fists ({@link Rebound}). The price is for one bounce. */
     REBOUND("Rebound", SorceryConfig.ENERGY_SKILLS.reboundOn, SorceryConfig.ENERGY_SKILLS.reboundPrice),
     /** A blow that would kill gives him time to earn his life back ({@link BorrowedTime}). The price is for one second of that time: the bar is its clock. */
@@ -77,7 +79,12 @@ public enum EnergySkill {
 
     /** Server. Does his bar hold the price? Asks only. */
     public boolean canPay(ServerPlayer player) {
-        return CursedEnergy.canPay(player, this.price());
+        return this.canPay(player, 1.0F);
+    }
+
+    /** The same for a skill whose price is for one of something, such as a point of damage: does the bar hold it so many times? */
+    public boolean canPay(ServerPlayer player, float times) {
+        return CursedEnergy.canPay(player, this.price() * times);
     }
 
     /** Both sides, for the player's own client too: does the bar hold the price, as far as this side knows it? */
@@ -95,6 +102,11 @@ public enum EnergySkill {
 
     /** Server. Takes the price, or nothing when he has too little. */
     public boolean pay(ServerPlayer player) {
-        return CursedEnergy.spend(player, this.price(), this.shownName);
+        return this.pay(player, 1.0F);
+    }
+
+    /** Server. Takes the price so many times over ({@link #canPay(ServerPlayer, float)}), or nothing. */
+    public boolean pay(ServerPlayer player, float times) {
+        return CursedEnergy.spend(player, this.price() * times, this.shownName);
     }
 }

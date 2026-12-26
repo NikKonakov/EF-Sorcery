@@ -41,6 +41,13 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue redirectSeconds;
     public final ModConfigSpec.DoubleValue redirectStunSeconds;
 
+    public final ModConfigSpec.BooleanValue pierceOn;
+    public final ModConfigSpec.DoubleValue piercePrice;
+    public final ModConfigSpec.DoubleValue pierceShare;
+    public final ModConfigSpec.DoubleValue pierceMost;
+    public final ModConfigSpec.DoubleValue pierceReach;
+    public final ModConfigSpec.IntValue pierceTargets;
+
     public final ModConfigSpec.BooleanValue reboundOn;
     public final ModConfigSpec.DoubleValue reboundPrice;
     public final ModConfigSpec.DoubleValue reboundBlocks;
@@ -59,7 +66,7 @@ public final class EnergySkillsConfig {
 
         builder.comment("The skills of cursed energy: what the violet bar is spent on. Every price is a share of the full bar, 0 to 1.",
             "All numbers are first values and not balanced yet. With too little energy a skill does not come, and nothing is taken.",
-            "Outburst, Thorns, Quick legs and Redirect come only while the skill key is held (mouse button 5 by default): it is a key of its own,",
+            "Outburst, Thorns, Quick legs, Redirect and Pierce come only while the skill key is held (mouse button 5 by default): it is a key of its own,",
             "not the energy key, and with energyKey.toggle a press switches it on and the next press off.").push("energySkills");
         refillPauseSeconds = file.track(builder
             .comment("Seconds after a payment in which the bar does not refill by itself. Hits still fill it.")
@@ -160,6 +167,28 @@ public final class EnergySkillsConfig {
         redirectStunSeconds = file.track(builder
             .comment("Seconds the one who took the blow staggers.")
             .defineInRange("redirectStunSeconds", 0.6, 0.0, 10.0));
+        builder.pop();
+
+        builder.comment("Pierce: an ordinary attack with the skill key on goes through the enemy it hits, and the enemies beside him take a small share of it.",
+            "They are not pushed and not stunned, and it is no blow of the player: no Focus, no energy. With nobody beside him nothing is paid.").push("pierce");
+        pierceOn = file.track(builder
+            .comment("false = Sorcerers do not have this skill.")
+            .define("pierceOn", true));
+        piercePrice = file.track(builder
+            .comment("Its price for one point of damage the blow did, as a share of the full bar: with 0.01 a blow of 5 costs a twentieth.")
+            .defineInRange("piercePrice", 0.01, 0.0, 1.0));
+        pierceShare = file.track(builder
+            .comment("The share of the blow each of them takes: with 0.2 a blow of 10 gives each of them 2.")
+            .defineInRange("pierceShare", 0.2, 0.0, 10.0));
+        pierceMost = file.track(builder
+            .comment("The most one of them takes from one blow, in points of health (2 = one heart).")
+            .defineInRange("pierceMost", 4.0, 0.0, 1000.0));
+        pierceReach = file.track(builder
+            .comment("Blocks between the one he hit and an enemy beside him at most, body to body.")
+            .defineInRange("pierceReach", 2.0, 0.0, 16.0));
+        pierceTargets = file.track(builder
+            .comment("How many of them one blow scratches at most, the nearest first.")
+            .defineInRange("pierceTargets", 3, 1, 64));
         builder.pop();
 
         builder.comment("Rebound: an enemy whom a blow sent flying and whom a wall stops comes back from the wall, bent over, in front of the fists.",

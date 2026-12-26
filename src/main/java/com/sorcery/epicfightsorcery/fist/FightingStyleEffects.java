@@ -359,6 +359,14 @@ public final class FightingStyleEffects {
         return place >= 0 && place == FightingStyleRules.finisherIndex(combo.size());
     }
 
+    /** Which ordinary hit is this clip, one of the series or one outside it, such as the counter? Empty for a special and any other clip. */
+    public static Optional<OrdinaryHit> ordinaryHitOf(LivingEntityPatch<?> patch, @Nullable AnimationAccessor<? extends StaticAnimation> clip) {
+        if (clip == null || fistStyleOf(patch).isEmpty()) {
+            return Optional.empty();
+        }
+        return SorceryDefense.blowOf(clip.registryName()).or(() -> ordinaryHit(patch, clip));
+    }
+
     /** Which ordinary hit of that combo is this clip? Empty for a special and any other clip. */
     private static Optional<OrdinaryHit> ordinaryHit(LivingEntityPatch<?> patch, @Nullable AnimationAccessor<? extends StaticAnimation> clip) {
         List<AnimationAccessor<? extends AttackAnimation>> combo = comboOf(patch);

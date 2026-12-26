@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.energy.BorrowedTime;
 import com.sorcery.epicfightsorcery.energy.EnergyPanel;
+import com.sorcery.epicfightsorcery.energy.Pierce;
 import com.sorcery.epicfightsorcery.energy.Rebound;
 import com.sorcery.epicfightsorcery.energy.Redirect;
 import com.sorcery.epicfightsorcery.energy.SkillTrials;
@@ -60,6 +61,7 @@ final class SorceryFightSetup {
         // The skills of cursed energy. The Outburst, Quick legs and breaking free have no event of their own:
         // the Zone, the dash and the dodge key ask them.
         Thorns.register();
+        Pierce.register();
         Redirect.register();
         Rebound.register();
         BorrowedTime.register();

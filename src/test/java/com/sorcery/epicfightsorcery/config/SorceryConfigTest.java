@@ -109,6 +109,12 @@ class SorceryConfigTest {
         keys.put("energySkills.redirect.redirectReach", 2.0);
         keys.put("energySkills.redirect.redirectSeconds", 4.0);
         keys.put("energySkills.redirect.redirectStunSeconds", 0.6);
+        keys.put("energySkills.pierce.pierceOn", true);
+        keys.put("energySkills.pierce.piercePrice", 0.01);
+        keys.put("energySkills.pierce.pierceShare", 0.2);
+        keys.put("energySkills.pierce.pierceMost", 4.0);
+        keys.put("energySkills.pierce.pierceReach", 2.0);
+        keys.put("energySkills.pierce.pierceTargets", 3);
         keys.put("energySkills.rebound.reboundOn", false);
         keys.put("energySkills.rebound.reboundPrice", 0.2);
         keys.put("energySkills.rebound.reboundBlocks", 2.5);

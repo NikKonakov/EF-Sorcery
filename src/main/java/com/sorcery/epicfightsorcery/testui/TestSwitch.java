@@ -74,7 +74,8 @@ public enum TestSwitch {
     ZONE("zone", "The Zone", "A Black Flash opens the Zone: harder blows, strengthened attacks for free, and the gauge fills faster",
         player -> !Zone.isOffForTest(player), Zone::toggleForTest, Zone::isOffForTest),
     FIRST_FLASH("firstflash", "First flash", "On the step Mastery the next special that can be one, or the next timed hit, is the first Black Flash",
-        FlashStep::isNextForTest, FlashStep::toggleNextForTest);
+        FlashStep::isNextForTest, FlashStep::toggleNextForTest),
+    PIERCE("pierce", EnergySkill.PIERCE, "With the skill key an ordinary attack also scratches the enemies beside the one it hits");
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

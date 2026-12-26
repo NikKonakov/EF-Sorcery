@@ -27,6 +27,15 @@ class EnergyRulesTest {
     private static final float CLOSE = 0.0001F;
 
     @Test
+    void aPiercingBlowGivesTheEnemiesBesideAFifthAndNeverMoreThanItsMost() {
+        assertEquals(2.0F, EnergyRules.pierced(10.0F, 0.2F, 4.0F), CLOSE);
+        assertEquals(4.0F, EnergyRules.pierced(40.0F, 0.2F, 4.0F), CLOSE);
+        assertEquals(0.0F, EnergyRules.pierced(0.0F, 0.2F, 4.0F), 0.0F);
+        assertEquals(0.0F, EnergyRules.pierced(Float.NaN, 0.2F, 4.0F), 0.0F);
+        assertEquals(0.0F, EnergyRules.pierced(10.0F, -1.0F, 4.0F), 0.0F);
+    }
+
+    @Test
     void thornsGiveBackAShareOfTheStoppedBlowAndMoreForAParry() {
         assertEquals(1.0F, EnergyRules.thorns(4.0F, 0.25F, false, 2.0F, 6.0F, 20.0F), CLOSE);
         assertEquals(2.0F, EnergyRules.thorns(4.0F, 0.25F, true, 2.0F, 6.0F, 20.0F), CLOSE);

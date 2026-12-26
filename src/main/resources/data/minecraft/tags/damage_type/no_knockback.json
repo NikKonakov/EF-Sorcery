@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "epicfight_sorcery:thorns"
+    "epicfight_sorcery:thorns",
+    "epicfight_sorcery:pierce"
   ]
 }

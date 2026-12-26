@@ -583,8 +583,8 @@ def check_known_traps(repo, report):
     )
     # Every damage number is in the config. These files strike with one of those; a blow somewhere else has a clip,
     # and its number comes with it.
-    # Thorns give back a share of a blow that was stopped: that share is a config value, and what goes back is no blow.
-    strikes = ("combat/FloorWave.java", "technique/DivergentFist.java", "energy/Thorns.java")
+    # Thorns and Pierce give on a share of a blow: that share is a config value, and what arrives is no blow (energy/Prick).
+    strikes = ("combat/FloorWave.java", "technique/DivergentFist.java", "energy/Prick.java")
     for java in repo.java:
         found = re.search(r"\.hurt\s*\(\s*[^)\s]|\.attack\s*\([^;]*InteractionHand", java.code)
         if found and "/gametest/" not in java.path and not java.path.endswith(strikes):

@@ -36,6 +36,7 @@ public final class EnergyPanel {
             case BREAK_FREE -> BreakFree::panelWords;
             case QUICK_LEGS -> QuickLegs::panelWords;
             case REDIRECT -> Redirect::panelWords;
+            case PIERCE -> Pierce::panelWords;
             case REBOUND -> Rebound::panelWords;
             case BORROWED_TIME -> BorrowedTime::panelWords;
         };

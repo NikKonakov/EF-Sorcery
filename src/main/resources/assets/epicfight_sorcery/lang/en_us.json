@@ -82,6 +82,9 @@
   "death.attack.epicfight_sorcery.thorns": "%1$s struck the cursed thorns of %2$s",
   "death.attack.epicfight_sorcery.thorns.item": "%1$s struck the cursed thorns of %2$s",
   "death.attack.epicfight_sorcery.thorns.player": "%1$s struck the cursed thorns of %2$s",
+  "death.attack.epicfight_sorcery.pierce": "%1$s stood too near the one %2$s hit",
+  "death.attack.epicfight_sorcery.pierce.item": "%1$s stood too near the one %2$s hit",
+  "death.attack.epicfight_sorcery.pierce.player": "%1$s stood too near the one %2$s hit",
 
   "message.epicfight_sorcery.book_needs_vanilla_mode": "Press %2$s, or leave battle mode (%1$s).",
 
@@ -470,6 +473,13 @@
   "epicfight_sorcery.configuration.redirectReach": "Redirect: how near the second enemy stands (blocks)",
   "epicfight_sorcery.configuration.redirectSeconds": "Redirect: the two fight each other (seconds)",
   "epicfight_sorcery.configuration.redirectStunSeconds": "Redirect: who took the blow staggers (seconds)",
+  "epicfight_sorcery.configuration.pierce": "Pierce",
+  "epicfight_sorcery.configuration.pierceOn": "Pierce: Sorcerers have it",
+  "epicfight_sorcery.configuration.piercePrice": "Pierce: price of one point of damage (share of the bar)",
+  "epicfight_sorcery.configuration.pierceShare": "Pierce: share of the blow that goes through",
+  "epicfight_sorcery.configuration.pierceMost": "Pierce: the most one enemy takes",
+  "epicfight_sorcery.configuration.pierceReach": "Pierce: how near they stand (blocks)",
+  "epicfight_sorcery.configuration.pierceTargets": "Pierce: how many it scratches",
   "epicfight_sorcery.configuration.rebound": "Rebound",
   "epicfight_sorcery.configuration.reboundOn": "Rebound: Sorcerers have it",
   "epicfight_sorcery.configuration.reboundPrice": "Rebound: price of one bounce (share of the bar)",

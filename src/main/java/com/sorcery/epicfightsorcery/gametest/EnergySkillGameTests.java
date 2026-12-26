@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.gametest;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
@@ -12,6 +13,7 @@ import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.energy.BorrowedTime;
 import com.sorcery.epicfightsorcery.energy.BreakFree;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.Pierce;
 import com.sorcery.epicfightsorcery.energy.Rebound;
 import com.sorcery.epicfightsorcery.energy.SkillKey;
 import com.sorcery.epicfightsorcery.energy.SkillKeyPayload;
@@ -29,7 +31,9 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
@@ -37,14 +41,15 @@ import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.registry.entries.EpicFightMobEffects;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The skills of cursed energy that have no place among the tests of the block ({@code energy/}): borrowed time, the Rebound
- * and breaking free.
+ * The skills of cursed energy that have no place among the tests of the block ({@code energy/}): borrowed time, the Rebound,
+ * breaking free and Pierce.
  * The Outburst and the Thorns belong to the raised guard and are tested in {@link DefenseGameTests}.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -360,7 +365,7 @@ public final class EnergySkillGameTests {
 
     /**
      * The two skills that pay by themselves are off in the game until a player can choose his skills: a Sorcerer
-     * has neither, a blow that would kill him gives him no time, and a blow of his marks nobody for the wall. The five skills he asks
+     * has neither, a blow that would kill him gives him no time, and a blow of his marks nobody for the wall. The six skills he asks
      * for with a key are his. A tester has the two for as long as he tries them, and with test mode off he has them no more.
      */
     @GameTest(template = "empty")
@@ -386,7 +391,7 @@ public final class EnergySkillGameTests {
                 wrong.add("the switch of " + skill.shownName() + " did not give it to him");
             }
         }
-        for (TestSwitch each : List.of(TestSwitch.OUTBURST, TestSwitch.THORNS, TestSwitch.BREAK_FREE, TestSwitch.QUICK_LEGS, TestSwitch.REDIRECT)) {
+        for (TestSwitch each : List.of(TestSwitch.OUTBURST, TestSwitch.THORNS, TestSwitch.BREAK_FREE, TestSwitch.QUICK_LEGS, TestSwitch.REDIRECT, TestSwitch.PIERCE)) {
             if (each.flip(player) || EnergySkill.valueOf(each.name()).has(player)) {
                 wrong.add("the switch of " + each.shownName() + " did not take it from him");
             }
@@ -398,13 +403,91 @@ public final class EnergySkillGameTests {
             wrong.add("with test mode off he still has a skill he only tried");
         }
         if (!EnergySkill.OUTBURST.has(player) || !EnergySkill.THORNS.has(player) || !EnergySkill.BREAK_FREE.has(player)
-                || !EnergySkill.QUICK_LEGS.has(player) || !EnergySkill.REDIRECT.has(player)) {
+                || !EnergySkill.QUICK_LEGS.has(player) || !EnergySkill.REDIRECT.has(player) || !EnergySkill.PIERCE.has(player)) {
             wrong.add("with test mode off a skill he took away for the test is still gone");
         }
         zombie.discard();
         DefenseGameTests.leave(patch);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    // =====================================================================
+    // Pierce
+    // =====================================================================
+
+    /**
+     * Pierce: a blow of ten scratches the enemy beside its target for two and costs its share of the bar. The target, a villager, one
+     * who stands too far away and one the swing has hit by itself lose nothing. With nobody beside him nothing is paid,
+     * and above the most one enemy takes a harder blow does not cost more.
+     */
+    @GameTest(template = "empty")
+    public static void aPiercingBlowScratchesTheEnemiesBeside(GameTestHelper helper) {
+        ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_pierce", FightingStyle.DIVERGENT);
+        ServerPlayer player = patch.getOriginal();
+        float full = SorceryConfig.ceTuning().capacity();
+        SorceryPlayers.get(player).setCursedEnergy(full);
+        Mob target = SpecialMoveGameTests.put(helper, EntityType.HUSK, 1.2);
+        Mob beside = SpecialMoveGameTests.put(helper, EntityType.HUSK, 2.6);
+        Mob hitToo = SpecialMoveGameTests.put(helper, EntityType.HUSK, 2.0);
+        Mob villager = SpecialMoveGameTests.put(helper, EntityType.VILLAGER, 2.4);
+        Mob far = SpecialMoveGameTests.put(helper, EntityType.HUSK, 6.0);
+        List<LivingEntity> scratched = Pierce.pierces(player, target, 10.0F, List.of(target, hitToo));
+        float lost = beside.getMaxHealth() - beside.getHealth();
+        float paid = full - energy(player);
+        // Armour of a husk takes a little of any damage, so the loss is measured against the same damage without armour.
+        float most = 10.0F * SorceryConfig.ENERGY_SKILLS.pierceShare.get().floatValue();
+        boolean onlyHim = scratched.equals(List.of(beside)) && lost > 0.0F && lost <= most + CLOSE;
+        boolean theRestIsWell = List.of(target, hitToo, villager, far).stream().allMatch(mob -> mob.getHealth() == mob.getMaxHealth());
+        boolean price = Math.abs(paid - 10.0F * EnergySkill.PIERCE.price() * full) < CLOSE;
+
+        SorceryPlayers.get(player).setCursedEnergy(full);
+        boolean nobodyBeside = Pierce.pierces(player, far, 10.0F, List.of(far)).isEmpty() && energy(player) == full;
+        Pierce.pierces(player, target, 1000.0F, List.of(target, hitToo));
+        float forTheMost = SorceryConfig.ENERGY_SKILLS.pierceMost.get().floatValue() / SorceryConfig.ENERGY_SKILLS.pierceShare.get().floatValue();
+        boolean noDearer = Math.abs(full - energy(player) - forTheMost * EnergySkill.PIERCE.price() * full) < CLOSE;
+        List.of(target, beside, hitToo, villager, far).forEach(Mob::discard);
+        DefenseGameTests.leave(patch);
+        helper.assertTrue(onlyHim && theRestIsWell && price && nobodyBeside && noDearer,
+            "scratched only the one beside: " + onlyHim + " (" + scratched.size() + " of them, he lost " + lost + "); the others are well: " + theRestIsWell
+                + "; paid " + paid + " of " + full + "; nobody beside him costs nothing: " + nobodyBeside + "; a blow above the most costs no more: " + noDearer);
+        helper.succeed();
+    }
+
+    /** Through Epic Fight's own hit: an ordinary punch with the skill key pierces, the same punch without it and a special with it do not. */
+    @GameTest(template = "empty")
+    public static void onlyAnOrdinaryAttackWithTheSkillKeyPierces(GameTestHelper helper) {
+        ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_pierce_key", FightingStyle.DIVERGENT);
+        ServerPlayer player = patch.getOriginal();
+        SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
+        AnimationAccessor<? extends AttackAnimation> punch = patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).getAutoAttackMotion(patch).get(0);
+        swings(helper, patch, punch, false, plain -> swings(helper, patch, SorcerySpecials.TWO_HAND_PUSH, true, special ->
+            swings(helper, patch, punch, true, pierced -> {
+                SkillKey.setHeld(player, false);
+                DefenseGameTests.leave(patch);
+                helper.assertTrue(plain == 0.0F && special == 0.0F && pierced > 0.0F,
+                    "the one beside lost " + plain + " to a plain punch, " + special + " to a special with the key and " + pierced + " to a punch with the key");
+                helper.succeed();
+            })));
+    }
+
+    /** Hits somebody with this clip and tells, two ticks later, what the one beside him has lost. */
+    private static void swings(GameTestHelper helper, ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> clip, boolean withTheKey, Consumer<Float> then) {
+        ServerPlayer player = patch.getOriginal();
+        Mob target = SpecialMoveGameTests.put(helper, EntityType.HUSK, 1.2);
+        Mob beside = SpecialMoveGameTests.put(helper, EntityType.HUSK, 2.4);
+        target.setNoAi(true);
+        beside.setNoAi(true);
+        OncePerSwing.swingOver(player);
+        SkillKey.setHeld(player, withTheKey);
+        patch.playAnimationInstantly(clip);
+        target.hurt(patch.getDamageSource(clip, InteractionHand.MAIN_HAND), 8.0F);
+        helper.runAfterDelay(2, () -> {
+            float lost = beside.getMaxHealth() - beside.getHealth();
+            target.discard();
+            beside.discard();
+            then.accept(lost);
+        });
     }
 
     /**
