@@ -1002,7 +1002,7 @@ public final class ChaseGameTests {
                     last = zombie.getHealth();
                 }
                 // Until the impact is over: only then does he fly.
-                for (int tick = 0; tick < 10; tick++) {
+                for (int tick = 0; tick < Math.round(SorceryConfig.impactSeconds(SpecialHit.CHASE_HEADBUTT) * 20.0F) + 5; tick++) {
                     tick(patch);
                 }
                 boolean staggers = plays(hurt, SorcerySpecials.STAGGERED);

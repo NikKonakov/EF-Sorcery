@@ -112,7 +112,7 @@ public final class HeavyImpactGameTests {
             boolean broken = enemy == Enemy.WHILE_THE_BLOW_IS_BROKEN_OFF;
             boolean atTheRightTime = broken ? seen.fliesAfter() >= 1 && seen.fliesAfter() <= 4
                 : seen.fliesAfter() >= impact - 1 && seen.fliesAfter() <= impact + 4;
-            boolean waits = broken || seen.waited() >= impact - 1 && seen.waited() <= impact + 1;
+            boolean waits = broken || seen.waited() >= impact - 1 && seen.waited() <= impact + 2;
             // Whoever dies plays Epic Fight's own death for one tick, and it moves him a little.
             double sways = enemy == Enemy.IS_KILLED ? 0.1 : 0.0;
             boolean stays = seen.inTheImpact() < 0.1 + sways && seen.between() > 0.5 - sways;
@@ -154,7 +154,7 @@ public final class HeavyImpactGameTests {
             if (SpecialMoveGameTests.plays(patch, blow.clip)) {
                 traveller.go(patch, blow.clip.get());
                 float moved = playing.getElapsedTime() - playing.getPrevElapsedTime();
-                // A tenth of a tick, or a tick that lies half in the impact. In the struck pose it is a thousandth.
+                // A twentieth of a tick or more, or a tick that lies half in the impact. In the struck pose it is a thousandth.
                 waited += stood != null && moved > 0.002F && moved < 0.03F ? 1 : 0;
             }
             if (kind == Enemy.WHILE_THE_BLOW_IS_BROKEN_OFF && sinceTheHit == 2) {

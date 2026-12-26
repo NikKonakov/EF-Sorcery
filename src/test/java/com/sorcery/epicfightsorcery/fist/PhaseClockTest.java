@@ -241,6 +241,10 @@ class PhaseClockTest {
         assertEquals(plain.endlag() + 0.288F, heavy.endlag(), 0.001F);
         assertEquals(plain.secondsUntil(HEAVY.stands()) + 0.288F, heavy.secondsUntil(HEAVY.stands()), 0.001F);
         assertEquals(plain.standSeconds(), heavy.standSeconds(), 0.001F);
+        // A longer impact lets the clip creep no further, or he would sink into the enemy.
+        PhaseClock longer = plain.withImpact(2.0F * IMPACT);
+        assertEquals(heavy.goesOnAt(), longer.goesOnAt(), 0.001F);
+        assertEquals(2.0F * IMPACT, longer.secondsBetween(HEAVY.closes(), longer.goesOnAt()), 0.001F);
         // The same after the clip was begun later or asked about another outcome.
         assertEquals(IMPACT, heavy.after(BlowOutcome.MISSED).after(BlowOutcome.HIT).begunLater(0.0F, 1.0F).impact(), 0.0F);
     }

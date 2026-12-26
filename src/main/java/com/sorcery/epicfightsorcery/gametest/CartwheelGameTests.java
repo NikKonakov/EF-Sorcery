@@ -16,6 +16,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
@@ -599,12 +600,13 @@ public final class CartwheelGameTests {
     public static void theStaggerAfterThatEndsByItself(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
         List<String> wrong = new ArrayList<>();
+        int impact = Math.round(SorceryConfig.impactSeconds(SpecialHit.CARTWHEEL_KICK) * 20.0F);
         for (boolean toTheLeft : new boolean[] {false, true}) {
             Wheel wheel = new Wheel(helper, toTheLeft, 1.2).inASeries(0);
             boolean first = wheel.hits(0);
             int[] stunned = new int[1];
             wheel.play(tick -> stunned[0] += wheel.kicked != NEVER && wheel.hurt.isStunned() ? 1 : 0);
-            boolean right = first && wheel.blows == 1 && !wheel.tippedOver && stunned[0] >= 16 && stunned[0] <= 36 && !wheel.hurt.isStunned()
+            boolean right = first && wheel.blows == 1 && !wheel.tippedOver && stunned[0] >= 10 + impact && stunned[0] <= 30 + impact && !wheel.hurt.isStunned()
                 && wheel.standsInFrontOfHim();
             check(right, wheel, wrong);
             if (!right) {

@@ -115,6 +115,8 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
     private static final float FASTEST_WAY_BACK = 2.0F;
     /** In the impact the clip creeps on at this share of its speed: the weight still goes into the enemy. */
     private static final float CREEPS = 0.1F;
+    /** But never by more seconds of the clip than this, however long the impact: he would sink into the enemy. */
+    private static final float CREEPS_AT_MOST = 0.032F;
     private static final float TICK = 0.05F;
     /** No phase takes no time at all, or a clip would jump. */
     private static final float SHORTEST = TICK;
@@ -216,7 +218,7 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
 
     /** The seconds of the clip that pass in the impact. */
     private float impactDrawn() {
-        return hasHit() && impact > 0.0F ? Math.min(impact * CREEPS, untilHeStands() / 2.0F) : 0.0F;
+        return hasHit() && impact > 0.0F ? Math.min(Math.min(impact * CREEPS, CREEPS_AT_MOST), untilHeStands() / 2.0F) : 0.0F;
     }
 
     /** Real seconds by which the impact makes the way from the attack to the struck pose longer. */
