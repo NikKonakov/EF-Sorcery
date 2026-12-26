@@ -112,18 +112,6 @@ public final class ChargeEffects {
         sound(player, SorcerySounds.BATTLE_MODE_READY.get());
     }
 
-    /**
-     * The next blow of this player really carries energy: the key is on and the Focus is enough. Violet
-     * sparks at the fists, a few and quiet, because with a held key they are there for a long time.
-     */
-    public static void energyInFists(ServerPlayer player) {
-        if (hidden(player)) {
-            return;
-        }
-        Vec3 fists = fists(player);
-        send(player.serverLevel(), ParticleTypes.WITCH, fists.x, fists.y, fists.z, 1, 0.12, 0.08, 0.12, 0.0);
-    }
-
     /** The energy key went on for a blow that will carry energy: a low hum, touched by a small bowl. */
     public static void energyOn(ServerPlayer player) {
         if (!hidden(player)) {

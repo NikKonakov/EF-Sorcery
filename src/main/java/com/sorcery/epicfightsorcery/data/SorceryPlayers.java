@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.data;
 
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.ce.FocusSignals;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
@@ -82,9 +83,9 @@ public final class SorceryPlayers {
         return withUnsaved(player, get(player).toUpdate());
     }
 
-    /** Adds what is worked out and not saved: the stance, the fight, and the gauge of Black Flash with its lock. */
+    /** Adds what is worked out and not saved: the stance, the energy that is seen, the fight, and the gauge of Black Flash with its lock. */
     private static SorceryView withUnsaved(ServerPlayer player, SorceryView view) {
-        return view.withUnsaved(FocusCharge.stanceEntry(player), CombatTracker.isInCombat(player)).withFlash(FlashGauge.view(player));
+        return view.withUnsaved(FocusCharge.stanceEntry(player), FocusSignals.shown(player), CombatTracker.isInCombat(player)).withFlash(FlashGauge.view(player));
     }
 
     /** True for a Sorcerer, on either side. Cheap enough to call every tick. */

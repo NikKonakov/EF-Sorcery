@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.fx;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sorcery.epicfightsorcery.client.fx.EffectSheet.Cell;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.LightTexture;
@@ -91,6 +92,18 @@ final class Brush {
         flat(cell, middle, ahead.cross(upwards), upwards);
     }
 
+    /**
+     * A flame that stands on a place and looks at the camera.
+     *
+     * @param foot the middle of its lower edge
+     * @param top  where it burns to
+     */
+    void flame(Cell cell, Vec3 foot, double width, double height, Vec3 top) {
+        Vec3 upwards = onTheScreen(top, up).scale(height / 2.0);
+        // The lowest pixels of a flame are its thin foot, so it stands a little deeper.
+        flat(cell, foot.add(upwards.scale(0.86)), ahead.cross(upwards.normalize()).scale(width / 2.0), upwards);
+    }
+
     private void flat(Cell cell, Vec3 middle, Vec3 toTheRight, Vec3 upwards) {
         corner(middle.subtract(toTheRight).add(upwards), cell.left(), cell.top(), WHITE);
         corner(middle.subtract(toTheRight).subtract(upwards), cell.left(), cell.bottom(), WHITE);
@@ -149,6 +162,44 @@ final class Brush {
             corner(back.add(before.scale(behind)), left, cell.bottom(), WHITE);
             before = now;
         }
+    }
+
+    /**
+     * A band through these places that looks at the camera, such as the light behind a fist.
+     *
+     * @param places  from its newest end to its oldest, at least two
+     * @param shares  how far along the cell each of them lies, 0 to 1
+     * @param width   at its newest end; the oldest is a third narrower
+     */
+    void band(Cell cell, List<Vec3> places, double[] shares, double width) {
+        Vec3 lastAcross = up;
+        for (int i = 0; i + 1 < places.size(); i++) {
+            Vec3 across = across(places, i, lastAcross);
+            Vec3 nextAcross = across(places, i + 1, across);
+            lastAcross = across;
+            float from = cell.left() + (cell.right() - cell.left()) * (float) shares[i];
+            float to = cell.left() + (cell.right() - cell.left()) * (float) shares[i + 1];
+            Vec3 half = across.scale(width / 2.0 * (1.0 - 0.35 * shares[i]));
+            Vec3 nextHalf = nextAcross.scale(width / 2.0 * (1.0 - 0.35 * shares[i + 1]));
+            corner(places.get(i).subtract(half), from, cell.top(), WHITE);
+            corner(places.get(i).add(half), from, cell.bottom(), WHITE);
+            corner(places.get(i + 1).add(nextHalf), to, cell.bottom(), WHITE);
+            corner(places.get(i + 1).subtract(nextHalf), to, cell.top(), WHITE);
+        }
+    }
+
+    private Vec3 across(List<Vec3> places, int which, Vec3 otherwise) {
+        Vec3 along = places.get(Math.max(0, which - 1)).subtract(places.get(Math.min(places.size() - 1, which + 1)));
+        Vec3 across = along.cross(places.get(which).subtract(eye));
+        return across.length() < 1.0E-6 ? otherwise : across.normalize();
+    }
+
+    /** Four corners in the world, in order round the picture, beginning at its upper left. */
+    void side(Cell cell, Vec3 upperLeft, Vec3 lowerLeft, Vec3 lowerRight, Vec3 upperRight) {
+        corner(upperLeft, cell.left(), cell.top(), WHITE);
+        corner(lowerLeft, cell.left(), cell.bottom(), WHITE);
+        corner(lowerRight, cell.right(), cell.bottom(), WHITE);
+        corner(upperRight, cell.right(), cell.top(), WHITE);
     }
 
     private void corner(Vec3 place, float u, float v, int color) {

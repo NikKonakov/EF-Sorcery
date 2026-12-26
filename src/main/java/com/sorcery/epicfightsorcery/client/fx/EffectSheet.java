@@ -49,6 +49,9 @@ final class EffectSheet extends RenderType {
     /** Rows of blocks that a shock wave loses one after the other. */
     static final int WAVE_PICTURES = 6;
 
+    /** Pictures of a flame that burns on. */
+    static final int FLAME_PICTURES = 8;
+
     /** A plain white pixel, for whatever brings its colour itself. */
     static final Cell WHITE = Cell.of(244, 4, 1, 1);
 
@@ -59,6 +62,11 @@ final class EffectSheet extends RenderType {
     private static final int FIRE_TOP = 256;
     private static final int FIRE_SIZE = 16;
     private static final int LICKS_LEFT = 128;
+    private static final int COATS_TOP = 288;
+    private static final int COAT_SIZE = 32;
+    private static final int BLADES_LEFT = 64;
+    private static final int BLADE_WIDTH = 48;
+    private static final int BLADE_HEIGHT = 12;
 
     private EffectSheet(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean affectsCrumbling, boolean sortOnUpload, Runnable setUp, Runnable clear) {
         super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setUp, clear);
@@ -79,9 +87,31 @@ final class EffectSheet extends RenderType {
         return Cell.of(WAVE_LEFT, ((focus ? FightingStyle.values().length : row(style)) * WAVE_PICTURES + picture) * WAVE_HEIGHT, WAVE_WIDTH, WAVE_HEIGHT);
     }
 
-    /** A small tongue of the Focus's fire. */
-    static Cell lick(int picture) {
-        return Cell.of(LICKS_LEFT + picture * FIRE_SIZE, FIRE_TOP, FIRE_SIZE, FIRE_SIZE);
+    /**
+     * A small tongue of fire that dies.
+     *
+     * @param violet the fire of cursed energy and not the one of the Focus
+     */
+    static Cell lick(boolean violet, int picture) {
+        return Cell.of(LICKS_LEFT + picture * FIRE_SIZE, FIRE_TOP + (violet ? FIRE_SIZE : 0), FIRE_SIZE, FIRE_SIZE);
+    }
+
+    /** A flame that burns on; after the last picture comes the first. */
+    static Cell flame(boolean violet, int picture) {
+        return Cell.of(picture % FLAME_PICTURES * FIRE_SIZE, FIRE_TOP + (violet ? FIRE_SIZE : 0), FIRE_SIZE, FIRE_SIZE);
+    }
+
+    /**
+     * What runs over the skin of a burning limb, with holes. It moves up by a pixel with every picture: the tile stands twice in the
+     * sheet, one under the other, so that it can.
+     */
+    static Cell coat(boolean violet, int width, int height, int picture) {
+        return Cell.of(violet ? COAT_SIZE : 0, COATS_TOP + picture % COAT_SIZE, width, height);
+    }
+
+    /** The blade of light behind a limb that strikes; its left end is the newest. */
+    static Cell blade() {
+        return Cell.of(BLADES_LEFT, COATS_TOP, BLADE_WIDTH, BLADE_HEIGHT);
     }
 
     /** The rows of the sheet, named here so that a new order of the styles moves no picture. */

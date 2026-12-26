@@ -10,4 +10,5 @@ public final class EffectSwitches {
     private EffectSwitches() {}
 
     public static final ClientSwitch HITS = ClientSwitch.of("hits", "Hits", "The picture of a blow in the shape and the colour of its style, blue with Focus");
+    public static final ClientSwitch FIRE = ClientSwitch.of("fire", "Fire", "Blue fire on the fists while the next blow carries Focus, and on the hand or foot that strikes; a special with Focus has a violet heart");
 }

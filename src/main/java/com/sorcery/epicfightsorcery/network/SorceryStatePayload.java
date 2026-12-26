@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.network;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.EnergyShown;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
@@ -45,6 +46,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         buffer.writeEnum(view.fightingStyle());
         buffer.writeEnum(view.styleStep());
         buffer.writeVarInt(view.entry());
+        buffer.writeEnum(view.energy());
         // The two parts for the player's own client are optional: one boolean each says whether it follows.
         buffer.writeBoolean(view.own().isPresent());
         if (view.own().isPresent()) {
@@ -90,6 +92,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         FightingStyle fightingStyle = buffer.readEnum(FightingStyle.class);
         StyleStep styleStep = buffer.readEnum(StyleStep.class);
         int entry = buffer.readVarInt();
+        EnergyShown energy = buffer.readEnum(EnergyShown.class);
         Optional<SorceryView.Own> own = buffer.readBoolean()
             // Java works arguments out from left to right, so they are read in the order they were written.
             ? Optional.of(new SorceryView.Own(buffer.readFloat(), buffer.readFloat(), buffer.readBoolean(),
@@ -111,7 +114,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             progress = Optional.of(new SorceryView.Progress(steps, new LinkedHashSet<>(featList), relicEaten, pathChosen,
                 unseenProgress, awakeningUnseen, style));
         }
-        return new SorceryStatePayload(entityId, new SorceryView(path, stage, divergentFist, fightingStyle, styleStep, entry, own, progress));
+        return new SorceryStatePayload(entityId, new SorceryView(path, stage, divergentFist, fightingStyle, styleStep, entry, energy, own, progress));
     }
 
     @Override

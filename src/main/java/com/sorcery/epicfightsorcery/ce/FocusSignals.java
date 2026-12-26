@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.ce;
 
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.data.EnergyShown;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -19,7 +20,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /**
  * Tells a Sorcerer what his Focus is doing, so that he understands it without reading (step 4 of the new
  * rules of the Focus): his own game is told about the key, the mix and each gain ({@link FocusSignsPayload}),
- * a sound tells him that the key went on, his fists spark while the next blow really carries energy, and
+ * a sound tells him that the key went on, his fists burn while the next blow really carries energy, and
  * until his first blow with energy a line shows him the key. A press during an ordinary special is shown and
  * heard only when that special is over, because it is the blow after it that gets the energy
  * ({@link FocusSigns#showsKeyOn}).
@@ -29,8 +30,6 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class FocusSignals {
     private FocusSignals() {}
 
-    /** Tunes how often the sparks on the fists are sent: every this many ticks. */
-    private static final int SPARK_INTERVAL_TICKS = 4;
     /** Tunes how often the line about the key comes back while it still applies. The game shows it for about three seconds. */
     private static final int LINE_INTERVAL_TICKS = 200;
 
@@ -48,7 +47,7 @@ public final class FocusSignals {
             .told(payload.keyOn(), payload.mixTicksLeft(), payload.gain(), payload.doubled(), Util.getMillis());
     }
 
-    /** Server, every tick of a player: the key went on or off for what he does now or next, its sound, the sparks, the line. */
+    /** Server, every tick of a player: the key went on or off for what he does now or next, its sound, the line. */
     static void tick(ServerPlayer player) {
         SorceryData data = SorceryPlayers.get(player);
         if (!data.isSorcerer()) {
@@ -62,14 +61,10 @@ public final class FocusSignals {
             send(player, shown, 0.0F, false);
         }
         boolean carries = FocusCharge.nextBlowTakes(player);
-        // Heard once, when the key goes on for what comes now, and only when the next blow will really carry energy, like the sparks:
-        // with too little Focus the silence says so. A press during an ordinary special is heard when that special is over.
+        // Heard once, when the key goes on for what comes now, and only when the next blow will really carry energy, like the fire on his
+        // fists: with too little Focus the silence says so. A press during an ordinary special is heard when that special is over.
         if (changed && shown && carries) {
             ChargeEffects.energyOn(player);
-        }
-        // An ordinary special shows no energy, although the blow after it may have some.
-        if (keyOn && carries && !isInOrdinarySpecial(player) && player.tickCount % SPARK_INTERVAL_TICKS == 0) {
-            ChargeEffects.energyInFists(player);
         }
         if (!keyOn && carries && !data.knowsEnergyKey() && CombatTracker.isInCombat(player)) {
             showTheKey(player);
@@ -85,6 +80,21 @@ public final class FocusSignals {
     private static boolean showsKeyOn(ServerPlayer player) {
         return FocusSigns.showsKeyOn(FocusCharge.asksEnergy(player), isInOrdinarySpecial(player), Chasing.keyCountsInTheSpecial(player),
             player.getData(SorceryAttachments.ENERGY_KEY).wasToldOn());
+    }
+
+    /**
+     * Server. What everybody sees of the Focus this player is about to spend. It is asked in every tick of every player, so it
+     * asks the cheap questions first.
+     */
+    public static EnergyShown shown(ServerPlayer player) {
+        if (!SorceryPlayers.get(player).isSorcerer() || ChargeEffects.hidden(player)) {
+            return EnergyShown.NONE;
+        }
+        if (SpecialMoves.moveRunning(player).isPresent()) {
+            // An ordinary special shows none, although the blow after it may have some.
+            return isInOrdinarySpecial(player) ? EnergyShown.NONE : EnergyShown.SPECIAL;
+        }
+        return FocusCharge.asksEnergy(player) && FocusCharge.nextBlowTakes(player) ? EnergyShown.NEXT_BLOW : EnergyShown.NONE;
     }
 
     /** Server. The Focus of this player has just grown by good fighting. */

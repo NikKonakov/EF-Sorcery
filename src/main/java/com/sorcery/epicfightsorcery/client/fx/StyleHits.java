@@ -3,7 +3,6 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
-import java.util.Arrays;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.Entity;
@@ -11,7 +10,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.types.AttackAnimation;
-import yesman.epicfight.api.animation.types.AttackAnimation.JointColliderPair;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
@@ -84,7 +82,7 @@ public final class StyleHits {
             return null;
         }
         float seconds = from.isAtOnce() ? playing.getElapsedTime() : from.seconds();
-        List<String> limbs = thoseThatStrike(attack.getPhaseByTime(seconds).colliders);
+        List<String> limbs = LimbPlace.thatStrike(attack.getPhaseByTime(seconds).colliders);
         Vec3 place = Vec3.ZERO;
         Vec3 moved = Vec3.ZERO;
         for (String joint : limbs) {
@@ -93,12 +91,5 @@ public final class StyleHits {
                 .subtract(LimbPlace.end(patch, attack.getRawPose(Math.max(0.0F, seconds - SWINGS_FOR)), joint, partialTick)));
         }
         return limbs.isEmpty() ? null : new Limbs(place.scale(1.0 / limbs.size()), moved.scale(1.0 / limbs.size()));
-    }
-
-    /** A blow may have a second box on the elbow or the hips, to meet somebody who stands close. That is not what strikes, unless it is all there is. */
-    private static List<String> thoseThatStrike(JointColliderPair[] boxes) {
-        List<String> all = Arrays.stream(boxes).map(box -> box.getFirst().getName()).distinct().toList();
-        List<String> ends = all.stream().filter(joint -> !joint.equals("Root") && !joint.startsWith("Elbow")).toList();
-        return ends.isEmpty() ? all : ends;
     }
 }

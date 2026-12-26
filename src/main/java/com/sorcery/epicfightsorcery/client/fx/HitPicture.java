@@ -176,7 +176,7 @@ final class HitPicture implements DrawnEffect {
             if (seconds < tongue.seconds()) {
                 double age = seconds / tongue.seconds();
                 Vec3 now = brush.nearer(tongue.at(place, seconds, TONGUE_DRAG, -TONGUE_RISES), 0.2);
-                brush.standing(EffectSheet.lick(picture(age, EffectSheet.LICK_PICTURES)), now, (0.42 - 0.18 * age) * size, tongue.speed().add(0.0, 0.8, 0.0));
+                brush.standing(EffectSheet.lick(false, picture(age, EffectSheet.LICK_PICTURES)), now, (0.42 - 0.18 * age) * size, tongue.speed().add(0.0, 0.8, 0.0));
                 goesOn = true;
             }
         }

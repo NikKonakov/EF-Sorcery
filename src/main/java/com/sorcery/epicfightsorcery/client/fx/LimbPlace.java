@@ -1,10 +1,15 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.fist.StruckPicture;
+import java.util.Arrays;
+import java.util.List;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import yesman.epicfight.api.animation.Pose;
+import yesman.epicfight.api.animation.types.AttackAnimation.JointColliderPair;
 import yesman.epicfight.api.model.Armature;
 import yesman.epicfight.api.utils.math.OpenMatrix4f;
 import yesman.epicfight.api.utils.math.Vec3f;
@@ -14,9 +19,15 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 final class LimbPlace {
     private LimbPlace() {}
 
+    /** Blocks from the joint of a forearm, which is the elbow, to the knuckles. */
+    private static final double FIST = 0.33;
+    /** Epic Fight draws a player's own arms in first person so far below his eyes, and with an angle of view of its own. */
+    private static final double BELOW_THE_EYES = 0.05;
+    private static final double HALF_ANGLE_OF_THE_HANDS = Math.toRadians(35.0);
+
     /** The far end of the limb with this joint: the fist or the sole. Of any other joint, such as the head's, the joint itself. */
     static Vec3 end(LivingEntityPatch<?> patch, Pose pose, String joint, float partialTick) {
-        return inTheWorld(patch, pose, joint, new Vec3(0.0, StruckPicture.endOf(joint), 0.0), partialTick);
+        return inTheWorld(patch, pose, joint, new Vec3(0.0, joint.startsWith("Hand") ? FIST : StruckPicture.endOf(joint), 0.0), partialTick);
     }
 
     /** @param place in the joint's own space, in which the limb runs along y */
@@ -30,5 +41,37 @@ final class LimbPlace {
         // goes through one buffer that both sides of a single-player game share.
         Vector3f size = patch.getDrawnScale();
         return entity.getPosition(partialTick).add(fromHisFeet.x * size.x(), fromHisFeet.y * size.y(), fromHisFeet.z * size.z());
+    }
+
+    /**
+     * The same, but where the player sees it: in first person his arms are not at his body, Epic Fight draws them fixed to the
+     * camera.
+     */
+    static Vec3 seen(LivingEntityPatch<?> patch, Pose pose, String joint, Vec3 place, float partialTick) {
+        if (!isHisOwnView(patch.getOriginal())) {
+            return inTheWorld(patch, pose, joint, place, partialTick);
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        Camera camera = minecraft.gameRenderer.getMainCamera();
+        Armature body = patch.getArmature();
+        Vec3 fromHisFeet = OpenMatrix4f.transform(body.getBoundTransformFor(pose, body.searchJointByName(joint)), place);
+        double eyes = patch.getOriginal().getDimensions(net.minecraft.world.entity.Pose.STANDING).eyeHeight() + BELOW_THE_EYES;
+        // So much wider that it lies on the hands although the world is seen with another angle.
+        double wider = Math.tan(Math.toRadians(minecraft.options.fov().get() / 2.0)) / Math.tan(HALF_ANGLE_OF_THE_HANDS);
+        return camera.getPosition().add(new Vec3(camera.getLeftVector()).scale(-fromHisFeet.x * wider))
+            .add(new Vec3(camera.getUpVector()).scale((fromHisFeet.y - eyes) * wider)).add(new Vec3(camera.getLookVector()).scale(-fromHisFeet.z));
+    }
+
+    /** The player at this computer looks out of his own eyes. */
+    static boolean isHisOwnView(LivingEntity entity) {
+        Minecraft minecraft = Minecraft.getInstance();
+        return entity == minecraft.getCameraEntity() && minecraft.options.getCameraType().isFirstPerson();
+    }
+
+    /** The joints of the limbs that strike with these boxes. A blow may have a second box on the elbow or the hips, to meet somebody who stands close. That is not what strikes, unless it is all there is. */
+    static List<String> thatStrike(JointColliderPair[] boxes) {
+        List<String> all = Arrays.stream(boxes).map(box -> box.getFirst().getName()).distinct().toList();
+        List<String> ends = all.stream().filter(joint -> !joint.equals("Root") && !joint.startsWith("Elbow")).toList();
+        return ends.isEmpty() ? all : ends;
     }
 }

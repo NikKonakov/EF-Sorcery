@@ -26,7 +26,7 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class DrawnEffects {
 
     private static final float TICKS_PER_SECOND = 20.0F;
-    /** More at once than any fight shows. The oldest goes first, so nothing can pile up. */
+    /** More at once than any fight shows. Beyond that no new one begins, so nothing can pile up. */
     private static final int MOST = 256;
 
     /** @param from the moment it began, in ticks like {@link #ticks} */
@@ -42,12 +42,12 @@ public final class DrawnEffects {
         NeoForge.EVENT_BUS.addListener(DrawnEffects::onLoggingOut);
     }
 
-    /** @param partialTick of the picture in which it begins */
-    static void start(DrawnEffect effect, float partialTick) {
-        if (RUNNING.size() >= MOST) {
-            RUNNING.removeFirst();
-        }
-        RUNNING.add(new Running(effect, ticks + partialTick));
+    /**
+     * @param partialTick of the picture in which it begins
+     * @return false when there are too many already, and it is not drawn
+     */
+    static boolean start(DrawnEffect effect, float partialTick) {
+        return RUNNING.size() < MOST && RUNNING.add(new Running(effect, ticks + partialTick));
     }
 
     /** "Pre", as in {@code client/hitstop/HitStopClient}: the tick and the picture after it have the same time. */

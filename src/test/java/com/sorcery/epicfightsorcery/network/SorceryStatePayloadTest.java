@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.EnergyShown;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.StyleStep;
@@ -105,11 +106,11 @@ class SorceryStatePayloadTest {
     void theStanceAndTheFightArriveInTheirOwnPlaces() {
         SorceryView view = mixedData().toUpdate();
 
-        SorceryView inStance = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(2, false))).view();
+        SorceryView inStance = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(2, EnergyShown.SPECIAL, false))).view();
         assertTrue(inStance.inStance());
         assertEquals(2, inStance.entry());
         assertFalse(inStance.inCombat());
-        SorceryView inCombat = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(0, true))).view();
+        SorceryView inCombat = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(0, EnergyShown.NONE, true))).view();
         assertFalse(inCombat.inStance());
         assertTrue(inCombat.inCombat());
         assertEquals(42.0F, inCombat.cursedEnergy());
@@ -123,7 +124,7 @@ class SorceryStatePayloadTest {
         SorceryView view = mixedData().toUpdate().withFlash(flash);
 
         assertEquals(flash, throughTheWire(new SorceryStatePayload(7, view)).view().flash());
-        assertEquals(flash, throughTheWire(new SorceryStatePayload(7, view.withUnsaved(2, true))).view().flash(),
+        assertEquals(flash, throughTheWire(new SorceryStatePayload(7, view.withUnsaved(2, EnergyShown.NONE, true))).view().flash(),
             "the stance and the fight leave the gauge as it is");
         assertEquals(FlashView.NONE, throughTheWire(new SorceryStatePayload(7, view.forWatchers())).view().flash(),
             "how near somebody is to a Black Flash is not for other players");
