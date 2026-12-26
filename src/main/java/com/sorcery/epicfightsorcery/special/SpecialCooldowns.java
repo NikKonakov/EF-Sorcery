@@ -1,0 +1,106 @@
+package com.sorcery.epicfightsorcery.special;
+
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+/**
+ * The cooldowns of the specials that prolong a combo ({@link SpecialCooldown}), in the running game. The server decides: it starts
+ * one when the move begins and refuses the move until it is over. The player's own client gets the list, so that it asks itself the same
+ * before it sends a press, and the slot can show what waits and for how long ({@link #of(Player)}).
+ * <p>
+ * A death, another style, the way back to Human and {@link #clear} end them. They are not saved.
+ */
+public final class SpecialCooldowns {
+    private SpecialCooldowns() {}
+
+    /** Called by {@link SpecialMoves#init}. */
+    static void init() {
+        NeoForge.EVENT_BUS.addListener(SpecialCooldowns::onChangedDimension);
+    }
+
+    /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
+    public static void registerPayloads(PayloadRegistrar registrar) {
+        registrar.playToClient(SpecialCooldownsPayload.TYPE, SpecialCooldownsPayload.STREAM_CODEC, SpecialCooldowns::onPayload);
+    }
+
+    /** Client. No client-only class is used, so a dedicated server may load this. */
+    private static void onPayload(SpecialCooldownsPayload payload, IPayloadContext context) {
+        context.player().setData(SorceryAttachments.SPECIAL_COOLDOWNS, payload.waiting());
+    }
+
+    /** The server's player stays the same one, the client makes a new one that knows of nothing. */
+    private static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && !kept(player).isEmpty()) {
+            PacketDistributor.sendToPlayer(player, new SpecialCooldownsPayload(kept(player)));
+        }
+    }
+
+    /** Both sides. Every special of this player that has to wait now, the one that was used first at the front. */
+    public static List<SpecialCooldown> of(Player player) {
+        return kept(player).stream().filter(one -> !one.isOver(now(player))).toList();
+    }
+
+    /** Both sides. The cooldown of this special; empty when it does not have to wait. */
+    public static Optional<SpecialCooldown> of(Player player, SpecialMove move) {
+        return of(player).stream().filter(one -> one.move() == move).findFirst();
+    }
+
+    /** Both sides. May this special be used again? */
+    public static boolean isReady(Player player, SpecialMove move) {
+        return of(player, move).isEmpty();
+    }
+
+    /** Server. This special begins now. Nothing happens for one that has no cooldown. */
+    static void begins(ServerPlayer player, SpecialMove move) {
+        int ticks = ticksOf(move);
+        if (ticks > 0) {
+            keep(player, Stream.concat(of(player).stream().filter(one -> one.move() != move), Stream.of(new SpecialCooldown(move, now(player), ticks))).toList());
+        }
+    }
+
+    /** Server. All of this player's specials may be used at once. Public for a switch in the test tools and for the GameTests. */
+    public static void clear(ServerPlayer player) {
+        keep(player, List.of());
+    }
+
+    /** Server, every tick: what is over goes, what belongs to another style too, and a changed setting counts at once. Public for the GameTests. */
+    public static void tick(ServerPlayer player) {
+        if (kept(player).isEmpty()) {
+            return;
+        }
+        Optional<FightingStyle> style = SorceryPlayers.fightingStyleInUse(player);
+        keep(player, kept(player).stream().map(one -> one.lasting(ticksOf(one.move())))
+            .filter(one -> !one.isOver(now(player)) && style.filter(own -> SpecialCooldown.belongsTo(one.move(), own)).isPresent()).toList());
+    }
+
+    private static int ticksOf(SpecialMove move) {
+        return SpecialCooldown.ticksOf(SorceryConfig.specialCooldownSeconds(move));
+    }
+
+    private static void keep(ServerPlayer player, List<SpecialCooldown> waiting) {
+        if (!waiting.equals(kept(player))) {
+            player.setData(SorceryAttachments.SPECIAL_COOLDOWNS, waiting);
+            PacketDistributor.sendToPlayer(player, new SpecialCooldownsPayload(waiting));
+        }
+    }
+
+    private static List<SpecialCooldown> kept(Player player) {
+        return player.getData(SorceryAttachments.SPECIAL_COOLDOWNS);
+    }
+
+    private static long now(Player player) {
+        return player.level().getGameTime();
+    }
+}

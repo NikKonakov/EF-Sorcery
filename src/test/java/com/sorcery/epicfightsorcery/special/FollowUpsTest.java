@@ -149,9 +149,9 @@ class FollowUpsTest {
         }
     }
 
-    /** The cartwheel after a hit before the last goes on with the series, once in each; nothing else does (the author, Dec 26). */
+    /** The cartwheel after a hit before the last goes on with the series; nothing else does (the author, Dec 26). How often is asked of its cooldown. */
     @Test
-    void theCartwheelGoesOnWithASeriesOnce() {
+    void onlyTheCartwheelGoesOnWithASeries() {
         for (FollowUps.Row row : FollowUps.TABLE) {
             boolean extended = row.style() == FightingStyle.STEP_IN && row.hit() == Opening.COMBO && row.held() != Held.BACK;
             assertEquals(extended, FollowUps.extendsTheSeries(row.move(), row.hit()), row.toString());
@@ -160,34 +160,24 @@ class FollowUpsTest {
         assertFalse(state.mayExtend(SpecialMove.CARTWHEEL_KICK), "out of standing");
         state.hitOpens(FightingStyle.STEP_IN, Opening.LAST);
         assertFalse(state.mayExtend(SpecialMove.CARTWHEEL_KICK), "after the last hit");
-        state.hitOpens(FightingStyle.STEP_IN, Opening.COMBO);
-        assertTrue(state.mayExtend(SpecialMove.CARTWHEEL_KICK));
-        assertFalse(state.mayExtend(SpecialMove.FINAL_BLOW));
-        state.followUpBegins();
-        state.extended();
-        state.hitOpens(FightingStyle.STEP_IN, Opening.COMBO);
-        assertFalse(state.mayExtend(SpecialMove.CARTWHEEL_KICK), "a second one in the same series");
-        state.seriesBegins();
-        assertTrue(state.mayExtend(SpecialMove.CARTWHEEL_KICK), "the next series");
+        for (int hit = 0; hit < 2; hit++) {
+            state.hitOpens(FightingStyle.STEP_IN, Opening.COMBO);
+            assertTrue(state.mayExtend(SpecialMove.CARTWHEEL_KICK));
+            assertFalse(state.mayExtend(SpecialMove.FINAL_BLOW));
+            assertEquals(SpecialMove.CARTWHEEL_KICK, state.choice().with(Held.NONE), "without a movement key too");
+            state.followUpBegins();
+            assertFalse(state.mayExtend(SpecialMove.CARTWHEEL_KICK), "one hit opens one");
+        }
     }
 
-    /** The author, Dec 26: without a movement key too, but only the one that goes on with the series. A second one has to be asked for with its key. */
+    /** What a key alone asks for: only that decides whether the player has to wait for it. */
     @Test
-    void withoutAKeyTheCartwheelComesOnceInASeries() {
-        ChaseState state = new ChaseState();
-        state.hitOpens(FightingStyle.STEP_IN, Opening.COMBO);
-        assertEquals(SpecialMove.CARTWHEEL_KICK, state.choice().with(Held.NONE));
-        state.followUpBegins();
-        state.extended();
-        state.hitOpens(FightingStyle.STEP_IN, Opening.COMBO);
-        assertNull(state.choice().with(Held.NONE));
-        assertEquals(SpecialMove.CARTWHEEL_KICK, state.choice().with(Held.LEFT));
-        assertEquals(SpecialMove.COUNTER_BARRAGE, state.choice().with(Held.BACK));
-        state.hitOpens(FightingStyle.STEP_IN, Opening.LAST);
-        assertEquals(SpecialMove.RISING_UPPERCUT, state.choice().with(Held.NONE));
-        state.seriesBegins();
-        state.hitOpens(FightingStyle.STEP_IN, Opening.COMBO);
-        assertEquals(SpecialMove.CARTWHEEL_KICK, state.choice().with(Held.NONE));
+    void aKeySaysWhichMoveItAsksFor() {
+        FollowUpChoice again = new FollowUpChoice(FightingStyle.FOLDING, Optional.of(SpecialMove.CHASE_FORWARD), Optional.of(Opening.COMBO), Optional.of(SpecialMove.CHASE_ROUND));
+        assertEquals(Optional.of(SpecialMove.CHASE_ROUND), again.ofKey(Held.LEFT));
+        assertEquals(Optional.of(SpecialMove.CHASE_OFF), again.ofKey(Held.BACK));
+        assertEquals(Optional.empty(), again.ofKey(Held.NONE));
+        assertEquals(Optional.empty(), again.ofKey(Held.SNEAK));
     }
 
     /** What comes from neutral only is no answer to a hit. */

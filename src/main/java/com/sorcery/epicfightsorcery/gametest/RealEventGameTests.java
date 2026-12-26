@@ -29,6 +29,7 @@ import com.sorcery.epicfightsorcery.hotbar.EmptySlotPayload;
 import com.sorcery.epicfightsorcery.network.SorceryStatePayload;
 import com.sorcery.epicfightsorcery.special.ChasePayload;
 import com.sorcery.epicfightsorcery.special.OutcomePayload;
+import com.sorcery.epicfightsorcery.special.SpecialCooldownsPayload;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.testui.TestPanelPayload;
@@ -604,7 +605,7 @@ public final class RealEventGameTests {
     public static void thePacketsAreRegisteredAndReachTheirHandlers(GameTestHelper helper) {
         // CLIENTBOUND: a client receives it. SERVERBOUND: the server receives it.
         List.of(SorceryStatePayload.TYPE, FeatEarnedPayload.TYPE, HitStopPayload.TYPE, ChasePayload.TYPE, OutcomePayload.TYPE,
-            SprintStartPayload.TYPE, FocusSignsPayload.TYPE,
+            SprintStartPayload.TYPE, FocusSignsPayload.TYPE, SpecialCooldownsPayload.TYPE,
             SpecialFxPayload.TYPE, TestPanelPayload.TYPE, FightLogPayload.TYPE, EmptySlotPayload.TYPE)
             .forEach(type -> assertRegistered(helper, type, PacketFlow.CLIENTBOUND));
         List.of(ChargeKeyPayload.TYPE, GuardPressPayload.TYPE, ChoosePathPayload.TYPE, BookOpenedPayload.TYPE, EmptySlotPayload.TYPE)

@@ -29,7 +29,6 @@ import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
-import yesman.epicfight.api.event.types.player.ComboAttackEvent;
 import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
 import yesman.epicfight.skill.SkillDataManager;
 import yesman.epicfight.skill.SkillSlots;
@@ -53,7 +52,6 @@ public final class Chasing {
     /** Called by {@link SpecialMoves#init}. */
     static void init() {
         EpicFightEventHooks.Entity.TAKE_DAMAGE_POST.registerEvent(Chasing::afterDamageTaken);
-        EpicFightEventHooks.Player.COMBO_ATTACK.registerEvent(Chasing::beforeOrdinaryHit);
     }
 
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
@@ -74,25 +72,46 @@ public final class Chasing {
     }
 
     /**
-     * Both sides. The leap that may follow the hit at once, with this movement key held; empty when none may, and in
-     * every style without a chase: its follow-ups wait for the pause after the hit, as every special does.
+     * Both sides. The leap that may follow the hit at once, with this movement key held; empty when none may, when it has to wait for its
+     * cooldown, and in every style without a chase: its follow-ups wait for the pause after the hit, as every special does.
      */
     static Optional<SpecialMove> nextLeap(PlayerPatch<?> patch, ChaseRules.Held held) {
-        return next(patch, held).filter(SpecialMove::isLeap);
+        return next(patch, held).filter(move -> move.isLeap() && SpecialCooldowns.isReady(patch.getOriginal(), move));
     }
 
     /**
      * Both sides, every style. What the key gives after the hit that has just landed, with this movement key held; empty when
      * the hit opened nothing for it. Where the way round the enemy is not free, or
-     * the enemy is not the size it is drawn for, the leap without a key comes in its place.
+     * the enemy is not the size it is drawn for, the leap without a key comes in its place. It is also the answer when the move has to wait for
+     * its cooldown: then no other one takes its place, and whoever asks has to look at {@link SpecialCooldowns} too.
      */
     static Optional<SpecialMove> next(PlayerPatch<?> patch, ChaseRules.Held held) {
         return choice(patch).flatMap(choice -> {
+            Optional<SpecialMove> waits = choice.ofKey(held).filter(move -> !SpecialCooldowns.isReady(patch.getOriginal(), move));
+            if (waits.isPresent()) {
+                return waits;
+            }
             SpecialMove wanted = choice.with(held);
             boolean blocked = wanted == SpecialMove.CHASE_ROUND
                 && !SpecialPaths.mayGoRound(patch.getOriginal(), patch.getOriginal().getYRot(), held == ChaseRules.Held.LEFT);
             return blocked ? choice.fits() : Optional.ofNullable(wanted);
         });
+    }
+
+    /**
+     * Both sides. The special that the key will give after the ordinary hit he is in, once it lands, has to wait for its cooldown. Then a press that comes
+     * early is worth nothing. Not asked where energy can open another leap in its place.
+     */
+    static boolean willHaveToWait(PlayerPatch<?> patch, ChaseRules.Held held) {
+        ResourceLocation clip = patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName();
+        if (clip == null || !SpecialMoves.isPlaying(patch, clip.toString())) {
+            return false;
+        }
+        ChaseRules.Opening hit = openingOf(patch, clip);
+        return hit != null && SpecialMoves.styleInHand(patch)
+            .filter(style -> !ChaseRules.chases(style) || !SorceryPlayers.view(patch.getOriginal()).styleStep().isAtLeast(SorceryConfig.specialEnergyFrom()))
+            .flatMap(style -> FollowUps.of(style, hit, held).or(() -> FollowUps.of(style, hit, ChaseRules.Held.NONE)))
+            .filter(move -> !SpecialCooldowns.isReady(patch.getOriginal(), move)).isPresent();
     }
 
     private static Optional<FollowUpChoice> choice(PlayerPatch<?> patch) {
@@ -278,26 +297,18 @@ public final class Chasing {
         return ChaseRules.laysDown(number, limits);
     }
 
-    /** Server. Epic Fight is about to choose the next ordinary hit: is it the first of a series? */
-    private static void beforeOrdinaryHit(ComboAttackEvent event) {
-        if (nextOfTheSeries(event.getPlayerPatch()) == 0) {
-            of(event.getPlayerPatch().getOriginal()).seriesBegins();
-        }
-    }
-
     /** Server. Which ordinary hit comes next, counted from 0. Every special sets it back to the first. */
     static int nextOfTheSeries(ServerPlayerPatch patch) {
         return patch.getSkill(SkillSlots.COMBO_ATTACKS).getDataManager().getDataValueOptional(EpicFightSkillDataKeys.COMBO_COUNTER).orElse(0);
     }
 
-    /** Server. The special that has just hit goes on with the series: next comes this ordinary hit, and no second special does the same. */
+    /** Server. The special that has just hit goes on with the series: next comes this ordinary hit. */
     static void seriesGoesOn(ServerPlayerPatch patch, int next) {
         SkillDataManager data = patch.getSkill(SkillSlots.COMBO_ATTACKS).getDataManager();
         if (data.hasData(EpicFightSkillDataKeys.COMBO_COUNTER)) {
             data.setData(EpicFightSkillDataKeys.COMBO_COUNTER, next);
         }
         ChaseState chase = of(patch.getOriginal());
-        chase.extended();
         chase.seriesClip = String.valueOf(patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName());
         tellClient(patch.getOriginal(), chase);
         FightLog.note(patch.getOriginal(), "The series goes on with hit " + (next + 1) + ".");

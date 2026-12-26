@@ -21,7 +21,11 @@ public record FollowUpChoice(FightingStyle style, Optional<SpecialMove> fits, Op
     /** The move with this movement key held; null for none. Whether the way round an enemy is free is asked elsewhere. */
     @Nullable
     public SpecialMove with(ChaseRules.Held held) {
-        return keys.flatMap(hit -> FollowUps.of(style, hit, held)).filter(move -> held != ChaseRules.Held.NONE)
-            .filter(move -> notThis.filter(move::equals).isEmpty()).or(() -> fits).orElse(null);
+        return ofKey(held).filter(move -> notThis.filter(move::equals).isEmpty()).or(() -> fits).orElse(null);
+    }
+
+    /** The move that this movement key alone asks for, also when it may not come now; empty without a key and for one without a row. */
+    Optional<SpecialMove> ofKey(ChaseRules.Held held) {
+        return held == ChaseRules.Held.NONE ? Optional.empty() : keys.flatMap(hit -> FollowUps.of(style, hit, held));
     }
 }

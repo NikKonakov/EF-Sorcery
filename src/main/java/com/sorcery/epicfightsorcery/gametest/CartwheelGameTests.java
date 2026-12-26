@@ -511,7 +511,10 @@ public final class CartwheelGameTests {
         succeed(helper, wrong);
     }
 
-    /** Inside a series that a cartwheel has gone on with, the key without a direction gives nothing any more, in the wheel's own pause and after the next hit. */
+    /**
+     * Inside a series that a cartwheel has gone on with, the key without a direction gives nothing in the wheel's own pause, and after the next
+     * hit it waits for the cooldown of the cartwheel ({@code SpecialCooldownGameTests}).
+     */
     @GameTest(template = "empty")
     public static void theSecondPressInTheSeriesGivesNothing(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
@@ -563,11 +566,11 @@ public final class CartwheelGameTests {
 
     /**
      * After an ordinary hit before the last (the author, Dec 26): the enemy staggers right in front of him, and the next ordinary
-     * hit is the second of the series and finds him. A second cartwheel in the same series kicks him over as always, and
-     * after the first hit of a new one the enemy staggers again.
+     * hit is the second of the series and finds him. So it is with a second cartwheel in the same series: how often he may use it is the
+     * business of its cooldown alone, which this test goes round.
      */
     @GameTest(template = "empty")
-    public static void afterAHitTheSeriesGoesOnOnce(GameTestHelper helper) {
+    public static void afterAHitTheSeriesGoesOn(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
         List<String> wrong = new ArrayList<>();
         for (boolean toTheLeft : new boolean[] {false, true}) {
@@ -577,12 +580,12 @@ public final class CartwheelGameTests {
                 wheel.begin();
                 boolean second = wheel.hits(1);
                 boolean inFront = wheel.standsInFrontOfHim();
-                boolean onHisFeet = !wheel.tippedOver && !wheel.knockedDown;
                 String after = wheel.toString();
                 wheel.goThrough(tick -> { });
-                if (!first || !second || !inFront || !onHisFeet || !wheel.tippedOver) {
+                boolean onHisFeet = !wheel.tippedOver && !wheel.knockedDown;
+                if (!first || !second || !inFront || !onHisFeet || wheel.blows != 1) {
                     wrong.add("the first hit landed " + first + ", the second after the wheel " + second + ", the enemy in front " + inFront
-                        + ", on his feet " + onHisFeet + ", " + wheel.lastHit + " (" + after + "), the second wheel: " + wheel);
+                        + ", on his feet after both wheels " + onHisFeet + ", " + wheel.lastHit + " (" + after + "), the second wheel: " + wheel);
                 }
                 wheel.leave();
                 return null;

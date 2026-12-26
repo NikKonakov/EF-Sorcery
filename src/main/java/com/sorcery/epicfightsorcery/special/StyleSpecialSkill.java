@@ -89,7 +89,7 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
     public void executeOnServer(SkillContainer container, CompoundTag arguments) {
         // A press without the value, as in the GameTests, reads as 0: no movement key.
         ChaseRules.Held held = ChaseRules.Held.read(arguments.getInt(HELD));
-        if (!SpecialMoves.mayFollow(container.getServerExecutor(), held)) {
+        if (!SpecialMoves.mayFollow(container.getServerExecutor(), held) || SpecialMoves.moveNow(container.getServerExecutor(), held).isEmpty()) {
             return;
         }
         // First Epic Fight's part: it lowers a raised guard and tells the player's client.

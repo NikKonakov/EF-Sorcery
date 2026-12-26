@@ -21,9 +21,11 @@ import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.FollowUpChoice;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
+import com.sorcery.epicfightsorcery.special.SpecialCooldown;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.EnemyWatch;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
+import java.util.List;
 import java.util.Optional;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -225,6 +227,13 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<ChaseState>> CHASE =
         REGISTRY.register("chase", () -> AttachmentType.builder(() -> new ChaseState()).build());
+
+    /**
+     * {@code epicfight_sorcery:special_cooldowns}: which of this player's specials have to wait and for how long, on the server and, told by it, on
+     * his own client ({@code special/SpecialCooldowns}). Unsaved and not copied on death.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<List<SpecialCooldown>>> SPECIAL_COOLDOWNS =
+        REGISTRY.register("special_cooldowns", () -> AttachmentType.builder(() -> List.<SpecialCooldown>of()).build());
 
     /**
      * {@code epicfight_sorcery:client_chase_next}: on a client, what the server last said the special key

@@ -212,11 +212,12 @@ class ChaseRulesTest {
         assertNull(chase.next(), "the second leap has to be paid");
         assertTrue(chase.isWayOpen(), "the way stays open while its clip plays: the key may still come");
         assertFalse(chase.isOver());
-        // The clip is over and nothing paid: the chase is over, and a new one has to wait.
+        // The clip is over and nothing paid: the chase is over. The next hit begins a new one.
         chase.tooLate();
         assertTrue(chase.isOver());
-        chase.hitLanded(Opening.COMBO, PAID, 1030L, LIMITS);
-        assertNull(chase.next());
+        chase.hitLanded(Opening.COMBO, PLAIN, 1030L, LIMITS);
+        assertEquals(SpecialMove.CHASE_FORWARD, chase.next());
+        assertEquals(1, chase.leapBegins(chase.next(), PLAIN, 1035L, LIMITS));
     }
 
     @Test
@@ -275,19 +276,46 @@ class ChaseRulesTest {
         assertEquals(2, chase.leapBegins(chase.next(), PAID, 1045L, LIMITS));
     }
 
+    /** How soon the same leap may come again is the business of its cooldown (the author, Dec 26), so a hit never has to wait for a new chase. */
     @Test
-    void afterTheEndANewChaseHasToWait() {
+    void afterTheEndAHitBeginsANewChaseAndASlowLeapHasToWait() {
         ChaseState chase = hitAt1000(PAID);
         chase.leapBegins(chase.next(), PAID, 1005L, LIMITS);
         chase.end();
-        chase.hitLanded(Opening.COMBO, PAID, 1040L, LIMITS);
-        assertNull(chase.next(), "35 ticks after the last leap");
-        assertEquals(0, chase.leapBegins(SpecialMove.CHASE_START, PAID, 1044L, LIMITS), "a slow leap now belongs to no chase");
+        assertEquals(0, chase.leapBegins(SpecialMove.CHASE_START, PAID, 1044L, LIMITS), "39 ticks after the last leap: it belongs to no chase");
         chase.leapLanded(STANDS, PAID, 1046L, LIMITS);
         assertNull(chase.next());
-        chase.hitLanded(Opening.COMBO, PAID, 1046L, LIMITS);
-        assertEquals(SpecialMove.CHASE_FORWARD, chase.next(), "41 ticks after it");
+        chase.hitLanded(Opening.COMBO, PAID, 1050L, LIMITS);
+        assertEquals(SpecialMove.CHASE_FORWARD, chase.next());
         assertEquals(0, chase.leaps());
+        chase.end();
+        chase.enemyMissed(PLAIN, 1052L, LIMITS);
+        assertEquals(SpecialMove.CHASE_FORWARD, chase.next(), "a blow he has dodged");
+        chase.end();
+        chase.hitBlocked(PLAIN, 1054L, LIMITS);
+        assertEquals(SpecialMove.CHASE_ROUND, chase.choice().with(Held.LEFT), "a shield");
+    }
+
+    /** Every hit of a series opens a plain leap, also after one that has landed. While the next one can be paid the chase goes on instead. */
+    @Test
+    void everyHitOpensAPlainLeapAnew() {
+        ChaseState chase = hitAt1000(PLAIN);
+        chase.leapBegins(SpecialMove.CHASE_ROUND, PLAIN, 1005L, LIMITS);
+        chase.leapLanded(STANDS, PLAIN, 1013L, LIMITS);
+        assertNull(chase.next());
+        chase.hitLanded(Opening.COMBO, PLAIN, 1020L, LIMITS);
+        assertEquals(SpecialMove.CHASE_FORWARD, chase.next());
+        assertEquals(SpecialMove.CHASE_ROUND, chase.choice().with(Held.LEFT), "the cooldown says when, not the chase");
+        chase.leapBegins(SpecialMove.CHASE_FORWARD, PLAIN, 1025L, LIMITS);
+        assertEquals(1, chase.leaps());
+        chase.hitLanded(Opening.COMBO, PLAIN, 1040L, LIMITS);
+        chase.energy(PAID, LIMITS);
+        assertEquals(SpecialMove.CHASE_UP, chase.next(), "paid: the second leap of the same chase");
+        chase.energy(PLAIN, LIMITS);
+        assertEquals(SpecialMove.CHASE_FORWARD, chase.next());
+        chase.energy(PAID, LIMITS);
+        assertEquals(2, chase.leapBegins(chase.next(), PAID, 1045L, LIMITS));
+        assertNull(chase.choice());
     }
 
     @Test

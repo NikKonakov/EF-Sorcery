@@ -18,6 +18,7 @@ import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
+import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
 import java.util.ArrayList;
@@ -422,6 +423,8 @@ public final class BlowPauseGameTests {
                     boolean toTheSide = style == FightingStyle.STEP_IN && SorceryStyleHits.of(style).combo().contains(hit);
                     CompoundTag held = new CompoundTag();
                     held.putInt(StyleSpecialSkill.HELD, (toTheSide ? ChaseRules.Held.RIGHT : ChaseRules.Held.NONE).ordinal());
+                    // The cooldown of the special is not asked here (SpecialCooldownGameTests).
+                    SpecialCooldowns.clear(patch.getOriginal());
                     patch.playAnimationInstantly(hit);
                     patch.preTick();
                     boolean early = key.requestCasting(patch, held);

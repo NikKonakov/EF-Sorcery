@@ -88,8 +88,8 @@ public final class FollowUps {
 
     /**
      * Does this move, after this hit, go on with the series in place of ending it? Then the enemy staggers beside the player and is
-     * not thrown, and the next ordinary hit is the one that would have come without the move. Once in a series
-     * ({@link ChaseState#mayExtend}). After the last hit there is nothing left to go on with.
+     * not thrown, and the next ordinary hit is the one that would have come without the move. After the last hit there is nothing
+     * left to go on with. How often: the cooldown of the move ({@link SpecialCooldown}).
      */
     static boolean extendsTheSeries(SpecialMove move, Opening hit) {
         return move == SpecialMove.CARTWHEEL_KICK && hit == Opening.COMBO;

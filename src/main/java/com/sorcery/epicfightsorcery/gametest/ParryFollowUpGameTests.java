@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.Chasing;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
+import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
@@ -289,8 +290,9 @@ public final class ParryFollowUpGameTests {
                 }
                 ticks(patch, MORE_TICKS_THAN_ANY_CLIP);
                 first.discard();
-                // Mahito's leap of a moment ago would keep the next one waiting.
+                // The special of a moment ago would keep the next one waiting.
                 player.setData(SorceryAttachments.CHASE, new ChaseState());
+                SpecialCooldowns.clear(player);
 
                 Zombie second = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
                 parry(helper, player, player.damageSources().mobAttack(second));

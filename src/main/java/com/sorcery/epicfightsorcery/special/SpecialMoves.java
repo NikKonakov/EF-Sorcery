@@ -25,6 +25,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
@@ -139,8 +140,9 @@ public final class SpecialMoves {
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(SpecialMoves::afterHitDealt);
         EpicFightEventHooks.Entity.ON_STUNNED.registerEvent(SpecialMoves::beforeHeIsStunned);
         NeoForge.EVENT_BUS.addListener(SpecialMoves::beforeHeIsPushed);
-        EpicFightEventHooks.Player.CAST_SKILL.registerEvent(SpecialMoves::forgetsAPressInTheSeries);
+        EpicFightEventHooks.Player.CAST_SKILL.registerEvent(SpecialMoves::forgetsAPressForNothing);
         Chasing.init();
+        SpecialCooldowns.init();
         LastBlowKills.init();
         TestPanelSources.register(SpecialMoves::panelRows);
     }
@@ -191,6 +193,11 @@ public final class SpecialMoves {
 
     /** The same with this movement key held. */
     public static Optional<SpecialMove> moveNow(PlayerPatch<?> patch, ChaseRules.Held held) {
+        return moveAsked(patch, held).filter(move -> SpecialCooldowns.isReady(patch.getOriginal(), move));
+    }
+
+    /** The special this movement key asks for now, also when its cooldown is not over. Then the key gives nothing, and no other special in its place. */
+    private static Optional<SpecialMove> moveAsked(PlayerPatch<?> patch, ChaseRules.Held held) {
         SpecialRules.Situation situation = situation(patch);
         if (situation == SpecialRules.Situation.AIR && isPlaying(patch, SorcerySpecials.RISING_UPPERCUT.registryName().toString())) {
             return Optional.empty(); // The kick at the top belongs to the strengthened uppercut, which comes with a later step.
@@ -206,11 +213,17 @@ public final class SpecialMoves {
     /**
      * Both sides. A press that gives nothing inside a series is gone, as soon as it is known whether the running hit has landed. Epic Fight
      * would keep it for 8 ticks and try again, and then the move he did not get in the series could still come right after it.
+     * A press for a special that has to wait for its cooldown is gone at once: kept, it would take the place of the click for the next hit.
      */
-    private static void forgetsAPressInTheSeries(SkillCastEvent event) {
-        if (event.getSkillContainer().getSkill() instanceof StyleSpecialSkill && event.getArguments() != null && event.getPlayerPatch().getEntityState().canUseSkill()
-                && moveNow(event.getPlayerPatch(), ChaseRules.Held.read(event.getArguments().getInt(StyleSpecialSkill.HELD))).isEmpty()
-                && Chasing.isInASeries(event.getPlayerPatch())) {
+    private static void forgetsAPressForNothing(SkillCastEvent event) {
+        if (!(event.getSkillContainer().getSkill() instanceof StyleSpecialSkill) || event.getArguments() == null) {
+            return;
+        }
+        PlayerPatch<?> patch = event.getPlayerPatch();
+        ChaseRules.Held held = ChaseRules.Held.read(event.getArguments().getInt(StyleSpecialSkill.HELD));
+        boolean waits = moveAsked(patch, held).filter(move -> !SpecialCooldowns.isReady(patch.getOriginal(), move)).isPresent();
+        if (waits || patch.getEntityState().getLevel() < AFTER_THE_BLOW && Chasing.willHaveToWait(patch, held)
+                || patch.getEntityState().canUseSkill() && moveNow(patch, held).isEmpty() && Chasing.isInASeries(patch)) {
             event.cancel();
         }
     }
@@ -220,9 +233,9 @@ public final class SpecialMoves {
         return move == SpecialMove.BACK_KICK ? patch.getModifiedStaminaConsume(SorceryConfig.SPECIAL_BACK_KICK_STAMINA.get().floatValue()) : 0.0F;
     }
 
-    /** The special whose icon the slot shows ({@link SpecialRules#shown}); empty for a Human and with a weapon in hand. */
+    /** The special whose icon the slot shows ({@link SpecialRules#shown}), also while it waits for its cooldown; empty for a Human and with a weapon in hand. */
     public static Optional<SpecialMove> moveShown(PlayerPatch<?> patch, ChaseRules.Held held) {
-        return styleInHand(patch).flatMap(style -> SpecialRules.shown(style, moveNow(patch, held)));
+        return styleInHand(patch).flatMap(style -> SpecialRules.shown(style, moveAsked(patch, held)));
     }
 
     /**
@@ -232,7 +245,12 @@ public final class SpecialMoves {
     public static boolean endsTheSeries(PlayerPatch<?> patch) {
         // Not while the blow itself is still going on.
         return patch.getEntityState().getLevel() == AFTER_THE_BLOW && BlowPause.isInEndlag(patch)
-            && Arrays.stream(ChaseRules.Held.values()).anyMatch(held -> Chasing.next(patch, held).isPresent());
+            && Arrays.stream(ChaseRules.Held.values()).anyMatch(held -> followsTheHit(patch, held));
+    }
+
+    /** The hit that has just landed has opened a special for this key, and that one does not have to wait. */
+    private static boolean followsTheHit(PlayerPatch<?> patch, ChaseRules.Held held) {
+        return Chasing.next(patch, held).filter(move -> SpecialCooldowns.isReady(patch.getOriginal(), move)).isPresent();
     }
 
     /** True when the punch, dodge or other clip the player is in lets a special follow, whichever movement key is held. */
@@ -242,7 +260,7 @@ public final class SpecialMoves {
 
     /** The same with this movement key held: out of a hit that a shield stopped, only the kick from behind comes at once. */
     static boolean mayFollow(PlayerPatch<?> patch, ChaseRules.Held held) {
-        if (BlowPause.isInEndlag(patch) && Chasing.next(patch, held).isEmpty()) {
+        if (BlowPause.isInEndlag(patch) && !followsTheHit(patch, held)) {
             return false;
         }
         // The pause after a hit is there to decide in: a special may end the series out of it, at every step.
@@ -324,6 +342,8 @@ public final class SpecialMoves {
     /** @param toTheLeft only for a move with a clip for each side: the way round an enemy, the sweep, the cartwheel, and the back kick */
     public static void start(ServerPlayerPatch patch, SpecialMove move, boolean toTheLeft) {
         ServerPlayer player = patch.getOriginal();
+        // From here on it waits, whatever becomes of it: a hit, a block, a miss, or a blow that breaks it off.
+        SpecialCooldowns.begins(player, move);
         SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE);
         cast.waves.addAll(castOf(player).waves);
         cast.sentAway.addAll(castOf(player).sentAway);
@@ -400,8 +420,11 @@ public final class SpecialMoves {
                 player.isSprinting() ? player.getData(SorceryAttachments.CLIENT_SPRINT_TICKS) + 1 : 0);
             return;
         }
-        if (event.getEntity() instanceof ServerPlayer player
-                && (isUnderWay(player) || Chasing.isOpen(player))) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        SpecialCooldowns.tick(player);
+        if (isUnderWay(player) || Chasing.isOpen(player)) {
             ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
             if (patch != null) {
                 tick(patch);
@@ -1174,6 +1197,9 @@ public final class SpecialMoves {
         SpecialCast cast = castOf(player);
         panel.section("Special moves")
             .row("The key gives now", moveNow(patch).map(SpecialMove::words).orElse("nothing"))
+            .row("Has to wait", SpecialCooldowns.of(player).isEmpty() ? "none" : SpecialCooldowns.of(player).stream()
+                .map(one -> String.format(Locale.ROOT, "%s %.0f of %.0f s", one.move().words(), one.secondsLeft(player.level().getGameTime(), 0.0F), one.seconds()))
+                .collect(Collectors.joining(", ")))
             .row("It may start now", !mayFollow(patch) ? "no, this move plays out first" : Chasing.isAfterParry(patch) ? "yes, out of the parry" : "yes")
             .row("Last special", cast.move == null ? "none yet" : cast.move.words()
                 + (cast.part == SpecialCast.Part.OVER ? "" : ", " + cast.part.name().toLowerCase(Locale.ROOT)))

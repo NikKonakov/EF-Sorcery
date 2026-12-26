@@ -173,7 +173,7 @@ public final class ChaseGameTests {
     }
 
     /** With a movement key, sent as the player's client sends it. */
-    private static boolean press(ServerPlayerPatch patch, ChaseRules.Held held) {
+    static boolean press(ServerPlayerPatch patch, ChaseRules.Held held) {
         CompoundTag arguments = new CompoundTag();
         arguments.putInt(StyleSpecialSkill.HELD, held.ordinal());
         return patch.getSkill(SkillSlots.WEAPON_INNATE).requestCasting(patch, arguments);
@@ -1392,7 +1392,7 @@ public final class ChaseGameTests {
     // =====================================================================
 
     /** A floor under the place of the tests, which hangs in the air; {@code floor} false takes it away again. */
-    private static void floor(ServerPlayerPatch patch, boolean floor) {
+    static void floor(ServerPlayerPatch patch, boolean floor) {
         BlockPos under = patch.getOriginal().blockPosition().below();
         for (BlockPos at : BlockPos.betweenClosed(under.offset(-3, 0, -4), under.offset(3, 0, 4))) {
             patch.getOriginal().level().setBlockAndUpdate(at, (floor ? Blocks.STONE : Blocks.AIR).defaultBlockState());

@@ -25,6 +25,8 @@ import com.sorcery.epicfightsorcery.special.ChasePayload;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.FollowUpChoice;
 import com.sorcery.epicfightsorcery.special.OutcomePayload;
+import com.sorcery.epicfightsorcery.special.SpecialCooldown;
+import com.sorcery.epicfightsorcery.special.SpecialCooldownsPayload;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelPayload;
@@ -74,6 +76,8 @@ class PayloadsTest {
             ChasePayload.STREAM_CODEC),
         new Sent<>(new ChasePayload(Optional.of(new FollowUpChoice(FightingStyle.STEP_IN, Optional.empty(), Optional.empty(), Optional.of(SpecialMove.CHASE_ROUND))),
             Optional.of("epicfight:biped/skill/a_parry"), Optional.empty()), ChasePayload.STREAM_CODEC),
+        new Sent<>(new SpecialCooldownsPayload(List.of(new SpecialCooldown(SpecialMove.CHASE_FORWARD, 9_000_000_000L, 240), new SpecialCooldown(SpecialMove.CHASE_ROUND, 9_000_000_020L, 100))),
+            SpecialCooldownsPayload.STREAM_CODEC),
         new Sent<>(new SpecialFxPayload(FxMoment.FOCUS_FILLED, FxShape.NONE, 7,
             Optional.of(ResourceLocation.fromNamespaceAndPath("epicfight", "biped/skill/a_parry")), 2, List.of(21, 22), 1.5, 2.5, 3.5,
             0.1F, 0.2F, 0.3F, 4.0F, 5.0F, 6.0F, 0.7F, 8, 9_000_000_000L, -10), SpecialFxPayload.STREAM_CODEC),

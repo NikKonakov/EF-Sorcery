@@ -14,7 +14,9 @@ import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.PutAside;
+import com.sorcery.epicfightsorcery.special.SpecialCooldown;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.ArrayList;
@@ -276,6 +278,8 @@ public final class SorceryConfig {
     private record PhaseKeys(ModConfigSpec.DoubleValue windUp, ModConfigSpec.DoubleValue attack,
                              ModConfigSpec.DoubleValue afterHit, @Nullable ModConfigSpec.DoubleValue afterBlock,
                              @Nullable ModConfigSpec.DoubleValue afterMiss, @Nullable ModConfigSpec.DoubleValue attackBlocks) {}
+    /** Seconds before a special that prolongs a combo may be used again. Read them through {@link #specialCooldownSeconds}. */
+    public static final Map<SpecialMove, ModConfigSpec.DoubleValue> SPECIAL_COOLDOWNS = new EnumMap<>(SpecialMove.class);
     /** Read it through {@link #specialEnergyFrom}. */
     private static final ModConfigSpec.EnumValue<StyleStep> SPECIAL_ENERGY_FROM;
     private static final ModConfigSpec.DoubleValue SPECIAL_RUN_UP_SPEED;
@@ -857,6 +861,13 @@ public final class SorceryConfig {
             builder.pop();
         }
         builder.pop();
+        builder.comment("Seconds before a special that prolongs a combo may be used again, for each of these moves its own. It starts when the move",
+            "begins, also when the move meets nobody, is blocked or is broken off. Until then the key gives nothing for this move.",
+            "0 = no cooldown. A change counts at once, for a cooldown that is running too.").push("cooldown");
+        for (SpecialMove move : SpecialCooldown.MOVES) {
+            SPECIAL_COOLDOWNS.put(move, track(builder.defineInRange(cooldownKey(move), SpecialCooldown.DEFAULT_SECONDS, 0.0, 60.0)));
+        }
+        builder.pop();
         SPECIAL_WAVE_RADIUS = track(builder
             .comment("Blocks from the middle of the Powerhouse's blows on the floor (standing, and the elbow drop) within which their splash reaches enemies.")
             .defineInRange("waveRadius", 3.0, 0.0, 16.0));
@@ -968,7 +979,7 @@ public final class SorceryConfig {
         builder.pop();
         builder.comment("The Trickster's chase: a hit has landed, the key is pressed, he leaps after the enemy; when the leap lands he may",
             "leap again. After a combo hit it goes forward, after the knee out of a sprint up, after the kick in the air",
-            "down, and never the same way twice in a row.").push("chase");
+            "down, and never the same way twice in a row. How soon the same leap may come again: special.cooldown.").push("chase");
         SPECIAL_CHASE_LEAPS = track(builder
             .comment("Leaps in one chase when each of them is paid: special.energyFrom is reached, the energy key is on and the Focus holds",
                 "focusShare when the leap begins.",
@@ -976,7 +987,7 @@ public final class SorceryConfig {
             .defineInRange("leaps", 3, 1, 10));
         SPECIAL_CHASE_LEAPS_UNCHARGED = track(builder
             .comment("How many of them are plain: they need neither the energy key nor the Focus, and take nothing.",
-                "Before the step special.energyFrom these are all he has.")
+                "Before the step special.energyFrom these are all he has. An ordinary hit that lands opens them anew.")
             .defineInRange("leapsUncharged", 1, 0, 10));
         SPECIAL_CHASE_FOCUS_SHARE = track(builder
             .comment("The part of a full Focus a paid leap takes when it lands. A leap that began with less than this in the Focus, without the",
@@ -984,7 +995,8 @@ public final class SorceryConfig {
             .defineInRange("focusShare", 1.0 / 3.0, 0.01, 1.0));
         SPECIAL_CHASE_PAUSE_SECONDS = track(builder
             .comment("A chase is forgotten after this many seconds without a landed hit. When it is over (its last leap, a miss,",
-                "a blow you take), a new one can begin this many seconds after its last leap began.")
+                "a blow you take), the next ordinary hit that lands begins a new one. A leap without a hit before it (out of a run)",
+                "begins one only this many seconds after the last leap began.")
             .defineInRange("pauseSeconds", 2.0, 0.0, 60.0));
         SPECIAL_CHASE_CATCH_UP = track(builder
             .comment("Blocks a leap travels at most further than drawn to reach an enemy who has been pushed away.")
@@ -1394,6 +1406,22 @@ public final class SorceryConfig {
     public static float specialAttackBlocks(SpecialPhases phases) {
         PhaseKeys keys = SPECIAL_PHASES.get(phases);
         return keys == null ? phases.defaultAttackBlocks() : number(keys.attackBlocks(), 0.0F);
+    }
+
+    /** "return_blow" becomes "returnBlowSeconds". */
+    private static String cooldownKey(SpecialMove move) {
+        String[] words = move.id().split("_");
+        StringBuilder key = new StringBuilder(words[0]);
+        for (int word = 1; word < words.length; word++) {
+            key.append(Character.toUpperCase(words[word].charAt(0))).append(words[word].substring(1));
+        }
+        return key.append("Seconds").toString();
+    }
+
+    /** Seconds before this special may be used again; 0 for every one that does not prolong a combo. */
+    public static double specialCooldownSeconds(SpecialMove move) {
+        ModConfigSpec.DoubleValue seconds = SPECIAL_COOLDOWNS.get(move);
+        return seconds == null ? 0.0 : seconds.get();
     }
 
     /** From this step of the style ladder on a special may carry energy, whatever the style. */

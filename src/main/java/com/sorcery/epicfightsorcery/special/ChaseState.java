@@ -15,6 +15,10 @@ import javax.annotation.Nullable;
  * after its last leap, after a leap that hit nobody, after a blow the player takes, or when no hit
  * has landed for a while. Ordinary hits in between do not count as leaps.
  * <p>
+ * An ordinary hit that lands always opens a plain leap: when no leap of the running chase can follow it, it begins a new one. How soon the
+ * same leap may come again is the business of its cooldown ({@link SpecialCooldown}; the author, Dec 26). Until then a
+ * chase that was over had to wait two seconds, and one without payment had one leap for all its hits.
+ * <p>
  * <b>Every leap is paid for itself</b> (the new rules of the Focus, Dec 25). The plain leaps, one with the
  * config's defaults, need nothing. Each leap after them opens only while the energy key is on and the Focus
  * holds a leap's share, and is asked again when it begins. Until Dec 25 a Focus that was charged once opened
@@ -37,11 +41,10 @@ public final class ChaseState {
     private long lastLeapAt;
     /** What the key gives now; null = no leap may follow. */
     @Nullable private FollowUpChoice next;
+    /** What a new chase, begun by the hit that has landed, would give: a plain leap. It counts when {@link #next} cannot be paid. Null after a leap. */
+    @Nullable private FollowUpChoice anew;
     /** The same after a hit of a style that has no chase: {@link FollowUps} and nothing else decides. Null = nothing follows. */
     @Nullable private FollowUpChoice afterHit;
-
-    /** A special has gone on with the running series ({@link FollowUps#extendsTheSeries}): in the same one no second does. */
-    private boolean extended;
 
     // For Chasing only: whose blow has just been dodged, the clip in which the hit landed, the recoil clip of a parry that has just
     // been made (in any style; it belongs to no chase), and what the player's client knows of both.
@@ -68,60 +71,60 @@ public final class ChaseState {
     /** An ordinary hit of the style landed. */
     void hitLanded(ChaseRules.Opening opening, boolean canPay, long now, ChaseRules.Limits limits) {
         afterHit = null;
-        settle(now, limits);
-        energy(canPay, limits);
-        if (over) {
-            return;
-        }
-        lastHitAt = now;
+        hits(canPay, now, limits);
         Optional<ChaseRules.Opening> keys = Optional.of(opening).filter(hit -> limits.movementKeys());
         // The way is open for as many leaps as a chase has. Whether the next one is given is asked when the key asks: choice().
         next = leaps < limits.leaps() ? leap(ChaseRules.pick(opening, last), keys, Optional.ofNullable(last)) : null;
+        anew = leap(ChaseRules.after(opening), keys, Optional.empty());
+    }
+
+    /** Something that opens the way without a leap before it. A chase that is over does not stand in its way: this is the first moment of a new one. */
+    private void hits(boolean canPay, long now, ChaseRules.Limits limits) {
+        settle(now, limits);
+        energy(canPay, limits);
+        if (over) {
+            clear();
+        }
+        lastHitAt = now;
     }
 
     /**
      * A guard or a shield has stopped an ordinary hit of the ground combo. The way opens for the rows of
-     * {@link ChaseRules.Opening#BLOCKED}, so with a key only. It is no hit that landed: an old chase is not kept alive by it.
+     * {@link ChaseRules.Opening#BLOCKED}, so with a key only. It is no hit that landed: a running chase is not kept alive by it.
      */
     void hitBlocked(boolean canPay, long now, ChaseRules.Limits limits) {
-        settle(now, limits);
-        energy(canPay, limits);
+        long landedAt = lastHitAt;
         // The same blow may have landed on somebody else, and that opens more.
-        if (over || next != null || leaps >= limits.leaps() || !limits.movementKeys()) {
+        if (next != null || anew != null || !limits.movementKeys()) {
+            settle(now, limits);
+            energy(canPay, limits);
             return;
         }
-        next = new FollowUpChoice(FightingStyle.FOLDING, Optional.empty(), Optional.of(ChaseRules.Opening.BLOCKED), Optional.ofNullable(last));
+        hits(canPay, now, limits);
+        lastHitAt = landedAt;
+        next = leaps < limits.leaps() ? kickFromBehind(Optional.ofNullable(last)) : null;
+        anew = kickFromBehind(Optional.empty());
+    }
+
+    private static FollowUpChoice kickFromBehind(Optional<SpecialMove> notThis) {
+        return new FollowUpChoice(FightingStyle.FOLDING, Optional.empty(), Optional.of(ChaseRules.Opening.BLOCKED), notThis);
     }
 
     private static FollowUpChoice leap(SpecialMove fits, Optional<ChaseRules.Opening> keys, Optional<SpecialMove> notThis) {
         return new FollowUpChoice(FightingStyle.FOLDING, Optional.of(fits), keys, notThis);
     }
 
-    /**
-     * An ordinary hit of a style without a chase landed. The key gives what {@link FollowUps} says until the clip of the hit is over.
-     * The special that goes on with the series comes without a movement key only once in each: the second one ends the series, and that has
-     * to be asked for with its own key.
-     */
+    /** An ordinary hit of a style without a chase landed. The key gives what {@link FollowUps} says until the clip of the hit is over. */
     void hitOpens(FightingStyle style, ChaseRules.Opening hit) {
         next = null;
+        anew = null;
         afterHit = FollowUps.any(style, hit)
-            ? new FollowUpChoice(style, FollowUps.of(style, hit, ChaseRules.Held.NONE)
-            .filter(move -> !extended || !FollowUps.extendsTheSeries(move, hit)), Optional.of(hit), Optional.empty()) : null;
+            ? new FollowUpChoice(style, FollowUps.of(style, hit, ChaseRules.Held.NONE), Optional.of(hit), Optional.empty()) : null;
     }
 
     /** Would this special, begun now, go on with the series? Asked before {@link #followUpBegins}. */
     boolean mayExtend(SpecialMove move) {
-        return !extended && afterHit != null && afterHit.keys().filter(hit -> FollowUps.extendsTheSeries(move, hit)).isPresent();
-    }
-
-    /** That special has hit somebody. */
-    void extended() {
-        extended = true;
-    }
-
-    /** The first ordinary hit of a series begins. */
-    void seriesBegins() {
-        extended = false;
+        return afterHit != null && afterHit.keys().filter(hit -> FollowUps.extendsTheSeries(move, hit)).isPresent();
     }
 
     /** A special that is no leap has begun: one hit opens one follow-up. */
@@ -140,8 +143,13 @@ public final class ChaseState {
     int leapBegins(SpecialMove leap, boolean canPay, long now, ChaseRules.Limits limits) {
         settle(now, limits);
         energy(canPay, limits);
+        boolean afterAHit = anew != null;
         next = null;
-        if (!over && !ChaseRules.goesOn(leaps, canPay, limits)) {
+        anew = null;
+        if (!over && afterAHit && !ChaseRules.goesOn(leaps, canPay, limits)) {
+            // The hit before it begins a new chase, and this is its first leap.
+            clear();
+        } else if (!over && !ChaseRules.goesOn(leaps, canPay, limits)) {
             // The special out of standing or a run, pressed in a chase that has had its plain leaps: it is no way round the price.
             end();
         }
@@ -161,6 +169,7 @@ public final class ChaseState {
      */
     void leapLanded(boolean stands, boolean canPay, long now, ChaseRules.Limits limits) {
         energy(canPay, limits);
+        anew = null;
         if (over || last == null) {
             return;
         }
@@ -174,21 +183,18 @@ public final class ChaseState {
 
     /** A blow went past the player: the way at that enemy is open, forward only. */
     void enemyMissed(boolean canPay, long now, ChaseRules.Limits limits) {
-        settle(now, limits);
-        energy(canPay, limits);
-        if (over) {
-            return;
-        }
-        lastHitAt = now;
+        hits(canPay, now, limits);
         next = leaps < limits.leaps() ? leap(SpecialMove.CHASE_FORWARD, Optional.empty(), Optional.ofNullable(last)) : null;
+        anew = leap(SpecialMove.CHASE_FORWARD, Optional.empty(), Optional.empty());
     }
 
     /** A leap hit nobody, a blow reached the player, or the last leap is done. */
     void end() {
         next = null;
+        anew = null;
         afterHit = null;
         if (leaps > 0) {
-            // A new one has to wait: see settle.
+            // Only a hit begins a new one, or a leap without a hit when this one is forgotten: see settle.
             over = true;
         } else {
             clear();
@@ -201,6 +207,7 @@ public final class ChaseState {
      */
     void tooLate() {
         next = null;
+        anew = null;
         afterHit = null;
         if (leaps > 0 && leaps >= plainLeaps && !paid) {
             end();
@@ -224,6 +231,7 @@ public final class ChaseState {
         last = null;
         over = false;
         next = null;
+        anew = null;
     }
 
     /** What the key gives now without a movement key, or null when no leap may follow. */
@@ -235,19 +243,19 @@ public final class ChaseState {
 
     /**
      * What the key gives now, for whichever movement key is held; null when no leap may follow: the way is
-     * not open, or the next leap has to be paid and cannot be at this moment.
+     * not open, or the next leap has to be paid and cannot be at this moment. After an ordinary hit it is then the first leap of a new chase.
      */
     @Nullable
     FollowUpChoice choice() {
         if (afterHit != null) {
             return afterHit;
         }
-        return next != null && (leaps < plainLeaps || paid) ? next : null;
+        return next != null && (leaps < plainLeaps || paid) ? next : plainLeaps > 0 ? anew : null;
     }
 
     /** Is the way open for a leap, paid for or not, or for the follow-up of another style? {@link Chasing} closes it in time also while the leap cannot be paid. */
     boolean isWayOpen() {
-        return next != null || afterHit != null;
+        return next != null || anew != null || afterHit != null;
     }
 
     /** Leaps so far, the one that is running included. */

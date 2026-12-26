@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.Chasing;
+import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import net.minecraft.world.entity.Entity;
@@ -51,6 +52,7 @@ public final class SorceryPayloads {
         FeatNetwork.register(registrar);         // "you earned this feat", which shows the toast
         HitStop.registerPayloads(registrar);     // hold the picture of these two fighters
         Chasing.registerPayloads(registrar);     // what a special may follow now: a hit of Mahito's, a parry
+        SpecialCooldowns.registerPayloads(registrar); // which specials of this player have to wait, and for how long
         SpecialMoves.registerPayloads(registrar); // has this player's special hit, or was it blocked; and back: the jump key out of the crouch
         SprintStartPayload.registerPayloads(registrar); // where in its clip the next hit out of a sprint begins
         SpecialFx.registerPayloads(registrar);   // what a move has just done, mostly with cursed energy, to be drawn
