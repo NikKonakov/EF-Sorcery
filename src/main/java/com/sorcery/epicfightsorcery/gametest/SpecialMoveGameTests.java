@@ -55,6 +55,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.DoubleConsumer;
@@ -2051,17 +2052,8 @@ public final class SpecialMoveGameTests {
         List<String> wrong = new ArrayList<>();
         for (boolean left : new boolean[] {false, true}) {
             double side = left ? 1.0 : -1.0;
-            ServerPlayer player = sorcerer(helper, "sorcery_test_sweep_series", FightingStyle.BRACED);
+            ServerPlayer player = beforeTheSeriesWithASweep(helper, "sorcery_test_sweep_series", left);
             ServerPlayerPatch patch = patchOf(helper, player);
-            SorcererSkills.settle(player);
-            SkillContainer punches = patch.getSkill(SkillSlots.COMBO_ATTACKS);
-            if (punches.getSkill() == null) {
-                punches.setSkill(EpicFightSkills.COMBO_ATTACKS.get());
-            }
-            punches.getDataManager().setData(EpicFightSkillDataKeys.COMBO_COUNTER, 0);
-            player.setData(SorceryAttachments.CHASE, new ChaseState());
-            patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
-            facesForTheSweep(patch, left);
             List<BlockPos> floor = new ArrayList<>();
             BlockPos under = BlockPos.containing(FIELD).below();
             BlockPos.betweenClosed(under.offset(-8, 0, -3), under.offset(8, 0, 6)).forEach(pos -> floor.add(pos.immutable()));
@@ -2102,6 +2094,103 @@ public final class SpecialMoveGameTests {
                     || !whirled[0]) {
                 wrong.add((left ? "left" : "right") + ": first hit [" + first + "], second after the sweep [" + second + "], the near one went " + nearWent
                     + ", whirled aside " + whirled[0] + ", the one beside " + besideWent + ", on their feet " + stands + ", third after a second sweep [" + third + "]");
+            }
+            crowd.forEach(Mob::discard);
+            floor.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+            player.setData(SorceryAttachments.CHASE, new ChaseState());
+            SorceryPlayers.get(player).reset();
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** A Powerhouse about to begin his series, turned so that the sweep in it leaves him looking along +z. */
+    private static ServerPlayer beforeTheSeriesWithASweep(GameTestHelper helper, String name, boolean left) {
+        ServerPlayer player = sorcerer(helper, name, FightingStyle.BRACED);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        SorcererSkills.settle(player);
+        SkillContainer punches = patch.getSkill(SkillSlots.COMBO_ATTACKS);
+        if (punches.getSkill() == null) {
+            punches.setSkill(EpicFightSkills.COMBO_ATTACKS.get());
+        }
+        punches.getDataManager().setData(EpicFightSkillDataKeys.COMBO_COUNTER, 0);
+        player.setData(SorceryAttachments.CHASE, new ChaseState());
+        patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+        facesForTheSweep(patch, left);
+        return player;
+    }
+
+    /**
+     * Four on the way of the arm (the author, Dec 26): whoever his last hit was about stays near him, though another one stands nearer, and
+     * the next hit finds him. The three others go clearly further than after a sweep out of a dodge, two of them right past him, and
+     * that neither moves him on nor takes him off his feet. When the arm does not reach that one, the nearest stays.
+     */
+    @GameTest(template = "empty")
+    public static void theSweepLeavesWhomHeStruckLast(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        BlockPos under = BlockPos.containing(FIELD).below();
+        for (int round = 0; round < 4; round++) {
+            boolean left = round % 2 == 0;
+            boolean outOfReach = round >= 2;
+            double side = left ? 1.0 : -1.0;
+            ServerPlayer player = beforeTheSeriesWithASweep(helper, "sorcery_test_sweep_whom", left);
+            ServerPlayerPatch patch = patchOf(helper, player);
+            List<BlockPos> floor = new ArrayList<>();
+            BlockPos.betweenClosed(under.offset(-10, 0, -3), under.offset(10, 0, 6)).forEach(pos -> floor.add(pos.immutable()));
+            floor.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+            // Blocks to the side of the blow, and blocks ahead, seen the way he has turned then: whom he strikes first, the nearest, two more.
+            double[][] places = {outOfReach ? new double[] {-0.6, -1.6} : new double[] {1.13, 1.13}, {0.45, 0.75}, {0.5, 1.5}, {2.6, 0.1}};
+            List<Mob> crowd = new ArrayList<>(List.of(DropkickChaseGameTests.husk(helper, 0.0)));
+            Mob struck = crowd.getFirst();
+            struck.setPos(FIELD.add(seenFrom(player.getYRot(), left, 0.0, 1.2)));
+            Runnable tick = () -> {
+                patch.preTick();
+                looksWhereHeTurns(patch);
+                SpecialMoves.tick(patch);
+                crowd.forEach(DropkickChaseGameTests::tick);
+            };
+            List<AnimationAccessor<? extends AttackAnimation>> hits = List.copyOf(SorceryStyleHits.of(FightingStyle.BRACED).combo());
+            String first = missOfTheNextHit(patch, hits.get(0), struck, tick);
+            while (crowd.size() < places.length) {
+                crowd.add(DropkickChaseGameTests.husk(helper, 0.0));
+            }
+            for (int index = 0; index < places.length; index++) {
+                crowd.get(index).setPos(FIELD.add(places[index][0] * side, 0.0, places[index][1]));
+                crowd.get(index).setDeltaMovement(Vec3.ZERO);
+            }
+            Mob stays = crowd.get(outOfReach ? 1 : 0);
+            float unhurt = struck.getHealth();
+            SpecialMoves.start(patch, SpecialMove.SIDE_SWEEP, left);
+            // The stand-in is moved by no clip: he goes the big step of the drawing here.
+            player.setPos(FIELD.add(seenFrom(0.0F, left, 1.2, -0.25)));
+            Vec3[] ends = new Vec3[places.length];
+            boolean[] fell = {false};
+            String second = missOfTheNextHit(patch, hits.get(1), stays, () -> {
+                tick.run();
+                if (plays(patch, left ? SorcerySpecials.SIDE_SWEEP_LEFT : SorcerySpecials.SIDE_SWEEP_RIGHT)) {
+                    for (int index = 0; index < places.length; index++) {
+                        ends[index] = crowd.get(index).position();
+                    }
+                }
+                fell[0] |= Stuns.isKnockedDown(stays);
+            });
+            StringBuilder went = new StringBuilder();
+            boolean right = first.isEmpty() && second.isEmpty() && !fell[0] && ends[0] != null;
+            for (int index = 0; index < places.length && ends[index] != null; index++) {
+                double aside = (ends[index].x - FIELD.x) * side - places[index][0];
+                double ahead = ends[index].z - FIELD.z - places[index][1];
+                went.append(String.format(Locale.ROOT, " number %d %.2f aside, %.2f ahead;", index, aside, ahead));
+                if (crowd.get(index) == stays) {
+                    right &= aside > 0.2 && aside < 1.5 && Math.abs(ahead) < 0.35;
+                } else if (index == 0) {
+                    right &= Math.abs(aside) < 0.5 && struck.getHealth() == unhurt;
+                } else {
+                    right &= aside > 3.8 && aside < 7.0;
+                }
+            }
+            if (!right) {
+                wrong.add((left ? "left" : "right") + (outOfReach ? ", out of reach" : "") + ": first hit [" + first + "], second [" + second + "], fell " + fell[0]
+                    + ", went" + went);
             }
             crowd.forEach(Mob::discard);
             floor.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));

@@ -202,7 +202,7 @@ public final class HeavyImpact {
                 pushesInFrontOfHim(patch, cast, target);
             } else {
                 LandingSound.tearsOff(cast, target, 0.0F);
-                SpecialMoves.throwAway(target, thrown, struck.hit(), struck.pushedFrom(), false);
+                SpecialMoves.throwAway(target, thrown, struck.hit(), SorceryConfig.specialPush(struck.hit()), struck.pushedFrom(), false);
             }
         }
         cast.struck.clear();

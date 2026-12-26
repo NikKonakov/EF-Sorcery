@@ -280,6 +280,7 @@ class SorceryConfigTest {
         keys.put("special.powerhouseStunSeconds", null);
         keys.put("special.shoveWallSeconds", null);
         keys.put("special.sweepReachBlocks", null);
+        keys.put("special.sweepOthersPushBlocks", null);
         keys.put("special.braceWaitSeconds", null);
         keys.put("special.braceOpenSeconds", null);
         keys.put("special.roundReachBlocks", null);

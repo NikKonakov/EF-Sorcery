@@ -46,6 +46,9 @@ public final class ChaseState {
     /** The same after a hit of a style that has no chase: {@link FollowUps} and nothing else decides. Null = nothing follows. */
     @Nullable private FollowUpChoice afterHit;
 
+    private OptionalInt struckLast = OptionalInt.empty();
+    private OptionalInt struckBefore = OptionalInt.empty();
+
     // For Chasing only: whose blow has just been dodged, the clip in which the hit landed, and what the player's
     // client knows, also until when the special key is the counter after a parry (in any style; it belongs to no chase).
     OptionalInt strikerId = OptionalInt.empty();
@@ -111,6 +114,28 @@ public final class ChaseState {
 
     private static FollowUpChoice leap(SpecialMove fits, Optional<ChaseRules.Opening> keys, Optional<SpecialMove> notThis) {
         return new FollowUpChoice(FightingStyle.FOLDING, Optional.of(fits), keys, notThis);
+    }
+
+    /**
+     * An ordinary hit has met this one. When it meets several, whoever the hit before had met stays the one it is about, or else the first
+     * of them, who is the nearest.
+     *
+     * @param id   of the entity
+     * @param clip the hit
+     */
+    void struck(int id, String clip) {
+        boolean sameHit = isWayOpen() && clip.equals(openInClip);
+        if (!sameHit) {
+            struckBefore = struckLast;
+            struckLast = OptionalInt.of(id);
+        } else if (struckBefore.equals(OptionalInt.of(id))) {
+            struckLast = struckBefore;
+        }
+    }
+
+    /** The entity id of whom the last ordinary hit was about ({@link #struck}). He may be dead or far away by now. */
+    OptionalInt struckLast() {
+        return struckLast;
     }
 
     /** An ordinary hit of a style without a chase landed. The key gives what {@link FollowUps} says until the clip of the hit is over. */

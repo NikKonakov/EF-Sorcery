@@ -190,6 +190,7 @@ public final class Chasing {
             return;
         }
         ChaseState chase = of(player);
+        chase.struck(event.getTarget().getId(), clip.toString());
         if (ChaseRules.chases(style.get())) {
             chase.strikerId = OptionalInt.empty();
             chase.hitLanded(opening, canPay(player), now(player), SorceryConfig.chaseLimits());
@@ -248,6 +249,11 @@ public final class Chasing {
         ChaseState chase = of(player);
         return chase.next() == null || chase.strikerId.isEmpty() ? Optional.empty()
             : Optional.ofNullable(player.level().getEntity(chase.strikerId.getAsInt())).filter(Entity::isAlive);
+    }
+
+    /** Server. Is this the one the player's last ordinary hit was about? */
+    static boolean hasStruckLast(ServerPlayer player, LivingEntity other) {
+        return of(player).struckLast().equals(OptionalInt.of(other.getId()));
     }
 
     /** Which kind of ordinary hit this clip is, by its place in the list of the bare hands; null when it is none. */

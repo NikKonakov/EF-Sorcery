@@ -274,19 +274,21 @@ public final class SpecialAims {
     }
 
     /**
-     * Whom the sweep in the middle of a series does not send away, asked at the press: the nearest one in front of him whom the arm
-     * will meet and the next hit can still find.
+     * Whom the sweep in the middle of a series does not send away, asked at the press: whoever his last hit was about (the author,
+     * Dec 26). When that one is dead, or the arm does not meet him or the next hit would not find him, the nearest one in front of him.
      *
      * @param yaw the way he faces before the step that turns him
      */
     static Optional<LivingEntity> whoStaysInReach(ServerPlayer player, float yaw, boolean toTheLeft) {
         Vec3 ahead = SpecialPaths.ahead(yaw + (toTheLeft ? SorcerySpecials.SWEEP_TURNS : -SorcerySpecials.SWEEP_TURNS));
         Vec3 aside = asideOf(ahead, toTheLeft);
-        return inFrontOf(player, player.position(), yaw, SorceryConfig.SPECIAL_SWEEP_REACH.get()).stream().filter(other -> {
+        List<LivingEntity> there = inFrontOf(player, player.position(), yaw, SorceryConfig.SPECIAL_SWEEP_REACH.get());
+        there.removeIf(other -> {
             Vec3 to = other.position().subtract(player.position());
             double beside = to.dot(aside);
-            return beside <= SWEEP_ENDS_ASIDE + NEXT_HIT_FINDS_ASIDE && SpecialRules.hasSweptOver(to.dot(ahead) + SWEEP_STRIKES_BACK, beside - SWEEP_STRIKES_ASIDE, 1.0);
-        }).findFirst();
+            return beside > SWEEP_ENDS_ASIDE + NEXT_HIT_FINDS_ASIDE || !SpecialRules.hasSweptOver(to.dot(ahead) + SWEEP_STRIKES_BACK, beside - SWEEP_STRIKES_ASIDE, 1.0);
+        });
+        return there.stream().filter(other -> Chasing.hasStruckLast(player, other)).findFirst().or(() -> there.stream().findFirst());
     }
 
     /** How many blocks the sweep shoves that one aside, counted from where it began: as far as the next hit still finds him. @param yaw the way he has turned then */

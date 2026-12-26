@@ -5,9 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
 import com.sorcery.epicfightsorcery.special.ChaseRules.Limits;
 import com.sorcery.epicfightsorcery.special.ChaseRules.Opening;
+import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 
 /** Mahito's chase: which leap comes, and how long it goes on. Plain Java, no Minecraft needed. */
@@ -359,6 +361,31 @@ class ChaseRulesTest {
         assertTrue(ChaseRules.goesOn(1, PAID, LIMITS));
         assertTrue(ChaseRules.goesOn(2, PAID, LIMITS));
         assertFalse(ChaseRules.goesOn(3, PAID, LIMITS));
+    }
+
+    @Test
+    void whomHeStruckLastIsTheOneAllTheTime() {
+        ChaseState series = new ChaseState();
+        strikes(series, "first", 7);
+        assertEquals(OptionalInt.of(7), series.struckLast());
+        // The next hit meets a nearer one too, and before him.
+        strikes(series, "second", 3, 7, 5);
+        assertEquals(OptionalInt.of(7), series.struckLast());
+        // This one goes past him: the first it meets.
+        strikes(series, "third", 5, 3);
+        assertEquals(OptionalInt.of(5), series.struckLast());
+        // The same hit again, after the clip of the one before is over.
+        series.tooLate();
+        strikes(series, "third", 3);
+        assertEquals(OptionalInt.of(3), series.struckLast());
+    }
+
+    private static void strikes(ChaseState series, String clip, int... whom) {
+        for (int id : whom) {
+            series.struck(id, clip);
+            series.hitOpens(FightingStyle.BRACED, Opening.COMBO);
+            series.openInClip = clip;
+        }
     }
 
     @Test

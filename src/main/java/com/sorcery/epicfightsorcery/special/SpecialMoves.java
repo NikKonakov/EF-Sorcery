@@ -957,7 +957,7 @@ public final class SpecialMoves {
         }
         if (!event.getTarget().isAlive() && !now.hit().leavesHimAlive() && !(now.hit().isHeavy() && share == 1.0F)) {
             KillingBlow.notes(now.player(), event.getTarget(), now.from() != null ? now.from() : pushesFrom(patch, cast, event.getTarget(), now.hit()),
-                share * SorceryConfig.specialPush(now.hit()), SorceryConfig.specialLift(now.hit()), now.hit().whenItKills());
+                share * pushOf(cast, event.getTarget(), now.hit()), SorceryConfig.specialLift(now.hit()), now.hit().whenItKills());
         }
         boolean goesOnWithHim = cast.extendsTheSeries && (cast.staysInReach == null || cast.staysInReach == event.getTarget());
         if (cast.move != null && now.hit().throwsLoudly() && !staggers && !falls && !goesOnWithHim && share == 1.0F
@@ -1285,7 +1285,7 @@ public final class SpecialMoves {
             return;
         }
         if (!hit.isHeavy()) {
-            throwAway(target, patch, hit, from, moreFollows);
+            throwAway(target, patch, hit, pushOf(cast, target, hit), from, moreFollows);
         }
         if (hit.sweepsAside() && !(target instanceof Player) && Stuns.hasAHumansBody(target)) {
             // The arm whirls him round. The stagger is drawn backwards, so he looks against the way he goes, or he would glide sideways.
@@ -1314,10 +1314,21 @@ public final class SpecialMoves {
         }
     }
 
-    /** The push of a blow, and its way up for the few that have one. @param staysNear as in {@link #pushNear} */
-    static void throwAway(LivingEntity target, HurtableEntityPatch<?> patch, SpecialHit hit, Vec3 from, boolean staysNear) {
+    /** Blocks this blow sends him away. The sweep that leaves one near him sends all the others further, so that one sees at a glance who is still his. */
+    private static float pushOf(SpecialCast cast, LivingEntity target, SpecialHit hit) {
+        return hit.sweepsAside() && cast.staysInReach != null && target != cast.staysInReach
+            ? SorceryConfig.SPECIAL_SWEEP_OTHERS_PUSH.get().floatValue() : SorceryConfig.specialPush(hit);
+    }
+
+    /**
+     * The push of a blow, and its way up for the few that have one.
+     *
+     * @param blocks    as in {@link #push}
+     * @param staysNear as in {@link #pushNear}
+     */
+    static void throwAway(LivingEntity target, HurtableEntityPatch<?> patch, SpecialHit hit, float blocks, Vec3 from, boolean staysNear) {
         // A push is measured over the floor, which takes most of it at once. In the air nothing does.
-        push(target, SorceryConfig.specialPush(hit) * (hit.throwsOutOfTheAir() && HeavyImpact.isInTheAir(target) ? PUSH_IN_THE_AIR : 1.0F), from, staysNear);
+        push(target, blocks * (hit.throwsOutOfTheAir() && HeavyImpact.isInTheAir(target) ? PUSH_IN_THE_AIR : 1.0F), from, staysNear);
         // Weight and resistance count for the way up as Epic Fight counts them for the way back.
         double lift = FightingStyleRules.liftSpeed(SorceryConfig.specialLift(hit), target.getGravity())
             * Math.min(1.0, FightingStyleRules.REFERENCE_WEIGHT / patch.getWeight())
