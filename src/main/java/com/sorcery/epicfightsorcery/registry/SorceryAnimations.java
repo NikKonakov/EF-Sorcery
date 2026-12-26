@@ -36,6 +36,9 @@ public final class SorceryAnimations {
     /** Seconds the body takes to blend into a stance, walk or run of a fighting style. Epic Fight's own default. */
     private static final float LIVING_BLEND = 0.15F;
 
+    /** Seconds Folding takes into his run. From the upright stance his trunk goes down almost flat, and that needs longer. */
+    private static final float FOLDING_RUN_BLEND = 0.25F;
+
     // Stance, walk and run of the four fighting styles (Dec 23). The prefixes are the clip files' names:
     // compact is the style Step-in, planted is Braced, loose is Folding.
     public static AnimationAccessor<StaticAnimation> DIVERGENT_FIST_B_IDLE;
@@ -98,7 +101,7 @@ public final class SorceryAnimations {
         LOOSE_B_WALK = builder.nextAccessor("biped/living/loose_b_walk", (accessor) ->
             new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
         LOOSE_B_RUN = builder.nextAccessor("biped/living/loose_b_run", (accessor) ->
-            new MovementAnimation(LIVING_BLEND, true, accessor, Armatures.BIPED));
+            new MovementAnimation(FOLDING_RUN_BLEND, true, accessor, Armatures.BIPED));
 
         // The 24 ordinary hits of the four styles, after those. (The crouch, jump, fall and landing clips
         // come after the hits: registerAnimations above.)

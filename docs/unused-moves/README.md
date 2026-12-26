@@ -2,7 +2,7 @@
 
 As of: December 26, 2026.
 
-**Sixteen moves and sets were drawn, or even played, and are not in the game now. Nothing is lost: each one has a page that says what it was, why it went and how it comes back.** The author asked for this folder on December 25: "Put all the moves we do not use into a folder of their own with documentation. Say what it is, what it was, and what its point was."
+**Seventeen moves and sets were drawn, or even played, and are not in the game now. Nothing is lost: each one has a page that says what it was, why it went and how it comes back.** The author asked for this folder on December 25: "Put all the moves we do not use into a folder of their own with documentation. Say what it is, what it was, and what its point was."
 
 1. [Hidden in the build](#hidden-in-the-build): one line brings them back
 2. [Taken out of the game](#taken-out-of-the-game): the clip is here, in `clips/`
@@ -23,7 +23,7 @@ As of: December 26, 2026.
 
 ## Taken out of the game
 
-**27 clips, in [clips](clips) under the folders they had in the game;** the four `compact_b_wheel` ones beside them are a newer drawing of the [Cartwheel Kick](itadori-cartwheel.md) and never were in it. Commit `33da0bc` is the last one with them and their code in the mod; for Round Them it is `3c5b2b3`.
+**31 clips, in [clips](clips) under the folders they had in the game;** the four `compact_b_wheel` ones beside them are a newer drawing of the [Cartwheel Kick](itadori-cartwheel.md) and never were in it. Commit `33da0bc` is the last one with them and their code in the mod; for Round Them it is `3c5b2b3`, for the runs with the hands ready `1d016185`.
 
 | Move | Whose | Why it went |
 |---|---|---|
@@ -31,6 +31,7 @@ As of: December 26, 2026.
 | [Round Them](round-them.md) | Mahito | It looked strange, and a shield stopped it. The Kick from Behind took its key |
 | [First series](base-first-series.md) | Base | The author wanted another one: two straights, a swing, a kick |
 | [Moves of April 2025](april-2025-set.md) | everybody | Every style got hits of its own |
+| [Runs with the hands ready](guard-runs.md) | everybody | The run is a plain sprint now; only the walk is for the fight |
 | [Three study clips](study-clips.md) | Itadori, Todo, Mahito | They stood in until the real hits came |
 
 ## Only in the history
