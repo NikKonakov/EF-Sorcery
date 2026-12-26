@@ -302,7 +302,7 @@ public final class SpecialMoves {
         Chasing.parried(player, clip);
     }
 
-    private static SpecialRules.Situation situation(PlayerPatch<?> patch) {
+    static SpecialRules.Situation situation(PlayerPatch<?> patch) {
         Player player = patch.getOriginal();
         boolean canAct = player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.isFallFlying()
             && !player.getAbilities().flying && !player.isSwimming() && !player.isInLava() && !player.onClimbable()
