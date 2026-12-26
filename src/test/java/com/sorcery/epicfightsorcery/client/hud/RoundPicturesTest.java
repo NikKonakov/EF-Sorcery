@@ -1,7 +1,6 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -34,11 +33,11 @@ class RoundPicturesTest {
 
     private static EnergyStatus status(float energy, float focus, FocusBlows blows) {
         return new EnergyStatus(energy, 100.0F, 30.0F, focus, blows, new EnergyMotion.Now(false, false, focus, 1.0F),
-            1234L, false, 20.0F, true, StyleStep.ECHO, 0.0F);
+            1234L, false, true, StyleStep.ECHO, 0.0F);
     }
 
     private static EnergyStatus moving(float focus, EnergyMotion.Now motion, boolean calm) {
-        return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, fists(StyleStep.ECHO, focus), motion, 1234L, calm, 20.0F, true, StyleStep.ECHO, 0.0F);
+        return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, fists(StyleStep.ECHO, focus), motion, 1234L, calm, true, StyleStep.ECHO, 0.0F);
     }
 
     private static int count(PixelGrid grid, int color) {
@@ -54,67 +53,37 @@ class RoundPicturesTest {
     }
 
     // ---------------------------------------------------------------
-    // The energy in full Focus charges
+    // The energy
     // ---------------------------------------------------------------
 
     @Test
-    void energyIsCountedInFullFocusCharges() {
-        EnergyParts parts = EnergyParts.of(status(57.0F, 0.0F, FocusBlows.NONE));
-        assertEquals(5, parts.count());
-        assertEquals(2, parts.whole());
-        assertEquals(0.85F, parts.begun(), 0.001F);
-        assertEquals(2, EnergyParts.of(status(40.0F, 0.0F, FocusBlows.NONE)).whole());
-        assertEquals(0.0F, EnergyParts.of(status(40.0F, 0.0F, FocusBlows.NONE)).begun(), 0.001F);
-        assertEquals(5, EnergyParts.of(status(100.0F, 0.0F, FocusBlows.NONE)).whole());
-        assertTrue(EnergyParts.of(status(0.0F, 0.0F, FocusBlows.NONE)).isEmpty());
-        // More than the pool holds, for example after the config was changed.
-        assertTrue(EnergyParts.of(status(140.0F, 0.0F, FocusBlows.NONE)).isFull());
-    }
-
-    @Test
-    void aPriceThatDoesNotDivideThePoolLeavesASmallerLastPart() {
-        EnergyParts parts = new EnergyParts(100.0F / 30.0F, 3.1F);
-        assertEquals(4, parts.count());
-        assertEquals(3, parts.whole());
-        assertEquals(1.0F, parts.line(4), 0.0001F);
-        assertEquals(4, new EnergyParts(100.0F / 30.0F, 100.0F / 30.0F).whole());
-        // One part only, because a charge costs more than the pool holds: its height is that of the pool.
-        assertEquals(12, RoundPictures.fireTop(new EnergyParts(0.625F, 0.3125F), 24 / 0.625F));
-    }
-
-    @Test
-    void withoutAPriceOrAPoolTheEnergyIsOnePart() {
-        EnergyStatus joining = new EnergyStatus(57.0F, 0.0F, 0.0F, 0.0F, FocusBlows.NONE,
-            new EnergyMotion.Now(false, false, 0.0F, 1.0F), 0L, false, 0.0F, true, StyleStep.LAG, 0.0F);
-        assertTrue(EnergyParts.of(joining).isEmpty());
-        assertEquals(1, EnergyParts.of(joining).count());
-        ALL.forEach(look -> look.apply(joining));
-        assertFalse(new EnergyParts(100.0F, 40.0F).hasLines());
-    }
-
-    @Test
-    void anUnfinishedPartNeverLooksFinished() {
-        for (float energy = 0.5F; energy < 100.0F; energy += 0.5F) {
-            EnergyParts parts = EnergyParts.of(status(energy, 0.0F, FocusBlows.NONE));
-            float upTo = parts.upTo(100.0F);
-            assertTrue(upTo > 0.0F && upTo <= 1.0F, "at " + energy);
-            if (parts.begun() > 0.001F) {
-                assertTrue(upTo < parts.line(parts.whole() + 1) - 0.02F, "at " + energy);
-            }
-            int top = RoundPictures.fireTop(parts, 4.8F);
-            assertTrue(top >= 1 && top < 24, "at " + energy);
-        }
-    }
-
-    @Test
-    void theFireNeverSinksWhileTheEnergyGrows() {
+    void theFireIsAsHighAsThePoolIsFullAndNeverSinksWhileItGrows() {
+        assertEquals(0, RoundPictures.fireTop(0.0F));
+        assertEquals(12, RoundPictures.fireTop(0.5F));
+        assertEquals(24, RoundPictures.fireTop(1.0F));
         int before = 0;
-        for (float energy = 0.0F; energy <= 100.0F; energy += 0.25F) {
-            int top = RoundPictures.fireTop(EnergyParts.of(status(energy, 0.0F, FocusBlows.NONE)), 4.8F);
-            assertTrue(top >= before, "at " + energy);
+        for (float energy = 0.5F; energy < 100.0F; energy += 0.5F) {
+            int top = RoundPictures.fireTop(energy / 100.0F);
+            assertTrue(top >= Math.max(1, before) && top < 24, "a pool that is neither empty nor full looks like neither, at " + energy);
             before = top;
         }
-        assertEquals(24, before);
+    }
+
+    /** After charging fell away the whole pool counted as one part that is still filling, so it was dim until it was full. */
+    @Test
+    void theEnergyInThePoolIsAsBrightAsInAFullOne() {
+        for (Function<EnergyStatus, PixelGrid> look : ALL) {
+            int half = count(look.apply(status(50.0F, 0.0F, FocusBlows.NONE)), GateArt.ENERGY_BASE);
+            int full = count(look.apply(status(100.0F, 0.0F, FocusBlows.NONE)), GateArt.ENERGY_BASE);
+            assertTrue(half > full / 4 && half < full, half + " of " + full);
+        }
+    }
+
+    @Test
+    void whileAWorldIsJoinedThereIsNoPoolAndNothingBreaks() {
+        EnergyStatus joining = new EnergyStatus(57.0F, 0.0F, 0.0F, 0.0F, FocusBlows.NONE,
+            new EnergyMotion.Now(false, false, 0.0F, 1.0F), 0L, false, true, StyleStep.LAG, 0.0F);
+        ALL.forEach(look -> assertEquals(0, count(look.apply(joining), GateArt.ENERGY_BASE)));
     }
 
     // ---------------------------------------------------------------

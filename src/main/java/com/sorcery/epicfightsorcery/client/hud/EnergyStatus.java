@@ -31,15 +31,13 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  *                 after a doubled gain
  * @param millis   the time, for everything that moves
  * @param calm     the player turned lightning flashes off: no white flash of a blow and no glint on a full Focus
- * @param chargePrice the cursed energy that charged an empty Focus to full, until charging fell away on Dec 25;
- *                 always 0 now, and the round looks that cut the pool by it draw one part
  * @param awake    the player is in Epic Fight's battle mode, or has F7 open: a look that
  *                 rests outside a fight shows itself now
  * @param step     the step of the style ladder the player is on, also with a weapon in hand, which does not use it
  * @param stepNews 1 when the step changed just now, falling to 0 within a moment
  */
 public record EnergyStatus(float energy, float capacity, float reserve, float focus, FocusBlows blows,
-                           EnergyMotion.Now motion, long millis, boolean calm, float chargePrice, boolean awake,
+                           EnergyMotion.Now motion, long millis, boolean calm, boolean awake,
                            StyleStep step, float stepNews) {
 
     private static final EnergyMotion MOTION = new EnergyMotion();
@@ -77,8 +75,6 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
             motion,
             millis,
             minecraft.options.hideLightningFlash().get(),
-            // Charging and its price are gone (Dec 25): no price, so the round looks draw the pool as one part.
-            0.0F,
             minecraft.screen instanceof ArrangeScreen || inBattleMode(player),
             view.styleStep(),
             MOTION.stepNews(view.styleStep(), millis));
@@ -113,6 +109,11 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
     /** How full the pool is, 0 to 1. */
     public float energyShare() {
         return CeHudLayout.fraction(this.energy, this.capacity);
+    }
+
+    /** The pool is full, or the config holds less than there is. */
+    public boolean isPoolFull() {
+        return this.energyShare() >= 1.0F;
     }
 
     /** Seconds, starting again every hour so that a float stays exact enough to move smoothly. */

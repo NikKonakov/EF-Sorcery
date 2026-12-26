@@ -27,7 +27,7 @@ class StepSignTest {
     /** Everything is the same but the step: also the parts of the Focus, as with a weapon in hand. */
     private static EnergyStatus status(StyleStep step, float news, boolean calm) {
         return new EnergyStatus(57.0F, 100.0F, 30.0F, 0.0F, FocusBlows.NONE,
-            new EnergyMotion.Now(false, false, 0.0F, 1.0F), 1234L, calm, 20.0F, true, step, news);
+            new EnergyMotion.Now(false, false, 0.0F, 1.0F), 1234L, calm, true, step, news);
     }
 
     private static List<Integer> pixels(PixelGrid grid) {

@@ -10,11 +10,9 @@ import java.util.List;
  * <p>
  * All three speak one language:
  * <ul>
- *   <li>Violet is cursed energy, cut into full Focus charges ({@link EnergyParts}).</li>
+ *   <li>Violet is cursed energy, bright as far as the pool is full.</li>
  *   <li>Blue is the Focus, cut into the punches it pays for. A dark notch is where a punch fires.</li>
- *   <li>Bright is a whole part: a full charge of energy, or a punch of the Focus. Dim is a part that
- *       is still filling; dim energy can be spent too, it only does not pay for a full charge.
- *       Ice blue is a full Focus.</li>
+ *   <li>A bright part of the Focus pays for a punch, a dim one is still filling. Ice blue is a full Focus.</li>
  *   <li>A lit diamond, or the lit fist: a punch is ready.</li>
  *   <li>The golden line beside the Focus is what the strongest blow takes, as on the gates.</li>
  *   <li>A white piece is what the last blow took.</li>
@@ -42,8 +40,6 @@ final class RoundPictures {
     private static final int INSIDE = 0xFF12101C;
     private static final int ENERGY_EMPTY = 0xFF2B2145;
     private static final int ENERGY_EMPTY_RIM = 0xFF5B5088;
-    private static final int ENERGY_LINE = 0xFF41356B;
-    private static final int ENERGY_NIGHT = 0xFF1A0A42;
     private static final int ENERGY_DARK = 0xFF43209A;
     private static final int FOCUS_EMPTY = 0xFF263A63;
     private static final int FOCUS_EMPTY_RIM = 0xFF4A6CA6;
@@ -54,6 +50,9 @@ final class RoundPictures {
     private static final int FULL_NIGHT = 0xFF06323F;
     private static final int FULL_DARK = 0xFF1089B4;
     private static final int FULL_BASE = 0xFF2FD0F5;
+
+    /** The one line on the band of the energy: where it begins. */
+    private static final float[] START = {0.0F};
 
     /** Which side of a band a pixel lies on: the light outer edge, the middle, the darker inner edge. */
     private enum Lane { OUTER, MIDDLE, INNER }
@@ -118,22 +117,13 @@ final class RoundPictures {
     private static final float[][] TONGUES = {{-6.5F, 3.6F}, {-0.5F, 5.4F}, {5.5F, 4.2F}};
 
     /**
-     * The fire is as high as the pool is full. A dark line lies over each whole charge, the layer
-     * that is still filling is dim, and a light line marks the level itself. The tongues above it
+     * The fire is as high as the pool is full, and a light line marks the level. The tongues above it
      * are darker than the fill, or they would make the energy look higher than it is.
      */
     private static void burn(PixelGrid grid, EnergyStatus status) {
-        EnergyParts parts = EnergyParts.of(status);
-        float rowsPerCharge = FIRE_ROWS / parts.charges();
-        boolean burning = !parts.isEmpty() && !parts.isFull();
-        boolean[] line = new boolean[FIRE_ROWS + 1];
-        if (parts.hasLines()) {
-            for (int after = 1; after < parts.count(); after++) {
-                line[Math.round(after * rowsPerCharge)] = true;
-            }
-        }
-        float whole = Math.min(FIRE_ROWS, parts.whole() * rowsPerCharge);
-        int top = fireTop(parts, rowsPerCharge);
+        float share = status.energyShare();
+        int top = fireTop(share);
+        boolean burning = top > 0 && top < FIRE_ROWS;
         float seconds = status.seconds();
         for (int y = 0; y < RING_SIZE; y++) {
             int row = (int) RING_CENTER + 11 - y;
@@ -143,23 +133,14 @@ final class RoundPictures {
                     continue;
                 }
                 float glimmer = noise(x / 2.4F, (y + seconds * 15.0F) / 3.6F, 2);
-                float tongue = burning ? tongue(spot.dx(), row - top, seconds, parts.level()) : 0.0F;
+                float tongue = burning ? tongue(spot.dx(), row - top, seconds, share) : 0.0F;
                 int color = 0;
                 if (row < top) {
-                    if (line[row] && row < whole + 0.5F) {
-                        color = PixelGrid.mix(ENERGY_NIGHT, GateArt.DARK, 0.35F);
-                    } else if (burning && row == top - 1 && row >= whole) {
-                        color = PixelGrid.mix(GateArt.ENERGY_LIGHT, GateArt.ENERGY_BRIGHT, 0.45F);
-                    } else if (row < whole) {
-                        color = glimmer > 0.68F ? GateArt.ENERGY_LIGHT : glimmer > 0.26F ? GateArt.ENERGY_BASE
-                            : PixelGrid.mix(ENERGY_DARK, GateArt.ENERGY_BASE, 0.6F);
-                    } else {
-                        color = glimmer > 0.3F ? PixelGrid.mix(ENERGY_DARK, GateArt.ENERGY_BASE, 0.1F) : ENERGY_DARK;
-                    }
+                    color = burning && row == top - 1 ? PixelGrid.mix(GateArt.ENERGY_LIGHT, GateArt.ENERGY_BRIGHT, 0.45F)
+                        : glimmer > 0.68F ? GateArt.ENERGY_LIGHT : glimmer > 0.26F ? GateArt.ENERGY_BASE
+                        : PixelGrid.mix(ENERGY_DARK, GateArt.ENERGY_BASE, 0.6F);
                 } else if (row < top + tongue) {
                     color = PixelGrid.mix(ENERGY_DARK, GateArt.ENERGY_BASE, row - top < tongue / 2.0F ? 0.45F : 0.1F);
-                } else if (line[row]) {
-                    color = ENERGY_LINE;
                 }
                 if (color != 0) {
                     grid.set(x, y, color);
@@ -168,25 +149,16 @@ final class RoundPictures {
         }
     }
 
-    /** The first row above the fill. The layer that is filling has at least one row and never all of them. */
-    static int fireTop(EnergyParts parts, float rowsPerCharge) {
-        if (parts.isFull()) {
-            return FIRE_ROWS;
-        }
-        if (!parts.hasLines() || !(parts.begun() > 0.0F)) {
-            return parts.isEmpty() ? 0 : Math.max(1, Math.min(FIRE_ROWS - 1, Math.round(parts.level() * rowsPerCharge)));
-        }
-        int from = Math.round(parts.whole() * rowsPerCharge) + (parts.whole() > 0 ? 1 : 0);
-        int to = Math.min(FIRE_ROWS, Math.round((parts.whole() + 1) * rowsPerCharge));
-        int rows = Math.max(1, Math.min(to - from - 1, Math.round(parts.begun() * (to - from))));
-        return Math.min(FIRE_ROWS - 1, from + rows);
+    /** The first row above the fill. A pool that holds anything shows a row, and one that is not full leaves one free. */
+    static int fireTop(float share) {
+        return share <= 0.0F ? 0 : share >= 1.0F ? FIRE_ROWS : Math.max(1, Math.min(FIRE_ROWS - 1, Math.round(share * FIRE_ROWS)));
     }
 
-    /** How high the fire stands above its level at this distance from the middle, in rows. */
-    private static float tongue(float beside, int above, float seconds, float level) {
+    /** How high the fire stands above its level at this distance from the middle, in rows. With little energy it is low. */
+    private static float tongue(float beside, int above, float seconds, float share) {
         float highest = 0.0F;
         for (int number = 0; number < TONGUES.length; number++) {
-            float tall = TONGUES[number][1] * (0.7F + 0.5F * noise(number * 5.3F, seconds * 3.2F, 7)) * Math.min(1.0F, 0.45F + level * 0.4F);
+            float tall = TONGUES[number][1] * (0.7F + 0.5F * noise(number * 5.3F, seconds * 3.2F, 7)) * Math.min(1.0F, 0.45F + share * 1.1F);
             // Its tip swings from side to side, its foot stands still.
             float swing = 0.8F * (float) Math.sin(seconds * 4.0F + number * 3.0F + above * 0.45F) * Math.min(1.0F, above / 3.0F);
             highest = Math.max(highest, tall - Math.abs(beside - TONGUES[number][0] - swing) * 1.75F);
@@ -213,9 +185,7 @@ final class RoundPictures {
 
     static PixelGrid fist(EnergyStatus status) {
         PixelGrid grid = new PixelGrid(RING_SIZE, RING_SIZE);
-        EnergyParts parts = EnergyParts.of(status);
-        float energyUpTo = parts.upTo(FULL_TURN * 15.85F);
-        float[] lines = lines(parts);
+        float energyUpTo = status.energyShare();
         float[] notches = notches(status.blows());
         boolean ready = status.isReady();
         for (int y = 0; y < RING_SIZE; y++) {
@@ -230,9 +200,9 @@ final class RoundPictures {
                     color = frameColor(spot, 18.6F);
                 } else if (distance > 14.1F) {
                     Lane lane = distance > 16.5F ? Lane.OUTER : distance < 14.9F ? Lane.INNER : Lane.MIDDLE;
-                    color = nearest(lines, spot) < 0.95F ? GateArt.DARK
-                        : !parts.isEmpty() && !parts.isFull() && spot.beside(energyUpTo) < 0.6F && clear(energyUpTo, lines, 15.85F) ? GateArt.ENERGY_LIGHT
-                        : energyColor(parts, spot.turn(), energyUpTo, lane);
+                    color = spot.beside(0.0F) < 0.95F ? GateArt.DARK
+                        : energyUpTo > 0.0F && !status.isPoolFull() && spot.beside(energyUpTo) < 0.6F && clear(energyUpTo, START, 15.85F) ? GateArt.ENERGY_LIGHT
+                        : energyColor(status, spot.turn(), lane);
                 } else if (distance > 13.2F) {
                     color = covers(status.blows().strongest(), spot.turn()) ? GateArt.GOLD : IRON_OUTLINE;
                 } else if (distance > 8.2F) {
@@ -279,12 +249,10 @@ final class RoundPictures {
 
     static PixelGrid arcs(EnergyStatus status) {
         PixelGrid grid = new PixelGrid(ARCS_WIDTH, ARCS_HEIGHT);
-        EnergyParts parts = EnergyParts.of(status);
-        float energyUpTo = parts.upTo(ARC_LENGTH);
-        float[] energyLines = lines(parts);
-        arc(grid, true, null, energyLines, (share, lane) ->
-            !parts.isEmpty() && isLevel(share, energyUpTo, parts.isFull(), energyLines) ? GateArt.ENERGY_LIGHT
-                : lane == Lane.OUTER && share >= energyUpTo ? ENERGY_EMPTY_RIM : energyColor(parts, share, energyUpTo, lane));
+        float energyUpTo = status.energyShare();
+        arc(grid, true, null, START, (share, lane) ->
+            energyUpTo > 0.0F && isLevel(share, energyUpTo, status.isPoolFull(), START) ? GateArt.ENERGY_LIGHT
+                : lane == Lane.OUTER && share >= energyUpTo ? ENERGY_EMPTY_RIM : energyColor(status, share, lane));
         float[] notches = notches(status.blows());
         float focus = Math.min(1.0F, status.focus());
         arc(grid, false, status.blows().strongest(), notches, (share, lane) ->
@@ -411,13 +379,10 @@ final class RoundPictures {
         return PixelGrid.mix(PixelGrid.mix(GateArt.WHITE, GateArt.FOCUS_BLUE, fading * 0.6F), FOCUS_EMPTY, fading * 0.5F);
     }
 
-    /** The cursed energy at one place of its band. A part that is not whole is dim. */
-    private static int energyColor(EnergyParts parts, float at, float upTo, Lane lane) {
-        if (at >= upTo && !parts.isFull()) {
+    /** The cursed energy at one place of its band. */
+    private static int energyColor(EnergyStatus status, float at, Lane lane) {
+        if (at >= status.energyShare() && !status.isPoolFull()) {
             return ENERGY_EMPTY;
-        }
-        if (at >= parts.line(parts.whole()) && !parts.isFull()) {
-            return PixelGrid.mix(ENERGY_DARK, GateArt.ENERGY_BASE, lane == Lane.OUTER ? 0.5F : 0.12F);
         }
         return lane == Lane.OUTER ? GateArt.ENERGY_LIGHT : lane == Lane.MIDDLE ? GateArt.ENERGY_BASE
             : PixelGrid.mix(ENERGY_DARK, GateArt.ENERGY_BASE, 0.5F);
@@ -445,15 +410,6 @@ final class RoundPictures {
         float[] notches = new float[marks.length + 1];
         System.arraycopy(marks, 0, notches, 1, marks.length);
         return notches;
-    }
-
-    /** The lines between the charges of a band, from 0. Only the start when there are too many. */
-    private static float[] lines(EnergyParts parts) {
-        float[] lines = new float[parts.hasLines() ? parts.count() : 1];
-        for (int after = 1; after < lines.length; after++) {
-            lines[after] = parts.line(after);
-        }
-        return lines;
     }
 
     private static float nearest(float[] turns, Spot spot) {
