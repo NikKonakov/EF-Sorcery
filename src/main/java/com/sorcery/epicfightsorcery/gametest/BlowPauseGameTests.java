@@ -143,9 +143,9 @@ public final class BlowPauseGameTests {
             if (!BodySettles.isWhole(drawn) || !BodySettles.isWhole(stance)) {
                 return Float.NaN;
             }
-            boolean[] struck = BodySettles.struckArms(drawn, body);
+            BodySettles.Blow struck = BodySettles.blow(drawn, body);
             FeetOnTheFloor.plant(drawn, body, 1.0F);
-            BodySettles.settle(drawn, stance, body, struck, PauseMotion.of(style), stood, 1.0F);
+            BodySettles.settle(drawn, stance, body, struck, style, stood, 1.0F);
             float right = FeetOnTheFloor.height(drawn, body, "Leg_R");
             float left = FeetOnTheFloor.height(drawn, body, "Leg_L");
             boolean oneIsHeldUp = Math.max(right, left) >= FeetOnTheFloor.ON_PURPOSE;
@@ -248,7 +248,7 @@ public final class BlowPauseGameTests {
         List<String> wrong = new ArrayList<>();
         for (float stood : new float[] {0.05F, 0.15F, 0.3F, 0.5F}) {
             Pose pose = wholePose(kick, stands);
-            BodySettles.settle(pose, stance, body, BodySettles.struckArms(pose, body), PauseMotion.of(FightingStyle.DIVERGENT), stood, 1.0F);
+            BodySettles.settle(pose, stance, body, BodySettles.blow(pose, body), FightingStyle.DIVERGENT, stood, 1.0F);
             float now = FeetOnTheFloor.height(pose, body, "Leg_L");
             if (!(Math.abs(now - drawn) < 0.15F)) {
                 wrong.add("after " + stood + " s the foot is " + now + " blocks up, drawn " + drawn);
@@ -276,7 +276,7 @@ public final class BlowPauseGameTests {
             Pose back = wholePose(hit, stands);
             BodySettles.leanOn(back, -5.0F);
             Pose settled = wholePose(hit, stands);
-            BodySettles.settle(settled, stance, body, BodySettles.struckArms(settled, body), PauseMotion.of(style), 0.1F, 1.0F);
+            BodySettles.settle(settled, stance, body, BodySettles.blow(settled, body), style, 0.1F, 1.0F);
             if (!(chestForward(on, stance, body) > drawn && chestForward(back, stance, body) < drawn && chestForward(settled, stance, body) > drawn)) {
                 wrong.add(style + ": drawn " + drawn + ", leaning on " + chestForward(on, stance, body) + ", back " + chestForward(back, stance, body)
                     + ", in the pause " + chestForward(settled, stance, body));

@@ -16,6 +16,7 @@ import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.property.AnimationProperty.PoseModifier;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.types.AirSlashAnimation;
+import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.GuardAnimation;
@@ -62,6 +63,8 @@ public final class BlowPause {
     private final boolean onHisFeet;
     /** A parry: the guard behind it is still up, and that is no reason to end the pose. */
     private final boolean overTheGuard;
+    /** The last blow before the pose was a kick: he had to throw himself into it. */
+    private final boolean withALeg;
     private final Function<LivingEntityPatch<?>, BlowPauseRules> rules;
 
     private BlowPause(StaticAnimation clip, float stands, boolean onHisFeet, Function<LivingEntityPatch<?>, BlowPauseRules> rules) {
@@ -69,7 +72,17 @@ public final class BlowPause {
         this.stands = stands;
         this.onHisFeet = onHisFeet;
         this.overTheGuard = clip instanceof GuardAnimation;
+        this.withALeg = clip instanceof AttackAnimation blow && strikesWithALeg(blow);
         this.rules = rules;
+    }
+
+    private static boolean strikesWithALeg(AttackAnimation blow) {
+        for (AttackAnimation.JointColliderPair limb : blow.phases[blow.phases.length - 1].getColliders()) {
+            if (limb.getFirst().getName().startsWith("Leg")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -242,8 +255,9 @@ public final class BlowPause {
             FeetOnTheFloor.plant(body, armature, rules.footing(time));
             Pose stance = SorceryFightingStyles.living(style).idle().get().getRawPose(0.0F);
             if (BodySettles.isWhole(body) && BodySettles.isWhole(stance)) {
-                BodySettles.settle(body, stance, armature, BodySettles.struckArms(this.clip.getRawPose(this.stands), armature),
-                    motion, stood, rules.letsGo(time));
+                BodySettles.Blow blow = BodySettles.blow(this.clip.getRawPose(this.stands), armature);
+                BodySettles.settle(body, stance, armature, this.overTheGuard ? blow.overTheGuard() : this.withALeg ? blow.withALeg() : blow,
+                    style, stood, rules.letsGo(time));
                 return;
             }
         }

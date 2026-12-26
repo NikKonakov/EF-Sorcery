@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.fist;
 
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -14,8 +15,8 @@ import yesman.epicfight.api.utils.math.Vec3f;
 
 /**
  * Puts the movement of the pause ({@link PauseMotion}) on a struck pose. Hips, chest, head and arms go a part of the
- * way to the stance or away from it, the hips sink, and both legs are bent anew so that the feet stay where they
- * are. Only the foot that has the longer way to the stance takes a small step.
+ * way to the stance or away from it, the hips sink, he works to keep his balance ({@link PauseBalance}), and both legs are
+ * bent anew so that the feet stay where they are. Only the foot that has the longer way to the stance takes a small step.
  * <p>
  * After a kick that is held in the air ({@link Leg#heldOut}) no foot steps: he stands on one leg. The leg that struck goes
  * with the hips as drawn, and everything else moves much less, or the kick would be over before the pause is.
@@ -32,6 +33,14 @@ public final class BodySettles {
     /** Blocks a foot is raised in its small step, for a way of at least {@link #A_STEP}. */
     private static final float RAISED = 0.05F;
     private static final float A_STEP = 0.15F;
+    /** Blocks from the shoulder to a fist right in front of it: such an arm would spin around itself. */
+    private static final float SHORT_ARM = 0.12F;
+    /** His eyes are on the enemy. The head swings with a blow by up to 62 degrees; from here on the blow itself went another way. */
+    private static final float LOOKS_ASIDE = (float) Math.toRadians(75.0);
+    /** How upright the chest stands: 1 upright, 0 level. Down to the first of these he leans on as far as ever, from the second on only by {@link #STILL_LEANS}. */
+    private static final float BENDS_FREELY = 0.79F;
+    private static final float BENT_DEEP = 0.45F;
+    private static final float STILL_LEANS = 0.2F;
     /** Two arms that are out equally far have both struck. */
     private static final float BOTH_ARMS = 0.12F;
     /** The arm that struck keeps so much of its direction while the shoulders turn: else the fist would swing aside. */
@@ -40,6 +49,17 @@ public final class BodySettles {
     private static final float NEARLY_STRAIGHT = 0.98F;
     /** Blocks before that length from which the hips begin to give way. All at once, the knee would twitch. */
     private static final float GIVES_WAY = 0.02F;
+    /** Blocks the hips may come down for the weight to go on over a stretched leg, and how far it goes even without room for it. */
+    private static final float SINKS_ALONG = 0.05F;
+    private static final float LEAST_ROOM = 0.01F;
+    /** So much of the weight's way is left out when a knee he stands on is bent deep already: it would go on down to a squat. */
+    private static final float SPARES_THE_KNEE = 0.9F;
+    /** A leg is bent deep from the first of these parts of its length on, wholly at the second: about 74 and 94 degrees. */
+    private static final float BENDS = 0.80F;
+    private static final float DEEP = 0.68F;
+    /** So much of what the working body lifts or lowers it, the fist that struck is brought back, and at most so many blocks. */
+    private static final float FIST_STAYS = 0.7F;
+    private static final float BRINGS_BACK = 0.12F;
     /** Of the way to the stance, of sinking and of leaning, so much is left while he stands on one leg behind a kick. */
     private static final float ON_ONE_LEG = 0.2F;
     /** A leg in the air counts as held out from the first of these parts of its length on, and wholly from the second. */
@@ -53,14 +73,40 @@ public final class BodySettles {
     private static final float KNEE_MOVES = 0.125F;
     private static final float KNEE_MOVES_AT_MOST = 0.105F;
 
-    /** Which arms are out in this pose: {right, left}. */
-    public static boolean[] struckArms(Pose struck, Armature body) {
+    /**
+     * What the struck pose says about the blow. It is the same for the whole pause.
+     *
+     * @param arms    which arms are out: {right, left}
+     * @param turned  radians to the left from straight ahead to where the blow went. 0 for nearly all; a kick or a hook at the end of a
+     *                way round the enemy goes aside or back
+     * @param upright 1 = the chest can still lean on, less when it is bent deep already
+     * @param hands   1 = the hands help to keep the balance, 0 = they stay up: he has just parried
+     * @param wild    how far he threw himself into it, for {@link PauseBalance#of}. The pose alone does not say it: a leg that kicked is down again
+     */
+    public record Blow(boolean[] arms, float turned, float upright, float hands, float wild) {
+        /** The same behind a guard that is still up. */
+        public Blow overTheGuard() {
+            return new Blow(arms, turned, upright, 0.0F, PauseBalance.KNOCKED_ASIDE);
+        }
+
+        /** The same when a leg struck and not a fist. */
+        public Blow withALeg() {
+            return new Blow(arms, turned, upright, hands, PauseBalance.THREW_A_LEG);
+        }
+    }
+
+    /** Reads the struck pose, as that of a punch. */
+    public static Blow blow(Pose struck, Armature body) {
         if (!isWhole(struck)) {
-            return new boolean[] {true, true};
+            return new Blow(new boolean[] {true, true}, 0.0F, 1.0F, 1.0F, PauseBalance.STRUCK_WITH_A_FIST);
         }
         float right = reach(struck, body, "_R");
         float left = reach(struck, body, "_L");
-        return new boolean[] {right > left - BOTH_ARMS, left > right - BOTH_ARMS};
+        Vector3f looks = axis(FeetOnTheFloor.bound(struck, body, "Head"), 2).negate();
+        float aside = (float) Math.atan2(-looks.x, -looks.z);
+        float bent = Math.clamp((BENDS_FREELY - axis(FeetOnTheFloor.bound(struck, body, "Chest"), 1).y) / (BENDS_FREELY - BENT_DEEP), 0.0F, 1.0F);
+        return new Blow(new boolean[] {right > left - BOTH_ARMS, left > right - BOTH_ARMS}, Math.abs(aside) < LOOKS_ASIDE ? 0.0F : aside,
+            1.0F - (1.0F - STILL_LEANS) * bent, 1.0F, PauseBalance.STRUCK_WITH_A_FIST);
     }
 
     /** How far the fist is out: ahead, where he looks, counts whole, up counts half. */
@@ -81,11 +127,14 @@ public final class BodySettles {
     /**
      * @param pose   the pose of this moment; it is changed
      * @param stance the stance he goes back to
-     * @param struck which arms struck, from {@link #struckArms}
+     * @param blow   what the struck pose says, from {@link #blow}
+     * @param style  whose blow it is, from {@link PauseMotion#styleOf}
      * @param stood  real seconds he has been standing in the pose
      * @param letsGo 1 in the pause, down to 0 when the clip goes on
      */
-    public static void settle(Pose pose, Pose stance, Armature body, boolean[] struck, PauseMotion motion, float stood, float letsGo) {
+    public static void settle(Pose pose, Pose stance, Armature body, Blow blow, FightingStyle style, float stood, float letsGo) {
+        boolean[] struck = blow.arms();
+        PauseMotion motion = PauseMotion.of(style);
         Leg[] legs = {new Leg(pose, stance, body, "_R"), new Leg(pose, stance, body, "_L")};
         Quaternionf looks = rotation(turned(FeetOnTheFloor.bound(pose, body, "Head")));
         Quaternionf[] points = new Quaternionf[SIDES.length];
@@ -93,6 +142,7 @@ public final class BodySettles {
             points[side] = rotation(turned(FeetOnTheFloor.bound(pose, body, "Arm" + SIDES[side])));
         }
         float inTheAir = Math.max(legs[0].heldOut, legs[1].heldOut);
+        PauseBalance balance = PauseBalance.of(style, stood, inTheAir, legs[1].heldOut > legs[0].heldOut ? 1.0F : -1.0F, blow.wild());
         float moves = 1.0F - (1.0F - ON_ONE_LEG) * inTheAir;
         float hips = motion.hips(stood, letsGo) * moves;
         float chest = motion.chest(stood, letsGo) * moves;
@@ -106,14 +156,25 @@ public final class BodySettles {
             }
         }
         leanOn(pose, motion.lean(stood) * letsGo * moves);
+        Quaternionf goes = new Quaternionf().rotationY(blow.turned());
+        Vector3f[] fists = {fist(pose, body, "_R"), fist(pose, body, "_L")};
+        shift(pose, body, balance, legs, goes, blow.upright(), letsGo);
         // The eyes stay on the enemy whatever the shoulders do, and so does the arm that struck, mostly.
         Quaternionf ahead = rotation(turned(FeetOnTheFloor.bound(stance, body, "Head")));
-        turnTo(pose, body, "Head", looks.slerp(ahead, Math.max(0.0F, chest)).get(new Matrix3f()));
+        turnTo(pose, body, "Head", turn(balance.head(), goes, blow.upright(), letsGo).mul(looks.slerp(ahead, Math.max(0.0F, chest))).get(new Matrix3f()));
         for (int side = 0; side < SIDES.length; side++) {
             if (struck[side]) {
                 Quaternionf carried = rotation(turned(FeetOnTheFloor.bound(pose, body, "Arm" + SIDES[side])));
                 turnTo(pose, body, "Arm" + SIDES[side], carried.slerp(points[side], STAYS_OUT * letsGo).get(new Matrix3f()));
             }
+            // After a kick no arm has anything to hold, and both work.
+            Vector3f free = side == 0 ? balance.right() : balance.left();
+            if (struck[side]) {
+                // The body works under the fist that struck: the fist itself hardly goes up and down with it.
+                float back = FIST_STAYS * (1.0F - inTheAir) * (fists[side].y - fist(pose, body, SIDES[side]).y);
+                swing(pose, body, SIDES[side], new Vector3f(0.0F, Math.clamp(back, -BRINGS_BACK, BRINGS_BACK), 0.0F));
+            }
+            swing(pose, body, SIDES[side], goes.transform(ahead(struck[side] ? new Vector3f(balance.struck()).lerp(free, inTheAir) : free).mul(blow.hands() * letsGo)));
         }
         lower(pose, body, motion.sink(stood) * letsGo * moves);
         Leg steps = legs[0].way.length() > legs[1].way.length() ? legs[0] : legs[1];
@@ -128,6 +189,57 @@ public final class BodySettles {
         }
         for (Leg leg : legs) {
             leg.bend(pose, body);
+        }
+    }
+
+    /** Where the knuckles are, in the body's space. */
+    private static Vector3f fist(Pose pose, Armature body, String side) {
+        return FeetOnTheFloor.bound(pose, body, "Hand" + side).transformPosition(new Vector3f(0.0F, FIST, 0.0F));
+    }
+
+    /** Hips and chest of {@link PauseBalance}. Whatever hangs on them goes along; the feet are put back afterwards. */
+    private static void shift(Pose pose, Armature body, PauseBalance balance, Leg[] legs, Quaternionf goes, float upright, float part) {
+        Quaternionf hips = rotation(turned(FeetOnTheFloor.bound(pose, body, "Root")));
+        Quaternionf waist = rotation(turned(FeetOnTheFloor.bound(pose, body, "Torso")));
+        Quaternionf chest = rotation(turned(FeetOnTheFloor.bound(pose, body, "Chest")));
+        Quaternionf hipsTurn = turn(balance.hips(), goes, upright, part);
+        Quaternionf chestTurn = turn(balance.chest(), goes, upright, part);
+        Vector3f weight = goes.transform(ahead(balance.weight()).mul(part));
+        weight.y = 0.0F;
+        float blocks = weight.length();
+        if (blocks > 1.0E-6F) {
+            Vector3f there = new Vector3f(weight).div(blocks);
+            float share = blocks / Math.min(legs[0].leaves(there), legs[1].leaves(there));
+            weight.div((float) Math.sqrt(1.0F + share * share));
+        }
+        weight.y = balance.weight().y * part;
+        weight.mul(1.0F - SPARES_THE_KNEE * Math.max(legs[0].deep(), legs[1].deep()));
+        move(pose.get("Root").translation(), body.searchJointByName("Root"), weight);
+        turnTo(pose, body, "Root", new Quaternionf(hipsTurn).mul(hips).get(new Matrix3f()));
+        turnTo(pose, body, "Torso", new Quaternionf(hipsTurn).slerp(chestTurn, 0.5F).mul(waist).get(new Matrix3f()));
+        turnTo(pose, body, "Chest", chestTurn.mul(chest).get(new Matrix3f()));
+    }
+
+    /** Right, up and forward, as {@link PauseBalance} counts them, in the body's space: his forward is its -z. */
+    private static Vector3f ahead(Vector3f way) {
+        return new Vector3f(way.x, way.y, -way.z);
+    }
+
+    /** x forward, y to the left, z over to the right, as {@link PauseBalance} counts them, in the body's space and seen the way the blow goes. */
+    private static Quaternionf turn(Vector3f degrees, Quaternionf goes, float upright, float part) {
+        float rad = (float) Math.toRadians(part);
+        Quaternionf turn = new Quaternionf().rotationYXZ(degrees.y * rad, -degrees.x * upright * rad, -degrees.z * rad);
+        return new Quaternionf(goes).mul(turn).mul(new Quaternionf(goes).conjugate());
+    }
+
+    /** Moves a hand by about so much, blocks in the body's space, by turning the arm at the shoulder. */
+    private static void swing(Pose pose, Armature body, String side, Vector3f way) {
+        Vector3f arm = FeetOnTheFloor.bound(pose, body, "Hand" + side).transformPosition(new Vector3f(0.0F, FIST, 0.0F))
+            .sub(at(FeetOnTheFloor.bound(pose, body, "Arm" + side)));
+        Vector3f axis = new Vector3f(arm).cross(way);
+        float turns = axis.length();
+        if (turns > 1.0E-6F && arm.length() > SHORT_ARM) {
+            FeetOnTheFloor.turn(pose, body, "Arm" + side, axis.div(turns), turns / arm.lengthSquared());
         }
     }
 
@@ -162,13 +274,13 @@ public final class BodySettles {
     }
 
     private static void lower(Pose pose, Armature body, float blocks) {
-        move(pose.get("Root").translation(), body.searchJointByName("Root"), -blocks);
+        move(pose.get("Root").translation(), body.searchJointByName("Root"), new Vector3f(0.0F, -blocks, 0.0F));
     }
 
-    /** Moves a joint along the y axis of its parent. A pose counts in the joint's own axes. */
-    private static void move(Vec3f place, Joint joint, float y) {
+    /** Moves a joint along the axes of its parent. A pose counts in the joint's own axes. */
+    private static void move(Vec3f place, Joint joint, Vector3f by) {
         OpenMatrix4f toJoint = OpenMatrix4f.invert(new OpenMatrix4f(joint.getLocalTransform()).removeTranslation(), null);
-        Vec3f way = OpenMatrix4f.transform3v(toJoint, new Vec3f(0.0F, y, 0.0F), null);
+        Vec3f way = OpenMatrix4f.transform3v(toJoint, new Vec3f(by.x, by.y, by.z), null);
         place.x += way.x;
         place.y += way.y;
         place.z += way.z;
@@ -188,6 +300,7 @@ public final class BodySettles {
         private final float upper;
         /** From the hip to the sole as drawn. */
         private final float drawnLength;
+        private final Vector3f drawnFromHip;
         /**
          * 1 = this leg is a kick that is still out: high in the air and stretched. 0 = anything else. In between it comes
          * back, and so the body goes over into its usual movement without a jump.
@@ -205,6 +318,7 @@ public final class BodySettles {
             this.pole = axis(thigh, 2);
             this.upper = at(thigh).distance(at(shin));
             this.drawnLength = Math.min(at(thigh).distance(this.sole), (this.upper + FeetOnTheFloor.SOLE_BELOW_KNEE) * 0.9995F);
+            this.drawnFromHip = new Vector3f(this.sole).sub(at(thigh));
             float stretched = this.drawnLength / (this.upper + FeetOnTheFloor.SOLE_BELOW_KNEE);
             this.heldOut = Math.clamp((this.height - FeetOnTheFloor.ON_PURPOSE) / UP_TO_A_KICK, 0.0F, 1.0F)
                 * Math.clamp((stretched - BENT) / (STRETCHED - BENT), 0.0F, 1.0F);
@@ -222,6 +336,22 @@ public final class BodySettles {
             this.raised = up * RAISED * Math.min(1.0F, this.way.length() / A_STEP);
             this.sole.y += this.raised;
             this.pole.lerp(this.stancePole, part).normalize();
+        }
+
+        /** Blocks the hips can go this way along the floor before this leg is too short. A little sinking is counted in, a leg in the air never holds them. */
+        float leaves(Vector3f there) {
+            float down = -this.drawnFromHip.y - SINKS_ALONG;
+            float reaches = (this.upper + FeetOnTheFloor.SOLE_BELOW_KNEE) * NEARLY_STRAIGHT;
+            float level = this.drawnFromHip.x * this.drawnFromHip.x + this.drawnFromHip.z * this.drawnFromHip.z;
+            float ahead = this.drawnFromHip.x * there.x + this.drawnFromHip.z * there.z;
+            float room = ahead + (float) Math.sqrt(Math.max(0.0F, reaches * reaches - down * down - level + ahead * ahead));
+            return Math.max(LEAST_ROOM, room) / Math.max(0.001F, 1.0F - this.heldOut);
+        }
+
+        /** How deep the leg is bent as drawn, while he stands on it: 0 = not, 1 = nearly a squat. */
+        float deep() {
+            float stretched = this.drawnLength / (this.upper + FeetOnTheFloor.SOLE_BELOW_KNEE);
+            return this.height > FeetOnTheFloor.ON_PURPOSE ? 0.0F : Math.clamp((BENDS - stretched) / (BENDS - DEEP), 0.0F, 1.0F);
         }
 
         private Vector3f fromHip(Pose pose, Armature body) {
@@ -290,7 +420,7 @@ public final class BodySettles {
             turnTo(pose, body, "Leg" + this.side, shin);
             String helper = "Knee" + this.side;
             if (pose.hasTransform(helper)) {
-                move(pose.get(helper).translation(), body.searchJointByName(helper), kneeMoves(bend) - kneeMoves(before));
+                move(pose.get(helper).translation(), body.searchJointByName(helper), new Vector3f(0.0F, kneeMoves(bend) - kneeMoves(before), 0.0F));
             }
         }
     }
