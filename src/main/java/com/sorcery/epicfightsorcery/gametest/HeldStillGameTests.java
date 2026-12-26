@@ -469,8 +469,10 @@ public final class HeldStillGameTests {
             Slime slime = slime(helper, 2, 1.2);
             slime.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
             punch(other, slime, SorceryStyleHits.of(style).combo().getLast().get());
-            Vec3 away = slime.position().subtract(other.position());
-            if (!(slime.getDeltaMovement().dot(away) > 0.05)) {
+            // Made heavy so that the blow does not kill it: it slides a tenth as far as a zombie, and the Brawler's last hit pushes 0.2 blocks.
+            // Held, it stood still before the blow, so whatever speed it has away from him is the push.
+            Vec3 away = slime.position().subtract(other.position()).normalize();
+            if (!(slime.getDeltaMovement().dot(away) > 0.005)) {
                 wrong.add(style.id() + ": the last hit moves a slime with " + slime.getDeltaMovement());
             }
             slime.discard();
