@@ -11,18 +11,19 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 
 /**
- * The combat indicator: the {@link CombatIcon} above the crosshair and a thin red frame around the
- * whole screen, shown while the server says the player is in a real fight (added after the
- * author's review of milestone M2).
+ * The combat indicator: the {@link CombatIcon} above the crosshair, shown while the server says the
+ * player is in a real fight (added after the author's review of milestone M2). One sign is enough
+ * (his request of 2026-12-26), so the thin red frame around the whole screen is off until a player
+ * switches it on with F7.
  * <p>
  * It answers a question the two bars cannot: why did cursed energy stop coming back? In a real
- * fight nothing regenerates. Out of combat both are gone, so the screen stays clean.
+ * fight nothing regenerates. Out of combat it is gone, so the screen stays clean.
  * <p>
  * The client only draws. Whether the player is in a fight is decided by
  * {@link CombatTracker} on the server and arrives with the synced state.
  * <p>
  * The icon and the frame are two elements of the interface ({@link UiBuilder}): the icon can be
- * moved, sized and hidden, the frame only hidden, because it has no place to move.
+ * moved, sized and hidden, the frame only shown and hidden, because it has no place to move.
  */
 public final class CombatIndicator {
     private CombatIndicator() {}
@@ -37,6 +38,7 @@ public final class CombatIndicator {
         UiBuilder.element("combat_frame")
             .name("ui.epicfight_sorcery.combat_frame")
             .wholeScreen(HudSpots.COMBAT_ICON)
+            .hiddenAtFirst()
             .shownWhen(CombatIndicator::isFighting)
             .stepsAsideForF3()
             .draw(CombatIndicator::drawFrame)

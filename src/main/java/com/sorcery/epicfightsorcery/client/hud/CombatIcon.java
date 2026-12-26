@@ -20,8 +20,9 @@ import org.slf4j.Logger;
 
 /**
  * The combat icon: three cow skulls, one looking at the player and one to each side, with cursed
- * marks painted on the face of the middle one and the words "IN COMBAT" below. The author asked
- * for it on 2026-12-22 in place of the label in the corner of the screen.
+ * marks painted on the face of the middle one. The author asked for it on 2026-12-22 in place of the
+ * label in the corner of the screen; the words "IN COMBAT" below it are gone since 2026-12-26, because
+ * the skulls say it.
  * <p>
  * It stands in the middle of the screen's width, between the crosshair and the top edge.
  * {@link CombatIndicator} says when there is a fight, {@link CombatIconMotion} how the icon
@@ -29,9 +30,7 @@ import org.slf4j.Logger;
  * <p>
  * To change the drawing, change the picture and no code. {@code combat_icon.png} holds five
  * layers of the icon's full size, one below the other: the left skull, the right skull, the
- * middle one with the words, and on top of all three the light of the eyes and their flare at the
- * start of a fight. The words are part of the picture because Minecraft's own letters would be as
- * wide as the whole icon.
+ * middle one, and on top of all three the light of the eyes and their flare at the start of a fight.
  */
 final class CombatIcon {
     private CombatIcon() {}
@@ -43,7 +42,7 @@ final class CombatIcon {
 
     /** The size of the icon, and of one layer of the picture. */
     static final int WIDTH = 41;
-    static final int HEIGHT = 25;
+    static final int HEIGHT = 18;
     /** The layers, in their order in the picture. */
     static final int LEFT = 0;
     static final int RIGHT = 1;

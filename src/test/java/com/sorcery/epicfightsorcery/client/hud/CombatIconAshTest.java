@@ -13,7 +13,7 @@ class CombatIconAshTest {
     private static final int BONE = 0xFFECDAB4;
     private static final int LINE = 0xFF150A10;
     private static final int WIDTH = 41;
-    private static final int HEIGHT = 25;
+    private static final int HEIGHT = 18;
     /** One frame of the burning at 60 frames per second. */
     private static final float FRAME = 1000.0F / 60.0F / CombatIconMotion.BURNS_MILLIS;
 
@@ -22,7 +22,7 @@ class CombatIconAshTest {
 
     CombatIconAshTest() {
         // Not a full block, so that an empty pixel of the icon is seen to stay empty.
-        this.icon.fill(3, 2, 38, 24, BONE);
+        this.icon.fill(3, 2, 38, 17, BONE);
         this.icon.fill(18, 8, 22, 12, 0);
         this.ash = new CombatIconAsh(this.icon);
     }
@@ -116,7 +116,7 @@ class CombatIconAshTest {
     @Test
     void theDarkLinesBurnLessBrightlyThanTheBone() {
         PixelGrid lines = new PixelGrid(WIDTH, HEIGHT);
-        lines.fill(3, 2, 38, 24, LINE);
+        lines.fill(3, 2, 38, 17, LINE);
         lines.fill(18, 8, 22, 12, 0);
         int[] brightest = {0, 0};
         CombatIconAsh[] both = {this.ash, new CombatIconAsh(lines)};

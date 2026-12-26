@@ -163,6 +163,8 @@ Everything the mod shows over the game is made with one class, `client/ui/UiBuil
        .register();
    ```
 
+   Something few players want adds `.hiddenAtFirst()`: it is off until the player switches it on with F7.
+
    and the two methods it names:
 
    ```java

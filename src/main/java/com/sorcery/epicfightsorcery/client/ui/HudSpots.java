@@ -34,7 +34,8 @@ import java.util.regex.Pattern;
  * <p>
  * A part can be hidden, and the test panel can be set to its short view (his requests of the
  * same day). Both are kept in the same file as {@code panel.hidden = true} and
- * {@code panel.short = true}; a part with no such line is shown, in its full view. A window
+ * {@code panel.short = true}; a part with no such line is shown, in its full view. A part that is
+ * hidden at first has {@code combat_frame.shown = true} once the player wants it. A window
  * minimized to its title bar has {@code panel.minimized = true}. A part that can look in several
  * ways has {@code bars.look = } and the id of the look the player chose, and a place for each
  * look the player moved, {@code bars@plain = left 0.0125 top 0.2500}. A line {@code bars = } from
@@ -75,6 +76,8 @@ public final class HudSpots {
     private static final String SIZE_SUFFIX = ".size";
     /** The ending of a line that says a part is hidden: {@code panel.hidden = true}. */
     private static final String HIDDEN_SUFFIX = ".hidden";
+    /** The ending of a line that says the player wants to see a part that is hidden at first: {@code combat_frame.shown = true}. */
+    private static final String SHOWN_SUFFIX = ".shown";
     /** The ending of a line that says a part is in its short view: {@code panel.short = true}. */
     private static final String SHORT_SUFFIX = ".short";
     /** The ending of a line that says only a window's title bar is shown: {@code panel.minimized = true}. */
@@ -252,19 +255,20 @@ public final class HudSpots {
      * A version of the mod from before sizes existed skips the size lines when it reads the file.
      */
     public static String write(Map<String, Spot> spots, Map<String, Float> sizes) {
-        return write(spots, sizes, Set.of(), Set.of(), Set.of(), Map.of());
+        return write(spots, sizes, Set.of(), Set.of(), Set.of(), Set.of(), Map.of());
     }
 
     /**
      * The whole file: places, sizes, which parts are hidden, in their short view, or minimized, and the chosen looks.
      *
      * @param hidden    the ids of the hidden parts
+     * @param shown     the ids of the parts that are hidden at first and that the player wants to see
      * @param shortView the ids of the parts in their short view
      * @param minimized the ids of the windows of which only the title bar is shown
      * @param looks     the id of the chosen look by the id of its part
      */
-    public static String write(Map<String, Spot> spots, Map<String, Float> sizes, Set<String> hidden, Set<String> shortView,
-                               Set<String> minimized, Map<String, String> looks) {
+    public static String write(Map<String, Spot> spots, Map<String, Float> sizes, Set<String> hidden, Set<String> shown,
+                               Set<String> shortView, Set<String> minimized, Map<String, String> looks) {
         StringBuilder text = new StringBuilder("# EF Sorcery: where the movable HUD parts sit and how large they are. Written by the game; delete the file to reset.\n");
         for (Map.Entry<String, Spot> entry : spots.entrySet()) {
             // Locale.ROOT keeps the decimal point a point on every computer.
@@ -277,6 +281,9 @@ public final class HudSpots {
         }
         for (String id : hidden) {
             text.append(String.format(Locale.ROOT, "%s%s = %s%n", id, HIDDEN_SUFFIX, TRUE));
+        }
+        for (String id : shown) {
+            text.append(String.format(Locale.ROOT, "%s%s = %s%n", id, SHOWN_SUFFIX, TRUE));
         }
         for (String id : shortView) {
             text.append(String.format(Locale.ROOT, "%s%s = %s%n", id, SHORT_SUFFIX, TRUE));
@@ -293,6 +300,11 @@ public final class HudSpots {
     /** The ids of the parts the file says are hidden: the lines like {@code panel.hidden = true}. */
     public static Set<String> parseHidden(String text) {
         return parseFlags(text, HIDDEN_SUFFIX);
+    }
+
+    /** The ids of the parts the player wants to see although they are hidden at first: the lines like {@code combat_frame.shown = true}. */
+    public static Set<String> parseShown(String text) {
+        return parseFlags(text, SHOWN_SUFFIX);
     }
 
     /** The ids of the parts the file says are in their short view: the lines like {@code panel.short = true}. */

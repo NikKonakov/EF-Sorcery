@@ -35,7 +35,6 @@ import java.util.Optional;
 import java.util.WeakHashMap;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -66,8 +65,8 @@ import yesman.epicfight.api.event.types.entity.DealDamageEvent;
  *       waiting list, one second ahead with the default config.</li>
  *   <li>{@link #strike}: the player tick finds the impact due and delivers it.</li>
  * </ol>
- * Everything runs on the server. What a player sees is a line above the hotbar and two vanilla
- * stand-in effects, see {@link #standInEffects}.
+ * Everything runs on the server. What a player sees and hears are the stand-in effects
+ * ({@link #standInEffects}), the sound and the hit-stop; the numbers are in the fight log.
  */
 public final class DivergentFist {
     private DivergentFist() {}
@@ -333,9 +332,6 @@ public final class DivergentFist {
             if (SpecialMoves.isStriking(player)) {
                 SpecialMoves.focusGivenBack(player);
             }
-            // "true" puts the line above the hotbar instead of into the chat.
-            player.displayClientMessage(Component.translatable("message.epicfight_sorcery.charged_fist_kept",
-                oneDecimal(damage)), true);
             FightLog.add(player, FightLogText.techniqueNoImpact(punchKilled),
                 "Focus given back: " + percent(back) + "%.");
             return;
@@ -343,10 +339,6 @@ public final class DivergentFist {
         int delay = DivergentFistRules.delayTicks(SorceryConfig.divergentTuning());
         WAITING.computeIfAbsent(player, key -> new DelayedQueue<>())
             .add(new Pending(target, armed.step(), armed.focusSpent(), now), now + delay);
-        // The punch's own line: where the Focus went. A fist gets no damage from it, so the
-        // line of a charged weapon hit ("+6.0 from Focus") would show "+0.0" here.
-        player.displayClientMessage(Component.translatable("message.epicfight_sorcery.charged_fist",
-            oneDecimal(damage), percent(armed.focusSpent())), true);
         FightLog.add(player, FightLogText.techniqueFires(armed.focusSpent(), delay),
             DivergentFistText.armed(armed.step(), armed.focusSpent(), armed.focusLeft(), delay));
     }
@@ -434,9 +426,6 @@ public final class DivergentFist {
                     // Another punch of the combo, or anything else, finished the target during
                     // the wait. The Focus was not used, so it goes back (roadmap question 85).
                     float back = giveFocusBack(player, pending.focusSpent());
-                    // "true" puts the line above the hotbar instead of into the chat.
-                    player.displayClientMessage(
-                        Component.translatable("message.epicfight_sorcery.divergent_fist.lost_kept"), true);
                     FightLog.add(player, FightLogText.secondImpactLost(true),
                         "The target died or left before the impact. Focus given back: "
                             + percent(back) + "% of the "
@@ -553,14 +542,6 @@ public final class DivergentFist {
             HitStop.secondImpactLanded(player, target);
         }
 
-        // "true" puts the line above the hotbar instead of into the chat.
-        player.displayClientMessage(Component.translatable(
-            !landed ? "message.epicfight_sorcery.divergent_fist.stopped"
-                : stunned ? "message.epicfight_sorcery.divergent_fist.stunned"
-                : "message.epicfight_sorcery.divergent_fist.impact",
-            Component.translatable(StyleLadder.nameKey(step)),
-            oneDecimal(dealt),
-            percent(focusSpent)), true);
         if (FightLog.reaches(player)) {
             String targetName = target.getName().getString();
             String numbers = " step=" + step.id() + " focusSpent=" + percent(focusSpent) + "% ticksSincePunch="

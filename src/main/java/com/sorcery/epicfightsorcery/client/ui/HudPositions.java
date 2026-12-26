@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -42,8 +43,12 @@ public final class HudPositions {
     private static Map<String, Float> sized;
     /** The parts the player hid, those set to their short view, and the minimized windows. Read with the places too. */
     private static Set<String> hidden;
+    /** The parts that are hidden at first and that the player wants to see. Read with the places too. */
+    private static Set<String> shown;
     private static Set<String> shortView;
     private static Set<String> minimized;
+    /** The parts that are hidden while the player did not ask for them ({@link UiBuilder#hiddenAtFirst}). Not in the file. */
+    private static final Set<String> HIDDEN_AT_FIRST = new HashSet<>();
     /** The look the player chose for a part that has several, by its id. Read with the places too. */
     private static Map<String, String> looks;
 
@@ -118,16 +123,31 @@ public final class HudPositions {
         sized.put(id, HudSpots.clampSize(size));
     }
 
-    /** True when the player hid this part: the game does not draw it, the F7 screen still shows a dim ghost of it. */
+    /** This part starts hidden. Called while the interface is declared, before the file is read. */
+    static void hideAtFirst(String id) {
+        HIDDEN_AT_FIRST.add(id);
+    }
+
+    /**
+     * True when the player hid this part, or did not ask for one that is hidden at first: the game does not draw it,
+     * the F7 screen still shows a dim ghost of it.
+     */
     public static boolean isHidden(String id) {
         spots();
-        return hidden.contains(id);
+        return hidden.contains(id) || HIDDEN_AT_FIRST.contains(id) && !shown.contains(id);
     }
 
     /** Hides a part or shows it again. Not written to the file yet. */
     public static void setHidden(String id, boolean nowHidden) {
         spots();
-        if (nowHidden) {
+        if (HIDDEN_AT_FIRST.contains(id)) {
+            hidden.remove(id);
+            if (nowHidden) {
+                shown.remove(id);
+            } else {
+                shown.add(id);
+            }
+        } else if (nowHidden) {
             hidden.add(id);
         } else {
             hidden.remove(id);
@@ -184,8 +204,8 @@ public final class HudPositions {
 
     /** True when the player changed anything about this part: its place, its size, its look, hidden, short or minimized. */
     public static boolean isChanged(String id) {
-        return spots().keySet().stream().anyMatch(place -> HudSpots.isPlaceOf(place, id)) || sized.containsKey(id) || hidden.contains(id) || shortView.contains(id)
-            || minimized.contains(id) || looks.containsKey(id);
+        return spots().keySet().stream().anyMatch(place -> HudSpots.isPlaceOf(place, id)) || sized.containsKey(id) || hidden.contains(id) || shown.contains(id)
+            || shortView.contains(id) || minimized.contains(id) || looks.containsKey(id);
     }
 
     /** One part goes back to how it is when nobody changed it, with all its looks. Not written to the file yet. */
@@ -193,19 +213,21 @@ public final class HudPositions {
         spots().keySet().removeIf(place -> HudSpots.isPlaceOf(place, id));
         sized.remove(id);
         hidden.remove(id);
+        shown.remove(id);
         shortView.remove(id);
         minimized.remove(id);
         looks.remove(id);
     }
 
     /**
-     * Every part goes back to the place and the size it has when nobody changed them, shown and
-     * in its full view. Not written to the file yet.
+     * Every part goes back to the place and the size it has when nobody changed them, shown (but for one
+     * that is hidden at first) and in its full view. Not written to the file yet.
      */
     public static void reset() {
         spots().clear();
         sized.clear();
         hidden.clear();
+        shown.clear();
         shortView.clear();
         minimized.clear();
         looks.clear();
@@ -217,7 +239,7 @@ public final class HudPositions {
             spots();
             Path file = file();
             Files.createDirectories(file.getParent());
-            Files.writeString(file, HudSpots.write(moved, sized, hidden, shortView, minimized, looks), StandardCharsets.UTF_8);
+            Files.writeString(file, HudSpots.write(moved, sized, hidden, shown, shortView, minimized, looks), StandardCharsets.UTF_8);
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("Could not write the HUD places to {}", FILE_NAME, e);
         }
@@ -235,6 +257,7 @@ public final class HudPositions {
         moved = new LinkedHashMap<>();
         sized = new LinkedHashMap<>();
         hidden = new LinkedHashSet<>();
+        shown = new LinkedHashSet<>();
         shortView = new LinkedHashSet<>();
         minimized = new LinkedHashSet<>();
         looks = new LinkedHashMap<>();
@@ -247,6 +270,7 @@ public final class HudPositions {
                 // starts at its own size, shown, in its full view.
                 sized = HudSpots.parseSizes(text);
                 hidden = HudSpots.parseHidden(text);
+                shown = HudSpots.parseShown(text);
                 shortView = HudSpots.parseShort(text);
                 minimized = HudSpots.parseMinimized(text);
                 looks = HudSpots.parseLooks(text);

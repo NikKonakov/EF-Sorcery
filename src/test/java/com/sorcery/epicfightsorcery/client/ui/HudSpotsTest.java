@@ -267,13 +267,14 @@ class HudSpotsTest {
         spots.put(HudSpots.BARS, new Spot(0.1F, 0.1F, false, true));
         Map<String, Float> sizes = new LinkedHashMap<>();
         sizes.put(HudSpots.PANEL, 0.4F);
-        String text = HudSpots.write(spots, sizes, Set.of(HudSpots.COMBAT_ICON), Set.of(HudSpots.PANEL), Set.of(HudSpots.LOG),
+        String text = HudSpots.write(spots, sizes, Set.of(HudSpots.COMBAT_ICON), Set.of("combat_frame"), Set.of(HudSpots.PANEL), Set.of(HudSpots.LOG),
             Map.of(HudSpots.BARS, "plain"));
         assertTrue(text.contains("combat_icon.hidden = true"), text);
         assertTrue(text.contains("log.minimized = true"), text);
         assertTrue(text.contains("panel.short = true"), text);
 
         assertEquals(Set.of(HudSpots.COMBAT_ICON), HudSpots.parseHidden(text));
+        assertEquals(Set.of("combat_frame"), HudSpots.parseShown(text));
         assertEquals(Set.of(HudSpots.PANEL), HudSpots.parseShort(text));
         assertEquals(Set.of(HudSpots.LOG), HudSpots.parseMinimized(text));
         // Places and sizes read back as before; none of the new lines is taken for one of them.
@@ -304,7 +305,7 @@ class HudSpotsTest {
         Map<String, String> looks = new LinkedHashMap<>();
         looks.put(HudSpots.BARS, "plain");
         looks.put("zone_timer", "ring_2");
-        String text = HudSpots.write(Map.of(), Map.of(), Set.of(), Set.of(), Set.of(), looks);
+        String text = HudSpots.write(Map.of(), Map.of(), Set.of(), Set.of(), Set.of(), Set.of(), looks);
         assertTrue(text.contains("bars.look = plain"), text);
         assertEquals(looks, HudSpots.parseLooks(text));
         // A look is neither a place nor a size nor a switch.

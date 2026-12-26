@@ -17,24 +17,17 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * Tells a player what a melee hit of theirs came to, in words (added after the author's review
- * of milestone M2, where a charged hit could not be told from an ordinary one).
- * <p>
- * Two things, both server-side:
- * <ul>
- *   <li>Always: a short line above the hotbar when a charged hit lands, with the damage and how
- *       much of it the Focus added. It is a stand-in until a charged hit has its own
- *       flash, sound and particles.</li>
- *   <li>For a player with debug mode on: one line in the fight log ({@code fightlog/FightLog})
- *       for every melee hit dealt, charged or not, and for every hit taken. Nothing goes to the
- *       chat (the author's request of 2026-12-22).</li>
- * </ul>
+ * Tells a tester what a melee hit of theirs came to, in words (added after the author's review
+ * of milestone M2, where a charged hit could not be told from an ordinary one): for a player with
+ * debug mode on, one line in the fight log ({@code fightlog/FightLog}) for every melee hit dealt,
+ * charged or not, and for every hit taken. Nothing goes to the chat (the author's request of
+ * 2026-12-22), and nothing over the hotbar any more: nobody reads numbers in the middle of a
+ * fight (his request of 2026-12-26). It all runs on the server.
  */
 public final class HitReport {
     private HitReport() {}
@@ -128,13 +121,6 @@ public final class HitReport {
         if (charged != null) {
             // Temporary stand-in for the hit effect the mod does not have yet.
             ChargeEffects.chargedHit(target, charged.focusSpent());
-            // "true" puts the line above the hotbar instead of into the chat. A fist spends
-            // Focus only when Divergent Fist fires; that punch's line is written there
-            // (technique/DivergentFist.landed), which knows whether an impact follows.
-            if (charged.carrier() != CeModel.Carrier.FIST) {
-                player.displayClientMessage(Component.translatable("message.epicfight_sorcery.charged_hit",
-                    oneDecimal(damage), oneDecimal(charged.extraDamage()), percent(charged.focusSpent())), true);
-            }
         }
 
         // Asked first: the clip's name is read from Epic Fight, which nobody else needs to pay for.

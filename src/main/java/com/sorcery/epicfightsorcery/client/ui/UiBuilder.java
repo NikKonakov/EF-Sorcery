@@ -219,6 +219,12 @@ public final class UiBuilder {
         return this;
     }
 
+    /** The player sees it only after switching it on with the eye on the F7 screen. Not called: it is there at once. */
+    public UiBuilder hiddenAtFirst() {
+        HudPositions.hideAtFirst(this.id);
+        return this;
+    }
+
     /** A part of the test UI: it is drawn, and is on the F7 screen, only while this says yes. */
     public UiBuilder testPart(BooleanSupplier debugMode) {
         this.testPart = true;
