@@ -218,7 +218,8 @@ class SorceryConfigTest {
         // The phases of the specials: the proposal the author took as a start on Dec 24.
         keys.put("special.energyFrom", StyleStep.MASTERY);
         // The author, Dec 26: a cooldown for every special that prolongs a combo or waits for a blow, 12 seconds to begin with.
-        for (String move : List.of("returnBlow", "liverBlow", "kneeUp", "sideSweep", "chaseForward", "chaseRound", "chaseStorm")) {
+        for (String move : List.of("returnBlow", "liverBlow", "kneeUp", "sideSweep", "chaseForward", "chaseRound", "chaseStorm", "counterBarrage",
+                "braceAnswer")) {
             keys.put("special.cooldown." + move + "Seconds", 12.0);
         }
         keys.put("special.phases.runUpSpeed", null);
