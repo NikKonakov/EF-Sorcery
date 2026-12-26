@@ -36,6 +36,8 @@ public final class SpecialAims {
     /** Many quick blows: how far ahead their enemy is looked for, and how far off he may be once they run. */
     private static final double STORM_FINDS = 1.9;
     private static final double STORM_REACH = 3.0;
+    /** The same for a blow that has come after him by itself: he may be flying off already. */
+    private static final double COMES_AFTER_HIM = 4.0;
     /** The long rush: how far from the take-off its enemy is looked for, and how near the fist has to be. */
     private static final double RUSH_FINDS = 11.5;
     private static final double RUSH_REACH = 1.7;
@@ -87,13 +89,13 @@ public final class SpecialAims {
      * Many quick blows, the storm of kicks and the Brawler's answer: all of them meet the same enemy, whoever struck at him before, or else
      * whoever stands first in front of him at the first one. The limb is not
      * asked: what the player's screen shows and where the server sees the two differ by more than a shoe with some lag, and
-     * then every second blow would go past. When he falls, the next one in front gets the rest.
+     * then every second blow would go past. When he falls, the next one in front gets the rest, except of a move that has come after him by itself.
      */
     public static void strikeTheSameAgain(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         SpecialCast cast = castOf(patch);
         ServerPlayer player = patch.getOriginal();
-        if (cast.target == null || !cast.target.isAlive() || cast.target.level() != player.level() || cast.target.distanceTo(player) > STORM_REACH) {
-            cast.target = SpecialPaths.whoIsAhead(player, patch.getYRot(), STORM_FINDS).map(SpecialPaths.Ahead::who).filter(player::hasLineOfSight).orElse(null);
+        if (cast.target == null || !cast.target.isAlive() || cast.target.level() != player.level() || cast.target.distanceTo(player) > (cast.isForHimAlone ? COMES_AFTER_HIM : STORM_REACH)) {
+            cast.target = cast.isForHimAlone ? null : SpecialPaths.whoIsAhead(player, patch.getYRot(), STORM_FINDS).map(SpecialPaths.Ahead::who).filter(player::hasLineOfSight).orElse(null);
         }
         LivingEntity target = cast.target;
         if (target != null) {

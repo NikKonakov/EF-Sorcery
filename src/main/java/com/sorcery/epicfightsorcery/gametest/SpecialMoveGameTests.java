@@ -1371,6 +1371,8 @@ public final class SpecialMoveGameTests {
             data.setStyleStep(StyleStep.MASTERY);
             data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
             data.setFocus(1.0F);
+            // The slide with energy is another move: from Mastery on he sprints through the enemy.
+            TestPlayers.letTheEnergyKeyGo(player);
             FocusCharge.setKeyHeld(player, leap);
             Mob husk = DropkickChaseGameTests.husk(helper, 5.0);
             int[] since = {0};

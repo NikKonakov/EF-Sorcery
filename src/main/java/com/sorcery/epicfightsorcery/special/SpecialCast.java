@@ -59,6 +59,8 @@ public final class SpecialCast {
      * who struck him while he waited for it.
      */
     @Nullable LivingEntity target;
+    /** It has come after that one by itself ({@link SpecialMoves#goesOnAs}): its blows are for nobody else. */
+    boolean isForHimAlone;
     /** Guard Crash: who is in front of the forearms and goes along. */
     final List<LivingEntity> carried = new ArrayList<>();
     /** Whom a heavy blow has met: they fly when its impact is over ({@link HeavyImpact}). */

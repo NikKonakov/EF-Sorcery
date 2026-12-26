@@ -301,6 +301,7 @@ public final class SpecialMoves {
         cast.focusSpent = true;
         cast.form = form;
         cast.target = enemy;
+        cast.isForHimAlone = true;
         cast.tookOff = player.position();
         cast.toTheLeft = before.toTheLeft && SpecialClips.leftOf(move).isPresent();
         cast.extendsTheSeries = move == before.move && before.extendsTheSeries;

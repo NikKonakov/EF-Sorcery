@@ -62,6 +62,8 @@ public final class VanishingGameTests {
         private boolean stopped;
         private boolean slid;
         private boolean hitWhileGone;
+        /** How often the first one on his way has lost health. */
+        private int blows;
         /** Whom he is after goes away while he is still in the start. */
         private boolean leavesInTheStart;
         private int openAtTheStart;
@@ -98,6 +100,7 @@ public final class VanishingGameTests {
                 SorcerySpecials.SLIDE, SorcerySpecials.RISING_UPPERCUT, SorcerySpecials.AIR_KICK);
             SpecialMoves.start(patch, SpecialMove.SLIDE);
             for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE; tick++) {
+                float health = mobs.isEmpty() ? 0.0F : mobs.getFirst().getHealth();
                 patch.preTick();
                 for (AnimationAccessor<? extends ActionAnimation> clip : clips) {
                     if (SpecialMoveGameTests.plays(patch, clip)) {
@@ -106,6 +109,7 @@ public final class VanishingGameTests {
                     }
                 }
                 SpecialMoves.tick(patch);
+                blows += !mobs.isEmpty() && mobs.getFirst().getHealth() < health ? 1 : 0;
                 boolean safe = patch.getEntityState().attackResult(player.damageSources().generic()) != AttackResult.ResultType.SUCCESS;
                 boolean goneNow = SpecialMoveGameTests.plays(patch, SorcerySpecials.SPRINT_GONE);
                 gone |= goneNow;
@@ -121,6 +125,8 @@ public final class VanishingGameTests {
                 if (cameOut == null && (SpecialMoveGameTests.plays(patch, SorcerySpecials.SPRINT_BEHIND) || stopped)) {
                     cameOut = player.position();
                     looked = Mth.wrapDegrees(patch.getYRot());
+                    // As his own client turns the view to the enemy.
+                    player.setYRot(patch.getYRot());
                 }
                 lowest = Math.min(lowest, player.getY());
                 for (Mob mob : mobs) {
@@ -153,7 +159,7 @@ public final class VanishingGameTests {
         @Override
         public String toString() {
             return String.format(Locale.ROOT, "gone %s, came out %.2f ahead at %s looking %.0f, uppercut %s, kick %s, stopped %s, slid %s, "
-                + "Focus %.2f, open for %d ticks at the start, hit while gone %s", gone, came(), cameOut, looked, uppercut, kicked, stopped, slid, focus(),
+                + "Focus %.2f, %d blows, open for %d ticks at the start, hit while gone %s", gone, came(), cameOut, looked, uppercut, kicked, stopped, slid, focus(), blows,
                 openAtTheStart, hitWhileGone);
         }
     }
@@ -179,13 +185,13 @@ public final class VanishingGameTests {
         for (double away : new double[] {3.0, 7.0, 12.0}) {
             for (double side : new double[] {0.0, 0.7}) {
                 Run run = new Run(helper, StyleStep.MASTERY);
-                Mob enemy = run.with(EntityType.HUSK, side, away);
+                run.with(EntityType.HUSK, side, away);
                 Mob next = run.with(EntityType.HUSK, side, Math.min(away + 4.0, 16.0));
                 run.play();
                 check("an enemy at " + away + ", " + side + " beside", run.gone && run.came() > away + 0.9 && run.came() < away + 2.2
-                    && Math.abs(run.looked) > 120.0F && run.uppercut && run.kicked && !run.stopped && enemy.getHealth() < HEALTH
+                    && Math.abs(run.looked) > 120.0F && run.uppercut && run.kicked && !run.stopped && run.blows == 2
                     && run.focus() < 0.002F && !run.slid, run, wrong);
-                if (next.getHealth() < HEALTH && away < 7.0) {
+                if (next.getHealth() < HEALTH) {
                     wrong.add("the one behind was hit too");
                 }
             }
