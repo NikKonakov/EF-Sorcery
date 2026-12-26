@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 /**
- * A picture worked out from one of the mod's files: its gray copy, its shadow. It is worked out when
+ * A picture worked out from one of the mod's files, such as its gray copy. It is worked out when
  * the file is loaded, so there is no second file that could fall behind the first, and a resource
  * pack's version is followed too: Minecraft loads every registered texture again after a change of
  * packs.

@@ -78,6 +78,13 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
         arguments.putInt(HELD, HeldKeys.now().ordinal());
     }
 
+    /** The server's word that the special has begun, on the player's own client. */
+    @Override
+    public void executeOnClient(SkillContainer container, CompoundTag arguments) {
+        super.executeOnClient(container, arguments);
+        SpecialSlotIcon.begun(container);
+    }
+
     @Override
     public void executeOnServer(SkillContainer container, CompoundTag arguments) {
         // A press without the value, as in the GameTests, reads as 0: no movement key.

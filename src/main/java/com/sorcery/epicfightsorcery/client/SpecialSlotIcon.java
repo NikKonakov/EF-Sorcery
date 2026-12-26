@@ -10,8 +10,8 @@ import yesman.epicfight.skill.SkillContainer;
 
 /**
  * Draws the slot of the special moves: the icon of the move a press gives now, with the movement
- * key that is held, in its own colors while a press works and gray while it does not. A soft shadow behind it keeps the sign readable on
- * grass, stone and lava.
+ * key that is held, in its own colors while a press works and gray while it does not. It stands in
+ * a window of its own ({@link SpecialWindow}), which lights up for a moment when the move begins.
  * <p>
  * Epic Fight's own drawing is not used. In 21.17.3 it paints a skill that is ready blue, which makes
  * the four styles look alike, and leaves one that is not in full color. It could also draw a
@@ -25,14 +25,16 @@ public final class SpecialSlotIcon {
     private static final int SIGN = 34;
     private static final int SIGN_OVER = 1;
 
-    /** The room for the shadow around the sign, on every side. */
-    private static final int MARGIN = 7;
-
-    /** Black with a little violet, as the edge of the signs. */
-    private static final int SHADOW_COLOR = 0x0D0608;
+    /** The player's age in ticks when a move last began. Only one player is on this screen. */
+    private static int begunAt = Integer.MIN_VALUE / 2;
 
     /** A gray icon is also darker, so that it does not read as a white sign. */
     private static final float GRAY_LIGHT = 0.8F;
+
+    /** The server has begun a special of the player on this screen. */
+    public static void begun(SkillContainer slot) {
+        begunAt = slot.getExecutor().getOriginal().tickCount;
+    }
 
     /** Called in every frame while the skill is in the slot. The slot's sliding in and out is in the pose already. */
     public static void draw(SkillContainer slot, GuiGraphics graphics, int x, int y) {
@@ -42,8 +44,8 @@ public final class SpecialSlotIcon {
         boolean works = !slot.isDisabled() && SpecialMoves.moveNow(slot.getExecutor(), HeldKeys.now()).isPresent();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        ResourceLocation shadow = DerivedTexture.of(icon, "shadow", SpecialSlotIcon::shadow);
-        blit(graphics, shadow, x - SIGN_OVER - MARGIN, y - SIGN_OVER - MARGIN, SIGN + 2 * MARGIN);
+        int since = slot.getExecutor().getOriginal().tickCount - begunAt;
+        SpecialWindow.draw(graphics, SpecialWindow.stateOf(since, works), x - SIGN_OVER, y - SIGN_OVER);
         if (!works) {
             graphics.setColor(GRAY_LIGHT, GRAY_LIGHT, GRAY_LIGHT, 1.0F);
         }
@@ -61,19 +63,5 @@ public final class SpecialSlotIcon {
     private static NativeImage gray(NativeImage icon) {
         icon.applyToAllPixels(IconLook::gray);
         return icon;
-    }
-
-    /** The shadow alone, on a picture larger than the icon by the margin. The sign itself never moves for it. */
-    private static NativeImage shadow(NativeImage icon) {
-        // A resource pack may bring a larger picture; the shadow keeps its size on the screen.
-        double scale = (double) icon.getWidth() / SIGN;
-        int margin = (int) Math.round(MARGIN * scale);
-        double[] distances = IconLook.distances(icon.getPixelsRGBA(), icon.getWidth(), icon.getHeight(), margin);
-        NativeImage shadow = new NativeImage(icon.getWidth() + 2 * margin, icon.getHeight() + 2 * margin, false);
-        for (int i = 0; i < distances.length; i++) {
-            int opacity = IconLook.shadow(distances[i] / scale);
-            shadow.setPixelRGBA(i % shadow.getWidth(), i / shadow.getWidth(), opacity << 24 | SHADOW_COLOR);
-        }
-        return shadow;
     }
 }
