@@ -149,14 +149,13 @@ gradle.properties                # mod id, version and dependency versions
 
 ## Adding an element to the interface
 
-Everything the mod shows over the game is made with one class, `client/ui/UiBuilder`. You say what the element is; moving, sizing, hiding, resetting and saving come with it. The player does all of that on the "Arrange the interface" screen (F7, changeable under Options > Controls).
+Everything the mod shows over the game is made with one class, `client/ui/UiBuilder`. You say what the element is; moving, sizing, hiding, resetting and saving come with it. The player does all of that while F7 is open (the key "Change the interface", changeable under Options > Controls): the buttons for it are on the element itself, and gone when F7 closes.
 
 1. Declare it, in the constructor of a client-only `@Mod` class such as `client/hud/SorceryHudClient`:
 
    ```java
    UiBuilder.element("zone_timer")
        .name("ui.epicfight_sorcery.zone_timer")
-       .about("ui.epicfight_sorcery.zone_timer.about")
        .size(80, 12)                          // GUI pixels
        .place(UiPlace.topRight(4, 4))         // while the player has not moved it
        .shownWhen(ZoneTimer::isRunning)
@@ -179,8 +178,8 @@ Everything the mod shows over the game is made with one class, `client/ui/UiBuil
 
    `shownWhen` is the only place that says who sees the element, so a part of a Sorcerer's HUD asks for a Sorcerer there. `draw` is also called for the sample on the F7 screen while `shownWhen` says no, so it must cope with a timer that is not running.
 
-2. Add the two texts to `en_us.json`: a name of two or three words and a description of about 25 letters.
-3. Start the game and press F7. The new element is in the list. While the game does not show it, the screen draws a sample.
+2. Add its name to `en_us.json`, two or three words: F7 says it on the button that hides the element.
+3. Start the game and press F7. The new element has a frame, and its buttons while the mouse is on it. While the game does not show it, F7 draws a sample.
 
 Colors, frames and the look of buttons are in `UiTheme`, the signs on buttons in `UiIcon`. A change there changes every screen built on them.
 
@@ -188,12 +187,12 @@ Colors, frames and the look of buttons are in `UiTheme`, the signs on buttons in
 |---|---|
 | A size that depends on a text or the screen | `.size(screen -> new UiSize(...))` |
 | Drawn right after a layer of the game, not on top of everything | `.above(VanillaGuiLayers.HOTBAR)` |
-| Covers the whole screen, can only be hidden | `.wholeScreen()` instead of a size and a place |
+| Covers the whole screen, can only be hidden | `.wholeScreen("combat_icon")` instead of a size and a place: it has no corner for buttons, so its switch stands with those of the part it names |
 | Narrower size limits than 30% to 150% | `.sizeLimits(0.8F, 1.2F)` |
 | Steps aside for the F3 screen | `.stepsAsideForF3()` |
 | A panel for testing, there only in debug mode | `.testPart(TestPanelHud::isOn)` |
 | A window whose content is rows of buttons, pressed on F7 | `.window()` and `.buttonGrid(...)` instead of a size and `draw` |
-| A window with a title bar: shorten, minimize, hide | `.window()`, and `.hasShortView()` when it can be shorter |
+| A window with a title bar and buttons on it: size, reset, shorten, minimize, hide | `.window()`, and `.hasShortView()` when it can be shorter |
 | A rule of its own for how large it is drawn | `.fit(...)` instead of a size |
 | In the middle of the width, its middle at 27% of the height | `.place(UiPlace.middle(0.27F))` |
 | Several looks the player can choose from | `.look(...)` once for each, instead of a size and `draw` |
@@ -207,11 +206,11 @@ An element can be drawn in several ways, and the player picks one. Call `look` o
 .look("plain", "ui.epicfight_sorcery.zone_timer.look.plain", 80, 12, PlainTimer::draw)
 ```
 
-On F7 the element then has two arrows at its top left, with the look's name and its place in the row beside them. The first look is the one a player sees who never chose. Every look keeps the place the player drags it to, and the size in percent is one for all. A look that belongs somewhere else on the screen than the others names its own usual place: `.look(id, name, size, UiPlace.middle(0.5F), painter)`. The first word is the look's id: it is what is saved, so it never changes; a look that is taken out of the mod falls back to the first one. The size can depend on the screen here too: `screen -> new UiSize(...)`.
+On F7 the element then has two arrows more among its buttons; with the mouse on one they say the look's name and its place in the row. The first look is the one a player sees who never chose. Every look keeps the place the player drags it to, and the size in percent is one for all. A look that belongs somewhere else on the screen than the others names its own usual place: `.look(id, name, size, UiPlace.middle(0.5F), painter)`. The first word is the look's id: it is what is saved, so it never changes; a look that is taken out of the mod falls back to the first one. The size can depend on the screen here too: `screen -> new UiSize(...)`.
 
 ### Windows
 
-`.window()` is all a test panel needs to be used like a window of Windows. The title bar shows the element's name and its buttons; `draw` draws only the content under it, and the ground comes from the window. In play the mouse turns the camera, so **F7** frees it, on the same screen as for every other element: click a button, drag the window, turn the wheel over it for its size. A window that was hidden completely leaves a dim title bar there, with an eye that brings it back. The list folds up by itself when it would open over a title bar. F7 or Esc goes back to the game. In debug mode the window **Test tools** (`client/testui/TestTools`) stands there: buttons for path, style, stage, energy, Focus and the dummy, and the switches for testing.
+`.window()` is all a test panel needs to be used like a window of Windows. The title bar shows the element's name and, while F7 is open, its buttons; `draw` draws only the content under it, and the ground comes from the window. In play the mouse turns the camera, so **F7** frees it, on the same screen as for every other element: click a button, drag the window, turn the wheel over it for its size. A window that was hidden completely leaves a dim title bar there, with an eye that brings it back. F7 or Esc goes back to the game. In debug mode the window **Test tools** (`client/testui/TestTools`) stands there: buttons for path, style, stage, energy, Focus and the dummy, and the switches for testing.
 
 The list has the same buttons for a window and shows the same state. Both save to `config/epicfight_sorcery-hud-places.txt`.
 

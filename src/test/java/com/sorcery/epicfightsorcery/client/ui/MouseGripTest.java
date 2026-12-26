@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** Holding and dragging on the arranging screen, the same for an element, a window and the list. */
+/** Holding and dragging on the F7 screen, the same for a window and every other part. */
 class MouseGripTest {
 
     @Test

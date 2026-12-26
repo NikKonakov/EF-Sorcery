@@ -94,7 +94,7 @@ public final class EmptySlotClient {
             }
         }
         if (player != null && isChosen() && EmptySlotCell.isHidden() && !isItemLocked()) {
-            // Hidden just now, on the arranging screen: the item beside it comes back into the hand, with its frame.
+            // Hidden just now, on F7: the item beside it comes back into the hand, with its frame.
             EmptySlot.leave(player);
         }
         if (player != null) {

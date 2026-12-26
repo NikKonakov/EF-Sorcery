@@ -13,7 +13,7 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * Client-only entry point of the interface: it makes a layer of the HUD for every element that
- * {@link UiBuilder} registered, and opens the arranging screen on its key.
+ * {@link UiBuilder} registered, and opens the F7 screen on its key.
  * {@code dist = Dist.CLIENT} makes NeoForge load this class only on a game client.
  */
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)

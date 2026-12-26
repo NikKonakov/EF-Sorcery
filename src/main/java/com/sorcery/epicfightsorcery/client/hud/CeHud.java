@@ -65,7 +65,6 @@ public final class CeHud {
     static void register() {
         display = UiBuilder.element("bars")
             .name("ui.epicfight_sorcery.bars")
-            .about("ui.epicfight_sorcery.bars.about")
             .look("gate_round", "ui.epicfight_sorcery.bars.look.gate_round",
                 screen -> GateLooks.sizeFor(room(screen), GateLooks.ROUND_WIDTH, GateLooks.ROUND_WIDTH), FocusSignsMark.over(GateLooks::drawRound))
             .look("gate_wide", "ui.epicfight_sorcery.bars.look.gate_wide",

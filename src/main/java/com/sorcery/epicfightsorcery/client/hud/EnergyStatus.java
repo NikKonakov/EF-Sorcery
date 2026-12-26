@@ -33,7 +33,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * @param calm     the player turned lightning flashes off: no white flash of a blow and no glint on a full Focus
  * @param chargePrice the cursed energy that charged an empty Focus to full, until charging fell away on Dec 25;
  *                 always 0 now, and the round looks that cut the pool by it draw one part
- * @param awake    the player is in Epic Fight's battle mode, or is arranging the interface: a look that
+ * @param awake    the player is in Epic Fight's battle mode, or has F7 open: a look that
  *                 rests outside a fight shows itself now
  * @param step     the step of the style ladder the player is on, also with a weapon in hand, which does not use it
  * @param stepNews 1 when the step changed just now, falling to 0 within a moment

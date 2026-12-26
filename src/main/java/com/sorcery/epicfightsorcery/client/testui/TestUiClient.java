@@ -28,7 +28,6 @@ public final class TestUiClient {
         // right has only the icons of potion effects.
         UiBuilder.element(HudSpots.PANEL)
                 .name("ui.epicfight_sorcery.panel")
-                .about("ui.epicfight_sorcery.panel.about")
                 .testPart(TestPanelHud::isOn)
                 .window()
                 .hasShortView()
@@ -40,7 +39,6 @@ public final class TestUiClient {
         // At the left edge, where the combat label was. The chat is lower on the same side.
         UiBuilder.element(HudSpots.LOG)
                 .name("ui.epicfight_sorcery.log")
-                .about("ui.epicfight_sorcery.log.about")
                 .testPart(TestPanelHud::isOn)
                 .window()
                 .hasShortView()
@@ -52,7 +50,6 @@ public final class TestUiClient {
         // In the middle under the crosshair, where the eyes are in a fight. The server says when it is switched on.
         UiBuilder.element(HudSpots.ENEMY)
                 .name("ui.epicfight_sorcery.enemy")
-                .about("ui.epicfight_sorcery.enemy.about")
                 .testPart(EnemyStatusHud::isOn)
                 .window()
                 .size(EnemyStatusHud.WIDTH, EnemyStatusHud.HEIGHT)
@@ -62,7 +59,6 @@ public final class TestUiClient {
         // On F7 only: in play the mouse is not free for its buttons, and it would cover the fight.
         UiBuilder.element(HudSpots.TOOLS)
                 .name("ui.epicfight_sorcery.tools")
-                .about("ui.epicfight_sorcery.tools.about")
                 .testPart(TestPanelHud::isOn)
                 .window()
                 .buttonGrid(TestTools.grid())

@@ -5,7 +5,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * One way an element can be drawn. An element made with {@link UiBuilder#look} has several, and
- * the player goes through them with two arrows on the arranging screen (the author's request of
+ * the player goes through them with two arrows on F7 (the author's request of
  * 2026-12-23: he liked every new look of the energy display and wants to switch between them).
  * <p>
  * The looks of an element share its size in percent and when it is shown. Each has its own

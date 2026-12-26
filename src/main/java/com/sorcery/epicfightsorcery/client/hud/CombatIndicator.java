@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
+import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiBuilder;
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
@@ -35,8 +36,7 @@ public final class CombatIndicator {
         CombatIcon.register();
         UiBuilder.element("combat_frame")
             .name("ui.epicfight_sorcery.combat_frame")
-            .about("ui.epicfight_sorcery.combat_frame.about")
-            .wholeScreen()
+            .wholeScreen(HudSpots.COMBAT_ICON)
             .shownWhen(CombatIndicator::isFighting)
             .stepsAsideForF3()
             .draw(CombatIndicator::drawFrame)

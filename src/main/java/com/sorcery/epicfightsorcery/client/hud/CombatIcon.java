@@ -78,7 +78,6 @@ final class CombatIcon {
         // choices about a label in the corner, and would put this icon there.
         UiBuilder.element(HudSpots.COMBAT_ICON)
             .name("ui.epicfight_sorcery.combat_icon")
-            .about("ui.epicfight_sorcery.combat_icon.about")
             .size(WIDTH, HEIGHT)
             .place(UiPlace.middle(HEIGHT_SHARE))
             .shownWhen(CombatIcon::isShown)

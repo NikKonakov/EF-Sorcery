@@ -3,11 +3,10 @@ package com.sorcery.epicfightsorcery.client.ui;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
- * The windows of the test UI on the arranging screen, from the lowest to the one on top. A click
+ * The windows of the test UI on the F7 screen, from the lowest to the one on top. A click
  * brings a window to the front, as in Windows, for as long as the screen is open. Of a hidden
  * window only the title bar is there, under all that are shown.
  */
@@ -35,11 +34,6 @@ final class WindowStack {
         return this.order.stream().sorted(Comparator.comparing(element -> !HudPositions.isHidden(element.id()))).toList();
     }
 
-    /** Where they are, from the lowest to the one on top. One that has nothing to draw is left out. */
-    List<WindowFrame> frames(UiSize screen) {
-        return this.fromTheLowest().stream().map(element -> element.window(screen)).filter(Objects::nonNull).toList();
-    }
-
     /** The window the player sees at this point, or null. */
     UiElement at(double pointX, double pointY, UiSize screen) {
         for (UiElement element : this.fromTheLowest().reversed()) {
@@ -58,7 +52,7 @@ final class WindowStack {
      * @param pointed the window the mouse is on, or null
      * @param hovered the button on it the mouse is on, or null
      */
-    void draw(GuiGraphics graphics, UiElement pointed, WindowButton hovered) {
+    void draw(GuiGraphics graphics, UiElement pointed, PartButton hovered) {
         for (UiElement element : this.fromTheLowest()) {
             element.draw(graphics, true, element == pointed ? hovered : null);
             // Letters with a shadow stand a little in front of their ground, and would be

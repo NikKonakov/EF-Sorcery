@@ -13,13 +13,12 @@ import net.minecraft.resources.ResourceLocation;
  * and gets the same properties as all the others (the author's request of 2026-12-22).
  * <p>
  * An element says what it is called, how large it is, where it usually stands and how it is
- * drawn. In return it can be moved, sized, hidden and reset on the arranging screen, is never
+ * drawn. In return it can be moved, sized, hidden and reset while F7 is open, is never
  * off the screen, and keeps all of that after the game was closed. The feature writes none of
  * it and asks for none of it:
  * <pre>{@code
  * UiBuilder.element("zone_timer")
  *     .name("ui.epicfight_sorcery.zone_timer")
- *     .about("ui.epicfight_sorcery.zone_timer.about")
  *     .size(80, 12)
  *     .place(UiPlace.topRight(4, 4))
  *     .shownWhen(ZoneTimer::isRunning)
@@ -31,7 +30,7 @@ import net.minecraft.resources.ResourceLocation;
  * that, and an element registered later is not drawn.
  * <p>
  * An element that can look in several ways says {@link #look} once for each in place of a size and
- * a drawing, and the player switches between them on the arranging screen.
+ * a drawing, and the player switches between them on F7.
  * <p>
  * A panel for testing says {@link #testPart} and {@link #window} too: then it is there only in
  * debug mode, and has a title bar with buttons to shorten, minimize and hide it, as a window of
@@ -62,7 +61,6 @@ public final class UiBuilder {
 
     final String id;
     String nameKey;
-    String aboutKey;
     Function<UiSize, UiSize> designedSize;
     UiPlace usualPlace;
     /** A bar that is not the mod's and that the element never lies on, or null. */
@@ -80,6 +78,8 @@ public final class UiBuilder {
     final List<UiLook> looks = new ArrayList<>();
     ResourceLocation above;
     boolean wholeScreen;
+    /** The id of the part whose strip has the switch of this one. Only for one that covers the screen. */
+    String switchedOn;
     boolean asideForF3;
     boolean testPart;
     boolean shortView;
@@ -104,12 +104,6 @@ public final class UiBuilder {
     /** The key of the element's name in en_us.json: two or three words. */
     public UiBuilder name(String key) {
         this.nameKey = key;
-        return this;
-    }
-
-    /** The key of the short description in en_us.json. About 25 letters fit on the arranging screen. */
-    public UiBuilder about(String key) {
-        this.aboutKey = key;
         return this;
     }
 
@@ -158,7 +152,7 @@ public final class UiBuilder {
     }
 
     /**
-     * How it is drawn. The arranging screen calls it too, as a sample, also while
+     * How it is drawn. The F7 screen calls it too, as a sample, also while
      * {@link #shownWhen} says no: it has to draw something sensible then.
      */
     public UiBuilder draw(Painter how) {
@@ -168,7 +162,7 @@ public final class UiBuilder {
 
     /**
      * One of several looks, in place of {@link #size} and {@link #draw}. Call it once for each
-     * look, in the order the arrows on the arranging screen go through them. The first one is
+     * look, in the order the arrows on F7 go through them. The first one is
      * what a player sees who never chose; it is also what remains of a choice whose look was
      * removed from the mod.
      *
@@ -213,13 +207,19 @@ public final class UiBuilder {
         return this;
     }
 
-    /** It covers the whole screen, like a frame or a tint: it can be hidden, but has no place and no size. */
-    public UiBuilder wholeScreen() {
+    /**
+     * It covers the whole screen, like a frame or a tint: it can be hidden, but has no place and no
+     * size, and so no corner for a strip of buttons. Its switch is on the strip of another part.
+     *
+     * @param partId the id of that part: one that says the same as this one
+     */
+    public UiBuilder wholeScreen(String partId) {
         this.wholeScreen = true;
+        this.switchedOn = partId;
         return this;
     }
 
-    /** A part of the test UI: it is drawn, and is on the arranging screen, only while this says yes. */
+    /** A part of the test UI: it is drawn, and is on the F7 screen, only while this says yes. */
     public UiBuilder testPart(BooleanSupplier debugMode) {
         this.testPart = true;
         this.listed = debugMode;
@@ -236,9 +236,9 @@ public final class UiBuilder {
     }
 
     /**
-     * It stands in a window: a title bar with its name and with buttons that shorten it (with
-     * {@link #hasShortView}), leave only the title bar, and hide it. {@link ArrangeScreen} frees
-     * the mouse for them. The window also draws the ground; {@link #draw} draws only the content,
+     * It stands in a window: a title bar with its name and, while {@link ArrangeScreen} is open, with
+     * buttons for its size, to shorten it (with {@link #hasShortView}), to leave only the title bar,
+     * and to hide it. The window also draws the ground; {@link #draw} draws only the content,
      * under the title bar.
      */
     public UiBuilder window() {
@@ -273,7 +273,6 @@ public final class UiBuilder {
     /** A mistake in a declaration stops the game at its start with a sentence, not later with a missing element. */
     UiElement build() {
         this.require(this.nameKey != null, "a name");
-        this.require(this.aboutKey != null, "a short description, about(...)");
         this.require(this.smallest <= this.largest, "a smallest size that is not above its largest");
         if (!this.looks.isEmpty()) {
             this.checkLooks();
@@ -284,7 +283,8 @@ public final class UiBuilder {
         this.require(this.painter != null, "draw(...) or look(...)");
         this.require(this.wholeScreen || (this.designedSize == null) != (this.fitter == null), "either a size or fit(...)");
         this.require(this.wholeScreen || this.usualPlace != null, "a usual place, place(...)");
-        this.require(!this.wholeScreen || !this.window, "either wholeScreen() or window(), not both");
+        this.require(!this.wholeScreen || !this.window, "either wholeScreen(...) or window(), not both");
+        this.require(!this.wholeScreen || this.switchedOn != null, "the part whose strip has its switch, wholeScreen(id)");
         this.require(this.grid == null || this.window, "window() for its buttonGrid(...)");
         return new UiElement(this);
     }

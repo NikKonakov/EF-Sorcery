@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.ui;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import net.minecraft.client.DeltaTracker;
@@ -28,11 +29,7 @@ public final class UiElement {
         return Component.translatable(this.made.nameKey);
     }
 
-    public Component about() {
-        return Component.translatable(this.made.aboutKey);
-    }
-
-    /** True when the player hid it with the eye on the arranging screen. */
+    /** True when the player hid it with the eye on F7. */
     public boolean isHidden() {
         return HudPositions.isHidden(this.id());
     }
@@ -71,7 +68,7 @@ public final class UiElement {
         return this.made.looks.get(look).name();
     }
 
-    /** One look further to the right or to the left, and saved. After the last one comes the first. */
+    /** One look further to the right or to the left, not saved yet. After the last one comes the first. */
     void changeLook(boolean toTheRight) {
         if (!this.hasLooks()) {
             return;
@@ -79,7 +76,6 @@ public final class UiElement {
         int next = Math.floorMod(this.lookIndex() + (toTheRight ? 1 : -1), this.lookCount());
         // Nothing is kept for the first look: it is what the element has when nobody chose.
         HudPositions.setLook(this.id(), next == 0 ? null : this.made.looks.get(next).id());
-        HudPositions.save();
     }
 
     /** The look it has now, or null for an element with one drawing only. */
@@ -107,7 +103,7 @@ public final class UiElement {
 
     /**
      * True for a window of which only the title bar is there: a minimized one, and on the
-     * arranging screen a hidden one, so that it can be brought back at its place.
+     * F7 screen a hidden one, so that it can be brought back at its place.
      */
     private boolean isOnlyTitleBar() {
         return this.made.window && (HudPositions.isMinimized(this.id()) || HudPositions.isHidden(this.id()));
@@ -117,7 +113,7 @@ public final class UiElement {
         return this.made.testPart;
     }
 
-    /** True when the arranging screen lists it right now. A test part is listed only in debug mode. */
+    /** True when the F7 screen shows it right now. A test part is there only in debug mode. */
     public boolean isListed() {
         return this.made.listed.getAsBoolean();
     }
@@ -160,18 +156,66 @@ public final class UiElement {
     }
 
     private static float barScale() {
-        return WindowFrame.scaleFor((int) Math.round(Minecraft.getInstance().getWindow().getGuiScale()));
+        return WindowFrame.scaleFor(guiScale());
     }
 
-    private List<WindowButton> windowButtons() {
-        return this.made.shortView ? WindowFrame.ALL_BUTTONS : WindowFrame.WITHOUT_VIEW;
+    private static int guiScale() {
+        return (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale());
+    }
+
+    /** The part that covers the whole screen and is switched here, see {@link UiBuilder#wholeScreen}, or null. */
+    UiElement companion() {
+        for (UiElement element : UiElements.all()) {
+            if (this.id().equals(element.made.switchedOn)) {
+                return element;
+            }
+        }
+        return null;
+    }
+
+    /** What the player can do to it on F7, from left to right. The same while it is hidden: what does not work then is off. */
+    List<PartButton> buttons() {
+        List<PartButton> buttons = new ArrayList<>();
+        if (this.hasLooks()) {
+            buttons.add(PartButton.PREVIOUS_LOOK);
+            buttons.add(PartButton.NEXT_LOOK);
+        }
+        buttons.add(PartButton.SMALLER);
+        buttons.add(PartButton.LARGER);
+        if (this.made.window) {
+            // As in Windows, the button that hides it is the last one.
+            buttons.add(PartButton.RESET);
+            if (this.made.shortView) {
+                buttons.add(PartButton.VIEW);
+            }
+            buttons.add(PartButton.MINIMIZE);
+            buttons.add(PartButton.HIDE);
+            return buttons;
+        }
+        buttons.add(PartButton.HIDE);
+        buttons.add(PartButton.RESET);
+        if (this.companion() != null) {
+            buttons.add(PartButton.COMPANION);
+        }
+        return buttons;
+    }
+
+    /** Whether a press on this button does something now. */
+    boolean canPress(PartButton button, UiSize screen) {
+        return (!this.isHidden() || button.worksWhileHidden()) && button.enabled(this, screen);
+    }
+
+    /** The strip with its buttons, or null for a window, which has them on its title bar, and while there is nothing to draw. */
+    PartStrip strip(UiSize screen) {
+        HudBox box = this.made.window || this.made.wholeScreen ? null : this.box(screen);
+        return box == null ? null : PartStrip.of(box, this.topOfLooks(screen, box), this.buttons(), screen, guiScale());
     }
 
     /** Its window on this screen, or null when it has none or has nothing to draw. */
     WindowFrame window(UiSize screen) {
         HudBox box = this.made.window ? this.box(screen) : null;
         return box == null ? null : new WindowFrame(box, barScale(), this.isOnlyTitleBar(),
-            HudPositions.isHidden(this.id()) ? WindowFrame.WHILE_HIDDEN : this.windowButtons());
+            this.isHidden() ? List.of(PartButton.HIDE) : this.buttons());
     }
 
     /** The button in its content at this point of the screen, or null: only a window made with {@link UiBuilder#buttonGrid} has any. */
@@ -182,12 +226,6 @@ public final class UiElement {
         }
         float size = this.fit(screen, null).size();
         return this.made.grid.at((pointX - frame.box().x()) / size, (pointY - frame.box().y() - frame.bar().height()) / size);
-    }
-
-    /** The part of its window that has buttons: the title bar, or all of it when its content is buttons too. Null for no window. */
-    HudBox controls(UiSize screen) {
-        WindowFrame frame = this.window(screen);
-        return frame == null ? null : this.made.grid == null ? frame.bar() : frame.box();
     }
 
     /** Lights the button of its content the mouse is on, or none for null. */
@@ -232,7 +270,7 @@ public final class UiElement {
 
     /**
      * The top edge that is free above it in every look: that of the highest look standing in the
-     * same corner of the screen. The arrows go above it, so they stay where they are while the
+     * same corner of the screen. The strip goes above it, so they stay where they are while the
      * player clicks through the looks, and never lie on one of them.
      *
      * @param now where it is in the look it has
@@ -259,7 +297,7 @@ public final class UiElement {
         UiSize drawn = fit.drawn();
         if (this.made.window) {
             drawn = WindowFrame.outer(drawn, barScale(), Minecraft.getInstance().font.width(this.name()),
-                this.windowButtons().size(), this.isOnlyTitleBar());
+                this.buttons().size(), this.isOnlyTitleBar());
         }
         UiPlace.Corner usual = this.usualPlace(look).on(screen, drawn);
         // The player's place wins over the usual one, and neither is ever off the screen.
@@ -279,7 +317,8 @@ public final class UiElement {
 
     /** True when one more step changes the size, so the button for it does something. */
     boolean canStep(UiSize screen, boolean larger) {
-        if (!this.hasPlace()) {
+        // Of a title bar alone the size does not change, so nobody would see what the step did.
+        if (!this.hasPlace() || this.isOnlyTitleBar()) {
             return false;
         }
         float current = this.size(screen);
@@ -293,25 +332,23 @@ public final class UiElement {
         return larger ? then > now : then < now;
     }
 
-    /** One step smaller or larger, counted from the size it is drawn at, and saved. */
+    /** One step smaller or larger, counted from the size it is drawn at, not saved yet. */
     void changeSize(UiSize screen, boolean larger) {
         // Nothing is written at a limit: an element the player never sized must not count as sized because they tried.
         if (this.canStep(screen, larger)) {
             HudPositions.setSize(this.id(), this.step(this.size(screen), larger));
-            // Written at once: a game window closed with a screen open must not lose it.
-            HudPositions.save();
         }
     }
 
-    /** Presses a button of its window, and saves what it changed: a game closed right after must not lose it. */
-    void press(WindowButton button, UiSize screen) {
-        if (!button.enabled(this.id())) {
+    /** Presses one of its buttons, and saves what it changed: a game closed right after must not lose it. */
+    void press(PartButton button, UiSize screen) {
+        if (!this.canPress(button, screen)) {
             return;
         }
         HudBox before = this.box(screen);
-        button.change(this.id());
+        button.change(this, screen);
         HudBox after = this.box(screen);
-        if (before != null && after != null) {
+        if (this.made.window && before != null && after != null) {
             HudPositions.keepTopRight(this.placeId(this.look()), before, after, screen);
         }
         HudPositions.save();
@@ -327,13 +364,13 @@ public final class UiElement {
 
     /** Called by Minecraft every frame as one layer of the HUD. */
     void renderLayer(GuiGraphics graphics, DeltaTracker deltaTracker) {
-        // While the mouse is free, the arranging screen draws the windows, to light up what the mouse is on.
+        // While F7 is open its screen draws the windows, with their buttons, to light up what the mouse is on.
         if (this.isDrawnByTheGame() && !(this.made.window && Minecraft.getInstance().screen instanceof ArrangeScreen)) {
             this.draw(graphics);
         }
     }
 
-    /** True when the game itself draws it this frame. While it does not, the arranging screen draws a sample. */
+    /** True when the game itself draws it this frame. While it does not, the F7 screen draws a sample. */
     boolean isDrawnByTheGame() {
         Minecraft minecraft = Minecraft.getInstance();
         // hideGui is F1.
@@ -354,10 +391,10 @@ public final class UiElement {
     /**
      * The same for a window whose buttons can be clicked now.
      *
-     * @param live    true while the mouse is free for them
+     * @param live    true while the mouse is free for them; without it a window has no buttons
      * @param hovered the button the mouse is on, or null
      */
-    void draw(GuiGraphics graphics, boolean live, WindowButton hovered) {
+    void draw(GuiGraphics graphics, boolean live, PartButton hovered) {
         UiSize screen = new UiSize(graphics.guiWidth(), graphics.guiHeight());
         HudBox box = this.box(screen);
         if (box == null) {
@@ -366,7 +403,7 @@ public final class UiElement {
         int top = box.y();
         WindowFrame window = this.window(screen);
         if (window != null) {
-            UiWindow.draw(graphics, window, this.id(), this.name(), live, hovered);
+            UiWindow.draw(graphics, window, this, live, hovered);
             if (window.minimized()) {
                 return;
             }

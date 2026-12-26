@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * Every element of the mod's interface, in one list. {@link UiBuilder#register} fills it while
- * the game starts; the arranging screen and the layers of the HUD are made from it.
+ * the game starts; the F7 screen and the layers of the HUD are made from it.
  */
 public final class UiElements {
     private UiElements() {}
@@ -32,7 +32,7 @@ public final class UiElements {
         return List.copyOf(ALL);
     }
 
-    /** The ones the arranging screen shows right now. */
+    /** The ones the F7 screen shows right now. */
     public static List<UiElement> listed() {
         return ALL.stream().filter(UiElement::isListed).toList();
     }

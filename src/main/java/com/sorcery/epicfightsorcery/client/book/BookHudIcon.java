@@ -39,7 +39,6 @@ public final class BookHudIcon {
     static void register() {
         UiBuilder.element("book")
             .name("ui.epicfight_sorcery.book")
-            .about("ui.epicfight_sorcery.book.about")
             .size(screen -> new UiSize(keyWidth() + KEY_GAP + BookIcon.SIZE + BADGE_RIGHT, BADGE_ABOVE + BookIcon.SIZE))
             .place(UiPlace.bottomRight(0, BOTTOM_GAP))
             // With any screen open the HUD is not what the player looks at.

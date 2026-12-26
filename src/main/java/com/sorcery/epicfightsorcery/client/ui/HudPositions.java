@@ -118,7 +118,7 @@ public final class HudPositions {
         sized.put(id, HudSpots.clampSize(size));
     }
 
-    /** True when the player hid this part: the game does not draw it, the arranging screen still shows where it is. */
+    /** True when the player hid this part: the game does not draw it, the F7 screen still shows a dim ghost of it. */
     public static boolean isHidden(String id) {
         spots();
         return hidden.contains(id);

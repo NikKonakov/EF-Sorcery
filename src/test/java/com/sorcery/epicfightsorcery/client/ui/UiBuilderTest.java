@@ -26,7 +26,7 @@ class UiBuilderTest {
 
     /** An element 100 x 20 in the bottom right corner, 4 from both edges. */
     private static UiBuilder simple() {
-        return UiBuilder.element(ID).name("a").about("b").size(100, 20).place(UiPlace.bottomRight(4, 4)).draw((graphics, size) -> { });
+        return UiBuilder.element(ID).name("a").size(100, 20).place(UiPlace.bottomRight(4, 4)).draw((graphics, size) -> { });
     }
 
     @Test
@@ -67,14 +67,14 @@ class UiBuilderTest {
         HudPositions.setSize(ID, 1.5F);
         assertEquals(new HudBox(486, 326, 150, 30), element.box(SCREEN));
         // A usual place off the screen is pulled back in.
-        UiElement outside = UiBuilder.element(ID).name("a").about("b").size(100, 20)
+        UiElement outside = UiBuilder.element(ID).name("a").size(100, 20)
             .place((screen, size) -> new UiPlace.Corner(9000, -50)).draw((graphics, size) -> { }).build();
         assertEquals(new HudBox(490, 0, 150, 30), outside.box(SCREEN));
     }
 
     @Test
     void anElementInTheMiddleStaysCenteredAtEverySize() {
-        UiElement element = UiBuilder.element(ID).name("a").about("b").size(100, 20)
+        UiElement element = UiBuilder.element(ID).name("a").size(100, 20)
             .place(UiPlace.middle(0.25F)).draw((graphics, size) -> { }).build();
         assertEquals(new HudBox(270, 80, 100, 20), element.box(SCREEN));
         HudPositions.setSize(ID, 1.5F);
@@ -118,7 +118,7 @@ class UiBuilderTest {
 
     @Test
     void anElementWithNoRoomHasNoBox() {
-        UiElement element = UiBuilder.element(ID).name("a").about("b").size(screen -> new UiSize(0, 20))
+        UiElement element = UiBuilder.element(ID).name("a").size(screen -> new UiSize(0, 20))
             .place(UiPlace.topLeft(0, 0)).draw((graphics, size) -> { }).build();
         assertNull(element.box(SCREEN));
     }
@@ -126,7 +126,7 @@ class UiBuilderTest {
     @Test
     void anElementWithARuleForItsSizeIsDrawnAsTheRuleSays() {
         // The rule starts at half size and has nothing to draw on a narrow screen.
-        UiElement element = UiBuilder.element(ID).name("a").about("b").place(UiPlace.topRight(4, 4))
+        UiElement element = UiBuilder.element(ID).name("a").place(UiPlace.topRight(4, 4))
             .fit((room, chosen) -> room.width() < 200 ? null : new UiFit(new UiSize(101, 20), chosen == null ? 0.5F : chosen))
             .draw((graphics, size) -> { }).build();
         assertEquals(new HudBox(585, 4, 51, 10), element.box(SCREEN));
@@ -139,7 +139,7 @@ class UiBuilderTest {
 
     /** Two looks in the bottom right corner: "wide", 100 x 20, and "low", 60 x 30. */
     private static UiBuilder withLooks() {
-        return UiBuilder.element(ID).name("a").about("b").place(UiPlace.bottomRight(4, 4))
+        return UiBuilder.element(ID).name("a").place(UiPlace.bottomRight(4, 4))
             .look("wide", "c", 100, 20, (graphics, size) -> { })
             .look("low", "d", 60, 30, (graphics, size) -> { });
     }
@@ -235,7 +235,7 @@ class UiBuilderTest {
     @Test
     void anElementWithOneDrawingHasNoLooksToChoose() {
         assertFalse(simple().build().hasLooks());
-        assertFalse(UiBuilder.element(ID).name("a").about("b").place(UiPlace.topLeft(0, 0))
+        assertFalse(UiBuilder.element(ID).name("a").place(UiPlace.topLeft(0, 0))
             .look("only", "c", 10, 10, (graphics, size) -> { }).build().hasLooks());
     }
 
@@ -245,14 +245,14 @@ class UiBuilderTest {
         assertThrows(IllegalStateException.class, () -> withLooks().look("low", "e", 1, 1, (graphics, size) -> { }).build(), "the same id twice");
         assertThrows(IllegalStateException.class, () -> withLooks().size(1, 1).build(), "looks and a size");
         assertThrows(IllegalStateException.class, () -> withLooks().draw((graphics, size) -> { }).build(), "looks and a drawing");
-        assertThrows(IllegalStateException.class, () -> withLooks().wholeScreen().build());
+        assertThrows(IllegalStateException.class, () -> withLooks().wholeScreen("another_part").build());
         String message = assertThrows(IllegalStateException.class, () -> withLooks().look("bare", null, 1, 1, null).build()).getMessage();
         assertTrue(message.contains("bare"), message);
     }
 
     @Test
     void aWholeScreenElementHasNoPlaceAndNoSizeToChange() {
-        UiElement frame = UiBuilder.element(ID).name("a").about("b").wholeScreen().draw((graphics, size) -> { }).build();
+        UiElement frame = UiBuilder.element(ID).name("a").wholeScreen("another_part").draw((graphics, size) -> { }).build();
         assertFalse(frame.hasPlace());
         assertFalse(frame.canStep(SCREEN, true));
         assertEquals(new HudBox(0, 0, 640, 360), frame.box(SCREEN));
@@ -274,21 +274,21 @@ class UiBuilderTest {
         assertThrows(IllegalArgumentException.class, () -> UiBuilder.element("My timer"));
         assertThrows(IllegalArgumentException.class, () -> UiBuilder.element(null));
         String message = assertThrows(IllegalStateException.class,
-            () -> UiBuilder.element(ID).name("a").about("b").size(1, 1).draw((graphics, size) -> { }).build()).getMessage();
+            () -> UiBuilder.element(ID).name("a").size(1, 1).draw((graphics, size) -> { }).build()).getMessage();
         assertTrue(message.contains(ID) && message.contains("place"), message);
-        assertThrows(IllegalStateException.class, () -> UiBuilder.element(ID).about("b").build());
-        assertThrows(IllegalStateException.class, () -> UiBuilder.element(ID).name("a").about("b").place(UiPlace.topLeft(0, 0)).size(1, 1).build());
+        assertThrows(IllegalStateException.class, () -> UiBuilder.element(ID).build());
+        assertThrows(IllegalStateException.class, () -> UiBuilder.element(ID).name("a").place(UiPlace.topLeft(0, 0)).size(1, 1).build());
         assertThrows(IllegalStateException.class, () -> simple().fit((room, chosen) -> null).build(), "a size and a rule for it");
         assertThrows(IllegalStateException.class,
-            () -> UiBuilder.element(ID).name("a").about("b").wholeScreen().window().draw((graphics, size) -> { }).build());
+            () -> UiBuilder.element(ID).name("a").wholeScreen("another_part").window().draw((graphics, size) -> { }).build());
     }
 
     @Test
     void theRegisterRefusesASecondElementWithTheSameIdAndKeepsTestPartsLast() {
         boolean[] debugMode = {false};
-        UiElement test = UiBuilder.element("a_test_part").name("a").about("b").testPart(() -> debugMode[0]).wholeScreen().draw((graphics, size) -> { }).register();
-        UiElement player = UiBuilder.element("z_player_part").name("a").about("b").wholeScreen().draw((graphics, size) -> { }).register();
-        assertThrows(IllegalStateException.class, () -> UiBuilder.element("z_player_part").name("a").about("b").wholeScreen().draw((graphics, size) -> { }).register());
+        UiElement test = UiBuilder.element("a_test_part").name("a").testPart(() -> debugMode[0]).wholeScreen("another_part").draw((graphics, size) -> { }).register();
+        UiElement player = UiBuilder.element("z_player_part").name("a").wholeScreen("another_part").draw((graphics, size) -> { }).register();
+        assertThrows(IllegalStateException.class, () -> UiBuilder.element("z_player_part").name("a").wholeScreen("another_part").draw((graphics, size) -> { }).register());
 
         assertTrue(UiElements.all().indexOf(player) < UiElements.all().indexOf(test));
         assertFalse(UiElements.listed().contains(test), "a test part is not listed while debug mode is off");

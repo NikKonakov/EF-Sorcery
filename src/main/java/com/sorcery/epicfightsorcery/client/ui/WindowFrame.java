@@ -15,9 +15,10 @@ import java.util.List;
  * @param box       the whole window; while minimized or hidden it is only the bar
  * @param scale     the size the bar is drawn at: GUI pixels per bar pixel
  * @param minimized true while only the bar is shown
- * @param buttons   the buttons on it, from left to right; the last one touches the right edge
+ * @param buttons   the buttons on it, from left to right; the last one touches the right edge. They
+ *                  can be pressed, and are drawn, only while F7 is open
  */
-record WindowFrame(HudBox box, float scale, boolean minimized, List<WindowButton> buttons) {
+record WindowFrame(HudBox box, float scale, boolean minimized, List<PartButton> buttons) {
 
     /** Tunes the height of the bar, and the width and height of a button on it, in bar pixels. */
     static final int BAR = 14;
@@ -28,11 +29,6 @@ record WindowFrame(HudBox box, float scale, boolean minimized, List<WindowButton
      * pixels of the screen. With 2 a button is 28 screen pixels wide or more.
      */
     private static final int FEWEST_SCREEN_PIXELS = 2;
-
-    static final List<WindowButton> ALL_BUTTONS = List.of(WindowButton.values());
-    static final List<WindowButton> WITHOUT_VIEW = List.of(WindowButton.MINIMIZE, WindowButton.HIDE);
-    /** On the bar that the arranging screen shows of a hidden window: only the button that brings it back. */
-    static final List<WindowButton> WHILE_HIDDEN = List.of(WindowButton.HIDE);
 
     /**
      * The size the bar is drawn at: about half of Minecraft's own letters where the "GUI
@@ -83,7 +79,7 @@ record WindowFrame(HudBox box, float scale, boolean minimized, List<WindowButton
     }
 
     /** The button at this point of the screen, or null. */
-    WindowButton buttonAt(double pointX, double pointY) {
+    PartButton buttonAt(double pointX, double pointY) {
         if (!this.bar().contains(pointX, pointY)) {
             return null;
         }

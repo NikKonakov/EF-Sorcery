@@ -4,17 +4,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** The title bar of a window: its buttons can be hit at every "GUI Scale", however small the content is drawn. */
 class WindowFrameTest {
 
     private static final int TITLE = 50;
+    /** Those of a window that can be shortened: no window has more. */
+    private static final List<PartButton> BUTTONS = List.of(PartButton.SMALLER, PartButton.LARGER, PartButton.RESET,
+        PartButton.VIEW, PartButton.MINIMIZE, PartButton.HIDE);
 
     private static WindowFrame frame(int guiScale, UiSize content, boolean minimized) {
         float scale = WindowFrame.scaleFor(guiScale);
-        UiSize outer = WindowFrame.outer(content, scale, TITLE, WindowFrame.ALL_BUTTONS.size(), minimized);
-        return new WindowFrame(new HudBox(100, 30, outer.width(), outer.height()), scale, minimized, WindowFrame.ALL_BUTTONS);
+        UiSize outer = WindowFrame.outer(content, scale, TITLE, BUTTONS.size(), minimized);
+        return new WindowFrame(new HudBox(100, 30, outer.width(), outer.height()), scale, minimized, BUTTONS);
     }
 
     /** The middle of a button, as a point on the screen. */
@@ -43,7 +47,7 @@ class WindowFrameTest {
                     assertEquals(frame.buttons().get(i), frame.buttonAt(middle(frame, i), y), "at scale " + guiScale);
                 }
                 // The very last pixel of the bar is the button that hides, as in Windows.
-                assertEquals(WindowButton.HIDE, frame.buttonAt(frame.box().x() + frame.box().width() - 0.01, y));
+                assertEquals(PartButton.HIDE, frame.buttonAt(frame.box().x() + frame.box().width() - 0.01, y));
                 double titleEnd = frame.box().x() + (WindowFrame.PAD + TITLE) * frame.scale();
                 assertNull(frame.buttonAt(frame.box().x() + 0.5, y));
                 assertNull(frame.buttonAt(titleEnd, y), "no button lies on the title at scale " + guiScale);
@@ -67,8 +71,8 @@ class WindowFrameTest {
     void theButtonThatBringsAHiddenWindowBackIsWhereTheOneToHideItWas() {
         for (boolean minimized : new boolean[] {false, true}) {
             WindowFrame window = frame(4, new UiSize(163, 40), minimized);
-            WindowFrame hidden = new WindowFrame(window.bar(), window.scale(), true, WindowFrame.WHILE_HIDDEN);
-            assertEquals(WindowButton.HIDE, hidden.buttonAt(middle(window, window.buttons().size() - 1), hidden.box().y() + 1.0));
+            WindowFrame hidden = new WindowFrame(window.bar(), window.scale(), true, List.of(PartButton.HIDE));
+            assertEquals(PartButton.HIDE, hidden.buttonAt(middle(window, window.buttons().size() - 1), hidden.box().y() + 1.0));
             assertNull(hidden.buttonAt(middle(window, 0), hidden.box().y() + 1.0), "the other buttons are gone");
         }
     }

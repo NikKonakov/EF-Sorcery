@@ -80,7 +80,7 @@ public final class FightLogLines {
     /**
      * The size the log starts at while the player has not given it one, 1 = full size: half
      * size, or the nearest size below it that keeps the letters even on this screen. The log is
-     * read at a glance beside the fight, so it starts small; the arranging screen makes it larger.
+     * read at a glance beside the fight, so it starts small; its buttons on F7 make it larger.
      *
      * @param evenSizes the sizes at which a letter's pixels are whole screen pixels, largest
      *                  first ({@code TestPanelLayout.scalesFor})

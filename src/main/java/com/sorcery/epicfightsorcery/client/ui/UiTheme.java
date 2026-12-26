@@ -8,23 +8,21 @@ import net.minecraft.client.gui.GuiGraphics;
  * {@code client/ui}, change this class and nothing else.
  * <p>
  * The direction is the author's choice of 2026-12-20: the violet, gold and red of the source
- * with a dark gothic interface. Everything is plain rectangles, so no texture is needed yet; a
- * window texture can take the place of {@link #window} without touching a screen.
+ * with a dark gothic interface. Everything is plain rectangles, so no texture is needed.
  * <p>
  * Colors are written as 0xAARRGGBB: opacity, red, green, blue. FF is fully opaque.
  */
 public final class UiTheme {
     private UiTheme() {}
 
-    /** Tunes the ground of a window: nearly black, with a little violet. */
+    /** Tunes the ground of a part that is not see-through: nearly black, with a little violet. */
     public static final int WINDOW = 0xF00C0914;
-    /** Tunes the outer line of a window and its corners. */
+    /** Tunes the line around a window while its buttons can be pressed. */
     public static final int WINDOW_EDGE = 0xFF7A5CC8;
-    /** Tunes the thin inner line of a window. */
+    /** Tunes the thin line around a window in play. */
     public static final int RULE = 0xFF3A2F55;
-    /** Tunes the ground of a row in a list, and of the row under the mouse. */
+    /** Tunes the ground of a small sign, such as that of a key in the book. */
     public static final int ROW = 0xFF161026;
-    public static final int ROW_ACTIVE = 0xFF2B2145;
 
     /** Tunes the ground of a hint on the cursor. */
     public static final int HINT = 0xFF0C0914;
@@ -56,7 +54,7 @@ public final class UiTheme {
     public static final int TEXT_OFF = 0xFF5E5670;
     /** Tunes titles and whatever the mouse is on. */
     public static final int GOLD = 0xFFE8C36A;
-    /** Tunes "this is switched off": a hidden element. */
+    /** Tunes a warning: an enemy that attacks. */
     public static final int RED = 0xFFE0566A;
 
     /** Tunes cursed energy wherever it is shown. */
@@ -64,18 +62,6 @@ public final class UiTheme {
     /** Tunes the Focus wherever it is shown, and a completely full Focus. */
     public static final int FOCUS = 0xFF2F7BEA;
     public static final int FOCUS_FULL = 0xFF21B6E8;
-
-    /** A window: a dark ground, a double line, and a small pointed stud on each corner. */
-    public static void window(GuiGraphics graphics, int x, int y, int width, int height) {
-        // fill(left, top, right, bottom, color): right and bottom are not part of the rectangle.
-        graphics.fill(x, y, x + width, y + height, WINDOW);
-        graphics.renderOutline(x, y, width, height, WINDOW_EDGE);
-        graphics.renderOutline(x + 2, y + 2, width - 4, height - 4, RULE);
-        stud(graphics, x, y);
-        stud(graphics, x + width - 1, y);
-        stud(graphics, x, y + height - 1);
-        stud(graphics, x + width - 1, y + height - 1);
-    }
 
     /**
      * The ground of a window that stays on the screen while playing, with its top left corner at
@@ -109,16 +95,6 @@ public final class UiTheme {
         }
     }
 
-    /** A small diamond with its middle on this pixel. */
-    private static void stud(GuiGraphics graphics, int x, int y) {
-        for (int row = -3; row <= 3; row++) {
-            int half = 3 - Math.abs(row);
-            graphics.fill(x - half, y + row, x + half + 1, y + row + 1, WINDOW_EDGE);
-        }
-        graphics.fill(x - 1, y, x + 2, y + 1, GOLD);
-        graphics.fill(x, y - 1, x + 1, y + 2, GOLD);
-    }
-
     /** The ground and the edge of a button. */
     public static void button(GuiGraphics graphics, int x, int y, int width, int height, boolean enabled, boolean hovered) {
         graphics.fill(x, y, x + width, y + height, !enabled ? BUTTON_OFF_EDGE : hovered ? GOLD : BUTTON_EDGE);
@@ -130,14 +106,14 @@ public final class UiTheme {
         return !enabled ? TEXT_OFF : hovered ? GOLD : TEXT;
     }
 
-    /** How the frame around a movable element looks on the arranging screen. */
+    /** How the frame around a movable element looks on the F7 screen. */
     public enum Frame {
         /** Shown in the game. */
         PLAIN(0xFFA58CF0, 0x307A5CC8),
-        /** The one the mouse is on, or its row in the list. */
+        /** The one the mouse is on. */
         ACTIVE(GOLD, 0x40E8C36A),
-        /** Hidden in the game. */
-        HIDDEN(0xFF80788E, 0x60000000);
+        /** Hidden in the game: what is under it is a dim ghost. */
+        HIDDEN(0xFF80788E, 0xB0100C18);
 
         private final int line;
         private final int wash;

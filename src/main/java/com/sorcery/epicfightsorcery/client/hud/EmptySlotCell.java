@@ -51,7 +51,6 @@ public final class EmptySlotCell {
     public static void register() {
         cell = UiBuilder.element("empty_slot")
             .name("ui.epicfight_sorcery.empty_slot")
-            .about("ui.epicfight_sorcery.empty_slot.about")
             .size(EmptySlotPlace.WIDTH, EmptySlotPlace.HEIGHT)
             .place(EmptySlotCell::usualPlace)
             .clearOf(EmptySlotCell::staminaBar)

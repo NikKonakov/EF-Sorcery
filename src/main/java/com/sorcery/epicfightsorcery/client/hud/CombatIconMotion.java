@@ -30,7 +30,7 @@ final class CombatIconMotion {
      */
     record Look(float opacity, float spread, float light, float flare, float burnt) {}
 
-    /** The icon as it was drawn: solid, open and lit. The arranging screen shows it like this. */
+    /** The icon as it was drawn: solid, open and lit. The F7 screen shows it like this. */
     static final Look FULL = new Look(1.0F, 1.0F, 1.0F, 0.0F, 0.0F);
 
     /** Tunes the start of a fight, in milliseconds: how long the icon fades in, and how long the skulls then slide out. */
@@ -189,7 +189,7 @@ final class CombatIconMotion {
     }
 
     /**
-     * What to draw at this moment. With nothing going on that is the whole icon: the arranging
+     * What to draw at this moment. With nothing going on that is the whole icon: the F7
      * screen asks for a sample then. An icon that ends right now is not a sample: it draws its
      * last, empty moment.
      */
