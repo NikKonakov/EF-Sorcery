@@ -42,9 +42,23 @@ public final class DefenseState {
     private static final int MOST_PING_TICKS = 4;
     private static final double CLEARLY_ON_ONE_SIDE = 0.5;
 
-    private long openedAt = Long.MIN_VALUE;
-    private long answerUntil = Long.MIN_VALUE;
-    private Opening opening = Opening.BLOCK;
+    /**
+     * The time in which a stopped blow can be answered.
+     *
+     * @param from  the tick of the blow
+     * @param until the first tick in which it is too late
+     */
+    private record Answerable(long from, long until, Opening by) {
+        static final Answerable NOTHING = new Answerable(Long.MIN_VALUE, Long.MIN_VALUE, Opening.BLOCK);
+
+        boolean holds(long time) {
+            return time >= this.from && time < this.until;
+        }
+    }
+
+    private Answerable last = Answerable.NOTHING;
+    /** The one before it, for a press the server hears of only after the next blow. */
+    private Answerable before = Answerable.NOTHING;
     private long pressedAt = Long.MIN_VALUE;
     private Kept kept = Kept.NOTHING;
     private long zoneRestsUntil = Long.MIN_VALUE;
@@ -73,32 +87,37 @@ public final class DefenseState {
         return seconds <= 0.0F ? 0 : Math.round(seconds * 20.0F) + 1 + Math.clamp(Math.round(pingMillis / 50.0F), 0, MOST_PING_TICKS);
     }
 
-    /** A blow was blocked, parried or dodged: for so long it can be answered. */
+    /** A blow was blocked, parried or dodged: for so long it can be answered. The next blow of the same kind prolongs the time. */
     public void open(long now, int ticks, Opening by) {
-        if (ticks > 0) {
-            this.openedAt = now;
-            this.answerUntil = now + ticks;
-            this.opening = by;
+        if (ticks <= 0) {
+            return;
+        }
+        if (this.isOpen(now) && this.last.by() == by) {
+            this.last = new Answerable(this.last.from(), now + ticks, by);
+        } else {
+            this.before = this.last;
+            this.last = new Answerable(now, now + ticks, by);
         }
     }
 
     public boolean isOpen(long now) {
-        return now < this.answerUntil;
+        return now < this.last.until();
     }
 
     /** The answer has begun, or a special move has taken its place: one answer for one stopped blow. */
     public void close() {
-        this.answerUntil = Long.MIN_VALUE;
+        this.last = Answerable.NOTHING;
+        this.before = Answerable.NOTHING;
     }
 
     /** What opened the answer, while it is open. */
     public Optional<Opening> opening(long now) {
-        return this.isOpen(now) ? Optional.of(this.opening) : Optional.empty();
+        return this.isOpen(now) ? Optional.of(this.last.by()) : Optional.empty();
     }
 
     /** How much longer the special key is the counter of the style: after a parry and nothing else. 0 = it is not. */
     public int counterTicksLeft(long now) {
-        return this.opening == Opening.PARRY && this.isOpen(now) ? (int) (this.answerUntil - now) : 0;
+        return this.last.by() == Opening.PARRY && this.isOpen(now) ? (int) (this.last.until() - now) : 0;
     }
 
     /** The attack key or the special key went down at this time. It is not always now: Epic Fight tells a click from a held key only later. */
@@ -106,9 +125,12 @@ public final class DefenseState {
         this.pressedAt = at;
     }
 
-    /** What that press answers. A press from before the blow answers nothing, or whoever hammers the key would never have to look. */
+    /**
+     * What that press answers. A press from before the blow answers nothing, or whoever hammers the key would never have to look. One that fell
+     * into the time of the blow before that answers it, though another has come since: in a crowd the next one is there before the server hears of the press.
+     */
     public Optional<Opening> answeredByThePress() {
-        return this.pressedAt >= this.openedAt && this.pressedAt < this.answerUntil ? Optional.of(this.opening) : Optional.empty();
+        return Stream.of(this.last, this.before).filter(blow -> blow.holds(this.pressedAt)).map(Answerable::by).findFirst();
     }
 
     /** The answer was a Punish out of the raised guard. One for one blow. */

@@ -116,6 +116,39 @@ class DefenseRulesTest {
         assertEquals(Optional.of(Opening.BLOCK), state.answeredByThePress());
     }
 
+    /**
+     * The server hears of a press a little later, of the special on the held attack key 0.15 s later. In a crowd the next blow is blocked by then,
+     * and the press still answers the one before.
+     */
+    @Test
+    void theNextBlowDoesNotTakeAPressAway() {
+        DefenseState state = new DefenseState();
+        state.open(100, 6, Opening.BLOCK);
+        state.open(103, 6, Opening.BLOCK);
+        state.open(103, 6, Opening.BLOCK);
+        state.pressed(102);
+        assertEquals(Optional.of(Opening.BLOCK), state.answeredByThePress(), "pressed between two blows");
+        state.pressed(108);
+        assertEquals(Optional.of(Opening.BLOCK), state.answeredByThePress());
+        state.pressed(99);
+        assertEquals(Optional.empty(), state.answeredByThePress(), "before the first one");
+        state.pressed(102);
+        state.zoneBegins(105, 60);
+        state.open(106, 6, Opening.BLOCK);
+        assertEquals(Optional.empty(), state.answeredByThePress(), "it has its answer already");
+
+        state = new DefenseState();
+        state.open(200, 20, Opening.PARRY);
+        state.open(203, 6, Opening.BLOCK);
+        state.pressed(202);
+        assertEquals(Optional.of(Opening.PARRY), state.answeredByThePress(), "it was meant for the parry");
+        state.pressed(204);
+        assertEquals(Optional.of(Opening.BLOCK), state.answeredByThePress());
+        state.open(300, 6, Opening.BLOCK);
+        state.pressed(290);
+        assertEquals(Optional.empty(), state.answeredByThePress(), "in the time of neither");
+    }
+
     @Test
     void oneBlowIsOneAnswerAndOnlyTheZoneRests() {
         DefenseState state = new DefenseState();
