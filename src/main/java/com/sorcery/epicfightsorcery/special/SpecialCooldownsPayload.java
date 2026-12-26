@@ -1,7 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -32,7 +31,7 @@ public record SpecialCooldownsPayload(List<SpecialCooldown> waiting) implements 
     }
 
     private static SpecialCooldownsPayload read(FriendlyByteBuf buffer) {
-        return new SpecialCooldownsPayload(List.copyOf(buffer.readCollection(ArrayList::new,
+        return new SpecialCooldownsPayload(List.copyOf(buffer.readList(
             in -> new SpecialCooldown(in.readEnum(SpecialMove.class), in.readLong(), in.readVarInt()))));
     }
 
