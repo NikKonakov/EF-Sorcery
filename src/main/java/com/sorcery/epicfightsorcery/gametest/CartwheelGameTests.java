@@ -167,8 +167,9 @@ public final class CartwheelGameTests {
 
         /** @param eachTick hears the number of the tick after the player's part of it */
         private Wheel play(Consumer<Integer> eachTick) {
-            // The way of the kick is in a track that a dedicated server does not load.
-            return SpecialMoveGameTests.withItsWay(kick.clips(toTheLeft).kick(), () -> goThrough(eachTick));
+            // The way of the cartwheel is in a track that a dedicated server does not load; that of the back kick is in the body's own.
+            return kick == Kick.CARTWHEEL ? SpecialMoveGameTests.withItsWay(kick.clips(toTheLeft).kick(), () -> goThrough(eachTick))
+                : goThrough(eachTick);
         }
 
         private Wheel goThrough(Consumer<Integer> eachTick) {
