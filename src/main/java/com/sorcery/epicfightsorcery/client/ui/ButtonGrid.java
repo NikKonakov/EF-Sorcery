@@ -66,8 +66,8 @@ public final class ButtonGrid {
     /** The button the mouse is on, or null. {@link ArrangeScreen} says it with every frame. */
     private Button hovered;
 
-    /** Why the last press did nothing, or empty. */
-    private Supplier<String> problem = () -> "";
+    /** Why the last press did nothing, or empty. Null for a grid that never says it. */
+    private Supplier<String> problem;
 
     /** A row with its buttons, from left to right. The rows stand under each other in the order of the calls. */
     public ButtonGrid row(String name, List<Button> buttons) {
@@ -80,7 +80,7 @@ public final class ButtonGrid {
         return this;
     }
 
-    /** Under the rows, in red: why the last press did nothing. Asked every frame; empty takes no room. */
+    /** Under the rows, in red: why the last press did nothing. Asked every frame. */
     public ButtonGrid problem(Supplier<String> why) {
         this.problem = why;
         return this;
@@ -116,8 +116,9 @@ public final class ButtonGrid {
     }
 
     UiSize size(ToIntFunction<String> width) {
-        int lines = this.problemLines(width).size();
-        return new UiSize(this.right(width) + PAD, rowTop(this.shownRows().size()) - GAP + PAD + (lines == 0 ? 0 : lines * LINE + PAD));
+        // One line has its room also while there is no problem: a window that grows can push its buttons up under the mouse.
+        int lines = this.problem == null ? 0 : Math.max(1, this.problemLines(width).size());
+        return new UiSize(this.right(width) + PAD, rowTop(this.shownRows().size()) - GAP + PAD + (lines == 0 ? 0 : lines * LINE + GAP));
     }
 
     private int right(ToIntFunction<String> width) {
@@ -127,6 +128,9 @@ public final class ButtonGrid {
     /** The problem, broken between its words so that it makes the window no wider. */
     List<String> problemLines(ToIntFunction<String> width) {
         List<String> lines = new ArrayList<>();
+        if (this.problem == null) {
+            return lines;
+        }
         int room = this.right(width) - PAD;
         for (String word : this.problem.get().split("\\s+")) {
             String longer = lines.isEmpty() ? word : lines.getLast() + " " + word;

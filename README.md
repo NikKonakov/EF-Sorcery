@@ -129,7 +129,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 │   ├── book/                    # the book's screen and pages; the moving backgrounds (backdrop/); the
 │   │                            #   window's frame, its living edges, the black lightning and its
 │   │                            #   cracks in the frame (window/)
-│   ├── dig/                     # hit or dig in battle mode, and the test switch /sorcery debug blocks
+│   ├── dig/                     # hit or dig in battle mode, and the test switch /sorcery test blocks
 │   └── ui/                      # the interface: UiBuilder, its colors and buttons, windows with
 │                                #   a title bar, and the F7 screen on which all of it is used
 ├── gametest/                    # tests that run inside a dedicated server (./gradlew runGameTestServer)
@@ -212,7 +212,7 @@ On F7 the element then has two arrows more among its buttons; with the mouse on 
 
 `.window()` is all a test panel needs to be used like a window of Windows. The title bar shows the element's name and, while F7 is open, its buttons; `draw` draws only the content under it, and the ground comes from the window. In play the mouse turns the camera, so **F7** frees it, on the same screen as for every other element: click a button, drag the window, turn the wheel over it for its size. A window that was hidden completely leaves a dim title bar there, with an eye that brings it back. F7 or Esc goes back to the game. In the development run an operator has the window **Test menu** there (`client/testui/TestTools`): test mode, the meters that never run out, step, style, the dummy and the test windows, with the rarer switches behind "More". A press runs the command its hint names and writes nothing into the chat (`command/MenuCommands`); when it cannot work, a red line in the menu says why.
 
-The list has the same buttons for a window and shows the same state. Both save to `config/epicfight_sorcery-hud-places.txt`.
+Everything a player changes there is saved to `config/epicfight_sorcery-hud-places.txt`.
 
 ## History
 

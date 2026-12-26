@@ -1,6 +1,8 @@
 package com.sorcery.epicfightsorcery.client.dig;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.client.testui.TestPanelHud;
+import com.sorcery.epicfightsorcery.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.command.SorceryCommand;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
@@ -21,6 +23,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.PacketDistributor;
 import yesman.epicfight.api.client.camera.EpicFightCameraAPI;
 import yesman.epicfight.api.client.input.InputManager;
 import yesman.epicfight.api.client.input.action.MinecraftInputAction;
@@ -60,9 +63,12 @@ public final class BattleDig {
 
     /**
      * The switch. It belongs to this game client, not to a world or a player: it stays on in the
-     * next world too, and in a world without cheats the command cannot switch it off again.
+     * next world too, as long as test mode is on there.
      */
     private static boolean on;
+    /** Tunes after how many client ticks without test mode the switch goes off: longer than the client waits for it after a respawn or a portal. */
+    private static final int WITHOUT_TEST_MODE_TICKS = 60;
+    private static int ticksWithoutTestMode;
     /** Client ticks since the player last did something of the fight. Counted only while the switch is on. */
     private static int restTicks;
 
@@ -158,6 +164,11 @@ public final class BattleDig {
      * mode begins in the middle of a dig.
      */
     private static void onClientTick(ClientTickEvent.Post event) {
+        // Like every switch for testing it goes off with test mode.
+        ticksWithoutTestMode = !on || TestPanelHud.isOn() || Minecraft.getInstance().player == null ? 0 : ticksWithoutTestMode + 1;
+        if (ticksWithoutTestMode > WITHOUT_TEST_MODE_TICKS) {
+            on = false;
+        }
         LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();
         // Outside battle mode the plain game looks after its digs by itself.
         if (patch == null || !(on || patch.isEpicFightMode())) {
@@ -193,6 +204,10 @@ public final class BattleDig {
     /** Switches it: a button of the test menu on F7, or the command. */
     public static void flip() {
         on = !on;
+        if (on && !TestPanelHud.isOn()) {
+            // As with the switches of the server: none works without test mode, so it starts it.
+            PacketDistributor.sendToServer(new MenuCommandPayload("test"));
+        }
         // Nothing of a fight before the switch counts: the very next click may dig.
         restTicks = BattleDigRules.COMBO_TICKS + 1;
     }

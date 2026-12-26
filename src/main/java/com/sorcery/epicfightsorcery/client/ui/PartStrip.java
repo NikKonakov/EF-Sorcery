@@ -65,9 +65,22 @@ record PartStrip(int x, int y, int size, List<PartButton> buttons) {
         return null;
     }
 
-    /** True on the strip and in the narrow space around it, so the mouse on its way from the part does not lose the strip. */
-    boolean isNear(double pointX, double pointY) {
+    /**
+     * True on the strip, in the narrow space around it, and on all of the way between it and its part:
+     * the strip stands above the part's highest look, so that way can be long. The mouse on it does not
+     * lose the strip.
+     */
+    boolean keeps(HudBox part, double pointX, double pointY) {
         HudBox box = box();
-        return new HudBox(box.x() - GAP, box.y() - GAP, box.width() + 2 * GAP, box.height() + 2 * GAP).contains(pointX, pointY);
+        if (new HudBox(box.x() - GAP, box.y() - GAP, box.width() + 2 * GAP, box.height() + 2 * GAP).contains(pointX, pointY)) {
+            return true;
+        }
+        if (part == null) {
+            return false;
+        }
+        int top = Math.min(box.y() + box.height(), part.y() + part.height());
+        int bottom = Math.max(box.y(), part.y());
+        HudBox both = box.around(part);
+        return bottom > top && new HudBox(both.x(), top, both.width(), bottom - top).contains(pointX, pointY);
     }
 }

@@ -78,6 +78,12 @@ record WindowFrame(HudBox box, float scale, boolean minimized, List<PartButton> 
         return this.widthInBar() - (this.buttons.size() - index) * BAR;
     }
 
+    /** Where this button is on the screen: at least all of it. */
+    HudBox buttonBox(PartButton button) {
+        int left = (int) Math.floor(this.box.x() + this.buttonLeft(this.buttons.indexOf(button)) * this.scale);
+        return new HudBox(left, this.box.y(), (int) Math.ceil(BAR * this.scale), this.bar().height());
+    }
+
     /** The button at this point of the screen, or null. */
     PartButton buttonAt(double pointX, double pointY) {
         if (!this.bar().contains(pointX, pointY)) {

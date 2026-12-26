@@ -33,14 +33,9 @@ public final class ArrangeScreen extends Screen {
      * is half a second. A double-click must not bring back what it has just hidden.
      */
     private static final int CALM_TICKS = 10;
-    /** Tunes how far the mouse may move between two presses of one button that ran away from under it, in GUI pixels. */
-    private static final double SAME_SPOT = 2.0;
 
-    /** A button that was pressed, and where the mouse was. */
-    private record Press(UiElement part, PartButton button, double mouseX, double mouseY) {
-        boolean isAt(double x, double y) {
-            return Math.abs(x - this.mouseX) <= SAME_SPOT && Math.abs(y - this.mouseY) <= SAME_SPOT;
-        }
+    /** A button of a title bar that was pressed, and the place it had then. */
+    private record Press(UiElement part, PartButton button, HudBox place) {
     }
 
     /** Every part that is on the screen now, also one the game does not show. */
@@ -55,8 +50,9 @@ public final class ArrangeScreen extends Screen {
      */
     private PartStrip heldStrip;
     /**
-     * The last press on a title bar. A window at the left edge grows to the right, and its buttons
-     * with it: another click at the same spot means the same button, not the one that came there.
+     * The last press on a title bar, while the mouse has not left the place of that button. A window
+     * at the left edge grows to the right, and its buttons with it: another click at this place means
+     * the same button, not "close", which came there.
      */
     private Press lastPress;
     /** The part that takes no clicks for a moment, and how many ticks are left. */
@@ -86,6 +82,9 @@ public final class ArrangeScreen extends Screen {
     private void update(List<UiElement> listed) {
         this.parts = listed.stream().filter(UiElement::hasPlace).toList();
         this.windows.update(this.parts);
+        if (this.lastPress != null && !this.parts.contains(this.lastPress.part())) {
+            this.lastPress = null;
+        }
         if (!this.pointedAtAny) {
             this.active = this.parts.stream().filter(part -> !part.isWindow()).findFirst().orElse(null);
         } else if (!this.parts.contains(this.active)) {
@@ -119,11 +118,16 @@ public final class ArrangeScreen extends Screen {
         if (this.heldStrip != null && !this.heldStrip.box().contains(mouseX, mouseY)) {
             this.heldStrip = null;
         }
-        if (this.lastPress != null && !this.lastPress.isAt(mouseX, mouseY)) {
+        if (this.lastPress != null && !this.lastPress.place().contains(mouseX, mouseY)) {
             this.lastPress = null;
         }
+        if (this.lastPress != null) {
+            // Also when the window became so small that the mouse is beside it.
+            this.active = this.lastPress.part();
+            return;
+        }
         PartStrip strip = this.strip();
-        if (strip != null && strip.isNear(mouseX, mouseY)) {
+        if (strip != null && strip.keeps(this.active.box(this.screen()), mouseX, mouseY)) {
             this.pointedAtAny = true;
             return;
         }
@@ -139,8 +143,8 @@ public final class ArrangeScreen extends Screen {
     /**
      * The part a press at this point takes hold of, or null. A title bar comes first, because it is
      * the handle of its window. Otherwise it is what is shown before what is hidden, and the
-     * smallest, so a small part that lies on a large one can always be reached. Of two windows
-     * only the one on top counts.
+     * smallest, so a small part that lies on a large one can always be reached; also a hidden one,
+     * when it lies wholly on a part that is no window. Of two windows only the one on top counts.
      */
     private UiElement partAt(double mouseX, double mouseY) {
         UiElement window = this.windows.at(mouseX, mouseY, this.screen());
@@ -148,19 +152,30 @@ public final class ArrangeScreen extends Screen {
             return window;
         }
         UiElement best = null;
-        int bestArea = Integer.MAX_VALUE;
+        HudBox bestBox = null;
         for (UiElement part : this.parts) {
             HudBox box = part.box(this.screen());
             if (box == null || !box.contains(mouseX, mouseY) || part.isWindow() && part != window) {
                 continue;
             }
-            int area = box.width() * box.height();
-            if (best == null || (part.isHidden() == best.isHidden() ? area < bestArea : best.isHidden())) {
+            if (best == null || goesFirst(part, box, best, bestBox)) {
                 best = part;
-                bestArea = area;
+                bestBox = box;
             }
         }
         return best;
+    }
+
+    private static boolean goesFirst(UiElement part, HudBox box, UiElement other, HudBox otherBox) {
+        if (part.isHidden() == other.isHidden()) {
+            return box.width() * box.height() < otherBox.width() * otherBox.height();
+        }
+        return part.isHidden() ? isUnder(box, other, otherBox) : !isUnder(otherBox, part, box);
+    }
+
+    /** A hidden part nobody could point at, because all of its place is under one that is shown. A window can be dragged away. */
+    private static boolean isUnder(HudBox hidden, UiElement shown, HudBox shownBox) {
+        return !shown.isWindow() && !shownBox.equals(hidden) && shownBox.equals(shownBox.around(hidden));
     }
 
     /** The button of a strip or a title bar the player sees at this point, or null. A strip lies over the windows. */
@@ -172,7 +187,7 @@ public final class ArrangeScreen extends Screen {
         if (this.active == null || !this.active.isWindow() || this.isMoving()) {
             return null;
         }
-        if (this.lastPress != null && this.lastPress.part() == this.active) {
+        if (this.lastPress != null) {
             return this.lastPress.button();
         }
         WindowFrame frame = this.active.window(this.screen());
@@ -286,7 +301,7 @@ public final class ArrangeScreen extends Screen {
             return true;
         }
         if (pressed != null) {
-            this.press(pressed, mouseX, mouseY);
+            this.press(pressed);
             return true;
         }
         this.windows.raise(this.active);
@@ -305,9 +320,11 @@ public final class ArrangeScreen extends Screen {
         return true;
     }
 
-    private void press(PartButton button, double mouseX, double mouseY) {
+    private void press(PartButton button) {
         UiElement part = this.active;
         PartStrip strip = this.strip();
+        Press before = this.lastPress;
+        HudBox place = strip == null && before == null ? part.window(this.screen()).buttonBox(button) : null;
         part.press(button, this.screen());
         this.windows.raise(part);
         if (button == PartButton.RESET) {
@@ -317,7 +334,7 @@ public final class ArrangeScreen extends Screen {
             return;
         }
         this.heldStrip = strip;
-        this.lastPress = strip == null ? new Press(part, button, mouseX, mouseY) : null;
+        this.lastPress = strip != null ? null : before != null ? before : new Press(part, button, place);
         if (button == PartButton.HIDE) {
             this.lastPress = null;
             this.calmPart = part;
@@ -361,13 +378,16 @@ public final class ArrangeScreen extends Screen {
         if (this.grip != null) {
             return false;
         }
-        UiElement part = this.partAt(mouseX, mouseY);
+        this.point(mouseX, mouseY);
+        // On a strip it is the strip's part. Before the mouse was on any, the first one only has its strip.
+        UiElement part = this.pointedAtAny ? this.active : null;
         if (part == null) {
             this.wheel.forget();
             return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
         }
         int steps = this.wheel.add(part.id(), scrollY);
         if (steps != 0 && !part.isHidden()) {
+            this.heldStrip = this.strip();
             for (int i = 0; i < Math.abs(steps); i++) {
                 part.changeSize(this.screen(), steps > 0);
             }

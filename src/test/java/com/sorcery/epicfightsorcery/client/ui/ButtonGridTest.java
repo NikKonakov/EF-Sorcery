@@ -73,6 +73,8 @@ class ButtonGridTest {
         ButtonGrid grid = new ButtonGrid().row("Dummy", List.of(button("Stands"), button("Can die"))).problem(() -> why[0]);
         UiSize before = grid.size(WIDTH);
         assertEquals(List.of(), grid.problemLines(WIDTH));
+        why[0] = "No dummy here.";
+        assertEquals(before, grid.size(WIDTH), "one line has its room from the start, so no button moves when it comes");
         why[0] = "No dummy on Peaceful: Minecraft removes it at once.";
         List<String> lines = grid.problemLines(WIDTH);
         assertEquals(why[0], String.join(" ", lines));

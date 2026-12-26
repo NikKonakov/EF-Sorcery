@@ -75,12 +75,13 @@ class PartStripTest {
 
     @Test
     void theMouseReachesTheStripFromThePartWithoutLosingIt() {
-        PartStrip strip = PartStrip.of(new HudBox(100, 100, 80, 20), 100, SHORTEST, new UiSize(640, 360), 3);
+        HudBox part = new HudBox(100, 100, 80, 20);
+        PartStrip strip = PartStrip.of(part, 100, SHORTEST, new UiSize(640, 360), 3);
         int bottom = strip.y() + strip.size();
         for (int y = bottom; y < 100; y++) {
-            assertTrue(strip.isNear(110, y), "lost at " + y);
+            assertTrue(strip.keeps(part, 110, y), "lost at " + y);
         }
-        assertFalse(strip.isNear(110, 130));
+        assertFalse(strip.keeps(part, 110, 130));
         assertNull(strip.buttonAt(110, bottom + 1), "the space between is no button");
     }
 
@@ -89,6 +90,14 @@ class PartStripTest {
         // The part is 20 high now, its highest look at the same place would start at 60.
         PartStrip strip = PartStrip.of(new HudBox(100, 100, 80, 20), 60, LONGEST, new UiSize(640, 360), 3);
         assertTrue(strip.y() + strip.size() <= 60);
+        // And the mouse keeps it on the long way up, from anywhere on the part.
+        HudBox part = new HudBox(100, 100, 80, 20);
+        for (int y = strip.y(); y < 100; y++) {
+            for (int x : new int[] {100, 140, 179}) {
+                assertTrue(strip.keeps(part, x, y), "lost at " + x + ", " + y);
+            }
+        }
+        assertFalse(strip.keeps(part, 140, 110), "on the part itself a smaller one can lie");
     }
 
     @Test

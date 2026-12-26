@@ -8,6 +8,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import net.minecraft.commands.CommandSourceStack;
@@ -49,9 +50,17 @@ final class TestCommand {
             TestUi.setOn(target, true);
         }
         boolean on = which.flip(target);
-        String silent = which == TestSwitch.VOICES && on && !SorceryConfig.HINTS_ENABLED.get() ? " Hints are off in the config, so nobody speaks." : "";
-        say(context, which.shownName() + (on ? " is on for " : " is off for ") + name(target) + "." + silent);
+        say(context, which.shownName() + (on ? " is on for " : " is off for ") + name(target) + "." + (on ? whyUnseen(target, which) : ""));
         return 1;
+    }
+
+    /** Why a switch that is on does nothing yet, as a second short sentence, or empty. */
+    private static String whyUnseen(ServerPlayer target, TestSwitch which) {
+        return switch (which) {
+            case VOICES -> SorceryConfig.HINTS_ENABLED.get() ? "" : " Hints are off in the config, so nobody speaks.";
+            case ENDLESS_FOCUS, ENDLESS_ENERGY -> SorceryPlayers.get(target).isSorcerer() ? "" : " It works once a Sorcerer.";
+            default -> "";
+        };
     }
 
     /**

@@ -42,7 +42,7 @@ final class TestTools {
             .row("Test mode", List.of(
                 command("On", "The test windows, and every fight counts: in creative and with any mob too", "test", TestPanelHud::isOn)))
             .row("Endless", List.of(
-                serverSwitch("Focus", TestSwitch.ENDLESS_FOCUS), serverSwitch("Energy", TestSwitch.ENDLESS_ENERGY),
+                forSorcerers(serverSwitch("Focus", TestSwitch.ENDLESS_FOCUS)), forSorcerers(serverSwitch("Energy", TestSwitch.ENDLESS_ENERGY)),
                 serverSwitch("Stamina", TestSwitch.ENDLESS_STAMINA), serverSwitch("Health", TestSwitch.ENDLESS_HEALTH)))
             .row("Step", List.of(step("Lag", StyleStep.LAG), step("Echo", StyleStep.ECHO), step("Rhythm", StyleStep.RHYTHM), step("Mastery", StyleStep.MASTERY)))
             .row("Style", List.of(
@@ -100,11 +100,21 @@ final class TestTools {
     }
 
     private static ButtonGrid.Button step(String words, StyleStep step) {
-        return command(words, "The step " + words + ", its goals from zero", "stage " + step.id(), () -> view().styleStep() == step);
+        return forSorcerers(command(words, "The step " + words + ", its goals from zero", "stage " + step.id(), () -> view().styleStep() == step));
     }
 
     private static ButtonGrid.Button style(FightingStyle style) {
-        return command(style.shownName(), "The fighting style of your bare hands", "style " + style.commandWord(), () -> view().fightingStyle() == style);
+        return forSorcerers(command(style.shownName(), "The fighting style of your bare hands", "style " + style.commandWord(),
+            () -> view().fightingStyle() == style));
+    }
+
+    /** The same button, which a Human cannot press, because for them it would light up and do nothing. What is on can be switched off. */
+    private static ButtonGrid.Button forSorcerers(ButtonGrid.Button button) {
+        return button(button.words(), button.hint(), () -> {
+            String problem = button.problem().get();
+            return problem != null || view().isSorcerer() || button.lit().getAsBoolean() ? problem
+                : "Only for a Sorcerer: More, Path, Sorcerer";
+        }, () -> button.lit().getAsBoolean(), button.action());
     }
 
     /** A window that is there in test mode, until it is closed with its own X or here. */

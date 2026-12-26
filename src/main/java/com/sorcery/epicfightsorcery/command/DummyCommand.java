@@ -39,7 +39,7 @@ final class DummyCommand {
     private static int endless(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         if (target.serverLevel().getDifficulty() == Difficulty.PEACEFUL) {
             // The dummy is a husk, and on Peaceful the game removes every monster at once.
-            return fail(context, "No dummy on Peaceful: Minecraft removes it at once. Use /difficulty easy.");
+            return fail(context, "No dummy on Peaceful. Use /difficulty easy.");
         }
         if (TrainingDummy.spawnInFrontOf(target, TrainingDummy.Kind.ENDLESS) == null) {
             return fail(context, "There is no room for a dummy in front of " + name(target) + ".");
@@ -51,7 +51,7 @@ final class DummyCommand {
     /** The dummy that can die (the author's request of 2026-12-22): the steps of the style ladder can be earned on it, in creative mode only while debug mode is on. */
     private static int thatDies(CommandContext<CommandSourceStack> context, ServerPlayer target, TrainingDummy.Kind kind) {
         if (target.serverLevel().getDifficulty() == Difficulty.PEACEFUL) {
-            return fail(context, "No dummy on Peaceful: Minecraft removes it at once. Use /difficulty easy.");
+            return fail(context, "No dummy on Peaceful. Use /difficulty easy.");
         }
         Husk dummy = TrainingDummy.spawnInFrontOf(target, kind);
         if (dummy == null) {
@@ -65,9 +65,10 @@ final class DummyCommand {
 
     private static int remove(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         int removed = TrainingDummy.removeNear(target.serverLevel(), target.position(), REMOVE_RADIUS);
-        say(context, removed == 0
-            ? "No training dummy within " + (int) REMOVE_RADIUS + " blocks of " + name(target) + "."
-            : "Removed " + removed + (removed == 1 ? " training dummy" : " training dummies") + " near " + name(target) + ".");
+        if (removed == 0) {
+            return fail(context, "There is no dummy within " + (int) REMOVE_RADIUS + " blocks.");
+        }
+        say(context, "Removed " + removed + (removed == 1 ? " dummy" : " dummies") + " near " + name(target) + ".");
         return removed;
     }
 }

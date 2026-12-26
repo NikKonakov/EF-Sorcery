@@ -144,7 +144,6 @@ public final class TestUiGameTests {
             TestPlayers.sendFromClient(player, new MenuCommandPayload("path sorcerer"));
             TestPlayers.sendFromClient(player, new MenuCommandPayload("stage echo"));
             TestPlayers.sendFromClient(player, new MenuCommandPayload("style brawler"));
-            TestPlayers.sendFromClient(player, new MenuCommandPayload("dummy remove"));
             SorceryData data = SorceryPlayers.get(player);
             helper.assertTrue(data.isSorcerer() && data.getStyleStep() == StyleStep.ECHO, "a button did not do what its command does");
             for (MenuAnswerPayload answer : TestPlayers.received(player, MenuAnswerPayload.class)) {
