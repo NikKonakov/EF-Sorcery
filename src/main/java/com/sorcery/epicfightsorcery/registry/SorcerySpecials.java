@@ -541,9 +541,10 @@ public final class SorcerySpecials {
     private static final Collider FOOT = new MultiOBBCollider(3, 0.4D, 0.4D, 0.4D, 0.0D, 0.3D, 0.0D);
     /**
      * The leap out of a run carries all of him against the enemy: whoever is in front of his body is met too, down to the floor under him,
-     * where the foot alone passed over the lowest and beside the narrow ones. As {@code SorceryStyleHits.BEHIND_THE_KNEE}.
+     * where the foot alone passed over the lowest and beside the narrow ones. As {@code SorceryStyleHits.BEHIND_THE_KNEE}. He has his side to the
+     * enemy when the sole arrives, so the long edge of the box, from his belly to behind his back, lies across the way.
      */
-    private static final Collider BEHIND_THE_FOOT = new MultiOBBCollider(3, 1.05D, 1.0D, 0.75D, 0.0D, 0.30D, -0.55D);
+    private static final Collider BEHIND_THE_FOOT = new MultiOBBCollider(3, 0.6D, 1.0D, 1.1D, 0.0D, 0.30D, -0.15D);
     private static final double LEAP_MEETS_BESIDE = 1.2;
     /** The foot of the flying kick is at the height of a chest, and it meets a wolf too. */
     private static final Collider WIDE_FOOT = new MultiOBBCollider(3, 0.65D, 0.4D, 0.65D, 0.0D, 0.3D, 0.0D);
@@ -794,7 +795,7 @@ public final class SorcerySpecials {
         // run (CHASE_RUN, further down). The numbers in the last line: when the heel arrives, and how far he is from
         // the enemy's middle then.
         CHASE_START = builder.nextAccessor("biped/skill/chase_b_forward_start", clip ->
-            leap(clip, SpecialHit.CHASE_START, startsTheChase(SpecialPhases.CHASE_START, 0.650F), 0.40F, 0.727F,
+            leap(clip, SpecialHit.CHASE_START, startsTheChase(SpecialPhases.CHASE_START, 0.650F, 0.983F, 1.043F), 0.40F, 0.727F,
                 SpecialPaths.leapsUpTo(0.760F, 1.05F), foot(body().legR)));
         CHASE_FORWARD = builder.nextAccessor("biped/skill/chase_b_forward", clip ->
             leap(clip, SpecialHit.CHASE_FORWARD, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.317F, FORWARD_KICKED, 0.600F, 0.650F), 0.10F, 0.367F,
@@ -826,8 +827,9 @@ public final class SorcerySpecials {
 
         // --- Folding, once more ---
         // At the end, so that no id of the clips above has moved.
-        // From 0.60 s on the same pictures as in the leap from standing. Before that he runs; he takes off at 0.480,
-        // and in the air he keeps the speed he took off with.
+        // He runs, takes off at 0.480 and keeps that speed in the air. One whole turn over the line of the way, the leg straight ahead at its end. He
+        // comes down on the foot that kicked: at 1.127 he still hangs over it as in the first picture of every other leap, and only who stays takes
+        // the wide step that catches him.
         CHASE_RUN = builder.nextAccessor("biped/skill/chase_b_forward_far", clip -> leapOutOfARun(clip, null));
         CHASE_FORWARD_MISS = builder.nextAccessor(CHASE_FORWARD_MISS_ID, clip ->
             fliesPast(clip, SpecialPhases.CHASE_LEAP).setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_MISS_FILE));
@@ -1127,7 +1129,7 @@ public final class SorcerySpecials {
 
     private static SpecialAnimation leapOutOfARun(AnimationAccessor<SpecialAnimation> clip, @Nullable RunUp.Brakes brakes) {
         RunUp run = charge(SpecialPhases.CHASE_RUN, 1.05F, 0.480F, 0.760F).lookingAside(LEAP_MEETS_BESIDE).braking(brakes);
-        return leap(clip, SpecialHit.CHASE_START, startsTheChase(SpecialPhases.CHASE_RUN, 0.400F), 0.40F, 0.727F, run.way(), foot(body().legR),
+        return leap(clip, SpecialHit.CHASE_START, startsTheChase(SpecialPhases.CHASE_RUN, 0.400F, 1.327F, 1.600F), 0.40F, 0.727F, run.way(), foot(body().legR),
             JointColliderPair.of(body().rootJoint, BEHIND_THE_FOOT)).outOfASprint(run).goesOnWith(GoesOn.LEAP);
     }
 
@@ -1286,8 +1288,8 @@ public final class SorcerySpecials {
     }
 
     /** The leap that opens the chase, from standing and out of a run. */
-    private static SpecialTiming startsTheChase(SpecialPhases phases, float strikes) {
-        return SpecialTiming.of(phases, 0.400F, strikes, START_KICKED, 0.983F, 1.043F);
+    private static SpecialTiming startsTheChase(SpecialPhases phases, float strikes, float stands, float next) {
+        return SpecialTiming.of(phases, 0.400F, strikes, START_KICKED, stands, next);
     }
 
     /**
