@@ -585,6 +585,7 @@
   "epicfight_sorcery.configuration.dodgeRestSeconds": "Dodge: until the next one (seconds)",
   "epicfight_sorcery.configuration.shoveBlocks": "Block: shove (blocks)",
   "epicfight_sorcery.configuration.shoveRestSeconds": "Block: until the same enemy is shoved again (seconds)",
+  "epicfight_sorcery.configuration.dashCrackBlocks": "Dash: cracks under the foot (blocks)",
   "epicfight_sorcery.configuration.bargeBlocks": "Dash: push aside (blocks)",
   "epicfight_sorcery.configuration.ramMissSeconds": "Hit out of a sprint: rolling after a miss (seconds)",
   "epicfight_sorcery.configuration.giveWayBlocks": "Block: slides back (blocks)",

@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.combat;
 
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import java.util.Comparator;
 import java.util.List;
@@ -34,8 +35,9 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
  * The one place for it; its users say how big it is and what it does: Todo's blow on the ground and his
  * elbow drop ({@code special/SpecialAims}), the wave he tears out of the ground ({@code special/GroundWave}),
  * the last hit of his ground combo and his attack in the air ({@code fist/HitSplash}).
+ * And the crack under a foot that pushes off ({@link #crackUnderAFoot}), which touches nobody.
  * <p>
- * Server only.
+ * Server only, except {@link #nearestBlocks}.
  */
 public final class FloorWave {
     private FloorWave() {}
@@ -117,6 +119,37 @@ public final class FloorWave {
         SoundEvent stone = (radius < BIG ? SorcerySounds.FLOOR_CRACK_SMALL : SorcerySounds.FLOOR_CRACK_BIG).get();
         level.playSound(null, middle.x, middle.y, middle.z, stone, SoundSource.BLOCKS, 1.0F, 1.0F);
         return true;
+    }
+
+    /**
+     * A small crack under one foot, without a sound: it belongs to a step and not to a blow. Drawn block by block by
+     * {@code client/fx/SpecialFxClient}, because {@link #crack} never opens fewer than four or five.
+     *
+     * @param foot   where the foot stands, about as high as the player
+     * @param blocks how many blocks crack
+     * @return false, and nothing is shown, in the air, in water and where there is no solid block
+     */
+    public static boolean crackUnderAFoot(ServerPlayer player, Vec3 foot, int blocks) {
+        if (blocks <= 0 || !player.onGround() || player.isInWater()) {
+            return false;
+        }
+        Vec3 inTheFloor = floorUnder(player, foot, 0.6).map(floor -> floor.subtract(0.0, 0.5, 0.0)).orElse(null);
+        if (inTheFloor == null) {
+            return false;
+        }
+        BlockPos block = BlockPos.containing(inTheFloor);
+        if (!LevelUtil.canTransferShockWave(player.level(), block, player.level().getBlockState(block))) {
+            return false;
+        }
+        SpecialFx.floorCracked(player, inTheFloor, blocks);
+        return true;
+    }
+
+    /** The block this place is in and the eight around it, the nearest first. Both sides. */
+    public static List<BlockPos> nearestBlocks(Vec3 place) {
+        BlockPos middle = BlockPos.containing(place);
+        return BlockPos.betweenClosedStream(middle.offset(-1, 0, -1), middle.offset(1, 0, 1)).map(BlockPos::immutable)
+            .sorted(Comparator.comparingDouble(block -> block.getCenter().subtract(place).horizontalDistanceSqr())).toList();
     }
 
     /** One hit on one target: the inner part of Epic Fight's {@code AttackAnimation.hurtCollidingEntities}. Nobody is hit twice by one swing. */

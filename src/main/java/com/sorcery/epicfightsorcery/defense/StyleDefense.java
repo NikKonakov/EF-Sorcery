@@ -50,7 +50,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *       goes on after it where it was.</li>
  *   <li><b>Plain, shield and answer:</b> his guard stays up during the dash.</li>
  *   <li><b>Step-in, always at the enemy:</b> all in numbers and clips: he walks on behind the guard, his dodge aside
- *       is a wide step that takes him forward too, and no dodge breaks the series.</li>
+ *       is a wide step that takes him forward too, and no dodge breaks the series. Under the foot that pushes him off
+ *       into the dash the floor cracks; that is only a picture.</li>
  *   <li><b>Braced, the rock:</b> after a block he shoves away whoever stands in front of him. No blow stops his dash,
  *       and it shoves people aside.</li>
  *   <li><b>Folding, out of reach:</b> a blocked blow takes him back with it, his dash goes round the enemy, and after a
@@ -69,6 +70,9 @@ public final class StyleDefense {
     /** Braced, as drawn: how far from him the arms push somebody after a block, and the shoulder in the dash. */
     private static final double SHOVE_REACH = 2.6;
     private static final double BARGE_REACH = 1.6;
+    /** Step-in, as drawn: where his rear foot stands when the dash begins, in blocks from his middle. */
+    private static final double PUSHES_OFF_BEHIND = 0.45;
+    private static final double PUSHES_OFF_RIGHT = 0.35;
 
     /** Called once from the mod constructor. */
     public static void init() {
@@ -205,6 +209,14 @@ public final class StyleDefense {
             // Blows hurt him, but none stops him until he is free again. Without particles and without an icon.
             patch.getOriginal().addEffect(new MobEffectInstance(EpicFightMobEffects.STUN_IMMUNITY, Math.round(step.free() * 20.0F) + 1, 0, false, false, false));
         }
+    }
+
+    /** Step-in: the rear foot has pushed him off so hard that the floor cracks under it. Called by the dash's clip, at its first picture. */
+    public static void pushesOff(ServerPlayerPatch patch) {
+        Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
+        Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
+        Vec3 foot = patch.getOriginal().position().subtract(ahead.scale(PUSHES_OFF_BEHIND)).add(right.scale(PUSHES_OFF_RIGHT));
+        FloorWave.crackUnderAFoot(patch.getOriginal(), foot, SorceryConfig.STYLE_ITADORI_DASH_CRACK_BLOCKS.get());
     }
 
     /** Braced: whoever stands in the way of the shoulder is pushed to the side he stands on. Called by the clip, every tick of the run. */

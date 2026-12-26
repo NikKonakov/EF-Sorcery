@@ -1,17 +1,27 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import yesman.epicfight.api.utils.LevelUtil;
+import yesman.epicfight.config.ClientConfig;
+import yesman.epicfight.world.level.block.FractureBlock;
+import yesman.epicfight.world.level.block.FractureBlockState;
 
 /**
  * Draws the moments the server tells about ({@code fx/SpecialFx}). The one place that decides what
@@ -26,6 +36,11 @@ public final class SpecialFxClient {
     /** Small violet dots: red, green and blue from 0 to 1, then the size. */
     private static final ParticleOptions VIOLET = new DustParticleOptions(new Vector3f(0.58F, 0.25F, 1.0F), 0.8F);
 
+    /** The slabs of a small crack: how far they tilt and turn at most, in radians, and how long they stay, in ticks. */
+    private static final float TILTS = 0.14F;
+    private static final float TURNS = 0.22F;
+    private static final int LIES_BROKEN = 30;
+
     public SpecialFxClient() {
         SpecialFx.onClient(SpecialFxClient::draw);
     }
@@ -37,6 +52,7 @@ public final class SpecialFxClient {
         }
         switch (payload.moment()) {
             case FOCUS_FILLED -> sparksOnTheForearms(level, payload);
+            case FLOOR_CRACKED -> cracksUnderAFoot(level, payload);
         }
     }
 
@@ -58,5 +74,41 @@ public final class SpecialFxClient {
             level.addParticle(i / 2 % 3 == 0 ? ParticleTypes.WITCH : VIOLET, x, y, z,
                 -payload.dirZ() * side * 0.3, 0.1, payload.dirX() * side * 0.3);
         }
+    }
+
+    /**
+     * The nearest solid blocks break loose, tilt and close again after a second and a half. The same stand-in block as in
+     * Epic Fight's own cracks: only this client sees it, and the real block comes back by itself. Whoever has switched
+     * those off in Epic Fight's settings gets none here either.
+     */
+    private static void cracksUnderAFoot(ClientLevel level, SpecialFxPayload payload) {
+        if (!ClientConfig.groundSlams) {
+            return;
+        }
+        RandomSource random = RandomSource.create(payload.seed());
+        FloorWave.nearestBlocks(new Vec3(payload.x(), payload.y(), payload.z())).stream()
+            .filter(block -> mayCrack(level, block)).limit(Math.round(payload.reach())).forEach(block -> {
+                BlockState real = level.getBlockState(block);
+                FractureBlockState broken = FractureBlock.getDefaultFractureBlockState(null);
+                broken.setFractureInfo(block, real, new Vector3f(), new Quaternionf().rotationXYZ(
+                    upTo(random, TILTS), upTo(random, TURNS), upTo(random, TILTS)), 0.0, LIES_BROKEN);
+                level.setBlock(block, broken, 0);
+                if (real.shouldSpawnTerrainParticles()) {
+                    LevelUtil.createParticle(level, block, real);
+                }
+            });
+    }
+
+    /** At least half of it, to one side or the other: a slab that hardly moves is no crack. */
+    private static float upTo(RandomSource random, float most) {
+        return (random.nextBoolean() ? 1.0F : -1.0F) * most * (0.5F + 0.5F * random.nextFloat());
+    }
+
+    /** A solid block with nothing solid on it, that is not broken yet and holds nothing, as a chest does. */
+    private static boolean mayCrack(ClientLevel level, BlockPos block) {
+        BlockState state = level.getBlockState(block);
+        BlockPos above = block.above();
+        return LevelUtil.canTransferShockWave(level, block, state) && !(state instanceof FractureBlockState)
+            && !(state.getBlock() instanceof EntityBlock) && !LevelUtil.canTransferShockWave(level, above, level.getBlockState(above));
     }
 }

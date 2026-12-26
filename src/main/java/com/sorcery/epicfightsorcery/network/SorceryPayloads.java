@@ -53,7 +53,7 @@ public final class SorceryPayloads {
         Chasing.registerPayloads(registrar);     // what a special may follow now: a hit of Mahito's, a parry
         SpecialMoves.registerPayloads(registrar); // has this player's special hit, or was it blocked; and back: the jump key out of the crouch
         SprintStartPayload.registerPayloads(registrar); // where in its clip the next hit out of a sprint begins
-        SpecialFx.registerPayloads(registrar);   // what a move with cursed energy has just done, to be drawn
+        SpecialFx.registerPayloads(registrar);   // what a move has just done, mostly with cursed energy, to be drawn
         TestUi.registerPayloads(registrar);      // the rows of the test panel, in debug mode; and back: a switch for testing was pressed
         FightLog.registerPayloads(registrar);    // one line of the fight log, in debug mode
 

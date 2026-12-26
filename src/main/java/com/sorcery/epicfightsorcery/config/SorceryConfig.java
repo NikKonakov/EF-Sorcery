@@ -218,6 +218,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_HIT_STOP;
+    public static final ModConfigSpec.IntValue STYLE_ITADORI_DASH_CRACK_BLOCKS;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_ATTACK_SPEED;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_FINISHER_KNOCKBACK;
@@ -739,6 +740,9 @@ public final class SorceryConfig {
         STYLE_ITADORI_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.5, 0.0, 5.0));
         STYLE_ITADORI_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 0.2, 0.0, 10.0));
         STYLE_ITADORI_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 0.8, 0.0, 5.0));
+        STYLE_ITADORI_DASH_CRACK_BLOCKS = track(builder.comment("The dash cracks the floor under the foot that pushes him off: how many blocks. They close again. 0 = none.",
+                "It hurts nobody. The cracks of the Powerhouse begin at four or five blocks.")
+            .defineInRange("dashCrackBlocks", 2, 0, 4));
         sprint(builder, FightingStyle.STEP_IN, 0.65, 3.8);
         defense(builder, FightingStyle.STEP_IN);
         builder.pop();

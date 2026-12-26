@@ -75,6 +75,8 @@ public final class SorceryDefense {
     private static final float SHOVES = 0.36F;
     private static final float BARGES_FROM = 0.02F;
     private static final float BARGES_UNTIL = 0.42F;
+    /** Step-in's dash begins in the push-off, with the rear foot still on the floor. In the first tick, not at the key: only then he faces the way he goes. */
+    private static final float PUSHES_OFF = 0.02F;
 
     /** Folding's dash round the enemy: the drawing is behind him and faces him again; the view has gone round by then. */
     private static final TurnRound.Turn ROUND = new TurnRound.Turn(0.45F, -180.0F, 0.10F, 0.44F);
@@ -165,6 +167,13 @@ public final class SorceryDefense {
                     step.addEvents(InPeriodEvent.create(BARGES_FROM, BARGES_UNTIL, (AnimationEvent.E0) (patch, self, params) -> {
                         if (patch instanceof ServerPlayerPatch player) {
                             StyleDefense.barge(player);
+                        }
+                    }, AnimationEvent.Side.SERVER));
+                }
+                if (move == DefenseMove.DASH && style == FightingStyle.STEP_IN) {
+                    step.addEvents(InTimeEvent.create(PUSHES_OFF, (AnimationEvent.E0) (patch, self, params) -> {
+                        if (patch instanceof ServerPlayerPatch player) {
+                            StyleDefense.pushesOff(player);
                         }
                     }, AnimationEvent.Side.SERVER));
                 }

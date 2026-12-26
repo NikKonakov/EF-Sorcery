@@ -14,6 +14,8 @@ import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules.Finisher;
+import com.sorcery.epicfightsorcery.fx.FxMoment;
+import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
@@ -363,6 +365,52 @@ public final class DefenseGameTests {
     /** Blocks ahead until then, as drawn. In a loaded clip "forward" is minus z. */
     private static float drawnAhead(DefenseStep clip, float until) {
         return -clip.getCoord().getInterpolatedTranslation(until).z;
+    }
+
+    /**
+     * Step-in's dash cracks as many blocks under the foot that pushes off as the config says, once, and only in the
+     * picture: no block changes. Not in his other dodges, not in another style's dash, not in the air and not over a hole.
+     */
+    @GameTest(template = "empty")
+    public static void theFloorCracksUnderStepInWhenHeDashes(GameTestHelper helper) {
+        // A joined player, because only a client is told of the cracks.
+        ServerPlayer player = TestPlayers.join(helper);
+        SorceryPlayers.get(player).awaken();
+        List<BlockPos> floor = BlockPos.betweenClosedStream(0, 0, 0, 2, 0, 2).map(BlockPos::immutable).toList();
+        floor.forEach(block -> helper.setBlock(block, Blocks.STONE));
+        helper.runAfterDelay(20, () -> {
+            ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+            List<SpecialFxPayload> dash = cracksOf(patch, FightingStyle.STEP_IN, DefenseMove.DASH, true);
+            int back = cracksOf(patch, FightingStyle.STEP_IN, DefenseMove.BACK, true).size();
+            int plain = cracksOf(patch, FightingStyle.DIVERGENT, DefenseMove.DASH, true).size();
+            int inTheAir = cracksOf(patch, FightingStyle.STEP_IN, DefenseMove.DASH, false).size();
+            boolean whole = floor.stream().allMatch(block -> helper.getBlockState(block).is(Blocks.STONE));
+            floor.forEach(block -> helper.setBlock(block, Blocks.AIR));
+            int overAHole = cracksOf(patch, FightingStyle.STEP_IN, DefenseMove.DASH, true).size();
+
+            helper.assertTrue(dash.size() == 1, "in the dash the floor cracks " + dash.size() + " times");
+            helper.assertTrue(Math.round(dash.getFirst().reach()) == SorceryConfig.STYLE_ITADORI_DASH_CRACK_BLOCKS.get(),
+                "the clients are told of " + dash.getFirst().reach() + " blocks");
+            BlockPos under = BlockPos.containing(dash.getFirst().x(), dash.getFirst().y(), dash.getFirst().z());
+            helper.assertTrue(floor.stream().map(helper::absolutePos).anyMatch(under::equals), "the crack is at " + under + ", not in the floor");
+            helper.assertTrue(back == 0 && plain == 0 && inTheAir == 0 && overAHole == 0, "cracks in his dodge back " + back
+                + ", in the plain dash " + plain + ", in the air " + inTheAir + ", over a hole " + overAHole);
+            helper.assertTrue(whole, "the crack broke a block");
+            helper.succeed();
+        });
+    }
+
+    /** Plays this move to its end on the spot. What were the clients told about the floor? */
+    private static List<SpecialFxPayload> cracksOf(ServerPlayerPatch patch, FightingStyle style, DefenseMove move, boolean onTheFloor) {
+        ServerPlayer player = patch.getOriginal();
+        TestPlayers.forgetReceived(player);
+        player.setOnGround(onTheFloor);
+        AnimationAccessor<DefenseStep> clip = SorceryDefense.of(style).step(move);
+        patch.playAnimationInstantly(clip);
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, clip); tick++) {
+            patch.preTick();
+        }
+        return TestPlayers.received(player, SpecialFxPayload.class).stream().filter(sent -> sent.moment() == FxMoment.FLOOR_CRACKED).toList();
     }
 
     /** Step-in's dodge does not break the series: after the first punch and a dodge comes the second. Plain begins anew. */

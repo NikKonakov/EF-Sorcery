@@ -13,7 +13,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
- * Tells every client near what a move with cursed energy has just done, so that it can be drawn:
+ * Tells every client near what a move, mostly one with cursed energy, has just done, so that it can be drawn:
  * one method for each {@link FxMoment}. A rule calls it once, after it is done, with the values it
  * has used. What it looks like is decided in {@code client/fx/SpecialFxClient}.
  */
@@ -61,6 +61,21 @@ public final class SpecialFx {
         send(player, new SpecialFxPayload(FxMoment.FOCUS_FILLED, FxShape.NONE, player.getId(), clip, 0, List.of(),
             fists.x, fists.y, fists.z, (float) ahead.x, (float) ahead.y, (float) ahead.z, 0.0F, 0.0F, 0.0F, filled, 0,
             player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
+    /**
+     * Server. The floor cracks under one foot. For anything bigger there is {@code combat/FloorWave.crack}: Epic Fight's own
+     * cracks are never smaller than four or five blocks.
+     *
+     * @param inTheFloor a place inside the block under the foot
+     * @param blocks     how many blocks crack, the nearest first. Nothing is sent for 0
+     */
+    public static void floorCracked(ServerPlayer player, Vec3 inTheFloor, int blocks) {
+        if (blocks > 0) {
+            send(player, new SpecialFxPayload(FxMoment.FLOOR_CRACKED, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
+                inTheFloor.x, inTheFloor.y, inTheFloor.z, 0.0F, 0.0F, 0.0F, blocks, 0.0F, 0.0F, 0.0F, 0,
+                player.level().getGameTime(), player.getRandom().nextInt()));
+        }
     }
 
     /** "Tracking" = the players whose client knows this player, normally everyone who can see them. "AndSelf" adds the player. */
