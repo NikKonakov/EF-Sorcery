@@ -23,6 +23,7 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
+import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
@@ -132,7 +133,7 @@ public final class SpecialMoveGameTests {
      * off by up to a block in the far-away test rooms ({@code StyleHitGameTests}). Another place
      * than there, so that no zombie of the one test stands in the way of the other.
      */
-    private static final Vec3 FIELD = new Vec3(40.5, 100.0, 40.5);
+    static final Vec3 FIELD = new Vec3(40.5, 100.0, 40.5);
 
     static ServerPlayer sorcerer(GameTestHelper helper, String name, FightingStyle style) {
         ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
@@ -2172,6 +2173,11 @@ public final class SpecialMoveGameTests {
         float punishment = SorceryConfig.specialLengths(phases).endlag(expected);
         if (endlag[0] * TICK < punishment - 2.0F * TICK - 0.001F) {
             faults.add("endlag " + endlag[0] * TICK + " s, the config says " + punishment);
+        }
+        // What he begins behind the held picture nobody sees.
+        float picture = expected != BlowOutcome.HIT ? 0.0F : player.getData(SorceryAttachments.LAST_HIT_STOP).map(HitStop.LastHitStop::seconds).orElse(0.0F);
+        if (endlag[0] * TICK < picture - 2.0F * TICK - 0.001F) {
+            faults.add("free after " + endlag[0] * TICK + " s, and the picture is held for " + picture);
         }
         if (freeInThePose[0] != (expected == BlowOutcome.HIT)) {
             faults.add("free in the pose: " + freeInThePose[0]);

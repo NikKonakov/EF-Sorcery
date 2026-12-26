@@ -42,7 +42,7 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
      * Epic Fight's own version asks the held item for its skill. An empty hand is no item and has
      * none, so the bare hands are asked here. Runs on the client before it sends the key press and
      * again on the server. When the answer is no, Epic Fight keeps the press for 8 ticks and asks
-     * again: pressed a little early, the special still comes. Not while the guard is held: there
+     * again: pressed a little early, the special still comes. In a special the press can be kept longer ({@code client/EarlyPunch}). Not while the guard is held: there
      * Epic Fight's client forgets a press that was refused, so after a plain block the key has to be
      * held anew. After a parry nothing is refused.
      */

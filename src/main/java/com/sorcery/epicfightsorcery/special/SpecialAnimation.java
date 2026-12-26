@@ -60,7 +60,8 @@ import yesman.epicfight.world.damagesource.StunType;
  *       endlag depends on what the blow has come to. Attack speed changes none of that.</li>
  *   <li>Nothing else starts before the endlag is over: a dodge out of the middle of a dropkick would leave
  *       the player in the air. After a hit he is soon free and can break the struck pose off.</li>
- *   <li>After a heavy blow ({@link SpecialHit#isHeavy}) that has hit, it waits as long as the enemy is held.</li>
+ *   <li>After a heavy blow ({@link SpecialHit#isHeavy}) that has hit, it waits as long as the enemy is held. After every other one that has hit he is not
+ *       free before the held picture moves again.</li>
  *   <li>It also hurts an enemy who lies on the ground. Epic Fight's tag for that is "finisher".</li>
  * </ul>
  */
@@ -123,8 +124,23 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         PhaseClock whole = timing.clock(patch);
         if (hits.getLast().isHeavy()) {
             whole = whole.withImpact(SorceryConfig.impactSeconds(hits.getLast()));
+        } else {
+            whole = whole.freeAfterThePicture(pictureSeconds(patch));
         }
         return run == null ? whole : run.clock(whole, leftOut);
+    }
+
+    /** Real seconds the picture is held when the (last) blow of this clip hits. */
+    private float pictureSeconds(LivingEntityPatch<?> patch) {
+        return SorceryConfig.hitStopSeconds(kindOf(hits.getLast()), styleOf(patch).map(SorceryConfig::styleHitStopStrength).orElse(1.0F));
+    }
+
+    /**
+     * Real seconds by which he is free later after a hit than the config says, because the picture is still held. 0 for a heavy blow: its impact is a
+     * part of the move.
+     */
+    public float waitsForThePicture(LivingEntityPatch<?> patch) {
+        return hits.getLast().isHeavy() ? 0.0F : Math.max(0.0F, pictureSeconds(patch) - timing.clock(patch).wanted().endlagHit());
     }
 
     /** Epic Fight writes "begin later" as a negative blend, and sends it with the clip. */

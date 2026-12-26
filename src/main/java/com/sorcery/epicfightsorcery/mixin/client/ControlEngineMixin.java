@@ -17,9 +17,9 @@ import yesman.epicfight.skill.SkillSlots;
  * <p>
  * When a key comes too early, Epic Fight notes it in {@code reserveKey} and tries it again in each of
  * the next 8 ticks. The number is written into the method, and no event or setting changes it. The
- * mixin runs at the end of that method and makes the note last longer, only for the attack key and only
- * during a ground hit of the mod's fighting styles. Before Epic Fight tries the note again, it lets go of
- * one that has become pointless. Both rules are in {@link EarlyPunch}.
+ * mixin runs at the end of that method and makes the note last longer during a ground hit or a special of the mod's
+ * fighting styles. Before Epic Fight tries the note again, it lets go of one that has become pointless, and keeps
+ * one that waits for the end of a special after which the series goes on. All of these rules are in {@link EarlyPunch}.
  * <p>
  * It is in the list {@code client} of {@code epicfight_sorcery.mixins.json}: a dedicated server has no
  * {@code ControlEngine}. {@code remap = false}: the target is a class of Epic Fight, so its names are
@@ -33,6 +33,9 @@ public abstract class ControlEngineMixin {
     private int reserveCounter;
 
     @Shadow
+    private SkillSlot reservedOrHoldingSkillSlot;
+
+    @Shadow
     private LocalPlayerPatch playerpatch;
 
     @Inject(method = "reserveKey(Lyesman/epicfight/skill/SkillSlot;Lnet/minecraft/client/KeyMapping;)V", at = @At("TAIL"))
@@ -41,10 +44,7 @@ public abstract class ControlEngineMixin {
     }
 
     @Inject(method = "handleEpicFightKeyMappings()V", at = @At("HEAD"))
-    private void sorcery$letGoOfAPointlessPunch(CallbackInfo callback) {
-        if (EarlyPunch.isPointless(this.playerpatch)) {
-            // At 0 Epic Fight drops the note by itself further down in this method.
-            this.reserveCounter = 0;
-        }
+    private void sorcery$keepOrLetGo(CallbackInfo callback) {
+        this.reserveCounter = EarlyPunch.ticksLeft(this.playerpatch, this.reservedOrHoldingSkillSlot, this.reserveCounter);
     }
 }

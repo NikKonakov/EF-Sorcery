@@ -11,7 +11,8 @@ package com.sorcery.epicfightsorcery.fist;
  * after a miss or a block:               |------------- endlag --------------|
  * </pre>
  * A blow with an impact ({@link #withImpact}) that has hit nearly stops at {@code closes}, the limb in the enemy, and
- * goes on from there when the impact is over.
+ * goes on from there when the impact is over. After every other one the endlag of a hit is at least as long as its picture is held
+ * ({@link #freeAfterThePicture}).
  * <ul>
  *   <li><b>Wind-up.</b> Only the part up to {@code loads} is stretched. The release after it (the jump, the
  *       lunge) keeps the speed it was drawn with, or the fighter would hang in the air and the blow would look
@@ -209,6 +210,17 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
      */
     public PhaseClock withImpact(float seconds) {
         return new PhaseClock(drawn, wanted, outcome, pause, seconds);
+    }
+
+    /**
+     * The same clip of a blow without such an impact. The picture is held after its hit too, and what he begins behind the held picture nobody sees:
+     * so he is free only when it moves again. A longer endlag stays as it is.
+     *
+     * @param seconds real seconds the picture is held
+     */
+    public PhaseClock freeAfterThePicture(float seconds) {
+        return new PhaseClock(drawn, new Lengths(wanted.windUp, wanted.attack, Math.max(wanted.endlagHit, seconds), wanted.endlagBlock, wanted.endlagMiss),
+            outcome, pause, impact);
     }
 
     /** The moment of the clip at which the impact is over: the end of the attack when there is none. */

@@ -20,6 +20,7 @@ class ControlEngineMixinTest {
         // "false": load the class without running it, there is no game here.
         Class<?> engine = Class.forName("yesman.epicfight.client.events.engine.ControlEngine", false, getClass().getClassLoader());
         assertEquals(int.class, engine.getDeclaredField("reserveCounter").getType());
+        assertEquals("SkillSlot", engine.getDeclaredField("reservedOrHoldingSkillSlot").getType().getSimpleName());
         assertEquals("LocalPlayerPatch", engine.getDeclaredField("playerpatch").getType().getSimpleName());
         assertEquals(void.class, engine.getDeclaredMethod("handleEpicFightKeyMappings").getReturnType());
         assertTrue(Arrays.stream(engine.getDeclaredMethods()).anyMatch(method -> method.getName().equals("reserveKey")

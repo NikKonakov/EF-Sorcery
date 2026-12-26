@@ -93,7 +93,7 @@ public final class FollowUps {
      * not thrown, and the next ordinary hit is the one that would have come without the move. After the last hit there is nothing
      * left to go on with. How often: the cooldown of the move ({@link SpecialCooldown}).
      */
-    static boolean extendsTheSeries(SpecialMove move, Opening hit) {
+    public static boolean extendsTheSeries(SpecialMove move, Opening hit) {
         return move == SpecialMove.KNEE_UP ? hit == Opening.COMBO || hit == Opening.BLOCKED
             : (move == SpecialMove.LIVER_BLOW || move == SpecialMove.SIDE_SWEEP) && hit == Opening.COMBO;
     }

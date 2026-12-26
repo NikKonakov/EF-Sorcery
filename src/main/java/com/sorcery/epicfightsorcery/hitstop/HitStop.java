@@ -49,8 +49,9 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
  * <p>
  * <b>Only the picture stops.</b> The game itself runs on: the clips' own clocks, damage, stuns,
  * knockback, the second impact's delay and the moment the next punch can be pressed are what
- * they are without hit-stop. (One exception, and it is not made here: after a heavy special the clocks of both
- * clips wait as long as the picture, {@code special/HeavyImpact}.) The client shows the held pose and then catches up
+ * they are without hit-stop. (Two exceptions, and they are not made here: after a heavy special the clocks of both
+ * clips wait as long as the picture, {@code special/HeavyImpact}, and after every other special the attacker is not free
+ * before the picture moves again, {@code special/SpecialAnimation}.) The client shows the held pose and then catches up
  * ({@code client/hitstop/HitStopClient}). So nobody can stay frozen, and a hold can never cost a
  * player a hit. Why it is not done with Epic Fight's own pause is in
  * {@code docs/research/hit-stop.md}.

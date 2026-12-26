@@ -182,6 +182,24 @@ class PhaseClockTest {
         }
     }
 
+    /** What he begins behind the held picture nobody sees: a hit frees him only when it is over. Nothing else changes. */
+    @Test
+    void afterAHitHeIsNotFreeBeforeThePictureMovesAgain() {
+        float picture = 0.90F;
+        for (Clip clip : CLIPS) {
+            PhaseClock plain = new PhaseClock(clip.drawn, PROPOSED, BlowOutcome.HIT, PAUSE);
+            PhaseClock waits = plain.freeAfterThePicture(picture);
+            assertEquals(picture, waits.endlag(), 0.001F, clip.name);
+            assertEquals(picture, play(clip, waits.wanted(), BlowOutcome.HIT).endlag, TWO_TICKS, clip.name);
+            assertEquals(PAUSE, play(clip, waits.wanted(), BlowOutcome.HIT).stoodFree, TWO_TICKS, clip.name);
+            assertEquals(plain.secondsUntil(clip.drawn.closes()), waits.secondsUntil(clip.drawn.closes()), 0.001F, clip.name + ": the blow");
+            for (BlowOutcome other : List.of(BlowOutcome.MISSED, BlowOutcome.BLOCKED)) {
+                assertEquals(plain.after(other).endlag(), waits.after(other).endlag(), 0.0F, clip.name + ", " + other);
+            }
+            assertEquals(plain, plain.freeAfterThePicture(0.1F), clip.name + ": a short picture");
+        }
+    }
+
     /** Whoever holds an enemy until the blow lands, or until the clip is over, asks how long that takes for real. */
     @Test
     void itKnowsHowLongAPartOfTheClipTakes() {

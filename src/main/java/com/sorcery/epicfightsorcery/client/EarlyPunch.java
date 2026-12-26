@@ -4,6 +4,9 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.KeptClick;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.special.Chasing;
+import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import javax.annotation.Nullable;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
@@ -11,10 +14,12 @@ import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
+import yesman.epicfight.skill.SkillSlot;
+import yesman.epicfight.skill.SkillSlots;
 
 /**
- * A click for the next punch that came while a ground hit of the mod still runs: how long it is kept
- * ({@link KeptClick}), and when nobody wants it any more. Asked by {@code mixin/client/ControlEngineMixin},
+ * A click for the next punch that came while a ground hit of the mod still runs, or a special in the middle of a series: how long it
+ * is kept ({@link KeptClick}), and when nobody wants it any more. Asked by {@code mixin/client/ControlEngineMixin},
  * on the client's main thread only.
  */
 public final class EarlyPunch {
@@ -38,15 +43,21 @@ public final class EarlyPunch {
      *
      * @param punch           true for the attack key
      * @param epicFightsTicks how long Epic Fight is about to keep it; the answer in every other case: another
-     *                        key, a weapon, a sprint or air attack, a special, no attack at all. After the last hit of a
-     *                        series the click is dropped
+     *                        key, a weapon, a sprint or air attack, no attack at all. In a special every key is kept as much longer as
+     *                        the held picture lets him wait. After the last hit of a series the click is dropped
      */
     public static int ticksToKeep(@Nullable LocalPlayerPatch patch, boolean punch, int epicFightsTicks) {
         kept = null;
-        if (!punch || patch == null) {
+        if (patch == null) {
             return epicFightsTicks;
         }
         AnimationPlayer playing = patch.getClientAnimator().getPlayerFor(null);
+        if (playing.getRealAnimation().get() instanceof SpecialAnimation special) {
+            return KeptClick.longerBy(special.waitsForThePicture(patch), epicFightsTicks);
+        }
+        if (!punch) {
+            return epicFightsTicks;
+        }
         // "Real animation": while Epic Fight blends into a clip, this is the clip it blends into.
         if (!(playing.getRealAnimation().get() instanceof AttackAnimation hit)
                 || !SorceryStyleHits.isGroundHit(playing.getRealAnimation())
@@ -69,10 +80,29 @@ public final class EarlyPunch {
     }
 
     /**
+     * Before Epic Fight counts its note down, once a tick. In a special after which the series goes on, a click for the next hit waits until he is free,
+     * and so does the special key when it gives him another special there. Which special it is makes no difference: the
+     * server says that the series goes on ({@code special/ChasePayload}), so a click before the hit has Epic Fight's own time until then.
+     *
+     * @param slot      what the noted key is for; null when no key is noted
+     * @param ticksLeft of the note
+     * @return the ticks it has left now; 0 lets go of it
+     */
+    public static int ticksLeft(@Nullable LocalPlayerPatch patch, @Nullable SkillSlot slot, int ticksLeft) {
+        if (isPointless(patch)) {
+            // At 0 Epic Fight drops the note by itself in this tick.
+            return 0;
+        }
+        boolean waits = patch != null && Chasing.isInASpecialOfTheSeries(patch)
+            && (slot == SkillSlots.COMBO_ATTACKS || slot == SkillSlots.WEAPON_INNATE && SpecialMoves.moveNow(patch, HeldKeys.now()).isPresent());
+        return waits ? KeptClick.waits(ticksLeft) : ticksLeft;
+    }
+
+    /**
      * Has the kept click become pointless? True once, when a blow, a dodge or a special has ended the hit it
      * was made in, or when its time ran out behind an open screen, outside battle mode or by a death.
      */
-    public static boolean isPointless(@Nullable LocalPlayerPatch patch) {
+    private static boolean isPointless(@Nullable LocalPlayerPatch patch) {
         if (kept == null || patch == null) {
             return false;
         }

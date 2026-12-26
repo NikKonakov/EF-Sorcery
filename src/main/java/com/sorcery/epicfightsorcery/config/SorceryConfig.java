@@ -863,7 +863,7 @@ public final class SorceryConfig {
             "endlagHitSeconds, endlagBlockSeconds, endlagMissSeconds: how long he stands open after that. No hit, no dodge, no",
             "  block until it is over. Block and miss are the punishment; it is never shorter than half a second in the struck",
             "  pose and the way back out of it, or than the clip in which he loses his balance. After a hit he has to be on his feet, and then comes the pause",
-            "  (style.hitPauseSeconds), in which he is free.",
+            "  (style.hitPauseSeconds), in which he is free. He is never free before the held picture of the hit moves again (section hitStop).",
             "attackBlocks: only for the moves out of a sprint: blocks from the take-off to the end of the attack, with nobody in",
             "  the way. In the wind-up before it he runs on at about runUpSpeed, and that comes on top.",
             "First guesses, to be tuned in the game.").push("phases");
@@ -1387,7 +1387,12 @@ public final class SorceryConfig {
 
     /** The same for a fall that waits as long as blows of this kind do. */
     public static float impactSeconds(@Nullable HitKind kind) {
-        return HitStopRules.seconds(kind, false, 1.0F, hitStopTuning());
+        return hitStopSeconds(kind, 1.0F);
+    }
+
+    /** Seconds the picture is held after a hit of this kind without energy. @param styleStrength {@link #styleHitStopStrength} */
+    public static float hitStopSeconds(@Nullable HitKind kind, float styleStrength) {
+        return HitStopRules.seconds(kind, false, styleStrength, hitStopTuning());
     }
 
     /** Which of the three ladders to compare the settings hold now; empty when a number was changed by hand. */

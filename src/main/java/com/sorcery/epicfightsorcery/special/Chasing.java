@@ -160,9 +160,20 @@ public final class Chasing {
         if (clip == null || !SpecialMoves.isPlaying(patch, clip.toString()) || BlowPause.isOver(patch)) {
             return false;
         }
-        Optional<String> special = patch.getOriginal() instanceof ServerPlayer player ? Optional.ofNullable(of(player).seriesClip)
+        return openingOf(patch, clip) == ChaseRules.Opening.COMBO || seriesClip(patch).filter(clip.toString()::equals).isPresent();
+    }
+
+    /**
+     * Both sides. Is he in a special that has hit and gone on with the series ({@link FollowUps#extendsTheSeries}), and may still go on with the next
+     * hit out of it? From its hit to the end of the pause after it.
+     */
+    public static boolean isInASpecialOfTheSeries(PlayerPatch<?> patch) {
+        return seriesClip(patch).filter(clip -> SpecialMoves.isPlaying(patch, clip)).isPresent() && !BlowPause.isOver(patch);
+    }
+
+    private static Optional<String> seriesClip(PlayerPatch<?> patch) {
+        return patch.getOriginal() instanceof ServerPlayer player ? Optional.ofNullable(of(player).seriesClip)
             : patch.getOriginal().getData(SorceryAttachments.CLIENT_SERIES_CLIP);
-        return openingOf(patch, clip) == ChaseRules.Opening.COMBO || special.filter(clip.toString()::equals).isPresent();
     }
 
     // =====================================================================

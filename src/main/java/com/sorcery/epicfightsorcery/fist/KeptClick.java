@@ -1,12 +1,15 @@
 package com.sorcery.epicfightsorcery.fist;
 
 /**
- * How long a click for the next punch is remembered while a hit of the ground combo still runs.
+ * How long a click for the next punch is remembered while a hit of the ground combo, or a special in the middle of it, still runs.
  * <p>
  * Epic Fight remembers a click it cannot use yet for 8 ticks (0.4 seconds) and then drops it. Its own
  * fists strike faster than that. Braced takes up to a second for a hit, so a click in the first half of
  * a hit was lost and the series stopped. A click made during one of the mod's ground hits is therefore
  * kept until the moment the next hit may start.
+ * <p>
+ * In a special the clip's clock does not say it so simply: a heavy blow nearly stops while the picture is held. There the note
+ * does not run out until he is free ({@link #waits}).
  * <p>
  * Plain Java without a Minecraft import, so {@code KeptClickTest} proves it without the game.
  */
@@ -32,5 +35,26 @@ public final class KeptClick {
         }
         double wait = Math.ceil(clipSecondsLeft / playSpeed * TICKS_PER_SECOND) + SPARE_TICKS;
         return Math.max(epicFightsTicks, (int) Math.min(wait, MOST_TICKS));
+    }
+
+    /**
+     * Asked once a tick, before Epic Fight counts the note down: he is in a special after which the series goes on. The special
+     * itself ends that, so the note cannot stay for ever.
+     *
+     * @param ticksLeft of the note; 0 or less = there is none, or it has run out
+     * @return the same, and never so few that it runs out in this tick
+     */
+    public static int waits(int ticksLeft) {
+        return ticksLeft > 0 ? Math.max(ticksLeft, SPARE_TICKS) : ticksLeft;
+    }
+
+    /**
+     * A key pressed in a special after whose hit he is free later than its endlag says, because the picture is still held.
+     *
+     * @param seconds         by so much
+     * @param epicFightsTicks what Epic Fight would do
+     */
+    public static int longerBy(float seconds, int epicFightsTicks) {
+        return epicFightsTicks + (int) Math.ceil(Math.max(0.0F, seconds) * TICKS_PER_SECOND - 0.001F);
     }
 }

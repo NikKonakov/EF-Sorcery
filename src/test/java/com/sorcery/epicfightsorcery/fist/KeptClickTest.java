@@ -30,4 +30,29 @@ class KeptClickTest {
         assertEquals(EPIC_FIGHT, KeptClick.ticks(Float.NaN, 1.0F, EPIC_FIGHT));
         assertEquals(40, KeptClick.ticks(0.75F, 0.01F, EPIC_FIGHT));
     }
+
+    /** In a special in the middle of a series: as long as he is not free the note stays, and then Epic Fight's own time ends it. */
+    @Test
+    void aClickInASpecialOfTheSeriesWaitsUntilHeIsFree() {
+        int left = EPIC_FIGHT;
+        // A second and a half of held picture and landing: far longer than Epic Fight keeps it.
+        for (int tick = 0; tick < 30; tick++) {
+            left = KeptClick.waits(left) - 1;
+            assertTrue(left > 0, "forgotten in tick " + tick);
+        }
+        for (int tick = 0; tick < 3; tick++) {
+            left--;
+        }
+        assertTrue(left <= 0, "it stays when nothing keeps it any more");
+        assertEquals(0, KeptClick.waits(0), "a note that is over comes back");
+        assertEquals(-1, KeptClick.waits(-1), "Epic Fight's sign for a key that is held down");
+    }
+
+    @Test
+    void aHeldPictureCostsNoClick() {
+        // The shoulder shove at the longest picture: 0.45 s in place of 0.35.
+        assertEquals(EPIC_FIGHT + 2, KeptClick.longerBy(0.45F - 0.35F, EPIC_FIGHT));
+        assertEquals(EPIC_FIGHT, KeptClick.longerBy(0.0F, EPIC_FIGHT));
+        assertEquals(EPIC_FIGHT, KeptClick.longerBy(-0.3F, EPIC_FIGHT));
+    }
 }
