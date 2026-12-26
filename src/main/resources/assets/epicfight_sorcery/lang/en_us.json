@@ -175,7 +175,7 @@
   "book.epicfight_sorcery.styles.ask.cost": "Uses up %s of your %s.",
   "book.epicfight_sorcery.moves.starters": "Starters",
   "book.epicfight_sorcery.moves.after": "After a hit",
-  "book.epicfight_sorcery.moves.rest": "each extender needs a rest",
+  "book.epicfight_sorcery.moves.rest": "extenders and counters need a rest",
   "book.epicfight_sorcery.moves.keys": "Keys",
   "book.epicfight_sorcery.moves.hit": "Hit",
   "book.epicfight_sorcery.moves.special": "Special",
