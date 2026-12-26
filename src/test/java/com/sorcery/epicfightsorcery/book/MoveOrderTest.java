@@ -93,13 +93,18 @@ class MoveOrderTest {
         assertEquals(MoveTrait.BREAKS, move(FightingStyle.STEP_IN, SpecialMove.KNEE_UP).block());
     }
 
-    /** The author, Dec 26: the Brawler is for a duel, the Powerhouse for a crowd. */
+    /** The author, Dec 26: the Powerhouse is for a crowd and the Brawler for a duel, though his counter meets everybody in front of him. */
     @Test
-    void theCrowdBelongsToThePowerhouse() {
-        assertTrue(moves(FightingStyle.STEP_IN).stream().noneMatch(GuideMove::crowd));
-        long most = moves(FightingStyle.BRACED).stream().filter(GuideMove::crowd).count();
+    void thePowerhouseHasTheMostForACrowdAndTheBrawlerTheLeast() {
         for (FightingStyle style : FightingStyle.values()) {
-            assertTrue(moves(style).stream().filter(GuideMove::crowd).count() <= most, style.name());
+            assertTrue(forACrowd(style) <= forACrowd(FightingStyle.BRACED), style.name());
+            assertTrue(forACrowd(style) >= forACrowd(FightingStyle.STEP_IN), style.name());
         }
+        assertTrue(forACrowd(FightingStyle.STEP_IN) < forACrowd(FightingStyle.BRACED));
+        assertTrue(move(FightingStyle.STEP_IN, SpecialMove.COUNTER_BARRAGE).crowd());
+    }
+
+    private static long forACrowd(FightingStyle style) {
+        return moves(style).stream().filter(GuideMove::crowd).count();
     }
 }
