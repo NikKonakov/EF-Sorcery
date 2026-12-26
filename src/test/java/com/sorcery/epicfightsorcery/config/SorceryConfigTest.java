@@ -260,6 +260,8 @@ class SorceryConfigTest {
         keys.put("special.braceWaitSeconds", null);
         keys.put("special.braceOpenSeconds", null);
         keys.put("special.roundReachBlocks", null);
+        keys.put("special.afterDodgeSeconds", 0.4);
+        keys.put("special.afterDodgeStepBlocks", 1.5);
         keys.put("special.shoveWallWithinSeconds", null);
         keys.put("special.elbowRiseBlocks", null);
         // Todo's charged blows (his picks of Dec 24): prepared, switched on only for the test.

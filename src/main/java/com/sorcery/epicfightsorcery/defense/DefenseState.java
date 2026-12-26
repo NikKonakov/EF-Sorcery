@@ -14,6 +14,8 @@ public final class DefenseState {
     private String why = "";
     private long dodgedAt = Long.MIN_VALUE / 2;
     private boolean asked;
+    private int side;
+    private long sideUntil = Long.MIN_VALUE;
     /** Entity id to the time from which it may be shoved again. */
     private final Map<Integer, Long> shoved = new HashMap<>();
 
@@ -37,6 +39,22 @@ public final class DefenseState {
     /** What opened the answer, for the test panel and the fight log. */
     public String why() {
         return this.why;
+    }
+
+    /**
+     * Both sides: a dash or a dodge begins. After one to the side a special may follow it ({@code special/SideAfterDodge}).
+     *
+     * @param side  -1 to the left, 1 to the right, 0 = no other way counts
+     * @param ticks until the end of that moment
+     */
+    public void stepBegins(long now, int side, int ticks) {
+        this.side = side;
+        this.sideUntil = now + ticks;
+    }
+
+    /** -1 or 1 as long as that moment lasts. */
+    public int sideJustDodgedTo(long now) {
+        return now < this.sideUntil ? this.side : 0;
     }
 
     /** A dodge begins. */

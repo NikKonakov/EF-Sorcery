@@ -1,6 +1,8 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.defense.DefenseMove;
+import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.fist.KeptClick;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
@@ -41,12 +43,13 @@ public final class EarlyPunch {
     /**
      * Epic Fight has just noted a key that came too early.
      *
-     * @param punch           true for the attack key
+     * @param key             what the key is for
      * @param epicFightsTicks how long Epic Fight is about to keep it; the answer in every other case: another
      *                        key, a weapon, a sprint or air attack, no attack at all. In a special every key is kept as much longer as
-     *                        the held picture lets him wait. After the last hit of a series the click is dropped
+     *                        the held picture lets him wait, and the special key in a dodge to the side until he is free. After the last hit of a series the
+     *                        click is dropped
      */
-    public static int ticksToKeep(@Nullable LocalPlayerPatch patch, boolean punch, int epicFightsTicks) {
+    public static int ticksToKeep(@Nullable LocalPlayerPatch patch, SkillSlot key, int epicFightsTicks) {
         kept = null;
         if (patch == null) {
             return epicFightsTicks;
@@ -55,7 +58,10 @@ public final class EarlyPunch {
         if (playing.getRealAnimation().get() instanceof SpecialAnimation special) {
             return KeptClick.longerBy(special.waitsForThePicture(patch), epicFightsTicks);
         }
-        if (!punch) {
+        if (key == SkillSlots.WEAPON_INNATE && playing.getRealAnimation().get() instanceof DefenseStep dodge && (dodge.move() == DefenseMove.LEFT || dodge.move() == DefenseMove.RIGHT)) {
+            return KeptClick.ticks(dodge.free() - (playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime()), 1.0F, epicFightsTicks);
+        }
+        if (key != SkillSlots.COMBO_ATTACKS) {
             return epicFightsTicks;
         }
         // "Real animation": while Epic Fight blends into a clip, this is the clip it blends into.

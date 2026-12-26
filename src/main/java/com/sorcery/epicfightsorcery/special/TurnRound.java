@@ -98,6 +98,15 @@ public final class TurnRound {
         ROUNDS.put(mover, new Round(new WeakReference<>(enemy), null));
     }
 
+    /** For a clip that may also begin later than its first pictures: whoever stands in front of him then is the one. */
+    public static void maySetOutAt(ActionAnimation clip, float seconds) {
+        clip.addEvents(AnimationEvent.InTimeEvent.create(seconds, (AnimationEvent.E0) (patch, self, params) -> {
+            if (!ROUNDS.containsKey(patch.getOriginal())) {
+                setsOut(patch);
+            }
+        }, AnimationEvent.Side.BOTH));
+    }
+
     /** Whom he goes round, also when that one is dead but still there. */
     public static Optional<LivingEntity> enemyOf(LivingEntity mover) {
         Round round = ROUNDS.get(mover);

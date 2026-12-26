@@ -324,6 +324,8 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_BRACE_WAIT_SECONDS;
     public static final ModConfigSpec.DoubleValue SPECIAL_BRACE_OPEN_SECONDS;
     public static final ModConfigSpec.DoubleValue SPECIAL_ROUND_REACH;
+    public static final ModConfigSpec.DoubleValue SPECIAL_AFTER_DODGE_SECONDS;
+    public static final ModConfigSpec.DoubleValue SPECIAL_AFTER_DODGE_STEP;
     public static final ModConfigSpec.DoubleValue SPECIAL_SHOVE_WALL_WITHIN_SECONDS;
     // A charged blow of Todo on the floor (special/SpecialCharge, special/GroundWave).
     public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_SPLASH_BLOCKS;
@@ -1016,6 +1018,13 @@ public final class SorceryConfig {
             .comment("Blocks within which an enemy has to stand in front of the Trickster, so that he can go round him: for the kick from behind and for his dash.",
                 "With nobody so near the key gives the special without a direction.")
             .defineInRange("roundReachBlocks", 3.0, 1.0, 5.0));
+        SPECIAL_AFTER_DODGE_SECONDS = track(builder
+            .comment("The special key after a dodge to the left or right gives the special to that side, at once with its blow and at the enemy: until so many seconds",
+                "after the end of the dodge. A press in the dodge counts too, and no direction has to be held. 0 = only that press.")
+            .defineInRange("afterDodgeSeconds", 0.4, 0.0, 2.0));
+        SPECIAL_AFTER_DODGE_STEP = track(builder
+            .comment("Blocks he steps up to the enemy at most in that special. The dodge has taken him away from him.")
+            .defineInRange("afterDodgeStepBlocks", 1.5, 0.0, 4.0));
         SPECIAL_SHOVE_WALL_WITHIN_SECONDS = track(builder
             .comment("For so many seconds after that blow a wall counts. 0 = never.")
             .defineInRange("shoveWallWithinSeconds", 0.6, 0.0, 5.0));

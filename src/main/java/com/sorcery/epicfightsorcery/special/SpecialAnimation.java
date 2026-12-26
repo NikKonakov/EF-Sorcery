@@ -83,6 +83,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     private boolean hyperArmor;
     @Nullable
     private Untouchable untouchable;
+    @Nullable private SideAfterDodge.Later later;
     private boolean givesWayToTheGuard;
 
     /**
@@ -130,6 +131,9 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         } else {
             whole = whole.freeAfterThePicture(pictureSeconds(patch));
         }
+        if (later != null && leftOut == later.skips()) {
+            return whole.begunLater(leftOut, timing.shareOfTheWindUp(leftOut));
+        }
         return run == null ? whole : run.clock(whole, leftOut);
     }
 
@@ -156,12 +160,18 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
 
     @Override
     public ParameterizedHashMap<StateFactor<?>> getStatesMap(LivingEntityPatch<?> patch, float time) {
-        return super.getStatesMap(patch, clock(patch).askedAt(time, timing.opens()));
+        ParameterizedHashMap<StateFactor<?>> states = super.getStatesMap(patch, clock(patch).askedAt(time, timing.opens()));
+        if (beganAfterADodge(patch)) {
+            states.remove(EntityState.ATTACK_RESULT);
+            states.remove(EntityState.PROJECTILE_IMPACT_RESULT);
+        }
+        return states;
     }
 
     @Override
     public <T> T getState(StateFactor<T> factor, LivingEntityPatch<?> patch, float time) {
-        return super.getState(factor, patch, clock(patch).askedAt(time, timing.opens()));
+        boolean protection = factor == EntityState.ATTACK_RESULT || factor == EntityState.PROJECTILE_IMPACT_RESULT;
+        return protection && beganAfterADodge(patch) ? factor.defaultValue() : super.getState(factor, patch, clock(patch).askedAt(time, timing.opens()));
     }
 
     /** Makes it a move out of a sprint: he runs on in the wind-up, and the attack has a distance of its own. */
@@ -227,6 +237,24 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
             }
         });
         return this;
+    }
+
+    /** It may also follow a dodge to its side, and then it begins later ({@link SideAfterDodge}). Call it last: it takes over the way of the clip. */
+    public SpecialAnimation mayFollowADodge(SideAfterDodge.Later begins) {
+        this.later = begins;
+        this.addProperty(ActionAnimationProperty.COORD_SET_TICK, SideAfterDodge.way(begins, getProperty(ActionAnimationProperty.COORD_SET_TICK).orElse(null)));
+        return this;
+    }
+
+    /** Null when it never does. */
+    @Nullable
+    SideAfterDodge.Later later() {
+        return later;
+    }
+
+    /** Both sides. Did it begin later this time, because it followed a dodge? The dodge was the way aside, so nothing protects him any more. */
+    public boolean beganAfterADodge(LivingEntityPatch<?> patch) {
+        return later != null && patch.getAnimator().getVariables().getOrDefault(RunUp.LEFT_OUT, getAccessor()) == later.skips();
     }
 
     /** In this part of the clip nothing gets at him ({@link SpecialMoves#isUntouchable}). */

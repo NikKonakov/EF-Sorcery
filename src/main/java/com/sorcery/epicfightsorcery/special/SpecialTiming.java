@@ -84,6 +84,11 @@ public record SpecialTiming(SpecialPhases phases, float loads, float strikes, fl
         return begins.lasts() + strikes - begins.enters();
     }
 
+    /** The part of the seconds of the wind-up that is left when so much of the clip is left out. */
+    float shareOfTheWindUp(float leftOut) {
+        return windUpAsDrawn(start.skipping(leftOut)) / windUpAsDrawn(start);
+    }
+
     PhaseClock clock(LivingEntityPatch<?> patch) {
         Lengths wanted = SorceryConfig.specialLengths(phases);
         if (start.skips() > 0.0F) {

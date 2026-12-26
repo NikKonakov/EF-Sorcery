@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
+import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.Chasing;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
@@ -201,6 +202,23 @@ public final class StyleDefense {
     private static Optional<DefenseStep> stepOf(LivingEntityPatch<?> patch) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         return !playing.isEnd() && playing.getRealAnimation().get() instanceof DefenseStep step ? Optional.of(step) : Optional.empty();
+    }
+
+    /** Both sides, called by the clip when it begins. */
+    static void sideBegins(Player player, DefenseStep step) {
+        int side = step.move() == DefenseMove.LEFT ? -1 : step.move() == DefenseMove.RIGHT ? 1 : 0;
+        stateOf(player).stepBegins(now(player), side, Math.round((step.free() + SorceryConfig.SPECIAL_AFTER_DODGE_SECONDS.get().floatValue()) * 20.0F));
+    }
+
+    /** Both sides. The side he is dodging to, or has a moment ago; {@code NONE} when there is none. */
+    public static ChaseRules.Held sideJustDodgedTo(Player player) {
+        int side = stateOf(player).sideJustDodgedTo(now(player));
+        return side == 0 ? ChaseRules.Held.NONE : side < 0 ? ChaseRules.Held.LEFT : ChaseRules.Held.RIGHT;
+    }
+
+    /** The special out of that dodge has begun: one for one dodge. */
+    public static void dodgeIsAnswered(Player player) {
+        stateOf(player).stepBegins(now(player), 0, 0);
     }
 
     /** Called by the clip when it begins. */

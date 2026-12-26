@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.defense;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.types.DodgeAnimation;
@@ -65,6 +66,9 @@ public final class DefenseStep extends DodgeAnimation {
     @Override
     public void begin(LivingEntityPatch<?> patch) {
         super.begin(patch);
+        if (patch.getOriginal() instanceof Player player) {
+            StyleDefense.sideBegins(player, this);
+        }
         if (patch instanceof ServerPlayerPatch player) {
             StyleDefense.stepBegins(player, this);
         }

@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Pushes;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
@@ -206,6 +207,10 @@ public final class SpecialMoves {
 
     /** The special this movement key asks for now, also when its cooldown is not over. Then the key gives nothing, and no other special in its place. */
     private static Optional<SpecialMove> moveAsked(PlayerPatch<?> patch, ChaseRules.Held held) {
+        Optional<SpecialMove> afterADodge = SideAfterDodge.of(patch, held).map(SideAfterDodge.Aim::move);
+        if (afterADodge.isPresent()) {
+            return afterADodge;
+        }
         SpecialRules.Situation situation = situation(patch);
         if (situation == SpecialRules.Situation.AIR && isPlaying(patch, SorcerySpecials.RISING_UPPERCUT.registryName().toString())) {
             return Optional.empty(); // The kick at the top belongs to the strengthened uppercut, which comes with a later step.
@@ -221,7 +226,12 @@ public final class SpecialMoves {
 
     /** From standing: may the move that belongs to this movement key begin, or does the key give the one without a key ({@link SpecialRules#pick})? */
     private static boolean canBegin(PlayerPatch<?> patch, SpecialMove move, ChaseRules.Held held) {
-        return SpecialCooldowns.isReady(patch.getOriginal(), move) && hasStaminaFor(patch, move) && Chasing.hasTheWay(patch, move, held);
+        return canBeginNow(patch, move) && Chasing.hasTheWay(patch, move, held);
+    }
+
+    /** Is its cooldown over, and is there stamina for it? */
+    static boolean canBeginNow(PlayerPatch<?> patch, SpecialMove move) {
+        return SpecialCooldowns.isReady(patch.getOriginal(), move) && hasStaminaFor(patch, move);
     }
 
     private static boolean hasStaminaFor(PlayerPatch<?> patch, SpecialMove move) {
@@ -354,7 +364,9 @@ public final class SpecialMoves {
 
     /** Server. Begins the move that fits. Nothing happens when there is none. */
     static void start(ServerPlayerPatch patch, ChaseRules.Held held) {
-        moveNow(patch, held).filter(move -> paysFor(patch, move)).ifPresent(move -> start(patch, move, held == ChaseRules.Held.LEFT));
+        SideAfterDodge.Aim aim = SideAfterDodge.of(patch, held).orElse(null);
+        moveNow(patch, held).filter(move -> paysFor(patch, move))
+            .ifPresent(move -> start(patch, move, aim == null ? held == ChaseRules.Held.LEFT : aim.toTheLeft(), aim));
     }
 
     /** Server. Takes the stamina through Epic Fight, so that what others say about the price of a skill counts here too. */
@@ -370,6 +382,11 @@ public final class SpecialMoves {
 
     /** @param toTheLeft only for a move with a clip for each side: the way round an enemy, the sweep, the cartwheel, and the back kick */
     public static void start(ServerPlayerPatch patch, SpecialMove move, boolean toTheLeft) {
+        start(patch, move, toTheLeft, null);
+    }
+
+    /** @param afterADodge null when it does not follow a dodge */
+    private static void start(ServerPlayerPatch patch, SpecialMove move, boolean toTheLeft, @Nullable SideAfterDodge.Aim afterADodge) {
         ServerPlayer player = patch.getOriginal();
         // From here on it waits, whatever becomes of it: a hit, a block, a miss, or a blow that breaks it off.
         SpecialCooldowns.begins(player, move);
@@ -395,7 +412,10 @@ public final class SpecialMoves {
             Chasing.followUpBegins(player);
         }
         cast.toTheLeft = toTheLeft && SorcerySpecials.leftOf(move).isPresent();
-        if (SpecialAims.looksForOne(move)) {
+        if (afterADodge != null) {
+            // He steps up to him, so the blow asks from where he is then.
+            cast.target = SpecialAims.looksForOne(move) ? afterADodge.enemy() : null;
+        } else if (SpecialAims.looksForOne(move)) {
             cast.tookOff = player.position();
             cast.target = SpecialAims.reachedFrom(player, cast.tookOff, patch.getYRot(), move).stream().findFirst().orElse(null);
         }
@@ -416,11 +436,16 @@ public final class SpecialMoves {
         // Before the clip: the clock of both sides begins with "nobody hit yet". Whoever waits for a blow right after his own hit has hit already:
         // when nobody strikes back he is free sooner than from neutral (BraceAnimation).
         tellOutcome(player, move == SpecialMove.BRACE_ANSWER && afterAHit ? BlowOutcome.HIT : BlowOutcome.MISSED);
-        cast.leavesOut = clipOf(cast).get() instanceof SpecialAnimation clip ? clip.leavesOut(patch) : 0.0F;
+        cast.leavesOut = !(clipOf(cast).get() instanceof SpecialAnimation clip) ? 0.0F
+            : afterADodge != null && clip.later() != null ? clip.later().skips() : clip.leavesOut(patch);
         // A negative time lets a clip begin later on its own timeline.
         patch.playAnimationSynchronized(clipOf(cast), -cast.leavesOut);
         striker.or(() -> Optional.ofNullable(cast.turnsTo)).ifPresent(enemy -> patch.setModelYRot(SpecialPaths.yawTo(player, enemy), true));
-        if (SpecialAims.looksForOne(move) && cast.target != null) {
+        if (afterADodge != null) {
+            patch.setModelYRot(afterADodge.yaw(), true);
+            StyleDefense.dodgeIsAnswered(player);
+            FightLog.note(player, SideAfterDodge.words(afterADodge));
+        } else if (SpecialAims.looksForOne(move) && cast.target != null) {
             // The way goes to the side of whom he strikes, so he looks at him first.
             patch.setModelYRot(SpecialPaths.yawTo(player, cast.target), true);
         }

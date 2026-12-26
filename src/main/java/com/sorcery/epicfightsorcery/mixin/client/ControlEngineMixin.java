@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import yesman.epicfight.client.events.engine.ControlEngine;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
 import yesman.epicfight.skill.SkillSlot;
-import yesman.epicfight.skill.SkillSlots;
 
 /**
  * Keeps a click for the next punch until the running hit lets it through.
@@ -40,7 +39,7 @@ public abstract class ControlEngineMixin {
 
     @Inject(method = "reserveKey(Lyesman/epicfight/skill/SkillSlot;Lnet/minecraft/client/KeyMapping;)V", at = @At("TAIL"))
     private void sorcery$keepTheEarlyPunch(SkillSlot slot, KeyMapping key, CallbackInfo callback) {
-        this.reserveCounter = EarlyPunch.ticksToKeep(this.playerpatch, slot == SkillSlots.COMBO_ATTACKS, this.reserveCounter);
+        this.reserveCounter = EarlyPunch.ticksToKeep(this.playerpatch, slot, this.reserveCounter);
     }
 
     @Inject(method = "handleEpicFightKeyMappings()V", at = @At("HEAD"))

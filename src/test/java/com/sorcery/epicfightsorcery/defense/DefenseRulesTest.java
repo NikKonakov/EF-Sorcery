@@ -99,4 +99,19 @@ class DefenseRulesTest {
         assertEquals(1.0F, DefensePaths.stretch(Double.POSITIVE_INFINITY), "nobody there");
         assertEquals(1.6F, DefensePaths.stretch(9.0), 0.001F, "no farther than this");
     }
+
+    /** A special may follow a dodge to its side for a moment. A dash, a dodge back or that special itself ends it. */
+    @Test
+    void theSideOfADodgeIsRememberedForAMoment() {
+        DefenseState state = new DefenseState();
+        assertEquals(0, state.sideJustDodgedTo(100L));
+        state.stepBegins(100L, -1, 15);
+        assertEquals(-1, state.sideJustDodgedTo(100L));
+        assertEquals(-1, state.sideJustDodgedTo(114L));
+        assertEquals(0, state.sideJustDodgedTo(115L));
+        state.stepBegins(200L, 1, 15);
+        assertEquals(1, state.sideJustDodgedTo(201L));
+        state.stepBegins(202L, 0, 15);
+        assertEquals(0, state.sideJustDodgedTo(203L));
+    }
 }
