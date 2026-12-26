@@ -9,7 +9,10 @@ import java.util.List;
  * The gauge is a share from 0 (empty) to 1 (full). It is the reward for knowing the moveset: blows that land fill it, and a
  * blow he has just used fills it less, so that one quick poke repeated gets nowhere. A blow he takes lowers it. A full
  * gauge is <b>locked</b> for a while: nothing lowers it, and in that time one of his style's delivering moves
- * ({@link FlashMove}) is a Black Flash when it lands. When the lock ends unused, part of the gauge is gone.
+ * ({@link FlashMove}) is a Black Flash when it lands ({@link FlashStrike#delivers}). When the lock ends unused, part of the gauge is gone.
+ * <p>
+ * The order for one blow that lands: first ask whether it is a Black Flash, then feed the gauge with it only if it is not. So a
+ * blow never fills the gauge and spends it in one.
  * <p>
  * The class has no Minecraft import and keeps no state. Each method takes numbers and returns numbers, so
  * {@code FlashModelTest} proves every rule without the game. Methods that end in {@code Tick} describe one game tick.
@@ -17,6 +20,8 @@ import java.util.List;
 public final class FlashModel {
     /** Game ticks in a second. */
     public static final int TICKS = 20;
+    /** How much a gauge may lack and still be full. */
+    private static final float ALMOST = 0.0005F;
 
     private FlashModel() {}
 
@@ -29,7 +34,9 @@ public final class FlashModel {
         /** A parry, or a dodge that let a real blow pass. It depends on the enemy, so it is never "the same again". */
         DEFENCE,
         /** An ordinary attack with the energy put in at the touch. */
-        TIMED_HIT
+        TIMED_HIT,
+        /** The answer to a shot that lands. Like a parry it depends on the enemy. */
+        SHOT_ANSWER
     }
 
     /** What the edge of the screen shows. */
@@ -58,22 +65,23 @@ public final class FlashModel {
      * @param inZone   he is in the Zone, where the next Black Flash is nearer
      */
     public static float gain(Feed feed, boolean repeated, boolean chained, boolean inZone, FlashTuning tuning) {
-        if (tuning.piecesToFull() <= 0.0F) {
+        if (!(tuning.piecesToFull() > 0.0F)) {
             return 0.0F;
         }
         float pieces = switch (feed) {
-            case HIT -> tuning.pieceHit();
-            case SPECIAL -> tuning.pieceSpecial() + (chained ? tuning.pieceChain() : 0.0F);
-            case DEFENCE -> tuning.pieceDefence();
-            case TIMED_HIT -> tuning.pieceTimedHit();
+            case HIT -> atLeastNothing(tuning.pieceHit());
+            case SPECIAL -> atLeastNothing(tuning.pieceSpecial()) + (chained ? atLeastNothing(tuning.pieceChain()) : 0.0F);
+            case DEFENCE -> atLeastNothing(tuning.pieceDefence());
+            case TIMED_HIT -> atLeastNothing(tuning.pieceTimedHit());
+            case SHOT_ANSWER -> atLeastNothing(tuning.pieceShotAnswer());
         };
-        if (repeated && feed != Feed.DEFENCE) {
+        if (repeated && feed != Feed.DEFENCE && feed != Feed.SHOT_ANSWER) {
             pieces *= clamp01(tuning.repeatShare());
         }
         if (inZone) {
             pieces *= Math.max(0.0F, tuning.zoneFactor());
         }
-        return Math.max(0.0F, pieces) / tuning.piecesToFull();
+        return atLeastNothing(pieces) / tuning.piecesToFull();
     }
 
     /** True when this blow is among the ones he remembers as used. */
@@ -92,14 +100,24 @@ public final class FlashModel {
         return List.copyOf(blows);
     }
 
-    /** The gauge after a gain. A locked or sleeping gauge takes nothing: the game asks {@link #takes} first. */
+    /**
+     * The gauge after a gain. A locked or sleeping gauge takes nothing: the game asks {@link #takes} first. A gauge that lacks less
+     * than a hundredth of a piece is full: twelve times a twelfth is a hair under 1 in floating point, and the twelfth blow has to
+     * start the lock.
+     */
     public static float afterGain(float gauge, float gain) {
-        return clamp01(gauge + Math.max(0.0F, gain));
+        float after = clamp01(gauge + atLeastNothing(gain));
+        return after >= 1.0F - ALMOST ? 1.0F : after;
     }
 
-    /** False while the gauge is locked (it is full) and while it sleeps after the Zone. */
-    public static boolean takes(boolean locked, boolean asleep) {
-        return !locked && !asleep;
+    /**
+     * False while the gauge is locked (it is full), while it sleeps after the Zone, and in a Zone that can hold no further Black
+     * Flash: a gauge filled there would promise one that cannot come.
+     *
+     * @param zoneIsFull he is in the Zone and it has had all its Black Flashes ({@link ZoneModel#mayFlashAgain})
+     */
+    public static boolean takes(boolean locked, boolean asleep, boolean zoneIsFull) {
+        return !locked && !asleep && !zoneIsFull;
     }
 
     /** True when a gain has just filled the gauge: the lock begins. */
@@ -112,7 +130,8 @@ public final class FlashModel {
     // =====================================================================
 
     /**
-     * The gauge after a blow that hurt him. A blocked or parried blow takes no health and so nothing here.
+     * The gauge after a blow that hurt him. A blow is damage somebody dealt him: fire, poison and a fall are none. A blocked or
+     * parried blow takes no health and so nothing here.
      *
      * @param healthShareLost the damage as a share of his full health, 0.33 for a third of his hearts
      */
@@ -142,6 +161,19 @@ public final class FlashModel {
     /** How long a gauge that has just filled is locked, in ticks. */
     public static int lockTicks(FlashTuning tuning) {
         return Math.max(0, Math.round(tuning.lockSeconds() * TICKS));
+    }
+
+    /** The gauge after a Black Flash: it is spent, and the lock is over. */
+    public static float afterFlash() {
+        return 0.0F;
+    }
+
+    /**
+     * The gauge when the Zone ends. A lock that began in the Zone ends with it, unused: the gauge sleeps from here on
+     * ({@link ZoneModel#sleepTicks}), and a guarantee carried out of the Zone would get round the limit of Black Flashes in one Zone.
+     */
+    public static float whenTheZoneEnds() {
+        return 0.0F;
     }
 
     /** The gauge when the lock ends and no Black Flash has landed. */
@@ -181,6 +213,11 @@ public final class FlashModel {
     }
 
     private static float clamp01(float value) {
-        return Math.max(0.0F, Math.min(1.0F, value));
+        return Float.isNaN(value) ? 0.0F : Math.max(0.0F, Math.min(1.0F, value));
+    }
+
+    /** A setting below nothing, or one that is no number, gives nothing: it must not take away what another piece gave. */
+    private static float atLeastNothing(float value) {
+        return Float.isNaN(value) ? 0.0F : Math.max(0.0F, value);
     }
 }

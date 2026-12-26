@@ -38,14 +38,17 @@ public enum FlashMove {
     HEADBUTT(SpecialHit.CHASE_HEADBUTT, Situation.SERIES),
     /** Trickster, after a side dodge or a hit with a side key: round the enemy and into his back. */
     KICK_FROM_BEHIND(SpecialHit.CHASE_ROUND, Situation.DEFENCE),
-    /** Trickster: Push Off, then the long rush back at the enemy. The farthest flight and the longest recovery of all. */
+    /** Trickster: Push Off, then the long rush back at the enemy, for a second share of his Focus. The farthest flight and the longest recovery of all. */
     LONG_RUSH(SpecialHit.CHASE_RUSH, Situation.SIGNATURE);
 
     /** Where a delivering move comes from. It decides how long the Zone is. */
     public enum Situation {
         /** Out of his own series: the easiest to reach, the short Zone. */
         SERIES,
-        /** Out of his defence: the enemy has to strike first, the middle Zone. */
+        /**
+         * Out of his defence, the middle Zone. Counter Barrage and Brace and Answer wait for the enemy's blow. Return Blow raises its
+         * own short guard and Kick from Behind follows a dodge or a hit of his own, so those two need no blow of the enemy.
+         */
         DEFENCE,
         /** His signature blow, from standing or out of a run: the hardest to land, the long Zone. */
         SIGNATURE

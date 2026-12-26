@@ -20,8 +20,15 @@ class ZoneModelTest {
     }
 
     @Test
-    void aFurtherBlackFlashAddsThreeSeconds() {
-        assertEquals(100, ZoneModel.afterNextFlash(40, T));
+    void aFurtherBlackFlashAddsHalfOfTheZoneItsMoveWouldOpen() {
+        assertEquals(40 + 50, ZoneModel.afterNextFlash(40, Situation.SERIES, T));
+        assertEquals(40 + 70, ZoneModel.afterNextFlash(40, Situation.DEFENCE, T));
+        assertEquals(40 + 100, ZoneModel.afterNextFlash(40, Situation.SIGNATURE, T));
+    }
+
+    @Test
+    void inTheZoneTooTheHarderMoveGivesMore() {
+        assertTrue(ZoneModel.afterNextFlash(40, Situation.SIGNATURE, T) > ZoneModel.afterNextFlash(40, Situation.SERIES, T));
     }
 
     @Test
@@ -32,12 +39,19 @@ class ZoneModelTest {
     }
 
     @Test
-    void theLongestZoneIsUnderTwentySeconds() {
+    void theLongestZoneOfAllIsTwentyFiveSecondsBeforeAnyTimeHasRun() {
+        // Four signature blows with no time between them, which no fight allows: each takes seconds to land.
         int ticks = ZoneModel.openTicks(Situation.SIGNATURE, T);
         for (int flashes = 1; ZoneModel.mayFlashAgain(flashes, T); flashes++) {
-            ticks = ZoneModel.afterNextFlash(ticks, T);
+            ticks = ZoneModel.afterNextFlash(ticks, Situation.SIGNATURE, T);
         }
-        assertEquals(380, ticks);
+        assertEquals(500, ticks);
+    }
+
+    @Test
+    void theShortZoneOutlastsTheQuickestSeriesAndASpecial() {
+        // The Brawler's four hits at 0.31 s each and a special of about a second fit into the short Zone.
+        assertTrue(ZoneModel.openTicks(Situation.SERIES, T) > Math.round((4 * 0.31F + 1.0F) * FlashModel.TICKS));
     }
 
     @Test
@@ -60,6 +74,16 @@ class ZoneModelTest {
     @Test
     void theRimShowsWhatIsLeft() {
         assertEquals(0.25F, ZoneModel.left(50, 200), CLOSE);
-        assertEquals(1.0F, ZoneModel.left(260, 200), CLOSE);
+    }
+
+    @Test
+    void aLengthenedZoneFillsTheRimAgainAndBurnsDownFromThere() {
+        int whole = ZoneModel.openTicks(Situation.SERIES, T);
+        int left = ZoneModel.afterNextFlash(80, Situation.SIGNATURE, T);
+        whole = ZoneModel.whole(whole, left);
+        assertEquals(180, whole);
+        assertEquals(1.0F, ZoneModel.left(left, whole), CLOSE);
+        assertEquals(0.5F, ZoneModel.left(left - 90, whole), CLOSE);
+        assertEquals(100, ZoneModel.whole(100, 60), "a Zone that only got shorter keeps its measure");
     }
 }

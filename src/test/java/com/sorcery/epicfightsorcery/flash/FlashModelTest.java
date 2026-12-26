@@ -22,12 +22,54 @@ class FlashModelTest {
     // =====================================================================
 
     @Test
-    void twelveDifferentBlowsFillTheGauge() {
+    void theTwelfthDifferentBlowFillsTheGaugeAndStartsTheLock() {
         float gauge = 0.0F;
-        for (int blow = 0; blow < 12; blow++) {
-            gauge = FlashModel.afterGain(gauge, FlashModel.gain(Feed.HIT, false, false, false, T));
+        for (int blow = 1; blow <= 12; blow++) {
+            float after = FlashModel.afterGain(gauge, FlashModel.gain(Feed.HIT, false, false, false, T));
+            assertEquals(blow == 12, FlashModel.fills(gauge, after), "blow " + blow);
+            gauge = after;
         }
-        assertEquals(1.0F, gauge, CLOSE);
+        assertEquals(1.0F, gauge, 0.0F);
+    }
+
+    @Test
+    void theSameSeriesOfFourOverAndOverIsNotFresh() {
+        // The first time each blow is new. After that every blow of the series is among his last six.
+        List<String> series = List.of("one", "two", "three", "four");
+        List<String> last = List.of();
+        float gauge = 0.0F;
+        int blows = 0;
+        while (gauge < 1.0F && blows < 200) {
+            String blow = series.get(blows % 4);
+            gauge = FlashModel.afterGain(gauge, FlashModel.gain(Feed.HIT, FlashModel.isRepeated(last, blow), false, false, T));
+            last = FlashModel.remember(last, blow, T);
+            blows++;
+        }
+        assertTrue(blows > 24, "mashing one series filled the gauge after " + blows + " blows");
+    }
+
+    @Test
+    void sevenDifferentBlowsInTurnAreAlwaysFresh() {
+        // A style has seven ordinary blows: whoever uses them all never repeats one of his last six.
+        List<String> last = List.of();
+        for (int blow = 0; blow < 21; blow++) {
+            String name = "blow " + blow % 7;
+            assertFalse(FlashModel.isRepeated(last, name), name);
+            last = FlashModel.remember(last, name, T);
+        }
+    }
+
+    @Test
+    void theAnswerToAShotGivesAThirdOfTheGauge() {
+        assertEquals(1.0F / 3.0F, FlashModel.gain(Feed.SHOT_ANSWER, true, false, false, T), CLOSE);
+    }
+
+    @Test
+    void aSettingBelowNothingTakesNothingAway() {
+        FlashTuning odd = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, -5.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, true, 2.0F);
+        assertEquals(FlashModel.gain(Feed.SPECIAL, false, false, false, T), FlashModel.gain(Feed.SPECIAL, false, true, false, odd), CLOSE);
+        FlashTuning noNumber = new FlashTuning(Float.NaN, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, true, 2.0F);
+        assertEquals(0.0F, FlashModel.gain(Feed.HIT, false, false, false, noNumber), 0.0F);
     }
 
     @Test
@@ -73,13 +115,13 @@ class FlashModelTest {
     }
 
     @Test
-    void heRemembersHisLastThreeBlows() {
+    void heRemembersHisLastSixBlows() {
         List<String> blows = List.of();
-        for (String blow : List.of("jab", "hook", "knee", "kick")) {
+        for (String blow : List.of("jab", "hook", "knee", "kick", "elbow", "sweep", "stomp")) {
             blows = FlashModel.remember(blows, blow, T);
         }
-        assertEquals(List.of("hook", "knee", "kick"), blows);
-        assertFalse(FlashModel.isRepeated(blows, "jab"), "the fourth blow back is fresh again");
+        assertEquals(List.of("hook", "knee", "kick", "elbow", "sweep", "stomp"), blows);
+        assertFalse(FlashModel.isRepeated(blows, "jab"), "the seventh blow back is fresh again");
         assertTrue(FlashModel.isRepeated(blows, "hook"));
     }
 
@@ -90,10 +132,29 @@ class FlashModelTest {
     }
 
     @Test
+    void aLockThatEndsInTheTickOfABlowLeavesHalfAndTheBlowCountsAgain() {
+        // The lock ran out, so the gauge is at half and takes pieces again: the blow of that tick is not lost.
+        float gauge = FlashModel.afterLock(T);
+        assertTrue(FlashModel.takes(false, false, false));
+        assertEquals(0.5F + 1.0F / 12.0F, FlashModel.afterGain(gauge, FlashModel.gain(Feed.HIT, false, false, false, T)), CLOSE);
+    }
+
+    @Test
     void aLockedOrSleepingGaugeTakesNothing() {
-        assertTrue(FlashModel.takes(false, false));
-        assertFalse(FlashModel.takes(true, false));
-        assertFalse(FlashModel.takes(false, true));
+        assertTrue(FlashModel.takes(false, false, false));
+        assertFalse(FlashModel.takes(true, false, false));
+        assertFalse(FlashModel.takes(false, true, false));
+    }
+
+    @Test
+    void inAZoneThatHasHadItsFourTheGaugeTakesNothing() {
+        assertFalse(FlashModel.takes(false, false, true));
+    }
+
+    @Test
+    void aBlackFlashSpendsTheGaugeAndTheEndOfTheZoneEmptiesIt() {
+        assertEquals(0.0F, FlashModel.afterFlash(), 0.0F);
+        assertEquals(0.0F, FlashModel.whenTheZoneEnds(), 0.0F);
     }
 
     @Test
@@ -125,7 +186,7 @@ class FlashModelTest {
 
     @Test
     void theOtherReadingLetsDamageLowerALockedGauge() {
-        FlashTuning open = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 1.0F, 0.33F, 3, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, false, 2.0F);
+        FlashTuning open = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, false, 2.0F);
         assertEquals(0.1F, FlashModel.afterDamage(1.0F, 0.5F, true, open), CLOSE);
     }
 

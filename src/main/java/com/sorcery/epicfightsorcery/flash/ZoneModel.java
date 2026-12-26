@@ -36,12 +36,15 @@ public final class ZoneModel {
         return flashes < tuning.maxFlashes();
     }
 
-    /** The Zone's time after a further Black Flash. */
-    public static int afterNextFlash(int ticksLeft, ZoneTuning tuning) {
-        return Math.max(0, ticksLeft) + ticks(tuning.nextSeconds());
+    /**
+     * The Zone's time after a further Black Flash. The harder move adds more here too, or the quick one would be the best choice
+     * as soon as he is in the Zone.
+     */
+    public static int afterNextFlash(int ticksLeft, Situation situation, ZoneTuning tuning) {
+        return Math.max(0, ticksLeft) + Math.round(openTicks(situation, tuning) * Math.max(0.0F, tuning.nextShare()));
     }
 
-    /** The Zone's time after a blow that hurt him. A blocked or parried blow takes nothing. */
+    /** The Zone's time after a blow that hurt him. A blocked or parried blow takes nothing, and neither do fire, poison or a fall. */
     public static int afterBlowTaken(int ticksLeft, ZoneTuning tuning) {
         return Math.max(0, ticksLeft - ticks(tuning.secondsLostPerBlow()));
     }
@@ -60,9 +63,22 @@ public final class ZoneModel {
         return inZone ? Math.max(0.0F, tuning.damageFactor()) : 1.0F;
     }
 
-    /** The share of the Zone that is left, 1 when it has just begun: how much of the red rim still burns. */
-    public static float left(int ticksLeft, int ticksAtOpening) {
-        return ticksAtOpening <= 0 ? 0.0F : Math.max(0.0F, Math.min(1.0F, ticksLeft / (float) ticksAtOpening));
+    /**
+     * The share of the Zone that is left, 1 when it has just begun: how much of the red rim still burns.
+     *
+     * @param whole the time the rim is measured against ({@link #whole})
+     */
+    public static float left(int ticksLeft, int whole) {
+        return whole <= 0 ? 0.0F : Math.max(0.0F, Math.min(1.0F, ticksLeft / (float) whole));
+    }
+
+    /**
+     * What the rim is measured against after the Zone's time has changed. When a further Black Flash makes the time longer than the
+     * rim's whole, the whole grows with it: the rim is full again and burns down from there. Otherwise it would stand at full for
+     * seconds and tell him nothing.
+     */
+    public static int whole(int wholeBefore, int ticksLeft) {
+        return Math.max(wholeBefore, ticksLeft);
     }
 
     private static int ticks(float seconds) {
