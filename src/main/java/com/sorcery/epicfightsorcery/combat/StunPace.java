@@ -15,6 +15,8 @@ public record StunPace(float speed, float stays) {
     private static final float TICK = 0.05F;
     /** A blend of one tick lasts two: Epic Fight moves on in the first tick past its end. */
     private static final int BLEND_TICKS = 2;
+    /** What {@link #secondsAfterTheBlend} gives for one tick. Nothing is over sooner. */
+    private static final float SHORTEST = 0.5F * TICK;
     /** The last tick of the clip is the picture he stays in. */
     private static final float LAST_PICTURE = TICK;
 
@@ -23,7 +25,7 @@ public record StunPace(float speed, float stays) {
      * @param lasts       real seconds it should take
      */
     public static StunPace filling(float clipSeconds, float lasts) {
-        return lasts >= clipSeconds ? new StunPace(1.0F, lasts - clipSeconds) : new StunPace(clipSeconds / Math.max(TICK, lasts), 0.0F);
+        return lasts >= clipSeconds ? new StunPace(1.0F, lasts - clipSeconds) : new StunPace(clipSeconds / Math.max(SHORTEST, lasts), 0.0F);
     }
 
     /**
@@ -31,7 +33,7 @@ public record StunPace(float speed, float stays) {
      * look like somebody who may walk again.
      */
     public static StunPace stretched(float clipSeconds, float lasts) {
-        return new StunPace(clipSeconds / Math.max(TICK, lasts), 0.0F);
+        return new StunPace(clipSeconds / Math.max(SHORTEST, lasts), 0.0F);
     }
 
     /** Real seconds for a clip after a blend of one tick, so that both together take so many ticks. */

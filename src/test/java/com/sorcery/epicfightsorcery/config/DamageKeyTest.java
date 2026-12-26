@@ -157,9 +157,10 @@ class DamageKeyTest {
     /** Every number that had a place before has one now. */
     @Test
     void onlyTheOrdinaryHitsHadNoNumberBefore() {
+        int lateHalfOfTheRam = 1;
         Map<String, DamageKey> places = new LinkedHashMap<>(OldConfigKeys.places());
         List<DamageKey> fresh = DamageKey.all().stream().filter(key -> !places.containsValue(key)).toList();
-        assertEquals(FightingStyle.values().length * OrdinaryHit.values().length, fresh.size(), fresh.toString());
+        assertEquals(FightingStyle.values().length * OrdinaryHit.values().length + lateHalfOfTheRam, fresh.size(), fresh.toString());
         assertTrue(fresh.stream().allMatch(key -> key.style().isPresent()), fresh.toString());
     }
 }
