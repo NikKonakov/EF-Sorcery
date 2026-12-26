@@ -31,7 +31,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * clip; a new drawing needs no new key frames for it, only the moment at which he stops.
  * {@link BlowPauseRules} is the clock, {@link PauseMotion} how he moves in it.
  * <p>
- * <b>It is a buffer for a decision, not a lock and not an endlag.</b> The player goes on with the series, or
+ * <b>It is a buffer for a decision, not a lock and not an endlag.</b> Only the last hit of a series has one before it
+ * ({@link SeriesEnd}). The player goes on with the series, or
  * ends it with a special, or dodges, or blocks. Whatever the clip allows after its "next" it allows in the
  * pause, at the same moment as without one, and nothing in the game takes him for busy. What ends the pause:
  * <ul>
@@ -81,9 +82,22 @@ public final class BlowPause {
      *                   He always stands until "next", also with 0
      */
     public static <A extends MainFrameAnimation> A hold(A clip, float turnsUntil, float stands, float next, DoubleSupplier chosen) {
+        return hold(clip, turnsUntil, stands, next, chosen, () -> 0.0);
+    }
+
+    /**
+     * The same for a clip that keeps him busy in the first part of the pose. It has to answer for its states itself ({@link SeriesEnd}).
+     *
+     * @param endlag real seconds of the pose in which he can do nothing, 0 for none. He stands at least that long, and the pause is
+     *               not added to it
+     */
+    static <A extends MainFrameAnimation> A hold(A clip, float turnsUntil, float stands, float next, DoubleSupplier chosen, DoubleSupplier endlag) {
         float free = BlowPauseRules.freeAt(stands, next);
-        return hold(clip, turnsUntil, stands, free, true, patch -> new BlowPauseRules(stands, free, clip.getTotalTime(),
-            BlowPauseRules.secondsOf((float) chosen.getAsDouble(), stands, next)));
+        return hold(clip, turnsUntil, stands, free, true, patch -> {
+            float costs = (float) endlag.getAsDouble();
+            return new BlowPauseRules(stands, free, clip.getTotalTime(),
+                BlowPauseRules.secondsOf(Math.max((float) chosen.getAsDouble(), costs), stands, next), costs);
+        });
     }
 
     /**
@@ -243,6 +257,11 @@ public final class BlowPause {
     /** Both sides. Does he stand in the pause after his last blow, free to do something else? */
     public static boolean isStandingFree(LivingEntityPatch<?> patch) {
         return ask(patch, BlowPauseRules::isStandingFree);
+    }
+
+    /** Both sides. Can he do nothing yet but the special that follows, because his last blow ended a series? True from the beginning of that blow. */
+    public static boolean isInEndlag(LivingEntityPatch<?> patch) {
+        return ask(patch, BlowPauseRules::isInEndlag);
     }
 
     /** Both sides. Is he in the pause after his last blow, or is only the arm of it still coming back? For the specials. */

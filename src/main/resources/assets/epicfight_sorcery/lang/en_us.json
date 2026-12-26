@@ -564,6 +564,7 @@
   "epicfight_sorcery.configuration.hitStop": "Hit-stop",
   "epicfight_sorcery.configuration.hitStopStrength": "Hit-stop strength",
   "epicfight_sorcery.configuration.hitPauseSeconds": "Pause after every hit and every special that hit (seconds)",
+  "epicfight_sorcery.configuration.seriesEndlagSeconds": "After the last hit of a series: he can do nothing for (seconds)",
   "epicfight_sorcery.configuration.seriesGesture": "Gesture of the style after the last hit of a series",
   "epicfight_sorcery.configuration.idle": "Standing still",
   "epicfight_sorcery.configuration.scenes": "Habits of the style, and a stance for a player who is away",

@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client;
 
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.KeptClick;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
@@ -37,7 +38,8 @@ public final class EarlyPunch {
      *
      * @param punch           true for the attack key
      * @param epicFightsTicks how long Epic Fight is about to keep it; the answer in every other case: another
-     *                        key, a weapon, a sprint or air attack, a special, no attack at all
+     *                        key, a weapon, a sprint or air attack, a special, no attack at all. After the last hit of a
+     *                        series the click is dropped
      */
     public static int ticksToKeep(@Nullable LocalPlayerPatch patch, boolean punch, int epicFightsTicks) {
         kept = null;
@@ -50,6 +52,10 @@ public final class EarlyPunch {
                 || !SorceryStyleHits.isGroundHit(playing.getRealAnimation())
                     && !SorceryDefense.isAnswer(playing.getRealAnimation().registryName())) {
             return epicFightsTicks;
+        }
+        // The last hit of a series costs him time, and a click in it must not begin a new series by itself when that is over.
+        if (SorceryStyleHits.endsASeries(playing.getRealAnimation()) && SorceryConfig.STYLE_SERIES_ENDLAG_SECONDS.get() > 0.0) {
+            return 0;
         }
         DynamicAnimation running = playing.getAnimation().get();
         float next = hit.phases[0].recovery;

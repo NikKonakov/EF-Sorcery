@@ -201,6 +201,7 @@ public final class SorceryConfig {
         "Blocks the last hit of this style's ground combo pushes a zombie-weight target over flat ground. 0 = no push.";
 
     public static final ModConfigSpec.DoubleValue STYLE_HIT_PAUSE_SECONDS;
+    public static final ModConfigSpec.DoubleValue STYLE_SERIES_ENDLAG_SECONDS;
     public static final ModConfigSpec.BooleanValue STYLE_SERIES_GESTURE;
     public static final ModConfigSpec.BooleanValue STYLE_IDLE_SCENES;
     public static final ModConfigSpec.IntValue STYLE_IDLE_VARIATION_ROUND;
@@ -687,9 +688,13 @@ public final class SorceryConfig {
             "All numbers are first guesses for the playtest, and what each style means is the author's to change.",
             "The finisher numbers were proposed to the author on 2026-12-21 and are not confirmed by him.").push("style");
         STYLE_HIT_PAUSE_SECONDS = track(builder.comment("The pause after every ordinary hit and after a special that hit, in seconds: the fighter stands in the struck pose while the player decides.",
-            "In it the next hit, a special, a dodge, a block, a jump and crouching start at once; walking waits until it is over.",
+            "In it the next hit, a special, a dodge, a block, a jump and crouching start at once; walking waits until it is over. After the last hit of a series seriesEndlagSeconds comes first.",
             "It is not an endlag, the punishment for a special that missed. 0 = the arm comes back as soon as the next hit may start; a special and a sprint hit still stand for half a second.")
             .defineInRange("hitPauseSeconds", 0.5, 0.0, BlowPauseRules.LONGEST));
+        STYLE_SERIES_ENDLAG_SECONDS = track(builder.comment("What the last hit of a series costs, in seconds: so long the fighter stands in the struck pose and can do nothing, whether it landed or not.",
+            "Only the special that follows a last hit that landed may come sooner. It is the first part of the pause above and is not added to it. 0 = none.",
+            "An enemy who was hit is held for at least hold.afterHitSeconds. Up to about 0.45 the fighter is free again before that is over.")
+            .defineInRange("seriesEndlagSeconds", 0.4, 0.0, BlowPauseRules.LONGEST));
         STYLE_SERIES_GESTURE = track(builder.comment("After the last hit of a series, when the player presses nothing: a short gesture of the fighting style (the Brawler hops twice, the Powerhouse rolls his shoulders).",
             "Every key and every blow breaks it off at once. It is only drawn. false = he goes straight back to his stance.")
             .define("seriesGesture", true));

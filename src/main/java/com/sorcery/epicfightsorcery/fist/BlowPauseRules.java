@@ -5,8 +5,9 @@ package com.sorcery.epicfightsorcery.fist;
  * comes back (the author's rule of 2026-12-24, taken from Epic Fight and its modders).
  * <p>
  * <b>A pause is not an endlag.</b> The pause is a buffer: in it the player chooses what comes next, and
- * nothing holds him. An endlag is the punishment for a special that missed, in which he can do nothing; it
- * belongs to the specials and has nothing to do with this class.
+ * nothing holds him. An endlag is a price, in which he can do nothing. That of a special is in
+ * {@link PhaseClock}. The one here comes after the last hit of a series (the author, Dec 26): the first part of
+ * the pose, and the pause is what is left of it.
  * <p>
  * The clip is not stopped but runs {@value #SLOWER} times slower for that long. Its own time then tells how
  * long he has been standing, so nothing has to be stored for a player, and every computer that shows him
@@ -20,8 +21,14 @@ package com.sorcery.epicfightsorcery.fist;
  * @param free    seconds in the clip from which the next hit may start, as {@link #freeAt} gives it
  * @param length  the whole clip in seconds
  * @param seconds real seconds he stands; 0 = he never stops
+ * @param endlag  real seconds of them, from the first, in which he can do nothing; no more than {@code seconds}
  */
-public record BlowPauseRules(float stands, float free, float length, float seconds) {
+public record BlowPauseRules(float stands, float free, float length, float seconds, float endlag) {
+
+    /** Without an endlag, as after every hit but the last of a series. */
+    public BlowPauseRules(float stands, float free, float length, float seconds) {
+        this(stands, free, length, seconds, 0.0F);
+    }
 
     static final float SLOWER = 1000.0F;
 
@@ -84,7 +91,16 @@ public record BlowPauseRules(float stands, float free, float length, float secon
 
     /** Does he stand there and may do something else? */
     public boolean isStandingFree(float clipTime) {
-        return isStanding(clipTime) && clipTime >= this.free - NEARLY;
+        return isStanding(clipTime) && clipTime >= this.free - NEARLY && !isInEndlag(clipTime);
+    }
+
+    /** Is what the last hit of a series costs him not over yet? True from the beginning of the clip on. */
+    public boolean isInEndlag(float clipTime) {
+        return isInEndlag(clipTime, this.stands, this.endlag);
+    }
+
+    static boolean isInEndlag(float clipTime, float stands, float endlag) {
+        return endlag > 0.0F && clipTime < stands + endlag / SLOWER - NEARLY;
     }
 
     /** Has the way of the blow run out? Whoever still moves now is being pushed. */

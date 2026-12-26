@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.BodySettles;
 import com.sorcery.epicfightsorcery.fist.FeetOnTheFloor;
 import com.sorcery.epicfightsorcery.fist.PauseMotion;
+import com.sorcery.epicfightsorcery.fist.SeriesEnd;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
@@ -191,7 +192,9 @@ public final class BlowPauseGameTests {
         if (seconds < SHORTEST_PAUSE || seconds > LONGEST_PAUSE + rest) {
             faults.add("stood for " + seconds + " s");
         }
-        if (!free || stoodFree < stood / 2) {
+        // The last hit of a series costs him the first part of the pose (SeriesEndGameTests).
+        int costs = hit.get() instanceof SeriesEnd ? Math.round(SorceryConfig.STYLE_SERIES_ENDLAG_SECONDS.get().floatValue() * TICKS_PER_SECOND) : 0;
+        if (!free || stoodFree < (stood - costs) / 2) {
             faults.add("of " + stood + " ticks he was free in " + stoodFree + ", all the time: " + free);
         }
         if (!busyOnTheWayBack) {
@@ -211,7 +214,7 @@ public final class BlowPauseGameTests {
     /**
      * After each of the 24 hits he stands still, on both feet or on the one that did not kick, for half a second of real time at the style's
      * own speed. All that time he can punch, use skills and turn, from the moment he could have done so
-     * without the pause, and a held movement key waits. Only the hit out of a sprint keeps him a little longer.
+     * without the pause, and a held movement key waits. Only the hit out of a sprint and the last one of a series keep him longer.
      */
     @GameTest(template = "empty")
     public static void everyHitEndsInAPauseOfHalfASecond(GameTestHelper helper) {

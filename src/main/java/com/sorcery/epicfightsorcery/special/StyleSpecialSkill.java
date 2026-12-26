@@ -66,10 +66,10 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
         SpecialSlotIcon.draw(container, guiGraphics, (int) x, (int) y);
     }
 
-    /** Epic Fight allows no skill in the air; the elbow drop and Mahito's leap down are two. {@link SpecialRules#situation} has the rest. */
+    /** Epic Fight allows no skill in the air; the elbow drop and Mahito's leap down are two. {@link SpecialRules#situation} has the rest. And none while the last hit of a series costs him time, but the one that follows it. */
     @Override
     public boolean isExecutableState(PlayerPatch<?> executor) {
-        return !executor.getOriginal().isSpectator() && executor.getEntityState().canUseSkill();
+        return !executor.getOriginal().isSpectator() && (executor.getEntityState().canUseSkill() || SpecialMoves.endsTheSeries(executor));
     }
 
     /** The player's own client, before it asks itself and the server: which movement key goes with the press. */

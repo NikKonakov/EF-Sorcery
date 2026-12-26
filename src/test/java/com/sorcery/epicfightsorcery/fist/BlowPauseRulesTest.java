@@ -126,6 +126,31 @@ class BlowPauseRulesTest {
         assertTrue(punch(0.0F).hasBegun(0.300F), "also when nobody wants a pause");
     }
 
+    /** The last hit of a series: Plain's side kick, drawn with its foot out from 0.45. */
+    private static BlowPauseRules lastHit(float chosen, float endlag) {
+        return new BlowPauseRules(0.450F, BlowPauseRules.freeAt(0.450F, 0.450F), 0.900F,
+            BlowPauseRules.secondsOf(Math.max(chosen, endlag), 0.450F, 0.450F), endlag);
+    }
+
+    @Test
+    void theEndlagOfTheLastHitIsTheFirstPartOfThePauseAndDoesNotMakeItLonger() {
+        BlowPauseRules rules = lastHit(0.5F, 0.4F);
+        assertEquals(0.5F / TICK, count(rules, 1.0F, rules::isStanding), 1.0F);
+        assertEquals(0.4F / TICK, count(rules, 1.0F, time -> rules.isStanding(time) && rules.isInEndlag(time)), 1.0F);
+        assertEquals(0.1F / TICK, count(rules, 1.0F, rules::isStandingFree), 1.0F);
+        assertTrue(rules.isInEndlag(0.300F), "from the blow on, not only from the pose");
+        assertFalse(rules.isInEndlag(0.500F), "the leg comes back");
+        assertTrue(rules.hasBegun(0.450F), "the special that follows may come at once");
+        // Longer than the pause: he stands until it is over and is free then.
+        BlowPauseRules longer = lastHit(0.0F, 0.8F);
+        assertEquals(0.8F / TICK, count(longer, 1.0F, longer::isStanding), 1.0F);
+        assertEquals(0, count(longer, 1.0F, longer::isStandingFree));
+        // None: as every other hit.
+        BlowPauseRules none = lastHit(0.5F, 0.0F);
+        assertEquals(0, count(none, 1.0F, none::isInEndlag));
+        assertEquals(0.5F / TICK, count(none, 1.0F, none::isStandingFree), 1.0F);
+    }
+
     @Test
     void withoutAPauseTheClipRunsAsDrawn() {
         BlowPauseRules rules = punch(0.0F);

@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.fist.RunUp;
+import com.sorcery.epicfightsorcery.fist.SeriesEnd;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
@@ -205,7 +206,7 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/divergent_fist_b_series_1", clip -> series(clip, 0.170F, 0.260F, LEFT_FIST)),
             builder.nextAccessor("biped/combat/divergent_fist_b_series_2", clip -> series(clip, 0.150F, 0.260F, RIGHT_FIST)),
             builder.nextAccessor("biped/combat/divergent_fist_b_series_3", clip -> through(series(clip, 0.140F, 0.290F, LEFT_FOREARM), SWING_EXTRA_TARGETS)),
-            builder.nextAccessor("biped/combat/divergent_fist_b_series_4", clip -> combo(clip, 0.235F, 0.345F, 0.450F, 0.450F, SIDE_KICK))),
+            builder.nextAccessor("biped/combat/divergent_fist_b_series_4", clip -> last(clip, 0.235F, 0.345F, 0.450F, 0.450F, SIDE_KICK))),
             // Ducks behind his fists over one long step, then a low lunge carries the lead straight.
             builder.nextAccessor("biped/combat/divergent_fist_b_dash_charge", clip -> sprintCharge(clip, FightingStyle.DIVERGENT,
                 0.590F, 0.640F, 0.710F, 0.860F, 1.000F, LEFT_FIST, 1.20F, 0.60F, new RunUp.Later(3.4F, 0.220F, 0.66F), new RunUp.Later(4.2F, 0.120F, 0.82F))),
@@ -218,7 +219,7 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/compact_b_auto_1", clip -> series(clip, 0.133F, 0.230F, LEFT_FIST)),
             builder.nextAccessor("biped/combat/compact_b_auto_2", clip -> series(clip, 0.107F, 0.203F, RIGHT_FIST)),
             builder.nextAccessor("biped/combat/compact_b_auto_3", clip -> series(clip, 0.127F, 0.223F, LEFT_FIST)),
-            builder.nextAccessor("biped/combat/compact_b_auto_4", clip -> combo(clip, 0.158F, 0.272F, 0.395F, 0.350F, RIGHT_FIST))),
+            builder.nextAccessor("biped/combat/compact_b_auto_4", clip -> last(clip, 0.158F, 0.272F, 0.395F, 0.350F, RIGHT_FIST))),
             // Gathers low, then a flying bound with the straight in the air. He lands on the front foot, the fist still in.
             builder.nextAccessor("biped/combat/compact_b_dash_charge", clip -> sprintCharge(clip, FightingStyle.STEP_IN,
                 0.590F, 0.640F, 0.710F, 0.860F, 1.020F, RIGHT_FIST, 1.20F, 0.60F, new RunUp.Later(3.4F, 0.220F, 0.66F), new RunUp.Later(4.2F, 0.120F, 0.82F))),
@@ -233,7 +234,7 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/planted_b_auto_1", clip -> wide(series(clip, 0.350F, 0.440F, BRACED_LEFT))),
             builder.nextAccessor("biped/combat/planted_b_auto_2", clip -> wide(series(clip, 0.267F, 0.357F, BRACED_RIGHT))),
             builder.nextAccessor("biped/combat/planted_b_auto_3_follow", clip -> wide(series(clip, 0.300F, 0.400F, 0.433F, BRACED_LEFT))),
-            builder.nextAccessor("biped/combat/planted_b_auto_4", clip -> wide(combo(clip, 0.415F, 0.500F, 0.750F, 0.750F, BRACED_RIGHT)))),
+            builder.nextAccessor("biped/combat/planted_b_auto_4", clip -> wide(last(clip, 0.415F, 0.500F, 0.750F, 0.750F, BRACED_RIGHT)))),
             // A ram with shoulder and elbow, drawn as one charge from the run on. With nobody there it becomes RAM_MISS.
             builder.nextAccessor("biped/combat/planted_b_dash_charge", clip -> sprintCharge(clip, FightingStyle.BRACED,
                 0.390F, 0.440F, 0.510F, 0.640F, 0.740F, LEFT_ELBOW, 1.10F, 0.67F, new RunUp.Later(2.45F, 0.270F, 0.400F), new RunUp.Later(3.1F, 0.150F, 0.667F))
@@ -251,7 +252,7 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/chase_b_auto_1", clip -> series(clip, 0.180F, 0.250F, LEFT_FIST)),
             builder.nextAccessor("biped/combat/chase_b_auto_2", clip -> series(clip, 0.283F, 0.367F, 0.540F, RIGHT_FOOT)),
             builder.nextAccessor("biped/combat/chase_b_auto_3", clip -> series(clip, 0.180F, 0.260F, RIGHT_FIST)),
-            builder.nextAccessor("biped/combat/chase_b_auto_4", clip -> combo(clip, 0.267F, 0.367F, 0.583F, 0.583F, BOTH_FEET))),
+            builder.nextAccessor("biped/combat/chase_b_auto_4", clip -> last(clip, 0.267F, 0.367F, 0.583F, 0.583F, BOTH_FEET))),
             // Drops to the floor over one step, leaps, and pulls both arms down as the knee comes up.
             builder.nextAccessor("biped/combat/chase_b_dash_charge", clip -> staggers(sprintCharge(clip, FightingStyle.FOLDING,
                 0.590F, 0.640F, 0.710F, 0.860F, 1.060F, RIGHT_KNEE, 0.72F, 0.60F, new RunUp.Later(2.95F, 0.220F, 0.66F), new RunUp.Later(3.75F, 0.120F, 0.82F)))),
@@ -302,7 +303,18 @@ public final class SorceryStyleHits {
         return combo(clip, opens, closes, stands, closes, limb);
     }
 
-    /** A hit of the ground combo; the last one has a "next" of its own, a short rest. */
+    /**
+     * The last hit of a ground combo. It ends the series, and that costs him a moment ({@link SeriesEnd}).
+     *
+     * @param next what the next punch would have to wait for without that: a moment of its own, a short rest
+     */
+    private static ComboAttackAnimation last(AnimationAccessor<ComboAttackAnimation> clip, float opens, float closes, float stands, float next, Limb limb) {
+        SeriesEnd hit = new SeriesEnd(COMBO_BLEND, clip, stands, SorceryConfig.STYLE_SERIES_ENDLAG_SECONDS::get, strike(opens, opens, closes, stands, next, limb));
+        struck(hit);
+        return sounding(clip, hit.pauses(next, SorceryConfig.STYLE_HIT_PAUSE_SECONDS::get));
+    }
+
+    /** Any other hit of a ground combo. */
     private static ComboAttackAnimation combo(AnimationAccessor<ComboAttackAnimation> clip, float opens, float closes, float stands, float next, Limb limb) {
         return sounding(clip, pause(struck(new ComboAttackAnimation(COMBO_BLEND, clip, Armatures.BIPED, strike(opens, opens, closes, stands, next, limb))),
             closes, stands, next));

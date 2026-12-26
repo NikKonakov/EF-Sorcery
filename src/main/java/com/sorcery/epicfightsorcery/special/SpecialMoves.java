@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
+import com.sorcery.epicfightsorcery.fist.SeriesEnd;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
@@ -124,6 +125,9 @@ public final class SpecialMoves {
     /** Epic Fight runs listeners with a higher number first; its guard, and ours, listen at 1 and 0. */
     private static final int AFTER_EVERY_GUARD = -100;
 
+    /** Epic Fight's number for the part of an attack in which its hit window has closed. */
+    private static final int AFTER_THE_BLOW = 3;
+
     /** Called once from the mod constructor. */
     public static void init() {
         NeoForge.EVENT_BUS.addListener(SpecialMoves::onPlayerTick);
@@ -221,6 +225,18 @@ public final class SpecialMoves {
         return styleInHand(patch).flatMap(style -> SpecialRules.shown(style, moveNow(patch, held)));
     }
 
+    /**
+     * Both sides. Right after the last hit of a series he can do nothing ({@link SeriesEnd}), but for one thing: the special
+     * that follows it, when it has landed, or the kick from behind, when a shield has stopped it. Whichever movement key is held.
+     */
+    public static boolean endsTheSeries(PlayerPatch<?> patch) {
+        return Arrays.stream(ChaseRules.Held.values()).anyMatch(held -> endsTheSeries(patch, held));
+    }
+
+    private static boolean endsTheSeries(PlayerPatch<?> patch, ChaseRules.Held held) {
+        return patch.getEntityState().getLevel() == AFTER_THE_BLOW && BlowPause.isInEndlag(patch) && Chasing.next(patch, held).isPresent();
+    }
+
     /** True when the punch, dodge or other clip the player is in lets a special follow, whichever movement key is held. */
     public static boolean mayFollow(PlayerPatch<?> patch) {
         return Arrays.stream(ChaseRules.Held.values()).anyMatch(held -> mayFollow(patch, held));
@@ -228,6 +244,9 @@ public final class SpecialMoves {
 
     /** The same with this movement key held: out of a hit that a shield stopped, only the kick from behind comes at once. */
     static boolean mayFollow(PlayerPatch<?> patch, ChaseRules.Held held) {
+        if (BlowPause.isInEndlag(patch) && !endsTheSeries(patch, held)) {
+            return false;
+        }
         // The pause after a hit is there to decide in: a special may end the series out of it, at every step.
         boolean inAction = patch.getEntityState().inaction() && !BlowPause.hasBegun(patch);
         // A hit out of a sprint opens no series at once: only the leap follows it, also from Rhythm on.
