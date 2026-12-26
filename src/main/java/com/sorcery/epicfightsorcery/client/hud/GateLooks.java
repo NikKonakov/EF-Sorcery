@@ -12,9 +12,11 @@ import net.minecraft.client.gui.GuiGraphics;
  * <p>
  * How to read all three: the purple bar is cursed energy, with a paper charm at the reserve.
  * The blue bar or ring is the Focus. Hatched is not enough for a blow yet, blue is enough, and
- * the ice-colored piece is what the next blow takes. The golden line marks what the strongest
- * blow takes, and the number beside the spark is its damage. The eye is closed on an empty
- * Focus and wide open when a blow is ready. The red seals on the left post are the step ({@link StepSign}).
+ * the ice-colored piece is what the next blow takes. The number beside the spark is the damage it
+ * adds ({@link DamageNiche}). The eye is closed on an empty Focus and open when a blow is ready.
+ * While the Focus is activated the eye is torn open ({@link ArmedEye}), the number stands in light,
+ * and a golden line runs along the piece that the next blow takes. The red seals on the left post
+ * are the step ({@link StepSign}).
  * <p>
  * Where the screen has too little room for a shape, the low gate stands in for it, and where even
  * that is too wide, a narrow form of it with one number ({@link #sizeFor}).
@@ -47,8 +49,8 @@ final class GateLooks {
     /** The least free space between two numbers in the low gate's line. */
     private static final int NUMBER_GAP = 2;
 
-    /** The width of the plate under the wide gate's arch, for the damage. */
-    private static final int PLATE = 23;
+    /** The width of the wide gate's arch and of the plate under it. */
+    private static final int ARCH = 27;
 
     /** The left edge of the piece of the wide gate that is repeated to make its bars longer. */
     private static final int WIDE_SEAM = 20;
@@ -92,13 +94,14 @@ final class GateLooks {
 
         Font font = Minecraft.getInstance().font;
         energyNumber(graphics, font, right, ROOF + 14, status);
-        blow(graphics, font, left - 1, ROOF + 22, status);
 
         int windowLeft = size.width() - SIDE - FocusRing.SIZE;
         int windowTop = ROOF - 4;
         if (status.isFull()) {
             GateArt.ROUND_WINDOW_LIT.draw(graphics, windowLeft - 2, 0);
         }
+        // Beside the eye, over the light of a full window: it lights up together with the eye.
+        DamageNiche.draw(graphics, font, right + 5 - DamageNiche.width(font, status.blows().damageText(), true), ROOF + 21, true, status);
         graphics.drawManaged(() -> FocusRing.draw(graphics::fill, windowLeft, windowTop, status));
         eye(graphics, windowLeft + FocusRing.SIZE / 2 - 1, windowTop + FocusRing.SIZE / 2, status);
     }
@@ -120,7 +123,7 @@ final class GateLooks {
             art.piece(graphics, WIDE_SEAM + column, 0, WIDE_SEAM, 0, 1, art.height());
         }
         art.piece(graphics, WIDE_SEAM + longer, 0, WIDE_SEAM, 0, art.width() - WIDE_SEAM, art.height());
-        int archLeft = size.width() - SIDE - 27;
+        int archLeft = size.width() - SIDE - ARCH;
         if (status.isFull()) {
             GateArt.WIDE_ARCH_LIT.draw(graphics, archLeft - 2, 0);
         }
@@ -136,8 +139,8 @@ final class GateLooks {
         Font font = Minecraft.getInstance().font;
         energyNumber(graphics, font, numbersRight, ROOF + 6, status);
         eye(graphics, archLeft + 13, ROOF + 12, status);
-        // In the middle of the plate under the arch. The spark's picture has a dark edge one pixel wide on its left.
-        blow(graphics, font, archLeft + 1 + (PLATE - blowWidth(font, status) + 1) / 2, ROOF + 21, status);
+        // In the middle of the plate under the arch.
+        DamageNiche.draw(graphics, font, archLeft + (ARCH - DamageNiche.width(font, status.blows().damageText(), true)) / 2, ROOF + 20, true, status);
     }
 
     // =====================================================================
@@ -190,7 +193,7 @@ final class GateLooks {
         String capacity = Integer.toString(CeHudLayout.wholeNumber(status.capacity()));
         int smallWidth = (capacity.length() + 1) * GateArt.DIGIT_STEP + 1;
         String damage = status.blows().damageText();
-        int free = width - width(font, capacity) - Math.max(width(font, "4.5"), width(font, damage)) - NUMBER_GAP;
+        int free = width - width(font, capacity) - Math.max(DamageNiche.width(font, "4.5", false), DamageNiche.width(font, damage, false)) - NUMBER_GAP;
         boolean showPool = free >= smallWidth;
         boolean showSpark = free - (showPool ? smallWidth : 0) >= GateArt.SPARK.width() + 1;
 
@@ -199,11 +202,7 @@ final class GateLooks {
         } else {
             text(graphics, font, energyText(status), left, ROOF + 4, GateArt.WHITE);
         }
-        if (showSpark) {
-            blow(graphics, font, left + width - blowWidth(font, status), ROOF + 3, status);
-        } else {
-            text(graphics, font, damage, left + width - width(font, damage), ROOF + 4, damageColor(status));
-        }
+        DamageNiche.draw(graphics, font, left + width - DamageNiche.width(font, damage, showSpark), ROOF + 2, showSpark, status);
     }
 
     /** The narrowest form: the energy as a number over a thin line, and the Focus as a bar. */
@@ -321,20 +320,6 @@ final class GateLooks {
             number = !(status.focus() > 0.0F) ? 0 : status.focus() < 0.35F ? 1 : 2;
         }
         GateArt.EYE.draw(graphics, number, x - GateArt.EYE.width() / 2 + aside, y - GateArt.EYE.height() / 2);
-    }
-
-    /** The spark and the damage of the strongest blow, or a dash while there is none. */
-    private static void blow(GuiGraphics graphics, Font font, int x, int y, EnergyStatus status) {
-        GateArt.SPARK.draw(graphics, status.blows().strongest() != null ? 0 : 1, x, y);
-        text(graphics, font, status.blows().damageText(), x + GateArt.SPARK.width() + 1, y + 1, damageColor(status));
-    }
-
-    private static int damageColor(EnergyStatus status) {
-        return status.blows().strongest() != null ? GateArt.GOLD : GateArt.GREY;
-    }
-
-    private static int blowWidth(Font font, EnergyStatus status) {
-        return GateArt.SPARK.width() + 1 + width(font, status.blows().damageText());
     }
 
     /** "57" and small behind it "/100", ending at {@code right}. */

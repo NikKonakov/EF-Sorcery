@@ -9,7 +9,6 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.special.SpecialRules;
 import java.lang.ref.WeakReference;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -25,11 +24,10 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * @param capacity how much fits; 0 for the moment in which a world is joined and its config is not there yet
  * @param reserve  the level cursed energy creeps back to out of combat
  * @param focus    the Focus, 0 to 1
- * @param blows    what the next blow and the strongest blow take from the Focus; no blow is marked while the
- *                 energy key is off, because the next blow is plain then
+ * @param blows    what a blow takes from the Focus and what it does with it
  * @param motion   whether the Focus is growing or was just spent; it counts as growing a little longer
  *                 after a doubled gain
- * @param press    whether the Focus is activated, or the energy key was just pressed in vain
+ * @param press    whether the Focus is activated, the energy key was just pressed in vain, or a second impact is on its way
  * @param millis   the time, for everything that moves
  * @param calm     the player turned lightning flashes off: no white flash of a blow and no glint on a full Focus
  * @param awake    the player is in Epic Fight's battle mode, or has F7 open: a look that
@@ -73,10 +71,9 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
             configReady ? SorceryConfig.CE_CAPACITY.get().floatValue() : 0.0F,
             configReady ? SorceryConfig.CE_RESERVE.get().floatValue() : 0.0F,
             view.focus(),
-            // Without the key the next blow is plain: no share of the Focus is marked as the next blow's.
-            signs.isKeyOn() ? blows : blows.plain(),
+            blows,
             motion,
-            PRESS.update(signs.isKeyOn(), blows.ready() > 0, millis),
+            PRESS.update(signs.isKeyOn(), blows.ready() > 0, motion.flash(), secondImpactSeconds(player, configReady), millis),
             millis,
             minecraft.options.hideLightningFlash().get(),
             minecraft.screen instanceof ArrangeScreen || inBattleMode(player),
@@ -89,6 +86,12 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
         return patch != null && patch.isEpicFightMode();
     }
 
+    /** How long after a punch its second impact lands; 0 with a weapon, which has none. */
+    private static float secondImpactSeconds(LocalPlayer player, boolean configReady) {
+        return configReady && FocusCharge.carrierOf(player.getMainHandItem()) == CeModel.Carrier.FIST
+            ? SorceryConfig.divergentTuning().delaySeconds() : 0.0F;
+    }
+
     private static FocusBlows blows(LocalPlayer player, SorceryView view) {
         float strength = CeModel.armorStrength(player.getArmorValue(), SorceryConfig.ceTuning());
         CeModel.Carrier carrier = FocusCharge.carrierOf(player.getMainHandItem());
@@ -97,7 +100,7 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
                 SorceryConfig.ceTuning(), SorceryConfig.weaponTuning(), SorceryConfig.divergentTuning());
         }
         return FocusBlows.ofFists(view.styleStep(), view.focus(), strength,
-            SorceryConfig.styleModifiers(view.fightingStyle()), SpecialRules.takesWholeFocus(view.fightingStyle(), view.styleStep(), SorceryConfig.specialEnergyFrom()), SorceryConfig.divergentTuning());
+            SorceryConfig.styleModifiers(view.fightingStyle()), SorceryConfig.divergentTuning());
     }
 
     /** The Focus is completely full. */
@@ -113,6 +116,11 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
     /** The energy key is on and the next blow gets energy. */
     public boolean isArmed() {
         return this.press.armed() >= 0.0F;
+    }
+
+    /** The piece of the Focus the next blow will take, for the golden line; null while the next blow is a plain one. */
+    public FocusBlows.Share golden() {
+        return this.isArmed() ? this.blows.next() : null;
     }
 
     /** The piece of the Focus that a refused press is short of, or null while there is nothing to tell. */

@@ -17,18 +17,18 @@ import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
  *                   although the punch then takes everything
  * @param ready      how many blows the Focus pays for right now
  * @param next       what the next blow takes, or null while none is ready
- * @param strongest  what the strongest blow the player has takes, or null while none is ready
- * @param damage     what the Focus adds to that strongest blow. For a fist it is the damage of the
- *                   second impact, before the target's armor. For a weapon it is the added base
- *                   damage: Epic Fight still multiplies it by the strength of the move. 0 without a blow
+ * @param damage     what the Focus adds to the next blow; while none is ready, what it adds as soon as there is
+ *                   enough for one. For a fist it is the damage of the second impact, before the target's
+ *                   armor. For a weapon it is the added base damage: Epic Fight still multiplies it by the
+ *                   strength of the move
  */
-public record FocusBlows(int parts, float firesFrom, int ready, Share next, Share strongest, float damage) {
+public record FocusBlows(int parts, float firesFrom, int ready, Share next, float damage) {
 
     /** A piece of the Focus, from the empty end: 0 to 1. */
     public record Share(float from, float to) {}
 
     /** Nothing is known, or nothing can be done with the Focus. */
-    public static final FocusBlows NONE = new FocusBlows(1, 1.0F, 0, null, null, 0.0F);
+    public static final FocusBlows NONE = new FocusBlows(1, 1.0F, 0, null, 0.0F);
 
     /**
      * Two amounts this close count as equal, as in {@code DivergentFistRules}: a third taken from
@@ -39,22 +39,23 @@ public record FocusBlows(int parts, float firesFrom, int ready, Share next, Shar
     /**
      * Bare hands: Divergent Fist at a step of the style ladder.
      * <p>
-     * The strongest blow is the style's special move, once specials carry energy (from Mastery on): it takes the
-     * whole Focus. Before that it is the punch. In Mahito's style the line shows the punch at every
-     * step: his leaps take a third of a full Focus each, which it does not show yet.
+     * What is shown is the punch at every step. From Mastery on a special move with energy takes more, mostly
+     * the whole Focus, and hits harder for it; the display promises only the ordinary blow.
      *
      * @param focus     the Focus now, 0 to 1
      * @param strength  {@code CeModel.armorStrength} of the player
      * @param modifiers the numbers of the fighting style in use
-     * @param special   a special move of the style may take the whole Focus at this step
      */
     public static FocusBlows ofFists(StyleStep step, float focus, float strength, FightingStyleRules.Modifiers modifiers,
-                                     boolean special, DivergentFistRules.Tuning tuning) {
+                                     DivergentFistRules.Tuning tuning) {
         int parts = StyleLadderRules.impacts(step, tuning.ladder());
         float firesFrom = DivergentFistRules.focusNeeded(step, tuning);
         DivergentFistRules.Plan punch = DivergentFistRules.planHit(step, focus, true, true, false, tuning);
+        // The number is there also while the Focus is too low: then it is that of the least Focus that fires.
+        float spent = DivergentFistRules.planHit(step, Math.max(focus, firesFrom), true, true, false, tuning).focusSpent();
+        float damage = FightingStyleRules.impactDamage(DivergentFistRules.impactDamage(step, spent, strength, tuning), modifiers);
         if (!punch.fires()) {
-            return new FocusBlows(parts, firesFrom, 0, null, null, 0.0F);
+            return new FocusBlows(parts, firesFrom, 0, null, damage);
         }
         // Counted by hitting until the rules say no: that is right for every config, also for one
         // that lets Lag fire more than once.
@@ -66,10 +67,7 @@ public record FocusBlows(int parts, float firesFrom, int ready, Share next, Shar
         // Marked as a whole part, although a punch takes its price from the top of the fill: what
         // the player counts are parts, and after the punch exactly this one is no longer ready.
         Share next = parts == 1 ? new Share(0.0F, Math.min(1.0F, focus)) : new Share((ready - 1.0F) / parts, Math.min((float) ready / parts, Math.min(1.0F, focus + ROUNDING)));
-        float spent = special ? DivergentFistRules.planSpecial(step, focus, true, true, tuning).focusSpent() : punch.focusSpent();
-        Share strongest = spent > punch.focusSpent() ? new Share(0.0F, Math.min(1.0F, focus)) : next;
-        float damage = FightingStyleRules.impactDamage(DivergentFistRules.impactDamage(step, spent, strength, tuning), modifiers);
-        return new FocusBlows(parts, firesFrom, ready, next, strongest, damage);
+        return new FocusBlows(parts, firesFrom, ready, next, damage);
     }
 
     /**
@@ -81,13 +79,12 @@ public record FocusBlows(int parts, float firesFrom, int ready, Share next, Shar
     public static FocusBlows ofWeapon(float focus, float strength, CeModel.Carrier carrier,
                                       CeTuning tuning, WeaponTuning weapon, DivergentFistRules.Tuning fists) {
         float firesFrom = DivergentFistRules.weaponFocusNeeded(fists);
-        float spent = DivergentFistRules.planWeaponHit(focus, false, fists).focusSpent();
-        if (!(spent > 0.0F)) {
-            return new FocusBlows(1, firesFrom, 0, null, null, 0.0F);
-        }
-        Share all = new Share(0.0F, Math.min(1.0F, focus));
+        float spent = DivergentFistRules.planWeaponHit(Math.max(focus, firesFrom), false, fists).focusSpent();
         float damage = CeModel.chargedHit(spent, strength, carrier, tuning, weapon).extraDamage();
-        return new FocusBlows(1, firesFrom, 1, all, all, damage);
+        if (!(DivergentFistRules.planWeaponHit(focus, false, fists).focusSpent() > 0.0F)) {
+            return new FocusBlows(1, firesFrom, 0, null, damage);
+        }
+        return new FocusBlows(1, firesFrom, 1, new Share(0.0F, Math.min(1.0F, focus)), damage);
     }
 
     /**
@@ -105,20 +102,8 @@ public record FocusBlows(int parts, float firesFrom, int ready, Share next, Shar
         return marks;
     }
 
-    /**
-     * The same with no blow marked: for a player whose energy key is off. His next blow takes nothing, so no
-     * share of the Focus is golden and the number of the damage is a dash. How many blows the Focus would pay
-     * for stays, because that is what lights the display up.
-     */
-    public FocusBlows plain() {
-        return new FocusBlows(this.parts, this.firesFrom, this.ready, this.next, null, this.damage);
-    }
-
-    /** The damage as the display writes it: "6", "4.5", and from 10 on whole numbers only; "-" while no blow is ready. */
+    /** The damage as the display writes it: "6", "4.5", and from 10 on whole numbers only. */
     public String damageText() {
-        if (this.strongest == null) {
-            return "-";
-        }
         int tenths = Math.round(this.damage * 10.0F);
         if (tenths >= 100 || tenths % 10 == 0) {
             return Integer.toString(Math.round(this.damage));

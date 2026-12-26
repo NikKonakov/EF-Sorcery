@@ -91,8 +91,6 @@ class SpecialRulesTest {
             assertEquals(mastery, SpecialRules.carriesEnergy(true, step, StyleStep.MASTERY, 1.0F, 0.25F), step.id());
             assertFalse(SpecialRules.carriesEnergy(false, step, StyleStep.MASTERY, 1.0F, 0.25F), step.id() + " without the key");
             assertFalse(SpecialRules.carriesEnergy(true, step, StyleStep.MASTERY, 0.2F, 0.25F), step.id() + " with too little Focus");
-            assertEquals(mastery, SpecialRules.takesWholeFocus(FightingStyle.BRACED, step, StyleStep.MASTERY), step.id());
-            assertFalse(SpecialRules.takesWholeFocus(FightingStyle.FOLDING, step, StyleStep.MASTERY), step.id());
         }
         // The config can let it begin earlier.
         assertTrue(SpecialRules.carriesEnergy(true, StyleStep.RHYTHM, StyleStep.ECHO, 1.0F, 1.0F / 3.0F));

@@ -187,16 +187,6 @@ public final class SpecialRules {
     }
 
     /**
-     * May a special of this style take the whole Focus at this step? A leap of the chase takes its own part
-     * instead. The energy display asks.
-     *
-     * @param from as for {@link #carriesEnergy}
-     */
-    public static boolean takesWholeFocus(FightingStyle style, StyleStep step, StyleStep from) {
-        return hasSpecials(style) && !ChaseRules.chases(style) && step.isAtLeast(from);
-    }
-
-    /**
      * How fast a clip plays in which he waits: its still part, from {@code from} to {@code until}, lasts {@code wanted} seconds,
      * the way into it and out of it is as drawn.
      */

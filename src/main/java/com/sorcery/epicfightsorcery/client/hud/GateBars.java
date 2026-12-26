@@ -21,8 +21,9 @@ final class GateBars {
 
     /**
      * What lies over the fill of a Focus bar: its edge, the glint of a full one, the piece a blow
-     * has just taken, the piece a refused press is short of, the cords where a blow fires, and the golden line under it for the
-     * strongest blow. The line takes the three rows below the bar, the cords one row above and below it.
+     * has just taken, the piece a refused press is short of, the cords where a blow fires, and under an
+     * activated Focus the golden line for the next blow. The line takes the three rows below the bar, the
+     * cords one row above and below it.
      */
     static void overFocus(Canvas canvas, int x, int y, int width, int height, EnergyStatus status) {
         int filled = CeHudLayout.filledPixels(status.focus(), width);
@@ -58,7 +59,7 @@ final class GateBars {
                     Math.floorMod(row, 4) == 2 ? GateArt.CORD_MIDDLE : GateArt.CORD_LIGHT);
             }
         }
-        FocusBlows.Share gold = blows.strongest();
+        FocusBlows.Share gold = status.golden();
         if (gold != null) {
             int from = x + Math.round(gold.from() * width) + (gold.from() > 0.0F ? 1 : 0);
             // An undivided Focus ends where its fill ends; a part ends beside its cord.

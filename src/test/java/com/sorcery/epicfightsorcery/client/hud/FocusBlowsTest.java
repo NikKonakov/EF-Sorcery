@@ -25,7 +25,7 @@ class FocusBlowsTest {
     private static final FightingStyleRules.Modifiers PLAIN = FightingStyleRules.Modifiers.PLAIN;
 
     private static FocusBlows fists(StyleStep step, float focus) {
-        return FocusBlows.ofFists(step, focus, 1.0F, PLAIN, false, TUNING);
+        return FocusBlows.ofFists(step, focus, 1.0F, PLAIN, TUNING);
     }
 
     @Test
@@ -33,8 +33,7 @@ class FocusBlowsTest {
         FocusBlows notYet = fists(StyleStep.LAG, 0.89F);
         assertEquals(0, notYet.ready());
         assertNull(notYet.next());
-        assertNull(notYet.strongest());
-        assertEquals("-", notYet.damageText());
+        assertEquals("5.4", notYet.damageText(), "what the punch adds as soon as there are 90 percent");
         assertArrayEquals(new float[] {0.9F}, notYet.marks());
 
         FocusBlows ready = fists(StyleStep.LAG, 0.95F);
@@ -58,16 +57,18 @@ class FocusBlowsTest {
         assertEquals("3", mastery.damageText());
     }
 
+    /** The author, Dec 26: the value is shown always, without a dash. */
     @Test
-    void atMasteryTheStrongestBlowIsTheSpecialWithTheWholeFocus() {
-        FocusBlows mastery = FocusBlows.ofFists(StyleStep.MASTERY, 1.0F, 1.0F, PLAIN, true, TUNING);
-        assertEquals(new FocusBlows.Share(0.75F, 1.0F), mastery.next());
-        assertEquals(new FocusBlows.Share(0.0F, 1.0F), mastery.strongest());
-        assertEquals("12", mastery.damageText());
-
-        // One punch is left in the Focus: the special takes the same as the punch, and the bit above it.
-        assertEquals(new FocusBlows.Share(0.0F, 0.3F), FocusBlows.ofFists(StyleStep.MASTERY, 0.3F, 1.0F, PLAIN, true, TUNING).strongest());
-        assertNull(FocusBlows.ofFists(StyleStep.MASTERY, 0.2F, 1.0F, PLAIN, true, TUNING).strongest());
+    void theDamageIsThereWhateverTheFocusHolds() {
+        for (StyleStep step : StyleStep.values()) {
+            if (step == StyleStep.LAG) {
+                continue;
+            }
+            for (float focus = 0.0F; focus <= 1.0F; focus += 0.05F) {
+                assertEquals(fists(step, 1.0F).damageText(), fists(step, focus).damageText(), step + " at " + focus);
+            }
+        }
+        assertTrue(fists(StyleStep.LAG, 0.0F).damage() > 0.0F);
     }
 
     /** Plays a whole Focus through the rules of the real hit and compares the display before every punch. */
@@ -93,16 +94,16 @@ class FocusBlowsTest {
         // Two impacts at Lag, and it fires from 30%: at 85% the second punch still has 35% to fire with.
         DivergentFistRules.Tuning odd = new DivergentFistRules.Tuning(BalanceProfile.BALANCED.defaults(), 1.0F, 0.8F,
             new StyleLadderRules.Tuning(2, 2, 3, 4, 0.3F, 20, 3, 1.5F, 10, 30));
-        assertEquals(2, FocusBlows.ofFists(StyleStep.LAG, 0.85F, 1.0F, PLAIN, false, odd).ready());
+        assertEquals(2, FocusBlows.ofFists(StyleStep.LAG, 0.85F, 1.0F, PLAIN, odd).ready());
         // The marked piece never reaches past what is in the Focus.
-        assertEquals(0.35F, FocusBlows.ofFists(StyleStep.LAG, 0.35F, 1.0F, PLAIN, false, odd).next().to(), 0.001F);
+        assertEquals(0.35F, FocusBlows.ofFists(StyleStep.LAG, 0.35F, 1.0F, PLAIN, odd).next().to(), 0.001F);
     }
 
     @Test
     void styleAndArmorAreInTheDamage() {
         FightingStyleRules.Modifiers strong = new FightingStyleRules.Modifiers(1.0F, 0.8F, 1.5F);
-        assertEquals("9", FocusBlows.ofFists(StyleStep.LAG, 1.0F, 1.0F, strong, false, TUNING).damageText());
-        assertEquals("1.8", FocusBlows.ofFists(StyleStep.LAG, 1.0F, 0.3F, PLAIN, false, TUNING).damageText());
+        assertEquals("9", FocusBlows.ofFists(StyleStep.LAG, 1.0F, 1.0F, strong, TUNING).damageText());
+        assertEquals("1.8", FocusBlows.ofFists(StyleStep.LAG, 1.0F, 0.3F, PLAIN, TUNING).damageText());
     }
 
     @Test
@@ -122,27 +123,18 @@ class FocusBlowsTest {
         FocusBlows little = FocusBlows.ofWeapon(0.4F, 1.0F, CeModel.Carrier.WEAPON, ce, weapon, TUNING);
         assertEquals(0, little.ready());
         assertNull(little.next());
+        assertEquals("2.7", little.damageText());
 
         FocusBlows empty = FocusBlows.ofWeapon(0.0F, 1.0F, CeModel.Carrier.WEAPON, ce, weapon, TUNING);
         assertEquals(0, empty.ready());
-        assertNull(empty.strongest());
+        assertNull(empty.next());
+        assertTrue(empty.damage() > 0.0F);
     }
 
     @Test
     void largeDamageIsAWholeNumber() {
-        assertEquals("13", new FocusBlows(1, 1.0F, 1, null, new FocusBlows.Share(0.0F, 1.0F), 12.6F).damageText());
-        assertEquals("9.9", new FocusBlows(1, 1.0F, 1, null, new FocusBlows.Share(0.0F, 1.0F), 9.94F).damageText());
-        assertEquals("10", new FocusBlows(1, 1.0F, 1, null, new FocusBlows.Share(0.0F, 1.0F), 9.96F).damageText());
-    }
-
-    @Test
-    void withoutTheEnergyKeyNoBlowIsMarkedButTheDisplayStillKnowsWhatTheFocusHolds() {
-        FocusBlows full = fists(StyleStep.MASTERY, 1.0F);
-        FocusBlows plain = full.plain();
-        assertNull(plain.strongest(), "the next blow is plain: no share of the Focus is golden");
-        assertEquals("-", plain.damageText());
-        assertEquals(full.ready(), plain.ready(), "how many blows the Focus pays for lights the display up, key or not");
-        assertEquals(full.next(), plain.next());
-        assertEquals(full.parts(), plain.parts());
+        assertEquals("13", new FocusBlows(1, 1.0F, 1, new FocusBlows.Share(0.0F, 1.0F), 12.6F).damageText());
+        assertEquals("9.9", new FocusBlows(1, 1.0F, 1, new FocusBlows.Share(0.0F, 1.0F), 9.94F).damageText());
+        assertEquals("10", new FocusBlows(1, 1.0F, 1, new FocusBlows.Share(0.0F, 1.0F), 9.96F).damageText());
     }
 }

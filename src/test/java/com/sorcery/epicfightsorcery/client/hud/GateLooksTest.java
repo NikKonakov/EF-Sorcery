@@ -18,7 +18,7 @@ class GateLooksTest {
 
     private static final FocusBlows.Share HALF = new FocusBlows.Share(0.0F, 0.5F);
     /** Echo with 80%: one of two blows is ready. */
-    private static final FocusBlows ONE_OF_TWO = new FocusBlows(2, 0.5F, 1, HALF, HALF, 4.5F);
+    private static final FocusBlows ONE_OF_TWO = new FocusBlows(2, 0.5F, 1, HALF, 4.5F);
 
     private static EnergyStatus status(float focus, FocusBlows blows, EnergyMotion.Now motion, boolean calm) {
         return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, blows, motion, FocusPress.Now.NOTHING, 1234L, calm, true, StyleStep.ECHO, 0.0F);
@@ -125,7 +125,7 @@ class GateLooksTest {
 
     @Test
     void theRingShowsWhatIsReadyAndWhatIsNot() {
-        int[] pixels = FocusRing.pixels(still(0.8F, ONE_OF_TWO));
+        int[] pixels = FocusRing.pixels(pressed(0.8F, ONE_OF_TWO, new FocusPress.Now(1.0F, -1.0F, 0.0F), false));
         int next = at(pixels, 0.25, 12.7);
         int notYet = at(pixels, 0.65, 12.7);
         assertEquals(0xFF51DBF8, next);
@@ -134,13 +134,14 @@ class GateLooksTest {
         // The golden line runs along the ready half only.
         assertEquals(GateArt.GOLD, at(pixels, 0.25, 16.5));
         assertEquals(0, at(pixels, 0.75, 16.5));
+        assertEquals(0, at(FocusRing.pixels(still(0.8F, ONE_OF_TWO)), 0.25, 16.5), "no line while the next blow is a plain one");
         // Cords at the top and halfway.
         assertEquals(GateArt.CORD_LIGHT, at(pixels, 0.5, 12.7));
     }
 
     @Test
     void anEmptyRingPaintsOnlyItsMark() {
-        for (int color : FocusRing.pixels(still(0.0F, new FocusBlows(1, 0.9F, 0, null, null, 0.0F)))) {
+        for (int color : FocusRing.pixels(still(0.0F, new FocusBlows(1, 0.9F, 0, null, 0.0F)))) {
             assertTrue(color == 0 || color == GateArt.CORD_LIGHT || color == GateArt.CORD_DARK, Integer.toHexString(color));
         }
     }
@@ -181,7 +182,7 @@ class GateLooksTest {
 
     @Test
     void lagHasItsMarkAtNinetyPercent() {
-        assertEquals(63, GateBars.markColumns(new FocusBlows(1, 0.9F, 0, null, null, 0.0F), 70)[0]);
+        assertEquals(63, GateBars.markColumns(new FocusBlows(1, 0.9F, 0, null, 0.0F), 70)[0]);
         assertEquals(0, GateBars.markColumns(FocusBlows.NONE, 70).length);
     }
 
@@ -218,7 +219,7 @@ class GateLooksTest {
     @Test
     void theActivatedEyeStaysInTheWindowAndIsStillForAPlayerWhoWantsNoFlashes() {
         for (float armed = 0.0F; armed < 3.0F; armed += 0.02F) {
-            EnergyStatus status = pressed(0.8F, ONE_OF_TWO, new FocusPress.Now(armed, -1.0F), false);
+            EnergyStatus status = pressed(0.8F, ONE_OF_TWO, new FocusPress.Now(armed, -1.0F, 0.0F), false);
             int half = FocusRing.SIZE / 2 + 1;
             ArmedEye.large((x0, y0, x1, y1, color) -> assertTrue(x0 >= -half && x1 <= half + 1 && y0 >= -half && y1 <= half + 1 && x0 < x1 && y0 < y1,
                 x0 + "," + y0 + " to " + x1 + "," + y1), 0, 0, status);
@@ -228,13 +229,56 @@ class GateLooksTest {
 
     @Test
     void aPressInVainShowsThePieceThatIsMissing() {
-        FocusBlows none = new FocusBlows(2, 0.5F, 0, null, null, 0.0F);
-        EnergyStatus vain = pressed(0.3F, none, new FocusPress.Now(-1.0F, 0.2F), false);
+        FocusBlows none = new FocusBlows(2, 0.5F, 0, null, 0.0F);
+        EnergyStatus vain = pressed(0.3F, none, new FocusPress.Now(-1.0F, 0.2F, 0.0F), false);
         assertEquals(new FocusBlows.Share(0.3F, 0.5F), vain.missing());
         assertEquals(GateArt.GREY, at(FocusRing.pixels(vain), 0.4, 12.7));
         assertEquals(0, at(FocusRing.pixels(vain), 0.6, 12.7));
         assertEquals(0, at(FocusRing.pixels(still(0.3F, none)), 0.4, 12.7), "without a press nothing is marked");
         // The Focus has grown enough since the press: nothing is missing any more.
-        assertEquals(null, pressed(0.6F, ONE_OF_TWO, new FocusPress.Now(-1.0F, 0.2F), false).missing());
+        assertEquals(null, pressed(0.6F, ONE_OF_TWO, new FocusPress.Now(-1.0F, 0.2F, 0.0F), false).missing());
+    }
+
+    // ---------------------------------------------------------------
+    // The damage
+    // ---------------------------------------------------------------
+
+    /** The cut-out as pixels, 30 wide and two rows higher than it is. */
+    private static int[] cutOut(FocusPress.Now press, boolean calm) {
+        int[] pixels = new int[30 * (DamageNiche.HEIGHT + 2)];
+        DamageNiche.cutOut((x0, y0, x1, y1, color) -> {
+            for (int y = y0; y < y1; y++) {
+                for (int x = x0; x < x1; x++) {
+                    pixels[y * 30 + x] = color;
+                }
+            }
+        }, 0, 0, 30, pressed(0.8F, ONE_OF_TWO, press, calm));
+        return pixels;
+    }
+
+    @Test
+    void theCutOutIsFullOfLightOnlyWhileTheNextBlowBringsTheDamage() {
+        int middle = 5 * 30 + 15;
+        int dark = cutOut(FocusPress.Now.NOTHING, false)[middle];
+        int lit = cutOut(new FocusPress.Now(1.0F, -1.0F, 0.0F), false)[middle];
+        assertTrue((lit >> 8 & 255) - (dark >> 8 & 255) > 150, "a number that is always there must not read as always ready");
+        // It lights up from the left; a player who wants no flashes gets it at once.
+        assertEquals(dark, cutOut(new FocusPress.Now(0.0F, -1.0F, 0.0F), false)[5 * 30 + 28]);
+        assertTrue(cutOut(new FocusPress.Now(0.0F, -1.0F, 0.0F), true)[5 * 30 + 28] != dark);
+    }
+
+    @Test
+    void theLineUnderTheDamageBurnsDownUntilTheSecondImpactLands() {
+        int before = 31;
+        for (float left : new float[] {1.0F, 0.6F, 0.3F, 0.01F, 0.0F}) {
+            int[] pixels = cutOut(new FocusPress.Now(-1.0F, -1.0F, left), false);
+            int length = 0;
+            while (length < 30 && pixels[DamageNiche.HEIGHT * 30 + length] == GateArt.GOLD) {
+                length++;
+            }
+            assertTrue(length < before, "at " + left);
+            assertEquals(left > 0.0F, length > 0);
+            before = length;
+        }
     }
 }

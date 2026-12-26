@@ -23,17 +23,21 @@ class RoundPicturesTest {
     private static final List<Function<EnergyStatus, PixelGrid>> ALL =
         List.of(RoundPictures::fire, RoundPictures::fist, RoundPictures::arcs);
     /** A weapon takes the whole Focus with any charge: no marks, and "ready" says nothing. */
-    private static final FocusBlows WEAPON = new FocusBlows(1, 0.0F, 1, new FocusBlows.Share(0.0F, 0.6F),
-        new FocusBlows.Share(0.0F, 0.6F), 4.0F);
+    private static final FocusBlows WEAPON = new FocusBlows(1, 0.0F, 1, new FocusBlows.Share(0.0F, 0.6F), 4.0F);
     private static final int RED = 0xFFFF0000;
 
     private static FocusBlows fists(StyleStep step, float focus) {
-        return FocusBlows.ofFists(step, focus, 1.0F, FightingStyleRules.Modifiers.PLAIN, false, TUNING);
+        return FocusBlows.ofFists(step, focus, 1.0F, FightingStyleRules.Modifiers.PLAIN, TUNING);
     }
 
     private static EnergyStatus status(float energy, float focus, FocusBlows blows) {
         return new EnergyStatus(energy, 100.0F, 30.0F, focus, blows, new EnergyMotion.Now(false, false, focus, 1.0F),
             FocusPress.Now.NOTHING, 1234L, false, true, StyleStep.ECHO, 0.0F);
+    }
+
+    private static EnergyStatus armed(float focus, FocusBlows blows) {
+        return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, blows, new EnergyMotion.Now(false, false, focus, 1.0F),
+            new FocusPress.Now(1.0F, -1.0F, 0.0F), 1234L, false, true, StyleStep.ECHO, 0.0F);
     }
 
     private static EnergyStatus moving(float focus, EnergyMotion.Now motion, boolean calm) {
@@ -121,13 +125,13 @@ class RoundPicturesTest {
     }
 
     @Test
-    void theGoldenLineIsThereWhileThereIsABlow() {
+    void theGoldenLineIsThereWhileTheNextBlowTakesEnergy() {
         for (Function<EnergyStatus, PixelGrid> look : ALL) {
-            assertEquals(0, count(look.apply(status(57.0F, 0.45F, fists(StyleStep.ECHO, 0.45F))), GateArt.GOLD));
-            int half = count(look.apply(status(57.0F, 0.85F, fists(StyleStep.ECHO, 0.85F))), GateArt.GOLD);
-            int quarter = count(look.apply(status(57.0F, 1.0F, fists(StyleStep.MASTERY, 1.0F))), GateArt.GOLD);
+            assertEquals(0, count(look.apply(status(57.0F, 0.85F, fists(StyleStep.ECHO, 0.85F))), GateArt.GOLD));
+            int half = count(look.apply(armed(0.85F, fists(StyleStep.ECHO, 0.85F))), GateArt.GOLD);
+            int quarter = count(look.apply(armed(1.0F, fists(StyleStep.MASTERY, 1.0F))), GateArt.GOLD);
             assertTrue(quarter > 0 && half > quarter, "a punch of a half is a longer line than one of a quarter");
-            assertTrue(count(look.apply(status(57.0F, 0.6F, WEAPON)), GateArt.GOLD) > half, "a weapon takes everything");
+            assertTrue(count(look.apply(armed(0.6F, WEAPON)), GateArt.GOLD) > half, "a weapon takes everything");
         }
     }
 
@@ -160,7 +164,7 @@ class RoundPicturesTest {
                     EnergyMotion.Now still = new EnergyMotion.Now(false, false, focus, 1.0F);
                     PixelGrid ready = look.apply(moving(focus, still, calm));
                     PixelGrid armed = look.apply(new EnergyStatus(57.0F, 100.0F, 30.0F, focus, fists(StyleStep.ECHO, focus), still,
-                        new FocusPress.Now(1.0F, -1.0F), 1234L, calm, true, StyleStep.ECHO, 0.0F));
+                        new FocusPress.Now(1.0F, -1.0F, 0.0F), 1234L, calm, true, StyleStep.ECHO, 0.0F));
                     int changed = 0;
                     for (int y = 0; y < ready.height(); y++) {
                         for (int x = 0; x < ready.width(); x++) {
@@ -177,7 +181,7 @@ class RoundPicturesTest {
     void nothingStandsAtTheCrosshair() {
         // Vanilla's crosshair is 15 wide; the bar of the attack strength lies under it.
         EnergyStatus charging = new EnergyStatus(57.0F, 100.0F, 30.0F, 1.0F, fists(StyleStep.ECHO, 1.0F),
-            new EnergyMotion.Now(true, false, 1.0F, 1.0F), new FocusPress.Now(1.0F, -1.0F), 1234L, false, true, StyleStep.ECHO, 0.0F);
+            new EnergyMotion.Now(true, false, 1.0F, 1.0F), new FocusPress.Now(1.0F, -1.0F, 0.0F), 1234L, false, true, StyleStep.ECHO, 0.0F);
         PixelGrid arcs = RoundPictures.arcs(charging);
         for (int y = 0; y < arcs.height(); y++) {
             for (int x = arcs.width() / 2 - 20; x < arcs.width() / 2 + 20; x++) {

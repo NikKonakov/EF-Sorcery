@@ -5,7 +5,7 @@ import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
 /**
  * The Focus as a ring round an eye. It fills clockwise from the top, and shows the same things
  * as the straight bar of the other gates: which blows are ready, what the next one takes, and on
- * its outer edge in gold what the strongest one takes.
+ * its outer edge a golden line along that piece while the Focus is activated.
  * <p>
  * Everything is worked out pixel by pixel into an array and then drawn as short rows, so no
  * edge is ever blurred and a unit test can look at every pixel.
@@ -67,7 +67,7 @@ final class FocusRing {
                     pixels[row * SIZE + column] = mark;
                 } else if (distance <= OUTER) {
                     pixels[row * SIZE + column] = bandColor(status, column, row, turn, distance);
-                } else if (distance > GOLD_FROM && covers(status.blows().strongest(), turn)) {
+                } else if (distance > GOLD_FROM && covers(status.golden(), turn)) {
                     pixels[row * SIZE + column] = GateArt.GOLD;
                 }
             }

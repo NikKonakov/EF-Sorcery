@@ -14,7 +14,7 @@ import java.util.List;
  *   <li>Blue is the Focus, cut into the punches it pays for. A dark notch is where a punch fires.</li>
  *   <li>A bright part of the Focus pays for a punch, a dim one is still filling. Ice blue is a full Focus.</li>
  *   <li>A lit diamond, or the lit fist: a punch is ready.</li>
- *   <li>The golden line beside the Focus is what the strongest blow takes, as on the gates.</li>
+ *   <li>The golden line beside an activated Focus is what the next blow takes, as on the gates.</li>
  *   <li>A white piece is what the last blow took, a piece in the color of paper is what a refused press is short of.</li>
  *   <li>While the Focus is activated the fire burns high and blue, the fist stands in blue flames, and by the
  *       crosshair three points show inwards. Each differs by its shape too from the same look with a full Focus.</li>
@@ -91,7 +91,7 @@ final class RoundPictures {
                     glow(grid, x, y, distance, status);
                 } else if (distance > 16.7F) {
                     // The golden line lies on the frame, so the ring stays as small as it is.
-                    grid.set(x, y, covers(status.blows().strongest(), spot.turn()) && distance <= 17.9F
+                    grid.set(x, y, covers(status.golden(), spot.turn()) && distance <= 17.9F
                         ? GateArt.GOLD : frameColor(spot, 17.6F));
                 } else if (distance > 12.3F && isNotch(notches, spot, status.blows())) {
                     grid.set(x, y, GateArt.DARK);
@@ -240,7 +240,7 @@ final class RoundPictures {
                         : energyUpTo > 0.0F && !status.isPoolFull() && spot.beside(energyUpTo) < 0.6F && clear(energyUpTo, START, 15.85F) ? GateArt.ENERGY_LIGHT
                         : energyColor(status, spot.turn(), lane);
                 } else if (distance > 13.2F) {
-                    color = covers(status.blows().strongest(), spot.turn()) ? GateArt.GOLD : IRON_OUTLINE;
+                    color = covers(status.golden(), spot.turn()) ? GateArt.GOLD : IRON_OUTLINE;
                 } else if (distance > 8.2F) {
                     Lane lane = distance > 12.1F ? Lane.OUTER : distance < 9.2F ? Lane.INNER : Lane.MIDDLE;
                     color = isNotch(notches, spot, status.blows()) ? GateArt.DARK
@@ -299,7 +299,7 @@ final class RoundPictures {
                 : lane == Lane.OUTER && share >= energyUpTo ? ENERGY_EMPTY_RIM : energyColor(status, share, lane));
         float[] notches = notches(status.blows());
         float focus = Math.min(1.0F, status.focus());
-        arc(grid, false, status.blows().strongest(), notches, (share, lane) ->
+        arc(grid, false, status.golden(), notches, (share, lane) ->
             focus > 0.0F && isLevel(share, focus, status.isFull(), notches) ? FOCUS_TIP
                 : lane == Lane.OUTER && share >= Math.max(focus, status.motion().spentUpTo()) ? FOCUS_EMPTY_RIM
                 : focusColor(status, share, lane));
