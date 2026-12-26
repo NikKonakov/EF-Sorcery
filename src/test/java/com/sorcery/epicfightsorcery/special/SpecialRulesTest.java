@@ -68,7 +68,8 @@ class SpecialRulesTest {
         assertEquals(Optional.of(SpecialMove.AIR_KICK), SpecialRules.pick(FightingStyle.STEP_IN, Situation.AIR));
         assertEquals(Optional.of(SpecialMove.GROUND_BLOW), SpecialRules.pick(FightingStyle.BRACED, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.DROPKICK), SpecialRules.pick(FightingStyle.BRACED, Situation.RUNNING));
-        assertEquals(Optional.of(SpecialMove.ELBOW_DROP), SpecialRules.pick(FightingStyle.BRACED, Situation.AIR));
+        assertEquals(Optional.of(SpecialMove.AIR_LARIAT), SpecialRules.pick(FightingStyle.BRACED, Situation.AIR));
+        assertEquals(Optional.of(SpecialMove.ELBOW_DROP), SpecialRules.pick(FightingStyle.BRACED, Situation.LONG_FALL));
         // Mahito's others follow a hit that landed (ChaseRulesTest).
         assertEquals(Optional.of(SpecialMove.CHASE_TOP), SpecialRules.pick(FightingStyle.FOLDING, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.CHASE_START), SpecialRules.pick(FightingStyle.FOLDING, Situation.RUNNING));
@@ -79,11 +80,10 @@ class SpecialRulesTest {
     void everyMoveBelongsToOneStyle() {
         Set<SpecialMove> given = EnumSet.noneOf(SpecialMove.class);
         for (FightingStyle style : FightingStyle.values()) {
-            for (Situation situation : Situation.values()) {
-                // Sneaking he can get another move than with no key at all.
-                Stream.of(ChaseRules.Held.NONE, ChaseRules.Held.SNEAK).map(held -> SpecialRules.pick(style, situation, held))
-                    .flatMap(Optional::stream).distinct().forEach(move -> assertTrue(given.add(move), move + " is given twice"));
-            }
+            // Sneaking he can get another move than with no key at all, and Todo another one after a long fall than out of a jump.
+            Arrays.stream(Situation.values()).flatMap(situation -> Stream.of(ChaseRules.Held.NONE, ChaseRules.Held.SNEAK)
+                .map(held -> SpecialRules.pick(style, situation, held))).flatMap(Optional::stream).distinct()
+                .forEach(move -> assertTrue(given.add(move), move + " is given twice"));
             SpecialRules.toTheSide(style).ifPresent(move -> assertTrue(given.add(move), move + " is given twice"));
             assertEquals(Optional.empty(), SpecialRules.pick(style, Situation.NONE));
             assertTrue(SpecialRules.hasSpecials(style), style.id());
@@ -140,12 +140,16 @@ class SpecialRulesTest {
 
     @Test
     void aShortDoubleTapIsNotARun() {
-        assertEquals(Situation.STANDING, SpecialRules.situation(true, true, 0));
-        assertEquals(Situation.STANDING, SpecialRules.situation(true, true, SpecialRules.SPRINT_TICKS - 1));
-        assertEquals(Situation.RUNNING, SpecialRules.situation(true, true, SpecialRules.SPRINT_TICKS));
+        assertEquals(Situation.STANDING, SpecialRules.situation(true, true, 0, 0.0F));
+        assertEquals(Situation.STANDING, SpecialRules.situation(true, true, SpecialRules.SPRINT_TICKS - 1, 0.0F));
+        assertEquals(Situation.RUNNING, SpecialRules.situation(true, true, SpecialRules.SPRINT_TICKS, 0.0F));
         // Out of a sprinting jump it is the move for the air.
-        assertEquals(Situation.AIR, SpecialRules.situation(true, false, 40));
-        assertEquals(Situation.NONE, SpecialRules.situation(false, true, 40));
+        assertEquals(Situation.AIR, SpecialRules.situation(true, false, 40, 0.0F));
+        // Half a second of falling, and it is the one for a long fall. On the floor the fall is over.
+        assertEquals(Situation.AIR, SpecialRules.situation(true, false, 0, 3.9F));
+        assertEquals(Situation.LONG_FALL, SpecialRules.situation(true, false, 0, 4.0F));
+        assertEquals(Situation.STANDING, SpecialRules.situation(true, true, 0, 4.0F));
+        assertEquals(Situation.NONE, SpecialRules.situation(false, true, 40, 0.0F));
     }
 
     @Test
@@ -265,6 +269,7 @@ class SpecialRulesTest {
         assertWorth(braced, secondsOfAHit(SpecialPhases.DROPKICK_CHASE), SpecialHit.DROPKICK_CHASE);
         assertWorth(braced, secondsOfAHit(SpecialPhases.HAMMER), SpecialHit.HAMMER);
         assertWorth(braced, secondsOfAHit(SpecialPhases.ELBOW_DROP), SpecialHit.ELBOW_DROP);
+        assertWorth(braced, secondsOfAHit(SpecialPhases.AIR_LARIAT) + impact(SpecialHit.AIR_LARIAT), SpecialHit.AIR_LARIAT);
         assertWorth(braced, secondsOfAHit(SpecialPhases.SHOULDER_SHOVE), SpecialHit.SHOULDER_SHOVE);
         // Against one enemy. It is his move for a crowd: each of them gets as much.
         assertWorth(LATER, braced, secondsOfAHit(SpecialPhases.SIDE_SWEEP), SpecialHit.SIDE_SWEEP);

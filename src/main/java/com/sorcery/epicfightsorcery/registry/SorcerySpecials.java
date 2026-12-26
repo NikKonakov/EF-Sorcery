@@ -11,6 +11,8 @@ import com.sorcery.epicfightsorcery.fist.StruckPicture;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.special.AirDrop;
 import com.sorcery.epicfightsorcery.special.HeavyImpact;
+import com.sorcery.epicfightsorcery.special.Lariat;
+import com.sorcery.epicfightsorcery.special.LariatRules;
 import com.sorcery.epicfightsorcery.special.BraceAnimation;
 import com.sorcery.epicfightsorcery.special.DrivenDown;
 import com.sorcery.epicfightsorcery.special.FeintAnimation;
@@ -182,6 +184,13 @@ public final class SorcerySpecials {
     public static AnimationAccessor<MissAnimation> CHASE_HEADBUTT_KILL;
     /** Whoever that is: hangs at the brow as long as the impact lasts, then back and head hit the floor on the spot. */
     public static AnimationAccessor<LongHitAnimation> DRIVEN_INTO_THE_FLOOR;
+    /** Todo out of a jump: behind his right arm through everybody in front of him ({@link Lariat}). */
+    public static AnimationAccessor<SpecialAnimation> AIR_LARIAT;
+    /** Nobody was there: the arm pulls the shoulders on, the hips come last, and he goes down on one knee and a hand. */
+    public static AnimationAccessor<MissAnimation> AIR_LARIAT_MISS;
+    /** Whoever it takes by the neck: his feet go up, he lands on his back and gets up again; and the same for whoever it has killed. */
+    public static AnimationAccessor<KnockdownAnimation> FLIPPED;
+    public static AnimationAccessor<LongHitAnimation> DIES_FLIPPED;
     /** Mahito out of the crouch: three blocks up with a roll forward, and down with feet and fists. */
     public static AnimationAccessor<SpecialAnimation> CHASE_STOMP;
     /** Nobody was near: the blow goes up his own arms, he hangs over his fists and gets up slowly. */
@@ -440,6 +449,10 @@ public final class SorcerySpecials {
     private static final float HEADBUTT_HITS_THE_FLOOR = 0.150F;
     /** In {@link #DRIVEN_INTO_THE_FLOOR}: up to here he hangs at the brow. */
     private static final float HANGS_AT_THE_BROW = 0.030F;
+    /** In {@link #AIR_LARIAT}: the arm is at the neck of whoever stands where the clip expects him. */
+    private static final float NECK_ON_THE_ARM = 0.368F;
+    /** In {@link #FLIPPED}: up to here he hangs over the arm. */
+    private static final float HANGS_OVER_THE_ARM = 0.035F;
     /** Ticks after which the stone under a blow is heard: in the same tick the blow covers it. The foot of the headbutt stamps a moment before. */
     private static final int STONE_FOLLOWS = 2;
     private static final int STONE_FOLLOWS_THE_HEAD = 3;
@@ -512,7 +525,9 @@ public final class SorcerySpecials {
     private static final String DIES_THROWN_UP_ID = "biped/skill/dies_thrown_up";
     private static final String THROWN_LAST_ID = "biped/skill/thrown_after_the_heaviest_impact";
     private static final String DIES_THROWN_LAST_ID = "biped/skill/dies_thrown_after_the_heaviest_impact";
-    // And a file of ours that two clips play.
+    // And files of ours that two clips play.
+    private static final String FLIPPED_FILE = "biped/skill/flipped_over_an_arm";
+    private static final String DIES_FLIPPED_ID = "biped/skill/dies_flipped_over_an_arm";
     private static final String CHASE_MISS_FILE = "biped/skill/chase_b_forward_miss";
     private static final String CHASE_FORWARD_MISS_ID = "biped/skill/chase_b_forward_leap_miss";
     private static final String HAMMER_MISS_FILE = "biped/skill/planted_b_sledge_miss";
@@ -564,6 +579,7 @@ public final class SorcerySpecials {
             case AIR_KICK -> AIR_KICK;
             case GROUND_BLOW -> GROUND_BLOW;
             case DROPKICK -> DROPKICK;
+            case AIR_LARIAT -> AIR_LARIAT;
             case ELBOW_DROP -> ELBOW_DROP;
             case HAMMER -> HAMMER;
             case SHOULDER_SHOVE -> SHOULDER_SHOVE;
@@ -670,6 +686,7 @@ public final class SorcerySpecials {
             case RISING_UPPERCUT -> new Miss(RISING_UPPERCUT_MISS, UPPERCUT_MISSED);
             case AIR_KICK -> new Miss(AIR_KICK_MISS, AIR_KICKED);
             case GROUND_BLOW -> new Miss(GROUND_BLOW_MISS, GROUND_BLOW_ENDS);
+            case AIR_LARIAT -> new Miss(AIR_LARIAT_MISS, LariatRules.LANDS);
             case ELBOW_DROP -> new Miss(ELBOW_DROP_MISS, ELBOW_DROP_ENDS);
             case HAMMER -> new Miss(HAMMER_MISS, HAMMER_STRUCK);
             case SHOULDER_SHOVE -> new Miss(SHOULDER_SHOVE_MISS, SHOVE_THROUGH);
@@ -1067,6 +1084,38 @@ public final class SorcerySpecials {
 
         // --- Whoever a flying body has met ---
         KNOCKED_OVER = builder.nextAccessor(KNOCKED_OVER_ID, clip -> staysAtTheFist(thrown(clip)));
+
+        // --- Braced, out of a jump ---
+        AIR_LARIAT = builder.nextAccessor("biped/skill/planted_b_air_lariat", SorcerySpecials::lariat);
+        AIR_LARIAT_MISS = builder.nextAccessor("biped/skill/planted_b_air_lariat_miss", clip ->
+            staggers(clip, SpecialTiming.missed(SpecialPhases.AIR_LARIAT, 0.940F, 0.980F).down()));
+        FLIPPED = builder.nextAccessor(FLIPPED_FILE, clip -> turnsOverTheArm(new KnockdownAnimation(BLEND, clip, Armatures.BIPED)));
+        // The game takes the dead one away before the clip has him sit up again.
+        DIES_FLIPPED = builder.nextAccessor(DIES_FLIPPED_ID, clip ->
+            turnsOverTheArm(dies(new LongHitAnimation(BLEND, clip, Armatures.BIPED).setResourceLocation(EpicFightSorcery.MOD_ID, FLIPPED_FILE))));
+    }
+
+    /**
+     * He flies stretched behind his right arm, lands heavily on one foot, and one big step catches him. Where he is in the air is worked out by
+     * code ({@link Lariat#flies}); until he throws himself forward he can still aim.
+     */
+    private static SpecialAnimation lariat(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.AIR_LARIAT, LariatRules.THROWS, LariatRules.STRIKES, LariatRules.LANDS, 0.700F, 0.850F);
+        SpecialAnimation lariat = struck(StruckPicture.at(NECK_ON_THE_ARM), new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.AIR_LARIAT),
+            Lariat::takesThemByTheNeck, Lariat.WAITS, strike(timing, 0.0F, timing.loads(), timing.strikes(), fist(body().toolR))
+                .addProperty(AttackPhaseProperty.SWING_SOUND, SorcerySounds.SWING_MASSIVE_SWEEP.get())))
+            .movedBy(Lariat::flies, LariatRules.LANDS + 0.01F);
+        // What is left of the jump would come on top of his way. Once he is down the game's gravity holds him on the floor.
+        lariat.addProperty(ActionAnimationProperty.STOP_MOVEMENT, true);
+        lariat.addProperty(ActionAnimationProperty.REMOVE_DELTA_MOVEMENT, false);
+        return lariat;
+    }
+
+    /** Over the arm and onto the back; only the push moves him, the way Todo flies. */
+    private static <A extends LongHitAnimation> A turnsOverTheArm(A fall) {
+        fall.addProperty(ActionAnimationProperty.REMOVE_DELTA_MOVEMENT, false);
+        fall.addProperty(ActionAnimationProperty.STOP_MOVEMENT, false);
+        return HeavyImpact.foldsFirst(staysAtTheFist(fall), HANGS_OVER_THE_ARM, SpecialHit.AIR_LARIAT);
     }
 
     /** The two drawings of a run-up for somebody near. */

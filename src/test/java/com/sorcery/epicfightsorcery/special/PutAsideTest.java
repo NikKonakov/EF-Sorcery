@@ -31,6 +31,13 @@ class PutAsideTest {
         assertTrue(PutAside.is(SpecialMove.GUARD_CRASH) && PutAside.is(SpecialHit.CRASH_RAM) && PutAside.is(SpecialPhases.GUARD_CRASH));
     }
 
+    /** Only the jump onto the enemy's head has gone; the elbow is there after a long fall. */
+    @Test
+    void todosStompIsPutAside() {
+        assertTrue(PutAside.is(SpecialHit.ELBOW_STOMP));
+        assertFalse(PutAside.is(SpecialMove.ELBOW_DROP) || PutAside.is(SpecialHit.ELBOW_DROP) || PutAside.is(SpecialPhases.ELBOW_DROP));
+    }
+
     @Test
     void noKeyGivesItAndTheBookDoesNotNameIt() {
         for (SpecialMove move : SpecialMove.values()) {

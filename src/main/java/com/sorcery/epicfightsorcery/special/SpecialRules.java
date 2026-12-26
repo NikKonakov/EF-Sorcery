@@ -22,8 +22,14 @@ public final class SpecialRules {
         /** Sprinting, long enough for the run to be more than a double tap. */
         RUNNING,
         AIR,
+        /** The same after he has fallen {@link AirDropRules#LONG_FALL} blocks, about half a second. Only Todo does something else then. */
+        LONG_FALL,
         /** Swimming, riding, gliding, flying: no special. */
-        NONE
+        NONE;
+
+        public boolean isInTheAir() {
+            return this == AIR || this == LONG_FALL;
+        }
     }
 
     /**
@@ -54,25 +60,26 @@ public final class SpecialRules {
             case DIVERGENT -> switch (situation) {
                 case STANDING -> SpecialMove.TWO_HAND_PUSH;
                 case RUNNING -> SpecialMove.FLYING_KICK;
-                case AIR -> SpecialMove.AXE_KICK;
+                case AIR, LONG_FALL -> SpecialMove.AXE_KICK;
                 default -> null;
             };
             case STEP_IN -> switch (situation) {
                 case STANDING -> SpecialMove.FINAL_BLOW;
                 case RUNNING -> SpecialMove.SLIDE;
-                case AIR -> SpecialMove.AIR_KICK;
+                case AIR, LONG_FALL -> SpecialMove.AIR_KICK;
                 default -> null;
             };
             case BRACED -> switch (situation) {
                 case STANDING -> SpecialMove.GROUND_BLOW;
                 case RUNNING -> SpecialMove.DROPKICK;
-                case AIR -> SpecialMove.ELBOW_DROP;
+                case AIR -> SpecialMove.AIR_LARIAT;
+                case LONG_FALL -> SpecialMove.ELBOW_DROP;
                 default -> null;
             };
             case FOLDING -> switch (situation) {
                 case STANDING -> SpecialMove.CHASE_TOP;
                 case RUNNING -> SpecialMove.CHASE_START;
-                case AIR -> SpecialMove.CHASE_STOMP;
+                case AIR, LONG_FALL -> SpecialMove.CHASE_STOMP;
                 default -> null;
             };
         };
@@ -171,7 +178,7 @@ public final class SpecialRules {
      */
     public static List<SpecialMove> all(FightingStyle style) {
         Set<SpecialMove> moves = new LinkedHashSet<>();
-        for (Situation situation : List.of(Situation.STANDING, Situation.RUNNING, Situation.AIR)) {
+        for (Situation situation : List.of(Situation.STANDING, Situation.RUNNING, Situation.AIR, Situation.LONG_FALL)) {
             for (ChaseRules.Held held : ChaseRules.Held.values()) {
                 pick(style, situation, held).ifPresent(moves::add);
             }
@@ -262,12 +269,13 @@ public final class SpecialRules {
         return others <= 0 ? 0.0F : Math.min(each, 1.0F / others);
     }
 
-    public static Situation situation(boolean canAct, boolean floorNear, int sprintTicks) {
+    /** @param fallen blocks he has fallen already */
+    public static Situation situation(boolean canAct, boolean floorNear, int sprintTicks, float fallen) {
         if (!canAct) {
             return Situation.NONE;
         }
         if (!floorNear) {
-            return Situation.AIR;
+            return fallen >= AirDropRules.LONG_FALL ? Situation.LONG_FALL : Situation.AIR;
         }
         return sprintTicks >= SPRINT_TICKS ? Situation.RUNNING : Situation.STANDING;
     }

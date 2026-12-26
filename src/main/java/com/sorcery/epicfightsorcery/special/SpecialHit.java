@@ -97,11 +97,13 @@ public enum SpecialHit {
     HAMMER("hammer", 1.65, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** The floor around such a blow with both hands ({@link SpecialAims#hammer}). */
     HAMMER_SPLASH("hammerSplash", 0.6, 1.0, 0.5F, 2.0),
-    /** Before the elbow, on an enemy close by: Todo lands on his head with both feet. It holds him for the elbow ({@link AirDrop}). */
+    /** Put aside ({@link PutAside}). Before the elbow, on an enemy close by: Todo lands on his head with both feet. It holds him for the elbow ({@link AirDrop}). */
     ELBOW_STOMP("elbowStomp", 1.3, 0.0, SpecialHit.STAGGER_SECONDS),
     /** Grows with the fall, see {@link SpecialRules#elbowDamage}. After the stomp it counts as a fall of four blocks. */
     ELBOW_DROP("elbowDrop", 2.0, 0.0, SpecialHit.KNOCKDOWN, 2.0),
     ELBOW_SPLASH("elbowSplash", 0.75, 1.5, 0.5F),
+    /** The arm at the neck, for each one it meets: he turns over it onto his back, his feet to Todo, and slides on a little the way Todo flies. */
+    AIR_LARIAT("airLariat", 2.0, 1.4, SpecialHit.KNOCKDOWN, 2.0),
     /** The shoulder: far away and still on his feet. A wall behind him stops him, and then he stands stunned ({@link #stunsAtAWall}). */
     SHOULDER_SHOVE("shoulderShove", 1.3, 4.5, SpecialHit.STAGGER_SECONDS, 1.5),
     /** The whole arm, for each one it meets: all of them fly to the side it goes to ({@link #sweepsAside}). */
@@ -187,7 +189,7 @@ public enum SpecialHit {
             case TWO_HAND_PUSH, FLYING_KICK, AXE_KICK, AXE_SPLASH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_STRAIGHT, BACK_KICK, CRASH_RAM -> FightingStyle.DIVERGENT;
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, LIVER_BLOW, KNEE_UP, CARTWHEEL_KICK, COUNTER_HOOK, COUNTER_PUNCH, COUNTER_LAST,
                  RISING_UPPERCUT, AIR_KICK -> FightingStyle.STEP_IN;
-            case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_STOMP, ELBOW_DROP, ELBOW_SPLASH, SHOULDER_SHOVE,
+            case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_STOMP, ELBOW_DROP, ELBOW_SPLASH, AIR_LARIAT, SHOULDER_SHOVE,
                  SIDE_SWEEP, BRACE_ANSWER -> FightingStyle.BRACED;
             case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_RUSH, CHASE_LOW, CHASE_START, CHASE_HEADBUTT,
                  CHASE_STOMP, CHASE_STOMP_SPLASH, CHASE_STORM_KICK, CHASE_STORM_HEEL, CHASE_TOP_KICK, CHASE_TOP -> FightingStyle.FOLDING;
@@ -267,7 +269,7 @@ public enum SpecialHit {
     public HitKind impact() {
         return switch (this) {
             case FINAL_BLOW -> HitKind.HEAVIEST;
-            case FLYING_KICK, BACK_KICK, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_LAST, AIR_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> HitKind.HEAVY;
+            case FLYING_KICK, BACK_KICK, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_LAST, AIR_KICK, AIR_LARIAT, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> HitKind.HEAVY;
             // As long as a special without weight: after the uppercut he has to follow the enemy up, and after the others the series goes on.
             case RISING_UPPERCUT, LIVER_BLOW, KNEE_UP -> HitKind.SPECIAL;
             default -> null;

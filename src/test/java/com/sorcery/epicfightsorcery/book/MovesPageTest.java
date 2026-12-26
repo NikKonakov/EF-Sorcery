@@ -41,6 +41,9 @@ class MovesPageTest {
                 assertTrue(lists(style, move, When.RUNNING), style + ": " + move));
             SpecialRules.pick(style, Situation.AIR).ifPresent(move ->
                 assertTrue(lists(style, move, When.IN_THE_AIR), style + ": " + move));
+            // What is no other move than out of a jump has no second line.
+            SpecialRules.pick(style, Situation.LONG_FALL).ifPresent(move ->
+                assertEquals(!SpecialRules.pick(style, Situation.AIR).equals(Optional.of(move)), lists(style, move, When.AFTER_A_FALL), style + ": " + move));
         }
     }
 

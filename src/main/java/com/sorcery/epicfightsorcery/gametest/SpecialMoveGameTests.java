@@ -380,7 +380,8 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.CHASE_FORWARD, SorcerySpecials.CHASE_UP, SorcerySpecials.CHASE_DOWN, SorcerySpecials.CHASE_OFF,
             SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_STORM,
             SorcerySpecials.CHASE_STORM_HOP, SorcerySpecials.CHASE_OFF_FAR, SorcerySpecials.RISING_UPPERCUT, SorcerySpecials.AIR_KICK,
-            SorcerySpecials.ELBOW_DROP, SorcerySpecials.ELBOW_DROP_SHORT, SorcerySpecials.ELBOW_DROP_TURNED, SorcerySpecials.ELBOW_STOMP));
+            SorcerySpecials.ELBOW_DROP, SorcerySpecials.ELBOW_DROP_SHORT, SorcerySpecials.ELBOW_DROP_TURNED, SorcerySpecials.ELBOW_STOMP,
+            SorcerySpecials.AIR_LARIAT));
         // Their drawings for somebody near, too.
         clips.addAll(SorcerySpecials.nearOf(SpecialPhases.DROPKICK));
         clips.addAll(SorcerySpecials.nearOf(SpecialPhases.CHASE_RUN));
@@ -407,7 +408,7 @@ public final class SpecialMoveGameTests {
         return clips;
     }
 
-    /** Each clip was loaded, holds its strikes in order, and only the dropkick, Todo's special in the air, Mahito's leaps and Itadori's two in the air may lift the player. */
+    /** Each clip was loaded, holds its strikes in order, and only the dropkick, Todo's specials in the air, Mahito's leaps and Itadori's two in the air may lift the player. */
     @GameTest(template = "empty")
     public static void everySpecialFitsIntoItsClip(GameTestHelper helper) {
         List<AnimationAccessor<SpecialAnimation>> lifting = liftingClips();
@@ -2397,7 +2398,7 @@ public final class SpecialMoveGameTests {
             || move == SpecialMove.SLIDE || move == SpecialMove.HAMMER || move.isLeap() && move != SpecialMove.CHASE_OFF
             || move == SpecialMove.SHOULDER_SHOVE || move == SpecialMove.SIDE_SWEEP || move == SpecialMove.BRACE_ANSWER || move == SpecialMove.CARTWHEEL_KICK || move == SpecialMove.LIVER_BLOW || move == SpecialMove.KNEE_UP
             || move == SpecialMove.RISING_UPPERCUT || move == SpecialMove.AIR_KICK || move == SpecialMove.TWO_HAND_PUSH || move == SpecialMove.FLYING_KICK
-            || move == SpecialMove.AXE_KICK || move == SpecialMove.BACK_KICK);
+            || move == SpecialMove.AXE_KICK || move == SpecialMove.BACK_KICK || move == SpecialMove.AIR_LARIAT);
         if (staggersOn ? stood[0] > 0 : stood[0] * TICK < SHORTEST_POSE - 0.001F) {
             faults.add("stood for " + stood[0] * TICK + " s");
         }
@@ -2507,7 +2508,7 @@ public final class SpecialMoveGameTests {
         List<AnimationAccessor<SpecialAnimation>> clips = List.of(SorcerySpecials.TWO_HAND_PUSH, SorcerySpecials.FLYING_KICK, SorcerySpecials.AXE_KICK, SorcerySpecials.RETURN_BLOW,
             SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW,
             SorcerySpecials.SLIDE, SorcerySpecials.GROUND_BLOW, SorcerySpecials.DROPKICK, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER,
-            SorcerySpecials.ELBOW_DROP, SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.BRACE_ANSWER_STRIKE,
+            SorcerySpecials.ELBOW_DROP, SorcerySpecials.AIR_LARIAT, SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.BRACE_ANSWER_STRIKE,
             SorcerySpecials.CHASE_FORWARD,
             SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_TOP, SorcerySpecials.cartwheel(false).kick(),
             SorcerySpecials.liverBlow(false).kick(), SorcerySpecials.KNEE_UP, SorcerySpecials.backKick(false).kick());

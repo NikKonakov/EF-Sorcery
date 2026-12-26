@@ -754,17 +754,7 @@ public final class SpecialPaths {
      * @param landing seconds in the clip where the floor is met
      */
     public static PlaybackSpeedModifier waitsForTheFloor(float holdAt, float landing) {
-        return (self, patch, speed, prevElapsedTime, elapsedTime) -> {
-            // Up to the waiting picture and past it the clip just plays.
-            if (prevElapsedTime + TICK * speed <= holdAt || prevElapsedTime > holdAt + 0.001F) {
-                return speed;
-            }
-            if (floorIsNear(patch.getOriginal(), landing - holdAt)) {
-                return speed;
-            }
-            // The rest of the way to the waiting picture, and nothing once it is reached.
-            return Math.max(0.0F, (holdAt - prevElapsedTime) / TICK);
-        };
+        return waitsAt(holdAt, faller -> heightAboveFloor(faller, 16.0) <= AirDropRules.DROPS * (landing - holdAt) / TICK);
     }
 
     /**
@@ -772,13 +762,19 @@ public final class SpecialPaths {
      * rest of the way to the landing. Both sides know how far he has fallen.
      */
     public static PlaybackSpeedModifier waitsForTheFall(float holdAt, float landing) {
+        float ticks = (landing - holdAt) / TICK;
+        return waitsAt(holdAt, faller -> heightAboveFloor(faller, 16.0) <= SpecialRules.fallsIn(faller.fallDistance, ticks));
+    }
+
+    /** What the two have in common: the clip waits in one picture until the floor is so near, or something else has caught him. */
+    static PlaybackSpeedModifier waitsAt(float holdAt, Predicate<LivingEntity> floorIsNear) {
         return (self, patch, speed, prevElapsedTime, elapsedTime) -> {
-            LivingEntity faller = patch.getOriginal();
-            float ticks = (landing - holdAt) / TICK;
-            if (prevElapsedTime + TICK * speed <= holdAt || prevElapsedTime > holdAt + 0.001F || isCaught(faller)
-                    || heightAboveFloor(faller, 16.0) <= SpecialRules.fallsIn(faller.fallDistance, ticks)) {
+            // Up to the waiting picture and past it the clip just plays.
+            if (prevElapsedTime + TICK * speed <= holdAt || prevElapsedTime > holdAt + 0.001F || isCaught(patch.getOriginal())
+                    || floorIsNear.test(patch.getOriginal())) {
                 return speed;
             }
+            // The rest of the way to the waiting picture, and nothing once it is reached.
             return Math.max(0.0F, (holdAt - prevElapsedTime) / TICK);
         };
     }
@@ -787,10 +783,6 @@ public final class SpecialPaths {
     static boolean isCaught(LivingEntity faller) {
         return faller.onGround() || faller.isInWater() || faller.isInLava() || faller.onClimbable() || faller.isFallFlying()
             || faller instanceof Player player && player.getAbilities().flying;
-    }
-
-    private static boolean floorIsNear(LivingEntity faller, float seconds) {
-        return isCaught(faller) || heightAboveFloor(faller, 16.0) <= AirDropRules.DROPS * seconds / TICK;
     }
 
     /** Blocks between the feet and the floor or water below, at most {@code most}. */

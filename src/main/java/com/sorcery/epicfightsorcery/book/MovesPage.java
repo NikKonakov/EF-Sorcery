@@ -62,7 +62,9 @@ public final class MovesPage {
     private static List<BookMove> specials(FightingStyle style) {
         List<BookMove> specials = new ArrayList<>();
         for (Situation situation : Situation.values()) {
-            SpecialRules.pick(style, situation).map(move -> special(move, whenIn(situation))).ifPresent(specials::add);
+            // Three of the styles do the same after a long fall as out of a jump: one line.
+            SpecialRules.pick(style, situation).filter(move -> situation != Situation.LONG_FALL || !SpecialRules.pick(style, Situation.AIR).equals(Optional.of(move)))
+                .map(move -> special(move, whenIn(situation))).ifPresent(specials::add);
             if (situation == Situation.STANDING) {
                 SpecialRules.toTheSide(style).map(move -> special(move, When.TO_THE_SIDE)).ifPresent(specials::add);
             }
@@ -160,6 +162,7 @@ public final class MovesPage {
             case STANDING -> When.STANDING;
             case RUNNING -> When.RUNNING;
             case AIR -> When.IN_THE_AIR;
+            case LONG_FALL -> When.AFTER_A_FALL;
             // The rules give no special here.
             case NONE -> When.ALWAYS;
         };

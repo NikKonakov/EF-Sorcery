@@ -66,7 +66,7 @@ public final class LowMobGameTests {
     /** Into the air he goes so high; a jump is 1.25. */
     private static final double IN_A_JUMP = 1.0;
     /** The specials whose place is in the air. The elbow drop has rules of its own there ({@code AirDropGameTests}). */
-    private static final Set<SpecialMove> IN_THE_AIR = Set.of(SpecialMove.AXE_KICK, SpecialMove.AIR_KICK, SpecialMove.CHASE_STOMP);
+    private static final Set<SpecialMove> IN_THE_AIR = Set.of(SpecialMove.AXE_KICK, SpecialMove.AIR_KICK, SpecialMove.AIR_LARIAT, SpecialMove.CHASE_STOMP);
     /**
      * Not asked. Nobody low can be gone round, so the key gives another move. The two leaps up and down are drawn for somebody who hangs in the air, and need
      * energy. The elbow drop: see above.

@@ -320,7 +320,6 @@ public final class SorceryConfig {
     private static final ModConfigSpec.DoubleValue SPECIAL_RUN_UP_SPEED;
     public static final ModConfigSpec.DoubleValue SPECIAL_WAVE_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_SAFE_FALL;
-    public static final ModConfigSpec.DoubleValue SPECIAL_ELBOW_RISE;
     private static final ModConfigSpec.DoubleValue SPECIAL_BROKEN_BLOCK_SECONDS;
     private static final ModConfigSpec.DoubleValue SPECIAL_DROPKICK_BROKEN_SECONDS;
     public static final ModConfigSpec.DoubleValue SPECIAL_DROPKICK_BROKEN_PUSH;
@@ -1012,10 +1011,6 @@ public final class SorceryConfig {
             .comment("Blocks of a fall that do not hurt whoever lands on an enemy with his elbow. What is above that hurts as always,",
                 "and with nobody hit all of it does.")
             .defineInRange("elbowSafeFall", 12.0, 0.0, 1000.0));
-        SPECIAL_ELBOW_RISE = track(builder
-            .comment("The Powerhouse's special in the air near an enemy: he jumps on his head and from there so many blocks up, less under a",
-                "low ceiling. Below 3 he does not turn over, below 1 he does not jump on anybody.")
-            .defineInRange("elbowRiseBlocks", 5.5, 0.0, 10.0));
         SPECIAL_STOMP_RADIUS = track(builder
             .comment("Blocks from the middle of the Trickster's stomp on the floor within which its splash reaches enemies.")
             .defineInRange("stompRadius", 2.5, 0.0, 16.0));

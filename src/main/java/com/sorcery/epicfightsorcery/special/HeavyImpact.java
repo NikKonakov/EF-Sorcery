@@ -65,6 +65,7 @@ public final class HeavyImpact {
             return hit == SpecialHit.RISING_UPPERCUT || hit == SpecialHit.KNEE_UP ? new Fall(SorcerySpecials.THROWN_UP, SorcerySpecials.DIES_THROWN_UP)
                 : hit.leavesHimStanding() ? new Fall(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_FOLDED)
                 : hit.drivesDownWhomItKills() ? new Fall(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DRIVEN_INTO_THE_FLOOR)
+                : hit == SpecialHit.AIR_LARIAT ? new Fall(SorcerySpecials.FLIPPED, SorcerySpecials.DIES_FLIPPED)
                 : hit.impact() == HitKind.HEAVIEST ? new Fall(SorcerySpecials.THROWN_LAST, SorcerySpecials.DIES_THROWN_LAST)
                 : new Fall(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_THROWN);
         }
@@ -129,7 +130,7 @@ public final class HeavyImpact {
     private static void turnsTo(LivingEntity target, Vec3 place) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         if (patch != null && !(target instanceof Player) && Stream.of(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_THROWN, SorcerySpecials.THROWN_UP,
-                SorcerySpecials.DIES_THROWN_UP, SorcerySpecials.DIES_FOLDED, SorcerySpecials.DRIVEN_INTO_THE_FLOOR, SorcerySpecials.THROWN_LAST, SorcerySpecials.DIES_THROWN_LAST, SorcerySpecials.KICKED_OVER_RIGHT, SorcerySpecials.KICKED_OVER_LEFT)
+                SorcerySpecials.DIES_THROWN_UP, SorcerySpecials.DIES_FOLDED, SorcerySpecials.DRIVEN_INTO_THE_FLOOR, SorcerySpecials.FLIPPED, SorcerySpecials.DIES_FLIPPED, SorcerySpecials.THROWN_LAST, SorcerySpecials.DIES_THROWN_LAST, SorcerySpecials.KICKED_OVER_RIGHT, SorcerySpecials.KICKED_OVER_LEFT)
                 .anyMatch(fall -> SpecialMoves.isPlaying(patch, fall.registryName().toString()))) {
             target.lookAt(EntityAnchorArgument.Anchor.FEET, place);
         }

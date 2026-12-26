@@ -267,6 +267,7 @@ public final class HitStopGameTests {
         arrives(wrong, SorcerySpecials.CHASE_DOWN, 0.613F, body);
         arrives(wrong, SorcerySpecials.CHASE_HEADBUTT, 0.612F, body);
         arrives(wrong, SorcerySpecials.AIR_KICK, 0.350F, body);
+        arrives(wrong, SorcerySpecials.AIR_LARIAT, 0.368F, body);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
 
         // That is what the clients are told, with the clip whose time they ask. A sword is held at the touch, as before.

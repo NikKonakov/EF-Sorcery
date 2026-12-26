@@ -325,6 +325,8 @@ The new rules of the Focus (Dec 25) have `gametest/FocusGainGameTests.java` (wha
 
 They do not see that the player's own client hears of the parry (`special/ChasePayload`), nor the sparks (`client/fx/SpecialFxClient`).
 
+Todo's lariat has `gametest/LariatGameTests.java`: from four heights a husk at four distances is met once, lies on its back over the arm and is pushed along, and he is on the floor soon after; two beside each other go down, nobody behind him or far to his left; a miss ends on one knee; a dead one turns over the arm too; and after four blocks of fall the key gives the elbow.
+
 The movement keys from standing have `gametest/NeutralKeyGameTests.java`: for every style and key the slot shows the move, the press begins it, and while it waits the same key gives the special without a key; a side key and "back" give nothing of their own there, only "sneak" does; and an empty wait of the Powerhouse is longer from neutral than in the series. `aCounterThatWaitsLeavesItsKey` in `SpecialCooldownGameTests` holds the rule for the series, where "sneak" gives the stance too and "back" what no key gives (`CounterGameTests.sneakAfterAHitGivesTheStance`).
 
 Whom the Brawler's answer meets has `CounterGameTests.theAnswerMeetsEverybodyInFrontOfHim`: two beside the one who struck get every punch for a share, not the hook; the healthy one falls with him, the weak one dies of the last blow and flies to his own side; nobody touches the one behind him and a cow.

@@ -28,9 +28,10 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Todo's special in the air (the author, Dec 25). Every way ends in the same blow: he hangs, raises the elbow and drops like
- * a stone. Near an enemy he lands on his head first, sits there as low as he can, throws himself up again and turns over,
- * and the enemy hangs there limp until the elbow comes down on him. {@link AirDropRules} says which way and how fast.
+ * Todo's special after a long fall (the author, Dec 25; out of a jump he has the {@link Lariat} since Dec 26). Every way ends in the same blow: he
+ * hangs, raises the elbow and drops like a stone. The ways that begin with less of a fall are put aside ({@link PutAside}): near an enemy he lands on
+ * his head first, sits there as low as he can, throws himself up again and turns over, and the enemy hangs there limp until the elbow comes down on
+ * him. {@link AirDropRules} says which way and how fast.
  * <p>
  * The first half of this class runs on the server: it chooses at the press, and {@link SpecialMoves#tick} asks it what
  * follows the jump onto the enemy. The second half moves the player, on his own client, tick by tick
@@ -48,6 +49,8 @@ public final class AirDrop {
     /** He sinks with the head under him, so it has to be a body like a player's. */
     private static final float SMALLEST = 1.4F;
     private static final float TALLEST = 2.4F;
+    /** From his head he throws himself so many blocks up, less under a low ceiling. */
+    private static final double RISES = 5.5;
     /** On his own screen he lands on him wherever he goes; with lag the server sees him this far away then. */
     private static final double STILL_UNDER_HIM = 3.2;
     private static final double STILL_AS_HIGH = 2.5;
@@ -195,7 +198,7 @@ public final class AirDrop {
     }
 
     private static double riseFrom(LivingEntity mover, Vec3 place) {
-        return SpecialPaths.roomAbove(mover, place, SorceryConfig.SPECIAL_ELBOW_RISE.get());
+        return SpecialPaths.roomAbove(mover, place, RISES);
     }
 
     // =====================================================================

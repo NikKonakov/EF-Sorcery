@@ -220,12 +220,12 @@ public final class SpecialMoves {
             return afterADodge;
         }
         SpecialRules.Situation situation = situation(patch);
-        if (situation == SpecialRules.Situation.AIR && isPlaying(patch, SorcerySpecials.RISING_UPPERCUT.registryName().toString())) {
+        if (situation.isInTheAir() && isPlaying(patch, SorcerySpecials.RISING_UPPERCUT.registryName().toString())) {
             return Optional.empty(); // The kick at the top belongs to the strengthened uppercut, which comes with a later step.
         }
         // A hit has just landed: what follows it in this style. In the air only the leaps of the chase do.
         Optional<SpecialMove> followUp = situation == SpecialRules.Situation.NONE ? Optional.empty()
-            : Chasing.next(patch, held).filter(move -> move.isLeap() || situation != SpecialRules.Situation.AIR);
+            : Chasing.next(patch, held).filter(move -> move.isLeap() || !situation.isInTheAir());
         return (followUp.isPresent() ? followUp
             : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation, held, Chasing.isInASeries(patch), move -> canBegin(patch, move, held)))
                 .filter(move -> !SpecialRules.onlyFromNeutral(move) || !Chasing.isInASeries(patch)))
@@ -335,7 +335,7 @@ public final class SpecialMoves {
         boolean thrown = Airborne.isThrown(player);
         boolean floorNear = player.onGround() || thrown
             || !player.level().noCollision(player, player.getBoundingBox().move(0.0, -SpecialRules.AIR_FROM_BLOCKS, 0.0));
-        return SpecialRules.situation(canAct, floorNear, player.isSprinting() && !thrown ? sprintTicks(patch) : 0);
+        return SpecialRules.situation(canAct, floorNear, player.isSprinting() && !thrown ? sprintTicks(patch) : 0, player.fallDistance);
     }
 
     /**

@@ -91,7 +91,7 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
         return new StyleStrengths(
                 punch(style) * averageOfTheSeries(style),
                 average(style, move -> move.group().special() || move.when() == When.IN_A_ROW, move -> damagePerSecond(style, move)),
-                average(style, move -> move.when() != When.RUNNING && move.when() != When.IN_THE_AIR, move -> reach(style, move)),
+                average(style, move -> move.when() != When.RUNNING && move.when() != When.IN_THE_AIR && move.when() != When.AFTER_A_FALL, move -> reach(style, move)),
                 average(style, move -> true, move -> enemies(style, move)));
     }
 
@@ -215,6 +215,7 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
             case BRACE_ANSWER -> List.of(SpecialHit.BRACE_ANSWER);
             case GROUND_BLOW -> List.of(SpecialHit.GROUND_BLOW);
             case DROPKICK -> List.of(SpecialHit.DROPKICK);
+            case AIR_LARIAT -> List.of(SpecialHit.AIR_LARIAT);
             case ELBOW_DROP -> List.of(SpecialHit.ELBOW_DROP);
             case HAMMER -> List.of(SpecialHit.HAMMER);
             case CHASE_START -> List.of(SpecialHit.CHASE_START);
@@ -277,7 +278,7 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
             case CHASE_STOMP -> 1.4 + HEAVY_CATCHES_UP + FLOOR_BLOW;
             case CHASE_TOP -> 0.62 + HEAVY_CATCHES_UP + TOP_RADIUS + HALF_A_BODY;
             // Out of a sprint and out of a jump: not counted.
-            case FLYING_KICK, AXE_KICK, GUARD_CRASH, SLIDE, AIR_KICK, DROPKICK, ELBOW_DROP -> throw new IllegalArgumentException(move.id());
+            case FLYING_KICK, AXE_KICK, GUARD_CRASH, SLIDE, AIR_KICK, DROPKICK, AIR_LARIAT, ELBOW_DROP -> throw new IllegalArgumentException(move.id());
         };
     }
 
@@ -296,7 +297,8 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
             // Everybody but the one behind him, and here too the others get a share.
             case COUNTER_BARRAGE -> 1.0 + (CROWD - 2) * CROWD_SHARE;
             case TWO_HAND_PUSH -> CROWD - 1;
-            case GUARD_CRASH -> 3.0;
+            // Shoulder to shoulder in front of him.
+            case GUARD_CRASH, AIR_LARIAT -> 3.0;
             case FLYING_KICK, RETURN_BLOW, BACK_KICK, FINAL_BLOW, SLIDE, LIVER_BLOW, KNEE_UP, CARTWHEEL_KICK, RISING_UPPERCUT, AIR_KICK, DROPKICK, SHOULDER_SHOVE,
                  BRACE_ANSWER, CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_STORM, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_HEADBUTT -> 1.0;
         };

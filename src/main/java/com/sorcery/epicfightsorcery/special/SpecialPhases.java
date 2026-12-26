@@ -63,6 +63,8 @@ public enum SpecialPhases {
      * fall, without the wait for the floor; the two other ways into it begin later ({@link AirDropRules.Way}) and take less.
      */
     ELBOW_DROP("elbowCrash", new Lengths(0.60F, 0.10F, 0.55F, 0.60F, 0.85F)),
+    /** Its wind-up is that of a jump. From higher up he waits with the arm back until the floor is near. The endlag after a miss is counted from the landing. */
+    AIR_LARIAT("airLariat", new Lengths(0.38F, 0.17F, 0.38F, 0.60F, 0.98F)),
     /** The end of Todo's series. It begins in the pose the last hit leaves him in. */
     HAMMER("hammer", new Lengths(0.53F, 0.10F, 0.30F, 0.50F, 0.90F)),
     SHOULDER_SHOVE("shoulderShove", new Lengths(0.40F, 0.12F, 0.35F, 0.55F, 0.95F)),
@@ -159,6 +161,7 @@ public enum SpecialPhases {
             case AIR_KICK -> AIR_KICK;
             case GROUND_BLOW -> GROUND_BLOW;
             case DROPKICK -> DROPKICK;
+            case AIR_LARIAT -> AIR_LARIAT;
             case ELBOW_DROP -> ELBOW_DROP;
             case HAMMER -> HAMMER;
             case SHOULDER_SHOVE -> SHOULDER_SHOVE;

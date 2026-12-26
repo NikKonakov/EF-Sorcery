@@ -44,6 +44,8 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
         SNEAKING("sneaking"),
         RUNNING("running"),
         IN_THE_AIR("in_the_air"),
+        /** In the air, after a fall of some blocks. */
+        AFTER_A_FALL("after_a_fall"),
         /** Right after a hit of the ground combo has landed; the next three with this movement key held. */
         AFTER_COMBO("after_combo"),
         COMBO_AND_SIDE("combo_and_side"),

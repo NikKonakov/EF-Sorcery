@@ -58,7 +58,9 @@ public enum SpecialMove {
     GROUND_BLOW("ground_blow", 0.0F, 0.0F),
     /** Braced, running: both soles first. */
     DROPKICK("dropkick", 0.0F, 0.0F),
-    /** Braced, in the air: falls on the enemy with the elbow. */
+    /** Braced, out of a jump: he throws himself behind his right arm, and everybody in front of him turns over it onto his back ({@link Lariat}). */
+    AIR_LARIAT("air_lariat", 0.0F, 0.0F),
+    /** Braced, after a fall of four blocks: drops like a stone, with the elbow first ({@link AirDrop}). */
     ELBOW_DROP("elbow_drop", 0.0F, 0.0F),
     /** Braced, after the last hit of the combo: both arms go round at his sides, meet over the enemy and drive him into the floor. */
     HAMMER("hammer", 0.0F, 0.0F),
