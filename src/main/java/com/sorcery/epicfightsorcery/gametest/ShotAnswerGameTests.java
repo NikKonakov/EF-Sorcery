@@ -1,0 +1,281 @@
+package com.sorcery.epicfightsorcery.gametest;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.special.SpecialCast;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import javax.annotation.Nullable;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.animation.AnimationPlayer;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * The other answer of the Brawler's stance with Focus: he lets a shot go past, is gone, and comes out behind whoever shot with a far lunge. What a blow
+ * from close by sets off is in {@code CounterGameTests}.
+ */
+@GameTestHolder(EpicFightSorcery.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class ShotAnswerGameTests {
+
+    private ShotAnswerGameTests() {
+    }
+
+    private static final int LONG = 20;
+    private static final float HEALTH = 200.0F;
+    /** In the stance, while it listens. */
+    private static final float LISTENS = 0.40F;
+
+    /** One stance and one shot at it, tick by tick. */
+    private static final class Run {
+        private final GameTestHelper helper;
+        private final ServerPlayer player;
+        private final ServerPlayerPatch patch;
+        private final SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
+        @Nullable
+        private Mob shooter;
+        @Nullable
+        private Arrow arrow;
+        /** The shot comes only after so many ticks. */
+        private int shotAfter;
+        private boolean slipped;
+        private boolean gone;
+        private boolean lunged;
+        private boolean wasHit;
+        private Vec3 cameOut = Vec3.ZERO;
+
+        private Run(GameTestHelper helper, StyleStep step) {
+            this.helper = helper;
+            this.player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_shot", FightingStyle.STEP_IN);
+            this.patch = SpecialMoveGameTests.patchOf(helper, player);
+            // A stand-in cannot be hurt for real, but what is asked before the damage is asked all the same.
+            player.getAbilities().invulnerable = false;
+            DivergentFist.forgetAfterDeath(player);
+            SorceryData data = SorceryPlayers.get(player);
+            data.setStyleStep(step);
+            data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+            data.setFocus(1.0F);
+            player.setPos(SpecialMoveGameTests.RUNWAY);
+            patch.setModelYRot(0.0F, false);
+            patch.preTick();
+        }
+
+        private Run shooterAt(double ahead, double up) {
+            shooter = SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0);
+            shooter.getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH);
+            shooter.setHealth(HEALTH);
+            shooter.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+            shooter.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, up, ahead));
+            shooter.setNoGravity(up > 0.0 || ahead > LONG);
+            shooter.setOnGround(up == 0.0);
+            return this;
+        }
+
+        /** The stance, and as soon as it listens the shot: an arrow that is there at once, or one that flies at him from this far away. */
+        private Run play(double fliesFrom) {
+            return SpecialMoveGameTests.withItsWay(SorcerySpecials.COUNTER_LUNGE, () -> plays(fliesFrom));
+        }
+
+        private Run plays(double fliesFrom) {
+            arrow = EntityType.ARROW.create(helper.getLevel());
+            helper.assertTrue(arrow != null, "no arrow could be made");
+            arrow.setOwner(shooter);
+            arrow.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 1.2, Math.abs(fliesFrom)));
+            arrow.setNoGravity(true);
+            arrow.setDeltaMovement(0.0, 0.0, fliesFrom < 0.0 ? 1.5 : -1.5);
+            SpecialMoves.start(patch, SpecialMove.COUNTER_BARRAGE);
+            boolean shot = false;
+            for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE; tick++) {
+                patch.preTick();
+                AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+                if (!shot && tick >= shotAfter && !playing.getAnimation().get().isLinkAnimation() && playing.getElapsedTime() >= LISTENS) {
+                    shot = true;
+                    if (Math.abs(fliesFrom) > 1.0) {
+                        helper.getLevel().addFreshEntity(arrow);
+                    } else {
+                        DamageSource source = player.damageSources().arrow(arrow, shooter);
+                        wasHit = patch.tryHurt(source, 3.0F).resultType.dealtDamage();
+                    }
+                }
+                if (SpecialMoveGameTests.plays(patch, SorcerySpecials.COUNTER_LUNGE)) {
+                    if (!lunged) {
+                        cameOut = player.position();
+                    }
+                    lunged = true;
+                    traveller.go(patch, SorcerySpecials.COUNTER_LUNGE.get());
+                }
+                SpecialMoves.tick(patch);
+                slipped |= SpecialMoveGameTests.plays(patch, SorcerySpecials.COUNTER_SLIPS_A_SHOT);
+                gone |= SpecialMoveGameTests.plays(patch, SorcerySpecials.SPRINT_GONE);
+                if (shooter != null) {
+                    EventHooks.fireEntityTickPre(shooter);
+                    shooter.tick();
+                    EventHooks.fireEntityTickPost(shooter);
+                }
+            }
+            return this;
+        }
+
+        private double came() {
+            return cameOut.z - SpecialMoveGameTests.RUNWAY.z;
+        }
+
+        private float taken() {
+            return shooter == null ? 0.0F : HEALTH - shooter.getHealth();
+        }
+
+        private float focus() {
+            return SorceryPlayers.get(player).getFocus();
+        }
+
+        private void leave() {
+            if (shooter != null) {
+                shooter.discard();
+            }
+            if (arrow != null) {
+                arrow.discard();
+            }
+            DivergentFist.forgetAfterDeath(player);
+            player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
+            SorceryPlayers.get(player).reset();
+        }
+
+        @Override
+        public String toString() {
+            return String.format(Locale.ROOT, "hit %s, slipped %s, gone %s, lunged %s from %.2f ahead, the shooter lost %.1f and stands at %s, Focus %.2f, over %s",
+                wasHit, slipped, gone, lunged, came(), taken(), shooter == null ? "none" : shooter.position(), focus(), SpecialMoves.moveRunning(player).isEmpty());
+        }
+    }
+
+    private static void check(String what, boolean right, Run run, List<String> wrong) {
+        if (!right) {
+            wrong.add(what + ": " + run);
+        }
+        run.leave();
+    }
+
+    private static void succeed(GameTestHelper helper, List<String> wrong) {
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, LONG, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Near and far: the arrow does nothing, he comes out behind the shooter, the fist arrives with the Focus and throws the shooter back where he came from. */
+    @GameTest(template = "empty")
+    public static void aShotBringsHimBehindTheShooter(GameTestHelper helper) {
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, LONG, null);
+        List<String> wrong = new ArrayList<>();
+        for (double away : new double[] {4.0, 8.0, 11.0}) {
+            Run run = new Run(helper, StyleStep.MASTERY).shooterAt(away, 0.0).play(0.5);
+            check("from " + away, !run.wasHit && run.slipped && run.gone && run.lunged && run.came() > away + 3.2 && run.came() < away + 3.8
+                && run.taken() > 0.0F && run.shooter.getZ() - SpecialMoveGameTests.RUNWAY.z < away - 1.0 && run.focus() < 0.002F, run, wrong);
+        }
+        succeed(helper, wrong);
+    }
+
+    /** An arrow in flight: he drops under it before it is there, and it takes nothing. */
+    @GameTest(template = "empty")
+    public static void heSeesAnArrowComing(GameTestHelper helper) {
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, LONG, null);
+        List<String> wrong = new ArrayList<>();
+        Run run = new Run(helper, StyleStep.MASTERY).shooterAt(9.0, 0.0).play(2.5);
+        check("an arrow two and a half blocks away", run.slipped && run.lunged && run.taken() > 0.0F, run, wrong);
+        Run away = new Run(helper, StyleStep.MASTERY).shooterAt(9.0, 0.0).play(-2.5);
+        check("an arrow that flies away from him", !away.slipped && away.focus() > 0.999F, away, wrong);
+        succeed(helper, wrong);
+    }
+
+    /** Without the Mastery step the special is plain, and a shot hits him as it always did. */
+    @GameTest(template = "empty")
+    public static void aPlainStanceStopsNoShot(GameTestHelper helper) {
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, LONG, null);
+        List<String> wrong = new ArrayList<>();
+        Run run = new Run(helper, StyleStep.RHYTHM).shooterAt(8.0, 0.0).play(0.5);
+        check("before Mastery", run.wasHit && !run.slipped && !run.lunged && run.focus() > 0.999F, run, wrong);
+        succeed(helper, wrong);
+    }
+
+    /** Nobody to go to: the shot goes past all the same, he stands free, and the Focus stays. */
+    @GameTest(template = "empty")
+    public static void withoutAShooterToReachHeOnlySlips(GameTestHelper helper) {
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, LONG, null);
+        List<String> wrong = new ArrayList<>();
+        Run dispenser = new Run(helper, StyleStep.MASTERY).play(0.5);
+        check("a dispenser", onlySlipped(dispenser), dispenser, wrong);
+        Run far = new Run(helper, StyleStep.MASTERY).shooterAt(SorceryConfig.STRENGTHENED.shotBlocks.get() + 1.0, 0.0).play(0.5);
+        check("somebody too far away", onlySlipped(far), far, wrong);
+        Run flying = new Run(helper, StyleStep.MASTERY).shooterAt(8.0, 4.0).play(0.5);
+        check("somebody in the air", onlySlipped(flying), flying, wrong);
+        succeed(helper, wrong);
+    }
+
+    private static boolean onlySlipped(Run run) {
+        return !run.wasHit && run.slipped && !run.gone && !run.lunged && run.taken() == 0.0F && run.focus() > 0.999F
+            && SpecialMoves.moveRunning(run.player).isEmpty() && run.patch.getEntityState().canBasicAttack();
+    }
+
+    /** A wall three blocks behind the shooter: he comes out nearer to him, and the shorter step still arrives. */
+    @GameTest(template = "empty")
+    public static void withLessRoomBehindTheShooterTheStepIsShorter(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, LONG, 11);
+        Run run = new Run(helper, StyleStep.MASTERY).shooterAt(8.0, 0.0).play(0.5);
+        check("a wall", run.lunged && run.came() > 9.2 && run.came() < 10.6 && run.taken() > 0.0F, run, wrong);
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, LONG, 11);
+        succeed(helper, wrong);
+    }
+
+    /** Two seconds into the stance the plain one is over. With Focus he still waits, and the shot is answered. */
+    @GameTest(template = "empty")
+    public static void withFocusHeWaitsLonger(GameTestHelper helper) {
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, LONG, null);
+        List<String> wrong = new ArrayList<>();
+        Run run = new Run(helper, StyleStep.MASTERY).shooterAt(8.0, 0.0);
+        run.shotAfter = 40;
+        run.play(0.5);
+        check("a shot after two seconds", !run.wasHit && run.lunged && run.taken() > 0.0F && run.focus() < 0.002F, run, wrong);
+        succeed(helper, wrong);
+    }
+
+    /** With a full gauge the shot is answered all the same: the Black Flash is only for the last punch of the barrage. */
+    @GameTest(template = "empty")
+    public static void withAFullGaugeTheShotIsStillAnswered(GameTestHelper helper) {
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, LONG, null);
+        List<String> wrong = new ArrayList<>();
+        Run run = new Run(helper, StyleStep.MASTERY).shooterAt(8.0, 0.0);
+        run.patch.toEpicFightMode(false);
+        FlashGauge.forget(run.player);
+        SorceryPlayers.get(run.player).setFlow(1.0F);
+        FlashGauge.tick(run.player);
+        FlashGauge.tick(run.player);
+        run.play(0.5);
+        float gauge = SorceryPlayers.get(run.player).getFlow();
+        run.patch.toVanillaMode(false);
+        FlashGauge.forget(run.player);
+        check("a full gauge, " + gauge + " left", run.lunged && run.taken() > 0.0F && gauge > 0.999F && run.focus() < 0.002F, run, wrong);
+        succeed(helper, wrong);
+    }
+}

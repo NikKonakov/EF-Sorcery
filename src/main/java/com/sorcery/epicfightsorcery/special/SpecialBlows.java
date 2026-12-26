@@ -105,6 +105,11 @@ public final class SpecialBlows {
         return blow != null && blow.player() == player;
     }
 
+    /** Is this blow one of a special that has spent its Focus already, for a new part that is under way? */
+    public static boolean isPaidWithFocus(ServerPlayer player) {
+        return isStriking(player) && SpecialMoves.castOf(player).focusSpent;
+    }
+
     /**
      * False once this special has spent its Focus, for a splash, and when the energy goes into a wave or into the new part of a strengthened special. Asked
      * only while {@link #isStriking}.
@@ -278,7 +283,7 @@ public final class SpecialBlows {
      * Seconds within which the attack may hit again after this blow: the special's own next blow, the wave after it, or as long as the
      * key gives another leap of the chase. 0 after the last one.
      */
-    private static float untilNextBlow(ServerPlayerPatch patch, SpecialCast cast, SpecialHit hit) {
+    static float untilNextBlow(ServerPlayerPatch patch, SpecialCast cast, SpecialHit hit) {
         if (cast.move == null) {
             return 0.0F;
         }

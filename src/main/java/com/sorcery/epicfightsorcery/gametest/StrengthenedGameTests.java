@@ -48,7 +48,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
-/** What the specials become with Focus at Mastery: the new part comes, the Focus goes into it, and with nobody there nothing is taken. */
+/** What Base's specials become with Focus at Mastery, those of the Brawler are in {@link BrawlerFormGameTests}: the new part comes, the Focus goes into it, and with nobody there nothing is taken. */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class StrengthenedGameTests {
@@ -60,7 +60,11 @@ public final class StrengthenedGameTests {
 
     /** At Mastery, with a full Focus and the energy key held. */
     private static ServerPlayer ready(GameTestHelper helper, String name) {
-        ServerPlayer player = sorcerer(helper, name, FightingStyle.DIVERGENT);
+        return ready(helper, name, FightingStyle.DIVERGENT);
+    }
+
+    static ServerPlayer ready(GameTestHelper helper, String name, FightingStyle style) {
+        ServerPlayer player = sorcerer(helper, name, style);
         SorceryData data = SorceryPlayers.get(player);
         data.setStyleStep(StyleStep.MASTERY);
         data.setFocus(1.0F);
@@ -68,7 +72,7 @@ public final class StrengthenedGameTests {
         return player;
     }
 
-    private static void leave(ServerPlayer player, Mob... mobs) {
+    static void leave(ServerPlayer player, Mob... mobs) {
         for (Mob mob : mobs) {
             mob.discard();
         }
@@ -78,7 +82,7 @@ public final class StrengthenedGameTests {
     }
 
     /** Somebody who survives everything, so many blocks ahead and to his left. */
-    private static Mob tough(GameTestHelper helper, EntityType<? extends Mob> type, double ahead, double aside) {
+    static Mob tough(GameTestHelper helper, EntityType<? extends Mob> type, double ahead, double aside) {
         Mob mob = put(helper, type, ahead);
         mob.setPos(FIELD.x + aside, FIELD.y, FIELD.z + ahead);
         mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);

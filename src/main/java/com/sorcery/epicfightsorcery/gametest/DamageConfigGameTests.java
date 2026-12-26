@@ -70,9 +70,9 @@ public final class DamageConfigGameTests {
     private static final float HEALTH = 100.0F;
     private static final float CLOSE = 0.002F;
 
-    /** The numbers no single blow shows: a splash, a fall and a wave have to be played ({@link #theFloorTheFallAndTheWaveHaveTheirNumbers}), the second heel too ({@link StrengthenedGameTests#theHeelOfTheAxeKickFallsTwice}), and so has a ram that comes late ({@link StyleHitGameTests#aRamThatComesLateIsWeak}). */
+    /** The numbers no single blow shows: a splash, a fall and a wave have to be played ({@link #theFloorTheFallAndTheWaveHaveTheirNumbers}), the second heel and the burst too ({@link StrengthenedGameTests#theHeelOfTheAxeKickFallsTwice}, {@link BrawlerFormGameTests#theFinalBlowBurstsThroughHim}), and so has a ram that comes late ({@link StyleHitGameTests#aRamThatComesLateIsWeak}). */
     private static final Set<String> PLAYED = Set.of(DamageKey.LAST_HIT_SPLASH.path(), DamageKey.RAM_LATE.path(), DamageKey.ELBOW_PER_BLOCK.path(),
-        DamageKey.ELBOW_MOST.path(), DamageKey.WAVE_OTHERS_SHARE.path(), DamageKey.HEEL_OTHERS_SHARE.path());
+        DamageKey.ELBOW_MOST.path(), DamageKey.WAVE_OTHERS_SHARE.path(), DamageKey.HEEL_OTHERS_SHARE.path(), DamageKey.BURST_OTHERS_SHARE.path());
 
     // =====================================================================
     // Every blow

@@ -78,6 +78,8 @@ public enum SpecialHit {
     COUNTER_HOOK("counterHook", 2.5, 0.3, SpecialHit.STAGGER_SECONDS, SpecialHit.BREAKS),
     COUNTER_PUNCH("counterPunch", 0.22, 0.0, 0.15F),
     COUNTER_LAST("counterLast", 2.8, 2.4, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
+    /** With Focus the far lunge at whoever shot at him there: all of him behind one fist, from behind, and he flies back the way he shot. */
+    COUNTER_SHOT("counterShot", 5.8, 3.4, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /**
      * The Brawler's fist under the chin, with the whole leap behind it. The push is small, so that {@link #AIR_KICK} finds the enemy above. Not
      * "risingUppercut": a file with the damage of the shorter one of before would make this too weak.
@@ -89,6 +91,8 @@ public enum SpecialHit {
      * hold it off ({@link #throwsOutOfTheAir}).
      */
     AIR_KICK("airKick", 4.4, 2.7, SpecialHit.KNOCKDOWN, 2.0),
+    /** With Focus: both fists of the lunge after whom that kick has sent off ({@link BrawlerForms}). */
+    AIR_KICK_FISTS("airKickFists", 5.2, 3.0, SpecialHit.KNOCKDOWN, 2.0),
     /** The Powerhouse's joined fists on the floor: whoever stands right there. */
     GROUND_BLOW("groundBlow", 3.0, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** Its splash, all around. */
@@ -192,7 +196,7 @@ public enum SpecialHit {
         return switch (this) {
             case TWO_HAND_PUSH, FLYING_KICK, AXE_KICK, AXE_SPLASH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_STRAIGHT, BACK_KICK, CRASH_RAM -> FightingStyle.DIVERGENT;
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, LIVER_BLOW, KNEE_UP, CARTWHEEL_KICK, COUNTER_HOOK, COUNTER_PUNCH, COUNTER_LAST,
-                 RISING_UPPERCUT, AIR_KICK -> FightingStyle.STEP_IN;
+                 COUNTER_SHOT, RISING_UPPERCUT, AIR_KICK, AIR_KICK_FISTS -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_STOMP, ELBOW_DROP, ELBOW_SPLASH, AIR_LARIAT, SHOULDER_SHOVE,
                  SIDE_SWEEP, BRACE_ANSWER -> FightingStyle.BRACED;
             case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_RUSH, CHASE_LOW, CHASE_START, CHASE_HEADBUTT,
@@ -241,9 +245,9 @@ public enum SpecialHit {
         return switch (this) {
             case CHASE_UP -> 1.5;
             case RISING_UPPERCUT -> 3.3;
-            case AIR_KICK -> 0.5;
+            case AIR_KICK, COUNTER_SHOT -> 0.5;
             case FINAL_BLOW, COUNTER_LAST -> 0.3;
-            case FLYING_KICK, BACK_KICK, SLIDE_KICK, CARTWHEEL_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP, CHASE_RUSH -> 0.4;
+            case FLYING_KICK, BACK_KICK, SLIDE_KICK, CARTWHEEL_KICK, AIR_KICK_FISTS, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP, CHASE_RUSH -> 0.4;
             default -> 0.0;
         };
     }
@@ -273,7 +277,7 @@ public enum SpecialHit {
     public HitKind impact() {
         return switch (this) {
             case FINAL_BLOW -> HitKind.HEAVIEST;
-            case FLYING_KICK, BACK_KICK, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_LAST, AIR_KICK, AIR_LARIAT, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> HitKind.HEAVY;
+            case FLYING_KICK, BACK_KICK, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_LAST, COUNTER_SHOT, AIR_KICK, AIR_KICK_FISTS, AIR_LARIAT, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> HitKind.HEAVY;
             // As long as a special without weight: after the uppercut he has to follow the enemy up, and after the others the series goes on.
             case RISING_UPPERCUT, LIVER_BLOW, KNEE_UP -> HitKind.SPECIAL;
             default -> null;

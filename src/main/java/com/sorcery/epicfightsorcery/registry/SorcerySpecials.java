@@ -30,6 +30,7 @@ import java.util.List;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
+import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.KnockdownAnimation;
 import yesman.epicfight.api.animation.types.LongHitAnimation;
 import yesman.epicfight.gameasset.Animations;
@@ -212,6 +213,18 @@ public final class SorcerySpecials {
     /** The same with Focus, from the sole in his chest on: he pushes himself off, turns in the air and lands three blocks away, facing him. */
     static AnimationAccessor<MissAnimation> backKickAwayRight;
     static AnimationAccessor<MissAnimation> backKickAwayLeft;
+    /** With Focus the Brawler is after whom his Air Kick has sent off: out of the landing a leap with both fists. */
+    public static AnimationAccessor<SpecialAnimation> AIR_KICK_LUNGE;
+    /** Whom that kick has met: he folds over, flies, hits the floor, turns up in the air and comes down on his feet. */
+    public static AnimationAccessor<LongHitAnimation> KICKED_OFF;
+    /** The Brawler's slide with Focus ({@code special/Vanishing}): the sprinter's start and the run, the moment nobody sees him, how he appears, and the stop. */
+    public static AnimationAccessor<MissAnimation> SPRINT_START;
+    public static AnimationAccessor<ActionAnimation> SPRINT_GONE;
+    public static AnimationAccessor<ActionAnimation> SPRINT_BEHIND;
+    public static AnimationAccessor<MissAnimation> SPRINT_STOP;
+    /** Somebody has shot at him in the stance of Counter Barrage, and he has Focus: he drops under the shot, is gone, and lunges out of nowhere from behind. */
+    public static AnimationAccessor<ActionAnimation> COUNTER_SLIPS_A_SHOT;
+    public static AnimationAccessor<SpecialAnimation> COUNTER_LUNGE;
     /** Whoever that leg has met, by HIS side: tips over, lies and gets up. */
     public static AnimationAccessor<KnockdownAnimation> KICKED_OVER_RIGHT;
     public static AnimationAccessor<KnockdownAnimation> KICKED_OVER_LEFT;
@@ -529,5 +542,13 @@ public final class SorcerySpecials {
         // --- What the specials become with Focus ---
         backKickAwayRight = builder.nextAccessor("biped/skill/divergent_fist_b_back_kick_away_r", clip -> PlainSpecials.backKickAway(clip, false));
         backKickAwayLeft = builder.nextAccessor("biped/skill/divergent_fist_b_back_kick_away_l", clip -> PlainSpecials.backKickAway(clip, true));
+        AIR_KICK_LUNGE = builder.nextAccessor("biped/skill/compact_b_airborne_kick_lunge", StepInSpecials::airKickLunge);
+        SPRINT_START = builder.nextAccessor("biped/skill/compact_b_sprint_start", StepInSpecials::sprinterStart);
+        SPRINT_GONE = builder.nextAccessor("biped/skill/compact_b_sprint_gone", clip -> StepInSpecials.nobodyHitsHim(0.0F, clip));
+        SPRINT_BEHIND = builder.nextAccessor("biped/skill/compact_b_sprint_behind", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));
+        SPRINT_STOP = builder.nextAccessor("biped/skill/compact_b_sprint_stop", StepInSpecials::sprintStop);
+        COUNTER_SLIPS_A_SHOT = builder.nextAccessor("biped/skill/compact_b_gone_from_wait", clip -> StepInSpecials.nobodyHitsHim(0.05F, clip));
+        COUNTER_LUNGE = builder.nextAccessor("biped/skill/compact_b_far_lunge", StepInSpecials::lungeFromBehind);
+        KICKED_OFF = builder.nextAccessor("biped/skill/kicked_off_the_floor", SpecialFalls::kickedOff);
     }
 }

@@ -247,10 +247,13 @@ public final class HitStop {
     }
 
     private static void tellClients(LivingEntity attacker, LivingEntity target, boolean holdAttacker, float seconds, boolean heavy, From from, Look look) {
+        // The blow of a new part carries no energy of its own, but the Focus has gone into it: it is drawn blue and held no longer.
+        boolean isPaid = look.kind() != HitKind.BLACK_FLASH && attacker instanceof ServerPlayer player && SpecialBlows.isPaidWithFocus(player);
+        Look seen = isPaid ? new Look(look.style(), look.kind(), true, look.oneOfMany()) : look;
         // "Tracking" = the players whose client was told about the target, normally everyone who
         // can see it. "AndSelf" adds the target when the target is a player.
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(target, new HitStopPayload(
-            attacker.getId(), holdAttacker, target.getId(), Math.round(seconds * 1000.0F), heavy, from, look));
+            attacker.getId(), holdAttacker, target.getId(), Math.round(seconds * 1000.0F), heavy, from, seen));
     }
 
     /** Which kind of hit this clip is, by its place in the combo list of the weapon that swings. */

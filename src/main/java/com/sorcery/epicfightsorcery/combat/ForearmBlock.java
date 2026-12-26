@@ -83,7 +83,12 @@ public final class ForearmBlock {
 
     /** Does the other one stand in the half in front of him? */
     public static boolean isInFront(ServerPlayerPatch patch, LivingEntity other) {
-        Vec3 to = other.position().subtract(patch.getOriginal().position());
+        return isInFront(patch, other.position());
+    }
+
+    /** The same for a place. */
+    public static boolean isInFront(ServerPlayerPatch patch, Vec3 place) {
+        Vec3 to = place.subtract(patch.getOriginal().position());
         // The way the body faces: the camera can turn away from it while a move plays.
         Vec3 ahead = Vec3.directionFromRotation(0.0F, patch.getYRot());
         return to.x * ahead.x + to.z * ahead.z > 0.0;

@@ -21,6 +21,35 @@ public final class StrengthenedRules {
         return (int) Math.max(1L, delay - Math.max(0L, now - landedAt));
     }
 
+    /** Blocks to each side of its line to which the burst of the Final Blow reaches, so many blocks behind the enemy: half a block at him, and wider and wider. */
+    public static double halfWidthOfTheBurst(double along, double length, double widest) {
+        double done = length > 0.0 ? Math.min(1.0, Math.max(0.0, along / length)) : 1.0;
+        return (1.0 + (Math.max(1.0, widest) - 1.0) * done) / 2.0;
+    }
+
+    /**
+     * Does that burst meet somebody? Whoever is only brushed is met too.
+     *
+     * @param along  blocks behind the enemy, along the way of the fist; below 0 is on the player's side
+     * @param aside  blocks beside that line
+     * @param radius half the width of his body
+     */
+    public static boolean isInTheBurst(double along, double aside, double radius, double length, double widest) {
+        return along > 0.0 && along - radius <= length && aside - radius <= halfWidthOfTheBurst(along, length, widest);
+    }
+
+    /**
+     * The picture in which somebody is by now whom a kick has sent off, in seconds of the clip of his flight: he hangs folded over the leg until the impact
+     * is over, however long that takes, and then flies.
+     *
+     * @param since  seconds since the kick met him
+     * @param impact seconds the impact lasts
+     * @param folded seconds of the clip in which he hangs there
+     */
+    public static float kickedOff(float since, float impact, float folded) {
+        return since < impact ? folded * Math.max(0.0F, since) / impact : folded + since - impact;
+    }
+
     /**
      * The part of the price that a blow of Return Blow takes and its echo carries: each of the first two the same, the last one the rest.
      *

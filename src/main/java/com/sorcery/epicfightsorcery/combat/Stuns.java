@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.special.HeavyImpact;
 import com.sorcery.epicfightsorcery.special.SpecialProtection;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.asset.AssetAccessor;
@@ -90,7 +91,8 @@ public final class Stuns {
     /**
      * Stuns the target for this many seconds. False when nothing happened: no time given, the
      * target has Epic Fight's stun immunity, the entity has no flinch animation, or it was held up to the
-     * limit and must get its turn now ({@link HoldStun#mustGetHisTurn}). Just before that turn the stun is
+     * limit and must get its turn now ({@link HoldStun#mustGetHisTurn}), or nothing light breaks this one off
+     * ({@link SpecialProtection#isSteady}). Just before that turn the stun is
      * cut to what is left of the hold. Whoever Epic Fight does not animate, a slime for example, stands still
      * for that time instead ({@link HeldStill}).
      * <p>
@@ -120,7 +122,12 @@ public final class Stuns {
             return false;
         }
         int ticks = Math.min(Math.max(1, Math.round(seconds * 20.0F)), HoldStun.mostTicks(target));
-        return ticks > 0 && flinch(target, new Wanted(target, ticks, whip, goesOn));
+        return ticks > 0 && !SpecialProtection.isSteady(target) && flinch(target, new Wanted(target, ticks, whip, goesOn));
+    }
+
+    /** Is a stun of the mod beginning for him right now? */
+    public static boolean isGivenNow(LivingEntity target) {
+        return wanted != null && wanted.target() == target;
     }
 
     private static boolean flinch(LivingEntity target, Wanted stun) {
@@ -239,6 +246,24 @@ public final class Stuns {
      */
     public static boolean bounce(LivingEntity target, float seconds) {
         return staggers(target, seconds, SorcerySpecials.BOUNCED);
+    }
+
+    /**
+     * Kicked off his feet by somebody who comes after him: he folds over to his right, flies, hits the floor, turns up in the air and comes down on his feet.
+     * To Epic Fight a stagger like {@link #bounce}, so the next blow finds him all the time. In flight already he flies on. Ask {@link #hasAHumansBody} first.
+     *
+     * @param from seconds of the clip that have passed: what he has done since the kick met him
+     */
+    public static boolean kickOff(LivingEntity target, float seconds, float from) {
+        Vec3 flies = target.getDeltaMovement();
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+        if (patch == null || !apply(target, seconds)) {
+            return false;
+        }
+        patch.playAnimationSynchronized(SorcerySpecials.KICKED_OFF, -from);
+        target.setDeltaMovement(flies);
+        target.hurtMarked = true;
+        return true;
     }
 
     /**

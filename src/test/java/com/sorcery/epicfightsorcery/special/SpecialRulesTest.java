@@ -280,8 +280,13 @@ class SpecialRulesTest {
         answer[0] = SpecialHit.COUNTER_HOOK;
         answer[18] = SpecialHit.COUNTER_LAST;
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.COUNTER_ANSWER) + impact(SpecialHit.COUNTER_LAST), answer);
+        // With Focus at whoever shot, from the shot on: the slip and the tenth of a second he is gone come before the lunge.
+        assertWorth(stepIn, 0.15 + 0.10 + secondsOfAHit(SpecialPhases.COUNTER_LUNGE) + impact(SpecialHit.COUNTER_SHOT), SpecialHit.COUNTER_SHOT);
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.RISING_UPPERCUT) + impact(SpecialHit.RISING_UPPERCUT), SpecialHit.RISING_UPPERCUT);
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.AIR_KICK) + impact(SpecialHit.AIR_KICK), SpecialHit.AIR_KICK);
+        // With Focus: 0.45 from the kick to the landing and 0.12 into the lunge come on top. The energy itself is not counted.
+        assertWorth(stepIn, SpecialPhases.AIR_KICK.defaults().windUp() + impact(SpecialHit.AIR_KICK) + 0.45 + 0.12 + secondsOfAHit(SpecialPhases.AIR_KICK_LUNGE)
+            + impact(SpecialHit.AIR_KICK_FISTS), SpecialHit.AIR_KICK, SpecialHit.AIR_KICK_FISTS);
         double braced = 1.0 / StyleStrengths.secondsPerHit(FightingStyle.BRACED);
         assertWorth(braced, secondsOfAHit(SpecialPhases.GROUND_BLOW), SpecialHit.GROUND_BLOW);
         assertWorth(braced, secondsOfAHit(SpecialPhases.DROPKICK), SpecialHit.DROPKICK);
@@ -535,7 +540,7 @@ double share = damage / (punchesPerSecond * seconds);
     void onlyTheHeaviestBlowsGoThroughABlock() {
         assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK, SpecialHit.DROPKICK_CHASE, SpecialHit.HAMMER,
                 SpecialHit.BRACE_ANSWER, SpecialHit.CHASE_ROUND, SpecialHit.CHASE_HEADBUTT, SpecialHit.CHASE_STOMP, SpecialHit.CHASE_TOP,
-                SpecialHit.COUNTER_HOOK, SpecialHit.COUNTER_LAST, SpecialHit.RISING_UPPERCUT, SpecialHit.AXE_KICK,
+                SpecialHit.COUNTER_HOOK, SpecialHit.COUNTER_LAST, SpecialHit.COUNTER_SHOT, SpecialHit.RISING_UPPERCUT, SpecialHit.AXE_KICK,
                 SpecialHit.KNEE_UP),
             Arrays.stream(SpecialHit.values()).filter(SpecialHit::breaksBlockByDefault).collect(Collectors.toCollection(() -> EnumSet.noneOf(SpecialHit.class))));
         for (SpecialHit hit : SpecialHit.values()) {

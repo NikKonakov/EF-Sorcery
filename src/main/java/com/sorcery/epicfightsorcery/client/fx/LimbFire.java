@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.client.VanishView;
 import com.sorcery.epicfightsorcery.data.EnergyShown;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import java.util.EnumSet;
@@ -91,6 +92,10 @@ public final class LimbFire {
             EnergyShown shown = player.isRemoved() || !player.isAlive() || player.level() != Minecraft.getInstance().level || !EffectSwitches.FIRE.isOn() ? EnergyShown.NONE : SorceryPlayers.view(player).energy();
             AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
             StaticAnimation clip = playing.getRealAnimation().get();
+            if (VanishView.isUnseen(patch)) {
+                litClip = -1;
+                return Burns.NOTHING;
+            }
             if (!(clip instanceof AttackAnimation attack)) {
                 litClip = -1;
                 return Burns.waiting(shown);

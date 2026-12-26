@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashMove;
+import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.HashSet;
@@ -14,6 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
@@ -38,7 +40,8 @@ public final class Strengthened {
     /** The special begins, and whether it has energy is known. */
     static void begins(ServerPlayerPatch patch, SpecialCast cast) {
         ServerPlayer player = patch.getOriginal();
-        cast.form = cast.move == null || isOffForTest(player) ? null : BaseForms.of(cast.move).orElse(null);
+        cast.form = cast.move == null || isOffForTest(player) ? null
+            : BaseForms.of(cast.move).or(() -> BrawlerForms.of(cast.move)).orElse(null);
         if (cast.form != null) {
             cast.form.on = cast.withEnergy;
             cast.form.keyWasOn = FocusCharge.asksEnergy(player);
@@ -72,7 +75,7 @@ public final class Strengthened {
         if (cast.move == null || cast.move.isLeap() || isOffForTest(player)) {
             return false;
         }
-        return cast.flash != null || FlashGauge.isLockedBeforeThisBlow(player)
+        return cast.flash != null || FlashGauge.isLockedBeforeThisBlow(player) && !Zone.isFull(player)
             && SorceryPlayers.fightingStyleInUse(player).filter(style -> FlashMove.canDeliver(cast.move, style)).isPresent();
     }
 
@@ -140,8 +143,18 @@ public final class Strengthened {
     }
 
     private static boolean isInTime(ServerPlayerPatch patch, SpecialCast cast, float time) {
-        return cast.part != SpecialCast.Part.OVER && !leavesItToTheBlackFlash(patch.getOriginal(), cast)
+        return cast.part != SpecialCast.Part.OVER && (cast.form.comesBesideABlackFlash() || !leavesItToTheBlackFlash(patch.getOriginal(), cast))
             && cast.form.isInTime(patch.getOriginal(), cast, isBeforeTheLastBlow(cast, time));
+    }
+
+    /** Does he wait on in the stance of Counter Barrage ({@link StrengthenedForm#waitsOn})? */
+    static boolean waitsOn(SpecialCast cast, float time) {
+        return cast.form != null && cast.form.waitsOn(time);
+    }
+
+    /** Something shot at him is about to hit. @return true when it goes past him */
+    static boolean letsAShotPast(ServerPlayerPatch patch, SpecialCast cast, DamageSource shot) {
+        return cast.form != null && cast.form.lets(patch, cast, shot);
     }
 
     /**

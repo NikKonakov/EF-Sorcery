@@ -157,6 +157,19 @@ public final class Chasing {
     }
 
     /**
+     * Server. Does the series still run that a special has gone on with: in that special, in an ordinary hit after it, or in the last hit until its pause
+     * is over? Unlike {@link #isInASeries} it asks about what he has begun, and not whether he may go on.
+     */
+    static boolean isSeriesRunning(ServerPlayerPatch patch) {
+        SpecialCast cast = SpecialMoves.castOf(patch.getOriginal());
+        if (cast.part != SpecialCast.Part.OVER) {
+            return cast.extendsTheSeries;
+        }
+        ResourceLocation clip = patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName();
+        return clip != null && SpecialMoves.isPlaying(patch, clip.toString()) && openingOf(patch, clip) != null && !BlowPause.isOver(patch);
+    }
+
+    /**
      * Both sides. Is he in a special that has hit and gone on with the series ({@link FollowUps#extendsTheSeries}), and may still go on with the next
      * hit out of it? From its hit to the end of the pause after it.
      */

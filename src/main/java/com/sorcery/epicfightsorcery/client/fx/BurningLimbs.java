@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
+import com.sorcery.epicfightsorcery.client.VanishView;
 import com.sorcery.epicfightsorcery.client.fx.EffectSheet.Cell;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -153,7 +154,8 @@ final class BurningLimbs implements DrawnEffect {
                 coat(brush, limb.upper(), limb.length(), true, picture, fire.strength, pose, partialTick);
             }
         }
-        if (fire.strikesSince < Float.MAX_VALUE && speed.length() > BLADE_FROM_SPEED) {
+        boolean glides = ownEyes && VanishView.isGliding();
+        if (!glides && fire.strikesSince < Float.MAX_VALUE && speed.length() > BLADE_FROM_SPEED) {
             blade(brush, fire, seconds, large);
         }
         for (int i = 0; i < FLAME_AT.length; i++) {
@@ -166,7 +168,7 @@ final class BurningLimbs implements DrawnEffect {
         if (fire.strength > 0.6) {
             brush.standing(EffectSheet.lick(special, picture % (EffectSheet.LICK_PICTURES - 1)), brush.nearer(now.joint().lerp(now.end(), 0.9), ownEyes ? 0.0 : 0.12), 0.42 * large, top);
         }
-        if (Minecraft.getInstance().options.particles().get() == ParticleStatus.ALL) {
+        if (!glides && Minecraft.getInstance().options.particles().get() == ParticleStatus.ALL) {
             sparks(brush, fire, seconds, large);
         }
     }

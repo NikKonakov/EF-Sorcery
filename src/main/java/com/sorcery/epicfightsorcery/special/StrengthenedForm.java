@@ -4,10 +4,14 @@ import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.List;
+import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -16,7 +20,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * What one special becomes with Focus: the same move, and a new part. One object for each special that begins, so what it has to remember is in its
- * fields. The forms of a style stand together in one file ({@link BaseForms}); {@link Strengthened} is the only one who calls them.
+ * fields. The forms of a style stand together in one file ({@link BaseForms}, {@link BrawlerForms}); {@link Strengthened} is the only one who calls them.
  * <ul>
  *   <li>The energy is in the new part. No late second impact comes on top of it.</li>
  *   <li>It takes the Focus only when the new part really comes ({@link #pays}).</li>
@@ -86,6 +90,26 @@ abstract class StrengthenedForm {
     /** Every tick of the clip, after the blows of this tick. */
     void tick(ServerPlayerPatch patch, SpecialCast cast, float time) {}
 
+    /** Has its new part nothing to do with the blow of this move that could be a Black Flash? Then it comes with a full gauge too. */
+    boolean comesBesideABlackFlash() {
+        return false;
+    }
+
+    /** So many blocks of a fall do not hurt him in this move. */
+    double safeFall() {
+        return 0.0;
+    }
+
+    /** Does he still wait in his stance, though the clip that plays does not say so? */
+    boolean waitsOn(float time) {
+        return false;
+    }
+
+    /** Something shot at him is about to hit. @return true when the form lets it go past */
+    boolean lets(ServerPlayerPatch patch, SpecialCast cast, DamageSource shot) {
+        return false;
+    }
+
     /** What gets at him in a new part whose clip is no attack; an attack has the rule of every special ({@link Protection#at}). */
     Protection protection(ServerPlayerPatch patch, float time) {
         return Protection.NONE;
@@ -123,6 +147,21 @@ abstract class StrengthenedForm {
         float paid = FocusCharge.takes(player, share);
         cast.focusSpent |= paid > 0.0F;
         return paid;
+    }
+
+    /** What was paid for did not come. */
+    static void givesBack(ServerPlayer player, float paid, String why) {
+        float back = DivergentFist.giveFocusBack(player, paid);
+        FightLog.note(player, String.format(Locale.ROOT, "%s Focus given back: %.0f%%.", why, back * 100.0F));
+    }
+
+    /** The ticks of the divergent delay: what comes by itself after a blow comes as late as the second impact of a punch. */
+    static int delay() {
+        return DivergentFistRules.delayTicks(SorceryConfig.divergentTuning());
+    }
+
+    static double lateSeconds() {
+        return SorceryConfig.STRENGTHENED.lateSeconds.get();
     }
 
     static long now(ServerPlayer player) {

@@ -120,7 +120,8 @@ public final class RoundCamera {
         return hasItsOwnCamera() ? EpicFightCameraAPI.getInstance().getCameraYRot() : patch.getOriginal().getYRot();
     }
 
-    private static void turnTheView(LocalPlayerPatch patch, float step) {
+    /** Turns what the player sees by so many degrees, as the mouse does. */
+    static void turnTheView(LocalPlayerPatch patch, float step) {
         LocalPlayer player = patch.getOriginal();
         player.setYRot(player.getYRot() + step);
         player.yRotO += step;

@@ -73,7 +73,7 @@ public final class SpecialEffects {
     }
 
     /** Does his chest look away from this place? */
-    private static boolean hasHisBackTo(LivingEntity target, @Nullable Vec3 place) {
+    static boolean hasHisBackTo(LivingEntity target, @Nullable Vec3 place) {
         return place != null && target.position().subtract(place).dot(SpecialPaths.ahead(target.yBodyRot)) > 0.0;
     }
 

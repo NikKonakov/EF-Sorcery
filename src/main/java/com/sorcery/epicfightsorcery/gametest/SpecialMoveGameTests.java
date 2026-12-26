@@ -658,7 +658,11 @@ public final class SpecialMoveGameTests {
 
     /** Asks as Epic Fight does before every stun. */
     static boolean stunsHim(ServerPlayerPatch patch) {
-        var event = new yesman.epicfight.api.event.types.entity.StunnedEvent(null, patch, yesman.epicfight.world.damagesource.StunType.SHORT);
+        return stunsHim(patch, yesman.epicfight.world.damagesource.StunType.SHORT);
+    }
+
+    static boolean stunsHim(ServerPlayerPatch patch, yesman.epicfight.world.damagesource.StunType kind) {
+        var event = new yesman.epicfight.api.event.types.entity.StunnedEvent(null, patch, kind);
         yesman.epicfight.api.event.EpicFightEventHooks.Entity.ON_STUNNED.postWithListener(event, patch.getEventListener());
         return !event.isCanceled();
     }
@@ -2784,8 +2788,8 @@ public final class SpecialMoveGameTests {
     /**
      * The author's rule: every special with cursed energy belongs to Mastery, without exception. Before it a full
      * Focus and the energy key change nothing about the special of any style, and a press waits for the next blow. At Mastery
-     * the special takes all of the Focus and sends one impact, however many blows it has; the Trickster's takes his third. Base's has its energy in its
-     * strengthened form and sends none.
+     * the special takes all of the Focus and sends one impact, however many blows it has; the Trickster's takes his third. Those of Base and the Brawler have
+     * their energy in a new part and send none.
      */
     @GameTest(template = "empty")
     public static void onlyAtMasteryASpecialCarriesEnergy(GameTestHelper helper) {
@@ -2817,7 +2821,7 @@ public final class SpecialMoveGameTests {
                 zombie.discard();
                 boolean energy = step.isAtLeast(StyleStep.MASTERY);
                 float expected = !energy ? 1.0F : move.isLeap() ? 2.0F / 3.0F : 0.0F;
-                if (!hit || impacts != (energy && style != FightingStyle.DIVERGENT ? 1 : 0) || Math.abs(left - expected) > 0.002F || waits == energy) {
+                if (!hit || impacts != (energy && style != FightingStyle.DIVERGENT && style != FightingStyle.STEP_IN ? 1 : 0) || Math.abs(left - expected) > 0.002F || waits == energy) {
                     wrong.add(move.id() + " at " + step.id() + ": hit " + hit + ", impacts " + impacts + ", Focus left " + left + ", the press waits " + waits);
                 }
             }

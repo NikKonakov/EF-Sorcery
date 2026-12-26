@@ -12,6 +12,15 @@ public final class StrengthenedConfig {
     public final ModConfigSpec.DoubleValue pushStaysSeconds;
     public final ModConfigSpec.DoubleValue returnJabShare;
 
+    public final ModConfigSpec.DoubleValue burstBlocks;
+    public final ModConfigSpec.DoubleValue burstWideBlocks;
+    public final ModConfigSpec.DoubleValue roomAboveBlocks;
+    public final ModConfigSpec.DoubleValue lungeBlocks;
+    public final ModConfigSpec.DoubleValue vanishBlocks;
+    public final ModConfigSpec.BooleanValue vanishTurnsView;
+    public final ModConfigSpec.DoubleValue shotBlocks;
+    public final ModConfigSpec.DoubleValue stanceWaitsSeconds;
+
     StrengthenedConfig(ConfigFile file) {
         ModConfigSpec.Builder builder = file.builder();
         builder.comment("Specials with Focus: the same move, and a new part. All of these are first guesses; nobody has played them yet.").push("strengthened");
@@ -26,6 +35,34 @@ public final class StrengthenedConfig {
         returnJabShare = file.track(builder
             .comment("Base's Return Blow: the part of the price that each of the two jabs takes when it lands, and that its echo carries. The last blow gets the rest.")
             .defineInRange("returnJabShare", 0.25, 0.0, 0.5));
+        burstBlocks = file.track(builder
+            .comment("The Brawler's Final Blow: the energy bursts out of the enemy's back and reaches so many blocks behind him.")
+            .defineInRange("burstBlocks", 5.0, 0.0, 12.0));
+        burstWideBlocks = file.track(builder
+            .comment("How wide it is at its far end. At the enemy it is one block wide.")
+            .defineInRange("burstWideBlocks", 4.0, 1.0, 12.0));
+        roomAboveBlocks = file.track(builder
+            .comment("A part high in the air needs so many free blocks above the Brawler and the enemy: the kick after his Rising Uppercut.",
+                "With less room the ordinary special comes, with the late second impact.")
+            .defineInRange("roomAboveBlocks", 3.0, 0.0, 6.0));
+        lungeBlocks = file.track(builder
+            .comment("The Brawler's Air Kick: once he has landed he lunges after the enemy he has kicked when that one is no further away than this.",
+                "Further away none follows, and nothing is taken.")
+            .defineInRange("lungeBlocks", 7.0, 1.0, 12.0));
+        vanishBlocks = file.track(builder
+            .comment("The Brawler's special out of a run: he runs about four and a half blocks, is gone, and comes out behind the first enemy who is no further away",
+                "from there than this. With nobody there the slide comes.")
+            .defineInRange("vanishBlocks", 10.0, 2.0, 24.0));
+        vanishTurnsView = file.track(builder
+            .comment("When the Brawler comes out behind an enemy, the player's view turns to that enemy in a quarter of a second. Off: it stays where it was.")
+            .define("vanishTurnsView", true));
+        shotBlocks = file.track(builder
+            .comment("The Brawler's Counter Barrage: he goes to whoever has shot at him in the stance when that one is no further away than this.",
+                "Further away he only lets the shot go past, and nothing is taken.")
+            .defineInRange("shotBlocks", 12.0, 3.0, 24.0));
+        stanceWaitsSeconds = file.track(builder
+            .comment("With Focus he waits in that stance for so many seconds longer than without.")
+            .defineInRange("stanceWaitsSeconds", 1.5, 0.0, 5.0));
         builder.pop();
     }
 }

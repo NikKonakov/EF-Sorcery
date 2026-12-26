@@ -23,8 +23,8 @@ final class SpecialFalls {
     /** In {@link SorcerySpecials#FOLDED_OVER_THE_HOOK}: the pictures over the fist, and he steps back until then. */
     static final float OVER_THE_FIST = 0.050F;
     static final float GIVES_WAY_UNTIL = 0.340F;
-    /** In {@link SorcerySpecials#KICKED_OVER_RIGHT} and the other one: up to here he is folded over the leg. */
-    private static final float FOLDED_OVER_THE_LEG = 0.240F;
+    /** In {@link SorcerySpecials#KICKED_OVER_RIGHT}, the other one and {@link SorcerySpecials#KICKED_OFF}: up to here he is folded over the leg. */
+    static final float FOLDED_OVER_THE_LEG = 0.240F;
     /** In {@link SorcerySpecials#DRIVEN_INTO_THE_FLOOR}: up to here he hangs at the brow. */
     static final float HANGS_AT_THE_BROW = 0.030F;
     /** In {@link SorcerySpecials#FLIPPED}: up to here he hangs over the arm. */
@@ -78,6 +78,11 @@ final class SpecialFalls {
         bounced.addProperty(ActionAnimationProperty.REMOVE_DELTA_MOVEMENT, false);
         bounced.addProperty(ActionAnimationProperty.STOP_MOVEMENT, false);
         return bounced;
+    }
+
+    /** Folded over the leg as long as the impact lasts; then the push alone takes him along, until he is on his feet again. */
+    static LongHitAnimation kickedOff(AnimationAccessor<LongHitAnimation> clip) {
+        return HeavyImpact.foldsFirst(staysAtTheFist(bounced(clip)), FOLDED_OVER_THE_LEG, SpecialHit.AIR_KICK);
     }
 
     /** Epic Fight's death, which begins like its knockdown, but a push still moves him. */

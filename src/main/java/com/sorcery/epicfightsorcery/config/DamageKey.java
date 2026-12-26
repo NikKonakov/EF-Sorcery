@@ -60,6 +60,8 @@ public final class DamageKey {
     public static final DamageKey WAVE_OTHERS_SHARE;
     /** The second heel of Base's Axe Kick with Focus, for whom the first one did not meet. */
     public static final DamageKey HEEL_OTHERS_SHARE;
+    /** The burst out of the back of whom the Brawler's Final Blow with Focus has met, for those behind him. */
+    public static final DamageKey BURST_OTHERS_SHARE;
 
     static {
         for (FightingStyle style : FightingStyle.values()) {
@@ -93,6 +95,9 @@ public final class DamageKey {
         HEEL_OTHERS_SHARE = new DamageKey(FightingStyle.DIVERGENT, "heelOthersShare", 0.5, 0.0, 1.0,
             "The Axe Kick with Focus: the part of the energy damage of the second heel each enemy gets who did not stand under the first one.",
             "All of them together get one whole at most. With nobody left there the nearest one gets the whole, and the others this part.");
+        BURST_OTHERS_SHARE = new DamageKey(FightingStyle.STEP_IN, "burstOthersShare", 0.5, 0.0, 1.0,
+            "The Final Blow with Focus: the part of the energy damage of the burst each enemy gets who stands behind the one the fist has met.",
+            "All of them together get one whole at most. When that one is gone by then the nearest one gets the whole, and the others this part.");
     }
 
     @Nullable

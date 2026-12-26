@@ -45,10 +45,11 @@ class StyleStrengthsTest {
         }
     }
 
-    /** Whoever gives a move a second blow finds it here. Not counted are the splashes, the rush, which costs Focus, what follows a broken block, and the Powerhouse's jump onto an enemy before his elbow. */
+    /** Whoever gives a move a second blow finds it here. Not counted are the splashes, the rush, which costs Focus, what follows a broken block, the new blows of a special with Focus, and the Powerhouse's jump onto an enemy before his elbow. */
     @Test
     void everyBlowBelongsToAMove() {
-        Set<SpecialHit> left = EnumSet.of(SpecialHit.CHASE_RUSH, SpecialHit.DROPKICK_CHASE, SpecialHit.ELBOW_STOMP);
+        Set<SpecialHit> left = EnumSet.of(SpecialHit.CHASE_RUSH, SpecialHit.DROPKICK_CHASE, SpecialHit.ELBOW_STOMP,
+                SpecialHit.AIR_KICK_FISTS, SpecialHit.COUNTER_SHOT);
         List<SpecialHit> counted = Arrays.stream(SpecialMove.values()).flatMap(move -> move.hits().stream()).toList();
         for (SpecialHit hit : SpecialHit.values()) {
             assertEquals(!hit.isSplash() && !left.contains(hit), counted.contains(hit), hit.name());

@@ -18,6 +18,7 @@ import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
 import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.StunType;
 
 /**
  * Server. What can get at a player while he is in a special: the forearms that stop a blow, the parts of a move in which
@@ -89,14 +90,29 @@ public final class SpecialProtection {
         return cast.move == SpecialMove.BRACE_ANSWER && cast.part == SpecialCast.Part.MOVE && cast.target != null;
     }
 
+    /**
+     * Do light blows not break him off, from the Brawler's Rising Knee with Focus to the end of the series ({@link BrawlerForms.Steady})? Their damage
+     * counts, but he neither flinches nor is pushed. A blow that throws, or that breaks his guard, still does what it does.
+     */
+    public static boolean isSteady(LivingEntity who) {
+        return who instanceof ServerPlayer player && SpecialMoves.castOf(player).waves.stream().anyMatch(BrawlerForms.Steady.class::isInstance);
+    }
+
+    /** The two kinds of stun a light blow gives. */
+    private static boolean isLight(StunType stun) {
+        return stun == StunType.SHORT || stun == StunType.LONG;
+    }
+
     static void beforeHeIsStunned(StunnedEvent event) {
-        if (cannotBeBrokenOff(event.getEntityPatch().getOriginal())) {
+        LivingEntity who = event.getEntityPatch().getOriginal();
+        // A throw of the mod begins with the short flinch, and that one has to come through.
+        if (cannotBeBrokenOff(who) || isLight(event.getStunType()) && isSteady(who) && !Stuns.isGivenNow(who)) {
             event.cancel();
         }
     }
 
     static void beforeHeIsPushed(LivingKnockBackEvent event) {
-        if (cannotBeBrokenOff(event.getEntity())) {
+        if (cannotBeBrokenOff(event.getEntity()) || isSteady(event.getEntity()) && !Stuns.isKnockedDown(event.getEntity())) {
             event.setCanceled(true);
         }
     }

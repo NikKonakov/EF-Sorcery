@@ -29,6 +29,15 @@ public class MissAnimation extends ActionAnimation implements PhasedClip {
     }
 
     /**
+     * For a movement that comes before the blow of a special.
+     *
+     * @param turnsUntil seconds in the clip from which the player cannot turn any more
+     */
+    public MissAnimation(float blend, AnimationAccessor<? extends MissAnimation> accessor, SpecialTiming timing, float turnsUntil) {
+        this(blend, accessor, timing.stands(), timing.onHisFeet(), timing::clock, turnsUntil, null);
+    }
+
+    /**
      * For a blow that is no special.
      *
      * @param stands    seconds in the clip at which he has caught himself

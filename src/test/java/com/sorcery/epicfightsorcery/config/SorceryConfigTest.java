@@ -403,6 +403,14 @@ class SorceryConfigTest {
         keys.put("strengthened.lateSeconds", 0.5);
         keys.put("strengthened.pushStaysSeconds", null);
         keys.put("strengthened.returnJabShare", 0.25);
+        keys.put("strengthened.burstBlocks", 5.0);
+        keys.put("strengthened.burstWideBlocks", 4.0);
+        keys.put("strengthened.roomAboveBlocks", 3.0);
+        keys.put("strengthened.lungeBlocks", 7.0);
+        keys.put("strengthened.vanishBlocks", 10.0);
+        keys.put("strengthened.vanishTurnsView", true);
+        keys.put("strengthened.shotBlocks", 12.0);
+        keys.put("strengthened.stanceWaitsSeconds", 1.5);
         keys.put("notUsedYet.ladder.control.sparkKills", 5);
         keys.put("notUsedYet.ladder.control.combatMinutes", 60);
         keys.put("notUsedYet.ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));

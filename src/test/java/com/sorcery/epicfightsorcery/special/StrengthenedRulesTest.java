@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** Until when a press of the energy key still strengthens a special that has landed, and how Return Blow splits its price. */
+/** Until when a press of the energy key still strengthens a special that has landed, how Return Blow splits its price, and whom the burst of the Final Blow meets. */
 class StrengthenedRulesTest {
 
     @Test
@@ -45,6 +45,37 @@ class StrengthenedRulesTest {
             assertEquals(1.0F, whole, 0.0001F, "with " + jab + " for a jab");
         }
         assertEquals(0.5F, StrengthenedRules.echoPart(2, 0.25F), 0.0001F, "the last blow");
+    }
+
+    @Test
+    void theBurstMeetsWhoeverStandsBehindHim() {
+        double zombie = 0.3;
+        assertTrue(StrengthenedRules.isInTheBurst(1.0, 0.0, zombie, 5.0, 4.0), "right behind him");
+        assertTrue(StrengthenedRules.isInTheBurst(5.0, 1.9, zombie, 5.0, 4.0), "at its end, to the side");
+        assertTrue(StrengthenedRules.isInTheBurst(5.2, 0.0, zombie, 5.0, 4.0), "brushed at its end");
+        assertFalse(StrengthenedRules.isInTheBurst(-0.5, 0.0, zombie, 5.0, 4.0), "between the two fighters");
+        assertFalse(StrengthenedRules.isInTheBurst(0.5, 1.2, zombie, 5.0, 4.0), "beside him it is still narrow");
+        assertFalse(StrengthenedRules.isInTheBurst(5.5, 0.0, zombie, 5.0, 4.0), "too far behind");
+    }
+
+    @Test
+    void theBurstGrowsFromOneBlockToItsWidth() {
+        assertEquals(0.5, StrengthenedRules.halfWidthOfTheBurst(0.0, 5.0, 4.0), 0.0001);
+        assertEquals(1.25, StrengthenedRules.halfWidthOfTheBurst(2.5, 5.0, 4.0), 0.0001);
+        assertEquals(2.0, StrengthenedRules.halfWidthOfTheBurst(5.0, 5.0, 4.0), 0.0001);
+        // Past its end it grows no more, and a length of 0 divides nothing.
+        assertEquals(2.0, StrengthenedRules.halfWidthOfTheBurst(9.0, 5.0, 4.0), 0.0001);
+        assertEquals(2.0, StrengthenedRules.halfWidthOfTheBurst(0.0, 0.0, 4.0), 0.0001);
+    }
+
+    @Test
+    void whomAKickHasSentOffIsWhereHisFlightWouldBe() {
+        float folded = 0.24F;
+        assertEquals(0.0F, StrengthenedRules.kickedOff(0.0F, 0.2F, folded), 0.0001F, "in the tick of the kick");
+        assertEquals(0.12F, StrengthenedRules.kickedOff(0.1F, 0.2F, folded), 0.0001F, "in the middle of the impact");
+        assertEquals(0.24F, StrengthenedRules.kickedOff(0.2F, 0.2F, folded), 0.0001F, "he takes off");
+        assertEquals(0.54F, StrengthenedRules.kickedOff(0.5F, 0.2F, folded), 0.0001F, "in flight");
+        assertEquals(0.34F, StrengthenedRules.kickedOff(0.1F, 0.0F, folded), 0.0001F, "with the impact switched off he flies at once");
     }
 
     @Test

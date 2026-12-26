@@ -20,7 +20,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The Brawler's Counter Barrage on the server: he waits in a stance, and whoever strikes at him from close by meets
- * nobody and gets a hook, a storm of punches and a last blow. {@link CounterRules} decides what sets it off, {@link SpecialMoves}
+ * nobody and gets a hook, a storm of punches and a last blow. With Focus he answers a shot too ({@link VanishingForms.AnswersAShot}). {@link CounterRules} decides what sets it off, {@link SpecialMoves}
  * runs the clips and the blows like those of every special.
  */
 final class Counter {
@@ -36,21 +36,32 @@ final class Counter {
     static void isStruckAt(ServerPlayerPatch patch, SpecialCast cast, TakeDamageEvent.Income event) {
         Incoming what = whatIs(event.getDamageSource());
         if (what == Incoming.SHOT) {
-            // It hits him as always. The stance of a strengthened special (cast.withEnergy) is to answer it, and that answer begins here.
+            // It hits him as always. With Focus he has mostly seen it coming; this one was too fast for that.
+            if (Strengthened.letsAShotPast(patch, cast, event.getDamageSource())) {
+                event.cancel();
+                event.setResult(AttackResult.ResultType.MISSED);
+            }
             return;
         }
         if (!(event.getDamageSource().getDirectEntity() instanceof LivingEntity attacker)
                 || !CounterRules.slips(what, attacker.distanceTo(patch.getOriginal()), ForearmBlock.isInFront(patch, attacker))) {
             return;
         }
-        boolean waits = cast.part == SpecialCast.Part.MOVE && SorcerySpecials.COUNTER_STANCES.get(cast.stance).get()
-            .listensAt(SpecialMoves.timeIn(patch, SorcerySpecials.COUNTER_STANCES.get(cast.stance)));
-        if (!waits) {
+        if (!isListening(patch, cast)) {
             return; // In the answer nothing gets at him at all (Untouchable).
         }
         event.cancel();
         event.setResult(AttackResult.ResultType.MISSED);
         answers(patch, cast, attacker);
+    }
+
+    /** Does he stand in the stance right now, ready for a blow? */
+    static boolean isListening(ServerPlayerPatch patch, SpecialCast cast) {
+        if (cast.part != SpecialCast.Part.MOVE) {
+            return false;
+        }
+        float time = SpecialMoves.timeIn(patch, SorcerySpecials.COUNTER_STANCES.get(cast.stance));
+        return SorcerySpecials.COUNTER_STANCES.get(cast.stance).get().listensAt(time) || Strengthened.waitsOn(cast, time);
     }
 
     private static Incoming whatIs(DamageSource source) {

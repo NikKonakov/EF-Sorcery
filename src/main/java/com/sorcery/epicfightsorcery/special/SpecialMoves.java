@@ -270,7 +270,7 @@ public final class SpecialMoves {
         }
         // Whatever opened the counter of the style: this move is the answer now.
         StyleDefense.close(player);
-        if (move != SpecialMove.SLIDE) {
+        if (move != SpecialMove.SLIDE || cast.part == SpecialCast.Part.NEW) {
             // As after Epic Fight's own sprint attack. A slide goes on as a run when it meets nobody.
             player.setSprinting(false);
         }
@@ -281,6 +281,37 @@ public final class SpecialMoves {
         if (!cast.withEnergy && FocusCharge.asksEnergy(player)) {
             FightLog.note(player, SpecialCharge.whyPlain(player));
         }
+    }
+
+    /**
+     * The move that runs ends here, and this one follows by itself, at this enemy: the second blow of a strengthened special that is a move of its own.
+     * It is paid, and it starts no cooldown. Out of the same move it goes on with the series as that one does.
+     *
+     * @param from seconds of its clip that are left out
+     */
+    static void goesOnAs(ServerPlayerPatch patch, SpecialMove move, LivingEntity enemy, float from, StrengthenedForm form) {
+        ServerPlayer player = patch.getOriginal();
+        SpecialCast before = castOf(player);
+        HeavyImpact.throwThem(patch, before);
+        WindUpSound.stop(player, before);
+        SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE);
+        cast.waves.addAll(before.waves);
+        cast.sentAway.addAll(before.sentAway);
+        cast.withEnergy = true;
+        cast.focusSpent = true;
+        cast.form = form;
+        cast.target = enemy;
+        cast.tookOff = player.position();
+        cast.toTheLeft = before.toTheLeft && SpecialClips.leftOf(move).isPresent();
+        cast.extendsTheSeries = move == before.move && before.extendsTheSeries;
+        cast.nextOfTheSeries = before.nextOfTheSeries;
+        cast.leavesOut = from;
+        player.setData(SorceryAttachments.SPECIAL_CAST, cast);
+        tellOutcome(player, BlowOutcome.MISSED);
+        patch.playAnimationSynchronized(clipOf(cast), -from);
+        patch.setModelYRot(SpecialPaths.yawTo(player, enemy), true);
+        patch.removeHurtEntities();
+        FightLog.note(player, "Special move: " + move.id() + " follows by itself.");
     }
 
     /** From here on it is a leap of the chase, with its number and its price. */
@@ -584,7 +615,7 @@ public final class SpecialMoves {
             double safe = AirDrop.waitsWithTheFall(player, castOf(player)) ? event.getDistance() : switch (castOf(player).move) {
                 case CHASE_STOMP -> SorceryConfig.SPECIAL.stompHop.get();
                 case RISING_UPPERCUT -> SorceryConfig.SPECIAL.uppercutHeight.get();
-                case null, default -> 0.0;
+                case null, default -> castOf(player).form == null ? 0.0 : castOf(player).form.safeFall();
             };
             event.setDistance((float) Math.max(0.0, event.getDistance() - safe));
         }

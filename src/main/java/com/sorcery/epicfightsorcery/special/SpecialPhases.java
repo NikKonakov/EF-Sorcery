@@ -37,6 +37,8 @@ public enum SpecialPhases {
      * would cut the landing off. Its blocks are those with the sole out. After its kick he goes on with the series before he can do anything else.
      */
     SLIDE("slideLands", new Lengths(0.85F, 0.60F, 0.61F, 0.80F, 1.38F), 7.2F, 0.39F),
+    /** The slide with Focus: into the sprinter's start, the run up to where he is gone, and the stop when nobody is there any more. */
+    VANISHING_SPRINT("vanishingSprint", new Lengths(0.62F, 0.30F, 0.92F, 0.92F, 0.92F)),
     /** To the side: the slip and the leap round him are all of its wind-up. */
     LIVER_BLOW("liverBlowAside", new Lengths(0.46F, 0.05F, 0.25F, 0.60F, 0.95F)),
     /** The leg goes up out of the step, and he stands on the other one until it is down again. */
@@ -50,10 +52,14 @@ public enum SpecialPhases {
     COUNTER_STANCE("counterStance", new Lengths(0.20F, 1.50F, 0.45F, 0.45F, 0.45F)),
     /** Its answer: slip and hook, then the punches up to the last blow. Its impact comes on top. */
     COUNTER_ANSWER("counterAnswer", new Lengths(0.27F, 1.90F, 0.13F, 0.60F, 0.80F)),
+    /** Its other answer, with Focus, at whoever shot: he has come out behind him, winds up and lunges. The slip and the moment he is gone, 0.25, come before it. */
+    COUNTER_LUNGE("counterLunge", new Lengths(0.42F, 0.08F, 0.44F, 0.60F, 0.90F)),
     /** The leap with the fist up. After a hit he may dodge at the top of it. */
     /** Not "risingUppercut": a file with the times of the one before would play its short attack too slowly. */
     RISING_UPPERCUT("uppercutFromBelow", new Lengths(0.38F, 0.05F, 0.39F, 0.75F, 1.36F)),
     AIR_KICK("airKick", new Lengths(0.38F, 0.12F, 0.53F, 0.70F, 0.99F)),
+    /** What follows it with Focus, once he has landed: he springs after whom he has kicked. */
+    AIR_KICK_LUNGE("airKickLunge", new Lengths(0.47F, 0.07F, 0.44F, 0.60F, 1.00F)),
     GROUND_BLOW("groundBlow", new Lengths(1.00F, 0.20F, 0.50F, 0.50F, 1.10F)),
     /**
      * The second movement of a charged blow on the ground, in place of its endlag: he tears the wave out. He makes it
@@ -144,7 +150,7 @@ public enum SpecialPhases {
 
     /** False for a movement that strikes nobody or cannot fail: it has one endlag, whatever comes of it. */
     public boolean canFail() {
-        return this != GROUND_WAVE && this != COUNTER_STANCE;
+        return this != GROUND_WAVE && this != COUNTER_STANCE && this != VANISHING_SPRINT;
     }
 
     /** True for a move out of a sprint that covers ground ({@code attackBlocks} in the config). */

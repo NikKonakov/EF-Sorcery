@@ -225,13 +225,15 @@ public final class SpecialAims {
     /**
      * The fist of the long rush: the first one on the line from where he took off, as soon as he has come to him. At this speed he
      * covers more than a block between two ticks, and with some lag the server sees him two or three behind his own screen.
-     * So in the last tick of the window a hit counts from further off too, while he is still on his way.
+     * So in the last tick of the window a hit counts from further off too, while he is still on his way. A leap that a strengthened special
+     * has added goes after one enemy and is for nobody else.
      */
     public static void strikeInTheRush(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         SpecialCast cast = castOf(patch);
         ServerPlayer player = patch.getOriginal();
         Vec3 from = cast.tookOff == null ? player.position() : cast.tookOff;
-        SpecialPaths.whoIsAhead(player, from, patch.getYRot(), RUSH_FINDS).filter(there -> player.hasLineOfSight(there.who())).ifPresent(there -> {
+        SpecialPaths.whoIsAhead(player, from, patch.getYRot(), RUSH_FINDS).filter(there -> player.hasLineOfSight(there.who()))
+            .filter(there -> cast.part != SpecialCast.Part.NEW || there.who() == cast.target).ifPresent(there -> {
             double left = there.blocks() - player.position().subtract(from).dot(SpecialPaths.ahead(patch.getYRot()));
             boolean lastTick = patch.getAnimator().getPlayerFor(null).getElapsedTime() >= phase.contact - ONE_TICK;
             boolean onHisWay = cast.lastPlace != null && player.position().distanceTo(cast.lastPlace) > STILL_RUSHING;

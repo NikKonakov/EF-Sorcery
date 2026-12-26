@@ -14,11 +14,9 @@ import com.sorcery.epicfightsorcery.flash.FlashHold;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SpecialClips;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
-import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -36,15 +34,6 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  */
 final class BaseForms {
     private BaseForms() {}
-
-    /** The ticks of the divergent delay: what comes by itself after a blow comes as late as the second impact of a punch. */
-    private static int delay() {
-        return DivergentFistRules.delayTicks(SorceryConfig.divergentTuning());
-    }
-
-    private static double lateSeconds() {
-        return SorceryConfig.STRENGTHENED.lateSeconds.get();
-    }
 
     // =====================================================================
     // Two-Hand Push
@@ -215,7 +204,7 @@ final class BaseForms {
                 return false;
             }
             if (player.level() != level) {
-                givesBack(player, "He has left the place of the second heel.");
+                StrengthenedForm.givesBack(player, paid, "He has left the place of the second heel.");
                 return false;
             }
             if (--ticksLeft > 0) {
@@ -231,7 +220,7 @@ final class BaseForms {
         private void falls(ServerPlayer player) {
             List<LivingEntity> there = first.inTheCircle(player);
             if (there.isEmpty()) {
-                givesBack(player, "Nobody is left for the second heel.");
+                StrengthenedForm.givesBack(player, paid, "Nobody is left for the second heel.");
                 return;
             }
             // Whoever stood under the first one gets the whole energy, and when he is gone, the one nearest to the place.
@@ -255,11 +244,6 @@ final class BaseForms {
                 }
                 HoldStun.seriesOver(other);
             }
-        }
-
-        private void givesBack(ServerPlayer player, String why) {
-            float back = DivergentFist.giveFocusBack(player, paid);
-            FightLog.note(player, String.format(Locale.ROOT, "%s Focus given back: %.0f%%.", why, back * 100.0F));
         }
     }
 

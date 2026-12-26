@@ -10,8 +10,10 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
+import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.registry.BracedSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryEffects;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.registry.SpecialClips;
@@ -22,6 +24,7 @@ import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialPress;
+import com.sorcery.epicfightsorcery.special.SpecialProtection;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
@@ -62,6 +65,7 @@ import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.StunType;
 
 /**
  * GameTests of the specials to a side: the Brawler slips the blow, and his hook goes under the ribs; Base rolls aside
@@ -145,6 +149,7 @@ public final class CartwheelGameTests {
         private boolean missed;
         private boolean tippedOver;
         private boolean folded;
+        private boolean arched;
         private boolean knockedDown;
         private double lowest = PLACE.y;
         private double widest;
@@ -305,6 +310,7 @@ public final class CartwheelGameTests {
             // To the player's left it is his own right, because he looks at the player.
             tippedOver |= SpecialMoveGameTests.plays(hurt, toTheLeft ? SorcerySpecials.KICKED_OVER_RIGHT : SorcerySpecials.KICKED_OVER_LEFT);
             folded |= SpecialMoveGameTests.plays(hurt, kick == Kick.KNEE_UP ? SorcerySpecials.REELS_FROM_THE_KNEE : SorcerySpecials.FOLDED_OVER_THE_HOOK);
+            arched |= SpecialMoveGameTests.plays(hurt, SorcerySpecials.KICKED_IN_THE_BACK) || SpecialMoveGameTests.plays(hurt, SorcerySpecials.KICKED_IN_THE_BACK_LONG);
             knockedDown |= Stuns.isKnockedDown(enemy);
             EventHooks.fireEntityTickPre(enemy);
             enemy.tick();
@@ -657,7 +663,7 @@ public final class CartwheelGameTests {
         succeed(helper, wrong);
     }
 
-    /** After the last hit of the series, and with energy from Mastery on, it folds him too, and never throws. */
+    /** After the last hit of the series, and with energy from Mastery on, where he hooks twice, it folds him too, and never throws. */
     @GameTest(template = "empty")
     public static void afterTheLastHitAndWithEnergyHeStaysOnHisFeetToo(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
@@ -673,7 +679,7 @@ public final class CartwheelGameTests {
                 wheel.withEnergy(StyleStep.MASTERY);
             }
             wheel.play();
-            check(landed && wheel.blows == 1 && wheel.folded && !wheel.knockedDown, wheel, wrong);
+            check(landed && wheel.blows == (last ? 1 : 2) && wheel.folded && !wheel.knockedDown, wheel, wrong);
             if (!landed) {
                 wrong.add("hit " + (hit + 1) + " has not landed");
             }
@@ -1000,7 +1006,10 @@ public final class CartwheelGameTests {
     // With energy
     // =====================================================================
 
-    /** The same blow at every step. From Mastery on, with the key held, it carries the Focus, and one impact follows. */
+    /**
+     * The same blow at every step. From Mastery on, with the key held, the Focus goes: the hook comes a second time and meets his back. The knee comes
+     * here without a series that could go on, so it has nothing to be steady for and sends a late impact.
+     */
     @GameTest(template = "empty")
     public static void fromMasteryOnTheLiverBlowAndTheKneeCarryTheFocus(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
@@ -1010,13 +1019,98 @@ public final class CartwheelGameTests {
                 Wheel wheel = new Wheel(helper, kick, false, 1.2).withEnergy(step).play();
                 int impacts = DivergentFist.waiting(wheel.player);
                 boolean spent = step.isAtLeast(StyleStep.MASTERY);
-                boolean right = wheel.blows == 1 && wheel.folded && (spent ? wheel.focus() < 0.002F : wheel.focus() > 0.999F) && impacts == (spent ? 1 : 0);
+                boolean twice = spent && kick == Kick.LIVER_BLOW;
+                boolean right = wheel.blows == (twice ? 2 : 1) && wheel.folded && wheel.arched == twice && (spent ? wheel.focus() < 0.002F : wheel.focus() > 0.999F)
+                    && impacts == (spent && !twice ? 1 : 0);
                 check(right, wheel, wrong);
                 if (!right) {
                     wrong.add("at " + step + ", impacts on their way: " + impacts);
                 }
             }
         }
+        succeed(helper, wrong);
+    }
+
+    /**
+     * With the gauge full before he begins, the one hook is the Black Flash. When the first hook has filled it, the second one is. The energy key is held
+     * all the time, and the Focus stays in both.
+     */
+    @GameTest(template = "empty")
+    public static void theBlackFlashLandsOnTheRightHook(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean before : new boolean[] {true, false}) {
+            Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, false, 1.2).withEnergy(StyleStep.BLACK_FLASH);
+            wheel.patch.toEpicFightMode(false);
+            FlashGauge.forget(wheel.player);
+            if (before) {
+                fillTheGauge(wheel.player);
+            }
+            int[] blows = {0};
+            int[] flashAt = {0};
+            float[] health = {400.0F};
+            float[] focus = {0.0F};
+            wheel.play(tick -> {
+                if (wheel.enemy.getHealth() < health[0]) {
+                    health[0] = wheel.enemy.getHealth();
+                    blows[0]++;
+                    if (SorceryPlayers.get(wheel.player).getFlow() < 0.5F && (before || blows[0] > 1) && flashAt[0] == 0) {
+                        flashAt[0] = blows[0];
+                        focus[0] = wheel.focus();
+                    } else if (!before && blows[0] == 1) {
+                        fillTheGauge(wheel.player);
+                    }
+                }
+            });
+            boolean marked = wheel.enemy.hasEffect(SorceryEffects.BLACK_FLASH_MARK);
+            int impacts = DivergentFist.waiting(wheel.player);
+            wheel.patch.toVanillaMode(false);
+            FlashGauge.forget(wheel.player);
+            boolean right = marked && flashAt[0] == (before ? 1 : 2) && blows[0] == flashAt[0] && focus[0] > 0.998F && impacts == 0;
+            check(right, wheel, wrong);
+            if (!right) {
+                wrong.add("gauge full before " + before + ": a Black Flash " + marked + " at hook " + flashAt[0] + " of " + blows[0] + ", Focus then " + focus[0]
+                    + ", late impacts " + impacts);
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /** Full, and locked before the next blow. */
+    private static void fillTheGauge(ServerPlayer player) {
+        SorceryPlayers.get(player).setFlow(1.0F);
+        FlashGauge.tick(player);
+        FlashGauge.tick(player);
+    }
+
+    /** From the knee with Focus to the end of the series a light blow does not stun him, one that throws him does. Afterwards any blow does. */
+    @GameTest(template = "empty")
+    public static void theKneeWithFocusKeepsHimSteadyUntilTheSeriesIsOver(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.withItsWay(SorcerySpecials.KNEE_UP, () -> {
+            Wheel wheel = new Wheel(helper, Kick.KNEE_UP, false, 1.0).inASeries(0);
+            boolean first = wheel.hits(0);
+            boolean stunnedBefore = SpecialMoveGameTests.stunsHim(wheel.patch);
+            wheel.withEnergy(StyleStep.MASTERY);
+            wheel.begin();
+            boolean second = wheel.hits(1);
+            boolean steady = SpecialProtection.isSteady(wheel.player) && !SpecialMoveGameTests.stunsHim(wheel.patch);
+            boolean thrown = SpecialMoveGameTests.stunsHim(wheel.patch, StunType.KNOCKDOWN);
+            // He does nothing more, and the series is over with the pause of that hit.
+            for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE; tick++) {
+                wheel.oneTick(tick, none -> { });
+            }
+            boolean over = !SpecialProtection.isSteady(wheel.player) && SpecialMoveGameTests.stunsHim(wheel.patch);
+            int impacts = DivergentFist.waiting(wheel.player);
+            boolean right = first && second && stunnedBefore && steady && thrown && over && impacts == 0 && wheel.focus() < 0.3F;
+            check(right, wheel, wrong);
+            if (!right) {
+                wrong.add("the hits " + first + " and " + second + ", a light blow stuns him before " + stunnedBefore + ", steady after " + steady + ", a throw comes through "
+                    + thrown + ", over in the end " + over + ", late impacts " + impacts);
+            }
+            return null;
+        });
         succeed(helper, wrong);
     }
 }
