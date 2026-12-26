@@ -260,9 +260,8 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_SECOND_STAMINA;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_SECOND_OPEN;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_PAIR_REST;
-    private static final ModConfigSpec.DoubleValue STYLE_MAHITO_SECOND_DASH_BLOCKS;
-    private static final ModConfigSpec.DoubleValue STYLE_MAHITO_SECOND_ASIDE_BLOCKS;
-    private static final ModConfigSpec.DoubleValue STYLE_MAHITO_SECOND_BACK_BLOCKS;
+    /** Read it through {@link #secondDodgeBlocks}. */
+    private static final Map<DefenseMove, ModConfigSpec.DoubleValue> STYLE_MAHITO_SECOND_BLOCKS = new EnumMap<>(DefenseMove.class);
 
     // ---- block, dash and dodge of the fighting styles (the author's pick of Dec 24; not in the design doc) ----
     /** Read them through {@link #defense}. */
@@ -864,10 +863,13 @@ public final class SorceryConfig {
             .defineInRange("secondOpenSeconds", 0.10, 0.0, 2.0));
         STYLE_MAHITO_PAIR_REST = track(builder.comment("Seconds from the start of the second one until he may dash or dodge again.")
             .defineInRange("pairRestSeconds", 1.8, 0.0, 10.0));
-        STYLE_MAHITO_SECOND_DASH_BLOCKS = track(builder.comment("How many blocks the second dash goes. The start value of these three is what the move was drawn with.")
-            .defineInRange("secondDashBlocks", 3.6, 0.5, 8.0));
-        STYLE_MAHITO_SECOND_ASIDE_BLOCKS = track(builder.comment("How many blocks the cartwheel goes.").defineInRange("secondAsideBlocks", 2.3, 0.2, 6.0));
-        STYLE_MAHITO_SECOND_BACK_BLOCKS = track(builder.comment("How many blocks he goes back over the hands.").defineInRange("secondBackBlocks", 2.8, 0.2, 6.0));
+        STYLE_MAHITO_SECOND_BLOCKS.put(DefenseMove.DASH, track(builder.comment("How many blocks the second dash goes. The start value of these three is what the move was drawn with.")
+            .defineInRange("secondDashBlocks", 3.6, 0.5, 8.0)));
+        ModConfigSpec.DoubleValue aside = track(builder.comment("How many blocks the cartwheel goes.").defineInRange("secondAsideBlocks", 2.3, 0.2, 6.0));
+        STYLE_MAHITO_SECOND_BLOCKS.put(DefenseMove.LEFT, aside);
+        STYLE_MAHITO_SECOND_BLOCKS.put(DefenseMove.RIGHT, aside);
+        STYLE_MAHITO_SECOND_BLOCKS.put(DefenseMove.BACK, track(builder.comment("How many blocks he goes back over the hands.")
+            .defineInRange("secondBackBlocks", 2.8, 0.2, 6.0)));
         builder.pop();
         sprint(builder, FightingStyle.FOLDING, 0.65, 4.05);
         defense(builder, FightingStyle.FOLDING);
@@ -1414,11 +1416,7 @@ public final class SorceryConfig {
 
     /** How many blocks the second dash or dodge of Folding goes. */
     public static ModConfigSpec.DoubleValue secondDodgeBlocks(DefenseMove move) {
-        return switch (move) {
-            case DASH -> STYLE_MAHITO_SECOND_DASH_BLOCKS;
-            case LEFT, RIGHT -> STYLE_MAHITO_SECOND_ASIDE_BLOCKS;
-            case BACK -> STYLE_MAHITO_SECOND_BACK_BLOCKS;
-        };
+        return STYLE_MAHITO_SECOND_BLOCKS.get(move);
     }
 
     /**
