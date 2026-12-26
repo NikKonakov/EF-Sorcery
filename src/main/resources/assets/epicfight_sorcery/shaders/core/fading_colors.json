@@ -1,5 +1,5 @@
 {
-    "vertex": "epicfight_sorcery:fading_colors",
+    "vertex": "epicfight_sorcery:whole_picture",
     "fragment": "epicfight_sorcery:fading_colors",
     "attributes": [
         "Position",

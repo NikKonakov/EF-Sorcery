@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -11,6 +12,7 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -57,9 +59,18 @@ public final class SpecialFxClient {
             case FOCUS_FILLED -> sparksOnTheForearms(level, payload);
             case FLOOR_CRACKED -> cracksUnderAFoot(level, payload);
             case ENERGY_GATHERED -> Aura.gathers(payload.playerId());
+            case FLASH_THROWS -> BlackFlashEnd.flies(struck(level, payload));
+            case FLASH_BREAKS_GROUND -> BlackFlashEnd.breaksTheGround(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach());
+            case FLASH_MARKS -> BlackFlashMark.on(struck(level, payload), payload.durationTicks());
             case NEW_STEP -> NewStepArrows.at(level.getEntity(payload.playerId()));
             case ENERGY_BREAKS_OUT -> EnergyBurst.at(level.getEntity(payload.playerId()));
         }
+    }
+
+    /** The first target, or null when this client does not know him. */
+    @Nullable
+    private static LivingEntity struck(ClientLevel level, SpecialFxPayload payload) {
+        return !payload.targets().isEmpty() && level.getEntity(payload.targets().getFirst()) instanceof LivingEntity living ? living : null;
     }
 
     /**

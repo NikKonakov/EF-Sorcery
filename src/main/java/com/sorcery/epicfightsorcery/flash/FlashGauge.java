@@ -4,11 +4,13 @@ import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
 import static com.sorcery.epicfightsorcery.text.NumberText.percent;
 
 import com.sorcery.epicfightsorcery.ce.CeModel;
+import com.sorcery.epicfightsorcery.ce.ChargeEffects;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FlashShown;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
@@ -169,6 +171,19 @@ public final class FlashGauge {
         }
         return FlashView.of(gauge, state.lockTicksLeft(), FlashModel.lockTicks(SorceryConfig.FLASH.gaugeTuning()),
             player.level().getGameTime());
+    }
+
+    /** What everybody else sees of it: bolts on his fists. Asked every tick too, so it only reads. */
+    public static FlashShown shown(ServerPlayer player) {
+        FlashView his = view(player);
+        if (ChargeEffects.hidden(player)) {
+            return FlashShown.NONE;
+        }
+        return switch (his.stage(player.level().getGameTime())) {
+            case LOCKED -> FlashShown.ALWAYS;
+            case ALL_CORNERS -> FlashShown.NOW_AND_THEN;
+            case NOTHING, LOWER_CORNERS, ASLEEP -> FlashShown.NONE;
+        };
     }
 
     /** For a tester: the gauge is full, and the next tick locks it. Not outside battle mode, where it would be emptied again at once. */

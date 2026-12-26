@@ -212,6 +212,33 @@ final class Brush {
         return across.length() < 1.0E-6 ? otherwise : across.normalize();
     }
 
+    /**
+     * A strip of one colour through these places that looks at the camera.
+     *
+     * @param widths of it at each place, in blocks; 0 = it runs out into a point
+     * @param nearer so many blocks before another strip through the same places
+     */
+    void strip(List<Vec3> places, double[] widths, int color, double nearer) {
+        Vec3 before = ahead.scale(-nearer);
+        Vec3 across = across(places, 0, up);
+        for (int i = 0; i + 1 < places.size(); i++) {
+            Vec3 nextAcross = across(places, i + 1, across);
+            Vec3 half = across.scale(widths[i] / 2.0);
+            Vec3 nextHalf = nextAcross.scale(widths[i + 1] / 2.0);
+            Vec3 from = places.get(i).add(before);
+            Vec3 to = places.get(i + 1).add(before);
+            plain(from.subtract(half), color);
+            plain(from.add(half), color);
+            plain(to.add(nextHalf), color);
+            plain(to.subtract(nextHalf), color);
+            across = nextAcross;
+        }
+    }
+
+    private void plain(Vec3 place, int color) {
+        corner(place, EffectSheet.WHITE.left(), EffectSheet.WHITE.top(), color);
+    }
+
     /** A square picture that lies on the floor, its edges along the world's own. */
     void onTheFloor(Cell cell, Vec3 middle, double size) {
         double half = size / 2.0;

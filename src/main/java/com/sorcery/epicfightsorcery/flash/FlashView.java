@@ -2,7 +2,8 @@ package com.sorcery.epicfightsorcery.flash;
 
 /**
  * What a player's own game is told about his gauge of Black Flash, so that it can draw it: the bolts in the corners of the
- * screen. It travels in {@code SorceryView.Own}; no other player is told.
+ * screen. It travels in {@code SorceryView.Own}. The others are told no number, only what they see on his fists
+ * ({@code data/FlashShown}).
  * <p>
  * The lock is sent as the moment it ends and not as the ticks that are left: that number would be another one every
  * tick, and the state would be sent twenty times a second for as long as the lock runs. The game on his side has the same

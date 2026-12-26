@@ -20,6 +20,8 @@ enum EffectColors {
     GOLD(0x5E3206, 0xB07A1E, 0xE59A1F, 0xF4C84E, 0xFFF6CC),
     /** A curse on a mob. */
     CURSE(0x2A040C, 0x6A0E20, 0xC2243C, 0xF0564F, 0xFFC9B8),
+    /** Black Flash, and nothing else in the mod. */
+    BLACK_FLASH(0x08040A, 0x3A0412, 0xD0142C, 0xFF4A44, 0xFFE9E2),
     /** The player's own body: his heart, and the side a blow came from. */
     BLOOD(0x2A040C, 0x6A0E20, 0xC2243C, 0xF0564F, 0xFFC9B8),
     /** What is left when the energy is gone. */

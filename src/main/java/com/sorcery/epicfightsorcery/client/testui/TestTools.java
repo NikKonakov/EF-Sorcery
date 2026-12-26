@@ -134,6 +134,7 @@ final class TestTools {
             .row("Blows", List.of(EffectSwitches.HITS.button(), EffectSwitches.FIRE.button(), EffectSwitches.TIMED_HIT.button()))
             .row("Energy", List.of(EffectSwitches.AURA.button(), EffectSwitches.ENERGY_EDGE.button(), EffectSwitches.NEW_STEP.button()))
             .row("Yourself", List.of(EffectSwitches.HEART.button(), EffectSwitches.COLORS.button(), EffectSwitches.SIDE.button(), EffectSwitches.PUSH.button()))
+            .row("Black Flash", List.of(EffectSwitches.FLASH.button(), EffectSwitches.FLASH_VIEW.button(), EffectSwitches.FLASH_GAUGE.button()))
             .row("Mobs", List.of(EffectSwitches.CURSED_MOBS.button()))
             .tab("more", "More")
             .row("Windows", List.of(

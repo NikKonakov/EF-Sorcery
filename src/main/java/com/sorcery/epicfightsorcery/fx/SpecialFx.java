@@ -7,6 +7,7 @@ import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -76,6 +77,34 @@ public final class SpecialFx {
     /** Server. This player has reached a new step. */
     public static void newStep(ServerPlayer player) {
         ofTheBody(player, FxMoment.NEW_STEP);
+    }
+
+    /** Server. The hold of this player's Black Flash is over and the struck enemy flies far: black clots stay behind him. */
+    public static void flashThrows(ServerPlayer player, Entity struck) {
+        ofTheStruck(player, struck, FxMoment.FLASH_THROWS, 0);
+    }
+
+    /**
+     * Server. The hold is over and all the energy goes into the ground under the struck enemy, who is not thrown.
+     *
+     * @param floor  the place on the floor
+     * @param blocks how far round it the ground breaks
+     */
+    public static void flashBreaksTheGround(ServerPlayer player, Vec3 floor, double blocks) {
+        send(player, new SpecialFxPayload(FxMoment.FLASH_BREAKS_GROUND, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
+            floor.x, floor.y, floor.z, 0.0F, 0.0F, 0.0F, (float) blocks, 0.0F, 0.0F, 0.0F, 0,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
+    /** Server. The struck enemy carries the mark of the Black Flash for so many ticks; asked again, the longer one counts. 0 = he carries none. */
+    public static void flashMarks(ServerPlayer player, Entity struck, int ticks) {
+        ofTheStruck(player, struck, FxMoment.FLASH_MARKS, ticks);
+    }
+
+    private static void ofTheStruck(ServerPlayer player, Entity struck, FxMoment moment, int ticks) {
+        send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(struck.getId()),
+            struck.getX(), struck.getY(), struck.getZ(), 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, ticks,
+            player.level().getGameTime(), player.getRandom().nextInt()));
     }
 
     /** A moment that needs no number: it happens at his own body, and where his fists are each client knows better. */

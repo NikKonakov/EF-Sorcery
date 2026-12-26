@@ -1,0 +1,136 @@
+package com.sorcery.epicfightsorcery.client.fx;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.data.FlashShown;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.flash.FlashModel;
+import com.sorcery.epicfightsorcery.flash.FlashView;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.joml.Quaternionf;
+import yesman.epicfight.api.animation.Pose;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+
+/**
+ * How the gauge of Black Flash looks: black and red bolts in the corners of the player's own picture, which grow with it, and
+ * bolts on the fists that everybody sees. There is no bar and no number.
+ * <p>
+ * The corners show what his own game is told ({@code flash/FlashView}); on the fists there is only what everybody is told
+ * ({@code data/FlashShown}).
+ */
+@Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
+public final class FlashSigns {
+
+    private static final double FARTHEST = 32.0;
+    private static final List<String> FISTS = List.of("Hand_R", "Hand_L");
+    private static final int BLOCKS = 6;
+    private static final double BLOCKS_APART = 0.05;
+    /** In first person the fists are close to the eyes. */
+    private static final double SIZE_CLOSE = 0.35;
+
+    /** Whose fists are drawn now, by network id. */
+    private static final Map<Integer, Fists> SEEN = new HashMap<>();
+
+    public FlashSigns() {
+        NeoForge.EVENT_BUS.addListener(FlashSigns::onClientTick);
+    }
+
+    /** Draws the bolts in the corners for this player's own gauge. */
+    static void corners(ScreenEdge edge, LocalPlayer player, double seconds) {
+        FlashView gauge = SorceryPlayers.view(player).flash();
+        long now = player.level().getGameTime();
+        // Between the end of the lock and the server's word of it the gauge still reads full.
+        FlashModel.Stage stage = gauge.lockedUntil() > 0L ? FlashModel.Stage.LOCKED : gauge.stage(now);
+        if (EffectSwitches.FLASH_GAUGE.isOn() && stage != FlashModel.Stage.NOTHING && stage != FlashModel.Stage.ASLEEP) {
+            edge.bolts(stage, stage == FlashModel.Stage.LOCKED ? gauge.lockLeft(now) : gauge.withinStage(), seconds);
+        }
+    }
+
+    private static FlashShown shown(AbstractClientPlayer player) {
+        return EffectSwitches.FLASH_GAUGE.isOn() ? SorceryPlayers.view(player).flashShown() : FlashShown.NONE;
+    }
+
+    private static void onClientTick(ClientTickEvent.Post event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        ClientLevel level = minecraft.level;
+        if (level == null || minecraft.player == null) {
+            SEEN.clear();
+            return;
+        }
+        SEEN.values().removeIf(fists -> fists.over);
+        for (AbstractClientPlayer player : level.players()) {
+            if (!SEEN.containsKey(player.getId()) && sparks(player)) {
+                Fists fists = new Fists(player);
+                if (DrawnEffects.start(fists, 0.0F)) {
+                    SEEN.put(player.getId(), fists);
+                }
+            }
+        }
+    }
+
+    private static boolean sparks(AbstractClientPlayer player) {
+        Minecraft minecraft = Minecraft.getInstance();
+        return player.isAlive() && !player.isRemoved() && !player.isInvisible() && !player.isSpectator() && player.level() == minecraft.level
+            && minecraft.player != null && player.distanceToSqr(minecraft.player) < FARTHEST * FARTHEST && shown(player) != FlashShown.NONE;
+    }
+
+    /** The bolts on both fists of one player. */
+    private static final class Fists implements DrawnEffect {
+
+        private final AbstractClientPlayer player;
+        private boolean over;
+
+        private Fists(AbstractClientPlayer player) {
+            this.player = player;
+        }
+
+        @Override
+        public boolean draw(Brush brush, float seconds, float partialTick) {
+            LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(player, LivingEntityPatch.class);
+            over = patch == null || !sparks(player);
+            if (over) {
+                return false;
+            }
+            boolean full = shown(player) == FlashShown.ALWAYS;
+            double size = LimbPlace.isHisOwnView(player) ? SIZE_CLOSE : 1.0;
+            Pose pose = patch.getAnimator().getPose(partialTick);
+            for (int i = 0; i < FISTS.size(); i++) {
+                if (patch.getArmature().hasJoint(FISTS.get(i))) {
+                    Vec3 fist = LimbPlace.seen(patch, pose, FISTS.get(i), new Vec3(0.0, LimbPlace.FIST, 0.0), partialTick);
+                    RandomSource random = Lightning.now(seconds, player.getId() * 2 + i);
+                    if (full) {
+                        Lightning.burst(brush, fist, new Vec3(0.0, 1.0, 0.0), 0.25, Lightning.fewer(3), 0.55 * size, 0.055 * size, random);
+                        blocks(brush, fist, i, seconds, size);
+                    } else if (random.nextInt(11) < 2) {
+                        Lightning.draw(brush, Lightning.path(fist, fist.add(Lightning.anywhere(random).scale(0.5 * size)), 0.10 * size, random), 0.045 * size, true);
+                    }
+                }
+            }
+            return true;
+        }
+
+        /** Small black and red blocks that rise from the fist. */
+        private void blocks(Brush brush, Vec3 fist, int which, float seconds, double size) {
+            double lives = BLOCKS * BLOCKS_APART;
+            for (int i = 0; i < BLOCKS; i++) {
+                double age = (seconds + i * BLOCKS_APART) % lives;
+                RandomSource random = RandomSource.create((long) ((seconds + i * BLOCKS_APART) / lives) * 7919L + i * 31L + which);
+                random.nextFloat();
+                Vec3 place = fist.add((random.nextDouble() - 0.5) * 0.24 * size, (age * 1.1 + random.nextDouble() * 0.1) * size, (random.nextDouble() - 0.5) * 0.24 * size);
+                brush.block(place, 0.075 * size * (1.0 - age / lives), new Quaternionf().rotationXYZ((float) age * 9.0F, i, 0.0F), EffectColors.BLACK_FLASH);
+            }
+        }
+    }
+}

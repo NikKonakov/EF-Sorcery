@@ -3,12 +3,14 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.flash.FlashModel;
 import java.util.Arrays;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 
 /**
  * The edge of the player's own picture, as a small sheet of large pixels on which signs are painted anew in every frame. The
@@ -29,6 +31,9 @@ final class ScreenEdge {
     private static final int[] MARK_COVERS = {102, 140, 179, 204};
     private static final int TONGUE_COVERS = 235;
     private static final int TIP_COVERS = 179;
+    private static final int BOLT_COVERS = 250;
+    /** More than the glow of the next piece, which would paint over it. */
+    private static final int BOLT_HEART_COVERS = 255;
 
     enum Side { LEFT, RIGHT, TOP, BOTTOM }
 
@@ -157,6 +162,66 @@ final class ScreenEdge {
         int turn = sways ? (int) (seconds * 10.0) : 0;
         int mixed = (which * 73856093 ^ (turn + 1) * 19349663 ^ (row * 7 + side.ordinal() + 1) * 83492791) >>> 7 & 1023;
         return (0.45 + 0.55 * mixed / 1023.0) * Math.pow(Math.max(0.0, 1.0 - fromItsMiddle), 0.625);
+    }
+
+    /**
+     * The gauge of Black Flash: bolts out of the corners along the edges, a black heart in red. They stand for a tenth of a second
+     * and are then others.
+     *
+     * @param stage thin ones in the lower corners, then thicker ones in all four, the lower ones the longer, then they run toward
+     *              each other along the edges
+     * @param share 0 to 1, how far they have grown in this stage; of a locked gauge the time that is left
+     */
+    void bolts(FlashModel.Stage stage, double share, double seconds) {
+        boolean thin = stage == FlashModel.Stage.LOWER_CORNERS;
+        boolean locked = stage == FlashModel.Stage.LOCKED;
+        RandomSource random = RandomSource.create();
+        for (int corner = thin ? 2 : 0; corner < 4; corner++) {
+            for (int way = 0; way < 2; way++) {
+                random.setSeed((long) (seconds * 10.0) * 341873128712L + (corner * 2L + way) * 132897987541L);
+                random.nextFloat();
+                boolean lower = corner >= 2;
+                double length = thin ? ROWS * (0.12 + 0.30 * share) * (way == 0 ? 1.0 : 0.8)
+                    : locked ? (way == 0 ? columns : ROWS) * 0.5 * (0.16 + 0.88 * share)
+                    : ROWS * (lower ? 0.42 + 0.10 * share : 0.08 + 0.40 * share);
+                double aside = ROWS * (thin ? 0.035 : locked ? 0.07 : 0.06);
+                bolt(corner % 2 == 1, lower, way == 0, length * (0.88 + 0.16 * random.nextDouble()), aside, thin ? 1.0 : locked ? 2.0 : 1.5, random);
+                if (locked) {
+                    bolt(corner % 2 == 1, lower, way == 0, length * 0.5 * (0.88 + 0.16 * random.nextDouble()), aside, 1.0, random);
+                }
+            }
+        }
+    }
+
+    /** @param level it runs along the upper or lower edge, else along the left or right one */
+    private void bolt(boolean right, boolean lower, boolean level, double length, double farthestAside, double wide, RandomSource random) {
+        double from = 0.0;
+        double aside = farthestAside * random.nextDouble();
+        while (from < length) {
+            double to = Math.min(length, from + 3.5 + 5.5 * random.nextDouble());
+            double nextAside = Math.clamp(aside + (random.nextBoolean() ? 1.0 : -1.0) * (0.4 + 0.6 * random.nextDouble()) * farthestAside * 0.85, 0.0, farthestAside * 1.15);
+            int pixels = (int) Math.ceil(Math.max(to - from, Math.abs(nextAside - aside)));
+            for (int i = 0; i < pixels; i++) {
+                double share = (double) i / pixels;
+                int along = (int) (from + (to - from) * share);
+                int across = (int) (aside + (nextAside - aside) * share);
+                // Thinner toward its end, where only the glow is left.
+                double heart = wide * (1.0 - 0.8 * along / length);
+                int reach = (int) Math.ceil(heart) + 1;
+                for (int b = -reach; b <= reach; b++) {
+                    double away = Math.abs(b + 0.5) - 0.5;
+                    if (away <= heart + 0.5) {
+                        int a = across + b;
+                        int x = level ? along : a;
+                        int y = level ? a : along;
+                        boolean inHeart = away < heart - 0.5;
+                        paint(right ? columns - 1 - x : x, lower ? ROWS - 1 - y : y, EffectColors.BLACK_FLASH.at(inHeart ? 0 : away < heart ? 3 : 2), inHeart ? BOLT_HEART_COVERS : BOLT_COVERS);
+                    }
+                }
+            }
+            from = to;
+            aside = nextAside;
+        }
     }
 
     /**

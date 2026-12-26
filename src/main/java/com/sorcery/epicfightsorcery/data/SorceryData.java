@@ -889,7 +889,7 @@ public final class SorceryData {
      * them ({@link SorceryView#withUnsaved}).
      */
     public SorceryView toUpdate() {
-        return new SorceryView(path, techniqueStage, usesDivergentFist(), fightingStyle, styleStep, 0, EnergyShown.NONE,
+        return new SorceryView(path, techniqueStage, usesDivergentFist(), fightingStyle, styleStep, 0, EnergyShown.NONE, FlashShown.NONE,
             Optional.of(new SorceryView.Own(cursedEnergy, focus, false)), Optional.empty());
     }
 

@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.FocusGain;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FlashShown;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
@@ -119,6 +120,9 @@ public final class FlashGaugeGameTests {
         FlashView view = FlashGauge.view(player);
         if (!view.isLocked(now) || view.lockedUntil() != now + lockTicks || view.lockTicks() != lockTicks) {
             wrong.add("his game is told " + view + " about a gauge that has just filled at tick " + now);
+        }
+        if (FlashGauge.shown(player) != FlashShown.ALWAYS) {
+            wrong.add("the others see " + FlashGauge.shown(player) + " on the fists of a player whose gauge is locked");
         }
 
         expect(wrong, "a blow that takes half his hearts from a locked gauge", FlashGauge.blowTaken(player, 0.5F), 0.0F);

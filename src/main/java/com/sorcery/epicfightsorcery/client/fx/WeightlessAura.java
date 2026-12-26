@@ -190,7 +190,7 @@ final class WeightlessAura implements DrawnEffect {
     }
 
     /** The colour of the ground as the game's map has it, darker or lighter. */
-    private static int shaded(int color, int brightness) {
+    static int shaded(int color, int brightness) {
         float share = 0.55F + 0.15F * brightness;
         return Math.min(255, (int) ((color >> 16 & 255) * share)) << 16 | Math.min(255, (int) ((color >> 8 & 255) * share)) << 8
             | Math.min(255, (int) ((color & 255) * share));

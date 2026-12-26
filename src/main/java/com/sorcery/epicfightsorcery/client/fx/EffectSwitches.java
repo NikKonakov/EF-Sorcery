@@ -21,9 +21,12 @@ public final class EffectSwitches {
     public static final ClientSwitch PUSH = ClientSwitch.of("push", "Push", "The picture goes a little way in with his own heavy blow");
     public static final ClientSwitch ENERGY_EDGE = ClientSwitch.of("edges", "Energy at the edge", "Violet at the edge while cursed energy runs out, blue when the Focus is full");
     public static final ClientSwitch NEW_STEP = ClientSwitch.of("newstep", "New step", "Yellow and green arrows that shoot up when a player reaches a new step");
+    public static final ClientSwitch FLASH = ClientSwitch.of("flash", "Black Flash", "Rings, bolts, black clots, the broken ground and the mark on whom it hit. Only the picture: the move itself is on the tab More");
+    public static final ClientSwitch FLASH_VIEW = ClientSwitch.of("flashview", "Dark picture", "While a Black Flash holds the two they are black figures, and their own picture turns dark red");
+    public static final ClientSwitch FLASH_GAUGE = ClientSwitch.of("bolts", "Bolts of the gauge", "Black and red bolts in the corners and on the fists as the gauge of Black Flash fills");
 
     /** Every one of them, for the two buttons that switch all at once. */
-    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, TIMED_HIT, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP);
+    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, TIMED_HIT, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_GAUGE);
 
     /** Whether all of them are on, or all of them off. */
     public static boolean areAll(boolean on) {

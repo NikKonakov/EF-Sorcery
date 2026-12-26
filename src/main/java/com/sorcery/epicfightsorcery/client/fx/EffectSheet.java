@@ -75,6 +75,9 @@ final class EffectSheet extends RenderType {
     private static final int CRACKS_TOP = 352;
     private static final int CRACKS_APART = 48;
     private static final int CRACKS_SIZE = 43;
+    private static final int BLACK_CRACKS_TOP = 448;
+    private static final int BLACK_CRACKS_APART = 64;
+    private static final int BLACK_CRACKS_SIZE = 60;
     private static final int GLASS_TOP = 400;
     private static final int GLASS_APART = 48;
     private static final int GLASS_SIZE = 44;
@@ -102,6 +105,11 @@ final class EffectSheet extends RenderType {
     /** The same in the violet of cursed energy. */
     static Cell energyWave(int picture) {
         return Cell.of(VIOLET_WAVES_LEFT, COATS_TOP + picture * WAVE_HEIGHT, WAVE_WIDTH, WAVE_HEIGHT);
+    }
+
+    /** Black cracks with red in them, where a Black Flash has gone into the ground. */
+    static Cell blackCracks(boolean bright) {
+        return Cell.of(bright ? 0 : BLACK_CRACKS_APART, BLACK_CRACKS_TOP, BLACK_CRACKS_SIZE, BLACK_CRACKS_SIZE);
     }
 
     /** The rings of a new step. */

@@ -8,6 +8,9 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
+import com.sorcery.epicfightsorcery.fx.FxMoment;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEffects;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
@@ -18,6 +21,8 @@ import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import java.util.EnumSet;
+import java.util.Set;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -58,8 +63,9 @@ public final class BlackFlashGameTests {
      * @param gauge      what was left in the gauge
      * @param marked     the mark hangs on him
      * @param nextBlow   the first hit of the series began by itself, and the attack key goes on with the second
+     * @param drawn      what the clients were told to draw, the last thing of each tick
      */
-    private record Seen(float damage, boolean fell, int movesAfter, float gauge, boolean marked, boolean nextBlow) {}
+    private record Seen(float damage, boolean fell, int movesAfter, float gauge, boolean marked, boolean nextBlow, Set<FxMoment> drawn) {}
 
     /** A Sorcerer at Mastery in battle mode on a floor of stone, and an enemy in front of him who does nothing. */
     private static ServerPlayerPatch master(GameTestHelper helper, String name, FightingStyle style) {
@@ -103,7 +109,13 @@ public final class BlackFlashGameTests {
         int[] since = {-1};
         int[] moves = {-1};
         boolean[] saw = {false, false};
+        Set<FxMoment> drawn = EnumSet.noneOf(FxMoment.class);
+        SpecialFxPayload[] sent = {SpecialFx.lastSent()};
         SpecialMoveGameTests.play(patch, move, time -> {
+            if (SpecialFx.lastSent() != sent[0]) {
+                sent[0] = SpecialFx.lastSent();
+                drawn.add(sent[0].moment());
+            }
             since[0] += since[0] >= 0 || enemy.getHealth() < before ? 1 : 0;
             if (since[0] == 0) {
                 damage[0] = before - enemy.getHealth();
@@ -115,7 +127,7 @@ public final class BlackFlashGameTests {
             saw[1] |= SpecialMoveGameTests.plays(patch, SorceryStyleHits.of(SorceryPlayers.get(player).getFightingStyle()).combo().getFirst())
                 && patch.getSkill(SkillSlots.COMBO_ATTACKS).getDataManager().getDataValue(EpicFightSkillDataKeys.COMBO_COUNTER) == 1;
         });
-        return new Seen(damage[0], saw[0], moves[0], SorceryPlayers.get(player).getFlow(), enemy.hasEffect(SorceryEffects.BLACK_FLASH_MARK), saw[1]);
+        return new Seen(damage[0], saw[0], moves[0], SorceryPlayers.get(player).getFlow(), enemy.hasEffect(SorceryEffects.BLACK_FLASH_MARK), saw[1], drawn);
     }
 
     /** The move without a gauge and then as a Black Flash, each at an enemy of his own. */
@@ -149,7 +161,7 @@ public final class BlackFlashGameTests {
     @GameTest(template = "empty")
     public static void theBlackFlashOfAnEnderThrowsHimAfterTheFreeze(GameTestHelper helper) {
         Seen flash = both(helper, "sorcery_test_flash_ender", FightingStyle.STEP_IN, SpecialMove.FINAL_BLOW)[1];
-        helper.assertTrue(flash.fell() && flash.marked() && !flash.nextBlow(), flash.toString());
+        helper.assertTrue(flash.fell() && flash.marked() && !flash.nextBlow() && flash.drawn().contains(FxMoment.FLASH_THROWS), flash.toString());
         waitsForTheFreeze(helper, flash);
         helper.succeed();
     }
@@ -158,7 +170,7 @@ public final class BlackFlashGameTests {
     @GameTest(template = "empty")
     public static void theBlackFlashOfAnExtenderKeepsHimOnHisFeet(GameTestHelper helper) {
         Seen flash = both(helper, "sorcery_test_flash_extender", FightingStyle.STEP_IN, SpecialMove.LIVER_BLOW)[1];
-        helper.assertTrue(!flash.fell() && flash.marked() && !flash.nextBlow(), flash.toString());
+        helper.assertTrue(!flash.fell() && flash.marked() && !flash.nextBlow() && flash.drawn().contains(FxMoment.FLASH_MARKS), flash.toString());
         waitsForTheFreeze(helper, flash);
         helper.succeed();
     }
@@ -167,7 +179,7 @@ public final class BlackFlashGameTests {
     @GameTest(template = "empty")
     public static void afterTheBlackFlashOfAStarterTheSeriesBeginsByItself(GameTestHelper helper) {
         Seen[] seen = both(helper, "sorcery_test_flash_starter", FightingStyle.DIVERGENT, SpecialMove.FLYING_KICK);
-        helper.assertTrue(!seen[1].fell() && seen[1].marked() && seen[1].nextBlow(), seen[1].toString());
+        helper.assertTrue(!seen[1].fell() && seen[1].marked() && seen[1].nextBlow() && seen[1].drawn().contains(FxMoment.FLASH_BREAKS_GROUND), seen[1].toString());
         helper.assertTrue(!seen[0].nextBlow(), "without a Black Flash the series began by itself too");
         helper.succeed();
     }

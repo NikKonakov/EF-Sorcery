@@ -19,7 +19,7 @@ final class LimbPlace {
     private LimbPlace() {}
 
     /** Blocks from the joint of a forearm, which is the elbow, to the knuckles. */
-    private static final double FIST = 0.33;
+    static final double FIST = 0.33;
     /** Epic Fight draws a player's own arms in first person so far below his eyes, and with an angle of view of its own. */
     private static final double BELOW_THE_EYES = 0.05;
     private static final double HALF_ANGLE_OF_THE_HANDS = Math.toRadians(35.0);

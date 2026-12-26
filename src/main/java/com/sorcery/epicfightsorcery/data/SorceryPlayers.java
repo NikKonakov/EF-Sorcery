@@ -85,7 +85,7 @@ public final class SorceryPlayers {
 
     /** Adds what is worked out and not saved: the stance, the energy that is seen, the fight, and the gauge of Black Flash with its lock. */
     private static SorceryView withUnsaved(ServerPlayer player, SorceryView view) {
-        return view.withUnsaved(FocusCharge.stanceEntry(player), FocusSignals.shown(player), CombatTracker.isInCombat(player)).withFlash(FlashGauge.view(player));
+        return view.withUnsaved(FocusCharge.stanceEntry(player), FocusSignals.shown(player), CombatTracker.isInCombat(player)).withFlash(FlashGauge.view(player), FlashGauge.shown(player));
     }
 
     /** True for a Sorcerer, on either side. Cheap enough to call every tick. */

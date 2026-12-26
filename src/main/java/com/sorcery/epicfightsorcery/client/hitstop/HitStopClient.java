@@ -171,7 +171,7 @@ public final class HitStopClient {
                 begin(minecraft.level, payload, waiting.since(), now, partialTick);
             } else if (wait == HitStopRules.Wait.BROKEN_OFF && waiting.target() != null) {
                 // It has landed all the same.
-                drawBlow(minecraft.level, payload, now, partialTick);
+                drawBlow(minecraft.level, payload, 0.0F, now, partialTick);
                 if (waiting.holdsInPlace(waiting.target())) {
                     // No hold, but he goes to where the game has him in a few pictures and not in one.
                     hold(waiting.target(), LETS_GO, partialTick, null);
@@ -193,7 +193,7 @@ public final class HitStopClient {
         Entity attacker = level.getEntity(payload.attackerId());
         Entity target = level.getEntity(payload.targetId());
         // Before he is held: from then on he is drawn somewhere else.
-        drawBlow(level, payload, now, partialTick);
+        drawBlow(level, payload, payload.seconds(), now, partialTick);
         if (payload.holdsHim()) {
             hold(attacker, payload.seconds(), partialTick, null);
         }
@@ -205,12 +205,16 @@ public final class HitStopClient {
         }
     }
 
-    /** The effect stands where the target is seen. In the game itself he may be on his way already. */
-    private static void drawBlow(Level level, HitStopPayload payload, double now, float partialTick) {
+    /**
+     * The effect stands where the target is seen. In the game itself he may be on his way already.
+     *
+     * @param held for how many seconds the two stand: 0 when the attacker's clip was broken off
+     */
+    private static void drawBlow(Level level, HitStopPayload payload, float held, double now, float partialTick) {
         Entity target = level.getEntity(payload.targetId());
         if (target != null) {
             Vec3 shift = target instanceof LivingEntity living ? shift(living, now, partialTick) : Vec3.ZERO;
-            StyleHits.landed(payload, level.getEntity(payload.attackerId()), target, target.getPosition(partialTick).add(shift), partialTick);
+            StyleHits.landed(payload, held, level.getEntity(payload.attackerId()), target, target.getPosition(partialTick).add(shift), partialTick);
         }
     }
 
@@ -297,6 +301,12 @@ public final class HitStopClient {
             // shift, and Minecraft drops the whole matrix once the entity is done.
             event.getPoseStack().translate(shift.x, shift.y, shift.z);
         }
+    }
+
+    /** Where this entity is seen standing: a held one is drawn in his old place although a blow has moved him on already. */
+    public static Vec3 shownAt(Entity entity, float partialTick) {
+        Vec3 real = entity.getPosition(partialTick);
+        return entity instanceof LivingEntity living ? real.add(shift(living, ticks + partialTick, partialTick)) : real;
     }
 
     /** How far from its real place an entity is drawn, in blocks; {@link Vec3#ZERO} for not at all. */

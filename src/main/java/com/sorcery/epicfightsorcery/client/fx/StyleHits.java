@@ -7,6 +7,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationPlayer;
@@ -16,7 +17,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * Finds out where a blow of the bare hands has landed and which way it went, and lets {@link HitPicture} draw it there, or
- * {@link TimedHitPicture} when the timing was right.
+ * {@link TimedHitPicture} when the timing was right, or {@link BlackFlashPicture}.
  * {@code client/hitstop/HitStopClient} calls it in the very frame in which the blow has arrived and the fighters are held.
  */
 public final class StyleHits {
@@ -36,15 +37,19 @@ public final class StyleHits {
     /**
      * The blow of this message has arrived.
      *
+     * @param held for how many seconds the two stand
      * @param feet where the target is seen standing: while the picture waits for the blow he is held in his place
      */
-    public static void landed(HitStopPayload blow, @Nullable Entity attacker, Entity target, Vec3 feet, float partialTick) {
+    public static void landed(HitStopPayload blow, float held, @Nullable Entity attacker, Entity target, Vec3 feet, float partialTick) {
         if (blow.heavy() && attacker != null && attacker == Minecraft.getInstance().player) {
             ScreenSigns.heavyBlow();
         }
         FightingStyle style = blow.look().style().orElse(null);
         boolean timed = blow.look().kind() == HitKind.TIMED && EffectSwitches.TIMED_HIT.isOn();
-        if (!timed && !EffectSwitches.HITS.isOn() || style == null || attacker == null) {
+        boolean flash = blow.look().kind() == HitKind.BLACK_FLASH;
+        boolean rings = flash && EffectSwitches.FLASH.isOn();
+        boolean aBlow = timed || rings || EffectSwitches.HITS.isOn();
+        if (!aBlow && !flash || style == null || attacker == null) {
             return;
         }
         Vec3 middle = feet.add(0.0, target.getBbHeight() * MIDDLE_OF_HIM, 0.0);
@@ -69,7 +74,15 @@ public final class StyleHits {
             // The side of him that looks at the attacker.
             place = middle.subtract(way.scale(target.getBbWidth() / 2.0));
         }
-        DrawnEffects.start(timed ? new TimedHitPicture(place, way, blow.seconds()) : new HitPicture(style, blow.look(), place, way), partialTick);
+        if (flash) {
+            BlackFlashView.begins(attacker, target, place, held, partialTick);
+        }
+        if (rings) {
+            DrawnEffects.start(new BlackFlashPicture(place, way, held), partialTick);
+            BlackFlashMark.begins(target instanceof LivingEntity living ? living : null);
+        } else if (aBlow) {
+            DrawnEffects.start(timed ? new TimedHitPicture(place, way, held) : new HitPicture(style, blow.look(), place, way), partialTick);
+        }
     }
 
     /**

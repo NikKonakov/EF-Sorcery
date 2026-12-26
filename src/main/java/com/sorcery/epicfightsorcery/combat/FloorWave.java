@@ -21,6 +21,7 @@ import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -139,14 +140,31 @@ public final class FloorWave {
         // The point has to lie inside the block that cracks, so a little below the floor.
         Vec3 inTheFloor = middle.subtract(0.0, 0.5, 0.0);
         BlockPos block = BlockPos.containing(inTheFloor);
-        if (!LevelUtil.canTransferShockWave(level, block, level.getBlockState(block))) {
+        if (!isSolid(level, block)) {
             return false;
         }
         EpicFightNetworkManager.sendToAllPlayerTrackingThisChunkWithSelf(
             new SPCreateTerrainFracture(inTheFloor, Math.max(1.0, radius), true, false), level, new ChunkPos(block));
+        stoneIsHeard(level, middle, radius, soundLater);
+        return true;
+    }
+
+    /** The sound of stone alone, for a floor that the mod draws itself. @return false, and nothing is heard, without a solid block */
+    public static boolean breaksUnseen(ServerPlayer player, Vec3 middle, double radius) {
+        boolean solid = isSolid(player.serverLevel(), BlockPos.containing(middle.subtract(0.0, 0.5, 0.0)));
+        if (solid) {
+            stoneIsHeard(player.serverLevel(), middle, radius, 0);
+        }
+        return solid;
+    }
+
+    private static boolean isSolid(Level level, BlockPos block) {
+        return LevelUtil.canTransferShockWave(level, block, level.getBlockState(block));
+    }
+
+    private static void stoneIsHeard(ServerLevel level, Vec3 middle, double radius, int soundLater) {
         SoundEvent stone = (radius < BIG ? SorcerySounds.FLOOR_CRACK_SMALL : SorcerySounds.FLOOR_CRACK_BIG).get();
         LaterSound.play(level, middle, stone, SoundSource.BLOCKS, soundLater);
-        return true;
     }
 
     /**
@@ -167,7 +185,7 @@ public final class FloorWave {
             return false;
         }
         BlockPos block = BlockPos.containing(inTheFloor);
-        if (!LevelUtil.canTransferShockWave(player.level(), block, player.level().getBlockState(block))) {
+        if (!isSolid(player.level(), block)) {
             return false;
         }
         SpecialFx.floorCracked(player, inTheFloor, blocks);

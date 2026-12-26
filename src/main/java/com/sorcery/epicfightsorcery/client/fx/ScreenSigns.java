@@ -22,8 +22,8 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * What only the player himself is told, at the edge of his picture, with the camera in his eyes or behind his shoulder: his heart
- * at low health, the side a blow came from, that his cursed energy runs out, that his Focus is full, a new step, and the push of
- * his own heavy blow. Crimson is his body, violet his energy, blue his Focus.
+ * at low health, the side a blow came from, that his cursed energy runs out, that his Focus is full, the gauge of Black Flash, a new
+ * step, and the push of his own heavy blow. Crimson is his body, violet his energy, blue his Focus.
  * <p>
  * It lies under the interface, and the middle of the picture stays free.
  */
@@ -164,6 +164,9 @@ public final class ScreenSigns {
         if (EffectSwitches.ENERGY_EDGE.isOn()) {
             energy(share(now, runsOutFrom, RUNS_OUT_LASTS), share(now, emptyFrom, EMPTY_LASTS), share(now, fullFrom, FULL_LASTS), seconds);
         }
+        if (known != null) {
+            FlashSigns.corners(EDGE, known, seconds);
+        }
         double side = share(now, sideFrom, SIDE_LASTS);
         if (EffectSwitches.SIDE.isOn() && side < 1.0) {
             EDGE.bow(EffectColors.BLOOD, side < 0.2 ? 1.0 : 1.0 - Math.pow((side - 0.2) / 0.8, 1.4), sideX, sideY);
@@ -204,6 +207,7 @@ public final class ScreenSigns {
         if (EffectSwitches.PUSH.isOn() && twentieths >= 0.0 && twentieths < PUSH.length) {
             in += PUSH[(int) twentieths];
         }
+        in += BlackFlashView.push((float) event.getPartialTick());
         in *= Minecraft.getInstance().options.screenEffectScale().get();
         // The hand keeps its size: it is drawn with an angle of its own.
         if (in > 0.0 && event.usedConfiguredFov()) {

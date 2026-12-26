@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.flash.FlashModel;
 import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.flash.FlashStrike;
 import com.sorcery.epicfightsorcery.flash.StrikeTuning;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -280,17 +281,29 @@ public final class BlackFlash {
             return;
         }
         StrikeTuning tuning = SorceryConfig.FLASH.strikeTuning();
-        if (FlashStrike.breaksTheGround(move.type()) && SorceryConfig.FLASH.crackBlocks.get() > 0.0) {
-            FloorWave.floorUnder(player, target.position(), 1.0).ifPresent(floor -> FloorWave.crack(player, floor, SorceryConfig.FLASH.crackBlocks.get()));
+        boolean boss = target.getType().is(Tags.EntityTypes.BOSSES);
+        int marked = FlashStrike.markTicks(boss, tuning);
+        // It hangs on him after he is up, so the time in which he can do nothing comes on top.
+        marked = marked > 0 ? marked + FlashStrike.recoveryTicks(false, move.isLongRush(), tuning) : 0;
+        if (!target.isDeadOrDying()) {
+            // Also when it is none: what is seen of it has begun with the blow.
+            SpecialFx.flashMarks(player, target, marked);
+        }
+        double breaks = SorceryConfig.FLASH.crackBlocks.get();
+        if (FlashStrike.breaksTheGround(move.type()) && breaks > 0.0) {
+            FloorWave.floorUnder(player, target.position(), 1.0).filter(floor -> FloorWave.breaksUnseen(player, floor, breaks))
+                .ifPresent(floor -> SpecialFx.flashBreaksTheGround(player, floor, breaks));
         }
         HurtableEntityPatch<?> thrown = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
-        boolean boss = target.getType().is(Tags.EntityTypes.BOSSES);
         boolean heavyBody = boss || target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= DOES_NOT_FLY;
         double blocks = FlashStrike.flightBlocks(move, heavyBody, canFollowHim(player, target, struck.way().scale(tuning.nearFlightBlocks())), tuning);
         if (target.isDeadOrDying()) {
             LandingSound.tearsOff(cast, target, 0.0F);
             KillingBlow.throwDead(player, target, struck.pushedFrom(), FlashStrike.throwsFar(move.type()) ? (float) blocks : SorceryConfig.SPECIAL.push(struck.hit()),
                 LIFT, struck.hit().whenItKills());
+            if (FlashStrike.throwsFar(move.type())) {
+                SpecialFx.flashThrows(player, target);
+            }
             return;
         }
         if (blocks > 0.0 && heavyBody) {
@@ -301,15 +314,13 @@ public final class BlackFlash {
             if (FlashStrike.throwsFar(move.type())) {
                 LandingSound.tearsOff(cast, target, 0.0F);
                 fliesFar(target, thrown, struck.pushedFrom(), blocks);
+                SpecialFx.flashThrows(player, target);
             } else {
                 SpecialEffects.pushNear(target, (float) blocks, struck.pushedFrom());
             }
         }
-        int marked = FlashStrike.markTicks(boss, tuning);
         if (marked > 0) {
-            // It hangs on him after he is up, so the time in which he can do nothing comes on top.
-            target.addEffect(new MobEffectInstance(SorceryEffects.BLACK_FLASH_MARK, marked + FlashStrike.recoveryTicks(false, move.isLongRush(), tuning),
-                0, false, false, true), player);
+            target.addEffect(new MobEffectInstance(SorceryEffects.BLACK_FLASH_MARK, marked, 0, false, false, true), player);
         }
     }
 

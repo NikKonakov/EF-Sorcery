@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.EnergyShown;
+import com.sorcery.epicfightsorcery.data.FlashShown;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.StyleStep;
@@ -121,12 +122,14 @@ class SorceryStatePayloadTest {
     void theGaugeOfBlackFlashArrivesWithItsLockAndOnlyAtHisOwnClient() {
         // Locked until tick 1160 of the level, by a lock of 160 ticks: the values differ so that a swap of two would show.
         FlashView flash = new FlashView(1.0F, 1160L, 160, true);
-        SorceryView view = mixedData().toUpdate().withFlash(flash);
+        SorceryView view = mixedData().toUpdate().withFlash(flash, FlashShown.ALWAYS);
 
         assertEquals(flash, throughTheWire(new SorceryStatePayload(7, view)).view().flash());
         assertEquals(flash, throughTheWire(new SorceryStatePayload(7, view.withUnsaved(2, EnergyShown.NONE, true))).view().flash(),
             "the stance and the fight leave the gauge as it is");
-        assertEquals(FlashView.NONE, throughTheWire(new SorceryStatePayload(7, view.forWatchers())).view().flash(),
+        SorceryView seenByOthers = throughTheWire(new SorceryStatePayload(7, view.forWatchers())).view();
+        assertEquals(FlashShown.ALWAYS, seenByOthers.flashShown(), "the bolts on his fists everybody sees");
+        assertEquals(FlashView.NONE, seenByOthers.flash(),
             "how near somebody is to a Black Flash is not for other players");
         assertEquals(FlashView.NONE, throughTheWire(new SorceryStatePayload(7, mixedData().toUpdate())).view().flash());
     }
