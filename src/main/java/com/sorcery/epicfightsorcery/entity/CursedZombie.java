@@ -26,7 +26,7 @@ public class CursedZombie extends Zombie {
     /**
      * Called once when the mob first spawns (egg, natural spawn, a plain /summon), not when it
      * loads from disk. A /summon with NBT after the coordinates, or a mob placed by a structure
-     * file, skips this call: such a mob has the aura and the relic drop but vanilla strength.
+     * file, skips this call: such a mob looks cursed and has the relic drop but vanilla strength.
      */
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
@@ -34,12 +34,6 @@ public class CursedZombie extends Zombie {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
         CurseTraits.applyTo(this);
         return data;
-    }
-
-    @Override
-    public void aiStep() {
-        super.aiStep();
-        CurseTraits.tickAura(this);
     }
 
     /** A vanilla zombie turns into a Drowned under water, which would lose the curse. */

@@ -26,7 +26,7 @@ import yesman.epicfight.client.renderer.patched.entity.PSpiderRenderer;
  * <p>
  * Every Cursed mob needs two renderers: the vanilla one, and Epic Fight's
  * "patched" one that draws the mob with Epic Fight's animated model. Both
- * reuse the look of the vanilla mob; the curse shows through the aura.
+ * reuse the look of the vanilla mob; the curse on it is drawn by {@code client/fx/CursedLook}.
  */
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
 public class CursedMobsClient {

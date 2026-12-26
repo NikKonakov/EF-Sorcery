@@ -32,12 +32,6 @@ public class CursedSkeleton extends Skeleton {
         return data;
     }
 
-    @Override
-    public void aiStep() {
-        super.aiStep();
-        CurseTraits.tickAura(this);
-    }
-
     /** A vanilla skeleton freezes into a Stray in powder snow, which would lose the curse. */
     @Override
     protected void doFreezeConversion() {

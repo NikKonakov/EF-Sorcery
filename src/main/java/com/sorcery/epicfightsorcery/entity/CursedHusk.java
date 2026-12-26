@@ -28,12 +28,6 @@ public class CursedHusk extends Husk {
         return data;
     }
 
-    @Override
-    public void aiStep() {
-        super.aiStep();
-        CurseTraits.tickAura(this);
-    }
-
     /** A vanilla husk turns into a zombie under water, which would lose the curse. */
     @Override
     protected boolean convertsInWater() {

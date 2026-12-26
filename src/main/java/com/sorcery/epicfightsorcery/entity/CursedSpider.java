@@ -27,10 +27,4 @@ public class CursedSpider extends Spider {
         CurseTraits.applyTo(this);
         return data;
     }
-
-    @Override
-    public void aiStep() {
-        super.aiStep();
-        CurseTraits.tickAura(this);
-    }
 }

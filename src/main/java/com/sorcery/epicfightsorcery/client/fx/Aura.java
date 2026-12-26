@@ -55,7 +55,8 @@ public final class Aura {
     }
 
     static boolean isOn(AbstractClientPlayer player) {
-        return !player.isRemoved() && player.isAlive() && SorceryPlayers.view(player).inStance() && EffectSwitches.AURA.isOn();
+        return !player.isRemoved() && player.isAlive() && player.level() == Minecraft.getInstance().level
+            && SorceryPlayers.view(player).inStance() && EffectSwitches.AURA.isOn();
     }
 
     /** The stance of this player is complete. */

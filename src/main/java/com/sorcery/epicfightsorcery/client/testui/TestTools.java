@@ -130,6 +130,7 @@ final class TestTools {
             .tab("effects", "Effects")
             .row("Blows", List.of(EffectSwitches.HITS.button(), EffectSwitches.FIRE.button(), EffectSwitches.TIMED_HIT.button()))
             .row("Energy", List.of(EffectSwitches.AURA.button()))
+            .row("Mobs", List.of(EffectSwitches.CURSED_MOBS.button()))
             .tab("more", "More")
             .row("Windows", List.of(
                 window("Values", "Every value the mod keeps about you", HudSpots.PANEL),
