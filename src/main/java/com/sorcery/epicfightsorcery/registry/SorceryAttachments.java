@@ -239,6 +239,13 @@ public final class SorceryAttachments {
         REGISTRY.register("special_cooldowns", () -> AttachmentType.builder(() -> List.<SpecialCooldown>of()).build());
 
     /**
+     * {@code epicfight_sorcery:no_cooldowns_for_test}: on the server, whether no special of this player has to wait
+     * ({@code /sorcery test cooldowns}, a test tool; {@code special/SpecialCooldowns}). Unsaved, so it is off after a relog; after a death it is carried over there.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> NO_COOLDOWNS_FOR_TEST =
+        REGISTRY.register("no_cooldowns_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
+
+    /**
      * {@code epicfight_sorcery:client_chase_next}: on a client, what the server last said the special key
      * gives after a hit or a leap that has landed. Unsaved; a new player entity starts with none.
      */

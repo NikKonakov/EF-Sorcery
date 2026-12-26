@@ -56,6 +56,8 @@
   "ui.epicfight_sorcery.tools": "Test menu",
   "ui.epicfight_sorcery.test_sign": "Test sign",
   "ui.epicfight_sorcery.test_sign.endless": "TEST: endless %s",
+  "ui.epicfight_sorcery.test_sign.no_cooldowns": "TEST: no cooldowns",
+  "ui.epicfight_sorcery.test_sign.both": "TEST: endless %s, no cooldowns",
   "ui.epicfight_sorcery.log": "Fight log",
   "ui.epicfight_sorcery.log.empty": "No hits yet",
   "ui.epicfight_sorcery.enemy": "Enemy",

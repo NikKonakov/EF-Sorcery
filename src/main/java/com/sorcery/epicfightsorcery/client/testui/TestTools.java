@@ -44,7 +44,8 @@ final class TestTools {
                 command("On", "The test windows, and every fight counts: in creative and with any mob too", "test", TestPanelHud::isOn)))
             .row("Endless", List.of(
                 forSorcerers(serverSwitch("Focus", TestSwitch.ENDLESS_FOCUS)), forSorcerers(serverSwitch("Energy", TestSwitch.ENDLESS_ENERGY)),
-                serverSwitch("Stamina", TestSwitch.ENDLESS_STAMINA), serverSwitch("Health", TestSwitch.ENDLESS_HEALTH)))
+                serverSwitch("Stamina", TestSwitch.ENDLESS_STAMINA), serverSwitch("Health", TestSwitch.ENDLESS_HEALTH),
+                forSorcerers(serverSwitch("No cooldowns", TestSwitch.NO_COOLDOWNS))))
             .row("Step", List.of(step("Lag", StyleStep.LAG), step("Echo", StyleStep.ECHO), step("Rhythm", StyleStep.RHYTHM), step("Mastery", StyleStep.MASTERY)))
             .row("Style", List.of(
                 style(FightingStyle.DIVERGENT), style(FightingStyle.STEP_IN), style(FightingStyle.BRACED), style(FightingStyle.FOLDING)))

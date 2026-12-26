@@ -10,8 +10,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
- * The red sign "TEST: endless focus, energy", seen all the time while a meter never runs out: a
- * switch somebody forgot must not pass for the balance of the mod.
+ * The red sign "TEST: endless focus, energy, no cooldowns", seen all the time while a meter never runs
+ * out or no special has to wait: a switch somebody forgot must not pass for the balance of the mod.
  */
 final class TestSignHud {
     private TestSignHud() {}
@@ -20,13 +20,22 @@ final class TestSignHud {
 
     static boolean isOn() {
         TestPanel.Snapshot received = TestPanelHud.received();
-        return received.on() && TestSwitch.ENDLESS.stream().anyMatch(each -> each.isOnIn(received));
+        return received.on() && (!endless(received).isEmpty() || TestSwitch.NO_COOLDOWNS.isOnIn(received));
+    }
+
+    /** The meters that never run out, or an empty text. */
+    private static String endless(TestPanel.Snapshot received) {
+        return TestSwitch.ENDLESS.stream().filter(each -> each.isOnIn(received)).map(TestSwitch::word).collect(Collectors.joining(", "));
     }
 
     private static Component words() {
         TestPanel.Snapshot received = TestPanelHud.received();
-        return Component.translatable("ui.epicfight_sorcery.test_sign.endless", TestSwitch.ENDLESS.stream()
-            .filter(each -> each.isOnIn(received)).map(TestSwitch::word).collect(Collectors.joining(", ")));
+        String endless = endless(received);
+        if (!TestSwitch.NO_COOLDOWNS.isOnIn(received)) {
+            return Component.translatable("ui.epicfight_sorcery.test_sign.endless", endless);
+        }
+        return endless.isEmpty() ? Component.translatable("ui.epicfight_sorcery.test_sign.no_cooldowns")
+            : Component.translatable("ui.epicfight_sorcery.test_sign.both", endless);
     }
 
     static UiSize size(UiSize screen) {

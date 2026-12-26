@@ -21,6 +21,8 @@ import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.testui.TestUi;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -221,6 +223,39 @@ public final class SpecialCooldownGameTests {
             setting.set(before);
             leave(player);
         }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** "No cooldowns" of the test menu: what waits is ready at once, nothing that is used waits, the client hears of it, and with test mode off it is as before. */
+    @GameTest(template = "empty")
+    public static void withoutCooldownsEachOfThemComesAgainAtOnce(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.join(helper);
+        SorceryData data = SorceryPlayers.get(player);
+        data.awaken();
+        ServerPlayerPatch patch = patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        TestUi.setOn(player, true);
+        data.setFightingStyle(FightingStyle.DIVERGENT);
+        SpecialMoves.start(patch, SpecialMove.RETURN_BLOW);
+        expect(wrong, "it was used with the switch off", player, SpecialMove.RETURN_BLOW);
+        TestSwitch.NO_COOLDOWNS.flip(player);
+        expect(wrong, "the switch went on", player);
+        for (Case one : cases()) {
+            data.setFightingStyle(one.style);
+            SpecialMoves.start(patch, one.move);
+            SpecialCooldowns.tick(player);
+            expect(wrong, one.move.id() + " was used without cooldowns", player);
+        }
+        TestUi.setOn(player, false);
+        data.setFightingStyle(FightingStyle.DIVERGENT);
+        SpecialMoves.start(patch, SpecialMove.RETURN_BLOW);
+        expect(wrong, "test mode went off", player, SpecialMove.RETURN_BLOW);
+        List<Integer> told = TestPlayers.received(player, SpecialCooldownsPayload.class).stream().map(payload -> payload.waiting().size()).toList();
+        if (!told.equals(List.of(1, 0, 1))) {
+            wrong.add("the client was told of so many that wait: " + told);
+        }
+        leave(player);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }

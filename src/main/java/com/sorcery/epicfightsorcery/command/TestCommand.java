@@ -76,7 +76,7 @@ final class TestCommand {
     private static String whyUnseen(ServerPlayer target, TestSwitch which) {
         return switch (which) {
             case VOICES -> SorceryConfig.HINTS_ENABLED.get() ? "" : " Hints are off in the config, so nobody speaks.";
-            case ENDLESS_FOCUS, ENDLESS_ENERGY -> SorceryPlayers.get(target).isSorcerer() ? "" : " It works once a Sorcerer.";
+            case ENDLESS_FOCUS, ENDLESS_ENERGY, NO_COOLDOWNS -> SorceryPlayers.get(target).isSorcerer() ? "" : " It works once a Sorcerer.";
             default -> "";
         };
     }

@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialCharge;
+import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -40,7 +41,10 @@ public enum TestSwitch {
     ENDLESS_FOCUS("focus", Endless.Meter.FOCUS, "The Focus is always full. A blow takes energy only with the energy key, as always"),
     ENDLESS_ENERGY("energy", Endless.Meter.ENERGY, "Cursed energy is always full"),
     ENDLESS_STAMINA("stamina", Endless.Meter.STAMINA, "Epic Fight's stamina is always full: dodge and block as often as you like"),
-    ENDLESS_HEALTH("health", Endless.Meter.HEALTH, "No blow kills you, and your health is full again at once");
+    ENDLESS_HEALTH("health", Endless.Meter.HEALTH, "No blow kills you, and your health is full again at once"),
+    /** The specials that prolong a combo can be used again at once. */
+    NO_COOLDOWNS("cooldowns", "No cooldowns", "The specials that have a cooldown are ready again at once",
+        SpecialCooldowns::isOffForTest, SpecialCooldowns::toggleForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH);

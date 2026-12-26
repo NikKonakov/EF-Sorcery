@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.List;
 import java.util.Optional;
@@ -20,7 +21,8 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * one when the move begins and refuses the move until it is over. The player's own client gets the list, so that it asks itself the same
  * before it sends a press, and the slot can show what waits and for how long ({@link #of(Player)}).
  * <p>
- * A death, another style, the way back to Human and {@link #clear} end them. They are not saved.
+ * A death, another style, the way back to Human and {@link #clear} end them. They are not saved. {@code /sorcery test cooldowns}
+ * ({@link #toggleForTest}) does without them: a tester asks for the same special again and again.
  */
 public final class SpecialCooldowns {
     private SpecialCooldowns() {}
@@ -28,6 +30,7 @@ public final class SpecialCooldowns {
     /** Called by {@link SpecialMoves#init}. */
     static void init() {
         NeoForge.EVENT_BUS.addListener(SpecialCooldowns::onChangedDimension);
+        NeoForge.EVENT_BUS.addListener(SpecialCooldowns::onClone);
     }
 
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
@@ -47,6 +50,13 @@ public final class SpecialCooldowns {
         }
     }
 
+    /** A new player object, after a death or on the way out of the End, keeps the test switch. */
+    private static void onClone(PlayerEvent.Clone event) {
+        if (event.getOriginal() instanceof ServerPlayer before && event.getEntity() instanceof ServerPlayer player && isOffForTest(before)) {
+            player.setData(SorceryAttachments.NO_COOLDOWNS_FOR_TEST, true);
+        }
+    }
+
     /** Both sides. Every special of this player that has to wait now, the one that was used first at the front. */
     public static List<SpecialCooldown> of(Player player) {
         return kept(player).stream().filter(one -> !one.isOver(now(player))).toList();
@@ -62,17 +72,33 @@ public final class SpecialCooldowns {
         return of(player, move).isEmpty();
     }
 
-    /** Server. This special begins now. Nothing happens for one that has no cooldown. */
+    /** Server. This special begins now. Nothing happens for one that has no cooldown, and for a tester who does without. */
     static void begins(ServerPlayer player, SpecialMove move) {
         int ticks = ticksOf(move);
-        if (ticks > 0) {
+        if (ticks > 0 && !isOffForTest(player)) {
             keep(player, Stream.concat(of(player).stream().filter(one -> one.move() != move), Stream.of(new SpecialCooldown(move, now(player), ticks))).toList());
         }
     }
 
-    /** Server. All of this player's specials may be used at once. Public for a switch in the test tools and for the GameTests. */
+    /** Server. All of this player's specials may be used at once. Public for the GameTests. */
     public static void clear(ServerPlayer player) {
         keep(player, List.of());
+    }
+
+    /** Server. Does this player do without cooldowns, to test? */
+    public static boolean isOffForTest(ServerPlayer player) {
+        // Asked with hasData first, so that nothing is made for a player who never used it.
+        return player.hasData(SorceryAttachments.NO_COOLDOWNS_FOR_TEST) && player.getData(SorceryAttachments.NO_COOLDOWNS_FOR_TEST);
+    }
+
+    /** {@code /sorcery test cooldowns}: no special of this player has to wait, and what waits now is ready at once. */
+    public static void toggleForTest(ServerPlayer player) {
+        boolean off = !isOffForTest(player);
+        player.setData(SorceryAttachments.NO_COOLDOWNS_FOR_TEST, off);
+        if (off) {
+            clear(player);
+        }
+        FightLog.add(player, off ? "No cooldowns: on" : "No cooldowns: off", "");
     }
 
     /** Server, every tick: what is over goes, what belongs to another style too, and a changed setting counts at once. Public for the GameTests. */
