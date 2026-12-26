@@ -1215,14 +1215,7 @@ public final class SorcerySpecials {
         // He stands only after TurnRound has turned the body.
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_ROUND, 0.130F, 0.700F, ROUND_KICKED, 0.920F, 1.370F);
         SpecialAnimation round = new SpecialAnimation(LEAP_BLEND, clip, timing, List.of(SpecialHit.CHASE_ROUND), null,
-            strike(timing, 0.0F, 0.10F, timing.strikes(), foot(leg))) {
-            {
-                // As in Epic Fight's own dodge.
-                this.stateSpectrumBlueprint.newTimePair(ROUND_SLIPS_FROM, ROUND_SLIPS_UNTIL)
-                    .addState(EntityState.ATTACK_RESULT, DodgeAnimation.DODGEABLE_SOURCE_VALIDATOR)
-                    .addState(EntityState.PROJECTILE_IMPACT_RESULT, DodgeAnimation.IGNORE_ALL_PROJECTILES);
-            }
-        };
+            strike(timing, 0.0F, 0.10F, timing.strikes(), foot(leg))).slipsBlows(ROUND_SLIPS_FROM, ROUND_SLIPS_UNTIL);
         MoveCoordFunctions.MoveCoordSetter way =
             SpecialPaths.jumpsAfter(ROUND_STEP, ROUND_KICK_ARRIVES, -SpecialPaths.BEHIND_THE_ENEMY, SorceryConfig::chaseCatchUp);
         round.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
