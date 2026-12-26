@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * The skills of cursed energy (the author, Dec 26): what a Sorcerer spends the violet bar on. One constant for each, with its
+ * The skills of cursed energy: what a Sorcerer spends the violet bar on. One constant for each, with its
  * name, its switch and its price, so that who has a skill and what it costs is asked in one place.
  * <p>
  * Today every Sorcerer has every skill that is switched on. The author plans three slots to choose them into; {@link #has} is

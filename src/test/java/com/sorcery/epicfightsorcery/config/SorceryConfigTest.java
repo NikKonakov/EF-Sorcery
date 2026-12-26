@@ -80,7 +80,7 @@ class SorceryConfigTest {
         // The key puts energy into the next move. The three seconds are a first guess.
         keys.put("energyKey.pressLastsSeconds", null);
         keys.put("energyKey.toggle", false);
-        // The skills of cursed energy (the author, Dec 26). First values, to be balanced later.
+        // The skills of cursed energy. First values, to be balanced later.
         keys.put("energySkills.refillPauseSeconds", 5.0);
         keys.put("energySkills.outburst.outburstOn", true);
         keys.put("energySkills.outburst.outburstPrice", 0.45);
@@ -387,7 +387,7 @@ class SorceryConfigTest {
         // A shot from far is waved aside.
         keys.put("guard.shots.wavedAside", true);
         keys.put("guard.shots.parryDodges", true);
-        // The author's word of Dec 25: what a Sorcerer may not use of Epic Fight's skills.
+        // The author's word: what a Sorcerer may not use of Epic Fight's skills.
         keys.put("skills.forbidden", List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend", "epicfight:emergency_escape"));
         keys.put("skills.weaponSkills", false);
         // The empty slot for bare hands.

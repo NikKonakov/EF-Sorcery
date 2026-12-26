@@ -45,7 +45,7 @@ class TimedHitRulesTest {
 
     @Test
     void everyOrdinaryAttackButTheZoneAndThePunishCanBeTimed() {
-        // The author, Dec 26: "all but the Zone". The Punish never carried energy.
+        // The author: "all but the Zone". The Punish never carried energy.
         for (OrdinaryHit blow : OrdinaryHit.values()) {
             boolean leftOut = blow == OrdinaryHit.ZONE || blow == OrdinaryHit.PUNISH;
             assertEquals(!leftOut, TimedHitRules.canBeTimed(blow), blow.name());

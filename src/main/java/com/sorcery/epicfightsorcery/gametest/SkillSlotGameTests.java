@@ -245,7 +245,7 @@ public final class SkillSlotGameTests {
 
     /**
      * The passive skills the config forbids leave the slots of a Sorcerer, the others stay, and
-     * none of them can be put in again. As a Human he has them back. Emergency Escape is one of them since Dec 26 (the author:
+     * none of them can be put in again. As a Human he has them back. Emergency Escape is one of them (the author:
      * getting out of a stun costs a Sorcerer cursed energy).
      */
     @GameTest(template = "empty")

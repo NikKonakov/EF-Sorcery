@@ -144,7 +144,7 @@ class DamageKeyTest {
         file.set("ladder.maximum.advancements", List.of("minecraft:story/root"));
         file.set("hitStop.blackFlashSeconds", 0.3);
         file.set("hitStop.comboSeconds", 0.07);
-        // The timed hit is built since Dec 26: its length is used and stays in its section.
+        // The timed hit is built: its length is used and stays in its section.
         file.set("hitStop.timedSeconds", 0.2);
         assertEquals(4, OldConfigKeys.bringOver(file));
         SorceryConfig.SPEC.correct(file);

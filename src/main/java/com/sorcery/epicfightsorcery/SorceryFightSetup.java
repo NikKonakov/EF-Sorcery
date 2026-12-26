@@ -40,7 +40,7 @@ final class SorceryFightSetup {
         // Steps 3.2 and 3.3: Divergent Fist's second impact. It is switched on here, with the
         // fight rules, because the charged hit above asks it how much of the Focus a hit takes.
         DivergentFist.register(NeoForge.EVENT_BUS);
-        // The timed hit of Mastery (the author, Dec 26): a tap of the energy key as the fist touches lands that
+        // The timed hit of Mastery: a tap of the energy key as the fist touches lands that
         // impact at once. After Divergent Fist, whose waiting impact it takes.
         TimedHit.register(NeoForge.EVENT_BUS);
         // Build plan block 2: the style ladder. It counts what a Sorcerer does in a fight toward
@@ -50,7 +50,7 @@ final class SorceryFightSetup {
         MountedLanding.register(NeoForge.EVENT_BUS);
         // The empty hotbar slot for bare hands.
         EmptySlot.register(NeoForge.EVENT_BUS);
-        // The skills of cursed energy (the author, Dec 26). The Outburst, Quick legs and breaking free have no event of their own:
+        // The skills of cursed energy. The Outburst, Quick legs and breaking free have no event of their own:
         // the Zone, the dash and the dodge key ask them.
         Thorns.register();
         Redirect.register();

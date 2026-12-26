@@ -18,7 +18,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Client-only entry point for the skill key, the key of the skills of cursed energy (the author, Dec 26: "a second key").
+ * Client-only entry point for the skill key, the key of the skills of cursed energy (the author: "a second key").
  * It registers the key and tells the server when it goes down and when it comes up. Nothing else: which move becomes a
  * skill is decided by the server ({@code energy/SkillKey}).
  */

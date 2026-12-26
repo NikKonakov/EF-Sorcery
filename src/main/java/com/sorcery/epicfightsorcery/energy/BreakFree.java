@@ -27,7 +27,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Breaking free (the author's pick of Dec 25, and of Dec 26: "the quick recovery will do, but it needs a cooldown, half a
+ * Breaking free (the author: "the quick recovery will do, but it needs a cooldown, half a
  * minute for example, so that it is no free card out of every situation"): the dodge key in a stun or on the floor puts a
  * Sorcerer back into the fight for a part of his bar. Standing he goes straight into the dodge he asked for; lying he
  * kips up. For a moment afterwards no blow stuns him again, though it still hurts. Then the skill rests.

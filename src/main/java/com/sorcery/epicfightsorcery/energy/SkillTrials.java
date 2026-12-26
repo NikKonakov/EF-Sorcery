@@ -9,7 +9,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
  * A skill that is switched off in the game, tried by one tester: the switches "Rebound" and "Borrowed time" of the test
- * menu ({@code testui/TestSwitch}). The author, Dec 26: the two skills that pay by themselves stay off until a player can
+ * menu ({@code testui/TestSwitch}). The author: the two skills that pay by themselves stay off until a player can
  * choose his skills, "energy must not leave without his decision", and a switch lets him try them.
  * <p>
  * Only {@link EnergySkill#has} asks here. Unsaved, so it is off after a relog; after a death it is carried over, or a

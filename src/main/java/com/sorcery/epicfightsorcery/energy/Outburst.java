@@ -11,7 +11,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Outburst: the Zone out of the block with cursed energy in it (the author, Dec 26: "a bigger radius and a stronger stagger; a tool
+ * Outburst: the Zone out of the block with cursed energy in it (the author: "a bigger radius and a stronger stagger; a tool
  * for retreat, so it throws the enemies and fells them, and he can run"). It is no move of its own: the style's own Zone comes, at the
  * same moment and with the same damage, but it reaches further, and whoever it meets lies on his back.
  * <p>

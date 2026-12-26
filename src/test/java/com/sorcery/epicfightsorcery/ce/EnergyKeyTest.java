@@ -225,7 +225,7 @@ class EnergyKeyTest {
 
     @Test
     void aFingerThatStaysOnTheKeyAfterATimedHitIsHoldingItAtOnce() {
-        // The author, Dec 26: a tap times the punch, and a key that stays down gives energy to what follows.
+        // The author: a tap times the punch, and a key that stays down gives energy to what follows.
         EnergyKey key = new EnergyKey();
         key.downForATimedHit(100L);
         assertTrue(key.isOn(100L, LASTS, HOLD), "a leap that begins in the same tick gets energy");

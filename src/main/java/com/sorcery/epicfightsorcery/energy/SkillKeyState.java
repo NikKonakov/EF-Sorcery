@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.energy;
 
 /**
- * One player's skill key on the server (the author, Dec 26: "a second key", not the energy key that puts the Focus into a
+ * One player's skill key on the server (the author: "a second key", not the energy key that puts the Focus into a
  * blow). It has one meaning: "this move is the skill of cursed energy". Held while a Zone, a dash, a block or a parry begins,
  * the move is the Outburst, Quick legs, Thorns or the Redirect; up, every move is plain and the violet bar keeps what it has.
  * <p>

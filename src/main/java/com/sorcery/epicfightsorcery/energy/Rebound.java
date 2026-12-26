@@ -21,7 +21,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
 
 /**
- * Rebound (the author liked it on Dec 26): an enemy whom a blow of the player has sent flying, and whom a wall stops, comes
+ * Rebound: an enemy whom a blow of the player has sent flying, and whom a wall stops, comes
  * back from the wall bent over, in front of his fists, and the series may go on. It works by itself and takes its price for
  * each bounce; one throw gives one bounce. In the open, with too little energy, or when he only stumbles against the wall,
  * nothing happens and nothing is paid.

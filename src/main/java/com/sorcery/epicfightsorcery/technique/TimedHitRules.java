@@ -4,7 +4,7 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.OrdinaryHit;
 
 /**
- * The rules of the timed hit of the step Mastery (the author's concept of Dec 26: "press the key at the right
+ * The rules of the timed hit of the step Mastery (the author: "press the key at the right
  * moment of the attack"; taken by him that day). A tap of the energy key as the fist touches the enemy puts the
  * energy into him together with the fist: at once in place of a second later, stronger, and without the stun of
  * the second impact. So he chooses at every blow: hold the enemy, or hurt him more and let him strike back.
@@ -80,7 +80,7 @@ public final class TimedHitRules {
     }
 
     /**
-     * Which of the ordinary attacks can be timed (the author, Dec 26: "all but the Zone"). The four hits of
+     * Which of the ordinary attacks can be timed (the author: "all but the Zone"). The four hits of
      * the series, the hit out of a run, the hit in the air and the counter can. The Zone, the sweep out of the block,
      * cannot: it is a way out and no attack, and a move made for one purpose does not do a second job. The Punish
      * cannot either: it is too light to carry energy at all ({@code ce/FocusCharge}).
@@ -117,7 +117,7 @@ public final class TimedHitRules {
     }
 
     /**
-     * The pause after a miss (the author, Dec 26: "definitely yes"): is a tap held off because the key went down
+     * The pause after a miss (the author: "definitely yes"): is a tap held off because the key went down
      * a moment ago and timed nothing? Without it, mashing the key four times a second would time every blow, since a
      * miss costs nothing else. Every press that times nothing starts the pause again, so whoever keeps mashing never
      * gets a timed hit; a press that was a timed hit starts none, so blow after blow can be timed.

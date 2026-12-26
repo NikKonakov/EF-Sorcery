@@ -559,7 +559,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * With the skill key on and enough in the bar the Zone is an Outburst (the author, Dec 26): it takes its price once, reaches past the
+     * With the skill key on and enough in the bar the Zone is an Outburst: it takes its price once, reaches past the
      * plain Zone's edge, throws whoever it meets on his back and away from him, and rests for its own, longer time. With too little energy,
      * or with the key up, the plain Zone comes and the bar keeps what it has.
      */
@@ -617,7 +617,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Thorns (the author, Dec 26): with the skill key on, a blow the guard stops gives a quarter of itself back to whoever struck, for a
+     * Thorns: with the skill key on, a blow the guard stops gives a quarter of itself back to whoever struck, for a
      * small price. He is hurt and nothing else: he stands where he stood and does not stagger. With the key up, or with an empty bar,
      * nothing goes back and nothing is paid. A shot gives nothing back to the shooter, and the thorns never take the last health.
      */
@@ -1397,7 +1397,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Redirect (the author liked it on Dec 26): a parry with the skill key on, beside a second enemy, leads the blow into that one. He is
+     * Redirect: a parry with the skill key on, beside a second enemy, leads the blow into that one. He is
      * hurt and staggers, the two turn on each other, the price is paid once and the Focus stays as it was. With the key up, with an empty
      * bar or with nobody beside the attacker it is the plain parry: nobody else is hurt, the Redirect takes nothing and the Focus grows. After
      * its time the quarrel is over and both forget each other. One parry is one skill: led away it has no Thorns, and plain, with the key
@@ -1466,7 +1466,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Quick legs (the author, Dec 26: "simply a faster dash"): with the skill key on and the price in the bar the dash of every style is
+     * Quick legs (the author: "simply a faster dash"): with the skill key on and the price in the bar the dash of every style is
      * the quick one. It takes its price once, goes farther by the config's factor and lets him go sooner. With the key up, or with too
      * little energy, the plain dash comes and the bar keeps what it has.
      */

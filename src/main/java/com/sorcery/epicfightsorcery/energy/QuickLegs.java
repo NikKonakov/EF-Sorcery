@@ -6,7 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 
 /**
- * Quick legs (the author, Dec 26: "it is simply a faster dash"): with the skill key on, the dash of a bare-hand style takes
+ * Quick legs (the author: "it is simply a faster dash"): with the skill key on, the dash of a bare-hand style takes
  * cursed energy, goes farther and is over sooner. Too little energy, or the key up: the plain dash comes and nothing is paid.
  * <p>
  * It is the style's own dash, the same drawing, registered once more ({@code registry/SorceryDefense.quickDash}): everything a

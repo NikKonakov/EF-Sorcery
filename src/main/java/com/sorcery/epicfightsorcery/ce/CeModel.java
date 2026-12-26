@@ -177,7 +177,7 @@ public final class CeModel {
     }
 
     /**
-     * What is left of a pool that runs down at one speed for everybody (borrowed time, the author on Dec 26: the bar is the
+     * What is left of a pool that runs down at one speed for everybody (borrowed time, the author: the bar is the
      * clock). Never below 0.
      *
      * @param sharePerSecond the share of the full pool it loses in a second, 0 to 1

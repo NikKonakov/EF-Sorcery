@@ -21,7 +21,7 @@ import yesman.epicfight.skill.guard.GuardSkill;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Thorns: cursed thorns in the raised guard (the author, Dec 26: "a part of the attack goes back to the enemy. The attacker takes
+ * Thorns: cursed thorns in the raised guard (the author: "a part of the attack goes back to the enemy. The attacker takes
  * damage, but he is not thrown back, and it does nothing to his combo"). While the skill key is on, every blow the guard stops
  * gives a share of itself back to whoever struck with his own hand, for a small price each time. A parry gives back more.
  * The key is the player's say over his bar: thorns that were always out would eat it in every block, and each payment stops the

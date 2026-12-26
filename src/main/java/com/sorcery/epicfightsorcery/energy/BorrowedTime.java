@@ -24,7 +24,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
- * Borrowed time (the author liked it on Dec 26 and gave its rule the same day; his Second chance "in another way"): a blow
+ * Borrowed time: a blow
  * that would kill a Sorcerer does not kill him at once. He stands, he owes so many blows on the one who struck him, and his
  * bar of cursed energy is the clock: while the debt hangs it runs down, at one speed for everybody, and nothing fills it. So
  * whoever kept much energy has much time, and with a tenth of the bar it is several times shorter. If he lands the blows,
@@ -36,7 +36,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * <p>
  * Only a blow by the own hand of somebody who is still alive starts a debt, somebody he can strike back: a fall, lava, a
  * shot and an explosion kill as ever. The totem of undying goes first, because the game asks it before anybody dies.
- * Leaving the game with a debt open lets it fall due (the author, Dec 26).
+ * Leaving the game with a debt open lets it fall due.
  * <p>
  * What the player sees of it is a line above the hotbar, a STAND-IN until the effects of this part are made, and his bar
  * running down.

@@ -105,7 +105,7 @@ public final class EnergyKey {
      * {@code technique/TimedHitRules}). As a press it is used up: once the key comes up it waits for nothing, and it
      * takes nothing back and leaves the switch as it is.
      * <p>
-     * A finger that stays on the key is holding it from that moment (the author, Dec 26: "press and hold"): a
+     * A finger that stays on the key is holding it from that moment (the author: "press and hold"): a
      * leap or special that begins while it is down gets energy at once, and so does a blow that lands. So a short
      * tap times the punch, and a tap that is held also pays for what follows.
      */

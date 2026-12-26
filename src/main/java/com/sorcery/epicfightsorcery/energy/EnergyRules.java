@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.energy;
 
 /**
- * The rules of the skills of cursed energy as plain Java (the author, Dec 26), so that {@code EnergyRulesTest} proves each
+ * The rules of the skills of cursed energy as plain Java, so that {@code EnergyRulesTest} proves each
  * without the game. A skill's game side ({@link Outburst} and the others) asks here and only connects.
  */
 public final class EnergyRules {

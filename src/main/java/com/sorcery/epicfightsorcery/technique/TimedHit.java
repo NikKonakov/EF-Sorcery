@@ -39,7 +39,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The timed hit of the step Mastery in the running game (the author's concept of Dec 26, taken by him that day):
+ * The timed hit of the step Mastery in the running game:
  * a tap of the energy key as the fist touches the enemy puts the energy into him together with the fist. The
  * rules are in {@link TimedHitRules}; the energy itself is the second impact of {@link DivergentFist}, sent now
  * in place of a second later.
@@ -54,16 +54,16 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * server's connection check late on purpose can gain that much and no more.
  * <p>
  * In the first moments after a plain punch the key means two things, "time this punch" and "energy for the leap or
- * special I do next". The author's rule of Dec 26 ("press and hold"): a short tap inside the window is the
+ * special I do next". The author's rule ("press and hold"): a short tap inside the window is the
  * timed hit and gives nothing to what follows; a tap that is held is the timed hit, and the key that stays down
  * gives energy to the leap or special that begins ({@code ce/EnergyKey.downForATimedHit}).
  * <p>
- * There is no sign of the window, neither on the screen nor as a sound or a particle (the author, Dec 26: the timed
+ * There is no sign of the window, neither on the screen nor as a sound or a particle (the author: the timed
  * hit and an ordinary blow of Divergent Fist do not differ at the start, "we see only the result"). The blow begins
  * like any other; what shows is what the tap did, in {@link #landed}. The fight log and the test panel of F7 are a
  * tester's tools and speak only after a tap.
  * <p>
- * A miss costs one thing (the author, Dec 26): for {@code timedHit.missSeconds} after a press that timed nothing no
+ * A miss costs one thing: for {@code timedHit.missSeconds} after a press that timed nothing no
  * tap is a timed hit, so mashing the key times nothing ({@link TimedHitRules#isHeldOff}).
  */
 public final class TimedHit {
@@ -176,7 +176,7 @@ public final class TimedHit {
             missed(player, true, TimedHitRules.ticksOff(now - sinceDown, now, touch.closesAt(), tuning),
                 "The key went down a moment too soon. The blow is an ordinary one with energy, if the Focus was enough.");
         }
-        // Nothing shows that the window is open (the author, Dec 26: a timed hit begins like any other blow, "we see
+        // Nothing shows that the window is open (the author: a timed hit begins like any other blow, "we see
         // only the result"). What he sees comes after a tap that was in time: landed().
     }
 

@@ -88,7 +88,7 @@ public final class EnergySkillGameTests {
     }
 
     /**
-     * Borrowed time (the author's rule of Dec 26): a blow that would kill leaves him standing with a debt of three blows on the one who
+     * Borrowed time: a blow that would kill leaves him standing with a debt of three blows on the one who
      * struck, and takes nothing from the bar at once. Blows on somebody else do not count. A blow he takes meanwhile does not hurt him
      * and adds one to what he owes; fire adds nothing. The last blow that is owed pays the debt and he keeps two hearts, and so does
      * the creditor's death. Then the skill rests: the next killing blow kills.
@@ -145,7 +145,7 @@ public final class EnergySkillGameTests {
     }
 
     /**
-     * The bar is the clock of the debt (the author, Dec 26): it runs down at one speed for everybody, so half a bar gives half the
+     * The bar is the clock of the debt: it runs down at one speed for everybody, so half a bar gives half the
      * time of a full one, and nothing fills it meanwhile. With blows still owed when it is empty he dies after all, in the tick it
      * runs out and not before.
      */
@@ -222,7 +222,7 @@ public final class EnergySkillGameTests {
     // =====================================================================
 
     /**
-     * Rebound (the author liked it on Dec 26): whom a blow of the player sends flying and a wall stops comes back towards him, bent over, for
+     * Rebound: whom a blow of the player sends flying and a wall stops comes back towards him, bent over, for
      * a fifth of the bar, and once for one throw, also when he stood at the wall already and the wall stops him in his first tick. Who only
      * walks against the wall, who was not struck, and an empty bar: nothing happens and nothing is paid. The wall is given by hand.
      */
@@ -328,7 +328,7 @@ public final class EnergySkillGameTests {
     }
 
     /**
-     * The author, Dec 26: it needs a cooldown, "half a minute for example, so that it is no free card out of every situation". After he
+     * The author: it needs a cooldown, "half a minute for example, so that it is no free card out of every situation". After he
      * broke free the next stun holds him and costs nothing, to the last tick of the rest. Then the key breaks a stun again.
      */
     @GameTest(template = "empty")
@@ -359,7 +359,7 @@ public final class EnergySkillGameTests {
     }
 
     /**
-     * The two skills that pay by themselves are off in the game until a player can choose his skills (the author, Dec 26): a Sorcerer
+     * The two skills that pay by themselves are off in the game until a player can choose his skills: a Sorcerer
      * has neither, a blow that would kill him gives him no time, and a blow of his marks nobody for the wall. The five skills he asks
      * for with a key are his. A tester has the two for as long as he tries them, and with test mode off he has them no more.
      */
@@ -399,7 +399,7 @@ public final class EnergySkillGameTests {
     }
 
     /**
-     * The skills have a key of their own (the author, Dec 26: "a second key"). The energy key, which puts the Focus into a blow,
+     * The skills have a key of their own (the author: "a second key"). The energy key, which puts the Focus into a blow,
      * brings no skill and takes nothing from the violet bar; the skill key does, while it is held, and its packet reaches the
      * server. No press waits: with the key up again the next move is plain.
      */

@@ -1919,7 +1919,7 @@ public final class ChaseGameTests {
     }
 
     /**
-     * The author, Dec 26 ("press and hold"): right after a plain punch the key means two things. A tap in the
+     * The author ("press and hold"): right after a plain punch the key means two things. A tap in the
      * tick of the touch is the timed hit of Mastery and pays for the punch; if the finger stays down, the leap that
      * follows gets energy too and pays for itself. A short tap gives the leap nothing.
      */

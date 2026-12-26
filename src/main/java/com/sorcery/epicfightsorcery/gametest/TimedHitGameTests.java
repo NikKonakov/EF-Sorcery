@@ -30,7 +30,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the timed hit of the step Mastery (the author's concept of Dec 26): a tap of the energy key as the
+ * GameTests of the timed hit of the step Mastery: a tap of the energy key as the
  * fist touches lands the energy with the fist. They run inside the real dedicated server of the "server-start"
  * check, like the ones in {@link SorceryGameTests}, which explains how such a test works.
  * <p>

@@ -29,7 +29,7 @@ public record Debt(int creditor, int hitsLeft) {
     }
 
     /**
-     * Somebody struck him while he owes (the author, Dec 26): the blow does not kill him, and one blow more is owed. So nobody
+     * Somebody struck him while he owes: the blow does not kill him, and one blow more is owed. So nobody
      * runs through a crowd and comes back alive.
      */
     public Debt struck() {
