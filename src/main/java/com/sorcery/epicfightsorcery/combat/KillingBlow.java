@@ -39,6 +39,8 @@ public final class KillingBlow {
 
     /** Below this speed he lies. */
     private static final double LIES = 0.01;
+    /** Nearer to the floor than this he stands on it. */
+    private static final double STANDS = 0.05;
     /** So far down the floor is looked for. */
     private static final double DEPTH = 8.0;
 
@@ -141,6 +143,11 @@ public final class KillingBlow {
             * (1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
         double above = target.onGround() ? 0.0
             : FloorWave.floorUnder(player, target.position(), DEPTH).map(floor -> target.getY() - floor.y).orElse(DEPTH);
+        if (above < STANDS) {
+            // The moment he dies the game may count him as in the air. Without the floor's brake in the first tick he would fly half as far again.
+            above = 0.0;
+            target.setOnGround(true);
+        }
         target.setDeltaMovement(Vec3.ZERO);
         patch.knockBackEntity(from, Pushes.strengthNear(patch, KillingBlowRules.pushFor(blocks, up, gravity, above)));
         target.setDeltaMovement(target.getDeltaMovement().with(Direction.Axis.Y, up));
