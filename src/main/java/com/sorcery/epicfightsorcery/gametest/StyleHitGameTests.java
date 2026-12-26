@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.special.TurnRound;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -370,7 +371,8 @@ public final class StyleHitGameTests {
      * @param opens    seconds in the clip at which the hit window opens
      * @param arrives  the limb is there
      * @param standOff blocks to the enemy's middle then
-     * @param goes     blocks he goes with nobody there, at least; half a block more at most
+     * @param goes     blocks he goes with nobody there, at least, up to his furthest point; half a block more at most. The
+     *                 Powerhouse then pushes himself back up off his front foot
      * @param standing how far away somebody stands
      * @param walking  from how far away a zombie walks towards him
      */
@@ -667,7 +669,8 @@ public final class StyleHitGameTests {
     private static void checkTheWay(GameTestHelper helper, ServerPlayerPatch patch, Charge charge, List<String> wrong) {
         ServerPlayer player = patch.getOriginal();
         List<Double> alone = charge(patch, charge.style(), null);
-        if (alone.getLast() < charge.goes() || alone.getLast() > charge.goes() + 0.5 || alone.getFirst() < 0.2) {
+        double furthest = Collections.max(alone);
+        if (furthest < charge.goes() || furthest > charge.goes() + 0.5 || alone.getLast() < furthest - 0.5 || alone.getFirst() < 0.2) {
             wrong.add("with nobody there he goes " + alone);
         }
         for (double distance : charge.standing()) {
