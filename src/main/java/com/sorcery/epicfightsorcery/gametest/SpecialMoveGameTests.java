@@ -989,11 +989,11 @@ public final class SpecialMoveGameTests {
         throw new IllegalStateException(file + " has no way of its own");
     }
 
-    /** In every whole tick of the run-up he goes about as far as in a sprint, 0.28 blocks. */
+    /** In every whole tick of the run-up he goes about as far as in a sprint, 0.28 blocks; before the slide he runs faster and faster. */
     private static void checkTheSteps(Way way, String what, List<String> wrong) {
         for (int tick = 1; tick < way.takesOff(); tick++) {
             double step = way.places().get(tick) - way.places().get(tick - 1);
-            if (step < 0.2 || step > 0.4) {
+            if (step < 0.2 || step > 0.41) {
                 wrong.add(what + " goes " + step + " in tick " + tick + " of the wind-up");
             }
         }
@@ -1094,7 +1094,8 @@ public final class SpecialMoveGameTests {
         checkTheCharge(helper, patch, Running.RAM, new double[][] {{2.5, 13}, {3.0, 13}, {4.4, 14}, {5.5, 14}, {6.5, 20}}, wrong);
         checkTheCharge(helper, patch, Running.KICK, new double[][] {{2.0, 8.3}, {3.0, 8.3}, {4.0, 8.3}, {6.0, 11.5}, {8.0, 16.1}}, wrong);
         checkTheCharge(helper, patch, Running.DROPKICK, new double[][] {{2.0, 8}, {3.0, 8}, {4.0, 9}, {6.0, 11}, {8.0, 16.4}, {11.0, 25}}, wrong);
-        checkTheCharge(helper, patch, Running.SLIDE, new double[][] {{2.5, 11}, {3.0, 11}, {4.5, 14}, {5.5, 14}, {6.5, 18}}, wrong);
+        // One long stride in place of two short ones, and none at all with somebody right in front: he drops into the slide at once.
+        checkTheCharge(helper, patch, Running.SLIDE, new double[][] {{2.5, 5}, {3.0, 5}, {4.5, 11}, {5.5, 11}, {6.5, 15}}, wrong);
         checkTheCharge(helper, patch, Running.LEAP, new double[][] {{2.0, 9.5}, {3.0, 9.5}, {4.4, 9.5}, {6.0, 11.7}, {7.5, 16.7}}, wrong);
         runway(helper, Blocks.AIR, 18, null);
         SorceryPlayers.get(player).reset();
