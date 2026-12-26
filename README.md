@@ -27,7 +27,7 @@ v0.1 is a player-versus-environment (PvE) release with two paths, Sorcerer and H
 |---|---|
 | **Cursed energy (CE)** | Earned in real fights, not by standing still. Good fighting fills the Focus: blows that land, parries, dodges. A key puts the Focus into the next blow, and at the last step of a style into its specials too. A guard raised at the right moment parries |
 | **Divergent Fist** | A Sorcerer's bare hands get their own moveset. A hit with energy lands twice: the punch, then a delayed cursed-energy impact. It grows through the four steps of the style ladder: Lag, Echo, Rhythm and Mastery, one more impact per charge at each |
-| **Black Flash and the Zone** | Only the gauge is built. From Mastery on, varied blows that land, parries and dodged blows fill it. While it is full, certain specials of the style land as a Black Flash, which opens the Zone |
+| **Black Flash and the Zone** | The gauge and the blow are built, the Zone is not. From Mastery on, varied blows that land, parries and dodged blows fill it. While it is full, certain specials of the style land as a Black Flash, which opens the Zone |
 | **Cursed mobs and relics** | Rare cursed variants of hostile mobs, each dropping one Cursed Relic |
 | **Awakening** | A Human who eats a relic and wins a close fight awakens as a Sorcerer |
 | **Sorcery book** | One screen for your path, CE, fighting style and trials |

@@ -1,0 +1,408 @@
+package com.sorcery.epicfightsorcery.special;
+
+import com.sorcery.epicfightsorcery.combat.FloorWave;
+import com.sorcery.epicfightsorcery.combat.HoldStun;
+import com.sorcery.epicfightsorcery.combat.KillingBlow;
+import com.sorcery.epicfightsorcery.combat.KillingBlowRules;
+import com.sorcery.epicfightsorcery.combat.Pushes;
+import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.defense.StyleDefense;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.fist.HitSplash;
+import com.sorcery.epicfightsorcery.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.flash.FlashHold;
+import com.sorcery.epicfightsorcery.flash.FlashLandedPayload;
+import com.sorcery.epicfightsorcery.flash.FlashModel;
+import com.sorcery.epicfightsorcery.flash.FlashMove;
+import com.sorcery.epicfightsorcery.flash.FlashStrike;
+import com.sorcery.epicfightsorcery.flash.StrikeTuning;
+import com.sorcery.epicfightsorcery.hitstop.HitKind;
+import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryEffects;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import java.util.Optional;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import yesman.epicfight.api.event.EpicFightEventHooks;
+import yesman.epicfight.api.event.types.player.ComboAttackEvent;
+import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
+import yesman.epicfight.skill.SkillSlots;
+import yesman.epicfight.skill.guard.GuardSkill;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * The Black Flash in the game. While his gauge is full and locked, the next blow of a delivering move ({@link FlashMove}) that takes
+ * health is one, and only the first enemy that blow meets gets it. What it does is decided by {@link FlashStrike}; in the order in which it is seen:
+ * <ol>
+ *   <li>{@link #lands}: the gauge is spent, the energy goes in with the fist, the rests of his dash and his specials are over, and the
+ *       picture of the two stands. It is the impact of a blow with weight ({@link HeavyImpact}), longer and for every delivering move: the
+ *       clips of both wait. In that time nothing hurts him ({@link Protection}) and nothing hurts the enemy ({@link #nothingReachesHim}).</li>
+ *   <li>{@link #goesOn}: the picture moves again, and the enemy flies, slides a short way or stays over the broken ground, by the type of
+ *       the move. The mark begins.</li>
+ *   <li>What follows: after a starter the next blow comes by itself ({@link #tick}; after the dropkick it is {@link RunsAfter}), after an
+ *       extender the attack key takes him to the enemy ({@link #beforePunch}), after an ender nothing.</li>
+ * </ol>
+ * Everything about one of them is kept in the {@link SpecialCast} that delivered it, so the next special forgets it.
+ */
+public final class BlackFlash {
+    private BlackFlash() {}
+
+    /** One that has landed. */
+    static final class Landed {
+        private static final long STILL_STANDS = Long.MAX_VALUE;
+
+        final FlashMove move;
+        final LivingEntity target;
+        /** The game time at which the picture moved again. */
+        private long goesOnAt = STILL_STANDS;
+        private int freeTicks;
+        /** What follows it has begun, or will not come any more. */
+        private boolean isOver;
+
+        private Landed(FlashMove move, LivingEntity target) {
+            this.move = move;
+            this.target = target;
+        }
+    }
+
+    /** However late in its clip a blow lands, the clip waits at least so long. */
+    private static final float LEAST_IMPACT = 0.1F;
+    /** As good as none, and still more than 0 when it is sent in milliseconds. */
+    private static final float NO_IMPACT = 0.001F;
+    /** Blocks he is lifted off his feet for the far flight. */
+    private static final float LIFT = 0.6F;
+    /** From this share of resistance on a body does not fly: a ravager, a golem, a warden. */
+    private static final double DOES_NOT_FLY = 0.7;
+    /** Free again, he may still do something else for so many ticks before the next blow comes by itself. */
+    private static final int CHOOSES = 3;
+    /** The blend into the next blow and a tick for the message, in seconds. */
+    private static final float BLENDS = 0.2F;
+    /** So far his ordinary hit reaches; nearer than this the attack key needs no help after an extender. */
+    private static final double ARM = 2.2;
+    /** Further away than this he is not followed. */
+    private static final double FURTHEST = 5.0;
+    /** How clearly he looks at the enemy: 1 = straight at him. */
+    private static final double LOOKS_AT_HIM = 0.7;
+
+    /** Called by {@link SpecialMoves#init}. */
+    static void init() {
+        EpicFightEventHooks.Player.COMBO_ATTACK.registerEvent(BlackFlash::beforePunch);
+        NeoForge.EVENT_BUS.addListener(BlackFlash::nothingReachesHim);
+    }
+
+    /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
+    public static void registerPayloads(PayloadRegistrar registrar) {
+        registrar.playToClient(FlashLandedPayload.TYPE, FlashLandedPayload.STREAM_CODEC, BlackFlash::onLanded);
+    }
+
+    /** Client. No client-only class is used, so a dedicated server may load this. */
+    private static void onLanded(FlashLandedPayload payload, IPayloadContext context) {
+        if (context.player().level().getEntity(payload.targetId()) instanceof LivingEntity target) {
+            target.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(target, payload.seconds()));
+        }
+        if (context.player().getId() == payload.attackerId()) {
+            // The rests of his dash and dodges are counted on his own computer too. Those of the specials come with a message of their own.
+            StyleDefense.restsAreOver(context.player());
+        }
+    }
+
+    // =====================================================================
+    // It lands
+    // =====================================================================
+
+    /** Would this blow of his be one, if it takes health from somebody now? */
+    private static boolean isReadyFor(ServerPlayer player, SpecialHit hit) {
+        Optional<FightingStyle> style = Optional.ofNullable(EpicFightCapabilities.getServerPlayerPatch(player)).flatMap(SpecialPress::styleInHand);
+        // The step from which it works is a part of the first question, and there is no Zone that could be full.
+        return style.isPresent() && !HitSplash.isStriking()
+            && FlashStrike.delivers(FlashGauge.isLockedBeforeThisBlow(player), true, style.get(), hit, true);
+    }
+
+    /**
+     * Is the blow that is landing on this one a Black Flash? {@code HitStop} asks, which hears of the hit before or after {@link #lands}.
+     */
+    public static boolean isLandingOn(ServerPlayer player, LivingEntity target) {
+        SpecialHit hit = SpecialBlows.isStriking(player) ? SpecialBlows.hitOfBlow().orElse(null) : null;
+        if (hit == null) {
+            return false;
+        }
+        SpecialCast cast = SpecialMoves.castOf(player);
+        return cast.flash == null ? cast.move != null && isReadyFor(player, hit) : cast.flash.target == target && cast.flash.move.blow() == hit;
+    }
+
+    /** How long the picture of the two stands: longer than after the heaviest special, whichever lengths are set. 0 with the hit-stop off. */
+    public static float freezeSeconds() {
+        StrikeTuning tuning = SorceryConfig.FLASH.strikeTuning();
+        return tuning.freezeSeconds() > 0.0F
+            ? Math.min(HitStopRules.MAX_SECONDS, FlashStrike.freezeSeconds(0, SorceryConfig.HIT_STOP.impactSeconds(HitKind.HEAVIEST), tuning)) : 0.0F;
+    }
+
+    /**
+     * Server. A blow of a special has taken health. When it is a Black Flash, all that the blow does to the enemy otherwise is replaced.
+     *
+     * @param blockBroken it went through his guard
+     * @return false when it is an ordinary blow
+     */
+    static boolean lands(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, SpecialHit hit, boolean blockBroken) {
+        ServerPlayer player = patch.getOriginal();
+        if (cast.move == null || cast.flash != null || !isReadyFor(player, hit)) {
+            return false;
+        }
+        FlashMove move = FlashMove.of(hit).orElseThrow();
+        cast.flash = new Landed(move, target);
+        FlashGauge.spent(player, cast.move);
+        if (blockBroken && target.isAlive()) {
+            SpecialEffects.staysOnTheSpot(target, hit);
+        }
+        float energy = FlashStrike.extraDamage(SorceryConfig.BALANCE.plainPunch(move.style()), move.type(), SorceryConfig.FLASH.strikeTuning());
+        if (target.isAlive()) {
+            DivergentFist.energyLands(player, target, energy);
+        }
+        SpecialCooldowns.clear(player);
+        StyleDefense.restsAreOver(player);
+
+        float seconds = freezeSeconds();
+        // With no picture that stands his clip does not wait, but it still has to know: his way forward ends here.
+        cast.flashImpact = NO_IMPACT;
+        if (seconds > 0.0F && SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip) {
+            // The picture stands from the touch on, and his clip waits from the end of the attack on: both are over together.
+            float time = Math.max(0.0F, SpecialMoves.timeIn(patch, SpecialMoves.clipOf(cast)));
+            cast.flashImpact = Math.max(LEAST_IMPACT, seconds - clip.clock(patch).secondsBetween(time, clip.attackIsOverAt()));
+        }
+        // At once, because his own clip is asked below how long it takes.
+        SpecialMoves.tellOutcome(player, BlowOutcome.HIT);
+        // Before the enemy's clip begins, which asks how long it has to wait.
+        target.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(target, seconds));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(target,
+            new FlashLandedPayload(player.getId(), target.getId(), move, Math.round(seconds * 1000.0F)));
+
+        cast.struck.add(new HeavyImpact.Struck(target, hit, HeavyImpact.wayOf(patch, cast, target, hit), move, player.level().getGameTime()));
+        if (target.isAlive()) {
+            if (FlashStrike.fells(move.type())) {
+                Stuns.knockDown(target, SorcerySpecials.THROWN_AFTER);
+                HeavyImpact.turnsTo(target, player.position());
+                HoldStun.seriesOver(target);
+                HoldStun.waitsForTheThrow(target, seconds);
+            } else {
+                staysOnHisFeet(patch, cast, target, move, seconds);
+            }
+        }
+        FightLog.add(player, "Black Flash: " + cast.move.words(),
+            "The energy adds " + Math.round(energy * 10.0F) / 10.0F + " before armor. " + switch (move.type()) {
+                case STARTER -> "The ground breaks, and the next blow comes by itself.";
+                case EXTENDER -> "He stays near: the attack key goes after him.";
+                case ENDER -> "He flies far, and nothing follows.";
+            });
+        return true;
+    }
+
+    /** After a starter and an extender the fight goes on with him, so he does not fall: nobody can hit whoever lies. */
+    private static void staysOnHisFeet(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, FlashMove move, float freeze) {
+        ServerPlayer player = patch.getOriginal();
+        StrikeTuning tuning = SorceryConfig.FLASH.strikeTuning();
+        int ticks = FlashStrike.recoveryTicks(false, false, tuning) + Math.round(freeze * FlashModel.TICKS);
+        if (move == FlashMove.DROPKICK) {
+            cast.runsAfter = target;
+            ticks = Math.max(ticks, FlashStrike.staggerTicks(Math.round(RunsAfter.untilTheBlow(patch) * FlashModel.TICKS), 0, tuning));
+        } else if (move.type() == FlashMove.Type.STARTER) {
+            ticks = Math.max(ticks, FlashStrike.staggerTicks(ticksUntilHeIsFree(patch, cast) + CHOOSES, ticksOfTheNextBlow(patch), tuning));
+        } else if (cast.extendsTheSeries) {
+            Chasing.seriesGoesOn(patch, cast.nextOfTheSeries);
+        }
+        // However long he was held before: this blow begins a fight anew, and it always stuns.
+        HoldStun.countsAnew(target);
+        HoldStun.halfABlow(player, target, ticks / (float) FlashModel.TICKS);
+        Stuns.staggerNear(target, ticks / (float) FlashModel.TICKS);
+        if (!(target instanceof Player)) {
+            // The stagger is drawn backwards, and what comes next is to meet his front.
+            target.lookAt(EntityAnchorArgument.Anchor.FEET, player.position());
+        }
+    }
+
+    /** At most: until the clip is over. */
+    private static int ticksUntilHeIsFree(ServerPlayerPatch patch, SpecialCast cast) {
+        return SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip ? (int) Math.ceil(FlashModel.TICKS * clip.clock(patch).after(BlowOutcome.HIT)
+            .secondsBetween(Math.max(0.0F, SpecialMoves.timeIn(patch, SpecialMoves.clipOf(cast))), clip.getTotalTime())) : 0;
+    }
+
+    private static int ticksOfTheNextBlow(ServerPlayerPatch patch) {
+        return SpecialPress.styleInHand(patch).map(style -> (int) Math.ceil(FlashModel.TICKS
+            * (SorceryStyleHits.of(style).combo().getFirst().get().phases[0].contact + BLENDS))).orElse(0);
+    }
+
+    /**
+     * While the picture stands the enemy belongs to this one blow: whatever else would hurt him comes to nothing. The energy of a blow
+     * from before still lands, because it has no other moment, and so does what nobody is safe from.
+     */
+    private static void nothingReachesHim(LivingIncomingDamageEvent event) {
+        if (FlashHold.isHeld(event.getEntity()) && !DivergentFist.isStriking() && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && !event.getEntity().level().isClientSide()) {
+            event.setCanceled(true);
+        }
+    }
+
+    // =====================================================================
+    // The picture moves again
+    // =====================================================================
+
+    /** Server. Called by {@link HeavyImpact#throwThem} for whom it has met, also when his clip was broken off. */
+    static void goesOn(ServerPlayerPatch patch, SpecialCast cast, HeavyImpact.Struck struck) {
+        ServerPlayer player = patch.getOriginal();
+        LivingEntity target = struck.target();
+        FlashMove move = struck.flash();
+        if (cast.flash != null) {
+            cast.flash.goesOnAt = player.level().getGameTime();
+        }
+        target.setData(SorceryAttachments.FLASH_HOLD, target.getData(SorceryAttachments.FLASH_HOLD).isOverAt(target.level().getGameTime()));
+        if (target.isRemoved() || target.level() != player.level()) {
+            return;
+        }
+        StrikeTuning tuning = SorceryConfig.FLASH.strikeTuning();
+        if (FlashStrike.breaksTheGround(move.type()) && SorceryConfig.FLASH.crackBlocks.get() > 0.0) {
+            FloorWave.floorUnder(player, target.position(), 1.0).ifPresent(floor -> FloorWave.crack(player, floor, SorceryConfig.FLASH.crackBlocks.get()));
+        }
+        HurtableEntityPatch<?> thrown = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
+        boolean boss = target.getType().is(Tags.EntityTypes.BOSSES);
+        boolean heavyBody = boss || target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= DOES_NOT_FLY;
+        double blocks = FlashStrike.flightBlocks(move, heavyBody, canFollowHim(player, target, struck.way().scale(tuning.nearFlightBlocks())), tuning);
+        if (target.isDeadOrDying()) {
+            LandingSound.tearsOff(cast, target, 0.0F);
+            KillingBlow.throwDead(player, target, struck.pushedFrom(), FlashStrike.throwsFar(move.type()) ? (float) blocks : SorceryConfig.SPECIAL.push(struck.hit()),
+                LIFT, struck.hit().whenItKills());
+            return;
+        }
+        if (blocks > 0.0 && heavyBody) {
+            // His resistance would take all of a push.
+            target.setDeltaMovement(target.getDeltaMovement().add(struck.way().scale(blocks * (1.0 - FightingStyleRules.GROUND_SLIDE_KEEP))));
+            target.hurtMarked = true;
+        } else if (blocks > 0.0 && thrown != null && !SpecialProtection.cannotBeBrokenOff(target)) {
+            if (FlashStrike.throwsFar(move.type())) {
+                LandingSound.tearsOff(cast, target, 0.0F);
+                fliesFar(target, thrown, struck.pushedFrom(), blocks);
+            } else {
+                SpecialEffects.pushNear(target, (float) blocks, struck.pushedFrom());
+            }
+        }
+        int marked = FlashStrike.markTicks(boss, tuning);
+        if (marked > 0) {
+            // It hangs on him after he is up, so the time in which he can do nothing comes on top.
+            target.addEffect(new MobEffectInstance(SorceryEffects.BLACK_FLASH_MARK, marked + FlashStrike.recoveryTicks(false, move.isLongRush(), tuning),
+                0, false, false, true), player);
+        }
+    }
+
+    /** So far in all, with the way up: in the air nothing brakes him, so the push over the floor is the smaller one. */
+    private static void fliesFar(LivingEntity target, HurtableEntityPatch<?> patch, Vec3 from, double blocks) {
+        double gravity = target.getGravity();
+        double up = FightingStyleRules.liftSpeed(LIFT, gravity) * (1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+        patch.knockBackEntity(from, Pushes.strengthNear(patch, KillingBlowRules.pushFor((float) blocks, up, gravity, HeavyImpact.isInTheAir(target) ? 1.0 : 0.0)));
+        target.setDeltaMovement(target.getDeltaMovement().with(Direction.Axis.Y, up));
+        target.hurtMarked = true;
+    }
+
+    /** Could the fighter get to where this way ends? Not over an edge, through a wall or into lava. */
+    private static boolean canFollowHim(ServerPlayer player, LivingEntity target, Vec3 way) {
+        Vec3 there = target.position().add(way);
+        return !player.level().getFluidState(BlockPos.containing(there)).is(FluidTags.LAVA)
+            && !player.level().getFluidState(BlockPos.containing(there).below()).is(FluidTags.LAVA)
+            && SpecialPaths.canRunTo(target, there, RunsAfter.DEEPEST_EDGE);
+    }
+
+    // =====================================================================
+    // What follows
+    // =====================================================================
+
+    /**
+     * Server, every tick of the special that delivered it. After a starter his next blow comes when he is free: the first one of his
+     * series. A dodge, a dash or a blow that stops him ends the clip, and then nobody asks here any more.
+     */
+    static void tick(ServerPlayerPatch patch, SpecialCast cast, float time) {
+        Landed flash = cast.flash;
+        if (flash == null || flash.isOver || flash.goesOnAt == Landed.STILL_STANDS || flash.move == FlashMove.DROPKICK
+                || flash.move.type() != FlashMove.Type.STARTER
+                || !(SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip) || !clip.isFreeAt(patch, time) || flash.freeTicks++ < CHOOSES) {
+            return;
+        }
+        flash.isOver = true;
+        ServerPlayer player = patch.getOriginal();
+        FightingStyle style = SpecialPress.styleInHand(patch).orElse(null);
+        double gap = flash.target.position().subtract(player.position()).horizontalDistance() - flash.target.getBbWidth() / 2.0;
+        boolean inReach = style != null && player.onGround() && !player.isPassenger() && !flash.target.isRemoved() && flash.target.level() == player.level() && gap <= ARM;
+        if (!FlashStrike.comesByItself(flash.move.type(), flash.target.isAlive(), patch.getHoldingSkill() instanceof GuardSkill, false, inReach)) {
+            FightLog.note(player, "After the Black Flash no blow comes by itself: the enemy is dead or out of reach, or the guard is up.");
+            return;
+        }
+        patch.playAnimationSynchronized(SorceryStyleHits.of(style).combo().getFirst(), 0.0F);
+        // The attack key goes on with the second one.
+        patch.getSkill(SkillSlots.COMBO_ATTACKS).getDataManager().setData(EpicFightSkillDataKeys.COMBO_COUNTER, 1);
+        beginsAt(patch, flash.target);
+        FightLog.note(player, "After the Black Flash the series begins by itself.");
+    }
+
+    /**
+     * Epic Fight is about to choose his next punch. While the enemy of an extender's Black Flash stands without defence, out of reach of an
+     * ordinary hit, and he looks at him, the hit out of a run comes in its place and takes him there.
+     */
+    private static void beforePunch(ComboAttackEvent event) {
+        ServerPlayerPatch patch = event.getPlayerPatch();
+        ServerPlayer player = patch.getOriginal();
+        Landed flash = SpecialMoves.castOf(player).flash;
+        // An answer to a blow he has stopped goes first.
+        if (flash == null || flash.isOver || flash.goesOnAt == Landed.STILL_STANDS || event.isCanceled() || StyleDefense.hasAnAnswer(player)) {
+            return;
+        }
+        LivingEntity target = flash.target;
+        FightingStyle style = SpecialPress.styleInHand(patch).orElse(null);
+        long since = player.level().getGameTime() - flash.goesOnAt;
+        if (style == null || target.isRemoved() || target.level() != player.level()
+                || !FlashStrike.pressFollowsUp(flash.move.type(), target.isAlive(), (int) Math.min(since, Integer.MAX_VALUE), SorceryConfig.FLASH.strikeTuning())) {
+            return;
+        }
+        Vec3 to = target.position().subtract(player.position()).multiply(1.0, 0.0, 1.0);
+        double gap = to.length() - target.getBbWidth() / 2.0;
+        boolean looksAtHim = player.getLookAngle().multiply(1.0, 0.0, 1.0).normalize().dot(to.normalize()) >= LOOKS_AT_HIM;
+        if (!player.onGround() || player.isPassenger() || patch.getHoldingSkill() instanceof GuardSkill || gap <= ARM || gap > FURTHEST || !looksAtHim
+                || !SpecialPaths.canRunTo(player, target.position(), RunsAfter.DEEPEST_EDGE)) {
+            return;
+        }
+        flash.isOver = true;
+        event.cancel();
+        patch.playAnimationSynchronized(SorceryStyleHits.of(style).sprint(), 0.0F);
+        beginsAt(patch, target);
+        FightLog.note(player, "After the Black Flash the attack key goes after " + target.getName().getString() + ".");
+    }
+
+    /** What has just begun is meant for this one. */
+    private static void beginsAt(ServerPlayerPatch patch, LivingEntity target) {
+        patch.setModelYRot(SpecialPaths.yawTo(patch.getOriginal(), target), true);
+        patch.getOriginal().setSprinting(false);
+        patch.resetSprintTickCount();
+        // The list still holds whom the special has hit until this clip's own strike begins.
+        patch.removeHurtEntities();
+        patch.updateEntityState();
+    }
+}

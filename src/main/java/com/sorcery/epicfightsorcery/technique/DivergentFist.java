@@ -466,6 +466,49 @@ public final class DivergentFist {
         return strike(player, target, step, energy, -1L, countsAsAKill, false, false);
     }
 
+    /**
+     * Cursed energy hurts him, with the mod's own damage type: the second impact, the timed hit and a Black Flash.
+     *
+     * @return the game's own answer: did he take the hit
+     */
+    private static boolean hurtWithEnergy(ServerPlayer player, LivingEntity target, float damage) {
+        // The player is both the "direct" and the "causing" entity: the kill is theirs.
+        DamageSource source = new DamageSource(
+            player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE_TYPE),
+            player, player);
+        // After any hit a mob ignores weaker damage for half a second (vanilla's
+        // "invulnerable time"), and a later punch of the same combo can have landed a moment
+        // ago, or the configured delay can be shorter than that half second. Epic Fight's own
+        // attacks clear that timer around their damage and put it back
+        // (AttackAnimation.java:241-245); the energy does the same.
+        int invulnerableBefore = target.invulnerableTime;
+        target.invulnerableTime = 0;
+        striking = true;
+        strikingTarget = target;
+        strikingDamageApplied = 0.0F;
+        try {
+            return target.hurt(source, damage);
+        } finally {
+            // "finally" runs even if hurt() throws, so the flag can never stay switched on.
+            striking = false;
+            strikingTarget = null;
+            target.invulnerableTime = invulnerableBefore;
+        }
+    }
+
+    /**
+     * Server. The energy of a Black Flash goes in with the fist ({@code special/BlackFlash}). Damage and nothing else: it stuns
+     * nobody and pushes nobody, because the blow itself does that.
+     */
+    public static void energyLands(ServerPlayer player, LivingEntity target, float damage) {
+        if (damage > 0.0F) {
+            Vec3 motionBefore = target.getDeltaMovement();
+            hurtWithEnergy(player, target, damage);
+            strikingDamageApplied = 0.0F;
+            target.setDeltaMovement(motionBefore);
+        }
+    }
+
     // =====================================================================
     // 4. The timed hit: the energy lands with the fist
     // =====================================================================
@@ -546,28 +589,7 @@ public final class DivergentFist {
 
         boolean hurtAccepted = true;
         if (damage > 0.0F) {
-            // The player is both the "direct" and the "causing" entity: the kill is theirs.
-            DamageSource source = new DamageSource(
-                player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE_TYPE),
-                player, player);
-            // After any hit a mob ignores weaker damage for half a second (vanilla's
-            // "invulnerable time"), and a later punch of the same combo can have landed a moment
-            // ago, or the configured delay can be shorter than that half second. Epic Fight's own
-            // attacks clear that timer around their damage and put it back
-            // (AttackAnimation.java:241-245); the second impact does the same.
-            int invulnerableBefore = target.invulnerableTime;
-            target.invulnerableTime = 0;
-            striking = true;
-            strikingTarget = target;
-            strikingDamageApplied = 0.0F;
-            try {
-                hurtAccepted = target.hurt(source, damage);
-            } finally {
-                // "finally" runs even if hurt() throws, so the flag can never stay switched on.
-                striking = false;
-                strikingTarget = null;
-                target.invulnerableTime = invulnerableBefore;
-            }
+            hurtAccepted = hurtWithEnergy(player, target, damage);
             if ((timed || targetDown || HoldStun.mustGetHisTurn(target)) && target.isAlive()) {
                 // Vanilla pushes whoever a fighter hurts; a stun stops that push, and here there is no stun.
                 target.setDeltaMovement(motionBefore);

@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.testui;
 
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
+import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialCharge;
@@ -62,10 +63,13 @@ public enum TestSwitch {
     QUICK_LEGS("legs", EnergySkill.QUICK_LEGS, "With the skill key a dash goes farther and is over sooner"),
     REDIRECT("redirect", EnergySkill.REDIRECT, "With the skill key a parry leads the blow into the enemy beside the attacker"),
     TIMED_HIT("timed", "Timed hit", "On the step Mastery a tap of the energy key as the fist lands puts the energy in at once",
-        player -> !TimedHit.isOffForTest(player), TimedHit::toggleForTest, TimedHit::isOffForTest);
+        player -> !TimedHit.isOffForTest(player), TimedHit::toggleForTest, TimedHit::isOffForTest),
+    BLACK_FLASH("flash", "Black Flash", "On the step Mastery good fighting fills the gauge, and with a full one certain specials are a Black Flash",
+        player -> !FlashGauge.isOffForTest(player), FlashGauge::toggleForTest, FlashGauge::isOffForTest),
+    ENDLESS_FLASH("gauge", Endless.Meter.BLACK_FLASH, "The gauge of Black Flash is always full, so every special that can be one is one. From the step Mastery on, in battle mode");
 
     /** The meters that never run out, in the order a player reads them. */
-    public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD);
+    public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);
 
     private final String word;
     private final String shownName;

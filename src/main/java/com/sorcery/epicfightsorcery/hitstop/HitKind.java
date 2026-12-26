@@ -32,7 +32,7 @@ public enum HitKind {
     HEAVY("heavy special"),
     /** The same for the strongest blow of all, Final Blow. */
     HEAVIEST("the heaviest special"),
-    /** Black Flash, the top of the scale. Black Flash itself is postponed by the author; this is only its place. */
+    /** A Black Flash, the top of the scale ({@code special/BlackFlash}). It waits as a heavy special does, whichever move delivers it. */
     BLACK_FLASH("Black Flash");
 
     private final String words;

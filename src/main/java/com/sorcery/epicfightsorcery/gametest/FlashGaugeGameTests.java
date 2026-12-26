@@ -226,6 +226,36 @@ public final class FlashGaugeGameTests {
         helper.succeed();
     }
 
+    /** Timed after the touch or a little before it, an ordinary attack is worth the pieces of a timed hit; at a cow that does not fight back nothing. */
+    @GameTest(template = "empty")
+    public static void aTimedHitIsWorthMoreThanItsAttack(GameTestHelper helper) {
+        ServerPlayer player = master(helper, "sorcery_flash_timed");
+        SorceryData data = SorceryPlayers.get(player);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+        Cow cow = helper.spawn(EntityType.COW, new BlockPos(0, 1, 2));
+        FlashTuning tuning = SorceryConfig.FLASH.gaugeTuning();
+        float whole = tuning.pieceTimedHit() / tuning.piecesToFull();
+        long now = player.level().getGameTime();
+        List<String> wrong = new ArrayList<>();
+
+        blow(player, zombie, "jab");
+        FlashGauge.timedHit(player, zombie, now);
+        expect(wrong, "an attack and a tap after it", data.getFlow(), whole);
+        FlashGauge.blowIsOver(player);
+        FlashGauge.timedHit(player, zombie, now);
+        expect(wrong, "a tap before its attack is counted", data.getFlow(), whole);
+        FlashGauge.blowLanded(player, zombie, 3.0F, ItemStack.EMPTY, null, "cross");
+        expect(wrong, "the attack after that tap", data.getFlow(), 2.0F * whole);
+        FlashGauge.timedHit(player, cow, now);
+        expect(wrong, "a tap at a cow that does not fight back", data.getFlow(), 2.0F * whole);
+
+        zombie.discard();
+        cow.discard();
+        leave(helper, player);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
     /**
      * A blow that takes a third of his hearts takes six tenths of the gauge with the first values; after the idle time the
      * gauge drains; and whoever leaves battle mode has none left.

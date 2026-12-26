@@ -14,12 +14,11 @@ import org.junit.jupiter.api.Test;
 /** The author's rule, checked on the config's own defaults: the stronger the attack, the stronger its impact. */
 class HitStopScaleTest {
 
-    /** Black Flash is not built, so its length stands in the section "Not used yet". */
     private static final Map<HitKind, String> KEYS = Map.of(
         HitKind.TAKEN, "hitStop.takenSeconds", HitKind.COMBO, "hitStop.comboSeconds", HitKind.SPRINT, "hitStop.sprintFreezeSeconds",
         HitKind.AIR, "hitStop.airFreezeSeconds", HitKind.LAST, "hitStop.lastHitFreezeSeconds", HitKind.SECOND_IMPACT, "hitStop.secondImpactSeconds",
         HitKind.TIMED, "hitStop.timedSeconds", HitKind.SPECIAL, "hitStop.specialFreezeSeconds", HitKind.HEAVY, "hitStop.heavyFreezeSeconds",
-        HitKind.BLACK_FLASH, "notUsedYet.hitStop.blackFlashSeconds");
+        HitKind.BLACK_FLASH, "hitStop.blackFlashFreezeSeconds");
     private static final String HEAVIEST = "hitStop.heaviestFreezeSeconds";
 
     private static double defaultOf(String key) {
@@ -94,10 +93,11 @@ class HitStopScaleTest {
     @Test
     void blackFlashIsManyTimesHeavierThanAPlainHit() {
         // Attacks of the black lightning have "many times" the impact of standard attacks.
-        // Not built yet, so its length still goes with the shortest set.
-        float flash = HitStopRules.seconds(HitKind.BLACK_FLASH, false, 1.0F, with(HitStopSet.SHORT));
-        assertTrue(flash >= 5.0F * HitStopRules.seconds(HitKind.COMBO, false, 1.0F, with(HitStopSet.SHORT)));
-        assertTrue(flash >= 2.0F * HitStopRules.seconds(HitKind.SPECIAL, false, 1.0F, with(HitStopSet.SHORT)));
+        for (HitStopSet set : HitStopSet.values()) {
+            float flash = HitStopRules.seconds(HitKind.BLACK_FLASH, false, 1.0F, with(set));
+            assertTrue(flash >= 5.0F * HitStopRules.seconds(HitKind.COMBO, false, 1.0F, with(set)), set.word());
+            assertTrue(flash > HitStopRules.seconds(HitKind.HEAVIEST, false, 1.0F, with(set)), set.word());
+        }
     }
 
     @Test

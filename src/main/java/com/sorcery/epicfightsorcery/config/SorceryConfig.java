@@ -53,7 +53,7 @@ public final class SorceryConfig {
     public static final SpecialConfig SPECIAL = new SpecialConfig(FILE);
     public static final FlashConfig FLASH = new FlashConfig(FILE);
     public static final WorldConfig WORLD = new WorldConfig(FILE);
-    public static final LaterConfig LATER = new LaterConfig(FILE, HIT_STOP);
+    public static final LaterConfig LATER = new LaterConfig(FILE);
 
     /** The finished description of the file. The mod constructor registers it with NeoForge. */
     public static final ModConfigSpec SPEC = FILE.builder().build();

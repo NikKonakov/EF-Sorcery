@@ -214,7 +214,7 @@ public final class BracedSpecials {
                 .addProperty(AttackPhaseProperty.SWING_SOUND, SorcerySounds.SWING_RUSH.get()));
         kick.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
         kick.outOfASprint(charge(SpecialPhases.DROPKICK, 1.05F, 0.955F, opens).keeping(0.85F).braking(brakes));
-        kick.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        kick.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.staysAtABlackFlash(SpecialPaths.stopsAtEdges(0.0F, 2.5)));
         // The right foot stamps, and he throws himself off it.
         return HitSplash.cracksTheFloor(kick, 0.800F, 0.4, () -> 1.0);
     }

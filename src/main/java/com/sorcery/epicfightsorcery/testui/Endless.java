@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Set;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,7 +37,8 @@ public final class Endless {
         ENERGY("Endless cursed energy"),
         STAMINA("Endless stamina"),
         HEALTH("Endless health"),
-        FOOD("Endless food");
+        FOOD("Endless food"),
+        BLACK_FLASH("Endless Black Flash gauge");
 
         private final String shownName;
 
@@ -82,6 +84,9 @@ public final class Endless {
             }
             if (isOn(player, Meter.ENERGY)) {
                 data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+            }
+            if (isOn(player, Meter.BLACK_FLASH)) {
+                FlashGauge.fill(player);
             }
         }
         if (isOn(player, Meter.STAMINA)) {

@@ -24,6 +24,8 @@ import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.SprintStartPayload;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.FxShape;
+import com.sorcery.epicfightsorcery.flash.FlashLandedPayload;
+import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
 import com.sorcery.epicfightsorcery.hotbar.EmptySlotPayload;
@@ -88,7 +90,8 @@ class PayloadsTest {
             Optional.of(ResourceLocation.fromNamespaceAndPath("epicfight", "biped/skill/a_parry")), 2, List.of(21, 22), 1.5, 2.5, 3.5,
             0.1F, 0.2F, 0.3F, 4.0F, 5.0F, 6.0F, 0.7F, 8, 9_000_000_000L, -10), SpecialFxPayload.STREAM_CODEC),
         new Sent<>(new SprintStartPayload(7, 0.27F), SprintStartPayload.STREAM_CODEC),
-        new Sent<>(new OutcomePayload(7, BlowOutcome.BLOCKED), OutcomePayload.STREAM_CODEC),
+        new Sent<>(new OutcomePayload(7, BlowOutcome.HIT, 650), OutcomePayload.STREAM_CODEC),
+        new Sent<>(new FlashLandedPayload(7, 300, FlashMove.DROPKICK, 800), FlashLandedPayload.STREAM_CODEC),
         new Sent<>(new TestPanelPayload(new TestPanel.Builder().section("Focus").row("Focus", "85%").build()),
             TestPanelPayload.STREAM_CODEC),
         new Sent<>(new MenuCommandPayload("test focus"), MenuCommandPayload.STREAM_CODEC),

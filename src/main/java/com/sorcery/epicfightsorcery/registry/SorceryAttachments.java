@@ -26,6 +26,7 @@ import com.sorcery.epicfightsorcery.energy.SkillKeyState;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.flash.FlashHold;
 import com.sorcery.epicfightsorcery.hint.LastWordsState;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.special.ChaseState;
@@ -233,6 +234,27 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<FlashGauge.Memory>> FLASH_MEMORY =
         REGISTRY.register("flash_memory", () -> AttachmentType.builder(() -> new FlashGauge.Memory()).build());
+
+    /**
+     * {@code epicfight_sorcery:flash_hold}: on both sides, somebody whom a Black Flash has just met, and until when its picture holds
+     * him ({@code flash/FlashHold}). Unsaved: it is over in a second.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<FlashHold>> FLASH_HOLD =
+        REGISTRY.register("flash_hold", () -> AttachmentType.builder(() -> FlashHold.NONE).build());
+
+    /**
+     * {@code epicfight_sorcery:special_flash_impact}: on both sides, for how many seconds a player's special waits because its blow was a
+     * Black Flash. It comes with {@link #SPECIAL_OUTCOME} and is 0 for every other special. Unsaved.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Float>> SPECIAL_FLASH_IMPACT =
+        REGISTRY.register("special_flash_impact", () -> AttachmentType.builder(() -> 0.0F).build());
+
+    /**
+     * {@code epicfight_sorcery:no_black_flash_for_test}: on the server, whether this player goes without Black Flash
+     * ({@code /sorcery test flash}, a test tool; {@code flash/FlashGauge}). Unsaved, and carried over a death there.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> NO_BLACK_FLASH_FOR_TEST =
+        REGISTRY.register("no_black_flash_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
 
     /**
      * {@code epicfight_sorcery:charged_for_test}: on the server, whether every special of a player counts as charged

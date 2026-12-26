@@ -12,9 +12,10 @@ import net.minecraft.resources.ResourceLocation;
  * after it depends on that, and only the server knows it, while every computer plays the clip by itself. Sent
  * to the player and to everybody who sees him, and only when it changes.
  *
- * @param entityId the player whose special it is
+ * @param entityId     the player whose special it is
+ * @param milliseconds for so long his clip waits because the blow was a Black Flash ({@link BlackFlash}); 0 when it was not
  */
-public record OutcomePayload(int entityId, BlowOutcome outcome) implements CustomPacketPayload {
+public record OutcomePayload(int entityId, BlowOutcome outcome, int milliseconds) implements CustomPacketPayload {
 
     /** The packet's name on the wire: {@code epicfight_sorcery:special_outcome}. */
     public static final Type<OutcomePayload> TYPE =
@@ -26,10 +27,15 @@ public record OutcomePayload(int entityId, BlowOutcome outcome) implements Custo
     private void write(FriendlyByteBuf buffer) {
         buffer.writeVarInt(entityId);
         buffer.writeEnum(outcome);
+        buffer.writeVarInt(milliseconds);
     }
 
     private static OutcomePayload read(FriendlyByteBuf buffer) {
-        return new OutcomePayload(buffer.readVarInt(), buffer.readEnum(BlowOutcome.class));
+        return new OutcomePayload(buffer.readVarInt(), buffer.readEnum(BlowOutcome.class), buffer.readVarInt());
+    }
+
+    public float flashSeconds() {
+        return milliseconds / 1000.0F;
     }
 
     @Override

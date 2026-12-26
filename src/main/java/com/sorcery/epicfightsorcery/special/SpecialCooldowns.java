@@ -85,6 +85,11 @@ public final class SpecialCooldowns {
         keep(player, List.of());
     }
 
+    /** Server. These specials of his may be used at once; the others go on waiting. */
+    public static void end(ServerPlayer player, List<SpecialMove> moves) {
+        keep(player, kept(player).stream().filter(one -> !moves.contains(one.move())).toList());
+    }
+
     /** Server. Does this player do without cooldowns, to test? */
     public static boolean isOffForTest(ServerPlayer player) {
         // Asked with hasData first, so that nothing is made for a player who never used it.

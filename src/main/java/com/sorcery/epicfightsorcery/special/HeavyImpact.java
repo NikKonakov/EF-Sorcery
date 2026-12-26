@@ -3,11 +3,15 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.combat.KillingBlow;
 import com.sorcery.epicfightsorcery.combat.WhipAnimation;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.flash.FlashHold;
+import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import javax.annotation.Nullable;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -44,12 +48,21 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 public final class HeavyImpact {
     private HeavyImpact() {}
 
-    /** Somebody the blow has met, with what, and which way the fist went. */
-    record Struck(LivingEntity target, SpecialHit hit, Vec3 way) {
+    /**
+     * Somebody the blow has met, with what, and which way the fist went.
+     *
+     * @param flash the blow was a Black Flash of this move ({@link BlackFlash}); null for every other one
+     * @param at    the game time of the touch
+     */
+    record Struck(LivingEntity target, SpecialHit hit, Vec3 way, @Nullable FlashMove flash, long at) {
 
         /** From here the push comes: he flies the way of the fist, also when the attacker has gone on past him. */
-        private Vec3 pushedFrom() {
+        Vec3 pushedFrom() {
             return target.position().subtract(way);
+        }
+
+        private Fall fall() {
+            return flash != null ? new Fall(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_THROWN) : Fall.of(hit);
         }
     }
 
@@ -97,7 +110,7 @@ public final class HeavyImpact {
      */
     static void lands(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, SpecialHit hit, boolean flies) {
         if (flies) {
-            cast.struck.add(new Struck(target, hit, wayOf(patch, cast, target, hit)));
+            cast.struck.add(new Struck(target, hit, wayOf(patch, cast, target, hit), null, target.level().getGameTime()));
         }
     }
 
@@ -127,7 +140,7 @@ public final class HeavyImpact {
         turnsTo(target, hit.throwsToHisSide() ? target.position().subtract(SpecialPaths.ahead(player.getYRot())) : player.getOriginal().position());
     }
 
-    private static void turnsTo(LivingEntity target, Vec3 place) {
+    static void turnsTo(LivingEntity target, Vec3 place) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         if (patch != null && !(target instanceof Player) && Stream.of(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_THROWN, SorcerySpecials.THROWN_UP,
                 SorcerySpecials.DIES_THROWN_UP, SorcerySpecials.DIES_FOLDED, SorcerySpecials.DRIVEN_INTO_THE_FLOOR, SorcerySpecials.FLIPPED, SorcerySpecials.DIES_FLIPPED, SorcerySpecials.THROWN_LAST, SorcerySpecials.DIES_THROWN_LAST, SorcerySpecials.KICKED_OVER_RIGHT, SorcerySpecials.KICKED_OVER_LEFT)
@@ -165,7 +178,7 @@ public final class HeavyImpact {
         for (Struck struck : cast.struck) {
             LivingEntity target = struck.target();
             LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-            Fall fall = Fall.of(struck.hit());
+            Fall fall = struck.fall();
             if (patch != null && target.isDeadOrDying() && KillingBlow.diesLikeAHuman(patch)
                     && !SpecialMoves.isPlaying(patch, fall.dies().registryName().toString())) {
                 patch.playAnimationSynchronized(fall.dies(), 0.0F);
@@ -179,8 +192,29 @@ public final class HeavyImpact {
 
     /** Server. The impact is over: everybody it has met flies the way of the fist, and whoever it has killed further ({@link KillingBlow}). */
     static void throwThem(ServerPlayerPatch patch, SpecialCast cast) {
-        for (Struck struck : cast.struck) {
+        throwThem(patch, cast, cast.struck);
+        cast.struck.clear();
+    }
+
+    /**
+     * Server, in every tick of a Black Flash's impact. It holds only the one it has met: whoever else stood in the way of the same blow flies
+     * when the impact of an ordinary one is over.
+     */
+    static void throwTheOthers(ServerPlayerPatch patch, SpecialCast cast) {
+        long now = patch.getOriginal().level().getGameTime();
+        List<Struck> fly = cast.struck.stream().filter(struck -> struck.flash() == null
+            && now - struck.at() >= Math.round(SorceryConfig.HIT_STOP.impactSeconds(struck.hit()) * 20.0F)).toList();
+        throwThem(patch, cast, fly);
+        cast.struck.removeAll(fly);
+    }
+
+    private static void throwThem(ServerPlayerPatch patch, SpecialCast cast, List<Struck> all) {
+        for (Struck struck : all) {
             LivingEntity target = struck.target();
+            if (struck.flash() != null) {
+                BlackFlash.goesOn(patch, cast, struck);
+                continue;
+            }
             HurtableEntityPatch<?> thrown = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
             if (thrown == null || target.isRemoved() || target.level() != patch.getOriginal().level()) {
                 continue;
@@ -205,7 +239,6 @@ public final class HeavyImpact {
                 SpecialEffects.throwAway(target, thrown, struck.hit(), SorceryConfig.SPECIAL.push(struck.hit()), struck.pushedFrom(), false);
             }
         }
-        cast.struck.clear();
     }
 
     /** The leg takes him along to that side, no further than right in front of the place where the move ends: there the next hit finds him. */
@@ -261,7 +294,7 @@ public final class HeavyImpact {
         fall.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) ->
             // The blend into it runs in real time. While Epic Fight works that blend out it asks with two different times.
             playing.isLinkAnimation() || before != now || before >= FOLDED ? speed
-                : Math.min(speed, (FOLDED - enters(fall)) / Math.max(0.001F, waits(fall))));
+                : Math.min(speed, (FOLDED - enters(fall)) / Math.max(0.001F, waits(fall, patch.getOriginal()))));
         return fall;
     }
 
@@ -288,20 +321,21 @@ public final class HeavyImpact {
         return blend(fall) - fall.getTransitionTime();
     }
 
-    /** Real seconds he is folded over after the blend. */
-    private static float waits(StaticAnimation fall) {
-        return Math.max(0.0F, SorceryConfig.HIT_STOP.impactSeconds(WAIT_FOR.get(fall)) - blend(fall));
+    /** Real seconds he is folded over after the blend: as long as blows of that kind are held, or as the Black Flash that has met him. */
+    private static float waits(StaticAnimation fall, LivingEntity who) {
+        float flash = FlashHold.secondsOf(who);
+        return Math.max(0.0F, (flash > 0.0F ? flash : SorceryConfig.HIT_STOP.impactSeconds(WAIT_FOR.get(fall))) - blend(fall));
     }
 
-    /** Seconds by which the wait makes this fall longer than its file; 0 for every other clip. */
-    public static float adds(StaticAnimation clip) {
-        return WAIT_FOR.containsKey(clip) ? Math.max(0.0F, waits(clip) - (FOLDED - enters(clip))) : 0.0F;
+    /** Seconds by which the wait makes this fall longer than its file for this one; 0 for every other clip. */
+    public static float adds(StaticAnimation clip, LivingEntity who) {
+        return WAIT_FOR.containsKey(clip) ? Math.max(0.0F, waits(clip, who) - (FOLDED - enters(clip))) : 0.0F;
     }
 
     /** The part of {@link #adds} that is still to come. */
-    public static float stillAdds(AnimationPlayer playing) {
+    public static float stillAdds(AnimationPlayer playing, LivingEntity who) {
         StaticAnimation clip = playing.getRealAnimation().get();
         float gone = playing.getAnimation().get().isLinkAnimation() ? 0.0F : (playing.getElapsedTime() - enters(clip)) / (FOLDED - enters(clip));
-        return adds(clip) * Math.max(0.0F, Math.min(1.0F, 1.0F - gone));
+        return adds(clip, who) * Math.max(0.0F, Math.min(1.0F, 1.0F - gone));
     }
 }

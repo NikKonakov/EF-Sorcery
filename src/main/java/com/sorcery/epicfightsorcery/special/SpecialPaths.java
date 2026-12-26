@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.fist.RunUp;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -699,6 +700,21 @@ public final class SpecialPaths {
     private static Vec3 wayOfTheWheel(float yaw, boolean toTheLeft) {
         Vec3 ahead = ahead(yaw);
         return new Vec3(ahead.z, 0.0, -ahead.x).scale(toTheLeft ? WHEEL_ENDS_BESIDE : -WHEEL_ENDS_BESIDE).add(ahead.scale(WHEEL_ENDS_AHEAD));
+    }
+
+    /**
+     * This way, but only up to the touch when the blow is a Black Flash of a move that opens a fight: the enemy stays where he is then,
+     * and whoever went on as drawn would go through him.
+     */
+    public static MoveCoordGetter staysAtABlackFlash(MoveCoordGetter way) {
+        return (self, patch, sheet, prevElapsedTime, elapsedTime) -> {
+            Vec3f move = way.get(self, patch, sheet, prevElapsedTime, elapsedTime);
+            if (patch.getOriginal() instanceof Player player && player.getData(SorceryAttachments.SPECIAL_FLASH_IMPACT) > 0.0F) {
+                move.x = 0.0F;
+                move.z = 0.0F;
+            }
+            return move;
+        };
     }
 
     /**

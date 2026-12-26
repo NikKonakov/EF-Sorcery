@@ -192,17 +192,18 @@ public final class Stuns {
         // A spider or a ravager has a knockdown clip for its own body, or none.
         AssetAccessor<? extends StaticAnimation> fall = human ? wanted : own;
         patch.playAnimationSynchronized(fall, 0.0F);
-        HoldStun.thrown(target, ticksOf(fall.get()));
+        HoldStun.thrown(target, ticksOf(fall.get(), target));
         return true;
     }
 
-    private static int ticksOf(StaticAnimation fall) {
-        return StunLength.ticks(HeavyImpact.adds(fall), fall.getTransitionTime(), fall.getTotalTime());
+    private static int ticksOf(StaticAnimation fall, LivingEntity who) {
+        return StunLength.ticks(HeavyImpact.adds(fall, who), fall.getTransitionTime(), fall.getTotalTime());
     }
 
     /** So long somebody lies whom {@link #knockDown(LivingEntity)} has thrown over. */
     static int ticksOfAFall() {
-        return ticksOf(SorcerySpecials.THROWN.get());
+        StaticAnimation fall = SorcerySpecials.THROWN.get();
+        return StunLength.ticks(0.0F, fall.getTransitionTime(), fall.getTotalTime());
     }
 
     /**

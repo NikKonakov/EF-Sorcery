@@ -15,6 +15,7 @@ import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.BlackFlash;
 import com.sorcery.epicfightsorcery.special.Chasing;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
@@ -57,6 +58,7 @@ public final class SorceryPayloads {
         Chasing.registerPayloads(registrar);     // what the special key gives now: after a hit, a parry or a block
         SpecialCooldowns.registerPayloads(registrar); // which specials of this player have to wait, and for how long
         SpecialMoves.registerPayloads(registrar); // has this player's special hit, or was it blocked; and back: the block key broke it off
+        BlackFlash.registerPayloads(registrar);  // a Black Flash has landed on this one
         SprintStartPayload.registerPayloads(registrar); // where in its clip the next hit out of a sprint begins
         SpecialFx.registerPayloads(registrar);   // what a move has just done, mostly with cursed energy, to be drawn
         TestUi.registerPayloads(registrar);      // the rows of the test panel, in debug mode

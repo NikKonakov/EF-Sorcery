@@ -6,8 +6,10 @@ import com.sorcery.epicfightsorcery.client.CooldownsShown.Cooling;
 import com.sorcery.epicfightsorcery.client.book.CooldownArt;
 import com.sorcery.epicfightsorcery.client.ui.HudBox;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.defense.ZoneReady;
+import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -31,6 +33,8 @@ import yesman.epicfight.skill.SkillContainer;
  * called, a newer Epic Fight that draws its icons differently changes nothing here.
  * <p>
  * A move on cooldown stands behind chains, with the seconds left ({@link SpecialCooldownView}).
+ * <p>
+ * While the gauge of Black Flash is locked, a special that would be one stands in a frame of black and red.
  * <p>
  * While he blocks, the key is the Zone and no special, and so is the slot ({@link #drawZone}).
  */
@@ -56,6 +60,9 @@ public final class SpecialSlotIcon {
     private static final double FLASH_WHITE = 0.6;
     /** The frame of the window lies so far outside of the icon. */
     private static final int FRAME_OVER = 3;
+    /** The frame around a special that would be a Black Flash. */
+    private static final int FLASH_BLACK = 0xFF07050D;
+    private static final int FLASH_RED = 0xFFD3122A;
 
     /** The server has begun a special of the player on this screen. */
     public static void begun(SkillContainer slot) {
@@ -100,9 +107,25 @@ public final class SpecialSlotIcon {
         // In the block and after a parry the key is the Zone or the counter, and not this move.
         boolean works = !slot.isDisabled() && !StyleDefense.takesTheSpecialKey(slot.getExecutor()) && SpecialPress.moveNow(slot.getExecutor(), HeldKeys.now()).isPresent();
         drawWindow(graphics, style, SpecialWindow.stateOf(since, works), icon, works, waits, x - SIGN_OVER, y - SIGN_OVER);
+        if (works && shown.filter(move -> isABlackFlashNow(slot.getExecutor().getOriginal(), move, style)).isPresent()) {
+            drawBlackFlashFrame(graphics, x - SIGN_OVER, y - SIGN_OVER);
+        }
         onSlot.ifPresent(one -> SpecialCooldownView.drawOnSlot(graphics, one.since(), one.left(), x - SIGN_OVER, y - SIGN_OVER));
         SpecialCooldownView.drawOthers(graphics, style, cooling.stream().filter(one -> !onSlot.filter(one::equals).isPresent()).toList(),
             x - SIGN_OVER, y - SIGN_OVER);
+    }
+
+    /** His gauge is full and locked, and this special would be a Black Flash. */
+    private static boolean isABlackFlashNow(Player player, SpecialMove move, FightingStyle style) {
+        return SorceryPlayers.view(player).flash().isLocked(player.level().getGameTime()) && FlashMove.canDeliver(move, style);
+    }
+
+    /** A black frame with a red line in it, around the window of the style. */
+    private static void drawBlackFlashFrame(GuiGraphics graphics, int x, int y) {
+        for (int ring = 0; ring < 3; ring++) {
+            int over = FRAME_OVER + ring;
+            graphics.renderOutline(x - over, y - over, SIGN + 2 * over, SIGN + 2 * over, ring == 1 ? FLASH_RED : FLASH_BLACK);
+        }
     }
 
     /** The window with a sign in it: in color while a press works, darker behind chains, else gray. */

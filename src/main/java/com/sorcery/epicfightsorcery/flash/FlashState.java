@@ -44,6 +44,8 @@ public final class FlashState {
     private int idleTicks;
     private int ticksSinceHit = LONG_AGO;
     private List<String> lastBlows = List.of();
+    /** His last ordinary attack was among his last blows and gave a part only. */
+    private boolean lastHitRepeated;
 
     /** The gauge, from 0 to 1. */
     public float gauge() {
@@ -97,6 +99,7 @@ public final class FlashState {
         }
         if (feed == FlashModel.Feed.HIT || feed == FlashModel.Feed.TIMED_HIT) {
             ticksSinceHit = 0;
+            lastHitRepeated = repeated;
         } else if (feed == FlashModel.Feed.SPECIAL) {
             // One special takes the series on: a second special right behind it follows no ordinary attack.
             ticksSinceHit = LONG_AGO;
@@ -106,7 +109,24 @@ public final class FlashState {
         if (!FlashModel.takes(isLocked(), false, false)) {
             return Fed.NOTHING;
         }
-        float gain = FlashModel.gain(feed, repeated, chained, false, tuning);
+        return grows(FlashModel.gain(feed, repeated, chained, false, tuning), repeated, chained, tuning);
+    }
+
+    /**
+     * The ordinary attack that has just landed was timed: it is worth the pieces of a timed hit, and those of the attack are in the
+     * gauge already. The same blow again counts less here too.
+     */
+    public Fed timed(FlashTuning tuning) {
+        if (!FlashModel.takes(isLocked(), false, false)) {
+            return Fed.NOTHING;
+        }
+        float more = FlashModel.gain(FlashModel.Feed.TIMED_HIT, lastHitRepeated, false, false, tuning)
+            - FlashModel.gain(FlashModel.Feed.HIT, lastHitRepeated, false, false, tuning);
+        idleTicks = 0;
+        return grows(Math.max(0.0F, more), lastHitRepeated, false, tuning);
+    }
+
+    private Fed grows(float gain, boolean repeated, boolean chained, FlashTuning tuning) {
         float before = gauge;
         gauge = FlashModel.afterGain(before, gain);
         boolean locks = FlashModel.fills(before, gauge) && FlashModel.lockTicks(tuning) > 0;
@@ -156,6 +176,17 @@ public final class FlashState {
         return Turn.LOCK_OVER;
     }
 
+    /**
+     * His Black Flash has landed: the gauge is empty and its lock is over. What he struck last is remembered, so that the next gauge is
+     * not filled with the same blows.
+     */
+    public void spent() {
+        gauge = 0.0F;
+        lockTicksLeft = 0;
+        idleTicks = 0;
+        ticksSinceHit = LONG_AGO;
+    }
+
     /** He has left the fight for good, as by leaving battle mode: nothing is left, and nothing is remembered. */
     public void clear() {
         gauge = 0.0F;
@@ -163,6 +194,7 @@ public final class FlashState {
         idleTicks = 0;
         ticksSinceHit = LONG_AGO;
         lastBlows = List.of();
+        lastHitRepeated = false;
     }
 
     private static int oneMore(int ticks) {

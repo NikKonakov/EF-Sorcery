@@ -145,6 +145,23 @@ class SorceryConfigTest {
         keys.put("blackFlash.gauge.lockSeconds", 8.0);
         keys.put("blackFlash.gauge.afterLock", 0.5);
         keys.put("blackFlash.gauge.lockedAgainstDamage", true);
+        keys.put("blackFlash.gauge.pieceTimedHit", 3.0);
+        keys.put("blackFlash.gauge.lockFreesDeliveringMoves", true);
+        // The blow itself: start values too.
+        keys.put("blackFlash.strike.extraHits", 5.0);
+        keys.put("blackFlash.strike.enderDamageFactor", 1.5);
+        keys.put("blackFlash.strike.overHeaviest", 1.3);
+        keys.put("blackFlash.strike.nearFlightBlocks", 2.0);
+        keys.put("blackFlash.strike.extraFlightBlocks", 4.0);
+        keys.put("blackFlash.strike.maxFlightBlocks", 8.0);
+        keys.put("blackFlash.strike.longRushFlightBlocks", 10.0);
+        keys.put("blackFlash.strike.heavySlideBlocks", 1.5);
+        keys.put("blackFlash.strike.recoverySeconds", 2.0);
+        keys.put("blackFlash.strike.markSeconds", 10.0);
+        keys.put("blackFlash.strike.markSlower", 0.33);
+        keys.put("blackFlash.strike.markWeaker", 0.33);
+        keys.put("blackFlash.strike.markBossShare", 0.5);
+        keys.put("blackFlash.strike.crackBlocks", 2.5);
         keys.put("notUsedYet.zone.baseSeconds", 7.2);
         keys.put("notUsedYet.zone.chainSeconds", 2.4);
         keys.put("notUsedYet.zone.maxChains", 4);
@@ -199,7 +216,7 @@ class SorceryConfigTest {
             "lastHitFreezeSeconds", "chargedExtraSeconds", "secondImpactSeconds", "timedSeconds", "specialFreezeSeconds", "heavyFreezeSeconds", "heaviestFreezeSeconds")) {
             keys.put("hitStop." + key, null);
         }
-        keys.put("notUsedYet.hitStop.blackFlashSeconds", null);
+        keys.put("hitStop.blackFlashFreezeSeconds", null);
         keys.put("style.itadori.hitStopStrength", null);
         // The author: "one or a few blocks" break under him in the dash.
         keys.put("style.itadori.dashCrackBlocks", 6);

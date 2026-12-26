@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.config;
 
-import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -33,7 +32,7 @@ public final class LaterConfig {
     // ---- technique system ----
     public final ModConfigSpec.IntValue techniquePointBudget;
 
-    LaterConfig(ConfigFile file, HitStopConfig hitStop) {
+    LaterConfig(ConfigFile file) {
         ModConfigSpec.Builder builder = file.builder();
 
         builder.comment("Numbers of things that are planned and not built. Nothing here changes the game yet.",
@@ -104,9 +103,6 @@ public final class LaterConfig {
         techniquePointBudget = file.track(builder
             .comment("Total of the seven stat letters of a technique (E = 1 up to S = 6).")
             .defineInRange("pointBudget", 21, 7, 42));
-        builder.pop();
-        builder.comment("Hit-stop for hits that do not exist yet.").push("hitStop");
-        hitStop.define(file, HitKind.BLACK_FLASH, "blackFlashSeconds", 0.5, "Black Flash.");
         builder.pop();
         builder.pop();
     }

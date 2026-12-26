@@ -122,6 +122,11 @@ public enum FlashMove {
         return SpecialCooldown.MOVES.stream().filter(move -> move.hits().stream().anyMatch(delivering::contains)).toList();
     }
 
+    /** Can this special of his be a Black Flash? */
+    public static boolean canDeliver(SpecialMove special, FightingStyle his) {
+        return special.hits().stream().anyMatch(hit -> of(hit).filter(move -> move.style() == his).isPresent());
+    }
+
     /** The delivering moves of a style, the easiest situation first. */
     public static List<FlashMove> of(FightingStyle style) {
         return Arrays.stream(values()).filter(move -> move.style() == style)

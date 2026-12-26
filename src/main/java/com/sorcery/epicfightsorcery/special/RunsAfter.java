@@ -16,6 +16,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * with): the enemy staggers far back, and out of his roll the Powerhouse runs after him by himself and strikes from above with both
  * hands. No key. When the block holds, or there was none, nothing of this happens: the enemy flies away.
  * <p>
+ * The same run follows its Black Flash ({@link BlackFlash}), whether there was a block or not: then the enemy stays where he is.
+ * <p>
  * {@link SpecialMoves} notes whose block broke and asks here when the roll has come to {@link BracedSpecials#CHASE_FOLLOWS},
  * and then in every tick of the run. The way itself is {@link SpecialPaths#runsUpTo}. Whoever hits him in the run stops him as
  * in every special: another clip plays then, and the run is over. Server thread only.
@@ -60,7 +62,7 @@ final class RunsAfter {
         patch.setModelYRot(cast.ranTowards, true);
         // The list still holds whom the kick has hit until this clip's own strike begins.
         patch.removeHurtEntities();
-        FightLog.note(player, "The block of " + enemy.getName().getString() + " is broken: he runs after him.");
+        FightLog.note(player, "He runs after " + enemy.getName().getString() + ".");
     }
 
     /**

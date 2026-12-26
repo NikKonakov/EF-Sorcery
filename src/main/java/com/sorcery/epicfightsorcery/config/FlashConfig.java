@@ -1,14 +1,16 @@
 package com.sorcery.epicfightsorcery.config;
 
 import com.sorcery.epicfightsorcery.flash.FlashTuning;
+import com.sorcery.epicfightsorcery.flash.StrikeTuning;
+import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * Black Flash: the gauge that good fighting fills. Section {@code blackFlash}.
- * Read the numbers through {@link #gaugeTuning}, only while a world is running.
+ * Black Flash: the gauge that good fighting fills, and the blow. Section {@code blackFlash}.
+ * Read the numbers through {@link #gaugeTuning} and {@link #strikeTuning}, only while a world is running.
  * <p>
- * A number that nothing in the game feeds yet has no line here: it keeps the start value of {@link FlashTuning#START} until
- * its part is built (the pieces of a timed hit and of the answer to a shot, the factor of the Zone).
+ * A number that nothing in the game feeds yet has no line here: it keeps the start value of {@link FlashTuning#START} or {@link StrikeTuning#START} until
+ * its part is built (the pieces of the answer to a shot, the factor of the Zone, a wall in the way of the flight).
  */
 public final class FlashConfig {
     public final ModConfigSpec.DoubleValue piecesToFull;
@@ -25,6 +27,23 @@ public final class FlashConfig {
     public final ModConfigSpec.DoubleValue lockSeconds;
     public final ModConfigSpec.DoubleValue afterLock;
     public final ModConfigSpec.BooleanValue lockedAgainstDamage;
+    public final ModConfigSpec.DoubleValue pieceTimedHit;
+    public final ModConfigSpec.BooleanValue lockFreesDeliveringMoves;
+    // ---- the blow itself ----
+    public final ModConfigSpec.DoubleValue extraHits;
+    public final ModConfigSpec.DoubleValue enderDamageFactor;
+    public final ModConfigSpec.DoubleValue overHeaviest;
+    public final ModConfigSpec.DoubleValue nearFlightBlocks;
+    public final ModConfigSpec.DoubleValue extraFlightBlocks;
+    public final ModConfigSpec.DoubleValue maxFlightBlocks;
+    public final ModConfigSpec.DoubleValue longRushFlightBlocks;
+    public final ModConfigSpec.DoubleValue heavySlideBlocks;
+    public final ModConfigSpec.DoubleValue recoverySeconds;
+    public final ModConfigSpec.DoubleValue markSeconds;
+    public final ModConfigSpec.DoubleValue markSlower;
+    public final ModConfigSpec.DoubleValue markWeaker;
+    public final ModConfigSpec.DoubleValue markBossShare;
+    public final ModConfigSpec.DoubleValue crackBlocks;
 
     FlashConfig(ConfigFile file) {
         ModConfigSpec.Builder builder = file.builder();
@@ -80,6 +99,61 @@ public final class FlashConfig {
         lockedAgainstDamage = file.track(builder
             .comment("On: a blow he takes does not lower a locked gauge either. Off: only time cannot lower it.")
             .define("lockedAgainstDamage", FlashTuning.START.lockedAgainstDamage()));
+        pieceTimedHit = file.track(builder
+            .comment("Pieces for an ordinary attack whose energy was timed (section timedHit). They are not added to pieceHit: they take its place.")
+            .defineInRange("pieceTimedHit", start(FlashTuning.START.pieceTimedHit()), 0.0, 1000.0));
+        lockFreesDeliveringMoves = file.track(builder
+            .comment("On: when the gauge locks, the specials that deliver a Black Flash are ready again, whatever cooldown they had left.",
+                "Some rest longer than a full gauge is locked, and nothing on the screen would say why no Black Flash can come.")
+            .define("lockFreesDeliveringMoves", true));
+        builder.pop();
+
+        builder.comment("The blow itself. While the gauge is locked, the next delivering special that takes health is a Black Flash. By what that special is for:",
+            "one that ends a series throws him far and hurts more; one in the middle of a series keeps him near, and the attack key goes after him;",
+            "one that opens a fight breaks the ground, and the next blow comes by itself. How long the picture stands is hitStop.blackFlashFreezeSeconds.").push("strike");
+        extraHits = file.track(builder
+            .comment("The cursed energy that lands with the fist on top of the blow's own damage, in plain punches of the style.")
+            .defineInRange("extraHits", start(StrikeTuning.START.extraHits()), 0.0, 1000.0));
+        enderDamageFactor = file.track(builder
+            .comment("A special that ends a series carries this many times that energy.")
+            .defineInRange("enderDamageFactor", start(StrikeTuning.START.enderDamageFactor()), 1.0, 100.0));
+        overHeaviest = file.track(builder
+            .comment("The picture stands at least this many times as long as after the heaviest special. No hold is longer than 1 second.")
+            .defineInRange("overHeaviest", start(StrikeTuning.START.overHeaviest()), 1.0, 10.0));
+        nearFlightBlocks = file.track(builder
+            .comment("How far a special in the middle of a series sends him: near enough to go on. Nobody goes where the fighter could not follow.")
+            .defineInRange("nearFlightBlocks", start(StrikeTuning.START.nearFlightBlocks()), 0.0, 5.0));
+        extraFlightBlocks = file.track(builder
+            .comment("How many blocks further than its own push a special that ends a series throws him.")
+            .defineInRange("extraFlightBlocks", start(StrikeTuning.START.extraFlightBlocks()), 0.0, 20.0));
+        maxFlightBlocks = file.track(builder
+            .comment("But never further than this.")
+            .defineInRange("maxFlightBlocks", start(StrikeTuning.START.maxFlightBlocks()), 0.0, 20.0));
+        longRushFlightBlocks = file.track(builder
+            .comment("The Trickster's long rush throws him so far, the furthest of all.")
+            .defineInRange("longRushFlightBlocks", start(StrikeTuning.START.longRushFlightBlocks()), 0.0, 20.0));
+        heavySlideBlocks = file.track(builder
+            .comment("How far a body slides that does not fly: a boss, a golem, a ravager.")
+            .defineInRange("heavySlideBlocks", start(StrikeTuning.START.heavySlideBlocks()), 0.0, 20.0));
+        recoverySeconds = file.track(builder
+            .comment("After the picture he stands without defence for at least so long, when he is not thrown. The attack key goes after him in that time.",
+                "Somebody who is thrown lies as long as after every other throw.")
+            .defineInRange("recoverySeconds", start(StrikeTuning.START.recoverySeconds()), 0.0, 4.0));
+        markSeconds = file.track(builder
+            .comment("The mark: for so many seconds after that he is slower and weaker. 0 = no mark.")
+            .defineInRange("markSeconds", start(StrikeTuning.START.markSeconds()), 0.0, 600.0));
+        markSlower = file.track(builder
+            .comment("The share of his speed the mark takes.")
+            .defineInRange("markSlower", start(StrikeTuning.START.markSlower()), 0.0, 1.0));
+        markWeaker = file.track(builder
+            .comment("The share of his blows' damage the mark takes.")
+            .defineInRange("markWeaker", start(StrikeTuning.START.markWeaker()), 0.0, 1.0));
+        markBossShare = file.track(builder
+            .comment("The share of that time a boss carries the mark.")
+            .defineInRange("markBossShare", start(StrikeTuning.START.markBossShare()), 0.0, 1.0));
+        crackBlocks = file.track(builder
+            .comment("Blocks around the enemy in which the ground breaks after a special that opens a fight. Only a picture: it hurts nobody and no block changes. 0 = none.")
+            .defineInRange("crackBlocks", 2.5, 0.0, 8.0));
         builder.pop();
         builder.pop();
     }
@@ -92,7 +166,7 @@ public final class FlashConfig {
             pieceHit.get().floatValue(),
             pieceSpecial.get().floatValue(),
             pieceDefence.get().floatValue(),
-            start.pieceTimedHit(),
+            pieceTimedHit.get().floatValue(),
             start.pieceShotAnswer(),
             pieceChain.get().floatValue(),
             repeatShare.get().floatValue(),
@@ -105,6 +179,29 @@ public final class FlashConfig {
             lockedAgainstDamage.get(),
             start.zoneFactor(),
             chainWindowSeconds.get().floatValue());
+    }
+
+    /** The numbers of the blow as plain values, for {@code flash/FlashStrike}. Call it only while a world is running. */
+    public StrikeTuning strikeTuning() {
+        StrikeTuning start = StrikeTuning.START;
+        return new StrikeTuning(
+            extraHits.get().floatValue(),
+            enderDamageFactor.get().floatValue(),
+            SorceryConfig.HIT_STOP.hitStopSeconds(HitKind.BLACK_FLASH, 1.0F),
+            start.nextFreezeSeconds(),
+            overHeaviest.get().floatValue(),
+            nearFlightBlocks.get().floatValue(),
+            extraFlightBlocks.get().floatValue(),
+            maxFlightBlocks.get().floatValue(),
+            longRushFlightBlocks.get().floatValue(),
+            heavySlideBlocks.get().floatValue(),
+            start.longRushFactor(),
+            recoverySeconds.get().floatValue(),
+            start.wallRecoverySeconds(),
+            markSeconds.get().floatValue(),
+            markSlower.get().floatValue(),
+            markWeaker.get().floatValue(),
+            markBossShare.get().floatValue());
     }
 
     /** A start value as the file shows it: 0.33 and not 0.33000001311302185. */

@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
+import com.sorcery.epicfightsorcery.registry.SorceryEffects;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
 import com.sorcery.epicfightsorcery.registry.SorceryLivingMotions;
@@ -68,6 +69,9 @@ public class EpicFightSorcery {
 
         // The mod's own sounds. Before the clips, which name them.
         SorcerySounds.REGISTRY.register(modEventBus);
+
+        // What hangs on somebody for a time: the mark of a Black Flash.
+        SorceryEffects.REGISTRY.register(modEventBus);
 
         // Divergent Fist animations, moveset and weapon preset.
         modEventBus.addListener(SorceryAnimations::registerAnimations);

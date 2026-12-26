@@ -98,6 +98,8 @@ public final class DropkickChaseGameTests {
         husk.goalSelector.removeAllGoals(goal -> true);
         husk.targetSelector.removeAllGoals(goal -> true);
         husk.setPos(RUNWAY.add(0.0, 0.0, ahead));
+        // He stands still: how fast somebody goes is asked from where he was a tick ago.
+        husk.setOldPosAndRot();
         husk.setOnGround(true);
         return husk;
     }

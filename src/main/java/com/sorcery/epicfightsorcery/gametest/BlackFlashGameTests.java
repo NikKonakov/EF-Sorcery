@@ -1,0 +1,260 @@
+package com.sorcery.epicfightsorcery.gametest;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.flash.FlashHold;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryEffects;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.special.BlackFlash;
+import com.sorcery.epicfightsorcery.special.SpecialCast;
+import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.registry.entries.EpicFightSkills;
+import yesman.epicfight.skill.SkillContainer;
+import yesman.epicfight.skill.SkillSlots;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * The Black Flash in the game ({@code special/BlackFlash}): with a full gauge the next delivering special is one, and it does to the
+ * enemy what fits that special. The sizes are checked by {@code FlashStrikeTest}; here Epic Fight plays the clips and deals the blows.
+ * <p>
+ * The whole move runs within one tick of the world, so whatever is counted in ticks is counted by the test itself.
+ */
+@GameTestHolder(EpicFightSorcery.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class BlackFlashGameTests {
+    private BlackFlashGameTests() {}
+
+    private static final int LENGTH = 24;
+    /** The enemy stands so far ahead of him at the press. */
+    private static final double AHEAD = 1.0;
+
+    /**
+     * What came of one special.
+     *
+     * @param damage     what the enemy lost up to the end of the first tick in which he was hit
+     * @param fell       he lay on the floor at some time
+     * @param movesAfter ticks from the hit until the enemy began to move; -1 = he never did
+     * @param gauge      what was left in the gauge
+     * @param marked     the mark hangs on him
+     * @param nextBlow   the first hit of the series began by itself
+     */
+    private record Seen(float damage, boolean fell, int movesAfter, float gauge, boolean marked, boolean nextBlow) {}
+
+    /** A Sorcerer at Mastery in battle mode on a floor of stone, and an enemy in front of him who does nothing. */
+    private static ServerPlayerPatch master(GameTestHelper helper, String name, FightingStyle style) {
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, LENGTH, null);
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, name, style);
+        SorceryPlayers.get(player).setStyleStep(StyleStep.MASTERY);
+        FlashGauge.forget(player);
+        player.setPos(SpecialMoveGameTests.RUNWAY);
+        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+        patch.toEpicFightMode(false);
+        return patch;
+    }
+
+    private static void leave(GameTestHelper helper, ServerPlayerPatch patch) {
+        ServerPlayer player = patch.getOriginal();
+        patch.toVanillaMode(false);
+        DivergentFist.forgetAfterDeath(player);
+        SpecialCooldowns.clear(player);
+        player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
+        FlashGauge.forget(player);
+        SorceryPlayers.get(player).reset();
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, LENGTH, null);
+    }
+
+    /** The gauge is full, and the lock has begun a moment ago. */
+    private static void fills(ServerPlayer player) {
+        SorceryPlayers.get(player).setFlow(1.0F);
+        FlashGauge.tick(player);
+        FlashGauge.tick(player);
+    }
+
+    private static Seen strikes(ServerPlayerPatch patch, SpecialMove move, Mob enemy) {
+        ServerPlayer player = patch.getOriginal();
+        LivingEntityPatch<?> struck = EpicFightCapabilities.getEntityPatch(enemy, LivingEntityPatch.class);
+        float before = enemy.getHealth();
+        float[] damage = {0.0F};
+        int[] since = {-1};
+        int[] moves = {-1};
+        boolean[] saw = {false, false};
+        SpecialMoveGameTests.play(patch, move, time -> {
+            since[0] += since[0] >= 0 || enemy.getHealth() < before ? 1 : 0;
+            if (since[0] == 0) {
+                damage[0] = before - enemy.getHealth();
+                enemy.setDeltaMovement(0.0, 0.0, 0.0);
+            } else if (since[0] > 0 && moves[0] < 0 && enemy.getDeltaMovement().horizontalDistance() > 0.05) {
+                moves[0] = since[0];
+            }
+            saw[0] |= struck != null && Stuns.isKnockedDown(enemy);
+            saw[1] |= SpecialMoveGameTests.plays(patch, SorceryStyleHits.of(SorceryPlayers.get(player).getFightingStyle()).combo().getFirst());
+        });
+        return new Seen(damage[0], saw[0], moves[0], SorceryPlayers.get(player).getFlow(), enemy.hasEffect(SorceryEffects.BLACK_FLASH_MARK), saw[1]);
+    }
+
+    /** The move without a gauge and then as a Black Flash, each at an enemy of his own. */
+    private static Seen[] both(GameTestHelper helper, String name, FightingStyle style, SpecialMove move) {
+        ServerPlayerPatch patch = master(helper, name, style);
+        Mob first = DropkickChaseGameTests.husk(helper, AHEAD);
+        Seen plain = strikes(patch, move, first);
+        first.discard();
+        patch.getOriginal().setPos(SpecialMoveGameTests.RUNWAY);
+        patch.getOriginal().setYRot(0.0F);
+        patch.setModelYRot(0.0F, false);
+        FlashGauge.forget(patch.getOriginal());
+        fills(patch.getOriginal());
+        Mob second = DropkickChaseGameTests.husk(helper, AHEAD);
+        Seen flash = strikes(patch, move, second);
+        second.discard();
+        leave(helper, patch);
+        helper.assertTrue(plain.damage() > 0.0F, "without a full gauge " + move + " met nobody: " + plain);
+        helper.assertTrue(!plain.marked() && plain.gauge() < 1.0F, "without a full gauge it was a Black Flash: " + plain);
+        helper.assertTrue(flash.gauge() < 0.5F && flash.damage() > plain.damage() * 1.2F, "with a full gauge " + flash + " and without " + plain);
+        return new Seen[] {plain, flash};
+    }
+
+    private static void waitsForTheFreeze(GameTestHelper helper, Seen flash) {
+        int freeze = Math.round(BlackFlash.freezeSeconds() * 20.0F);
+        helper.assertTrue(flash.movesAfter() >= freeze - 2 && flash.movesAfter() <= freeze + 5,
+            "he moves " + flash.movesAfter() + " ticks after the touch, and the picture stands for " + freeze);
+    }
+
+    /** A move that ends a fight throws him, and the picture of the two stands before he flies. */
+    @GameTest(template = "empty")
+    public static void theBlackFlashOfAnEnderThrowsHimAfterTheFreeze(GameTestHelper helper) {
+        Seen flash = both(helper, "sorcery_test_flash_ender", FightingStyle.STEP_IN, SpecialMove.FINAL_BLOW)[1];
+        helper.assertTrue(flash.fell() && flash.marked() && !flash.nextBlow(), flash.toString());
+        waitsForTheFreeze(helper, flash);
+        helper.succeed();
+    }
+
+    /** A move out of the middle of a series keeps him on his feet and near, and nothing comes without a key. */
+    @GameTest(template = "empty")
+    public static void theBlackFlashOfAnExtenderKeepsHimOnHisFeet(GameTestHelper helper) {
+        Seen flash = both(helper, "sorcery_test_flash_extender", FightingStyle.STEP_IN, SpecialMove.LIVER_BLOW)[1];
+        helper.assertTrue(!flash.fell() && flash.marked() && !flash.nextBlow(), flash.toString());
+        waitsForTheFreeze(helper, flash);
+        helper.succeed();
+    }
+
+    /** A move that opens a fight leaves him where he stands, and the series begins by itself. */
+    @GameTest(template = "empty")
+    public static void afterTheBlackFlashOfAStarterTheSeriesBeginsByItself(GameTestHelper helper) {
+        Seen[] seen = both(helper, "sorcery_test_flash_starter", FightingStyle.DIVERGENT, SpecialMove.FLYING_KICK);
+        helper.assertTrue(!seen[1].fell() && seen[1].marked() && seen[1].nextBlow(), seen[1].toString());
+        helper.assertTrue(!seen[0].nextBlow(), "without a Black Flash the series began by itself too");
+        helper.succeed();
+    }
+
+    /** Behind the dropkick comes the run and the blow from above, though no block has broken. */
+    @GameTest(template = "empty")
+    public static void afterTheBlackFlashOfTheDropkickHeRunsAfterHim(GameTestHelper helper) {
+        ServerPlayerPatch patch = master(helper, "sorcery_test_flash_dropkick", FightingStyle.BRACED);
+        fills(patch.getOriginal());
+        Mob husk = DropkickChaseGameTests.husk(helper, AHEAD);
+        boolean[] ran = {false};
+        boolean[] fell = {false};
+        SpecialMoveGameTests.play(patch, SpecialMove.DROPKICK, time -> {
+            boolean runs = SpecialMoveGameTests.plays(patch, SorcerySpecials.DROPKICK_CHASE);
+            fell[0] |= !ran[0] && !runs && Stuns.isKnockedDown(husk);
+            ran[0] |= runs;
+        });
+        float gauge = SorceryPlayers.get(patch.getOriginal()).getFlow();
+        husk.discard();
+        leave(helper, patch);
+        helper.assertTrue(ran[0] && !fell[0] && gauge < 0.5F, "ran: " + ran[0] + ", fell before: " + fell[0] + ", gauge " + gauge);
+        helper.succeed();
+    }
+
+    /** After an extender the attack key takes him to the enemy, who has gone out of reach of an ordinary hit. A second press is one again. */
+    @GameTest(template = "empty")
+    public static void theAttackKeyGoesAfterHim(GameTestHelper helper) {
+        ServerPlayerPatch patch = master(helper, "sorcery_test_flash_press", FightingStyle.STEP_IN);
+        fills(patch.getOriginal());
+        Mob husk = DropkickChaseGameTests.husk(helper, AHEAD);
+        SkillContainer punches = patch.getSkill(SkillSlots.COMBO_ATTACKS);
+        if (!punches.hasSkill()) {
+            punches.setSkill(EpicFightSkills.COMBO_ATTACKS.get());
+        }
+        strikes(patch, SpecialMove.LIVER_BLOW, husk);
+        patch.getOriginal().setPos(SpecialMoveGameTests.RUNWAY);
+        patch.getOriginal().setYRot(0.0F);
+        patch.getOriginal().setOnGround(true);
+        husk.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, 3.5));
+        punches.requestCasting(patch, new CompoundTag());
+        boolean goes = SpecialMoveGameTests.plays(patch, SorceryStyleHits.of(FightingStyle.STEP_IN).sprint());
+        husk.discard();
+        leave(helper, patch);
+        helper.assertTrue(goes, "the attack key did not take him to the enemy");
+        helper.succeed();
+    }
+
+    /** While the picture stands nothing else hurts the enemy, and afterwards everything does. */
+    @GameTest(template = "empty")
+    public static void nothingHurtsHimWhileThePictureStands(GameTestHelper helper) {
+        Mob husk = DropkickChaseGameTests.husk(helper, AHEAD);
+        husk.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(husk, 0.8F));
+        boolean held = !husk.hurt(husk.damageSources().generic(), 5.0F) && husk.getHealth() == husk.getMaxHealth();
+        husk.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(husk, 0.8F).isOverAt(husk.level().getGameTime()));
+        boolean free = husk.hurt(husk.damageSources().generic(), 5.0F);
+        husk.discard();
+        helper.assertTrue(held && free, "held: " + held + ", free afterwards: " + free);
+        helper.succeed();
+    }
+
+    /** When the gauge locks, a delivering move that still rests is ready, and one that is none goes on waiting. */
+    @GameTest(template = "empty")
+    public static void aFullGaugeEndsTheRestOfTheMovesThatDeliverIt(GameTestHelper helper) {
+        ServerPlayerPatch patch = master(helper, "sorcery_test_flash_rest", FightingStyle.STEP_IN);
+        ServerPlayer player = patch.getOriginal();
+        SpecialCooldowns.begins(player, SpecialMove.LIVER_BLOW);
+        SpecialCooldowns.begins(player, SpecialMove.KNEE_UP);
+        boolean rested = !SpecialCooldowns.isReady(player, SpecialMove.LIVER_BLOW) && !SpecialCooldowns.isReady(player, SpecialMove.KNEE_UP);
+        fills(player);
+        boolean ready = SpecialCooldowns.isReady(player, SpecialMove.LIVER_BLOW);
+        boolean other = SpecialCooldowns.isReady(player, SpecialMove.KNEE_UP);
+        leave(helper, patch);
+        helper.assertTrue(rested && ready && !other && SorceryConfig.FLASH.lockFreesDeliveringMoves.get(),
+            "rested before: " + rested + ", Liver Blow ready: " + ready + ", the knee ready: " + other);
+        helper.succeed();
+    }
+
+    /** With the switch of the test menu off the gauge is empty and stays so, and nothing is a Black Flash. */
+    @GameTest(template = "empty")
+    public static void switchedOffNothingIsABlackFlash(GameTestHelper helper) {
+        ServerPlayerPatch patch = master(helper, "sorcery_test_flash_off", FightingStyle.STEP_IN);
+        ServerPlayer player = patch.getOriginal();
+        fills(player);
+        TestSwitch.BLACK_FLASH.flip(player);
+        float emptied = SorceryPlayers.get(player).getFlow();
+        SorceryPlayers.get(player).setFlow(1.0F);
+        Mob husk = DropkickChaseGameTests.husk(helper, AHEAD);
+        Seen seen = strikes(patch, SpecialMove.LIVER_BLOW, husk);
+        TestSwitch.BLACK_FLASH.flip(player);
+        boolean back = FlashGauge.counts(player);
+        husk.discard();
+        leave(helper, patch);
+        helper.assertTrue(emptied == 0.0F && !seen.marked() && back, "emptied to " + emptied + ", " + seen + ", back on: " + back);
+        helper.succeed();
+    }
+}

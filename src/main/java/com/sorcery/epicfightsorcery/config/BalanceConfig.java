@@ -120,6 +120,11 @@ public final class BalanceConfig {
         return key == null ? (float) hit.defaultDamage() : damage(key);
     }
 
+    /** What one plain punch of this style takes from somebody without armor: a bare hand counts as 1 before the numbers of the profile. */
+    public float plainPunch(FightingStyle style) {
+        return (1.0F + damage(DamageKey.FIST_BONUS)) * damage(DamageKey.FIST_MULTIPLIER) * damage(DamageKey.everyBlow(style));
+    }
+
     /**
      * Defines the section "damage" of one profile: what all styles share, then a part for each style. Only the static
      * block above calls it. The start values come from {@link BalanceProfile#damage}.

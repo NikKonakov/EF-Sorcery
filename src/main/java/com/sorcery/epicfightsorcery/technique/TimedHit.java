@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
+import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
@@ -327,6 +328,9 @@ public final class TimedHit {
     private static void landed(ServerPlayer player, LivingEntity target, DivergentFist.Impact impact, long ticksFromTouch) {
         LAST.put(player, "in time, " + twoDecimals(inSeconds(ticksFromTouch)) + " s after the touch"
             + (impact.landed() ? "" : ", but the target took nothing of it"));
+        if (impact.landed()) {
+            FlashGauge.timedHit(player, target, player.level().getGameTime() - ticksFromTouch);
+        }
     }
 
     /** A tap inside the window that does not count, because the key went down a moment ago and timed nothing. */

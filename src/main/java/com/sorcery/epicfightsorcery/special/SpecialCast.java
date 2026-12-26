@@ -61,6 +61,10 @@ public final class SpecialCast {
     final List<LivingEntity> carried = new ArrayList<>();
     /** Whom a heavy blow has met: they fly when its impact is over ({@link HeavyImpact}). */
     final List<HeavyImpact.Struck> struck = new ArrayList<>();
+    /** The Black Flash this move has delivered; null when it has not. It is known until the next special begins ({@link BlackFlash}). */
+    @Nullable BlackFlash.Landed flash;
+    /** Seconds for which the clip that plays waits at the end of its attack because of it; 0 when it does not. */
+    float flashImpact;
     /** Whom the blows of this move that weaken in a crowd have reached, in that order ({@link SpecialHit#weakensInACrowd}). */
     private final List<Entity> crowd = new ArrayList<>();
     /** Whom only the rule of the last blow has kept alive: that blow kills them ({@link LastBlowKills}). */
@@ -101,7 +105,7 @@ public final class SpecialCast {
     boolean flipsFar;
     /** The flip has come to the picture out of which the rush begins: it does or it does not, once. */
     boolean rushAsked;
-    /** Whose block the dropkick has broken: the Powerhouse runs after him out of his roll. Null once that has been decided. */
+    /** Whose block the dropkick has broken, or whom its Black Flash has met: the Powerhouse runs after him out of his roll. Null once that has been decided. */
     @Nullable LivingEntity runsAfter;
     /** That run has begun; the way he was turned then; and from here on he does it, whoever is there: the blow at its end, or the jump onto the enemy. */
     boolean ran;
@@ -167,6 +171,7 @@ public final class SpecialCast {
         blockers.clear();
         hitsBefore = hits;
         lastBlowDone = false;
+        flashImpact = 0.0F;
     }
 
     Untouchable.State forUntouchable() {

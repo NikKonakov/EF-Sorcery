@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.config;
 
+import com.sorcery.epicfightsorcery.flash.StrikeTuning;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
 import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
@@ -50,6 +51,8 @@ public final class HitStopConfig {
         define(file, HitKind.HEAVY, "heavyFreezeSeconds", HitStopSet.START.seconds(HitKind.HEAVY), "A special that puts all its weight into one blow: the kick of the slide, the Air Kick, the last blow of Counter Barrage and many more.",
             "Here not only the picture waits: the attacker goes on, and the enemy flies away, when it is over.");
         define(file, HitKind.HEAVIEST, "heaviestFreezeSeconds", HitStopSet.START.seconds(HitKind.HEAVIEST), "The same for the strongest blow of all, Final Blow.");
+        define(file, HitKind.BLACK_FLASH, "blackFlashFreezeSeconds", ConfigFile.asWritten(StrikeTuning.START.freezeSeconds()), "A Black Flash, whichever special delivers it. Both fighters wait, and nothing hurts either of them meanwhile.",
+            "It is never shorter than the heaviest special times blackFlash.strike.overHeaviest.");
         builder.pop();
     }
 
@@ -85,8 +88,8 @@ public final class HitStopConfig {
             .allMatch(each -> held.get(each.getKey()).get().equals(each.getValue()))).findFirst();
     }
 
-    /** Defines the hold of one kind of hit. {@link LaterConfig} calls it too, for the kinds that do not exist yet. */
-    void define(ConfigFile file, HitKind kind, String key, double seconds, String... comment) {
+    /** Defines the hold of one kind of hit. */
+    private void define(ConfigFile file, HitKind kind, String key, double seconds, String... comment) {
         ModConfigSpec.Builder builder = file.builder();
         held.put(kind, file.track(builder.comment(comment).defineInRange(key, seconds, 0.0, 1.0)));
     }

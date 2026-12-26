@@ -361,6 +361,13 @@ public final class HoldStun {
         }
     }
 
+    /** Whatever he was held for before no longer counts: a blow has landed after which the limit and his turn begin from the start. */
+    public static void countsAnew(LivingEntity target) {
+        if (target.hasData(SorceryAttachments.HOLD_RULES)) {
+            rulesOf(target).acted(now(target));
+        }
+    }
+
     /**
      * The last blow of a special landed, which ends a series as well. When the stun or the
      * fall it brought is over, the target gets his turn. Call it after that stun was given.
@@ -455,7 +462,7 @@ public final class HoldStun {
         if (whip != null) {
             return (int) Math.ceil(whip.secondsLeft(patch, playing) * 20.0F);
         }
-        return (int) Math.ceil((secondsOfClip(playing) + HeavyImpact.stillAdds(playing)) * 20.0F);
+        return (int) Math.ceil((secondsOfClip(playing) + HeavyImpact.stillAdds(playing, patch.getOriginal())) * 20.0F);
     }
 
     /** Both sides: seconds until the clip somebody plays is over, the blend into it included. */

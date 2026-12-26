@@ -202,6 +202,10 @@ public final class SpecialBlows {
                 staggers || ChaseRules.leavesHimStanding(cast.move) && cast.part != SpecialCast.Part.RUSH);
         }
         LandingSound.lands(cast, event.getTarget(), now.hit());
+        // Whoever gets less than the whole blow is one more in the crowd, and never the first it meets.
+        if (share == 1.0F && BlackFlash.lands(patch, cast, event.getTarget(), now.hit(), blockBroken)) {
+            return;
+        }
         if (now.hit().isHeavy()) {
             HeavyImpact.lands(patch, cast, event.getTarget(), now.hit(), !staggers && !falls && share == 1.0F);
         }

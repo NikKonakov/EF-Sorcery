@@ -334,6 +334,12 @@ public final class DefenseState {
         this.dashRest = ticks(restSeconds) > 0 ? new Rest(overAt, overAt + ticks(restSeconds)) : Rest.OVER;
     }
 
+    /** Both sides. Every dash and dodge is back at once, those of a pair too: his blow was worth it ({@code special/BlackFlash}). */
+    public void restsAreOver() {
+        this.dodgeRests = List.of();
+        this.dashRest = Rest.OVER;
+    }
+
     /** The rest of the dash. */
     public Rest dashRest() {
         return this.dashRest;

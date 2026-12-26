@@ -16,6 +16,7 @@ import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialBlows;
+import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
@@ -25,12 +26,15 @@ import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
@@ -61,6 +65,8 @@ public final class FlashGauge {
         long hitAt = Long.MIN_VALUE;
         /** The special that is running and has been counted; null when none has. */
         @Nullable SpecialMove special;
+        /** The game time of an attack whose energy was timed before the attack itself was counted. */
+        long timedAt = Long.MIN_VALUE;
     }
 
     /** A swing that meets several enemies, one after the other, feeds once. */
@@ -72,6 +78,7 @@ public final class FlashGauge {
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(FlashGauge::afterHitDealt);
         gameBus.addListener(FlashGauge::afterDamage);
         gameBus.addListener(FlashGauge::onPlayerTick);
+        gameBus.addListener(FlashGauge::onClone);
         TestPanelSources.register(FlashGauge::panelRows);
     }
 
@@ -89,7 +96,61 @@ public final class FlashGauge {
     /** Does the gauge count for this player at all? A Sorcerer who has reached Mastery: Black Flash is the step after it. */
     public static boolean counts(ServerPlayer player) {
         SorceryData data = SorceryPlayers.get(player);
-        return data.isSorcerer() && data.getStyleStep().isAtLeast(StyleStep.MASTERY);
+        return data.isSorcerer() && data.getStyleStep().isAtLeast(StyleStep.MASTERY) && !isOffForTest(player);
+    }
+
+    /** Server. Does this player go without Black Flash, to test? */
+    public static boolean isOffForTest(ServerPlayer player) {
+        // Asked with hasData first, so that nothing is made for a player who never used it.
+        return player.hasData(SorceryAttachments.NO_BLACK_FLASH_FOR_TEST) && player.getData(SorceryAttachments.NO_BLACK_FLASH_FOR_TEST);
+    }
+
+    /** {@code /sorcery test flash}: the gauge fills no more and what is in it is gone, so no blow is a Black Flash; and back again. */
+    public static void toggleForTest(ServerPlayer player) {
+        boolean off = !isOffForTest(player);
+        player.setData(SorceryAttachments.NO_BLACK_FLASH_FOR_TEST, off);
+        if (off) {
+            memoryOf(player).state.clear();
+            SorceryPlayers.get(player).setFlow(0.0F);
+        }
+        FightLog.add(player, off ? "Black Flash: off" : "Black Flash: on", "");
+    }
+
+    /** A new player object, after a death or on the way out of the End, keeps the test switch. */
+    private static void onClone(PlayerEvent.Clone event) {
+        if (event.getOriginal() instanceof ServerPlayer before && event.getEntity() instanceof ServerPlayer player && isOffForTest(before)) {
+            player.setData(SorceryAttachments.NO_BLACK_FLASH_FOR_TEST, true);
+        }
+    }
+
+    /**
+     * Is his gauge full and locked, and was it before the blow that is landing? The blow that fills it is not the Black Flash too: he has
+     * to see and hear first that it is ready.
+     */
+    public static boolean isLockedBeforeThisBlow(ServerPlayer player) {
+        FlashState state = memoryOf(player).state;
+        return counts(player) && state.isLocked() && SorceryPlayers.get(player).getFlow() >= 1.0F
+            && state.lockTicksLeft() < FlashModel.lockTicks(SorceryConfig.FLASH.gaugeTuning());
+    }
+
+    /** His Black Flash has landed, and the gauge is empty. @param by the special that delivered it, which fills nothing any more */
+    public static void spent(ServerPlayer player, SpecialMove by) {
+        Memory memory = memoryOf(player);
+        memory.state.spent();
+        memory.special = by;
+        SorceryPlayers.get(player).setFlow(0.0F);
+    }
+
+    /**
+     * The gauge has just locked. The specials that deliver a Black Flash are ready, whatever rest they had, and he alone hears that it is time.
+     */
+    private static void lockBegins(ServerPlayer player) {
+        SorceryPlayers.fightingStyleInUse(player).ifPresent(style ->
+            SpecialCooldowns.end(player, FlashMove.readyAtLock(style, SorceryConfig.FLASH.lockFreesDeliveringMoves.get())));
+        if (player.connection != null) {
+            // A sound of the game's own that is not mistaken for a blow: two knocks.
+            player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.0F, 1.0F);
+        }
     }
 
     private static boolean isBareHand(ItemStack item) {
@@ -110,6 +171,14 @@ public final class FlashGauge {
             player.level().getGameTime());
     }
 
+    /** For a tester: the gauge is full, and the next tick locks it. Not outside battle mode, where it would be emptied again at once. */
+    public static void fill(ServerPlayer player) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        if (counts(player) && patch != null && patch.isEpicFightMode()) {
+            SorceryPlayers.get(player).setFlow(1.0F);
+        }
+    }
+
     /** Forgets what is kept about this player beside the saved gauge. For a GameTest: the game keeps a stand-in player between tests. */
     public static void forget(ServerPlayer player) {
         player.setData(SorceryAttachments.FLASH_MEMORY, new Memory());
@@ -120,6 +189,7 @@ public final class FlashGauge {
     public static void blowIsOver(ServerPlayer player) {
         Memory memory = memoryOf(player);
         memory.hitAt = Long.MIN_VALUE;
+        memory.timedAt = Long.MIN_VALUE;
         memory.special = null;
         FED_IN_SWING.undo(player);
     }
@@ -178,7 +248,8 @@ public final class FlashGauge {
         }
         memory.hitAt = now;
         FED_IN_SWING.done(player);
-        return feed(player, FlashModel.Feed.HIT, blow);
+        float gain = feed(player, FlashModel.Feed.HIT, blow);
+        return memory.timedAt == now ? gain + feed(player, FlashModel.Feed.TIMED_HIT, "") : gain;
     }
 
     /**
@@ -205,6 +276,26 @@ public final class FlashGauge {
         return counts(player) && isBareHand(player.getMainHandItem()) ? feed(player, FlashModel.Feed.DEFENCE, "") : 0.0F;
     }
 
+    /**
+     * A tap of the energy key was in time and the energy went in with the fist ({@code technique/TimedHit}). The attack itself counts like
+     * every other, so this adds only what a timed one is worth more. With a tap a little early the energy lands before the attack is
+     * counted; then it waits for that.
+     *
+     * @param touchedAt the game time at which the fist touched
+     * @return how much the gauge grew at once, 0 to 1
+     */
+    public static float timedHit(ServerPlayer player, LivingEntity target, long touchedAt) {
+        if (!counts(player) || !isOpponent(player, target)) {
+            return 0.0F;
+        }
+        Memory memory = memoryOf(player);
+        if (memory.hitAt != touchedAt) {
+            memory.timedAt = touchedAt;
+            return 0.0F;
+        }
+        return feed(player, FlashModel.Feed.TIMED_HIT, "");
+    }
+
     // =====================================================================
     // Shared
     // =====================================================================
@@ -214,8 +305,11 @@ public final class FlashGauge {
         FlashState state = stateOf(player, data);
         FlashTuning tuning = SorceryConfig.FLASH.gaugeTuning();
         float before = state.gauge();
-        FlashState.Fed fed = state.feed(feed, blow, tuning);
-        data.setFlow(state.gauge());
+        return tells(player, feed, before, state, feed == FlashModel.Feed.TIMED_HIT ? state.timed(tuning) : state.feed(feed, blow, tuning), tuning);
+    }
+
+    private static float tells(ServerPlayer player, FlashModel.Feed feed, float before, FlashState state, FlashState.Fed fed, FlashTuning tuning) {
+        SorceryPlayers.get(player).setFlow(state.gauge());
         if (!(fed.gain() > 0.0F)) {
             return 0.0F;
         }
@@ -224,6 +318,7 @@ public final class FlashGauge {
             + (fed.chained() ? ", with the piece for a special out of a series" : "")
             + ": " + percent(before) + "% -> " + percent(state.gauge()) + "%.");
         if (fed.locks()) {
+            lockBegins(player);
             FightLog.add(player, "Black Flash gauge is full",
                 "Locked for " + oneDecimal(tuning.lockSeconds()) + " s: "
                     + (tuning.lockedAgainstDamage() ? "neither time nor damage lowers it." : "time does not lower it, a blow he takes does."));
@@ -236,7 +331,7 @@ public final class FlashGauge {
             case HIT -> "an ordinary attack";
             case SPECIAL -> "a special";
             case DEFENCE -> "a parry or a dodged blow";
-            case TIMED_HIT -> "a timed hit";
+            case TIMED_HIT -> "his timing, on top of the attack";
             case SHOT_ANSWER -> "the answer to a shot";
         };
     }
@@ -311,7 +406,9 @@ public final class FlashGauge {
         FlashTuning tuning = SorceryConfig.FLASH.gaugeTuning();
         FlashState.Turn turn = state.tick(tuning);
         data.setFlow(state.gauge());
-        if (turn == FlashState.Turn.LOCK_OVER) {
+        if (turn == FlashState.Turn.LOCKED) {
+            lockBegins(player);
+        } else if (turn == FlashState.Turn.LOCK_OVER) {
             FightLog.add(player, "Black Flash gauge: the lock is over",
                 "No delivering move landed in it: " + percent(state.gauge()) + "% of the gauge is left.");
         }

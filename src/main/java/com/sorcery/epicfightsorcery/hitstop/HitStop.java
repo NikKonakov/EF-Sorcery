@@ -16,6 +16,7 @@ import com.sorcery.epicfightsorcery.fist.StruckPicture;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload.From;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.special.BlackFlash;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
@@ -50,7 +51,7 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
  * <p>
  * <b>Only the picture stops.</b> The game itself runs on: the clips' own clocks, damage, stuns,
  * knockback, the second impact's delay and the moment the next punch can be pressed are what
- * they are without hit-stop. (Two exceptions, and they are not made here: after a heavy special the clocks of both
+ * they are without hit-stop. (Two exceptions, and they are not made here: after a heavy special and a Black Flash the clocks of both
  * clips wait as long as the picture, {@code special/HeavyImpact}, and after every other special the attacker is not free
  * before the picture moves again, {@code special/SpecialAnimation}.) The client shows the held pose and then catches up
  * ({@code client/hitstop/HitStopClient}). So nobody can stay frozen, and a hold can never cost a
@@ -59,8 +60,6 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
  * <p>
  * The hold begins when the blow has arrived and not at the first touch: the client waits for that picture of the
  * attacker's clip ({@code fist/StruckPicture}).
- * <p>
- * A later feature needs one call: {@code HitStop.play(player, target, HitKind.BLACK_FLASH, false)}.
  */
 public final class HitStop {
     private HitStop() {}
@@ -146,11 +145,15 @@ public final class HitStop {
         float clipTime = playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime();
         int strike = attack.getPhaseOrderByTime(clipTime);
         kind = HitStopRules.ofStrike(kind, strike, attack.phases.length);
+        boolean flash = BlackFlash.isLandingOn(player, target);
+        if (flash) {
+            kind = HitKind.BLACK_FLASH;
+        }
         // Epic Fight adds a target to this list after its hit is done, also one that blocked. Empty
         // means: this is the first target of the swing. The attacker is held at most once per swing,
         // or a swing that reaches three mobs one after the other would stutter. A swing that a
         // guarding mob stops first does not hold the attacker at all.
-        boolean firstOfSwing = patch.getCurrentlyActuallyHitEntities().isEmpty();
+        boolean firstOfSwing = flash || patch.getCurrentlyActuallyHitEntities().isEmpty();
         // Not for Epic Fight's own clips: a sword cuts all the way through its swing.
         From from = clip.registryName().getNamespace().equals(EpicFightSorcery.MOD_ID)
             ? new From(attack.getId(), Math.round(StruckPicture.of(attack, strike, patch.getArmature()) * 1000.0F)) : From.AT_ONCE;
@@ -179,7 +182,7 @@ public final class HitStop {
 
     /**
      * Holds both fighters for a hit of this kind. For features that know what their hit is: a
-     * timed hit, a special move, later Black Flash.
+     * timed hit, a special move.
      */
     public static void play(ServerPlayer player, LivingEntity target, HitKind kind, boolean charged) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
@@ -210,9 +213,10 @@ public final class HitStop {
     /** @param reportTo the player whose test panel and fight log show this hit */
     private static void play(ServerPlayer reportTo, LivingEntity attacker, LivingEntity target, HitKind kind, boolean charged,
                              boolean holdAttacker, float styleStrength, From from) {
-        float seconds = HitStopRules.seconds(kind, charged, styleStrength, SorceryConfig.HIT_STOP.hitStopTuning());
+        float seconds = kind == HitKind.BLACK_FLASH ? BlackFlash.freezeSeconds()
+            : HitStopRules.seconds(kind, charged, styleStrength, SorceryConfig.HIT_STOP.hitStopTuning());
         // The impact of a blow with weight is as long as the picture of its kind is held.
-        boolean heavy = SpecialBlows.hitOfBlow().map(SpecialHit::impact).filter(kind::equals).isPresent();
+        boolean heavy = kind == HitKind.BLACK_FLASH || SpecialBlows.hitOfBlow().map(SpecialHit::impact).filter(kind::equals).isPresent();
         reportTo.setData(SorceryAttachments.LAST_HIT_STOP, Optional.of(
             new LastHitStop(kind, charged, holdAttacker, seconds, from, reportTo.level().getGameTime())));
         if (!(seconds > 0.0F)) {

@@ -97,6 +97,7 @@ public final class SpecialMoves {
         Chasing.init();
         SpecialCooldowns.init();
         LastBlowKills.init();
+        BlackFlash.init();
         TestPanelSources.register(SpecialMoves::panelRows);
     }
 
@@ -116,14 +117,17 @@ public final class SpecialMoves {
         Entity whose = context.player().level().getEntity(payload.entityId());
         if (whose instanceof Player) {
             whose.setData(SorceryAttachments.SPECIAL_OUTCOME, payload.outcome());
+            whose.setData(SorceryAttachments.SPECIAL_FLASH_IMPACT, payload.flashSeconds());
         }
     }
 
     /** Server. What the special has come to, for this side's clock and for everybody who sees the player. */
-    private static void tellOutcome(ServerPlayer player, BlowOutcome outcome) {
-        if (player.getData(SorceryAttachments.SPECIAL_OUTCOME) != outcome) {
+    static void tellOutcome(ServerPlayer player, BlowOutcome outcome) {
+        float flash = castOf(player).flashImpact;
+        if (player.getData(SorceryAttachments.SPECIAL_OUTCOME) != outcome || player.getData(SorceryAttachments.SPECIAL_FLASH_IMPACT) != flash) {
             player.setData(SorceryAttachments.SPECIAL_OUTCOME, outcome);
-            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new OutcomePayload(player.getId(), outcome));
+            player.setData(SorceryAttachments.SPECIAL_FLASH_IMPACT, flash);
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new OutcomePayload(player.getId(), outcome, Math.round(flash * 1000.0F)));
         }
     }
 
@@ -430,10 +434,14 @@ public final class SpecialMoves {
         }
         HeavyImpact.holdInTheAir(cast);
         HeavyImpact.holdTheDead(patch.getOriginal(), cast);
+        if (cast.flash != null) {
+            HeavyImpact.throwTheOthers(patch, cast);
+        }
         // After the outcome is known: only then does the clip's clock know of the impact.
         if (!cast.struck.isEmpty() && clipOf(cast).get() instanceof SpecialAnimation clip && time >= clip.clock(patch).goesOnAt() - 0.001F) {
             HeavyImpact.throwThem(patch, cast);
         }
+        BlackFlash.tick(patch, cast, time);
         cast.lastPlace = player.position();
         if (cast.part == SpecialCast.Part.RUSH && time <= FoldingSpecials.RUSH_TAKES_OFF) {
             cast.tookOff = cast.lastPlace;

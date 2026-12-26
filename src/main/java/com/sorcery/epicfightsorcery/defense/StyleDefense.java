@@ -665,6 +665,16 @@ public final class StyleDefense {
         stateOf(player).stepBegins(now(player), 0, 0);
     }
 
+    /** Both sides. A Black Flash of his has landed: his dash and his dodges are back. */
+    public static void restsAreOver(Player player) {
+        stateOf(player).restsAreOver();
+    }
+
+    /** Server. Has he stopped a blow and can still answer it? */
+    public static boolean hasAnAnswer(Player player) {
+        return stateOf(player).isOpen(now(player));
+    }
+
     /** Called by the clip when it begins. */
     static void stepBegins(ServerPlayerPatch patch, DefenseStep step) {
         // Of the blows this dash or dodge slips, the first fills the Focus.

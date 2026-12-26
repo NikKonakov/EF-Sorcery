@@ -256,6 +256,41 @@ class FlashStateTest {
     }
 
     // =====================================================================
+    // A timed hit, and the gauge that was spent
+    // =====================================================================
+
+    @Test
+    void aTimedHitIsWorthItsPiecesTogetherWithItsAttack() {
+        FlashState state = new FlashState();
+        state.feed(Feed.HIT, "jab", T);
+        state.timed(T);
+        assertEquals(T.pieceTimedHit() * PIECE, state.gauge(), CLOSE);
+        state.feed(Feed.HIT, "jab", T);
+        state.timed(T);
+        assertEquals(T.pieceTimedHit() * PIECE * (1.0F + T.repeatShare()), state.gauge(), CLOSE, "the same blow again counts less, timed or not");
+    }
+
+    @Test
+    void aTimedHitCanFillTheGaugeButAddsNothingToALockedOne() {
+        FlashState state = nearlyFull();
+        state.gaugeIs(1.0F - PIECE);
+        assertTrue(state.timed(T).locks());
+        assertTrue(state.isLocked());
+        assertEquals(0.0F, state.timed(T).gain(), 0.0F);
+    }
+
+    @Test
+    void aSpentGaugeIsEmptyAndUnlockedAndHisLastBlowsAreStillKnown() {
+        FlashState state = nearlyFull();
+        state.feed(Feed.HIT, "the twelfth", T);
+        assertTrue(state.isLocked());
+        state.spent();
+        assertEquals(0.0F, state.gauge(), 0.0F);
+        assertFalse(state.isLocked());
+        assertTrue(state.feed(Feed.HIT, "the twelfth", T).repeated());
+    }
+
+    // =====================================================================
     // What his own game is told
     // =====================================================================
 

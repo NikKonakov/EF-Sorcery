@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.fist.RunUp;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import java.util.List;
 import java.util.Optional;
@@ -65,7 +66,7 @@ import yesman.epicfight.world.damagesource.StunType;
  *   <li>Nothing else starts before the endlag is over: a dodge out of the middle of a dropkick would leave
  *       the player in the air. After a hit he is soon free and can break the struck pose off. Two moves let what goes on with the
  *       fight in a moment before that ({@link GoesOn}).</li>
- *   <li>After a heavy blow ({@link SpecialHit#isHeavy}) that has hit, it waits as long as the enemy is held. After every other one that has hit he is not
+ *   <li>After a heavy blow ({@link SpecialHit#isHeavy}) that has hit, and after every Black Flash, it waits as long as the enemy is held. After every other one that has hit he is not
  *       free before the held picture moves again.</li>
  *   <li>It also hurts an enemy who lies on the ground. Epic Fight's tag for that is "finisher".</li>
  * </ul>
@@ -132,7 +133,10 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
 
     private PhaseClock clock(LivingEntityPatch<?> patch, float leftOut) {
         PhaseClock whole = timing.clock(patch);
-        if (hits.getLast().isHeavy()) {
+        float flash = flashImpact(patch);
+        if (flash > 0.0F) {
+            whole = whole.withImpact(flash);
+        } else if (hits.getLast().isHeavy()) {
             whole = whole.withImpact(SorceryConfig.HIT_STOP.impactSeconds(hits.getLast()));
         } else {
             whole = whole.freeAfterThePicture(pictureSeconds(patch));
@@ -141,6 +145,16 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
             return whole.begunLater(leftOut, timing.shareOfTheWindUp(leftOut));
         }
         return whole;
+    }
+
+    /** Both sides. Its last blow was a Black Flash ({@link BlackFlash}), and for so many seconds the clip waits; 0 when it was not. */
+    private static float flashImpact(LivingEntityPatch<?> patch) {
+        return patch.getOriginal() instanceof Player player ? player.getData(SorceryAttachments.SPECIAL_FLASH_IMPACT) : 0.0F;
+    }
+
+    /** The moment of the clip at which its attack is over: there the impact begins. */
+    float attackIsOverAt() {
+        return timing.closes();
     }
 
     /** Real seconds the picture is held when the (last) blow of this clip hits. */
@@ -288,7 +302,8 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     /** The moments of this clip that the one rule of what gets at him asks for ({@link Protection}). */
     Protection.Clip forProtection(LivingEntityPatch<?> patch) {
         Phase last = phases[phases.length - 1];
-        return new Protection.Clip(timing.strikes(), last.contact, Math.max(last.contact, clock(patch).goesOnAt()), hits.getLast().isHeavy(), hyperArmor);
+        return new Protection.Clip(timing.strikes(), last.contact, Math.max(last.contact, clock(patch).goesOnAt()),
+            hits.getLast().isHeavy() || flashImpact(patch) > 0.0F, hyperArmor);
     }
 
     /** After a hit: is the attack over, and can he do something again? */
@@ -310,7 +325,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         }
         PhaseClock clock = clock(patch);
         // As with the endlag: what begins behind the held picture nobody sees.
-        float after = Math.max(SorceryConfig.SPECIAL.goesOnSeconds(timing.phases()), hits.getLast().isHeavy() ? 0.0F : pictureSeconds(patch));
+        float after = Math.max(SorceryConfig.SPECIAL.goesOnSeconds(timing.phases()), hits.getLast().isHeavy() || flashImpact(patch) > 0.0F ? 0.0F : pictureSeconds(patch));
         return !clock.isFree(time) && clock.isPast(time, after) ? goesOn : null;
     }
 
