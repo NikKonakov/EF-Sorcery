@@ -46,6 +46,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
@@ -61,6 +62,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.api.utils.math.Vec3f;
@@ -659,6 +661,140 @@ public final class DefenseGameTests {
         }
         zombie.discard();
         leave(patch);
+    }
+
+    /**
+     * The same with slimes, which Epic Fight does not animate and the game pushes a block away with every hit. After a parry a small and
+     * a middle one stay where they are, 0.3 seconds from the Punish on, and a click finds them there: the first hit of the series lands.
+     */
+    @GameTest(template = "empty")
+    public static void aParriedSlimeWaitsForTheSeries(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            for (int size : new int[] {1, 2}) {
+                for (boolean clicks : new boolean[] {false, true}) {
+                    ServerPlayerPatch patch = fighter(helper, "sorcery_defense_slime", style);
+                    ServerPlayer player = patch.getOriginal();
+                    floor(player, true);
+                    Mob slime = touching(helper, player, size);
+                    player.removeData(SorceryAttachments.PARRY_TIMER);
+                    CeGuardGameTests.raiseGuard(helper, player);
+                    boolean parried = !blow(patch, slime).dealtDamage() && isOpen(player);
+                    Answered seen = answered(patch, slime, SorceryDefense.of(style).punish(), clicks);
+                    int stun = Math.round(SorceryConfig.STYLE_PUNISH_PARRY_STUN_SECONDS.get().floatValue() * 20.0F);
+                    boolean right = parried && seen.pricked && seen.furthest < 0.1
+                        && (clicks ? seen.seriesLands : Math.abs(seen.stoodAfterwards - stun) <= 1);
+                    if (!right) {
+                        wrong.add(style.id() + ", size " + size + (clicks ? ", he clicks" : "") + ": parried " + parried + ", " + seen + ", plays " + playing(patch));
+                    }
+                    slime.discard();
+                    player.setPos(SpecialMoveGameTests.FIELD);
+                    floor(player, false);
+                    leave(patch);
+                }
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * A plain block takes Folding back by most of a block. A click at the end of that way still finds the attacker with the Punish, and
+     * after it the first hit of the series does: a zombie as far away as its fist reaches, and slimes, which touch him.
+     */
+    @GameTest(template = "empty")
+    public static void whoGivesWayStillReachesTheAttacker(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (int size : new int[] {0, 1, 2}) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_defense_gives_way", FightingStyle.FOLDING);
+            ServerPlayer player = patch.getOriginal();
+            floor(player, true);
+            Mob attacker = size == 0 ? toughZombie(helper, 1.1) : touching(helper, player, size);
+            raiseGuardForAPlainBlock(helper, patch);
+            blow(patch, attacker);
+            // His own client moves him, and a stand-in has none: here he slides as the game lets a body slide on stone.
+            Vec3 slides = new Vec3(0.0, 0.0, player.getDeltaMovement().z);
+            double went = 0.0;
+            for (int tick = 0; tick < 4; tick++) {
+                player.setPos(player.position().add(slides));
+                went -= slides.z;
+                slides = slides.scale(0.546);
+                patch.preTick();
+            }
+            player.setDeltaMovement(Vec3.ZERO);
+            punch(patch);
+            Answered seen = answered(patch, attacker, SorceryDefense.of(FightingStyle.FOLDING).punish(), true);
+            LOGGER.info("Folding gave way by {} blocks, attacker {}: {}", went, size == 0 ? "zombie" : "slime of size " + size, seen);
+            if (went < 0.5 || !seen.pricked || seen.furthest > 0.1 || !seen.seriesLands) {
+                wrong.add((size == 0 ? "zombie" : "slime of size " + size) + ": gave way by " + went + ", " + seen + ", plays " + playing(patch));
+            }
+            attacker.discard();
+            player.setPos(SpecialMoveGameTests.FIELD);
+            floor(player, false);
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * What came of a Punish.
+     *
+     * @param pricked         it hurt him, once
+     * @param furthest        how far he went from his place until the series met him, in blocks
+     * @param stoodAfterwards for how many ticks after it he was held, for whoever has no stun of Epic Fight's
+     * @param seriesLands     the first hit of the series hurt him too
+     */
+    private record Answered(boolean pricked, double furthest, int stoodAfterwards, boolean seriesLands) {}
+
+    /** Runs a Punish that is on its way to its end, and a slime with it. @param clicks lets go of the guard when it has landed and goes on with the series */
+    private static Answered answered(ServerPlayerPatch patch, Mob enemy, AnimationAccessor<? extends StaticAnimation> punish, boolean clicks) {
+        SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
+        Vec3 stood = enemy.position();
+        float health = enemy.getHealth();
+        double furthest = 0.0;
+        int after = 0;
+        boolean pricked = false;
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP; tick++) {
+            patch.preTick();
+            if (patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof ActionAnimation clip) {
+                traveller.go(patch, clip);
+            }
+            if (enemy.getHealth() < health) {
+                health = enemy.getHealth();
+                if (pricked || !plays(patch, punish)) {
+                    return new Answered(pricked, furthest, after, true);
+                }
+                pricked = true;
+                if (clicks) {
+                    patch.getSkill(SkillSlots.GUARD).requestCancel(patch, null);
+                    punch(patch);
+                }
+            }
+            // A slime hops about by itself as soon as nothing holds it. A zombie is held by its flinch, and here it does nothing anyway.
+            boolean held = HeldStill.isHeld(enemy);
+            after += pricked && held ? 1 : 0;
+            if (enemy instanceof Slime && (pricked || held)) {
+                EventHooks.fireEntityTickPre(enemy);
+                enemy.tick();
+                EventHooks.fireEntityTickPost(enemy);
+            }
+            if (clicks || held) {
+                furthest = Math.max(furthest, enemy.position().subtract(stood).horizontalDistance());
+            }
+        }
+        return new Answered(pricked, furthest, after, false);
+    }
+
+    /** A slime that touches him, as it has to for its blow. */
+    private static Mob touching(GameTestHelper helper, ServerPlayer player, int size) {
+        Mob slime = toughMob(helper, EntityType.SLIME, 0.0, 1.0);
+        ((Slime) slime).setSize(size, false);
+        slime.getAttribute(Attributes.MAX_HEALTH).setBaseValue(TOUGH);
+        slime.setHealth(TOUGH);
+        slime.setPos(player.position().add(0.0, 0.0, (player.getBbWidth() + slime.getBbWidth()) / 2.0));
+        slime.setOnGround(true);
+        return slime;
     }
 
     /**
