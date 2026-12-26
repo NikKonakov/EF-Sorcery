@@ -16,7 +16,7 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
  * <ul>
  *   <li><b>Echo:</b> kills by the second impact.</li>
  *   <li><b>Rhythm:</b> kills with each ordinary special of the style, so many with each one
- *       ({@link SpecialKills}; the author's rule of Dec 26: the steps were over in five minutes).</li>
+ *       ({@link SpecialKills}; the steps were over in five minutes).</li>
  *   <li><b>Mastery:</b> the kill of a Cursed mob in a fight in which the Sorcerer lost no health.</li>
  *   <li><b>The second way to each:</b> enough minutes of real combat at the step before it.</li>
  * </ul>

@@ -33,7 +33,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.entity.DodgeLocationIndicator;
 
 /**
- * With bare hands a guard stops shots from far too, by a parry and by a plain block (the author, Dec 26). What it looks like is in
+ * With bare hands a guard stops shots from far too, by a parry and by a plain block. What it looks like is in
  * {@link StyleDefense#stopsFromFar}: an arm waves the shot aside, or he gets out of its line and it flies on past him.
  * <p>
  * The stopping itself is that of every blow: the shot runs through Epic Fight's guard ({@link CeGuardSkill#guard}) as if it had hit. So a

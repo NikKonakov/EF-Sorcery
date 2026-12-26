@@ -231,7 +231,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     }
 
     /**
-     * Hyper armor, as in For Honor (the author, Dec 25): from the press until its last blow has landed or gone past, whoever strikes him
+     * Hyper armor, as in For Honor: from the press until its last blow has landed or gone past, whoever strikes him
      * hurts him and breaks nothing off. No stun, no push, only his shoulders give for a moment ({@link SpecialProtection#cannotBeBrokenOff}).
      * Every other special has that only from the beginning of its attack ({@link Protection}). After a miss he can be stunned like anybody.
      */
@@ -320,7 +320,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     }
 
     /**
-     * The player himself may break the wind-up off with the block key (the author, Dec 26), or he has pressed a slow special and can only stand
+     * The player himself may break the wind-up off with the block key, or he has pressed a slow special and can only stand
      * there until it is over. Up to a moment before the attack begins ({@code special.finalBlowBreakOffSeconds}); after that the blow comes.
      */
     public SpecialAnimation givesWayToTheGuard() {
@@ -370,7 +370,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
 
     /** Server, at the press. Seconds at the beginning of the clip that are left out this time. */
     float leavesOut() {
-        // A clip that leaves something out says so in its timing. A run-up is never cut (the author, Dec 26).
+        // A clip that leaves something out says so in its timing. A run-up is never cut.
         return timing.start().skips();
     }
 

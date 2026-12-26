@@ -16,7 +16,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Server. Whoever the Brawler kills with a closing blow knocks down the enemies his body flies into (the author, Dec 26): he fights one at a time, and this
+ * Server. Whoever the Brawler kills with a closing blow knocks down the enemies his body flies into: he fights one at a time, and this
  * is his way through a crowd. Each of them once, without damage, and none of them flies on into others.
  * <p>
  * Kept by {@link KillingBlow}, which throws the body and asks here once a tick.

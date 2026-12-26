@@ -118,7 +118,7 @@ public final class SpecialSlotIcon {
     }
 
     /**
-     * The Zone of the style (the author's yes of Dec 26): gray while he waits behind his guard for a blow, in color with a lit frame and a short
+     * The Zone of the style: gray while he waits behind his guard for a blow, in color with a lit frame and a short
      * flash while the key gives it, behind chains while it rests. {@code hud/ZoneArrows} says the same at the crosshair.
      */
     private static void drawZone(GuiGraphics graphics, FightingStyle style, ZoneReady zone, int sinceBegun, int x, int y) {

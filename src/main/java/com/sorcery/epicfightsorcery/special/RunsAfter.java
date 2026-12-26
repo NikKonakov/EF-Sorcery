@@ -12,8 +12,8 @@ import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * What follows Todo's dropkick when it has broken a block (the author, Dec 25: he lay on the floor and had nothing to go on
- * with): the enemy staggers far back, and out of his roll Todo runs after him by himself and strikes from above with both
+ * What follows the Powerhouse's dropkick when it has broken a block (he lay on the floor and had nothing to go on
+ * with): the enemy staggers far back, and out of his roll the Powerhouse runs after him by himself and strikes from above with both
  * hands. No key. When the block holds, or there was none, nothing of this happens: the enemy flies away.
  * <p>
  * {@link SpecialMoves} notes whose block broke and asks here when the roll has come to {@link BracedSpecials#CHASE_FOLLOWS},
@@ -65,7 +65,7 @@ final class RunsAfter {
 
     /**
      * One tick of the run, up to the moment in which he raises his fists for the blow. When the enemy has died or gone he runs on the way he
-     * was going and strikes the floor: a second part always plays to its end (the author, Dec 26).
+     * was going and strikes the floor: a second part always plays to its end.
      */
     static void turnsAfterHim(ServerPlayerPatch patch, SpecialCast cast, float time) {
         ServerPlayer player = patch.getOriginal();

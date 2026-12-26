@@ -40,7 +40,7 @@ class BattleDigRulesTest {
         assertFalse(BattleDigRules.digs(false, false, false, true));
     }
 
-    /** The author, Dec 25: in a fight the special matters more than the block under the crosshair. */
+    /** In a fight the special matters more than the block under the crosshair. */
     @Test
     void aSorcerersBareHandsStrikeWithTheCrosshairOnABlock() {
         assertTrue(BattleDigRules.fistsStrike(true, true, true, false));

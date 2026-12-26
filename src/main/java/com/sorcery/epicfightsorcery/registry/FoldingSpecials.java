@@ -138,7 +138,7 @@ public final class FoldingSpecials {
     /**
      * The whole leg of the low sweep, from the knee joint on. It reaches 1.5 blocks from the player in front of him
      * and 2.0 behind, 0.8 further than the drawn shoe: a hit pushes the enemies apart, and the sweep is for all of
-     * them (0.3 of it is the author's wish of Dec 25). It is longer and not thicker, so that it stays low.
+     * them (0.3 of it is the author's wish). It is longer and not thicker, so that it stays low.
      */
     private static final Collider SWEEPING_LEG = new MultiOBBCollider(5, 0.35D, 0.75D, 0.35D, 0.0D, 0.5D, 0.0D);
 
@@ -199,7 +199,7 @@ public final class FoldingSpecials {
     }
 
     /**
-     * A leap of Mahito's chase. Like the dropkick it lifts the player: the file has a track for the
+     * A leap of the Trickster's chase. Like the dropkick it lifts the player: the file has a track for the
      * way ("Coord"). When its kick has landed and he is down, he is soon free, so that the next leap can
      * follow.
      *
@@ -271,7 +271,7 @@ public final class FoldingSpecials {
     }
 
     /**
-     * The answer to a raised shield (the author, Dec 25 and 26): a very short step out of the line, one low bound in a bow all
+     * The answer to a raised shield: a very short step out of the line, one low bound in a bow all
      * the way round the enemy, and behind him, on the foot that lands, he unwinds; the outer leg goes round on the outside, in one
      * big circle, and the sole ends in the middle of his back. It goes through a shield as well. In the short step no blow finds him; in the turn every hit
      * breaks it off. The way is fitted so that he ends one block straight behind the enemy, however near that one stood; how
@@ -301,7 +301,7 @@ public final class FoldingSpecials {
 
     /**
      * When body and view turn in the clip of the way round. On the right of the enemy he turns to his left. Both turn to where the
-     * enemy really is, and the view stays on him all the way (the author, Dec 26: the move held him so fast that he could not turn).
+     * enemy really is, and the view stays on him all the way (the move held him so fast that he could not turn).
      * Only with nobody there does the view wait until he has whirled and then go as far as the drawing.
      */
     private static TurnRound.Turn turnsRound(boolean toTheRight) {

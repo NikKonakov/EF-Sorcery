@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.ce;
 
 /**
- * What good fighting gives the Focus, as plain arithmetic (the author's idea of Dec 24 and 25: "fought well,
+ * What good fighting gives the Focus, as plain arithmetic (the author: "fought well,
  * gathered Focus, struck with Focus").
  * <p>
  * Every good action gives a piece of the bar: a blow that lands, a parry, a blow he slipped, a block. Whoever

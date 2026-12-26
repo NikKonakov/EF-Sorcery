@@ -71,10 +71,10 @@ public final class SpecialPaths {
      */
     private record WayRound(float widest, float lowest, List<Vec3> places) {}
 
-    /** Mahito's: beside him, half behind him, and behind him, where he stands a little further away after the kick. A spider is too wide, a baby zombie too small. */
+    /** The Trickster's: beside him, half behind him, and behind him, where he stands a little further away after the kick. A spider is too wide, a baby zombie too small. */
     private static final WayRound ALL_ROUND = new WayRound(1.0F, 1.2F,
         List.of(new Vec3(1.07, 0.0, 0.0), new Vec3(0.8, 0.0, 0.8), new Vec3(0.0, 0.0, BEHIND_THE_ENEMY + 0.2)));
-    /** Itadori's ends straight beside him. An iron golem or a spider is just not too wide for it. */
+    /** The Brawler's ends straight beside him. An iron golem or a spider is just not too wide for it. */
     private static final WayRound TO_HIS_SIDE = new WayRound(1.4F, 0.0F, List.of(new Vec3(1.05, 0.0, -0.1)));
 
     /** Nobody of this height or more is small, and what a zombie takes up, seen from the front, in square blocks. */
@@ -160,7 +160,7 @@ public final class SpecialPaths {
 
     /**
      * Like {@link #endsInFront}, but after the hit he moves on as drawn, and an enemy who is further away than the clip travels is
-     * reached too, up to {@code most} blocks more: the leaps of Mahito's chase go after somebody who has just been
+     * reached too, up to {@code most} blocks more: the leaps of the Trickster's chase go after somebody who has just been
      * pushed away. For a villager or a pet nobody goes further than drawn.
      *
      * @param most asked while the move plays, because it is a config value
@@ -512,7 +512,7 @@ public final class SpecialPaths {
     }
 
     /**
-     * May Mahito go all the way round the enemy in front of him? Somebody has to be there, about as big as the
+     * May the Trickster go all the way round the enemy in front of him? Somebody has to be there, about as big as the
      * drawing takes him for: a wide one would stand in the way, and the kick goes over a small one.
      * And beside him, behind him and between the two there has to be room, with a floor. Asked on the server at the press, and on the
      * client for the icon in the slot.
@@ -531,7 +531,7 @@ public final class SpecialPaths {
 
     /**
      * Is there room for the way of this special to the side, and the enemy it goes round? The two that end far from where he stood ask: with nobody there
-     * the view would turn for nothing (the author, Dec 26). Every other move may always begin.
+     * the view would turn for nothing. Every other move may always begin.
      *
      * @param comesUp he steps up to the enemy first, out of a dodge: then that one may stand further away than the blow reaches
      */
@@ -685,7 +685,7 @@ public final class SpecialPaths {
     }
 
     /**
-     * Where Itadori stands after a move that goes on with his series. The cartwheel ends as drawn, counted from where it began; with something in
+     * Where the Brawler stands after a move that goes on with his series. The cartwheel ends as drawn, counted from where it began; with something in
      * that place he is held up, and stays about where he is. The others are over but for a few pixels when their blow lands.
      */
     static Vec3 whereItEnds(Player player, SpecialCast cast, float yaw) {

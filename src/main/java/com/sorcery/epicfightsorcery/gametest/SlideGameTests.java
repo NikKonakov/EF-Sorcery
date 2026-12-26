@@ -41,7 +41,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of Itadori's slide and its kick. The author, Dec 25: whoever was touched gets the kick, and only a block stops
+ * GameTests of the Brawler's slide and its kick. Whoever was touched gets the kick, and only a block stops
  * it. The player's way and the ticks of the enemy are played here, one after the other, as in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -196,7 +196,7 @@ public final class SlideGameTests {
     }
 
     /**
-     * Seen by the author, Dec 26: a small slime was thrown out of reach by the touch. Epic Fight does not animate slimes, and a small one weighs
+     * Seen by the author: a small slime was thrown out of reach by the touch. Epic Fight does not animate slimes, and a small one weighs
      * a twentieth of a zombie. Standing, hopping towards him and hopping away: it stays where the touch has met it, and the kick comes.
      */
     @GameTest(template = "empty")
@@ -267,7 +267,7 @@ public final class SlideGameTests {
         helper.succeed();
     }
 
-    /** The touch never kills (the author, Dec 26: "the kick, always"): somebody with next to no health gets the kick too, and dies of it. */
+    /** The touch never kills (the author: "the kick, always"): somebody with next to no health gets the kick too, and dies of it. */
     @GameTest(template = "empty")
     public static void theWeakestGetsTheKickToo(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -288,7 +288,7 @@ public final class SlideGameTests {
 
     /**
      * From the touch until the kick has landed, and on while the picture of the kick stands, a blow of somebody else neither hurts nor stops
-     * him (the author, Dec 26). Nobody stops or pushes him from the moment the sole is out until he is free again after the kick; in
+     * him. Nobody stops or pushes him from the moment the sole is out until he is free again after the kick; in
      * the run before that anybody does.
      */
     @GameTest(template = "empty")
@@ -346,7 +346,7 @@ public final class SlideGameTests {
         helper.succeed();
     }
 
-    /** The author, Dec 25: first at high speed, and then he brakes sharply and goes over into the roll. */
+    /** First at high speed, and then he brakes sharply and goes over into the roll. */
     @GameTest(template = "empty")
     public static void heSlidesAtFullSpeedAndBrakesIntoTheRoll(GameTestHelper helper) {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 20, null);

@@ -16,11 +16,11 @@ package com.sorcery.epicfightsorcery.ce;
  *   <li>losing health cancels it;</li>
  *   <li>a cancelled or completed stance does nothing more until it is taken again, and outside a
  *       fight it may be taken again as often as the player likes;</li>
- *   <li>in a fight the charge comes once (the new rules of the Focus, Dec 25): leaving battle mode and
+ *   <li>in a fight the charge comes once: leaving battle mode and
  *       entering it again in the same fight gives nothing more. See {@link #mayBegin};</li>
- *   <li>outside a fight the stance is taken every time, also with nothing to give (the author, Dec 26: he saw it once and
+ *   <li>outside a fight the stance is taken every time, also with nothing to give (the author saw it once and
  *       then never again). Then it is only shown: half as long, half as slow, and his own next move ends it;</li>
- *   <li>it lasts at least as long as the clip that shows how he gets ready (the author, Dec 26: every style has its
+ *   <li>it lasts at least as long as the clip that shows how he gets ready (every style has its
  *       own length). See {@link #lasts}.</li>
  * </ul>
  */

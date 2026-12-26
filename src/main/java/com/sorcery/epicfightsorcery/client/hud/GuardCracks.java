@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
 /**
- * How near the guard is to being broken (the author, Dec 26: real cracks, and at the end the sign itself falls apart).
+ * How near the guard is to being broken (real cracks, and at the end the sign itself falls apart).
  * In Epic Fight every blow stopped in a row costs more stamina than the one before, by a "penalty" that grows by the
  * same amount each time. The guard breaks on the blow that can no longer be paid.
  * <p>

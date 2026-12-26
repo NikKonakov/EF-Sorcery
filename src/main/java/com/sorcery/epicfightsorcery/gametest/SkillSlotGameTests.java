@@ -36,8 +36,8 @@ import yesman.epicfight.world.entity.DeathHarvestOrb;
 
 /**
  * GameTests of the skills that come and go with the path ({@code cemoves/SorcererSkills}): what a
- * Sorcerer is given, and that a Human has what was equipped before (the author's request of
- * Dec 25). They ask Epic Fight's own object for a player what its slots hold and which skills it
+ * Sorcerer is given, and that a Human has what was equipped before.
+ * They ask Epic Fight's own object for a player what its slots hold and which skills it
  * lists as learned. The rule for every case is in {@code SkillSlotRulesTest}.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)

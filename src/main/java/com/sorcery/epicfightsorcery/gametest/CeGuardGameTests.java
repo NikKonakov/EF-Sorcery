@@ -42,7 +42,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.capabilities.item.CapabilityItem.WeaponCategories;
 
 /**
- * GameTests of CE Guard as a skill of its own (the author's request of Dec 23): the parry in the
+ * GameTests of CE Guard as a skill of its own: the parry in the
  * first moment of a block, and the guard slot a Sorcerer cannot change. They run inside the real
  * dedicated server of the "server-start" check, like the ones in {@link SorceryGameTests}, which
  * explains how such a test works.
@@ -104,8 +104,8 @@ public final class CeGuardGameTests {
     /**
      * A bare-handed Sorcerer and a zombie in front of him. In the first moment of the block the
      * hit is parried: it is stopped, neither Focus nor stamina pays, and the zombie staggers and
-     * slides away. After the window the same hit is a plain block that costs stamina (the Focus pays for no
-     * block since Dec 25, also with CE Guard open), holds the
+     * slides away. After the window the same hit is a plain block that costs stamina (the Focus pays for no block, also with CE Guard open),
+     * holds the
      * zombie for a moment ({@link HoldStunGameTests}) and does not push it. A guard raised again at once has no window, and neither has one that
      * came up by itself while the button stayed down.
      */

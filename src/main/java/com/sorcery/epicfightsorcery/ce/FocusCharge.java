@@ -45,7 +45,7 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
 import yesman.epicfight.world.capabilities.item.WeaponCategory;
 
 /**
- * The Focus in the running game. Since Dec 25 (the new rules of the Focus) it is earned in the fight
+ * The Focus in the running game. It is earned in the fight
  * ({@link FocusGain}) and no longer charged with a key. The key that used to charge puts the energy into the
  * next blow instead, from Mastery on into a special too ({@link EnergyKey}, {@code special/SpecialCharge}): without it everything is plain and the Focus stays.
  * <p>
@@ -214,7 +214,7 @@ public final class FocusCharge {
      * ({@link StanceWindup#mayBegin}).
      * <p>
      * With nothing to give, because the Focus already holds {@code focus.battleModeCharge} or more, it is only
-     * shown outside a fight: half as long, half as slow, and whatever he does ends it (the author, Dec 26). In a
+     * shown outside a fight: half as long, half as slow, and whatever he does ends it. In a
      * fight there is none then, and none when the fight has had its charge.
      *
      * @return true when the wind-up started; false for a Human, a dead player or a spectator, when the config
@@ -520,7 +520,7 @@ public final class FocusCharge {
      * here: whoever calls this has decided that the blow gets energy ({@link #energyOfBlow}).
      * <p>
      * A weapon turns the whole Focus into extra damage and wears faster (step 2.7); an almost full Focus is
-     * enough, and with less it takes nothing. Until Dec 25 it took whatever was there, and cursed energy on top.
+     * enough, and with less it takes nothing.
      * <p>
      * A fist adds nothing to the punch. Its charge is the second impact of Divergent Fist, so
      * Divergent Fist decides how much of the Focus the punch takes (steps 3.2 and 3.3): the share

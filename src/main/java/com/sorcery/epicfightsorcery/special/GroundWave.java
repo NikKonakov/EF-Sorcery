@@ -19,7 +19,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The wave of cursed energy that a charged blow on the floor sends out (the author's picks of 2026-12-24): a
+ * The wave of cursed energy that a charged blow on the floor sends out: a
  * ring that starts where the fists came down and runs outward. Each enemy is hit once, when its front gets to
  * him: energy damage of the second impact's own type, its stagger, and a push away from the middle. It is the late
  * second impact of Divergent Fist, spread over the ground.

@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
 /**
- * How the combat icon comes, rests and goes, as the author described it on 2026-12-25:
+ * How the combat icon comes, rests and goes, as the author described it:
  * <ol>
  * <li>A fight begins: the middle skull fades in, the outer ones slide out from behind it, and the
  * eyes flare up as if they caught fire. Then they burn steadily for the whole fight.</li>

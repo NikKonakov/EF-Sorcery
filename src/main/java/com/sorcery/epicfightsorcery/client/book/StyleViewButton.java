@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 /**
  * One of the small buttons at the top of the Style page: Steps shows the diagram, Moves the guide to
  * the moves, Styles opens the window where the style is changed. The author picked this place for the
- * guide out of three on Dec 24. A button can hang in a chain; whoever makes it also sets it inactive.
+ * guide out of three. A button can hang in a chain; whoever makes it also sets it inactive.
  */
 final class StyleViewButton extends AbstractButton {
 

@@ -63,11 +63,11 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * How the four bare-hand fighting styles defend themselves, on the server (the author's pick of Dec 24, sets 1, 3, 5
+ * How the four bare-hand fighting styles defend themselves, on the server (the author's pick, sets 1, 3, 5
  * and 7). The clips are in {@code registry/SorceryDefense}, the numbers in {@link DefenseNumbers}, the key in
  * {@link StyleDodgeSkill}. What is here:
  * <ul>
- *   <li><b>For every style:</b> what a block costs, and the <b>answer</b> to a blow that was stopped (the author, Dec 26). What
+ *   <li><b>For every style:</b> what a block costs, and the <b>answer</b> to a blow that was stopped. What
  *       a key gives then:
  *       <ul>
  *         <li>after a <b>block</b>, with the guard still up and only for a moment ({@code style.answerAfterBlockSeconds}): the attack key the <b>Punish</b>, a quick
@@ -88,7 +88,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *   <li><b>Folding, out of reach:</b> a blocked blow takes him back with it, his dash goes round the enemy, and after a
  *       blow that missed him the special key leaps him back at whoever struck.</li>
  * </ul>
- * Nobody is held, caught or lifted by any of it (the author, Dec 24). Server thread only.
+ * Nobody is held, caught or lifted by any of it. Server thread only.
  */
 public final class StyleDefense {
     private StyleDefense() {}
@@ -360,7 +360,7 @@ public final class StyleDefense {
     /**
      * A parry is about to stagger this attacker. Will the Punish follow by itself? Only with bare hands, and only at somebody the fist
      * can reach, so never after an arrow. Then the parry does not push him, and the Punish neither: it is the prick that begins the series, so
-     * he has to stay in reach (the author, Dec 26).
+     * he has to stay in reach.
      */
     public static boolean parryPunishes(ServerPlayerPatch patch, Entity attacker) {
         ServerPlayer player = patch.getOriginal();
@@ -407,7 +407,7 @@ public final class StyleDefense {
     }
 
     /**
-     * What it looks like when bare hands stop something from far (the author, Dec 26). In a block he waves it aside with one arm. Parried,
+     * What it looks like when bare hands stop something from far. In a block he waves it aside with one arm. Parried,
      * each style has its own way: the plain one and Step-in dodge aside by themselves, Braced knocks it away and does not move. Folding always
      * gets out of its line. Empty for whoever stands near, and with a weapon.
      */
@@ -543,7 +543,7 @@ public final class StyleDefense {
 
     /**
      * The clip of a move. The first dash always goes straight and ends in front of whoever stands in the way. Folding's second one goes round
-     * him, if he is not too big and there is room behind him (the author, Dec 26); with nobody there, straight on.
+     * him, if he is not too big and there is room behind him; with nobody there, straight on.
      * A dodge on the slant turns him to the enemy he looks at; where that way is not free it is the dodge aside.
      *
      * @param second it is the second of a pair
@@ -571,7 +571,7 @@ public final class StyleDefense {
     }
 
     /**
-     * Both sides: Folding's double dodge (the author, Dec 26: "that will be his trait: he is very mobile"). For a moment
+     * Both sides: Folding's double dodge (the author: "that will be his trait: he is very mobile"). For a moment
      * after a dash or dodge the next one is a second, other move. {@link StyleConfig#foldingSecondWindow} says how long.
      */
     static boolean maySecond(PlayerPatch<?> patch, FightingStyle style) {
@@ -589,7 +589,7 @@ public final class StyleDefense {
         return move == DefenseMove.DASH && dashRestsAlone(style) ? state.mayDash(now) : state.missing(now) < dodgesInStock(style);
     }
 
-    /** How many dodges he has before the first one has to come back. Two for Step-in, who circles his enemy (the author, Dec 26). */
+    /** How many dodges he has before the first one has to come back. Two for Step-in, who circles his enemy. */
     static int dodgesInStock(FightingStyle style) {
         return style == FightingStyle.STEP_IN ? SorceryConfig.STYLE.stepInSideDodges.get() : 1;
     }
@@ -691,7 +691,7 @@ public final class StyleDefense {
 
     /**
      * Folding runs through a crowd: every small enemy he brushes is off his feet for a moment and slides out of the way, without damage
-     * and once in a dash (the author, Dec 26). Called by the clip, every tick of the way.
+     * and once in a dash. Called by the clip, every tick of the way.
      */
     public static void runsDown(ServerPlayerPatch patch, DefenseStep dash) {
         float seconds = SorceryConfig.STYLE.foldingRunDownSeconds.get().floatValue();

@@ -28,8 +28,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * What counts as progress in ordinary play and in debug mode (the author's report of 2026-12-25:
- * in creative, with debug mode on, a kill by the second impact did not count). A real player
+ * What counts as progress in ordinary play and in debug mode
+ * (in creative, with debug mode on, a kill by the second impact did not count). A real player
  * punches a real husk, and the second impact comes by itself after its delay, as in a game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)

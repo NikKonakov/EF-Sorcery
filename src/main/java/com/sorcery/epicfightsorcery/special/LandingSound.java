@@ -9,7 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 
 /**
  * What is heard where a special lands, so that every step from an ordinary hit up to Final Blow sounds stronger than the one before it
- * (the author, Dec 26: "the special with the kick sounds far too weak, like an ordinary attack, although it is quite powerful"):
+ * (the author: "the special with the kick sounds far too weak, like an ordinary attack, although it is quite powerful"):
  * <ol>
  *   <li>the hit: that of his style, or one of its own ({@link #own}), for each enemy;</li>
  *   <li>under a blow with weight a depth without a hit in it ({@link #lands}), once;</li>

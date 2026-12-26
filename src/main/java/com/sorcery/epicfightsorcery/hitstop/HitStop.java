@@ -45,7 +45,7 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
 
 /**
  * Hit-stop: when a hit lands, the picture of both fighters stands still for a moment, and the
- * heavier the hit, the longer it stands (the author's request of 2026-12-23). This class is the
+ * heavier the hit, the longer it stands. This class is the
  * server's half: it sees the hit, asks {@link HitStopRules} how long, and tells the clients.
  * <p>
  * <b>Only the picture stops.</b> The game itself runs on: the clips' own clocks, damage, stuns,
@@ -136,10 +136,10 @@ public final class HitStop {
             return;
         }
         CapabilityItem weapon = patch.getHoldingItemCapability(patch.getPrimaryHand());
-        // The splash of Todo's last hit is played with that hit's clip, but it is a light one.
+        // The splash of the Powerhouse's last hit is played with that hit's clip, but it is a light one.
         HitKind kind = player.isPassenger() || HitSplash.isStriking() ? HitKind.COMBO : kindOf(clip, weapon.getAutoAttackMotion(patch));
         if (SpecialBlows.laysDown(player)) {
-            // The last leap of Mahito's chase is played with the same clip as the lighter ones.
+            // The last leap of the Trickster's chase is played with the same clip as the lighter ones.
             kind = HitKind.SPECIAL;
         }
         // One clip can hold several strikes; Epic Fight calls each a "phase". Time 0 while it still blends into the clip.

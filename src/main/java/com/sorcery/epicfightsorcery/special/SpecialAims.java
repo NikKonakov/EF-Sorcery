@@ -21,8 +21,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The blows of the specials that do not simply hit whomever a limb touches: the kick that only goes to the enemy
- * the slide has touched, the storm of kicks, the spinning top, the long rush, Todo's sweep through a crowd, the push with both hands, and Todo's two blows against the floor, and
- * Mahito's one. Each {@code strike...} method is a {@link SpecialAnimation.Aim}, asked on the server in every tick of the hit window.
+ * the slide has touched, the storm of kicks, the spinning top, the long rush, the Powerhouse's sweep through a crowd, the push with both hands, and the Powerhouse's two blows against the floor, and
+ * the Trickster's one. Each {@code strike...} method is a {@link SpecialAnimation.Aim}, asked on the server in every tick of the hit window.
  */
 public final class SpecialAims {
     private SpecialAims() {}
@@ -85,7 +85,7 @@ public final class SpecialAims {
     }
 
     /**
-     * Many quick blows, the storm of kicks and Itadori's answer: all of them meet the same enemy, whoever struck at him before, or else
+     * Many quick blows, the storm of kicks and the Brawler's answer: all of them meet the same enemy, whoever struck at him before, or else
      * whoever stands first in front of him at the first one. The limb is not
      * asked: what the player's screen shows and where the server sees the two differ by more than a shoe with some lag, and
      * then every second blow would go past. When he falls, the next one in front gets the rest.
@@ -249,7 +249,7 @@ public final class SpecialAims {
     }
 
     /**
-     * Todo's arm: everybody on its way, one after the other, however many they are. His own hit box is not asked, because it takes
+     * The Powerhouse's arm: everybody on its way, one after the other, however many they are. His own hit box is not asked, because it takes
      * whoever it meets between two ticks: in a crowd some would be left standing. A wall still protects whoever is behind it.
      */
     public static void sweepTheSide(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
@@ -274,8 +274,8 @@ public final class SpecialAims {
     }
 
     /**
-     * Whom the sweep in the middle of a series does not send away, asked at the press: whoever his last hit was about (the author,
-     * Dec 26). When that one is dead, or the arm does not meet him or the next hit would not find him, the nearest one in front of him.
+     * Whom the sweep in the middle of a series does not send away, asked at the press: whoever his last hit was about.
+     * When that one is dead, or the arm does not meet him or the next hit would not find him, the nearest one in front of him.
      *
      * @param yaw the way he faces before the step that turns him
      */
@@ -308,13 +308,13 @@ public final class SpecialAims {
             SorceryConfig.SPECIAL.waveRadius.get(), true);
     }
 
-    /** Mahito's feet and fists. The energy of this one goes into the enemy under them, as with every leap of his: no wave. */
+    /** The Trickster's feet and fists. The energy of this one goes into the enemy under them, as with every leap of his: no wave. */
     public static void stomp(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         strikeFloor(patch, clip, phase, STOMP_AHEAD, SorceryConfig.BALANCE.damage(clip.hitOf(phase)), SpecialHit.CHASE_STOMP_SPLASH,
             SorceryConfig.SPECIAL.stompRadius.get(), false);
     }
 
-    /** Todo's two hands from above, into the floor. No wave: what is around him feels a small splash. */
+    /** The Powerhouse's two hands from above, into the floor. No wave: what is around him feels a small splash. */
     public static void hammer(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         strikeFloor(patch, clip, phase, HAMMER_AHEAD, SorceryConfig.BALANCE.damage(clip.hitOf(phase)), SpecialHit.HAMMER_SPLASH,
             SorceryConfig.SPECIAL.hammerRadius.get(), false);
@@ -408,7 +408,7 @@ public final class SpecialAims {
                 SpecialBlows.during(patch, splash, SorceryConfig.BALANCE.damage(splash), middle, false, () -> hit(patch, clip, phase, other));
             }
         }
-        // Todo's fists on the floor are one sound with the stone; the feet of the stomp land on somebody, and would cover it.
+        // The Powerhouse's fists on the floor are one sound with the stone; the feet of the stomp land on somebody, and would cover it.
         FloorWave.crack(player, middle, radius, clip.hitOf(phase) == SpecialHit.CHASE_STOMP ? STONE_FOLLOWS : 0);
         if (cast.charged) {
             cast.held = new GroundWave(player, middle, plainRadius + waveBlocks * energy * strength, SorceryPlayers.get(player).getStyleStep(),

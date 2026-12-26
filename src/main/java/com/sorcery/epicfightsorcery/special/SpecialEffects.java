@@ -33,7 +33,7 @@ public final class SpecialEffects {
     /** The Air Kick throws somebody who is up already as far as one who stands. Calculated for two or three blocks of height. */
     private static final float PUSH_IN_THE_AIR = 0.55F;
 
-    /** For so long whoever bounces off the floor can do nothing: Mahito stands up in it, and his next punch still finds him. */
+    /** For so long whoever bounces off the floor can do nothing: the Trickster stands up in it, and his next punch still finds him. */
     static final float BOUNCES_SECONDS = 1.2F;
 
     /**

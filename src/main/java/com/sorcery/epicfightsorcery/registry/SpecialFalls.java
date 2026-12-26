@@ -36,7 +36,7 @@ final class SpecialFalls {
         return pressed;
     }
 
-    /** Over the arm and onto the back; only the push moves him, the way Todo flies. */
+    /** Over the arm and onto the back; only the push moves him, the way the Powerhouse flies. */
     static <A extends LongHitAnimation> A turnsOverTheArm(A fall) {
         fall.addProperty(ActionAnimationProperty.REMOVE_DELTA_MOVEMENT, false);
         fall.addProperty(ActionAnimationProperty.STOP_MOVEMENT, false);

@@ -29,7 +29,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
- * Todo's last ground hit goes into the floor and makes a quite small splash (the author's wish of Dec 24):
+ * The Powerhouse's last ground hit goes into the floor and makes a quite small splash:
  * the floor cracks where the fist came down, and enemies right beside the target feel it a little.
  * <p>
  * It comes when the hit window closes, so whoever the fist itself met is known by then and is not hit
@@ -37,8 +37,8 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
  * has neither the stun nor the push of the last hit, and the picture is held
  * only as for a light hit. {@link #isStriking} is what the places that decide those things ask.
  * <p>
- * A blow that comes down from the air may shake the floor as well ({@link #cracksTheFloor}, the author's wish of
- * Dec 25). That is only the picture: it hurts nobody.
+ * A blow that comes down from the air may shake the floor as well ({@link #cracksTheFloor}, the author's wish).
+ * That is only the picture: it hurts nobody.
  */
 public final class HitSplash {
     private HitSplash() {}

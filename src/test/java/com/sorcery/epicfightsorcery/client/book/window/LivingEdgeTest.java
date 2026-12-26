@@ -211,7 +211,7 @@ class LivingEdgeTest {
         return left ? total(light, 0, fromY, 24, toY) : total(light, WIDTH - 24, fromY, WIDTH, toY);
     }
 
-    /** The author's wish of 2026-12-25: the gold is on the frame. It climbs a side deed by deed. */
+    /** The author's wish: the gold is on the frame. It climbs a side deed by deed. */
     @Test
     void theGoldClimbsTheSideOfTheBranch() throws IOException {
         double[] before = paint("feats", trials(TrialsLight.of(1.0, 0.0, 0.0, false)), 900);
@@ -292,7 +292,7 @@ class LivingEdgeTest {
         }
     }
 
-    /** The author, 2026-12-25: a crack comes only from a lightning, never by itself. */
+    /** A crack comes only from a lightning, never by itself. */
     @Test
     void theStylePagesFrameIsStillUntilALightningHitsIt() throws IOException {
         StrikeEdge edge = new StrikeEdge(UiAccent.STRIKE, shape("style"));

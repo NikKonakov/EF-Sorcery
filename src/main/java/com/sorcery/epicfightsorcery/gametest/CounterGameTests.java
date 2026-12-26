@@ -33,7 +33,7 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of Itadori's Counter Barrage ({@code special/Counter}): he waits in a stance, and whoever strikes at him from close by gets
+ * GameTests of the Brawler's Counter Barrage ({@code special/Counter}): he waits in a stance, and whoever strikes at him from close by gets
  * a hook, seventeen punches and a last blow. How it looks and how he travels is the author's check in game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -128,7 +128,7 @@ public final class CounterGameTests {
     }
 
     /**
-     * The author, Dec 26: the small punches meet everybody right in front of him, and the last blow throws them all. The hook is for the one who struck. Two
+     * The small punches meet everybody right in front of him, and the last blow throws them all. The hook is for the one who struck. Two
      * stand beside that one: the healthy one gets every punch for a share and falls with him, the weak one dies of the last blow and flies to his own side.
      * Nobody touches the one behind him and the cow.
      */
@@ -181,7 +181,7 @@ public final class CounterGameTests {
     }
 
     /**
-     * Only the last blow kills (the author, Dec 26): somebody weak lives through the eighteen before it, and all of them land. The last one
+     * Only the last blow kills: somebody weak lives through the eighteen before it, and all of them land. The last one
      * kills him through any armor, and nobody who has health left for more. Broken off, he lives.
      */
     @GameTest(template = "empty")
@@ -269,7 +269,7 @@ public final class CounterGameTests {
         helper.succeed();
     }
 
-    /** From the slip to the last blow a second enemy does nothing to him (the author, Dec 26); after it he can be hit like anybody. */
+    /** From the slip to the last blow a second enemy does nothing to him; after it he can be hit like anybody. */
     @GameTest(template = "empty")
     public static void aSecondEnemyDoesNothingToHimInTheAnswer(GameTestHelper helper) {
         ServerPlayerPatch patch = itadori(helper, "sorcery_test_counter_crowd");

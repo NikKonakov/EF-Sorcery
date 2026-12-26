@@ -25,9 +25,9 @@ import net.minecraft.world.entity.LivingEntity;
  * Tells a tester what a melee hit of theirs came to, in words (added after the author's review
  * of milestone M2, where a charged hit could not be told from an ordinary one): for a player with
  * debug mode on, one line in the fight log ({@code fightlog/FightLog}) for every melee hit dealt,
- * charged or not, and for every hit taken. Nothing goes to the chat (the author's request of
- * 2026-12-22), and nothing over the hotbar any more: nobody reads numbers in the middle of a
- * fight (his request of 2026-12-26). It all runs on the server.
+ * charged or not, and for every hit taken. Nothing goes to the chat,
+ * and nothing over the hotbar any more: nobody reads numbers in the middle of a
+ * fight. It all runs on the server.
  */
 public final class HitReport {
     private HitReport() {}

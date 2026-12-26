@@ -26,7 +26,7 @@ import java.util.stream.Stream;
  */
 public record GuideMove(List<BookMove> lines, SpecialMove special, MoveTrait moment, MoveTrait purpose, MoveTrait block, boolean crowd) {
 
-    /** Whoever meets as many as this at once is for a crowd, also when the others get only a share, as from Mahito's round kicks and Itadori's counter. */
+    /** Whoever meets as many as this at once is for a crowd, also when the others get only a share, as from the Trickster's round kicks and the Brawler's counter. */
     private static final double A_CROWD = 2.0;
 
     /**

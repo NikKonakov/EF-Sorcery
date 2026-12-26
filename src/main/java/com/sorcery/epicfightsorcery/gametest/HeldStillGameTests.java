@@ -46,7 +46,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * GameTests of the hold for whoever Epic Fight does not animate ({@code combat/HeldStill}): the specials with more than one blow against
- * slimes (the author plays against them, Dec 26), every punch against them, and that the hold always ends. The slide has its own in
+ * slimes (the author plays against them), every punch against them, and that the hold always ends. The slide has its own in
  * {@link SlideGameTests}.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -256,7 +256,7 @@ public final class HeldStillGameTests {
     }
 
     // =====================================================================
-    // Every blow holds them like a zombie (the author, Dec 26)
+    // Every blow holds them like a zombie
     // =====================================================================
 
     /** A zombie may be a tick or two off from its own flinch, and the test looks before or after the mob's own tick. */

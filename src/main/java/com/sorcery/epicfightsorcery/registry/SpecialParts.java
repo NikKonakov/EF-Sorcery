@@ -57,8 +57,8 @@ final class SpecialParts {
     }
 
     /**
-     * The way of a clip drawn as one charge, with the settings of its special. It is played from its first picture on however near the enemy is (the
-     * author, Dec 26: "the frames of the run-up must not be skipped"): with less room he only goes less far in the same time.
+     * The way of a clip drawn as one charge, with the settings of its special. It is played from its first picture on however near the enemy is
+     * (the author: "the frames of the run-up must not be skipped"): with less room he only goes less far in the same time.
      *
      * @param takesOff he leaves the floor; the same as {@code arrives} for a move that stays on it
      */

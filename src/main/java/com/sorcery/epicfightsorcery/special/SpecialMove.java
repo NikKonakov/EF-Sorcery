@@ -6,7 +6,7 @@ import java.util.stream.Stream;
 
 /**
  * The special moves of the bare-hand fighting styles (build plan
- * {@code docs/plans/divergent-fist-v0.1.md}, block 3; the author picked them on Dec 23). One key,
+ * {@code docs/plans/divergent-fist-v0.1.md}, block 3). One key,
  * Epic Fight's own key for a weapon's skill, starts all of them; which one comes depends on the
  * style and on what the player is doing ({@link SpecialRules#pick}).
  * <p>
@@ -157,7 +157,7 @@ public enum SpecialMove {
         return hits;
     }
 
-    /** True for the leaps of Mahito's chase ({@link ChaseRules}). */
+    /** True for the leaps of the Trickster's chase ({@link ChaseRules}). */
     public boolean isLeap() {
         return switch (this) {
             case CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_STORM, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW, CHASE_HEADBUTT,

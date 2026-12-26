@@ -19,7 +19,7 @@ import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Itadori's Counter Barrage on the server (the author, Dec 25): he waits in a stance, and whoever strikes at him from close by meets
+ * The Brawler's Counter Barrage on the server: he waits in a stance, and whoever strikes at him from close by meets
  * nobody and gets a hook, a storm of punches and a last blow. {@link CounterRules} decides what sets it off, {@link SpecialMoves}
  * runs the clips and the blows like those of every special.
  */

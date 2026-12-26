@@ -64,8 +64,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the specials to a side (the author, Dec 25 and 26): Itadori slips the blow, and his hook goes under the ribs; Base rolls aside
- * and kicks backwards out of both hands. Itadori's knee, which goes on with a series as the hook does, is played by the same stand-in. Itadori's cartwheel, which had the key before, is put aside: here it is begun without one. The player's way and the ticks of the enemy are played
+ * GameTests of the specials to a side: the Brawler slips the blow, and his hook goes under the ribs; Base rolls aside
+ * and kicks backwards out of both hands. The Brawler's knee, which goes on with a series as the hook does, is played by the same stand-in. The Brawler's cartwheel, which had the key before, is put aside: here it is begun without one. The player's way and the ticks of the enemy are played
  * here one after the other, as in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -197,7 +197,7 @@ public final class CartwheelGameTests {
 
         /** @param eachTick hears the number of the tick after the player's part of it */
         private Wheel play(Consumer<Integer> eachTick) {
-            // The way of Itadori's moves is in a track that a dedicated server does not load; that of the others is in the body's own.
+            // The way of the Brawler's moves is in a track that a dedicated server does not load; that of the others is in the body's own.
             return kick.style == FightingStyle.STEP_IN ? SpecialMoveGameTests.withItsWay(kick.clips(toTheLeft).kick(), () -> goThrough(eachTick))
                 : goThrough(eachTick);
         }
@@ -400,7 +400,7 @@ public final class CartwheelGameTests {
     // Which key gives it
     // =====================================================================
 
-    /** In the series the side keys give it, from standing not (the author, Dec 26): there it is Final Blow; with "sneak" he waits for a blow, out of a run the slide, and in the air the air kick. */
+    /** In the series the side keys give it, from standing not: there it is Final Blow; with "sneak" he waits for a blow, out of a run the slide, and in the air the air kick. */
     @GameTest(template = "empty")
     public static void aSideKeyGivesTheLiverBlowOnlyInTheSeries(GameTestHelper helper) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_side_key", FightingStyle.STEP_IN);
@@ -493,7 +493,7 @@ public final class CartwheelGameTests {
     }
 
     /**
-     * The author, Dec 26: Final Blow comes from neutral only, or it breaks the series. After a hit that met nobody the key does nothing, to a
+     * Final Blow comes from neutral only, or it breaks the series. After a hit that met nobody the key does nothing, to a
      * side neither, because there is nobody to go round: his hit stands, the next one is still the second, and the press is gone. When the pause is over the key gives Final Blow.
      */
     @GameTest(template = "empty")
@@ -562,7 +562,7 @@ public final class CartwheelGameTests {
     // =====================================================================
 
     /**
-     * After an ordinary hit before the last (the author, Dec 26): the enemy doubles up right in front of him, and the next ordinary
+     * After an ordinary hit before the last: the enemy doubles up right in front of him, and the next ordinary
      * hit is the second of the series and finds him. So it is with a second liver blow in the same series: how often he may use it is the
      * business of its cooldown alone, which this test goes round.
      */
@@ -592,7 +592,7 @@ public final class CartwheelGameTests {
     }
 
     /**
-     * The author, Dec 26: to the side he goes round somebody, and with nobody in reach the key gives the special without a direction. So it is too when
+     * To the side he goes round somebody, and with nobody in reach the key gives the special without a direction. So it is too when
      * that one is too wide, or beside him is a wall or no floor.
      */
     @GameTest(template = "empty")

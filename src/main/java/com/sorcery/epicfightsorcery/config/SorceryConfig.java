@@ -16,12 +16,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * this one ({@link SpecialConfig}, {@link StyleConfig} and the others): there its values are defined, explained and
  * read. This class puts them one after the other into the one file, and holds what needs more than one subject. The keys and
  * defaults come from section 12 of the game design doc, so a balance change needs no rebuild.
- * The Cursed mob strength, awakening and Reinforcement keys were added by milestone M5, and the
- * cursed energy capacity, reserve, charge cost and out-of-combat charge speed by step 2.1, and
- * the two combat keys by step 2.2 and the charged hit's bonus by step 2.6, and
- * {@code staminaPerFullFocus} by step 6.1, and {@code guard.parry} and the section {@code special} on Dec 23,
- * and {@code guard.parry.chargesFocus} on Dec 24, and the damage of every blow in every profile
- * ({@link DamageKey}) on Dec 25. None of those is in the design doc's list yet; {@code SorceryConfigTest} names them.
+ * Many keys came later and are not in the doc's list; {@code SorceryConfigTest} names them all.
  * <p>
  * This is a NeoForge <b>server</b> config: the file is {@code config/epicfight_sorcery-server.toml},
  * the server's copy is sent to every client that joins, and NeoForge re-reads it when the file
@@ -40,7 +35,7 @@ public final class SorceryConfig {
     public static final String FILE_NAME = "epicfight_sorcery-server.toml";
 
     /**
-     * The last section of the file and of the menu: numbers no code asks for yet (the coordinator's order in the menu, Dec 25).
+     * The last section of the file and of the menu: numbers no code asks for yet.
      * Whoever builds such a feature moves its lines out of it; {@code SorceryConfigTest} says so when he forgets.
      */
     static final String NOT_USED_YET = "notUsedYet";

@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 
 /**
- * When did the Focus last grow? The hold of a charged Focus (the author's word of 2026-12-21:
- * "I charged it, and I have 20 seconds of grace") is counted from that moment.
+ * When did the Focus last grow? The hold of a charged Focus
+ * (the author: "I charged it, and I have 20 seconds of grace") is counted from that moment.
  */
 class FocusHoldTest {
 

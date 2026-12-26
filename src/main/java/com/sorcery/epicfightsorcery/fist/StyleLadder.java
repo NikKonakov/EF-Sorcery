@@ -357,7 +357,7 @@ public final class StyleLadder {
         // There is room for one short line, so of two gains the greater one stands there; the book has both.
         ProgressNotice.show(player, Component.translatable(NOTICE, Component.translatable(nameKey(step))),
             SorceryConfig.SPECIAL.energyFrom() == step ? Component.translatable(NOTICE + ".specials") : punchesOf(step));
-        // The line after the kill that did it (the author, Dec 26): the fight log says that the step is open.
+        // The line after the kill that did it: the fight log says that the step is open.
         tellKill(player, FightLogText.stepOpened(step));
     }
 

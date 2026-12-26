@@ -28,7 +28,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
  * The pause after a blow: the fighter stands in the struck pose for half a second, and only then the arm comes
- * back as drawn. The author's rule of 2026-12-24 for every attack of the mod. {@link #hold} puts it on a
+ * back as drawn. The author's rule for every attack of the mod. {@link #hold} puts it on a
  * clip; a new drawing needs no new key frames for it, only the moment at which he stops.
  * {@link BlowPauseRules} is the clock, {@link PauseMotion} how he moves in it.
  * <p>

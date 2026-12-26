@@ -84,7 +84,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of Mahito's chase ({@code special/Chasing}): a hit lands, the key is pressed, and the
+ * GameTests of the Trickster's chase ({@code special/Chasing}): a hit lands, the key is pressed, and the
  * right leap follows. Everything of a test but one happens within one tick of the server, so the pause
  * between two chases is not seen here; {@code ChaseRulesTest} has it.
  * <p>
@@ -104,7 +104,7 @@ public final class ChaseGameTests {
     /** From here all ten reach: the knee and the kick in the air are the shortest. */
     private static final double NEAR = 0.8;
 
-    /** Somebody in Mahito's style, with no chase behind him, no Focus, at the first step of the ladder. */
+    /** Somebody in the Trickster's style, with no chase behind him, no Focus, at the first step of the ladder. */
     private static ServerPlayerPatch mahito(GameTestHelper helper, String name) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, name, FightingStyle.FOLDING);
         SorceryData data = SorceryPlayers.get(player);
@@ -117,7 +117,7 @@ public final class ChaseGameTests {
         return SpecialMoveGameTests.patchOf(helper, player);
     }
 
-    /** A full Focus, at the step from which cursed energy goes into the specials (the author, Dec 25). */
+    /** A full Focus, at the step from which cursed energy goes into the specials. */
     private static void readyToPay(ServerPlayer player) {
         SorceryData data = SorceryPlayers.get(player);
         data.setStyleStep(StyleStep.MASTERY);
@@ -447,7 +447,7 @@ public final class ChaseGameTests {
 
     /**
      * After a low and a high jump alike the storm finds its height, and all eight blows meet the same husk. The heel makes him
-     * bounce off the floor and does not knock him down: he can do nothing until Mahito stands, and Mahito's next punch hits him.
+     * bounce off the floor and does not knock him down: he can do nothing until the Trickster stands, and the Trickster's next punch hits him.
      */
     @GameTest(template = "empty")
     public static void theStormOfKicksBouncesHimAndTheNextPunchLands(GameTestHelper helper) {
@@ -465,7 +465,7 @@ public final class ChaseGameTests {
     }
 
     /**
-     * The same storm out of the knee, from the floor (the author, Dec 25): pressed as soon as the knee has landed, and in the
+     * The same storm out of the knee, from the floor: pressed as soon as the knee has landed, and in the
      * pause after it. The enemy is held from the knee to the punch that comes after everything.
      */
     @GameTest(template = "empty")
@@ -485,7 +485,7 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    /** The seven kicks of the storm and the five of the spinning top leave half a heart; the heel and the last kick kill (the author, Dec 26). */
+    /** The seven kicks of the storm and the five of the spinning top leave half a heart; the heel and the last kick kill. */
     @GameTest(template = "empty")
     public static void onlyTheLastKickKills(GameTestHelper helper) {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 12, null);
@@ -607,7 +607,7 @@ public final class ChaseGameTests {
     private record Rushed(boolean far, boolean rushed, boolean missed, double flippedTo, double end, double toHisRight, boolean thrown,
                           boolean freeBefore, int blows, float focusLeft, double fell, List<String> went) {}
 
-    /** What the enemy does while Mahito gathers for the rush. */
+    /** What the enemy does while the Trickster gathers for the rush. */
     private enum Meanwhile { STAYS, WALKS_AWAY }
 
     /**
@@ -863,7 +863,7 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    /** The author's rule of Dec 25: before Mastery he has the plain leaps only, whatever the key and the Focus say. */
+    /** The author's rule: before Mastery he has the plain leaps only, whatever the key and the Focus say. */
     @GameTest(template = "empty")
     public static void beforeMasteryOnlyOnePlainLeapFollows(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -978,7 +978,7 @@ public final class ChaseGameTests {
     }
 
     /**
-     * The headbutt that ends the series, the stomp and the last kick of the spinning top (the author, Dec 25). Without a block they
+     * The headbutt that ends the series, the stomp and the last kick of the spinning top. Without a block they
      * throw the enemy away, and no leap follows. A raised shield breaks, and he keeps his place: under the headbutt he falls over
      * there, and the chase is over; the other two let him stagger for the config's time, and Leap Forward follows.
      */
@@ -1065,8 +1065,8 @@ public final class ChaseGameTests {
 
     /**
      * The spinning top meets everybody round him, in front, behind and at his side: five quick kicks, which leave them where they
-     * are, and one that drives each of them away from him. Only the nearest gets all of it and is thrown (the author, Dec 25: a crowd
-     * is Todo's work). Whoever stands further off feels nothing, and no leap follows.
+     * are, and one that drives each of them away from him. Only the nearest gets all of it and is thrown (a crowd
+     * is the Powerhouse's work). Whoever stands further off feels nothing, and no leap follows.
      */
     @GameTest(template = "empty")
     public static void theSpinningTopMeetsEverybodyAndThrowsTheNearest(GameTestHelper helper) {
@@ -1118,7 +1118,7 @@ public final class ChaseGameTests {
 
     /**
      * In a crowd only the nearest enemy gets the stomp in full. A second one under the fists and one beside them lose only the
-     * config's share of what each would alone, stagger shorter and keep their feet (the author, Dec 25: a crowd is Todo's work).
+     * config's share of what each would alone, stagger shorter and keep their feet (a crowd is the Powerhouse's work).
      */
     @GameTest(template = "empty")
     public static void theStompIsWeakerInACrowd(GameTestHelper helper) {
@@ -1160,7 +1160,7 @@ public final class ChaseGameTests {
         return stomped;
     }
 
-    /** The author, Dec 25: his special in the air, as in the other styles. A hit in the air that has just landed gives the storm of kicks as before. */
+    /** His special in the air, as in the other styles. A hit in the air that has just landed gives the storm of kicks as before. */
     @GameTest(template = "empty")
     public static void theStompIsTheSpecialInTheAir(GameTestHelper helper) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_stomp_key");
@@ -1327,7 +1327,7 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    /** He misses clumsily, each leap with an ending of its own (the author, Dec 25); and whichever leap it was, the chase is over. */
+    /** He misses clumsily, each leap with an ending of its own; and whichever leap it was, the chase is over. */
     @GameTest(template = "empty")
     public static void aLeapAtNobodyEndsTheChase(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -1350,7 +1350,7 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    /** The author, Dec 25: whoever misses out of a run loses his balance. After the leap from standing he flies past as before. */
+    /** Whoever misses out of a run loses his balance. After the leap from standing he flies past as before. */
     @GameTest(template = "empty")
     public static void aLeapOutOfARunAtNobodyThrowsHimOffBalance(GameTestHelper helper) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_run_miss");
@@ -1469,7 +1469,7 @@ public final class ChaseGameTests {
             ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_round");
             readyToPay(patch.getOriginal());
             Mob zombie = SpecialMoveGameTests.putBeforeTheSideKick(helper, EntityType.ZOMBIE);
-            // He looks away from the kick, as somebody does whom Mahito has gone round.
+            // He looks away from the kick, as somebody does whom the Trickster has gone round.
             zombie.setYRot(180.0F);
             zombie.setYBodyRot(180.0F);
             LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
@@ -1513,7 +1513,7 @@ public final class ChaseGameTests {
     private record WentRound(boolean kicked, double behind, double beside, boolean turned, double looksPast, double looksPastAtTheEnd,
                              boolean punched) {
 
-        /** All the way, the author's "full turn" of Dec 26: on the line, and turned to him. */
+        /** All the way, the author's "full turn": on the line, and turned to him. */
         private boolean endsBehindHim() {
             return kicked && turned && Math.abs(behind - SpecialPaths.BEHIND_THE_ENEMY) < 0.25 && beside < 0.25 && looksPast <= 5.0;
         }
@@ -1521,7 +1521,7 @@ public final class ChaseGameTests {
 
     /**
      * After the way round his body looks at the enemy where he really is, also when that one has moved since the kick, and his next punch
-     * lands (the author, Dec 26: the move held him so fast that he could not turn). The player's own view is a client's
+     * lands (the move held him so fast that he could not turn). The player's own view is a client's
      * ({@code client/RoundCamera}, {@code special/EyesOnHim}): here it is put where the body looks.
      */
     @GameTest(template = "empty")
@@ -1682,8 +1682,8 @@ public final class ChaseGameTests {
     }
 
     /**
-     * A hit that a raised shield has stopped opens the kick from behind, for a side key and nothing else (the author, Dec 25:
-     * it is there for whoever hides behind his shield). After the last hit too, and then it does not wait until he is free.
+     * A hit that a raised shield has stopped opens the kick from behind, for a side key and nothing else
+     * (it is there for whoever hides behind his shield). After the last hit too, and then it does not wait until he is free.
      */
     @GameTest(template = "empty")
     public static void aBlockedHitOpensTheKickFromBehindForASideKey(GameTestHelper helper) {
@@ -1864,7 +1864,7 @@ public final class ChaseGameTests {
     }
 
     /**
-     * Every leap is paid for itself (found by the check before review, Dec 25): one short press of the energy key
+     * Every leap is paid for itself: one short press of the energy key
      * goes into one leap. That leap takes its third and sends its impact; the next one does not open until the key
      * is pressed again.
      */

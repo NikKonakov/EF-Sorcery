@@ -16,7 +16,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * Read a value as {@code SorceryConfig.HIT_STOP.name.get()}, only while a world is running.
  */
 public final class HitStopConfig {
-    // ---- hit-stop (the author's request of Dec 23; not in the design doc) ----
+    // ---- hit-stop (not in the design doc) ----
     public final ModConfigSpec.BooleanValue enabled;
     public final ModConfigSpec.DoubleValue strength;
     public final ModConfigSpec.DoubleValue chargedExtra;

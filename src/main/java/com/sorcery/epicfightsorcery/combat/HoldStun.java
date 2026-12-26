@@ -46,7 +46,7 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 import yesman.epicfight.world.damagesource.StunType;
 
 /**
- * An enemy is held in a stun while the answer to him runs (the author's request of Dec 24): after his blow
+ * An enemy is held in a stun while the answer to him runs: after his blow
  * was blocked or parried, and between the punches of a series. When and how long is in {@link HoldRules};
  * this class listens to the game, asks the rules and plays the stun ({@link Stuns}).
  * <p>
@@ -61,7 +61,7 @@ import yesman.epicfight.world.damagesource.StunType;
  * <p>
  * Players are never held by it, only mobs. Whoever Epic Fight does not animate, a slime for example, has no stun to play: in every
  * place where a zombie is stunned he stands still for the same time ({@link HeldStill}), by the same rules and with the same turn
- * after it (the author, Dec 26: every blow holds a slime on the spot like a zombie). Server thread only.
+ * after it (every blow holds a slime on the spot like a zombie). Server thread only.
  */
 public final class HoldStun {
     private HoldStun() {}
@@ -141,7 +141,7 @@ public final class HoldStun {
 
     /**
      * A blow with a stun of its own landed, and the attack goes on: the same special hits again, or another leap of
-     * Mahito's chase may follow. He is held until then, and a leap begun in that time prolongs it as any attack does.
+     * the Trickster's chase may follow. He is held until then, and a leap begun in that time prolongs it as any attack does.
      * The limit in a row still ends it. After the last blow call {@link #seriesOver} instead.
      * <p>
      * Call it before the blow's own stun ({@link Stuns}), which then lasts at least that long.
@@ -362,7 +362,7 @@ public final class HoldStun {
     }
 
     /**
-     * The last blow of a special landed, which ends a series as well (the author, Dec 24). When the stun or the
+     * The last blow of a special landed, which ends a series as well. When the stun or the
      * fall it brought is over, the target gets his turn. Call it after that stun was given.
      */
     public static void seriesOver(LivingEntity target) {

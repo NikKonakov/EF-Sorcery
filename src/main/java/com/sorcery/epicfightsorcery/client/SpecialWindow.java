@@ -6,11 +6,11 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * The window around the icon of a special move: lacquered wood held by thread, the author's pick
- * of Dec 26. It has its own dark ground, so the sign is readable on grass, stone and lava. Whatever
+ * The window around the icon of a special move: lacquered wood held by thread, the author's pick.
+ * It has its own dark ground, so the sign is readable on grass, stone and lava. Whatever
  * shows a special in a window asks here.
  * <p>
- * Thread and wood have the color of the fighting style (the author's wish of Dec 26), a muted
+ * Thread and wood have the color of the fighting style, a muted
  * shade of the style's {@link com.sorcery.epicfightsorcery.client.ui.UiAccent}, in which its page
  * of the book is. The pictures are painted in it, one for each style: a new color needs new pictures.
  */

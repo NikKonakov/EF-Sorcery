@@ -49,7 +49,7 @@ import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Todo's hammer: the special after the last hit of his series, both hands from above (the author's pick of Dec 25). That hit
+ * The Powerhouse's hammer: the special after the last hit of his series, both hands from above. That hit
  * has thrown the enemy back, so where it matters both of them move, as in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -193,7 +193,7 @@ public final class HammerGameTests {
     }
 
     /**
-     * The last hit throws the enemy three blocks back, and Todo goes after him: at once and at the end of the pause the hammer
+     * The last hit throws the enemy three blocks back, and the Powerhouse goes after him: at once and at the end of the pause the hammer
      * still meets him, he cannot do anything before that, and he lies. Before Mastery it is a plain one.
      */
     @GameTest(template = "empty")

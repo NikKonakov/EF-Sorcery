@@ -28,7 +28,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The impact of a blow with weight ({@link SpecialHit#isHeavy}; the author, Dec 25, on Final Blow: "no impact is felt",
+ * The impact of a blow with weight ({@link SpecialHit#isHeavy}; the author on Final Blow: "no impact is felt",
  * although he gathers all his power in the fist). In the order in which it is seen:
  * <ol>
  *   <li>The enemy folds over the fist, or his head flies back when it came from below ({@link #throwsTheHeadBack}), and the picture of both is held ({@code hitstop/}, {@code HitKind.HEAVY}). The enemy

@@ -3,11 +3,11 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
 
 /**
- * How long the phases of the special moves last (the author's request of 2026-12-24): one part of the config
+ * How long the phases of the special moves last: one part of the config
  * section {@code special.phases} for each row here, with these defaults. They are first guesses from the
  * proposal he took as a start; he picks the final numbers while he plays.
  * <p>
- * The leaps forward, up and down after a hit share one row: they are three pictures of one step in Mahito's chase.
+ * The leaps forward, up and down after a hit share one row: they are three pictures of one step in the Trickster's chase.
  * <p>
  * Plain Java without a Minecraft import.
  */
@@ -71,7 +71,7 @@ public enum SpecialPhases {
     ELBOW_DROP("elbowCrash", new Lengths(0.60F, 0.10F, 0.55F, 0.60F, 0.85F)),
     /** Its wind-up is that of a jump. From higher up he waits with the arm back until the floor is near. The endlag after a miss is counted from the landing. */
     AIR_LARIAT("airLariat", new Lengths(0.38F, 0.17F, 0.38F, 0.60F, 0.98F)),
-    /** The end of Todo's series. It begins in the pose the last hit leaves him in. */
+    /** The end of the Powerhouse's series. It begins in the pose the last hit leaves him in. */
     HAMMER("hammer", new Lengths(0.53F, 0.10F, 0.30F, 0.50F, 0.90F)),
     SHOULDER_SHOVE("shoulderShove", new Lengths(0.40F, 0.12F, 0.35F, 0.55F, 0.95F)),
     SIDE_SWEEP("sideSweepAside", new Lengths(0.62F, 0.18F, 0.35F, 0.60F, 1.00F)),

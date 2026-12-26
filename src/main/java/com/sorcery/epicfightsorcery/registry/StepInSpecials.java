@@ -140,7 +140,7 @@ public final class StepInSpecials {
     static SpecialAnimation slideKick(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.SLIDE, 0.390F, 1.000F, 1.120F);
         MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.kicksWhomHeTouched(0.330F, 0.74F, 1.5F);
-        // The touch and the kick are one blow, so nothing gets in between (the author, Dec 25).
+        // The touch and the kick are one blow, so nothing gets in between.
         return new SpecialAnimation(0.05F, clip, timing, List.of(SpecialHit.SLIDE_KICK), SpecialAims::strikeTouched,
             strike(timing, 0.0F, 0.0F, 0.310F, foot(body().legR), foot(body().legL))).untouchable(Untouchable.ALL_OF_IT).goesOnWith(GoesOn.SERIES)
             .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
@@ -173,7 +173,7 @@ public final class StepInSpecials {
      * He sinks under the enemy, the legs stretch, the hips turn, and the fist comes last, in the plane between the two all the way. Both
      * stand still while it is at the chin ({@link HeavyImpact}), and his feet are on the floor: he takes off when that is over. Two blocks
      * high and no higher than the ceiling he hangs for the pause after a hit, with the fist up. A dodge or a block may follow there,
-     * another blow only when he is down (the author, Dec 25).
+     * another blow only when he is down.
      */
     static SpecialAnimation uppercut(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.RISING_UPPERCUT, 0.205F, 0.275F, UPPERCUT_MISSED, 0.715F, 1.220F).down();
@@ -239,7 +239,7 @@ public final class StepInSpecials {
 
     /**
      * One charge: a long stride onto the left foot, a second one out of which he throws himself onto the hip, each longer than a step
-     * of his run (the author, Dec 26), and he slides on at twice the speed of a sprint. The sole stays at the shin of the first enemy it comes to, wherever on the way he stands, and the kick
+     * of his run, and he slides on at twice the speed of a sprint. The sole stays at the shin of the first enemy it comes to, wherever on the way he stands, and the kick
      * follows. When he blocks, the slide ends there and he sits for the endlag. With nobody there he brakes and rolls
      * ({@link SorcerySpecials#SLIDE_MISS}).
      */

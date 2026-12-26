@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.defense;
 
 /**
  * What the one dodge key does with bare hands. A dash brings the player to the enemy, a dodge saves him from a
- * blow (the author's pick of Dec 24: one key, the direction decides). Plain Java, tested by {@code DefenseRulesTest}.
+ * blow (one key, the direction decides). Plain Java, tested by {@code DefenseRulesTest}.
  */
 public enum DefenseMove {
     /** Straight forward: closes the distance. */

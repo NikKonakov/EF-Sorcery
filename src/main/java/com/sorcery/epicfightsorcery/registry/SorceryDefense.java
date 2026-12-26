@@ -42,7 +42,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * Block, parry, answer, dash and dodges of the four bare-hand fighting styles: seventeen clips each, two more for
- * Braced and three more for Folding (the author's pick of Dec 24). They took the place of the crossed forearms every style shared, of Epic Fight's sword
+ * Braced and three more for Folding. They took the place of the crossed forearms every style shared, of Epic Fight's sword
  * parries and, with bare hands, of its Step.
  * <p>
  * Registered here and not in {@code SorceryAnimations}, for the reason {@link SorceryStyleHits} gives: only times
@@ -367,7 +367,7 @@ public final class SorceryDefense {
     }
 
     /**
-     * He may strike back out of it from the first moment on (the author, Dec 26). Epic Fight refuses a punch as long as it locks
+     * He may strike back out of it from the first moment on. Epic Fight refuses a punch as long as it locks
      * walking, a quarter of a second with the blend, and in a crowd the next blow comes half a second after this one.
      */
     private static GuardAnimation stoppedBlow(AnimationAccessor<GuardAnimation> clip) {

@@ -39,7 +39,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
- * Mahito's chase in the running game: tells {@link ChaseState} which hits land and when a leap
+ * The Trickster's chase in the running game: tells {@link ChaseState} which hits land and when a leap
  * begins, lands or misses, and tells the player's client which leap the key gives. The hits of the other styles come in here
  * too: what the key gives after them is a row of {@link FollowUps}. The leaps
  * themselves are special moves like all others and run in {@link SpecialMoves}.
@@ -201,7 +201,7 @@ public final class Chasing {
         tellClient(player, chase);
     }
 
-    /** Server. A guard or a shield has stopped a blow of this player: was it a hit of the ground combo? Then the kick from behind or Itadori's knee may follow. */
+    /** Server. A guard or a shield has stopped a blow of this player: was it a hit of the ground combo? Then the kick from behind or the Brawler's knee may follow. */
     static void afterBlockedHit(ServerPlayer player, DamageSource source) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         if (patch == null || !(source instanceof EpicFightDamageSource blow) || source.getDirectEntity() != player || !source.is(DamageTypes.PLAYER_ATTACK)

@@ -37,7 +37,7 @@ import yesman.epicfight.gameasset.Armatures;
 
 /**
  * The clips of the special moves (build plan, block 3; package {@code special/} runs them): the
- * author's picks of Dec 23 for the four fighting styles. The numbers are seconds on
+ * author's picks for the four fighting styles. The numbers are seconds on
  * each clip's own timeline and belong to the drawing. Where they come from is in
  * {@code docs/animations.md}. How long wind-up, attack and endlag really last is a config value
  * ({@link SpecialPhases}); each clip's {@link SpecialTiming} says where in the drawing they lie.
@@ -78,7 +78,7 @@ public final class SorcerySpecials {
     public static AnimationAccessor<MissAnimation> SLIDE_MISS;
     /** The end of the slide when the sole has touched somebody. */
     public static AnimationAccessor<SpecialAnimation> SLIDE_KICK;
-    /** Itadori waits for a blow: the usual stance first, then the rare ones. They differ in the picture only. */
+    /** The Brawler waits for a blow: the usual stance first, then the rare ones. They differ in the picture only. */
     public static List<AnimationAccessor<StanceAnimation>> COUNTER_STANCES;
     /** Somebody has struck at him there: slip, hook, seventeen punches, and the last blow throws. */
     public static AnimationAccessor<SpecialAnimation> COUNTER_ANSWER;
@@ -100,23 +100,23 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> DROPKICK_CHASE;
     /** The same drawing as {@link #HAMMER_MISS}, with the endlag of this move. */
     public static AnimationAccessor<MissAnimation> DROPKICK_CHASE_MISS;
-    /** The end of Todo's series: both arms go round, and the fists drive the enemy into the floor. */
+    /** The end of the Powerhouse's series: both arms go round, and the fists drive the enemy into the floor. */
     public static AnimationAccessor<SpecialAnimation> HAMMER;
     /** That blow met nobody: the floor throws his fists back over his head. */
     public static AnimationAccessor<MissAnimation> HAMMER_MISS;
-    /** Todo in the air after a long fall: he hangs, raises the elbow and drops ({@link AirDrop}). */
+    /** The Powerhouse in the air after a long fall: he hangs, raises the elbow and drops ({@link AirDrop}). */
     public static AnimationAccessor<SpecialAnimation> ELBOW_DROP;
     public static AnimationAccessor<MissAnimation> ELBOW_DROP_MISS;
-    /** Todo's shoulder after a combo hit. */
+    /** The Powerhouse's shoulder after a combo hit. */
     public static AnimationAccessor<SpecialAnimation> SHOULDER_SHOVE;
     /** Nobody was there: the shoulder pulls him on over the front foot, two heavy steps catch him. */
     public static AnimationAccessor<MissAnimation> SHOULDER_SHOVE_MISS;
-    /** Todo's arm to one side after a combo hit, with its two endings when nobody was there: it drags him once round himself. */
+    /** The Powerhouse's arm to one side after a combo hit, with its two endings when nobody was there: it drags him once round himself. */
     public static AnimationAccessor<SpecialAnimation> SIDE_SWEEP_RIGHT;
     public static AnimationAccessor<SpecialAnimation> SIDE_SWEEP_LEFT;
     public static AnimationAccessor<MissAnimation> SIDE_SWEEP_RIGHT_MISS;
     public static AnimationAccessor<MissAnimation> SIDE_SWEEP_LEFT_MISS;
-    /** Todo sets himself against a blow; what follows when one comes, and the end of that when nobody is there any more. */
+    /** The Powerhouse sets himself against a blow; what follows when one comes, and the end of that when nobody is there any more. */
     public static AnimationAccessor<BraceAnimation> BRACE;
     public static AnimationAccessor<SpecialAnimation> BRACE_ANSWER_STRIKE;
     public static AnimationAccessor<MissAnimation> BRACE_ANSWER_MISS;
@@ -128,7 +128,7 @@ public final class SorcerySpecials {
     /** Whoever he stands on: down on his knees, limp, until the elbow comes. */
     public static AnimationAccessor<LongHitAnimation> PRESSED_DOWN;
     /**
-     * Mahito's chase: the slow leap from standing, which no key gives since the spinning top took its place, and the three that
+     * The Trickster's chase: the slow leap from standing, which no key gives since the spinning top took its place, and the three that
      * follow a hit that landed.
      */
     public static AnimationAccessor<SpecialAnimation> CHASE_START;
@@ -162,18 +162,18 @@ public final class SorcerySpecials {
     public static AnimationAccessor<MissAnimation> CHASE_HEADBUTT_KILL;
     /** Whoever that is: hangs at the brow as long as the impact lasts, then back and head hit the floor on the spot. */
     public static AnimationAccessor<LongHitAnimation> DRIVEN_INTO_THE_FLOOR;
-    /** Todo out of a jump: behind his right arm through everybody in front of him ({@link Lariat}). */
+    /** The Powerhouse out of a jump: behind his right arm through everybody in front of him ({@link Lariat}). */
     public static AnimationAccessor<SpecialAnimation> AIR_LARIAT;
     /** Nobody was there: the arm pulls the shoulders on, the hips come last, and he goes down on one knee and a hand. */
     public static AnimationAccessor<MissAnimation> AIR_LARIAT_MISS;
     /** Whoever it takes by the neck: his feet go up, he lands on his back and gets up again; and the same for whoever it has killed. */
     public static AnimationAccessor<KnockdownAnimation> FLIPPED;
     public static AnimationAccessor<LongHitAnimation> DIES_FLIPPED;
-    /** Mahito out of the crouch: three blocks up with a roll forward, and down with feet and fists. */
+    /** The Trickster out of the crouch: three blocks up with a roll forward, and down with feet and fists. */
     public static AnimationAccessor<SpecialAnimation> CHASE_STOMP;
     /** Nobody was near: the blow goes up his own arms, he hangs over his fists and gets up slowly. */
     public static AnimationAccessor<MissAnimation> CHASE_STOMP_MISS;
-    /** Mahito out of standing: down on one hand, upside down round and round, and the last turn is the fastest. */
+    /** The Trickster out of standing: down on one hand, upside down round and round, and the last turn is the fastest. */
     public static AnimationAccessor<SpecialAnimation> CHASE_TOP;
     /** Nobody was near: the hand gives way, he slides round on his back and has to get up. */
     public static AnimationAccessor<MissAnimation> CHASE_TOP_MISS;
@@ -183,7 +183,7 @@ public final class SorcerySpecials {
     public static AnimationAccessor<MissAnimation> CHASE_RUN_MISS;
     /** The same drawing after a leap forward out of a hit, whose endlag is a setting of its own. */
     public static AnimationAccessor<MissAnimation> CHASE_FORWARD_MISS;
-    /** Mahito misses clumsily (the author, Dec 25). Up: he runs backwards after his somersault. */
+    /** The Trickster misses clumsily. Up: he runs backwards after his somersault. */
     public static AnimationAccessor<MissAnimation> CHASE_UP_MISS;
     /** Down: the heel slides away and he sits in the splits. */
     public static AnimationAccessor<MissAnimation> CHASE_DOWN_MISS;
@@ -192,15 +192,15 @@ public final class SorcerySpecials {
     public static AnimationAccessor<MissAnimation> CHASE_ROUND_LEFT_MISS;
     /** Low: the leg pulls his hands away from under him and he lies flat on his belly. */
     public static AnimationAccessor<MissAnimation> CHASE_LOW_MISS;
-    /** Itadori to his right and to his left: slips the blow, wheels over one hand, and the leg comes over the enemy's shoulder. */
+    /** The Brawler to his right and to his left: slips the blow, wheels over one hand, and the leg comes over the enemy's shoulder. */
     static SpecialClips.Side cartwheelRight;
     static SpecialClips.Side cartwheelLeft;
-    /** Itadori to his right and to his left: the head goes under the blow, and the hook of that side comes back out of the crouch. */
+    /** The Brawler to his right and to his left: the head goes under the blow, and the hook of that side comes back out of the crouch. */
     static SpecialClips.Side liverRight;
     static SpecialClips.Side liverLeft;
     /** Whoever that hook has met: hangs over the fist as long as the impact lasts, then he holds his belly and gives half a block. */
     public static AnimationAccessor<WhipAnimation> FOLDED_OVER_THE_HOOK;
-    /** Itadori's knee from below, and whoever it has met: the head flies back, then he reels on the spot. */
+    /** The Brawler's knee from below, and whoever it has met: the head flies back, then he reels on the spot. */
     public static AnimationAccessor<SpecialAnimation> KNEE_UP;
     static AnimationAccessor<MissAnimation> kneeMiss;
     public static AnimationAccessor<WhipAnimation> REELS_FROM_THE_KNEE;
@@ -240,7 +240,7 @@ public final class SorcerySpecials {
     /** Whoever that heel has met: he hits the floor, comes up half a block, lands and gets up. A stagger to Epic Fight, and no knockdown. */
     public static AnimationAccessor<LongHitAnimation> BOUNCED;
 
-    /** Whoever Itadori's last hit or Return Blow's has met in the body: folds over the fist, holds his belly and gives half a block. */
+    /** Whoever the Brawler's last hit or Return Blow's has met in the body: folds over the fist, holds his belly and gives half a block. */
     public static AnimationAccessor<LongHitAnimation> BENT_OVER;
 
     /** Hit from behind: his belly goes first, the back arches, two steps catch him. The long one holds his back until a stagger of 1.3 s is over. */
@@ -284,14 +284,14 @@ public final class SorcerySpecials {
         GUARD_CRASH_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_charge_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.GUARD_CRASH, 0.880F, 0.900F)));
 
-        // --- Step-in (Itadori) ---
+        // --- Step-in (Brawler) ---
         FINAL_BLOW = builder.nextAccessor("biped/skill/compact_b_final_blow_impact", StepInSpecials::finalBlow);
         // The fist leaves the hip empty, the rear foot catches him in half a step, and he straightens into his stance.
         FINAL_BLOW_FEINT = builder.nextAccessor("biped/skill/compact_b_final_blow_feint", clip -> new FeintAnimation(LEAP_BLEND, 0.300F, clip));
         SLIDE = builder.nextAccessor("biped/skill/compact_b_slide_rush", clip -> StepInSpecials.slide(clip, null));
         SLIDE_KICK = builder.nextAccessor("biped/skill/compact_b_slide_kick_kip", StepInSpecials::slideKick);
 
-        // --- Braced (Todo) ---
+        // --- Braced (Powerhouse) ---
         GROUND_BLOW = builder.nextAccessor("biped/skill/planted_b_ground_blow", clip -> BracedSpecials.groundBlow(clip));
         GROUND_BLOW_MISS = builder.nextAccessor("biped/skill/planted_b_ground_blow_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.GROUND_BLOW, 0.250F, 0.900F).down()));
@@ -301,7 +301,7 @@ public final class SorcerySpecials {
         ELBOW_DROP_MISS = builder.nextAccessor("biped/skill/planted_b_air_drop_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.ELBOW_DROP, 0.100F, 0.750F).down()));
 
-        // --- Folding (Mahito) ---
+        // --- Folding (Trickster) ---
         // In these the leg that hits stands beside or above the body, so that the player sees it from behind.
         // One kick in three clips: after a hit that landed, and with a wind-up for a press from standing or out of a
         // run (CHASE_RUN, further down). The numbers in the last line: when the heel arrives, and how far he is from

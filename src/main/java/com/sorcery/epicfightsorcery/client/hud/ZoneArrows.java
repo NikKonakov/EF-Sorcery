@@ -15,7 +15,7 @@ import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerP
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 
 /**
- * Four small arrows that point away from the crosshair as long as the special key gives the Zone (the author's yes of Dec 26). The moment is
+ * Four small arrows that point away from the crosshair as long as the special key gives the Zone. The moment is
  * too short to look down at the slot, which says the same. They are the arrows in the corners of the Zone's icon: away from him, to all
  * sides. The parry's sparks fly in the world, these lie flat on the screen. When the key gives nothing any more they are gone at once.
  */

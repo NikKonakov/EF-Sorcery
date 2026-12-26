@@ -20,7 +20,7 @@ public final class FistsInBattleRules {
 
     /**
      * Does the hand leave what it holds for the fists? Before Rhythm always: until then a Sorcerer grows by his
-     * fists alone. From Rhythm on a weapon stays, and only what he does not fight with goes (the author, Dec 26).
+     * fists alone. From Rhythm on a weapon stays, and only what he does not fight with goes.
      */
     public static boolean leavesTheItem(StyleStep step, boolean weapon) {
         return !weapon || !step.isAtLeast(StyleStep.RHYTHM);

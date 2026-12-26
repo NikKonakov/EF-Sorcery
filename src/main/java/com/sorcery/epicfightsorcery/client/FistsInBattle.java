@@ -15,7 +15,7 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
 
 /**
  * A Sorcerer who enters battle mode has his fists at once: his hand goes to the empty slot by itself,
- * and back to the item beside it when he leaves battle mode (the author's request of Dec 26).
+ * and back to the item beside it when he leaves battle mode.
  * Before the step Rhythm that holds for a weapon too; from Rhythm on a weapon stays in the hand.
  * <p>
  * There is no slot to remember: the one he had stays selected beside the empty one all the time

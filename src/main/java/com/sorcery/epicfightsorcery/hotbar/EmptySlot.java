@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * The empty slot: a tenth place right of a Sorcerer's hotbar that never holds an item, so that he
- * can fight with bare hands whatever he picks up (the author's request of Dec 25).
+ * can fight with bare hands whatever he picks up.
  * <p>
  * <b>It is not a slot of the inventory.</b> Minecraft and many mods use the number of the selected
  * slot to look into the inventory, and a tenth number would lead them to an item that is not in

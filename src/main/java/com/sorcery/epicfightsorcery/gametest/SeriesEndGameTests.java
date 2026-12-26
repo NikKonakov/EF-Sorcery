@@ -44,7 +44,7 @@ import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of what the last hit of a series costs ({@link SeriesEnd}, the author's wish of Dec 26). That a click made in it
+ * GameTests of what the last hit of a series costs ({@link SeriesEnd}, the author's wish). That a click made in it
  * begins nothing afterwards is decided on the player's own client ({@code client/EarlyPunch}) and shows only in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)

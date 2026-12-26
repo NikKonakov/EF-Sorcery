@@ -204,7 +204,7 @@ public final class BareHandGameTests {
 
     /**
      * Each fighting style has stance, walk and run slots of its own, and Epic Fight gets the
-     * clips of the style a Sorcerer fights in (the author's word of 2026-12-21). The test does not
+     * clips of the style a Sorcerer fights in. The test does not
      * care which clip is in a slot. It checks that the slot's clip is the one that reaches Epic
      * Fight, and that no two styles share a stance, a walk or a run.
      */
@@ -359,7 +359,7 @@ public final class BareHandGameTests {
         helper.succeed();
     }
 
-    /** The author, Dec 25: Itadori's fourth hit goes into the body. The enemy bends over and keeps his feet; the hit before it only makes him flinch. */
+    /** The Brawler's fourth hit goes into the body. The enemy bends over and keeps his feet; the hit before it only makes him flinch. */
     @GameTest(template = "empty")
     public static void theLastHitOfTheStepInSeriesBendsTheEnemy(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery_test_body_blow");

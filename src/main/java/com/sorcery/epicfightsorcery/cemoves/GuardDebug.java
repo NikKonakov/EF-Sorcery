@@ -29,8 +29,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * is noted in the fight log's file. Nothing here changes how a block works.
  * <p>
  * The lines about a blocked hit and about who paid for a block are written by {@link CeGuard}
- * into the fight log ({@code fightlog/FightLog}), for a player with debug mode on. Until
- * 2026-12-22 they were chat lines with a switch of their own.
+ * into the fight log ({@code fightlog/FightLog}), for a player with debug mode on.
  */
 public final class GuardDebug {
     private GuardDebug() {}

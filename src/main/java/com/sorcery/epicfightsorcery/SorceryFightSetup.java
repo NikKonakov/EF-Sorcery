@@ -28,7 +28,7 @@ final class SorceryFightSetup {
         CursedEnergy.register(NeoForge.EVENT_BUS);
         // Step 2.6: charging the Focus, its leak, and the charged hit.
         FocusCharge.register(NeoForge.EVENT_BUS);
-        // The new rules of the Focus, first step (the author, Dec 25): good fighting fills it.
+        // The new rules of the Focus, first step: good fighting fills it.
         FocusGain.register(NeoForge.EVENT_BUS);
         // Steps 3.2 and 3.3: Divergent Fist's second impact. It is switched on here, with the
         // fight rules, because the charged hit above asks it how much of the Focus a hit takes.
@@ -38,7 +38,7 @@ final class SorceryFightSetup {
         StyleLadder.register(NeoForge.EVENT_BUS);
         // The styles' landing clip is for a player on foot; a rider keeps Epic Fight's reaction.
         MountedLanding.register(NeoForge.EVENT_BUS);
-        // The empty hotbar slot for bare hands (the author's request of Dec 25).
+        // The empty hotbar slot for bare hands.
         EmptySlot.register(NeoForge.EVENT_BUS);
         // A testing tool, not a game feature: the training dummy of /sorcery dummy reports
         // the hits, second impacts and stuns it takes.

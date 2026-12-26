@@ -67,7 +67,7 @@ import yesman.epicfight.world.damagesource.StunType;
  *       <p>
  *       It used to be Epic Fight's base-damage hook. That hook runs for every damage a player
  *       causes and does not say which, so the multiplier also reached thorns and a thrown
- *       trident (review finding F-1 of 2026-12-21). The hooks used now name the damage.</li>
+ *       trident. The hooks used now name the damage.</li>
  *   <li><b>The second impact.</b> {@code technique/DivergentFist.strike} asks
  *       {@link #impactDamage} for its damage.</li>
  *   <li><b>The last hit of the ground combo</b> stuns and pushes the target by the style's own
@@ -101,7 +101,7 @@ public final class FightingStyleEffects {
         COUNTER("Counter", "Counter"),
         /** The sweep out of a block. It stuns like a punch, for a time of its own ({@link HoldStun}), and pushes. */
         ZONE("Zone", "Zone"),
-        /** Todo's ram that meets somebody late ({@link SorceryStyleHits#RAM_DRAG}). */
+        /** The Powerhouse's ram that meets somebody late ({@link SorceryStyleHits#RAM_DRAG}). */
         LATE_RAM("Late ram", "Ram that came late");
 
         private final String word;

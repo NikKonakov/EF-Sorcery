@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.combat;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 
 /**
- * How far somebody flies whom the closing blow of a special or the last hit of a series has killed (the author, Dec 26: "increase the throw, and
+ * How far somebody flies whom the closing blow of a special or the last hit of a series has killed (the author: "increase the throw, and
  * after a strong blow he falls; a little finishing off", and: "only when the enemy dies of it"). {@link KillingBlow} does it in the game.
  * <p>
  * Plain Java with no Minecraft import, so {@code KillingBlowRulesTest} proves the numbers.

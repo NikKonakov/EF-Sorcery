@@ -7,7 +7,7 @@ import yesman.epicfight.skill.guard.GuardSkill;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
- * What the player's screen says of the Zone ({@link GuardZone}; the author, Dec 26: the interface has to show when it is there). The
+ * What the player's screen says of the Zone ({@link GuardZone}; the interface has to show when it is there). The
  * server decides and tells his client ({@code special/ChasePayload}), so no sign promises what the key would not do.
  *
  * @param since     ticks since the guard has stopped the blow he can answer; only while {@link #isThere}

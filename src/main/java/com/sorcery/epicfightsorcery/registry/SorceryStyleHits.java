@@ -58,7 +58,7 @@ import yesman.epicfight.world.damagesource.StunType;
 
 /**
  * The ordinary hits of the four bare-hand fighting styles: four combo hits, the attack out of a
- * sprint and the attack in the air, 24 clips (the author's request of 2026-12-23). They took the
+ * sprint and the attack in the air, 24 clips. They took the
  * place of the three Divergent Fist punches that every style shared, of the three study clips
  * under {@code biped/lab} and of Epic Fight's own fist air attack.
  * <p>
@@ -70,10 +70,10 @@ import yesman.epicfight.world.damagesource.StunType;
  *       foot is fully out.</li>
  *   <li><b>next</b>: from here the next hit may start. Hits 1 to 3 of a ground combo have no such
  *       number, but for Braced's: there it is the moment the window closes, as in Epic Fight's own fist combo. The arm
- *       comes back while the body blends into the next hit. Until Dec 24 the next hit had to wait until
- *       the arm was back, and the series stopped for a moment after every hit (the author's remark).</li>
+ *       comes back while the body blends into the next hit. If the next hit had to wait until the arm is
+ *       back, the series would stop for a moment after every hit.</li>
  *   <li><b>stands</b>: here the pause of half a second begins: he stands in the struck pose while the player
- *       decides ({@link BlowPause}, the author's rule of Dec 24). For hits 1 to 3 it is the moment the window
+ *       decides ({@link BlowPause}, the author's rule). For hits 1 to 3 it is the moment the window
  *       closes and is given only where that is no pose to stand in. The other hits have a number of their
  *       own: the limb still out, both feet down. The plain style's side kick is the exception: there the limb is a leg.</li>
  * </ul>
@@ -82,7 +82,7 @@ import yesman.epicfight.world.damagesource.StunType;
  * Where each number comes from, and how far each hit reaches, is in {@code docs/animations.md}.
  * <p>
  * A name that ends in {@code _follow} is a hit drawn a second time, so that the body goes with the
- * blow (the author's request of 2026-12-23). Hits that a style had before are in
+ * blow. Hits that a style had before are in
  * {@code docs/unused-moves}.
  * <p>
  * No clip lifts the player. Epic Fight switches that off for combo and sprint hits by itself;
@@ -161,7 +161,7 @@ public final class SorceryStyleHits {
 
     /**
      * Braced's fist: half as wide again as Epic Fight's in every direction, 1.2 blocks instead of 0.8, and
-     * a little further out over the knuckles (the author's wish of Dec 24: he is slow, so his hits have to
+     * a little further out over the knuckles (he is slow, so his hits have to
      * reach). Standing in place such a hit reaches about 2.1 blocks ahead and well to both sides, and
      * nobody behind his back. A wall still stops it: Epic Fight asks whether the player sees the target.
      */
@@ -173,10 +173,10 @@ public final class SorceryStyleHits {
 
     private static final Map<FightingStyle, Hits> HITS = new EnumMap<>(FightingStyle.class);
 
-    /** Braced's ram met nobody, not even late: a roll over the shoulder (the author, Dec 25 and 26). */
+    /** Braced's ram met nobody, not even late: a roll over the shoulder. */
     public static AnimationAccessor<MissAnimation> RAM_MISS;
     /**
-     * Before that he "drags himself on" (the author, Dec 26): two heavy steps in which he fights for his balance and can still meet
+     * Before that he "drags himself on": two heavy steps in which he fights for his balance and can still meet
      * somebody. It begins in the picture in which the ram's hit window closes and ends in it, so what follows the ram follows this too.
      */
     public static AnimationAccessor<DashAttackAnimation> RAM_DRAG;
@@ -228,7 +228,7 @@ public final class SorceryStyleHits {
     private static final Limb BOTH_FEET = body -> strikers(BlowBox.on(body.legR, FOOT), BlowBox.on(body.legL, FOOT));
     /**
      * He throws all of himself behind the knee, so whoever is in front of his body is met too, from the floor up to the chest: the knee
-     * alone passed over everything lower than a child (the author, Dec 26: "it is often hard to hit the enemy with it"). At the root
+     * alone passed over everything lower than a child (the author: "it is often hard to hit the enemy with it"). At the root
      * the box stands upright and turns with him: half widths, then its middle, to the side, up and, below zero, ahead. A larger one grows no deeper into the floor.
      */
     private static final BlowBox.Shape BEHIND_THE_KNEE = BlowBox.Shape.of(3, new Vec3(1.05, 0.75, 0.75), new Vec3(0.0, 0.80, -0.60)).standing();
@@ -246,7 +246,7 @@ public final class SorceryStyleHits {
     static void build(AnimationBuilder builder) {
         // Plain style: every defence loads the next hit.
         HITS.put(FightingStyle.DIVERGENT, new Hits(List.of(
-            // The author's series of 2026-12-25: left straight, right straight, a wide swing of the left forearm
+            // The author's series: left straight, right straight, a wide swing of the left forearm
             // through everybody in front of him, a side kick. He stands in it on one leg, the other one level.
             builder.nextAccessor("biped/combat/divergent_fist_b_series_1", clip -> series(clip, 0.170F, 0.260F, LEFT_FIST)),
             builder.nextAccessor("biped/combat/divergent_fist_b_series_2", clip -> series(clip, 0.150F, 0.260F, RIGHT_FIST)),
@@ -280,13 +280,13 @@ public final class SorceryStyleHits {
         HITS.put(FightingStyle.BRACED, new Hits(List.of(
             // Body hook, wide sweep across the chest, rising forearm to the chin, a hop that falls into the fist.
             // The fist goes on through the enemy after the window has closed, and only from there does the next hit begin: a
-            // series that cut that away was seen to brake in front of him (the author, Dec 26: "no impact is felt").
+            // series that cut that away was seen to brake in front of him (the author: "no impact is felt").
             builder.nextAccessor("biped/combat/planted_b_auto_1", clip -> wide(combo(clip, 0.345F, 0.430F, 0.520F, 0.520F, BRACED_LEFT))),
             builder.nextAccessor("biped/combat/planted_b_auto_2", clip -> wide(combo(clip, 0.225F, 0.310F, 0.410F, 0.410F, BRACED_RIGHT))),
             builder.nextAccessor("biped/combat/planted_b_auto_3_follow", clip -> wide(combo(clip, 0.235F, 0.330F, 0.430F, 0.430F, BRACED_LEFT))),
             builder.nextAccessor("biped/combat/planted_b_auto_4", clip -> wide(last(clip, 0.370F, 0.460F, 0.750F, 0.750F, BRACED_RIGHT)))),
             // A ram with shoulder and elbow, drawn as one charge from the run on. With nobody there he goes on in afterTheRam.
-            // One stride of the run and no small steps before the blow (the author, Dec 26).
+            // One stride of the run and no small steps before the blow.
             builder.nextAccessor("biped/combat/planted_b_dash_charge", clip -> sprintCharge(clip, FightingStyle.BRACED,
                 0.390F, 0.440F, 0.510F, 0.640F, 0.740F, LEFT_ELBOW, 1.10F, 0.67F, new RunUp.Later(2.45F, 0.270F, 0.400F), new RunUp.Later(3.1F, 0.150F, 0.667F))
                 .costsABlock(SorceryConfig.STYLE.bracedRamBlockDamage).missesInto(SorceryStyleHits::afterTheRam)),
@@ -294,7 +294,7 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/planted_b_air", clip ->
                 HitSplash.cracksTheFloor(wide(air(clip, 0.360F, 0.450F, 0.550F, 0.650F, BRACED_BOTH)), 0.450F, 0.85))));
 
-        // Folding, the files' "chase" (the author's pick of 2026-12-23): one turn of the body runs through
+        // Folding, the files' "chase": one turn of the body runs through
         // all four hits, and every hit that lands leads into a leap (special/ChaseRules). So nobody falls:
         // Epic Fight counts a hit on somebody who lies on the floor as blocked.
         HITS.put(FightingStyle.FOLDING, new Hits(List.of(
@@ -309,7 +309,7 @@ public final class SorceryStyleHits {
                 0.590F, 0.640F, 0.710F, 0.860F, 1.060F, RIGHT_KNEE, 0.72F, 0.60F, new RunUp.Later(2.8F, 0.270F, 0.58F), new RunUp.Later(3.4F, 0.190F, 0.70F),
                 new RunUp.Later(4.1F, 0.120F, 0.82F)).steersUntil(0.500F))),
             // Tips over to the left, the right leg comes round from the right. Seen from behind it stands out
-            // of the body, which the two soles of the first drawing did not (the author's test of 2026-12-24).
+            // of the body, which the two soles of the first drawing did not.
             builder.nextAccessor("biped/combat/chase_b_air", clip -> staggers(air(clip, 0.233F, 0.367F, 0.700F, 0.420F, RIGHT_FOOT)))));
     }
 
@@ -524,7 +524,7 @@ public final class SorceryStyleHits {
 
     /**
      * The hit out of a sprint, drawn as one charge ({@link RunUp}): he runs on from the click, and with somebody near the clip
-     * begins later. It stuns whom it meets where he stands (the author, Dec 26: thrown on his back he could not be hit, and "the combo
+     * begins later. It stuns whom it meets where he stands (thrown on his back he could not be hit, and "the combo
      * cannot go on"; {@code combat/HoldStun} gives the stun its length), and attack speed does not change it. How long the wind-up lasts and how far he goes are
      * settings of the style, {@code style.<name>.sprint}; the rest after it is the same for all ({@link SprintHit}).
      *
@@ -592,7 +592,7 @@ public final class SorceryStyleHits {
 
     /**
      * Epic Fight's classes for the attack out of a sprint and the one in the air multiply the damage by 1.1 and by 1.5.
-     * All damage of the mod is a config value (the author, Dec 25), so that is taken off again here:
+     * All damage of the mod is a config value, so that is taken off again here:
      * {@code fist/OrdinaryHit} holds both as start values and {@code fist/FightingStyleEffects} puts in what the config
      * says. A clip that stands in no moveset (the old hits of Folding, by command only) deals one plain punch.
      */

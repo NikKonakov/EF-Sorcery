@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.client.hud;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
 
 /**
- * The eye of a gate while the Focus is activated (the author, Dec 26: "when you activate the Focus, the
+ * The eye of a gate while the Focus is activated (the author: "when you activate the Focus, the
  * eye opens wider and shines"). It is nearly twice as high as the open eye of the picture, with a narrow
  * burning iris, so that it differs by its shape too from the eye of a full Focus, which shines as well.
  * <p>

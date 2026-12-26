@@ -234,7 +234,7 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * The hold of a charged Focus (the author's word of 2026-12-21): for {@code focus.holdSeconds}
+     * The hold of a charged Focus: for {@code focus.holdSeconds}
      * after charging the Focus keeps its level, and only then the leak starts. Time "passes" by
      * telling the rule a later game time, so the test does not wait 20 seconds.
      */
@@ -285,7 +285,7 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * What Divergent Fist is for (the author's word of 2026-12-21): the second impact comes
+     * What Divergent Fist is for: the second impact comes
      * clearly after the punch, takes health and stuns. Here a second impact that takes health
      * from a real zombie puts it into Epic Fight's "hurt" state, which is the stun.
      */
@@ -412,8 +412,8 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * The dummy that can die ({@code /sorcery dummy mortal}, the author's request of
-     * 2026-12-22): it has a husk's ordinary health, a player's hit on it opens a real fight
+     * The dummy that can die ({@code /sorcery dummy mortal}, the author's request):
+     * it has a husk's ordinary health, a player's hit on it opens a real fight
      * although it never attacks, a kill of it by the second impact counts toward Echo, and
      * a second and a half after its death a new one stands at the same place. That time is
      * made to "pass" by handing the respawn list a later tick.
@@ -479,7 +479,7 @@ public final class TechniqueGameTests {
 
     /**
      * The dev-only mod MmmMmmMmmMmm (mod id {@code dummmmmmy}, added to the test build on the
-     * author's word of 2026-12-21) brings its own target dummy. The mod is not compiled against,
+     * author's word) brings its own target dummy. The mod is not compiled against,
      * so the test finds the dummy's entity type by the mod's namespace. It proves that the mod
      * loads next to Epic Fight on a server and that a second impact counts as landed on its
      * dummy, which shows damage instead of dying. Without the mod there is nothing to test.
@@ -621,7 +621,7 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * Echo to Rhythm (the author's rule of Dec 26): kills with each special of the style, so many with each one.
+     * Echo to Rhythm: kills with each special of the style, so many with each one.
      * A kill is a special's when that special hit the enemy last and he died soon after it, in a real fight. A kill
      * nobody's special made, one outside a real fight, one that came too late, and one more than a special needs
      * count for nothing; the last kill that is missing opens Rhythm. The count is marked to be sent to the
@@ -1091,7 +1091,7 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * The command scheme of 2026-12-22 (plan decisions 0.16 and 0.17): each of the words sets
+     * The command scheme (plan decisions 0.16 and 0.17): each of the words sets
      * what it names, only for a source with operator rights, and the words of the old scheme
      * do nothing any more. The lines are typed through the server's own command dispatcher,
      * with the stand-in player as the one who types, so no player name is needed.
@@ -1252,8 +1252,8 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * Plan decision 1.10: {@code /sorcery config profile} ({@code /sorcery set profile} until the
-     * command scheme of 2026-12-22) changes the numbers of the whole world at once. The command is typed here through the server's own command dispatcher: an operator's
+     * Plan decision 1.10: {@code /sorcery config profile}
+     * changes the numbers of the whole world at once. The command is typed here through the server's own command dispatcher: an operator's
      * line switches the profile and the next second impact is stronger; the same line from a
      * source without operator rights changes nothing; a profile that is not built yet cannot
      * be picked (decision 1.16). The profile the server started with is put back at the end,

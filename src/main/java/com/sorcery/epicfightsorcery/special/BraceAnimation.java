@@ -9,8 +9,8 @@ import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.gameasset.Armatures;
 
 /**
- * Todo stands braced and waits for a blow. It is no attack: when nobody strikes he gets up and is free. How long he gets up depends on whether he
- * has hit somebody before: from neutral he stands open longer (the author, Dec 26), and then {@code SPECIAL_OUTCOME} says "missed", as for every
+ * The Powerhouse stands braced and waits for a blow. It is no attack: when nobody strikes he gets up and is free. How long he gets up depends on whether he
+ * has hit somebody before: from neutral he stands open longer, and then {@code SPECIAL_OUTCOME} says "missed", as for every
  * special that came to nothing. What a blow does to him meanwhile decides {@link SpecialMoves}; its answer is a clip of its own.
  */
 public class BraceAnimation extends ActionAnimation {

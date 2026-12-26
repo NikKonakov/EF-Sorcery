@@ -16,7 +16,7 @@ import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
- * The way of Mahito's special in the air, tick by tick on his own client: out of any height a hop up, over to whoever stands in front
+ * The way of the Trickster's special in the air, tick by tick on his own client: out of any height a hop up, over to whoever stands in front
  * of him, a moment at the top, and down like a stone. The clip lifts nobody. Pressed high up he goes ahead no further than out of a
  * jump, and all of it before he drops, so he never slides through the air.
  */

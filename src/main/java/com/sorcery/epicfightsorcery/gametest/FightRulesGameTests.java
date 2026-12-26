@@ -286,7 +286,7 @@ public final class FightRulesGameTests {
         helper.assertTrue(tuning.chargedHitDamage() == SorceryConfig.BALANCE.damage(DamageKey.WEAPON_ENERGY),
             "chargedHitDamage of the balance profile did not reach the CE numbers");
 
-        // The energy key is remembered. Holding it charges nothing: since Dec 25 there is no charging.
+        // The energy key is remembered. Holding it charges nothing.
         TestPlayers.letTheEnergyKeyGo(player);
         helper.assertTrue(!FocusCharge.isKeyHeld(player) && !FocusCharge.asksEnergy(player), "a key that is up asks for energy");
         FocusCharge.setKeyHeld(player, true);
@@ -329,7 +329,7 @@ public final class FightRulesGameTests {
      * Fists stay the best carrier of cursed energy (step 2.7), with real items in a running
      * server: Epic Fight tells a sword from a fist, a sword hit with the Focus adds less than the
      * second impact the same Focus gives a fist and wears the sword, and an unbreakable sword does
-     * not wear. Since Dec 25 a weapon takes no cursed energy on top, and only an almost full Focus.
+     * not wear. A weapon takes no cursed energy on top, and only an almost full Focus.
      * <p>
      * No punch is thrown: the test calls the method Epic Fight's hook calls, with the item the
      * stand-in player holds.
@@ -385,7 +385,7 @@ public final class FightRulesGameTests {
                 "a charged sword hit adds " + withSword + " damage, not less than the second impact of a fist (" + fist + ")");
         }
         helper.assertTrue(withSword >= 0.0F, "a charged sword hit is weaker than an ordinary hit");
-        // Until Dec 25 a weapon took cursed energy on top. The Focus has no price any more, so nothing is owed.
+        // The Focus has no price, so nothing is owed.
         helper.assertTrue(swordPaid == 0.0F, "a sword hit with the Focus took " + swordPaid + " cursed energy");
         helper.assertTrue(sword.getDamageValue() == weapon.extraDurabilityLoss(),
             "the sword lost " + sword.getDamageValue() + " durability, expected " + weapon.extraDurabilityLoss());
@@ -515,7 +515,7 @@ public final class FightRulesGameTests {
     }
 
     /**
-     * The author, Dec 26: he saw the stance once and then never again, because the Focus was full. Now he sees it every
+     * The author saw the stance once and then never again, because the Focus was full. Now a player sees it every
      * time he enters battle mode outside a fight. It holds nobody up: his own blow ends it at once, and in a fight there is none.
      */
     @GameTest(template = "empty")
@@ -558,7 +558,7 @@ public final class FightRulesGameTests {
     }
 
     /**
-     * The author, Dec 26: the Brawler gets ready with his right arm or with his left one, "50/50". The server draws it,
+     * The Brawler gets ready with his right arm or with his left one, "50/50". The server draws it,
      * the stance lasts until the clip has run, and everybody is told which one it is. A weapon has no such clip.
      */
     @GameTest(template = "empty")
@@ -663,7 +663,7 @@ public final class FightRulesGameTests {
     }
 
     /**
-     * In one fight the stance gives its charge once (the new rules of the Focus, Dec 25): battle mode off and
+     * In one fight the stance gives its charge once: battle mode off and
      * on five times brings the quarter one time. The next fight has its own.
      * <p>
      * The fight is opened directly on the stand-in player's combat state, and the stance is taken by the call

@@ -14,7 +14,7 @@ import java.util.Optional;
 import javax.annotation.Nullable;
 
 /**
- * Every damage number of the mod, once. The author's wish of Dec 25: "all damage can be set in the config", for each
+ * Every damage number of the mod, once. The author: "all damage can be set in the config", for each
  * balance profile on its own and in the menu.
  * <p>
  * Each key here becomes one config value in every {@link BalanceProfile}: {@code profile.<profile>.damage.common.<name>}
@@ -51,9 +51,9 @@ public final class DamageKey {
     private static final Map<FightingStyle, DamageKey> SECOND_IMPACT = new EnumMap<>(FightingStyle.class);
     private static final Map<FightingStyle, Map<OrdinaryHit, DamageKey>> ORDINARY = new EnumMap<>(FightingStyle.class);
     private static final Map<SpecialHit, DamageKey> SPECIAL = new EnumMap<>(SpecialHit.class);
-    /** The splash of Todo's last ground hit, for whom the fist itself did not meet. */
+    /** The splash of the Powerhouse's last ground hit, for whom the fist itself did not meet. */
     public static final DamageKey LAST_HIT_SPLASH;
-    /** Todo's ram that meets somebody only when he has nearly lost his balance. */
+    /** The Powerhouse's ram that meets somebody only when he has nearly lost his balance. */
     public static final DamageKey RAM_LATE;
     public static final DamageKey ELBOW_PER_BLOCK;
     public static final DamageKey ELBOW_MOST;
@@ -108,10 +108,10 @@ public final class DamageKey {
         ALL.add(this);
     }
 
-    /** The author's numbers of Dec 20: until Dec 25 {@code style.<name>.fistDamage}. */
+    /** The author's numbers: until Dec 25 {@code style.<name>.fistDamage}. */
     private static double everyBlowOf(FightingStyle style) {
         return switch (style) {
-            // In the middle of the other three (the author, Dec 25), with the series below.
+            // In the middle of the other three, with the series below.
             case DIVERGENT -> 0.97;
             case STEP_IN -> 0.9;
             case BRACED -> 1.25;

@@ -21,7 +21,7 @@ import org.slf4j.Logger;
  * for its size; it also asks whether it is hidden. {@link UiElement} does all of that for every
  * element made with {@link UiBuilder}; the element itself asks only {@link #isShort}, when it has
  * a short view. {@link ArrangeScreen} writes all of these, for every player and not only in
- * debug mode (the author's request of 2026-12-22: a player has to be able to move a part
+ * debug mode (a player has to be able to move a part
  * another mod lies on). They are kept in the file
  * {@code config/epicfight_sorcery-hud-places.txt} on the player's own computer, so they are the
  * same in every world and on every server, and still there when the game is started again.

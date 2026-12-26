@@ -29,7 +29,7 @@ public final class SpecialProtection {
     /**
      * Does a blow that reaches this one now only hurt him? He neither staggers nor flies, and what he does goes on: a special whose blow
      * has begun, or that has hit, until he is free again ({@link Protection}, the one rule for all of them), the Zone out of a block until
-     * its blow has landed, and Todo when the blow he was braced for has come. Where nothing gets at him it does not even hurt him
+     * its blow has landed, and the Powerhouse when the blow he was braced for has come. Where nothing gets at him it does not even hurt him
      * ({@link #isUntouchable}).
      * Everything that stuns or pushes asks here ({@code combat/Stuns}, {@link SpecialEffects#push}, Epic Fight's own events, and with them the push of
      * a slime's touch).
@@ -99,13 +99,13 @@ public final class SpecialProtection {
     }
 
     // =====================================================================
-    // The short block of Return Blow and Guard Crash, and Todo's stand
+    // The short block of Return Blow and Guard Crash, and the Powerhouse's stand
     // =====================================================================
 
     /**
      * Server. A blow is about to reach a player. While the forearms are up it is stopped, if it
      * comes from the front and Epic Fight's guard could stop it too. It costs nothing: the
-     * player has given up moving and dodging for it. In the second part of a special nothing hurts him at all. When Todo stands braced, the first such blow goes through and
+     * player has given up moving and dodging for it. In the second part of a special nothing hurts him at all. When the Powerhouse stands braced, the first such blow goes through and
      * is answered in the next tick.
      */
     static void beforeDamageTaken(TakeDamageEvent.Income event) {

@@ -4,7 +4,7 @@ import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
- * The look with everything round the eye (the author's pick of Dec 26): the window of the round gate in the middle, the
+ * The look with everything round the eye: the window of the round gate in the middle, the
  * cursed energy in two arcs round it that fill from below on both sides at once, and the damage cut into the metal
  * under it. The energy burns outwards while it is spent.
  * <p>

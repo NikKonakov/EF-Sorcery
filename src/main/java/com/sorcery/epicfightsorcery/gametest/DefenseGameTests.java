@@ -1138,7 +1138,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * After a dodge of the plain style the legs wait until he has gathered himself (the author, Dec 26), and only the legs: he is free all that
+     * After a dodge of the plain style the legs wait until he has gathered himself, and only the legs: he is free all that
      * time. No dash and no other style waits, and 0 in the config switches it off.
      */
     @GameTest(template = "empty")
@@ -1181,7 +1181,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Forward and aside with an enemy ahead (the author, Dec 26): past his shoulder on that side, and at the end the body faces him, wherever he stands
+     * Forward and aside with an enemy ahead: past his shoulder on that side, and at the end the body faces him, wherever he stands
      * by then. The special of that side may follow. With a wall, a hole or somebody in that way it is the dodge aside, and a second dodge of
      * Folding on the slant is his cartwheel.
      */
@@ -1267,7 +1267,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * What the author asked for after he had played them (Dec 26): a dash is under way at once, and with somebody near it is as
+     * What the author asked for after he had played them: a dash is under way at once, and with somebody near it is as
      * quick and only ends sooner.
      */
     @GameTest(template = "empty")
@@ -1297,7 +1297,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * The author, Dec 26: everybody dodges about as far, and Folding furthest. Every dash and dodge, the second ones too, goes as many
+     * Everybody dodges about as far, and Folding furthest. Every dash and dodge, the second ones too, goes as many
      * blocks as the config says and has nearly all of its way behind it when he is free. The start value is the length it was drawn with.
      */
     @GameTest(template = "empty")
@@ -1352,7 +1352,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Folding's double dodge (the author, Dec 26): the key pressed again with a direction held, as soon as he is free, gives the
+     * Folding's double dodge: the key pressed again with a direction held, as soon as he is free, gives the
      * second move of that direction, whatever the first was. It costs more, begins with a moment in which he can be hit, and no
      * third one follows. Without a direction, without the stamina and in the other styles there is no second one.
      */
@@ -1406,7 +1406,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Whoever presses too late for the second of the pair waits (the author, Dec 26, from the game: "there is no limit on his dash
+     * Whoever presses too late for the second of the pair waits (the author: "there is no limit on his dash
      * forward"). After one dash or dodge neither is let through or paid for, and no mark is left.
      */
     @GameTest(template = "empty")
@@ -1438,7 +1438,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Step-in has two dodges (the author, Dec 26), in any direction, and the dash beside them. The marks of his stamina bar are told how
+     * Step-in has two dodges, in any direction, and the dash beside them. The marks of his stamina bar are told how
      * many are left.
      */
     @GameTest(template = "empty")
@@ -1464,7 +1464,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Every dash has to come back (the author, Dec 26): a second one is not let through and costs nothing, his dodges aside are free of that,
+     * Every dash has to come back: a second one is not let through and costs nothing, his dodges aside are free of that,
      * and the mark beside his stamina is told. Only Folding has no such mark: his second press here is the second of his pair.
      */
     @GameTest(template = "empty")
@@ -1543,7 +1543,7 @@ public final class DefenseGameTests {
     /**
      * Step-in's dash cracks as many blocks under the foot that pushes off as the config says, once, and only in the
      * picture: no block changes. Not in the air and not over a hole, and no other dash or dodge of any style cracks the floor
-     * (the author, Dec 26: "only when he moves forward").
+     * (the author: "only when he moves forward").
      */
     @GameTest(template = "empty")
     public static void theFloorCracksUnderStepInWhenHeDashes(GameTestHelper helper) {
@@ -1819,7 +1819,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Folding: the first dash goes straight at the enemy and does not turn him (the author, Dec 26). The second one right after a dash or a
+     * Folding: the first dash goes straight at the enemy and does not turn him. The second one right after a dash or a
      * dodge goes round the enemy, when there is a floor behind him, and the body turns by half a circle, to where the enemy is by then: this
      * one steps half a block aside. It counts as every second one: it costs more and no third one follows. A blow that misses in a dodge opens the leap back at the enemy.
      */
@@ -1902,7 +1902,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Folding's dash forward runs through small enemies (the author, Dec 26: "against slimes"). Five slimes in a row are off their feet, unhurt
+     * Folding's dash forward runs through small enemies (the author: "against slimes"). Five slimes in a row are off their feet, unhurt
      * and out of the way, and their touch does not hurt him; they shorten neither dash. A zombie stops the first one as before, also with slimes
      * around him, and a big slime does. The second one goes round the zombie although a slime stands before him. A dodge knocks nobody over.
      */

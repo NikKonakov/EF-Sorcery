@@ -28,7 +28,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.StunType;
 
 /**
- * The player breaks the wind-up of Final Blow off himself, with the block key (the author, Dec 26). What the client asks for is played
+ * The player breaks the wind-up of Final Blow off himself, with the block key. What the client asks for is played
  * here: the word that the button was pressed, and then Epic Fight's request for the guard as long as it is down.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)

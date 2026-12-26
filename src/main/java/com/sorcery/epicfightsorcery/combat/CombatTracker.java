@@ -36,7 +36,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * or "you are not", so that it can show the combat indicator; nobody is told about other players.
  * It travels in the synced state ({@code SorceryView.inCombat}).
  * <p>
- * Debug mode lifts the limits of a real fight (the author, 2026-12-25), and only here:
+ * Debug mode lifts the limits of a real fight, and only here:
  * {@link #debugLifts}. Every feature that asks this class gets that with it.
  */
 public final class CombatTracker {

@@ -167,7 +167,7 @@ public final class SpecialPress {
     }
 
     /**
-     * Both sides. A blow has thrown him up or over an edge, and he is not down again (the author, Dec 26): the special key gives nothing, and a press
+     * Both sides. A blow has thrown him up or over an edge, and he is not down again: the special key gives nothing, and a press
      * is kept until he lands ({@code client/EarlyPunch}). Out of a small hop it begins at once, or every push would cost him his answer.
      */
     public static boolean waitsForTheLanding(PlayerPatch<?> patch) {

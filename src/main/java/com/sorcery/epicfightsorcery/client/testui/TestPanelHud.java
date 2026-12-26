@@ -17,8 +17,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 
 /**
- * The content of the test panel: the mod's values for the local player, in groups (the author's
- * request of 2026-12-21). The window around it, its place and its buttons come from
+ * The content of the test panel: the mod's values for the local player, in groups.
+ * The window around it, its place and its buttons come from
  * {@code client/ui/UiBuilder}, as for every element; {@link TestUiClient} declares it.
  * <p>
  * The client only draws. The rows come from the server, which sends them only while the player
@@ -31,7 +31,7 @@ import net.minecraft.client.player.LocalPlayer;
  * size ({@link TestPanelLayout#startScales}) and aims at a third of the screen's width at
  * most: when it would be wider than that, or higher than the screen, it is drawn smaller, as
  * far as the letters stay readable ({@link TestPanelLayout#pickScale}). The player gives it a
- * size from 30% to 150% (the author's request of 2026-12-22); that size is kept with its place
+ * size from 30% to 150%; that size is kept with its place
  * and is only lowered when the panel would not fit on the screen. In a very small window even the
  * smallest size can be too large; then the panel starts at the screen's edge and its far end is
  * cut off.

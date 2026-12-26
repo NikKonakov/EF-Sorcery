@@ -54,10 +54,10 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem.WeaponCategories;
 import yesman.epicfight.world.capabilities.item.WeaponCategory;
 
 /**
- * CE Guard as a skill of its own: the block of every Sorcerer (the author's request of Dec 23).
+ * CE Guard as a skill of its own: the block of every Sorcerer.
  * Held, it is Epic Fight's plain Guard. In its first moment it parries: the hit costs nothing,
  * and a melee attacker staggers and is pushed away. A parry also moves cursed energy into the
- * Focus, and a special move may follow it at once (his pick of Dec 24).
+ * Focus, and a special move may follow it at once.
  * <p>
  * It extends Epic Fight's Parrying skill for three things: the parry clips of the weapons, the
  * values Epic Fight keeps per skill class (they are found through the parent class), and that

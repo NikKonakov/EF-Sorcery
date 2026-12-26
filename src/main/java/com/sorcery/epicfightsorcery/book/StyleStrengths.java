@@ -59,9 +59,9 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
 
     /** Blocks from the player to the middle of the furthest enemy whom his limb meets when it is out. */
     private static final double ARMS_LENGTH = 1.6;
-    /** Blocks Mahito's leaps go further than drawn after an enemy: {@code special.chase.catchUpBlocks}. */
+    /** Blocks the Trickster's leaps go further than drawn after an enemy: {@code special.chase.catchUpBlocks}. */
     static final double CATCHES_UP = 2.5;
-    /** The same for Todo's hammer after his last hit: {@code special.hammerCatchUpBlocks}. */
+    /** The same for the Powerhouse's hammer after his last hit: {@code special.hammerCatchUpBlocks}. */
     static final double HAMMER_CATCHES_UP = 2.5;
     /** The same for what follows another hit of his: {@code special.followUpCatchUpBlocks}. */
     static final double FOLLOWS_UP = 1.0;
@@ -69,7 +69,7 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
     static final double RETURN_CATCHES_UP = 2.0;
     /** What the roll of Base's back kick makes up for. */
     private static final double BACK_KICK_ROLLS_FURTHER = 1.1;
-    /** Mahito's stomp and his spinning top go no further than this, and Itadori's uppercut not than that. */
+    /** The Trickster's stomp and his spinning top go no further than this, and the Brawler's uppercut not than that. */
     private static final double HEAVY_CATCHES_UP = 1.5;
     private static final double UPPERCUT_CATCHES_UP = 1.0;
     /** Blocks to the edge of a body, the reach of a move without a hit box: {@code special.sweepReachBlocks}, {@code topRadius}, {@code closeReach}, {@code twoHandPushReach}. */
@@ -77,7 +77,7 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
     static final double TOP_RADIUS = 1.4;
     static final double CLOSE_REACH = 1.5;
     static final double PUSH_REACH = 1.8;
-    /** What everybody but the first enemy gets of Mahito's moves for all around him, and of Itadori's counter: {@code special.crowdShare}. */
+    /** What everybody but the first enemy gets of the Trickster's moves for all around him, and of the Brawler's counter: {@code special.crowdShare}. */
     static final double CROWD_SHARE = 0.4;
     /** A body is 0.6 blocks wide. */
     private static final double HALF_A_BODY = 0.3;

@@ -32,7 +32,7 @@ import yesman.epicfight.skill.guard.GuardSkill;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Good fighting fills the Focus (the author's idea of Dec 24 and 25, the first step of the new rules of the
+ * Good fighting fills the Focus (the author's idea, the first step of the new rules of the
  * Focus): a blow that lands, a parry, a blow he slipped and a block each give a piece of the bar, more when he
  * attacks and defends in turn.
  * <p>

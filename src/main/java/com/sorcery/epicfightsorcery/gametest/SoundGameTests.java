@@ -149,7 +149,7 @@ public final class SoundGameTests {
         assertHeard(helper, plain, SorcerySounds.BLOCK_PLAIN, "a plain block");
         assertNotHeard(helper, plain, EpicFightSounds.CLASH, "a plain block");
 
-        // With CE Guard open and a full Focus too: since Dec 25 the Focus pays for no block, so nothing sounds
+        // With CE Guard open and a full Focus too: the Focus pays for no block, so nothing sounds
         // like energy. That sound waits for the block that cursed energy pays for.
         data.unlockCeStep(CeStep.CE_GUARD);
         data.setFocus(1.0F);
@@ -571,7 +571,7 @@ public final class SoundGameTests {
         helper.succeed();
     }
 
-    /** The kicks and Final Blow have hits of their own, so that what hurts more also sounds stronger (the author, Dec 26). */
+    /** The kicks and Final Blow have hits of their own, so that what hurts more also sounds stronger. */
     @GameTest(template = "empty")
     public static void heavyKicksAndFinalBlowHaveTheirOwnHits(GameTestHelper helper) {
         ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_kicks");

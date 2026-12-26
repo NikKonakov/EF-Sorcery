@@ -47,7 +47,7 @@ import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Todo's dropkick breaks a block, he runs after the enemy by himself and strikes from above (the author, Dec 25); and all the
+ * The Powerhouse's dropkick breaks a block, he runs after the enemy by himself and strikes from above; and all the
  * cases in which he does not ({@code special/RunsAfter}). The player and the enemy both move, as in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -72,7 +72,7 @@ public final class DropkickChaseGameTests {
         WALL, HOLE,
         /** The enemy is far off when the run would begin. */
         FAR,
-        /** He dies in the run; he is put aside while Todo raises his fists; he steps a little aside at the beginning. */
+        /** He dies in the run; he is put aside while the Powerhouse raises his fists; he steps a little aside at the beginning. */
         DIES, GONE, STEPS_ASIDE
     }
 
@@ -254,7 +254,7 @@ public final class DropkickChaseGameTests {
         return new Seen(ran, missed, blows, between, went, gap, heldGaps, fell, other.getMaxHealth() - other.getHealth(), run);
     }
 
-    /** The whole of it: he staggers far back on his feet, Todo is there before he stands firmly again, and he lies. Whoever stands beside feels it less. */
+    /** The whole of it: he staggers far back on his feet, the Powerhouse is there before he stands firmly again, and he lies. Whoever stands beside feels it less. */
     @GameTest(template = "empty")
     public static void theDropkickThatBreaksABlockIsFollowedByARunAndABlow(GameTestHelper helper) {
         Seen seen = kick(helper, Guard.SHIELD, Meanwhile.NOTHING);
@@ -270,7 +270,7 @@ public final class DropkickChaseGameTests {
         helper.succeed();
     }
 
-    /** He steps aside: Todo turns after him and strikes all the same. */
+    /** He steps aside: the Powerhouse turns after him and strikes all the same. */
     @GameTest(template = "empty")
     public static void heTurnsAfterAnEnemyWhoStepsAside(GameTestHelper helper) {
         Seen seen = kick(helper, Guard.SHIELD, Meanwhile.STEPS_ASIDE);
@@ -302,7 +302,7 @@ public final class DropkickChaseGameTests {
         helper.succeed();
     }
 
-    /** The enemy dies in the run, or he is gone when the fists are up: he runs on all the same, and they hit the floor (the author, Dec 26: a second part always plays). */
+    /** The enemy dies in the run, or he is gone when the fists are up: he runs on all the same, and they hit the floor (a second part always plays). */
     @GameTest(template = "empty")
     public static void theRunPlaysToItsEndAlsoWithNobodyThere(GameTestHelper helper) {
         Seen dies = kick(helper, Guard.SHIELD, Meanwhile.DIES);

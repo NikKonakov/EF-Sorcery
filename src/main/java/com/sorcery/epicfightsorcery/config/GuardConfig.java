@@ -9,21 +9,21 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * Read a value as {@code SorceryConfig.GUARD.name.get()}, only while a world is running.
  */
 public final class GuardConfig {
-    // The parry in the first moment of the block (the author's request of Dec 23).
+    // The parry in the first moment of the block.
     public final ModConfigSpec.DoubleValue parryWindowSeconds;
     public final ModConfigSpec.DoubleValue parryRestSeconds;
     public final ModConfigSpec.DoubleValue parryStunSeconds;
     public final ModConfigSpec.DoubleValue parryPushBlocks;
     public final ModConfigSpec.BooleanValue parryChargesFocus;
-    // Shots from far (the author's request of Dec 26).
+    // Shots from far.
     public final ModConfigSpec.BooleanValue shotsWavedAside;
     public final ModConfigSpec.BooleanValue shotsParryDodges;
 
-    // ---- What a Sorcerer may not use of Epic Fight's skills (the author's word of Dec 25) ----
+    // ---- What a Sorcerer may not use of Epic Fight's skills ----
     public final ModConfigSpec.ConfigValue<List<? extends String>> skillsForbidden;
     public final ModConfigSpec.BooleanValue skillsWeaponSkills;
 
-    // ---- hotbar (the author's request of Dec 25; not in the design doc) ----
+    // ---- hotbar (not in the design doc) ----
     public final ModConfigSpec.BooleanValue hotbarEmptySlot;
     public final ModConfigSpec.BooleanValue hotbarFistsInBattle;
 

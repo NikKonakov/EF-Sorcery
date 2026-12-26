@@ -19,7 +19,7 @@ import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
- * Whoever a wide blow has met goes with it: his body whips the way the fist went (the author, Dec 26, on Todo's series:
+ * Whoever a wide blow has met goes with it: his body whips the way the fist went (the author on the Powerhouse's series:
  * the blows are wide, "but no impact is felt"). It is the picture of a stun and nothing else: how long that lasts is
  * decided where every other stun's length is ({@link Stuns}), and the clip fills it ({@link StunPace}). Epic Fight's own
  * stagger can be played like this too, by whoever must not be stunned a moment longer than asked.

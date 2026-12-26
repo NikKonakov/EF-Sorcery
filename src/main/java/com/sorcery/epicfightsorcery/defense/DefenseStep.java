@@ -61,7 +61,7 @@ public final class DefenseStep extends DodgeAnimation {
 
     /**
      * He is free, and still gathers himself: do his legs wait at this moment of the clip although a movement key is held? Only in a dodge of
-     * the plain style. A walk would cut the drawing off as soon as he is free, and he would stand upright at once (the author, Dec 26).
+     * the plain style. A walk would cut the drawing off as soon as he is free, and he would stand upright at once.
      */
     public boolean holdsTheLegsAt(float time) {
         return this.style == FightingStyle.DIVERGENT && this.move.isDodge() && time >= this.free && time < SorceryConfig.STYLE.divergentDodgeWalksFrom.get();

@@ -34,10 +34,10 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  * Whether the left mouse button hits or digs in battle mode when the crosshair is on a block.
  * <p>
  * <b>Always:</b> a Sorcerer's bare hands strike, so that a held button gives the special
- * ({@link #strikesNow}, the author's decision of 2026-12-25).
+ * ({@link #strikesNow}, the author's decision).
  * <p>
  * <b>A test switch:</b> with it on, the button breaks the block under the crosshair, whatever is in
- * the hand (the author's request of 2026-12-23). It wins over the rule above.
+ * the hand. It wins over the rule above.
  * <p>
  * {@code /sorcery test blocks} switches it on, and off when typed again. Like every other word
  * under {@code test} it exists only in the development run. It starts off with every start of

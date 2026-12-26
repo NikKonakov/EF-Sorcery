@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.fist;
 /**
  * How fast somebody runs who has to be at a certain place at a certain moment: the run-up of an attack out of a sprint with an
  * enemy near. One curve from the press to the blow. With one even speed for the steps and another one for the attack it
- * looked as if he shuffled his feet and then burst forward (the author, Dec 25).
+ * looked as if he shuffled his feet and then burst forward.
  * <p>
  * Worked out anew in every tick from what is left, because the enemy walks and the player turns. Plain Java without a
  * Minecraft import, so {@code RunUpRulesTest} proves it without the game.
@@ -39,7 +39,7 @@ public final class RunUpRules {
 
     /**
      * The room there will be at the blow. A zombie walks towards him all the time; measured to where it stands now, the room
-     * went away under his feet, and he braked to nothing and then burst forward (the gate, Dec 25).
+     * would go away under his feet, and he would brake to nothing and then burst forward.
      *
      * @param room   blocks left up to where the enemy is now
      * @param nearer blocks per second the enemy comes nearer
@@ -64,7 +64,7 @@ public final class RunUpRules {
     }
 
     /**
-     * The same for a move of long strides (the author, Dec 26: he "should run faster and not slow down"): he ends as much faster than the
+     * The same for a move of long strides (he "should run faster and not slow down"): he ends as much faster than the
      * even speed as he is slower than it now, so he gets evenly faster and never brakes, as long as there is room for that.
      */
     public static Step quickens(float speed, float room, float left, float seconds) {

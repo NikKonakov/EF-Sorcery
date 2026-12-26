@@ -13,7 +13,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * The last hit of a ground combo. It has a price: from the moment its hit window closes he stands in the struck pose and can
- * do nothing, no new series, no step, no block and no dodge, whether it landed or not (the author, Dec 26). After that comes
+ * do nothing, no new series, no step, no block and no dodge, whether it landed or not. After that comes
  * what is left of {@link BlowPause the pause}.
  * <p>
  * One thing is allowed all the time, or it would be lost: the special that follows a last hit that landed

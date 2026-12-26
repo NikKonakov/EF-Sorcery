@@ -8,7 +8,7 @@ import java.util.Optional;
  * The balance profiles: sets of numbers that decide how hard cursed energy hits and how fast it
  * comes back. One profile is in use for the whole world ({@code balance.profile}).
  * <p>
- * The author's reason (Dec 21): the mod dealt too much damage, and one set of numbers cannot be
+ * The author's reason: the mod dealt too much damage, and one set of numbers cannot be
  * both close to the anime and fair. So there are moods to choose from:
  * <ul>
  *   <li><b>Balanced</b>, the default: the energy of a full Focus is worth about one and a half

@@ -14,7 +14,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
- * Has a blow thrown this player off the floor? The author, Dec 26: whoever is struck and thrown back has not jumped, so his next
+ * Has a blow thrown this player off the floor? Whoever is struck and thrown back has not jumped, so his next
  * attack is not the one out of a jump. Until he lands he strikes as if he stood: the next hit of the series and the special from
  * standing or after a hit. Whoever jumped, walked over an edge or was lifted by a special of his own keeps the attacks of the air.
  * <p>

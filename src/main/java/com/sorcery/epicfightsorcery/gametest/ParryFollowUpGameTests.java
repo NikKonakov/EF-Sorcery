@@ -50,7 +50,7 @@ import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of what a parry opens (the author's pick of Dec 24): cursed energy fills the Focus, and
+ * GameTests of what a parry opens: cursed energy fills the Focus, and
  * the special key is the counter of the style. {@code CeGuardGameTests} has the parry itself and raises the guard
  * for both classes.
  * <p>

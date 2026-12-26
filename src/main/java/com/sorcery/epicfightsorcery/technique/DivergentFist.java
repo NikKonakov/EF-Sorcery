@@ -235,7 +235,7 @@ public final class DivergentFist {
         // Every Sorcerer has the first step, so every charged punch on a mob carries energy.
         StyleStep step = data.getStyleStep();
         // A special move that carries energy takes its Focus once, whatever it hits, and all of it. A leap
-        // of Mahito's chase takes a part of its own.
+        // of the Trickster's chase takes a part of its own.
         boolean special = fist && SpecialBlows.isStriking(player);
         float part = special ? SpecialBlows.focusPart(player) : 0.0F;
         DivergentFistRules.Plan plan;

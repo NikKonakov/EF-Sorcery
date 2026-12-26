@@ -54,7 +54,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
- * All damage can be set in the config, for each balance profile on its own (the author's wish of Dec 25). These tests
+ * All damage can be set in the config, for each balance profile on its own. These tests
  * change the numbers in the running server and look at the health an enemy without armor loses.
  * <p>
  * Every test sets the numbers, strikes and puts them back within one tick, so no other test ever sees them.
@@ -273,7 +273,7 @@ public final class DamageConfigGameTests {
     // What has to be played
     // =====================================================================
 
-    /** Todo's blow on the floor and its splash, the elbow drop with its fall, and the wave of a charged blow. */
+    /** The Powerhouse's blow on the floor and its splash, the elbow drop with its fall, and the wave of a charged blow. */
     @GameTest(template = "empty")
     public static void theFloorTheFallAndTheWaveHaveTheirNumbers(GameTestHelper helper) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_floor_damage", FightingStyle.BRACED);

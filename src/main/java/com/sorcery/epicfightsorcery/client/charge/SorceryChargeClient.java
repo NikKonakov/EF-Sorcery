@@ -14,7 +14,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Client-only entry point for the energy key (until Dec 25 the Charge key, roadmap step 2.6). It registers the
+ * Client-only entry point for the energy key (once the Charge key, roadmap step 2.6). It registers the
  * key and tells the server when the key goes down and when it comes up. Nothing else: what a press means is
  * decided by the server ({@code ce/EnergyKey}).
  * <p>

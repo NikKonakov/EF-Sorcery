@@ -55,7 +55,7 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the killing blow ({@code combat/KillingBlow}; the author, Dec 26): whoever dies of the closing blow of a special or of the last hit of a
+ * GameTests of the killing blow ({@code combat/KillingBlow}): whoever dies of the closing blow of a special or of the last hit of a
  * series flies further and lies on the floor before his body is gone. A living enemy is thrown as before.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -202,7 +202,7 @@ public final class KillingBlowGameTests {
     }
 
     /**
-     * The author, Dec 26: not only the one he strikes, but everybody whom the blows before have left half a heart. The first two blows of Return Blow
+     * Not only the one he strikes, but everybody whom the blows before have left half a heart. The first two blows of Return Blow
      * have spared two husks at his sides and one behind a wall, and a healthy one stands there too. When the last blow lands ahead of him, the two die
      * in the same tick and fly away from him. When it meets nobody, they live.
      */
@@ -270,7 +270,7 @@ public final class KillingBlowGameTests {
     }
 
     /**
-     * The author, Dec 26: whoever the Brawler kills knocks down the enemies his body flies into. A husk into three slimes, a husk into two husks, and a slime
+     * Whoever the Brawler kills knocks down the enemies his body flies into. A husk into three slimes, a husk into two husks, and a slime
      * into two husks, which splits where it lands. Nobody loses health, a cow in the way and a husk beside it stay as they are, and out of a blow of the
      * Powerhouse nobody falls.
      */

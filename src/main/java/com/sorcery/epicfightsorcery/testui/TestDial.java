@@ -10,8 +10,8 @@ import java.util.function.Supplier;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * The numbers a tester sets while he plays: the tab "Config" of the test menu on F7 and {@code /sorcery test set} (the author,
- * Dec 26: tabs, "for example Set, Config"). Each stands for one or more settings of the mod's config file, all of them read anew
+ * The numbers a tester sets while he plays: the tab "Config" of the test menu on F7 and {@code /sorcery test set}
+ * (tabs, "for example Set, Config"). Each stands for one or more settings of the mod's config file, all of them read anew
  * whenever they are needed, so a change counts at once; it is written into the file and is still there after a restart.
  * <p>
  * No damage here: that is the balance profile's, and its turn comes later.

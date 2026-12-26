@@ -35,7 +35,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageTypeTags;
 
 /**
- * GameTests of Itadori's two specials off the floor: the uppercut after the last hit, and the kick in the air. How they look and how he travels is the author's check in game.
+ * GameTests of the Brawler's two specials off the floor: the uppercut after the last hit, and the kick in the air. How they look and how he travels is the author's check in game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -97,7 +97,7 @@ public final class AirKickGameTests {
         helper.succeed();
     }
 
-    /** The author, Dec 26: a freeze frame when the fist touches. He is held with his head thrown back, and flies when that is over. */
+    /** A freeze frame when the fist touches. He is held with his head thrown back, and flies when that is over. */
     @GameTest(template = "empty")
     public static void theUppercutHoldsTheEnemyBeforeHeFlies(GameTestHelper helper) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_uppercut_freeze", FightingStyle.STEP_IN);
@@ -124,7 +124,7 @@ public final class AirKickGameTests {
         helper.succeed();
     }
 
-    /** The author, Dec 25: at the top of an ordinary uppercut there is no free second blow. He may do something else, a dodge for example. */
+    /** At the top of an ordinary uppercut there is no free second blow. He may do something else, a dodge for example. */
     @GameTest(template = "empty")
     public static void noOtherBlowFollowsAtTheTopOfTheUppercut(GameTestHelper helper) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_uppercut_top", FightingStyle.STEP_IN);
@@ -155,7 +155,7 @@ public final class AirKickGameTests {
         helper.succeed();
     }
 
-    /** The author, Dec 26: out of a plain jump a shield stops it, and whoever holds it keeps his feet. Thrown up he cannot hold it off. */
+    /** Out of a plain jump a shield stops it, and whoever holds it keeps his feet. Thrown up he cannot hold it off. */
     @GameTest(template = "empty")
     public static void aShieldStopsTheKickButNotInTheAir(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -191,7 +191,7 @@ public final class AirKickGameTests {
         helper.succeed();
     }
 
-    /** The author, Dec 25: five to six blocks and not twelve, so that he can catch up. On the floor and out of the air. */
+    /** Five to six blocks and not twelve, so that he can catch up. On the floor and out of the air. */
     @GameTest(template = "empty")
     public static void theKickThrowsFiveOrSixBlocks(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();

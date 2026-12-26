@@ -44,7 +44,7 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the movement keys from standing (the author, Dec 26): "sneak" gives the Brawler and the Powerhouse their counter, and
+ * GameTests of the movement keys from standing: "sneak" gives the Brawler and the Powerhouse their counter, and
  * "back" and a side key give everybody the special without a key.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -106,7 +106,7 @@ public final class NeutralKeyGameTests {
 
     /**
      * Every style, every movement key: the slot shows the move, the press begins it, and while it has to wait the same key gives the special without
-     * a key. Only "sneak" has a move of its own, in two styles: whoever walks round his enemy or away from him gets the special he always has (the author, Dec 26).
+     * a key. Only "sneak" has a move of its own, in two styles: whoever walks round his enemy or away from him gets the special he always has.
      */
     @GameTest(template = "empty")
     public static void aKeyHasItsMoveFromStandingAndIsNeverADeadKey(GameTestHelper helper) {
@@ -168,7 +168,7 @@ public final class NeutralKeyGameTests {
         return stands ? ticks : 0;
     }
 
-    /** The author, Dec 26: from neutral an empty wait costs him something, about half a second in which he is open. In the series it goes on as before. */
+    /** From neutral an empty wait costs him something, about half a second in which he is open. In the series it goes on as before. */
     @GameTest(template = "empty")
     public static void anEmptyWaitFromNeutralLeavesThePowerhouseOpen(GameTestHelper helper) {
         int inTheSeries = ticksOfTheStand(helper, true);

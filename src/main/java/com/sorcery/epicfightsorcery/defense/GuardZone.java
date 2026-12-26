@@ -22,7 +22,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The Zone: the small sweep out of the raised guard with which he makes room in a crowd (the author, Dec 26). It meets everybody close
+ * The Zone: the small sweep out of the raised guard with which he makes room in a crowd. It meets everybody close
  * around him, the same area for every style, however long the limb is that is drawn: so it asks who stands there, not what the limb touches.
  * Until it has landed a blow only hurts him and breaks nothing off ({@code special/SpecialProtection.cannotBeBrokenOff}).
  * When it comes is decided in {@link StyleDefense}, how long it stuns in {@code combat/HoldStun}, how far it pushes in

@@ -90,7 +90,7 @@ public final class BracedSpecials {
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, null);
     }
 
-    /** Out of the pose of the last hit. That hit has thrown the enemy back, and a short heavy leap takes Todo after him. */
+    /** Out of the pose of the last hit. That hit has thrown the enemy back, and a short heavy leap takes the Powerhouse after him. */
     static SpecialAnimation hammerAfterTheSeries(AnimationAccessor<SpecialAnimation> clip) {
         float topOfTheSwing = 0.455F;
         return hammer(clip, BLEND, SpecialPhases.HAMMER, SpecialHit.HAMMER, topOfTheSwing, topOfTheSwing, 0.0F,
@@ -149,7 +149,7 @@ public final class BracedSpecials {
     }
 
     /**
-     * Todo's two hands from above, into the floor: the end of his series, and of the run after a dropkick.
+     * The Powerhouse's two hands from above, into the floor: the end of his series, and of the run after a dropkick.
      *
      * @param loads   up to here the wind-up may be shown slowly
      * @param commits from here on the player cannot turn any more
@@ -167,7 +167,7 @@ public final class BracedSpecials {
         return blow;
     }
 
-    /** Todo's two hands have met nobody: the floor throws them over his head, and he stumbles a step on. */
+    /** The Powerhouse's two hands have met nobody: the floor throws them over his head, and he stumbles a step on. */
     static MissAnimation hammerMissed(AnimationAccessor<MissAnimation> clip, SpecialPhases phases) {
         MissAnimation missed = new MissAnimation(clip, SpecialTiming.missed(phases, 0.880F, 0.900F).movingOn());
         missed.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
@@ -175,7 +175,7 @@ public final class BracedSpecials {
     }
 
     /**
-     * Todo runs after whoever staggers from his broken block. The steps are made longer or shorter so that he is in front of him
+     * The Powerhouse runs after whoever staggers from his broken block. The steps are made longer or shorter so that he is in front of him
      * when both hands come down. He turns with the enemy and not with the player ({@code special/RunsAfter}).
      */
     static SpecialAnimation runsAfter(AnimationAccessor<SpecialAnimation> clip) {
@@ -187,7 +187,7 @@ public final class BracedSpecials {
     }
 
     /**
-     * Todo's hands, joined into one fist, go up behind his head and down on the floor. The first pictures show
+     * The Powerhouse's hands, joined into one fist, go up behind his head and down on the floor. The first pictures show
      * whom it is meant for: he turns with the player until he falls into the blow. He goes 0.65 blocks into it, less
      * when somebody stands nearer, because the fists have to come down at the enemy's feet and not behind him.
      */

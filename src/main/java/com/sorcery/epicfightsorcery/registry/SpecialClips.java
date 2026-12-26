@@ -110,7 +110,7 @@ public final class SpecialClips {
     /**
      * How a move ends that met nobody; empty for one that has no clip of its own for that.
      *
-     * @param outOfARun Mahito's first leap was {@link SorcerySpecials#CHASE_RUN}
+     * @param outOfARun the Trickster's first leap was {@link SorcerySpecials#CHASE_RUN}
      */
     public static Optional<Miss> missOf(SpecialMove move, boolean toTheLeft, boolean outOfARun) {
         if (move == SpecialMove.CHASE_START && outOfARun) {

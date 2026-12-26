@@ -28,7 +28,7 @@ public final class BalanceConfig {
                                ModConfigSpec.DoubleValue ceGainOnHitDealt, ModConfigSpec.DoubleValue ceGainOnHitTaken) {}
 
     /**
-     * The damage of every blow, for each profile on its own (the author, Dec 25). The list of them is {@link DamageKey};
+     * The damage of every blow, for each profile on its own. The list of them is {@link DamageKey};
      * read one through {@link #damage(DamageKey)}.
      */
     private final Map<BalanceProfile, Map<DamageKey, ModConfigSpec.DoubleValue>> damages = new EnumMap<>(BalanceProfile.class);

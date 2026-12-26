@@ -42,8 +42,8 @@ import yesman.epicfight.world.capabilities.skill.PlayerSkills;
 import yesman.epicfight.world.gamerule.EpicFightGameRules;
 
 /**
- * Gives a Sorcerer the skills of a Sorcerer, and a Human their own back (the author's request of
- * Dec 25: every limit is lifted and the skills equipped before return). It is the one place that
+ * Gives a Sorcerer the skills of a Sorcerer, and a Human their own back
+ * (every limit is lifted and the skills equipped before return). It is the one place that
  * changes Epic Fight's skill slots because of the path. {@link SorcererSlots} lists what a
  * Sorcerer's slots hold, {@link SkillSlotRules} is the rule.
  * <p>

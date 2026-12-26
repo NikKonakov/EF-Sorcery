@@ -189,7 +189,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * No stand-in is moved by his clips. So whom Mahito goes round stands where that one would be, seen from him, when the kick
+     * No stand-in is moved by his clips. So whom the Trickster goes round stands where that one would be, seen from him, when the kick
      * arrives: straight behind the place he starts from, on whichever side he goes round.
      */
     static <T extends Mob> T putBeforeTheSideKick(GameTestHelper helper, EntityType<T> type) {
@@ -248,7 +248,7 @@ public final class SpecialMoveGameTests {
         return plays(patch, SpecialClips.firstOf(move)) || SpecialClips.nearOf(move.phases()).stream().anyMatch(near -> plays(patch, near)) || move == SpecialMove.TWO_HAND_PUSH && plays(patch, SorcerySpecials.TWO_HAND_PUSH_NEAR);
     }
 
-    /** As if every blow met somebody: a ram of Todo's that hits nobody ends in its own pose and not in a roll. */
+    /** As if every blow met somebody: a ram of the Powerhouse's that hits nobody ends in its own pose and not in a roll. */
     static <T> T withoutTheRoll(Supplier<T> what) {
         double before = SorceryConfig.STYLE.bracedRamMissSeconds.get();
         SorceryConfig.STYLE.bracedRamMissSeconds.set(0.0);
@@ -414,7 +414,7 @@ public final class SpecialMoveGameTests {
         return clips;
     }
 
-    /** Each clip was loaded, holds its strikes in order, and only the dropkick, Todo's specials in the air, Mahito's leaps and Itadori's two in the air may lift the player. */
+    /** Each clip was loaded, holds its strikes in order, and only the dropkick, the Powerhouse's specials in the air, the Trickster's leaps and the Brawler's two in the air may lift the player. */
     @GameTest(template = "empty")
     public static void everySpecialFitsIntoItsClip(GameTestHelper helper) {
         List<AnimationAccessor<SpecialAnimation>> lifting = liftingClips();
@@ -477,7 +477,7 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
-    /** Only the third blow kills (the author, Dec 26); the two jabs leave half a heart. */
+    /** Only the third blow kills; the two jabs leave half a heart. */
     @GameTest(template = "empty")
     public static void onlyTheLastBlowOfReturnBlowKills(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_return_kills", FightingStyle.DIVERGENT);
@@ -576,7 +576,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * The author, Dec 26: "it needs a bigger hit box". 1.8 blocks from where he stamps to the edge of a body, straight ahead and halfway to the side, a small
+     * The author: "it needs a bigger hit box". 1.8 blocks from where he stamps to the edge of a body, straight ahead and halfway to the side, a small
      * slime too; and whoever he comes to stand beside. Nobody behind him. With an enemy beside the line he takes the one step, or he would run past him.
      */
     @GameTest(template = "empty")
@@ -703,7 +703,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * The author, Dec 26: a slime touched him in the middle of the kick out of a run, he was thrown back, and the kick went past. Now: in the
+     * A slime touched him in the middle of the kick out of a run, he was thrown back, and the kick went past. Now: in the
      * run before the jump anybody stops him. From the jump on nobody stops or pushes him, and a blow still costs its damage. When the kick
      * has landed, nothing hurts him while its picture stands, and nobody stops him until he is free. A kick that went past leaves him open.
      */
@@ -834,7 +834,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * The author, Dec 25: while he charges he can be hurt, but the attack cannot be broken off. From the press until the blow has gone
+     * While he charges he can be hurt, but the attack cannot be broken off. From the press until the blow has gone
      * past no blow stuns or pushes him, and each one costs him its damage; after a miss he can be stunned like anybody. A blow that
      * has landed is not broken off either, until he is free again ({@code special/Protection}). Nothing hurts him only while the picture of
      * his own heavy hit stands, and never before it.
@@ -1219,7 +1219,7 @@ public final class SpecialMoveGameTests {
         }
     }
 
-    /** The author, Dec 25: at least about five blocks, six for the slide and the dropkick, and nobody stands still while the wind-up plays. */
+    /** At least about five blocks, six for the slide and the dropkick, and nobody stands still while the wind-up plays. */
     @GameTest(template = "empty")
     public static void aSpecialOutOfASprintGoesFarAndNeverStandsInTheWindUp(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_far", FightingStyle.STEP_IN);
@@ -1251,7 +1251,7 @@ public final class SpecialMoveGameTests {
         for (Running running : Running.values()) {
             for (double distance : new double[] {1.0, 2.0, 3.0, 3.48, 3.88, 4.0, 4.58, 5.0, 5.18, 5.58, 5.78, 6.0, 6.18, 6.22, 6.38, 7.0, 8.0, 8.58, 9.5}) {
                 if (running == Running.LEAP && distance > 9.0) {
-                    // Mahito takes off earlier than the others, so he gets less than nine blocks far, his foot included.
+                    // The Trickster takes off earlier than the others, so he gets less than nine blocks far, his foot included.
                     continue;
                 }
                 Mob zombie = put(helper, EntityType.ZOMBIE, 0.0);
@@ -1325,9 +1325,9 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * The author, Dec 25: the attacks out of a run shuffled their feet, then burst forward; the ram struck before one saw
-     * it, and the dropkick and Mahito's leap hung in the air on the spot. Now the way is one curve of speed, with somebody near too, and
-     * the enemy is hit as the forearms or the soles arrive. And Dec 26: "the frames of the run-up must not be skipped", so the blow comes
+     * The attacks out of a run shuffled their feet, then burst forward; the ram struck before one saw
+     * it, and the dropkick and the Trickster's leap hung in the air on the spot. Now the way is one curve of speed, with somebody near too, and
+     * the enemy is hit as the forearms or the soles arrive. And the author: "the frames of the run-up must not be skipped", so the blow comes
      * after the whole wind-up of the settings, however near he is.
      */
     @GameTest(template = "empty")
@@ -1346,8 +1346,8 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * Two moves have two moments after a hit (the author, Dec 26): what goes on with the fight comes first, everything else when he has landed. After
-     * Mahito's leap out of a run it is the next leap, after the kick of Itadori's slide the next hit, a dodge and a block.
+     * Two moves have two moments after a hit: what goes on with the fight comes first, everything else when he has landed. After
+     * the Trickster's leap out of a run it is the next leap, after the kick of the Brawler's slide the next hit, a dodge and a block.
      */
     @GameTest(template = "empty")
     public static void theFightGoesOnBeforeTheLandingIsOver(GameTestHelper helper) {
@@ -1434,7 +1434,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * The gate, Dec 25: a zombie walks towards the player, and with the room measured to where it stood he braked to nothing
+     * A zombie walks towards the player, and with the room measured to where it stood he braked to nothing
      * and then burst forward. He never does, from the distance on at which there is room for a run at all; nearer
      * he gathers on the spot, and he never bursts forward.
      */
@@ -1576,7 +1576,7 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
-    /** The author, Dec 25: whoever misses out of a sprint loses his balance, and that is forward, because he was going there. */
+    /** Whoever misses out of a sprint loses his balance, and that is forward, because he was going there. */
     @GameTest(template = "empty")
     public static void aMissOutOfASprintGoesOnForward(GameTestHelper helper) {
         for (AnimationAccessor<MissAnimation> miss : List.of(SorcerySpecials.FLYING_KICK_MISS, SorcerySpecials.GUARD_CRASH_MISS, SorcerySpecials.DROPKICK_MISS,
@@ -1652,7 +1652,7 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
-    /** The author, Dec 25: off the enemy he gets well away, as in an attack with a retreat. Backwards an edge or a wall stops him as well. */
+    /** Off the enemy he gets well away, as in an attack with a retreat. Backwards an edge or a wall stops him as well. */
     @GameTest(template = "empty")
     public static void offTheEnemyHeGetsFarAwayAndStopsAtEdgesAndWalls(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_retreat", FightingStyle.FOLDING);
@@ -1894,7 +1894,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * The author, Dec 26: "Brawler has no special in the middle of the combo." Every style, every hit before the last that lands, with no key, with "left" and
+     * The author: "Brawler has no special in the middle of the combo." Every style, every hit before the last that lands, with no key, with "left" and
      * with "right": the special key, pressed in every tick from the swing on, gives a special. Which one is asked elsewhere. The log says how many ticks after
      * the contact: so long the player's client has to hear of the hit. What it does when that comes later stands in {@code SpecialRulesTest}.
      */
@@ -1975,7 +1975,7 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
-    /** Ticks for which the shove and the side sweep stun: longer than the other staggers (the author, Dec 26). */
+    /** Ticks for which the shove and the side sweep stun: longer than the other staggers. */
     private static int longerStun() {
         return (int) Math.round(SorceryConfig.SPECIAL.powerhouseStunSeconds.get() * 20.0);
     }
@@ -2109,7 +2109,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * After a hit of the series (the author, Dec 26): the one in front of him is only shoved aside, stays on his feet and stunned, and
+     * After a hit of the series: the one in front of him is only shoved aside, stays on his feet and stunned, and
      * the next ordinary hit is the second of the series and finds him without a turn. The one beside him flies off. A second sweep
      * in the same series does the same once more.
      */
@@ -2187,7 +2187,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * Four on the way of the arm (the author, Dec 26): whoever his last hit was about stays near him, though another one stands nearer, and
+     * Four on the way of the arm: whoever his last hit was about stays near him, though another one stands nearer, and
      * the next hit finds him. The three others go clearly further than after a sweep out of a dodge, two of them right past him, and
      * that neither moves him on nor takes him off his feet. When the arm does not reach that one, the nearest stays.
      */
@@ -2268,7 +2268,7 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * Todo's series takes the body of whoever it meets along (the author, Dec 26: "no impact is felt"): half a block to his left,
+     * The Powerhouse's series takes the body of whoever it meets along (the author: "no impact is felt"): half a block to his left,
      * back to the right, half a block away, and the last one onto his knees. None of that takes him out of reach of the next
      * hit, or out of the stun, and a wall at each side of him changes nothing but the way he can go.
      */
@@ -2523,7 +2523,7 @@ public final class SpecialMoveGameTests {
 
     /** The server's clock, seconds of one tick. */
     private static final float TICK = 0.05F;
-    /** The author's rule of Dec 24: every attack freezes in its struck pose for half a second at least. */
+    /** The author's rule: every attack freezes in its struck pose for half a second at least. */
     private static final float SHORTEST_POSE = 0.5F;
 
     /**
@@ -2667,7 +2667,7 @@ public final class SpecialMoveGameTests {
             }, IdentifierProvider.constant("epicfight_sorcery:test_blocker"));
     }
 
-    /** Whoever blocks the slide stops it: he is not kicked, and Itadori sits in front of him. */
+    /** Whoever blocks the slide stops it: he is not kicked, and the Brawler sits in front of him. */
     @GameTest(template = "empty")
     public static void aBlockedSlideGivesNoKick(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_slide_blocked", FightingStyle.STEP_IN);
@@ -2774,9 +2774,9 @@ public final class SpecialMoveGameTests {
     }
 
     /**
-     * The author's rule of Dec 25: every special with cursed energy belongs to Mastery, without exception. Before it a full
+     * The author's rule: every special with cursed energy belongs to Mastery, without exception. Before it a full
      * Focus and the energy key change nothing about the special of any style, and a press waits for the next blow. At Mastery
-     * the special sends one impact, however many blows it has, with all of the Focus; Mahito's with his third.
+     * the special sends one impact, however many blows it has, with all of the Focus; the Trickster's with his third.
      */
     @GameTest(template = "empty")
     public static void onlyAtMasteryASpecialCarriesEnergy(GameTestHelper helper) {

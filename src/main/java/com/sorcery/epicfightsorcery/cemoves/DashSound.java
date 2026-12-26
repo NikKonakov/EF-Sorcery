@@ -15,8 +15,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * How a Sorcerer's dash begins to sound: the dash and the dodges of his fighting style ({@link DefenseStep}) with the
- * foot that pushes him off (the author's pick of Dec 26; the landing hangs on the clip, {@code SorceryDefense}), and Epic
- * Fight's own Step, if he has that skill on, with the dash he picked on Dec 25. Epic Fight's own sound, a tap
+ * foot that pushes him off (the landing hangs on the clip, {@code SorceryDefense}), and Epic
+ * Fight's own Step, if he has that skill on, with the dash he picked. Epic Fight's own sound, a tap
  * of the block underfoot, is part of the Step's clip and still plays with it; a style's clip has only this one.
  * Folding's dash round behind the enemy is gone before one sees it, and has the swift sound, as the special that
  * does the same.

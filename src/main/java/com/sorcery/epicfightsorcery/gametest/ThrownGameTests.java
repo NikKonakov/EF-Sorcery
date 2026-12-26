@@ -41,7 +41,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The author, Dec 26: "When the player is struck and thrown back, he did not start a jump, but the attack out of a jump is used."
+ * The author: "When the player is struck and thrown back, he did not start a jump, but the attack out of a jump is used."
  * Whoever a blow threw off the floor strikes from the ground until he lands ({@link Airborne}); whoever left it by himself
  * strikes out of the air, as before.
  */
@@ -154,7 +154,7 @@ public final class ThrownGameTests {
     }
 
     /**
-     * The author, Dec 26: whom an enemy has thrown up gets the special he asks for when he lands, and nothing in the flight. As high in a jump of his own he
+     * Whom an enemy has thrown up gets the special he asks for when he lands, and nothing in the flight. As high in a jump of his own he
      * gets the special of the air at once.
      */
     @GameTest(template = "empty")

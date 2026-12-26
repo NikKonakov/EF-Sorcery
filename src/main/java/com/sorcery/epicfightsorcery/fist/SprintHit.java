@@ -34,10 +34,10 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
- * The hit out of a sprint of a bare-hand fighting style. It closes the distance and opens no series at once
- * (the author's rule of 2026-12-24): an enemy sees it coming, and after the contact the next hit and the next
+ * The hit out of a sprint of a bare-hand fighting style. It closes the distance and opens no series at once:
+ * an enemy sees it coming, and after the contact the next hit and the next
  * step wait ({@code style.sprint} in the config). A dodge and a block may follow right after the contact, as after
- * Epic Fight's own, and so may Mahito's leap when the hit has landed. Any other special waits like the next hit.
+ * Epic Fight's own, and so may the Trickster's leap when the hit has landed. Any other special waits like the next hit.
  */
 public class SprintHit extends DashAttackAnimation implements PhasedClip {
 

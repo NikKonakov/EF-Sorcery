@@ -59,7 +59,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *       {@link SpecialHit} says ({@link SpecialEffects}).</li>
  *   <li>{@link #tellOutcome}: hit, blocked or missed. How long the player stands open after the move depends
  *       on it ({@code fist/PhaseClock}), and his own client has to know.</li>
- *   <li>{@link SpecialProtection#beforeDamageTaken}: the two moves with raised forearms stop a blow from the front, and Todo, braced, takes one
+ *   <li>{@link SpecialProtection#beforeDamageTaken}: the two moves with raised forearms stop a blow from the front, and the Powerhouse, braced, takes one
  *       and answers it.</li>
  * </ol>
  * The energy of the Focus is not dealt here: {@code technique/DivergentFist} asks
@@ -375,7 +375,7 @@ public final class SpecialMoves {
             cast.somebodyThere = SpecialPaths.whoIsAhead(player, patch.getYRot(), SOMEBODY_IS_NEAR).isPresent();
         }
         boolean jumpsOnSomebody = AirDrop.isJumping(cast);
-        // The author, Dec 25: whoever was touched gets the kick. Only somebody who blocks stops the slide: no kick, and he sits
+        // Whoever was touched gets the kick. Only somebody who blocks stops the slide: no kick, and he sits
         // there in front of him. Whoever has died in that moment, of something else, he leaves behind and slides on.
         Optional<LivingEntity> kicked = cast.part == SpecialCast.Part.MOVE && cast.move == SpecialMove.SLIDE && cast.blockers.isEmpty()
             ? hit.stream().filter(LivingEntity::isAlive).findFirst() : Optional.empty();
@@ -481,7 +481,7 @@ public final class SpecialMoves {
     }
 
     /**
-     * The heel has met nothing but the floor (the author, Dec 25: "a miss: a little damage to himself"). Health and not a blow: a blow
+     * The heel has met nothing but the floor (the author: "a miss: a little damage to himself"). Health and not a blow: a blow
      * would break the ending off and could be blocked by armor. It never kills him.
      */
     private static void hurtsHisFoot(ServerPlayer player) {

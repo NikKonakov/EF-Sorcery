@@ -116,7 +116,7 @@ public final class SpecialBlows {
     }
 
     /**
-     * The part of a full Focus the blow that is landing takes, 0 to 1, for a leap of Mahito's
+     * The part of a full Focus the blow that is landing takes, 0 to 1, for a leap of the Trickster's
      * chase; 0 for every other special, whose price follows the style ladder.
      */
     public static float focusPart(ServerPlayer player) {

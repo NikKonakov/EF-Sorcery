@@ -15,7 +15,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * Read a value as {@code SorceryConfig.STYLE.name.get()}, only while a world is running.
  */
 public final class StyleConfig {
-    // ---- bare-hand fighting styles (the author's request of Dec 20; not in the design doc) ----
+    // ---- bare-hand fighting styles (not in the design doc) ----
     private static final String FINISHER_STUN_COMMENT =
         "Seconds the target can do nothing after the last hit of this style's ground combo, at least hold.afterHitSeconds. 0 = the clip's own Epic Fight stun stays.";
     private static final String HIT_STOP_STYLE_COMMENT =
@@ -89,7 +89,7 @@ public final class StyleConfig {
     /** Read it through {@link #secondDodgeBlocks}. */
     private final Map<DefenseMove, ModConfigSpec.DoubleValue> foldingSecondBlocks = new EnumMap<>(DefenseMove.class);
 
-    // ---- block, dash and dodge of the fighting styles (the author's pick of Dec 24; not in the design doc) ----
+    // ---- block, dash and dodge of the fighting styles (not in the design doc) ----
     /** Read them through {@link #defense}. */
     private final Map<FightingStyle, DefenseKeys> defenseKeys = new EnumMap<>(FightingStyle.class);
     private final Map<FightingStyle, SprintKeys> sprintKeys = new EnumMap<>(FightingStyle.class);

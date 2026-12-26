@@ -41,7 +41,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the impact of a heavy blow ({@code special/HeavyImpact}), with Final Blow and Mahito's headbutt and stomp. The kick of the slide, the other
+ * GameTests of the impact of a heavy blow ({@code special/HeavyImpact}), with Final Blow and the Trickster's headbutt and stomp. The kick of the slide, the other
  * one, is in {@link SlideGameTests}. The player's way and the ticks of the enemy are played here, one after the other, as in
  * the game. What the held picture, the shudder and the sound are like is the author's check in game.
  */
@@ -203,7 +203,7 @@ public final class HeavyImpactGameTests {
     }
 
     /**
-     * The author, Dec 26: whom the headbutt kills it does not throw. He goes down on the spot, and when he hits the floor everybody hostile round him is
+     * Whom the headbutt kills it does not throw. He goes down on the spot, and when he hits the floor everybody hostile round him is
      * hurt once, a little, and stands stunned where he is: a husk and a slime. A cow, and a husk further off, feel nothing.
      */
     @GameTest(template = "empty")

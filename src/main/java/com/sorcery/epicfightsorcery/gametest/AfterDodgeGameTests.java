@@ -53,7 +53,7 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the special to the side out of a dodge ({@code special/SideAfterDodge}; the author, Dec 26): a dodge to the left or right, then the
+ * GameTests of the special to the side out of a dodge ({@code special/SideAfterDodge}): a dodge to the left or right, then the
  * special key with no direction, and the blow comes at once and at the enemy he has dodged.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)

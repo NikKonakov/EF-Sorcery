@@ -17,7 +17,7 @@ public final class SorceryMovesets {
 
     /**
      * Divergent Fist, the plain style: its own four combo hits, sprint attack and air attack
-     * ({@link SorceryStyleHits}), its own stance, walk and run (all since Dec 23) and its own block
+     * ({@link SorceryStyleHits}), its own stance, walk and run and its own block
      * ({@link SorceryDefense}).
      * {@code SorceryFightingStyles.living} names the same stance, walk and run, and a GameTest
      * keeps the two lists equal.

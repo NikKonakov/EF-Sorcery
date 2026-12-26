@@ -16,9 +16,9 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
 import yesman.epicfight.world.capabilities.item.WeaponCapability;
 
 /**
- * Movesets and weapon presets of the three character fighting styles (the author's request of
- * Dec 20; see {@link FightingStyle}). Each style has its own stance, walk and run
- * ({@link #living}) and its own six hits ({@link SorceryStyleHits}), all since Dec 23.
+ * Movesets and weapon presets of the three character fighting styles
+ * (see {@link FightingStyle}). Each style has its own stance, walk and run
+ * ({@link #living}) and its own six hits ({@link SorceryStyleHits}).
  * <p>
  * The rules read a combo by position ({@code fist/FightingStyleRules.finisherIndex}), so its
  * length can change without a change to them. A new ground hit has to keep the speed rule,
@@ -71,7 +71,7 @@ public final class SorceryFightingStyles {
                          AnimationAccessor<? extends StaticAnimation> run) {}
 
     /**
-     * Each style has its own stance, walk and run (the author's word of 2026-12-21: a viewer
+     * Each style has its own stance, walk and run (a viewer
      * should name the style from the movement alone, and the old stance and run are not wanted).
      * One entry per style, so one style's clips can be replaced without touching the others.
      * <p>

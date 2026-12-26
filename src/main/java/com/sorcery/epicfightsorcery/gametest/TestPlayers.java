@@ -84,7 +84,7 @@ final class TestPlayers {
      * and a test must see the rules an ordinary player gets. A test about debug mode switches it on.
      * <p>
      * It also holds the energy key down for the player, as somebody does who wants energy in every blow: the
-     * tests written before the key (Dec 25) expect a punch with a full Focus to send it. A test about the key
+     * tests written before the key expect a punch with a full Focus to send it. A test about the key
      * lets it go first ({@link #letTheEnergyKeyGo}). The key is put down here and not through
      * {@code FocusCharge.setKeyHeld}, which asks Epic Fight about the player's clip: a player who has just
      * joined may not have one yet.

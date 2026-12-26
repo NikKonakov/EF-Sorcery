@@ -408,7 +408,7 @@ public final class HoldStunGameTests {
     }
 
     /**
-     * The author, Dec 26: the hit out of a sprint threw a mob on its back, where no ordinary hit lands, and "the combo cannot go
+     * The hit out of a sprint threw a mob on its back, where no ordinary hit lands, and "the combo cannot go
      * on". In every style it stuns him on his feet for the seconds of the style's setting, the first hit of the series, begun
      * as soon as the player may strike again, finds him still stunned and hurts him, and left alone he is free by himself.
      */
@@ -485,7 +485,7 @@ public final class HoldStunGameTests {
     private static final int TICKS_FOR_A_STYLE = 80;
 
     /**
-     * The author, Dec 26, from the game: after a parry he had the time for a whole Final Blow, and "to be passive pays more than to be
+     * The author, from the game: after a parry he had the time for a whole Final Blow, and "to be passive pays more than to be
      * active". After the Punish of a parry the enemy is free in the wind-up of every special, however soon it begins; the first hit of the
      * series and the counter still hold him until they land.
      */

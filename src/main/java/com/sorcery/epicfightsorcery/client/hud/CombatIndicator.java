@@ -12,8 +12,8 @@ import net.minecraft.client.player.LocalPlayer;
 
 /**
  * The combat indicator: the {@link CombatIcon} above the crosshair, shown while the server says the
- * player is in a real fight (added after the author's review of milestone M2). One sign is enough
- * (his request of 2026-12-26), so the thin red frame around the whole screen is off until a player
+ * player is in a real fight (added after the author's review of milestone M2). One sign is enough,
+ * so the thin red frame around the whole screen is off until a player
  * switches it on with F7.
  * <p>
  * It answers a question the two bars cannot: why did cursed energy stop coming back? In a real

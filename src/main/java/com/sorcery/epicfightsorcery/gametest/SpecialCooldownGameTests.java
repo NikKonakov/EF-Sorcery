@@ -48,7 +48,7 @@ import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the cooldown of the specials that prolong a combo ({@link SpecialCooldowns}, the author's wish of Dec 26). That a press for
+ * GameTests of the cooldown of the specials that prolong a combo ({@link SpecialCooldowns}, the author's wish). That a press for
  * nothing leaves the click for the next hit alone is decided on the player's own client and shows only in the game: here the press is refused
  * and the series stays where it was.
  */

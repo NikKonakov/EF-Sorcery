@@ -15,7 +15,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 /**
  * The hold for everybody Epic Fight does not animate: slimes, chickens, mobs of other mods. They have no flinch to play, so
  * this is their stun: wherever a zombie flinches or staggers, such a one stands still for the same time ({@link HoldStun},
- * {@link Stuns}). The author, Dec 26: "the first phase stuns him, so that he can't move, and the second phase hits him", and, for a
+ * {@link Stuns}). The author: "the first phase stuns him, so that he can't move, and the second phase hits him", and, for a
  * slime that nothing stopped: every blow holds it on the spot like a zombie.
  * <p>
  * Such a one stands where he is: he neither walks nor jumps nor thinks ({@code mixin/LivingEntityMixin} gives the game's own

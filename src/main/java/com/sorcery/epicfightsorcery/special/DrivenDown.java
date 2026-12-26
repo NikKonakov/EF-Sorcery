@@ -11,7 +11,7 @@ import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Server. The headbutt after the last hit of the Trickster's series has killed (the author, Dec 26: "in place of throwing him out he drives him into the
+ * Server. The headbutt after the last hit of the Trickster's series has killed (the author: "in place of throwing him out he drives him into the
  * ground and makes a splash"). The body goes down on the spot when the impact is over, and as it hits the floor the floor breaks and everybody
  * hostile round it staggers for a moment. Whoever survives the headbutt is thrown as before.
  */

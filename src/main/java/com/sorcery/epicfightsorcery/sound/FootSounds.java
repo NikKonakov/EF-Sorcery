@@ -5,7 +5,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import net.minecraft.sounds.SoundEvent;
 
 /**
- * The feet of a Sorcerer in the dash and the dodges of his fighting style (the author's pick of Dec 26): he pushes himself
+ * The feet of a Sorcerer in the dash and the dodges of his fighting style: he pushes himself
  * off, and later in the clip he is heard to stand again. The light styles tread lighter than the heavy ones, as with
  * the blows ({@link BlowSounds}). To try other sounds it is enough to replace the files under {@code sounds/dodge}.
  */

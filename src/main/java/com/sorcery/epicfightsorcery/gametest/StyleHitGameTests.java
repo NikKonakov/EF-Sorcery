@@ -160,7 +160,7 @@ public final class StyleHitGameTests {
 
     /**
      * The ground combo flows: in every style Epic Fight takes the next punch from the moment the hit
-     * window of the one before it closes, and not earlier. Only the last hit keeps the player longer. Todo's fists first go on
+     * window of the one before it closes, and not earlier. Only the last hit keeps the player longer. The Powerhouse's fists first go on
      * through the enemy for about a tenth of a second.
      */
     @GameTest(template = "empty")
@@ -340,7 +340,7 @@ public final class StyleHitGameTests {
     }
 
     /**
-     * Todo is slow, so his fists have the biggest boxes. Every ground hit of his and his air attack hurt two
+     * The Powerhouse is slow, so his fists have the biggest boxes. Every ground hit of his and his air attack hurt two
      * zombies who stand side by side in front of him; of the other styles' ground hits only the wide swing of the
      * plain style does. Nobody behind his back is hurt, and nobody behind a wall. The sprint attack is not part of this.
      */
@@ -455,7 +455,7 @@ public final class StyleHitGameTests {
     private record Charge(FightingStyle style, double opens, double arrives, double standOff, double goes, double[] standing, double[] walking) {}
 
     /**
-     * The author, Dec 25, of all four: he shuffled his feet and then burst forward, too fast and not far enough. He runs on
+     * The author of all four: he shuffled his feet and then burst forward, too fast and not far enough. He runs on
      * from the click, with somebody near too, hits as the limb arrives, and stops at an edge and at a wall.
      */
     @GameTest(template = "empty")
@@ -489,7 +489,7 @@ public final class StyleHitGameTests {
     private static final float LOOKS_DOWN_AT_IT = 40.0F;
 
     /**
-     * Found by reading the clips, Dec 26: a fist out of a run passed over a silverfish, however he looked at it. With a look down
+     * A fist out of a run passed over a silverfish, however he looked at it. With a look down
      * the chest bends as in the series, and the hit of Base, of the Brawler and of the Powerhouse meets a silverfish and a small
      * slime. The Trickster's knee does not hang at the chest: {@link #theKneeOutOfARunMeetsWhoeverIsLowBesideHimOrWalks}.
      */
@@ -528,7 +528,7 @@ public final class StyleHitGameTests {
     }
 
     /**
-     * The author, Dec 26: the Trickster's hit out of a run "is often hard to hit the enemy with". The knee alone passed over everything
+     * The Trickster's hit out of a run "is often hard to hit the enemy with". The knee alone passed over everything
      * low and beside somebody a block from his line, and he could not turn after one who walked across. Nobody has to look down for it.
      */
     @GameTest(template = "empty")
@@ -592,7 +592,7 @@ public final class StyleHitGameTests {
     }
 
     /**
-     * The author, Dec 26: the ram has stages. It lunges, then he fights for his balance and drags himself on, and if that meets
+     * The ram has stages. It lunges, then he fights for his balance and drags himself on, and if that meets
      * nobody either he rolls over his shoulder and lies open. A wall or an edge ends it after the lunge, and whoever he hits, or
      * blocks with a shield, stops him in the lunge.
      */
@@ -639,8 +639,8 @@ public final class StyleHitGameTests {
     }
 
     /**
-     * The author, Dec 26: whoever the ram meets at once gets all of it, and whoever it meets late gets less, on his body and on his
-     * block. The first stuns him as every hit out of a sprint, the second only as long as Todo is busy himself.
+     * Whoever the ram meets at once gets all of it, and whoever it meets late gets less, on his body and on his
+     * block. The first stuns him as every hit out of a sprint, the second only as long as the Powerhouse is busy himself.
      */
     @GameTest(template = "empty")
     public static void aRamThatComesLateIsWeak(GameTestHelper helper) {
@@ -1057,7 +1057,7 @@ public final class StyleHitGameTests {
         }
     }
 
-    /** Mahito's knee and his kick in the air: they reach an enemy at 1.2 blocks only with the way he runs or flies. */
+    /** The Trickster's knee and his kick in the air: they reach an enemy at 1.2 blocks only with the way he runs or flies. */
     private static boolean needsHimClose(FightingStyle style, AnimationAccessor<? extends AttackAnimation> hit) {
         SorceryStyleHits.Hits own = SorceryStyleHits.of(style);
         return style == FightingStyle.FOLDING && (hit == own.sprint() || hit == own.air());

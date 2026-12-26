@@ -31,11 +31,11 @@ public final class SorcererSlots {
     private SorcererSlots() {}
 
     /**
-     * The guard slot always holds CE Guard (the author's request of Dec 23), the dodge slot the dash
-     * and the dodges of the fighting style (his pick of Dec 24). A dodge is the way out for one who
+     * The guard slot always holds CE Guard, the dodge slot the dash
+     * and the dodges of the fighting style. A dodge is the way out for one who
      * blocks a crowd and is held in place again and again, because Epic Fight lets one start during
-     * the recoil of a blocked hit. Until Dec 25 an empty dodge slot was lent Epic Fight's Step.
-     * Nothing is lent now. What is forbidden comes from the config, see {@link #inUse}.
+     * the recoil of a blocked hit.
+     * What is forbidden comes from the config, see {@link #inUse}.
      */
     private static final SkillSlotRules RULES = new SkillSlotRules(Map.of(
         nameOf(SkillSlots.GUARD), new SlotRule(Hold.LOCKED, SorcerySkills.CE_GUARD.getId()),

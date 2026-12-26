@@ -13,7 +13,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Draws the special moves that are on cooldown (the author's request of Dec 26): chains and the
+ * Draws the special moves that are on cooldown: chains and the
  * seconds left over the slot when it shows such a move ({@link #drawOnSlot}), and a row of small
  * windows for the others ({@link #drawOthers}). The chains are {@link CooldownArt}. It decides
  * nothing: which moves wait, and how long, says {@link CooldownsShown}.

@@ -180,7 +180,7 @@ class TestPanelTest {
     }
 
     /**
-     * The author's remark of 2026-12-22: the panel covered "a bit less than half of the screen".
+     * The author's remark: the panel covered "a bit less than half of the screen".
      * That is what the first rule gave on a 2560x1440 screen, where the game has 427x240 GUI
      * pixels at GUI scale 6: half the width was allowed and half size was the smallest, so a
      * panel as long as the real one stood in two columns, 265 of 427 wide. Now a third of the
@@ -234,7 +234,7 @@ class TestPanelTest {
 
     @Test
     void thePanelStartsAtAboutSeventyPercentWithEvenLetters() {
-        // The author, 2026-12-22: at full size the panel was too large. It starts at the
+        // At full size the panel was too large. It starts at the
         // even-lettered size nearest to 70%, and may go down from there on a small screen.
         // After the even-lettered sizes come tenths, while a GUI pixel is still 1.5 screen pixels:
         // at GUI scale 4 that is 40% (1.6 pixels), and 30% (1.2) is left out.
@@ -295,7 +295,7 @@ class TestPanelTest {
     }
 
     // =====================================================================
-    // The short view (the author's request of 2026-12-22)
+    // The short view
     // =====================================================================
 
     @Test

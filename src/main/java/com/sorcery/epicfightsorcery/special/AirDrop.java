@@ -29,7 +29,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Todo's special after a long fall (the author, Dec 25; out of a jump he has the {@link Lariat} since Dec 26). Every way ends in the same blow: he
+ * The Powerhouse's special after a long fall (out of a jump he has the {@link Lariat}). Every way ends in the same blow: he
  * hangs, raises the elbow and drops like a stone. The ways that begin with less of a fall are put aside ({@link PutAside}): near an enemy he lands on
  * his head first, sits there as low as he can, throws himself up again and turns over, and the enemy hangs there limp until the elbow comes down on
  * him. {@link AirDropRules} says which way and how fast.
@@ -58,7 +58,7 @@ public final class AirDrop {
 
     /**
      * Seconds the enemy is held under him: until the elbow lands, and a second more at the very most. When it lands on
-     * nobody, or something stops Todo in the air, he has the enemy {@link #LETS_GO} seconds later.
+     * nobody, or something stops the Powerhouse in the air, he has the enemy {@link #LETS_GO} seconds later.
      */
     public static final float HOLDS = 2.81F;
     private static final float LETS_GO = 0.3F;
@@ -155,7 +155,7 @@ public final class AirDrop {
         }
     }
 
-    /** The elbow has landed, on him or beside him, or Todo was stopped. */
+    /** The elbow has landed, on him or beside him, or the Powerhouse was stopped. */
     static void letsGo(SpecialCast cast) {
         LivingEntity target = cast.pressed;
         cast.pressed = null;

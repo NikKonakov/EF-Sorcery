@@ -14,7 +14,7 @@ import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * In a special of several blows only the last one kills (the author, Dec 26): the blows before it ({@link SpecialHit#leavesHimAlive})
+ * In a special of several blows only the last one kills: the blows before it ({@link SpecialHit#leavesHimAlive})
  * take no more than down to half a heart, and go on landing. Whoever they have spared so dies of the last blow, whatever he wears. And when it
  * lands on anybody, everybody else near him whom they have spared dies with that one ({@link #takesTheOthers}).
  * <p>
@@ -50,7 +50,7 @@ final class LastBlowKills {
     }
 
     /**
-     * Server, in the tick of the last blow, once it has landed on somebody (the author, Dec 26: "not only the enemy who struck me, but all for whom
+     * Server, in the tick of the last blow, once it has landed on somebody (the author: "not only the enemy who struck me, but all for whom
      * the condition holds"). Everybody else whom the blows before it have left half a heart is struck by it too, if he is near and seen and
      * holds no block against the player. It is the same blow in every way, so he dies of it and flies away from the player. Nobody healthier is touched.
      */

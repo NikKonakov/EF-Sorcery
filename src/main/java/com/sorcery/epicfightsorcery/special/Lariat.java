@@ -20,7 +20,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Todo's special out of a jump (the author, Dec 26): the arm goes far back, he flies stretched behind it and takes everybody in front of
+ * The Powerhouse's special out of a jump: the arm goes far back, he flies stretched behind it and takes everybody in front of
  * him by the neck. {@link LariatRules} has the numbers.
  * <p>
  * The first half runs on the player's own client, which moves him; the second one on the server, which asks whom the arm meets.

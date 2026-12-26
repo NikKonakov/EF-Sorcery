@@ -94,7 +94,7 @@ class MoveOrderTest {
         assertEquals(MoveTrait.STOPPED, move(FightingStyle.STEP_IN, SpecialMove.AIR_KICK).block());
     }
 
-    /** The author, Dec 26: the Powerhouse is for a crowd and the Brawler for a duel, though his counter meets everybody in front of him. */
+    /** The Powerhouse is for a crowd and the Brawler for a duel, though his counter meets everybody in front of him. */
     @Test
     void thePowerhouseHasTheMostForACrowdAndTheBrawlerTheLeast() {
         for (FightingStyle style : FightingStyle.values()) {

@@ -27,7 +27,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * and nothing is sent unless something is wrong. A sword that comes into the hand puts its own skill into the
  * slot by itself.
  * <p>
- * That skill of a weapon is closed to a Sorcerer (the author's word of Dec 25, config
+ * That skill of a weapon is closed to a Sorcerer (the author's word, config
  * {@code skills.weaponSkills}): it is taken out again in the same tick, and the slot is as it is
  * for a Human's empty hand. A Human gets it back at once ({@link #giveWeaponSkillBack}).
  */

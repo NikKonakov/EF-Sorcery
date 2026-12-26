@@ -16,7 +16,7 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * The settings screen for the mod's numbers (the author's scheme of 2026-12-22: "mostly config
+ * The settings screen for the mod's numbers (the author: "mostly config
  * commands, in a config mode of their own").
  * <p>
  * The screen is NeoForge's own {@link ConfigurationScreen}, which builds itself from the

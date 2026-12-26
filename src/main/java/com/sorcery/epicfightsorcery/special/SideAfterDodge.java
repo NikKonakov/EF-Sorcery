@@ -18,7 +18,7 @@ import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
- * The special to the side out of a dodge to that side (the author, Dec 26: "you dodge, and then you use the special, and in the end it comes to the
+ * The special to the side out of a dodge to that side (the author: "you dodge, and then you use the special, and in the end it comes to the
  * same"). The dodge has been the way aside, so the clip begins later, where the blow winds up, and it goes at the enemy: without the roll or the
  * slip of its own, and without their protection. The key may be pressed in the dodge and for a moment after it, and no direction has to be held.
  * It is the same special with the same cooldown; while that runs, or without its stamina, the key gives what it always gives.

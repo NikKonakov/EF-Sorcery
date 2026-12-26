@@ -214,7 +214,7 @@ public final class RealEventGameTests {
     }
 
     /**
-     * The energy key (the new rules of the Focus, Dec 25), with real punches. Without it a punch is plain and
+     * The energy key, with real punches. Without it a punch is plain and
      * a full Focus stays full, however many land. A short press goes into the next punch that lands and is used
      * up by it. A second press takes the first one back.
      */
@@ -378,8 +378,8 @@ public final class RealEventGameTests {
     }
 
     /**
-     * What lands in the hand in the middle of a fight leaves the fist as strong as it was (the author's fault from
-     * the game, Dec 25: "sometimes the damage drops to one"). The game puts loot that is picked up into the first
+     * What lands in the hand in the middle of a fight leaves the fist as strong as it was (the author: "sometimes
+     * the damage drops to one"). The game puts loot that is picked up into the first
      * free slot, and for a bare-handed fighter that is the hand. The hand goes on swinging the fists' moves, so
      * the punch has to stay a Sorcerer's punch, on both roads. A weapon is no fist, a tool that fights with moves
      * of its own neither, and what the other hand holds changes nothing.

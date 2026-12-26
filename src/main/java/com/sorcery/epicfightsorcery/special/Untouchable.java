@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 /**
- * The part of a clip in which nothing gets at him (the author, Dec 26: some attacks have a second phase, "it must not be possible to
+ * The part of a clip in which nothing gets at him (some attacks have a second phase, "it must not be possible to
  * break it off, and it is to play to its end for sure; that is, he is invulnerable in it"). No damage, no stun and no push, until the clip's
  * last blow has landed or gone past. Never in the first part, in the ending of a miss, or after the last blow.
  * <p>

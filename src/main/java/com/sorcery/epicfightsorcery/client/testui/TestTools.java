@@ -30,7 +30,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The window "Test menu" on F7: test mode, the meters that never run out, and what a tester sets
- * often, as buttons (the author's asks of 2026-12-25 and 26). {@link TestUiClient} declares it.
+ * often, as buttons. {@link TestUiClient} declares it.
  * <p>
  * A button stands for a command and its hint names it. A press runs the command without a word in the
  * chat ({@link MenuCommands}): the button lights up, or a red line in the menu says why nothing

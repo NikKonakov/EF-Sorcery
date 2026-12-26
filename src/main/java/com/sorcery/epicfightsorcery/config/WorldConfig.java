@@ -18,7 +18,7 @@ public final class WorldConfig {
     /** Level of that effect, counted from 0: 0 = level I, 1 = level II. */
     public final ModConfigSpec.IntValue cursedMobBuffAmplifier;
 
-    // ---- hints at the future (the author's request of Dec 23; not in the design doc) ----
+    // ---- hints at the future (not in the design doc) ----
     public final ModConfigSpec.BooleanValue hintsEnabled;
     public final ModConfigSpec.DoubleValue hintsLastWordsChance;
 

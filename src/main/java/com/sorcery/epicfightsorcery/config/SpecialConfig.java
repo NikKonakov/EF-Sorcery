@@ -64,7 +64,7 @@ public final class SpecialConfig {
     private final ModConfigSpec.DoubleValue returnCatchUp;
     public final ModConfigSpec.DoubleValue headbuttCrack;
     public final ModConfigSpec.DoubleValue headbuttBrokenCrack;
-    // What follows a hit of Todo's series (special/FollowUps).
+    // What follows a hit of the Powerhouse's series (special/FollowUps).
     public final ModConfigSpec.DoubleValue followUpCatchUp;
     public final ModConfigSpec.DoubleValue powerhouseStunSeconds;
     public final ModConfigSpec.DoubleValue shoveWallSeconds;
@@ -76,12 +76,12 @@ public final class SpecialConfig {
     public final ModConfigSpec.DoubleValue afterDodgeSeconds;
     public final ModConfigSpec.DoubleValue afterDodgeStep;
     public final ModConfigSpec.DoubleValue shoveWallWithinSeconds;
-    // A charged blow of Todo on the floor (special/SpecialCharge, special/GroundWave).
+    // A charged blow of the Powerhouse on the floor (special/SpecialCharge, special/GroundWave).
     public final ModConfigSpec.DoubleValue chargedSplashBlocks;
     public final ModConfigSpec.DoubleValue chargedWaveBlocks;
     public final ModConfigSpec.DoubleValue chargedWaveSeconds;
     public final ModConfigSpec.DoubleValue chargedPushBlocks;
-    // Mahito's chase. Read them through chaseLimits and chaseCatchUp.
+    // The Trickster's chase. Read them through chaseLimits and chaseCatchUp.
     private final ModConfigSpec.IntValue chaseLeaps;
     private final ModConfigSpec.IntValue chaseLeapsUncharged;
     private final ModConfigSpec.DoubleValue chaseFocusShare;
@@ -422,7 +422,7 @@ public final class SpecialConfig {
         return runUpSpeed.get().floatValue();
     }
 
-    /** The numbers of Mahito's chase, for {@link ChaseRules}. */
+    /** The numbers of the Trickster's chase, for {@link ChaseRules}. */
     public ChaseRules.Limits chaseLimits() {
         return new ChaseRules.Limits(chaseLeaps.get(), chaseLeapsUncharged.get(),
             chaseFocusShare.get().floatValue(), (int) Math.round(chasePauseSeconds.get() * 20.0),
@@ -434,7 +434,7 @@ public final class SpecialConfig {
         return chaseCatchUp.get().floatValue();
     }
 
-    /** The same for the blow with both hands after the last hit of Todo's series. */
+    /** The same for the blow with both hands after the last hit of the Powerhouse's series. */
     public float hammerCatchUp() {
         return hammerCatchUp.get().floatValue();
     }

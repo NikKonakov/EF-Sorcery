@@ -1,8 +1,6 @@
 package com.sorcery.epicfightsorcery.defense;
 
 import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.hitstop.HitKind;
-import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import java.util.Optional;
 import net.minecraft.world.InteractionHand;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -18,7 +16,7 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 import yesman.epicfight.world.damagesource.StunType;
 
 /**
- * The Punish: a quick, light blow to the body out of the raised guard (the author, Dec 26). When it comes and whom it meets is
+ * The Punish: a quick, light blow to the body out of the raised guard. When it comes and whom it meets is
  * decided in {@link StyleDefense}.
  * <p>
  * It is a clip of the guard and no attack of Epic Fight's, because every attack of Epic Fight's drops the guard when it begins. So it

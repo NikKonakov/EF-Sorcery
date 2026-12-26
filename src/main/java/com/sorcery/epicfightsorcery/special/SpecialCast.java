@@ -27,17 +27,17 @@ public final class SpecialCast {
         MOVE,
         /** The slide touched somebody: the kick. */
         KICK,
-        /** Todo's blow on the ground was charged: he tears the wave out. */
+        /** The Powerhouse's blow on the ground was charged: he tears the wave out. */
         WAVE,
-        /** Todo was braced, or Itadori in his stance, and somebody has struck at him: the answer. */
+        /** The Powerhouse was braced, or the Brawler in his stance, and somebody has struck at him: the answer. */
         ANSWER,
-        /** Mahito has pushed off the enemy with energy, and the long rush carries him back. */
+        /** The Trickster has pushed off the enemy with energy, and the long rush carries him back. */
         RUSH,
-        /** Todo's dropkick has broken a block, and he runs after the enemy ({@link RunsAfter}). */
+        /** The Powerhouse's dropkick has broken a block, and he runs after the enemy ({@link RunsAfter}). */
         RUN,
-        /** Todo has jumped up from the enemy, or missed him: the elbow comes down ({@link AirDrop}). */
+        /** The Powerhouse has jumped up from the enemy, or missed him: the elbow comes down ({@link AirDrop}). */
         DROP,
-        /** Mahito's headbutt has killed: he drives the body into the floor ({@link DrivenDown}). */
+        /** The Trickster's headbutt has killed: he drives the body into the floor ({@link DrivenDown}). */
         DRIVES_DOWN,
         /** It met nobody and has an ending of its own for that. */
         MISSED,
@@ -91,17 +91,17 @@ public final class SpecialCast {
     boolean focusSpent;
     /** A blow of this special has filled the Focus: a plain special fills like one blow, however many it has. */
     boolean filledFocus;
-    /** The last leap of Mahito's chase: whoever it hits falls. */
+    /** The last leap of the Trickster's chase: whoever it hits falls. */
     boolean laysDown;
     /** The move is a leap and counts in the chase. */
     boolean inTheChase;
-    /** Mahito goes round the enemy on the left side, or Todo strikes, Itadori wheels or Base rolls to the left: a clip of its own, and no mirrored one. */
+    /** The Trickster goes round the enemy on the left side, or the Powerhouse strikes, the Brawler wheels or Base rolls to the left: a clip of its own, and no mirrored one. */
     boolean toTheLeft;
-    /** Mahito pushes off with energy, and the Focus holds a second share: the flip goes further, a clip of its own, and the rush follows. */
+    /** The Trickster pushes off with energy, and the Focus holds a second share: the flip goes further, a clip of its own, and the rush follows. */
     boolean flipsFar;
     /** The flip has come to the picture out of which the rush begins: it does or it does not, once. */
     boolean rushAsked;
-    /** Whose block the dropkick has broken: Todo runs after him out of his roll. Null once that has been decided. */
+    /** Whose block the dropkick has broken: the Powerhouse runs after him out of his roll. Null once that has been decided. */
     @Nullable LivingEntity runsAfter;
     /** That run has begun; the way he was turned then; and from here on he does it, whoever is there: the blow at its end, or the jump onto the enemy. */
     boolean ran;
@@ -111,7 +111,7 @@ public final class SpecialCast {
     @Nullable Vec3 tookOff;
     /** Where the player stood a tick ago. */
     @Nullable Vec3 lastPlace;
-    /** Todo's special in the air: which way it goes, null for every other move; and whom he turns to at the press. */
+    /** The Powerhouse's special in the air: which way it goes, null for every other move; and whom he turns to at the press. */
     @Nullable AirDropRules.Way air;
     @Nullable LivingEntity turnsTo;
     /** Blocks he rises from the enemy's head, and he has turned over up there. */
@@ -124,9 +124,9 @@ public final class SpecialCast {
     boolean isDown;
     boolean fallPaid;
 
-    /** Mahito's leap out of a run: the same drawing, but it carries him as far as a dash. */
+    /** The Trickster's leap out of a run: the same drawing, but it carries him as far as a dash. */
     boolean outOfARun;
-    /** Mahito stands on the floor when his storm of kicks begins: a clip of its own, in which he hops up to the first kick. */
+    /** The Trickster stands on the floor when his storm of kicks begins: a clip of its own, in which he hops up to the first kick. */
     boolean hopsUp;
     /** Somebody is near: another drawing of the same move. Base pushes with one step in place of three, and out of a run he gathers in place of running. */
     @Nullable AnimationAccessor<SpecialAnimation> near;
@@ -135,7 +135,7 @@ public final class SpecialCast {
     int nextOfTheSeries;
     /** Whom the sweep in the middle of a series leaves within reach of that hit; everybody else flies off. Null for every other move. */
     @Nullable LivingEntity staysInReach;
-    /** Which stance Itadori waits in: 0 is the usual one, the others come rarely ({@link CounterRules#stance}). */
+    /** Which stance the Brawler waits in: 0 is the usual one, the others come rarely ({@link CounterRules#stance}). */
     int stance;
     /** Seconds at the beginning of the clip that were not played, because an enemy is near or he is in the air. */
     float leavesOut;
