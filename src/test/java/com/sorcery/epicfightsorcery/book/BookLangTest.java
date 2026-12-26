@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.feat.Feat;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.item.RelicOutcome;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -104,17 +105,25 @@ class BookLangTest {
                 keys.add(move.nameKey());
                 keys.add(move.descriptionKey());
                 MovesPage.styleKey(style, move).ifPresent(keys::add);
-                if (move.group().special() && move.when().afterAHit()) {
-                    keys.add(move.group().roleKey());
-                }
                 if (move.when() != BookMove.When.ALWAYS) {
                     keys.add(move.when().nameKey());
+                    keys.add(move.when().aloneKey());
                 }
             }
+            for (GuideMove move : GuideMove.of(style, SpecialHit::breaksBlockByDefault)) {
+                keys.add(move.whenKey(true));
+                keys.add(move.whenKey(false));
+            }
         }
-        for (String text : List.of("starters", "hit", "special", "hold", "after", "rest", "keys", "bare", "battle", "when", "after_a_hit", "this_style",
-                "hands_full", "empty_slot")) {
-            keys.add("book.epicfight_sorcery.moves." + text); // client/book/MovesView
+        for (String text : List.of("hit", "special", "hold", "keys", "bare", "battle", "when", "side_or_dodge", "this_style", "hands_full", "empty_slot", "sort")) {
+            keys.add("book.epicfight_sorcery.moves." + text); // client/book/MovesView and MoveOrderMenu
+        }
+        for (MoveOrder order : MoveOrder.values()) {
+            keys.add(order.nameKey());
+        }
+        for (MoveTrait trait : MoveTrait.values()) {
+            keys.add(trait.nameKey());
+            keys.add(trait.descriptionKey());
         }
         keys.add("book.epicfight_sorcery.style.view.steps");
         keys.add("book.epicfight_sorcery.style.view.moves");

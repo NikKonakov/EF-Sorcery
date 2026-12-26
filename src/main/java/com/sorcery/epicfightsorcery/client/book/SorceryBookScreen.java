@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.book;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import java.util.Locale;
 
@@ -124,6 +125,8 @@ public class SorceryBookScreen extends Screen {
     private StepDiagramView diagram;
     /** The guide to the moves; null while the Style page shows its steps, on the other tabs and for a Human. */
     private MovesView moves;
+    /** The funnel on that page and its window with the orders; null while the page shows something else. */
+    private MoveOrderMenu orders;
     /** The kills with each special the next step still asks for, beside the steps; null while it asks for none. */
     private KillsLeftView killsLeft;
     /** The burned palm on the step that calls the player to choose a style, or null. */
@@ -221,11 +224,13 @@ public class SorceryBookScreen extends Screen {
         this.brand = null;
         this.styles = null;
         this.changeButton = null;
+        boolean ordersOpen = this.orders != null && this.orders.isOpen();
+        this.orders = null;
         if (stylePage) {
-            this.initStyleTab();
+            this.initStyleTab(ordersOpen);
         }
         this.moves = stylePage && lastStyleView == StyleView.MOVES
-                ? new MovesView(this.font, this.look().accent(), this.shown.fightingStyle(), this.left, this.top) : null;
+                ? new MovesView(this.font, this.look().accent(), this.shown.fightingStyle(), MoveOrderMenu.order(), this.left, this.top) : null;
         this.diagram = this.shown.isSorcerer() && this.moves == null && this.styles == null ? this.createDiagram() : null;
         List<SpecialGoal> asked = this.shown.style().specials();
         this.killsLeft = stylePage && lastStyleView == StyleView.STEPS && !asked.isEmpty()
@@ -266,7 +271,7 @@ public class SorceryBookScreen extends Screen {
     }
 
     /** Left of the small book: the buttons that switch between the steps, the moves and the four styles. */
-    private void initStyleTab() {
+    private void initStyleTab(boolean ordersOpen) {
         int x = this.left + STYLE_VIEWS_RIGHT;
         for (StyleView view : StyleView.values()) {
             x -= StyleViewButton.widthOf(this.font, view.title());
@@ -280,10 +285,20 @@ public class SorceryBookScreen extends Screen {
             STYLES_LOCK.isAbsent();
         }
         switch (lastStyleView) {
-            case STEPS, MOVES -> {
+            case STEPS -> {
             }
+            case MOVES -> this.initOrders(ordersOpen);
             case STYLES -> this.initStyles();
         }
+    }
+
+    /** The funnel over the right end of the moves. */
+    private void initOrders(boolean open) {
+        MoveOrderMenu menu = new MoveOrderMenu(this.font, this.look().accent(), this.left + MovesView.LEFT + MovesView.WIDTH + 2,
+                this.top + MovesView.TOP - 4, open, () -> this.needsRebuild = true);
+        this.orders = menu;
+        this.addRenderableOnly((graphics, mouseX, mouseY, partialTick) -> menu.drawWindow(graphics));
+        menu.buttons().forEach(this::addRenderableWidget);
     }
 
     /** The triangle, and under its plate the button to the choice, once there is one. */
@@ -449,7 +464,24 @@ public class SorceryBookScreen extends Screen {
             this.onClose();
             return true;
         }
+        if (keyCode == InputConstants.KEY_ESCAPE && this.ordersAreOpen()) {
+            this.orders.close();
+            return true;
+        }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    /** A click beside the window with the orders closes it, and still does what it does there. */
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (this.ordersAreOpen() && !this.orders.holds(mouseX, mouseY)) {
+            this.orders.close();
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    private boolean ordersAreOpen() {
+        return this.orders != null && this.orders.isOpen();
     }
 
     /** False keeps a single-player world running while the book is open. */
@@ -518,7 +550,7 @@ public class SorceryBookScreen extends Screen {
             if (this.trials != null) {
                 this.trials.drawHint(graphics, mouseX, mouseY, this.width, this.height);
             }
-            if (this.moves != null) {
+            if (this.moves != null && !this.ordersAreOpen()) {
                 this.moves.drawHint(graphics, mouseX, mouseY, this.width, this.height);
             }
         }

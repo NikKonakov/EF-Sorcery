@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.sorcery.epicfightsorcery.book.BookMove;
-import com.sorcery.epicfightsorcery.book.BookMove.Group;
 import com.sorcery.epicfightsorcery.book.MovesPage;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import java.io.IOException;
@@ -45,41 +44,5 @@ class HintTableTest {
                 assertTrue(labels + HintBox.COLUMN_GAP + words <= HintBox.TEXT_WIDTH, style + ", " + move.id() + " is too wide");
             }
         }
-    }
-
-    @Test
-    void everyNameFitsItsColumnAndEveryRowThePage() throws IOException {
-        JsonObject lang = StyleChoiceTextTest.lang();
-        for (FightingStyle style : FightingStyle.values()) {
-            List<BookMove> moves = MovesPage.of(style);
-            for (BookMove move : moves) {
-                if (move.group() == Group.ENERGY) {
-                    continue;
-                }
-                assertFits(lang, move.nameKey(), move.group().special() ? MovesView.SPECIAL_WIDTH : MovesView.HIT_WIDTH);
-                assertFits(lang, move.when().nameKey(), MovesView.MOMENT_WIDTH);
-                if (move.group().special() && move.when().afterAHit()) {
-                    assertFits(lang, move.group().roleKey(), MovesView.HIT_WIDTH);
-                }
-            }
-            int rows = MovesView.momentsOf(moves).size() + MovesView.afterAHit(moves).size();
-            assertTrue(rows * MovesView.CLOSEST_ROW <= MovesView.ROOM, style + " has " + rows + " rows");
-        }
-    }
-
-    /** The table shares a row between a hit and a special of the same moment: no hit may fall out of it. */
-    @Test
-    void theTableShowsEveryMove() {
-        for (FightingStyle style : FightingStyle.values()) {
-            List<BookMove> moves = MovesPage.of(style);
-            List<MovesView.Moment> moments = MovesView.momentsOf(moves);
-            assertEquals(MovesPage.part(moves, Group.HITS), moments.stream().map(MovesView.Moment::hit).filter(hit -> hit != null).toList());
-            assertEquals(moves.stream().filter(move -> move.group() != Group.ENERGY).count(),
-                moments.stream().filter(moment -> moment.hit() != null).count() + moments.size() + MovesView.afterAHit(moves).size());
-        }
-    }
-
-    private static void assertFits(JsonObject lang, String key, int width) {
-        assertTrue(StyleChoiceTextTest.width(lang.get(key).getAsString()) <= width, key + " is too wide");
     }
 }

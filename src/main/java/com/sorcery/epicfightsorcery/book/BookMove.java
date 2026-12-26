@@ -17,28 +17,21 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
      * four: it needs no hit before it, or it comes after one and the enemy stays near, or it waits for a blow, or it ends the series.
      */
     public enum Group {
-        HITS("hit", false),
-        STARTERS("starter", true),
-        EXTENDERS("extender", true),
-        COUNTERS("counter", true),
-        ENDERS("ender", true),
-        ENERGY("energy", false);
+        HITS(false),
+        STARTERS(true),
+        EXTENDERS(true),
+        COUNTERS(true),
+        ENDERS(true),
+        ENERGY(false);
 
-        private final String id;
         private final boolean special;
 
-        Group(String id, boolean special) {
-            this.id = id;
+        Group(boolean special) {
             this.special = special;
         }
 
         public boolean special() {
             return this.special;
-        }
-
-        /** One word beside a special that follows a hit: what it does in a combo. A starter has none, the page's upper part is theirs. */
-        public String roleKey() {
-            return "book.epicfight_sorcery.moves.role." + this.id;
         }
     }
 
@@ -80,6 +73,11 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
         /** A few words beside the move's name. */
         public String nameKey() {
             return "book.epicfight_sorcery.moves.when." + this.id;
+        }
+
+        /** The same where nothing else says that the move comes after a hit. */
+        public String aloneKey() {
+            return this.afterAHit() ? this.nameKey() + ".alone" : this.nameKey();
         }
     }
 

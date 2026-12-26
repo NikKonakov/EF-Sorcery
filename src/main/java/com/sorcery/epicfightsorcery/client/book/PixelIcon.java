@@ -44,6 +44,18 @@ enum PixelIcon {
             "     #     ",
             "     #     ",
             "     #     "),
+    /** Another order for the moves of the guide. */
+    FUNNEL(
+            "###########",
+            "###########",
+            " ######### ",
+            "  #######  ",
+            "   #####   ",
+            "    ###    ",
+            "    ###    ",
+            "    ###    ",
+            "    ##     ",
+            "    #      "),
     /** A later step. */
     PADLOCK(
             "  ###  ",

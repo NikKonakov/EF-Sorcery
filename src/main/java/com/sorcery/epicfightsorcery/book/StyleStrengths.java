@@ -311,7 +311,7 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
         };
     }
 
-    private static SpecialMove specialOf(BookMove move) {
+    static SpecialMove specialOf(BookMove move) {
         return Arrays.stream(SpecialMove.values()).filter(special -> special.id().equals(move.id())).findFirst().orElseThrow();
     }
 }
