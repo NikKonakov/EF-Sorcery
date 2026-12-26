@@ -59,7 +59,7 @@ public final class SorceryDefense {
      * @param parries one for each arm, played in turn
      * @param answer  the counter after a blow that was parried or dodged
      * @param punish  the quick blow out of the raised guard
-     * @param zone    the small sweep when he lets go of the guard after a blocked blow
+     * @param zone    the small sweep out of the raised guard after a blocked blow
      * @param steps   the dash and the three dodges
      */
     public record Clips(AnimationAccessor<StaticAnimation> guard,

@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.defense.DefenseNumbers;
 import com.sorcery.epicfightsorcery.defense.DefenseState;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.defense.DodgesLeft;
+import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
@@ -25,6 +26,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.TurnRound;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -98,6 +100,7 @@ public final class DefenseGameTests {
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
         patch.resetHolding();
         SorcererSkills.settle(player);
+        SpecialSlot.settle(player);
         SkillContainer punch = patch.getSkill(SkillSlots.COMBO_ATTACKS);
         if (punch.getSkill() == null) {
             punch.setSkill(EpicFightSkills.COMBO_ATTACKS.get());
@@ -118,6 +121,7 @@ public final class DefenseGameTests {
         player.setData(SorceryAttachments.CHASE, new ChaseState());
         SorceryPlayers.get(player).reset();
         SorcererSkills.settle(player);
+        SpecialSlot.settle(player);
     }
 
     private static boolean plays(ServerPlayerPatch patch, AnimationAccessor<? extends StaticAnimation> clip) {
@@ -163,6 +167,21 @@ public final class DefenseGameTests {
         return patch.getSkill(SkillSlots.COMBO_ATTACKS).requestCasting(patch, new CompoundTag());
     }
 
+    private static boolean specialKey(ServerPlayerPatch patch) {
+        return patch.getSkill(SkillSlots.WEAPON_INNATE).requestCasting(patch, new CompoundTag());
+    }
+
+    /** Runs until this clip begins. @return the ticks it took, or -1 when it did not come */
+    private static int ticksUntil(ServerPlayerPatch patch, AnimationAccessor<? extends StaticAnimation> clip) {
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP; tick++) {
+            if (plays(patch, clip)) {
+                return tick;
+            }
+            patch.preTick();
+        }
+        return -1;
+    }
+
     /** Presses in every tick, as Epic Fight repeats a press that came early, until a punch begins. */
     private static boolean punchAsSoonAsItMay(ServerPlayerPatch patch) {
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP; tick++) {
@@ -178,44 +197,177 @@ public final class DefenseGameTests {
     // Block, parry and answer
     // =====================================================================
 
+    /** What he does once a blow is stopped. */
+    private enum Then {
+        /** After a block: he lets go of its key and clicks. */
+        LETS_GO_AND_CLICKS,
+        /** After a parry, at once, with the guard still up. */
+        CLICKS,
+        PRESSES_THE_SPECIAL_KEY
+    }
+
     /**
-     * In every style: a blocked blow plays the style's recoil, a parried one its parry, and with the guard let go the
-     * next punch is the style's Zone after a block and its counter after a parry. The punch after that is the first of the series,
-     * which neither has used up.
+     * In every style: a blocked blow plays the style's recoil, a parried one its parry. Out of a block that he lets go of, a click is the first
+     * hit of the series. After a parry the Punish comes first, whatever he presses, and then the first hit of the series for a
+     * click or the counter for the special key. The punch after the counter is the first of the series, which it has not used up.
      */
     @GameTest(template = "empty")
     public static void everyStyleBlocksParriesAndAnswersItsOwnWay(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
             SorceryDefense.Clips own = SorceryDefense.of(style);
-            for (boolean parry : new boolean[] {false, true}) {
+            var firstHit = SorceryStyleHits.of(style).combo().get(0);
+            for (Then then : Then.values()) {
+                boolean parry = then != Then.LETS_GO_AND_CLICKS;
                 ServerPlayerPatch patch = fighter(helper, "sorcery_defense_answer", style);
                 ServerPlayer player = patch.getOriginal();
-                Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
-                String what = style.id() + (parry ? ", parry" : ", block");
+                Mob zombie = toughZombie(helper, 1.2);
+                String what = style.id() + ", " + then;
                 if (!parry) {
                     raiseGuardForAPlainBlock(helper, patch);
                 } else {
                     player.removeData(SorceryAttachments.PARRY_TIMER);
                     CeGuardGameTests.raiseGuard(helper, player);
                 }
-                boolean stopped = !patch.tryHurt(player.damageSources().mobAttack(zombie), 3.0F).resultType.dealtDamage();
+                boolean stopped = !blow(patch, zombie).dealtDamage();
                 boolean clip = parry ? own.parries().stream().anyMatch(one -> plays(patch, one)) : plays(patch, own.recoil());
                 if (!stopped || !clip || !isOpen(player)) {
                     wrong.add(what + ": stopped " + stopped + ", plays " + playing(patch) + ", answer open " + isOpen(player));
                 }
-                patch.resetHolding();
-                boolean answers = punchAsSoonAsItMay(patch) && plays(patch, parry ? own.answer() : own.zone());
-                String first = playing(patch);
-                boolean closed = !isOpen(player);
-                patch.preTick();
-                boolean goesOn = punchAsSoonAsItMay(patch) && plays(patch, SorceryStyleHits.of(style).combo().get(0));
-                if (!answers || !closed || !goesOn) {
-                    wrong.add(what + ": the next punch is " + first + ", still open " + !closed + ", the one after it " + playing(patch));
+                boolean right;
+                String seen;
+                if (then == Then.LETS_GO_AND_CLICKS) {
+                    patch.getSkill(SkillSlots.GUARD).requestCancel(patch, null);
+                    right = punch(patch) && plays(patch, firstHit);
+                    seen = "the click is " + playing(patch);
+                } else {
+                    boolean special = then == Then.PRESSES_THE_SPECIAL_KEY;
+                    boolean taken = special ? specialKey(patch) : punch(patch);
+                    boolean waits = own.parries().stream().anyMatch(one -> plays(patch, one));
+                    int punishes = ticksUntil(patch, own.punish());
+                    float health = zombie.getHealth();
+                    int follows = ticksUntil(patch, special ? own.answer() : firstHit);
+                    boolean pricked = zombie.getHealth() < health;
+                    boolean closed = !isOpen(player) && !patch.isHoldingAny();
+                    boolean goesOn = true;
+                    if (special) {
+                        patch.preTick();
+                        goesOn = punchAsSoonAsItMay(patch) && plays(patch, firstHit);
+                    }
+                    right = taken && waits && punishes >= 0 && follows > 0 && pricked && closed && goesOn;
+                    seen = "taken " + taken + ", the parry plays on " + waits + ", Punish after " + punishes + " ticks, it lands " + pricked + ", what he pressed after "
+                        + follows + " more, closed and guard down " + closed + ", the series after it " + goesOn + ", plays " + playing(patch);
+                }
+                if (!right) {
+                    wrong.add(what + ": " + seen);
                 }
                 zombie.discard();
                 leave(patch);
             }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * With the guard up both keys wait for a blow. Before one, the attack key and the special key do nothing, and the guard stays; the same with
+     * a press that is older than the blow and with one that comes too late. A blow that has broken the guard opens nothing.
+     */
+    @GameTest(template = "empty")
+    public static void inTheRaisedGuardAKeyNeedsAFreshBlow(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            for (boolean special : new boolean[] {false, true}) {
+                ServerPlayerPatch patch = fighter(helper, "sorcery_defense_fresh", style);
+                ServerPlayer player = patch.getOriginal();
+                Mob zombie = toughZombie(helper, 1.2);
+                var answer = special ? SorceryDefense.of(style).zone() : SorceryDefense.of(style).punish();
+                String key = style.id() + (special ? ", special key" : ", attack key");
+                raiseGuardForAPlainBlock(helper, patch);
+                press(patch, special, 0);
+                boolean stays = patch.isHoldingAny() && !SpecialMoves.isUnderWay(player) && zombie.getHealth() == TOUGH;
+                blow(patch, zombie);
+                press(patch, special, 3);
+                boolean oldPress = plays(patch, answer);
+                // The world's clock stands still in a test, so the blow is made older instead.
+                long now = player.level().getGameTime();
+                int open = DefenseState.ticksToAnswerABlock(SorceryConfig.STYLE_BLOCK_ANSWER_SECONDS.get().floatValue(), 0);
+                player.getData(SorceryAttachments.DEFENSE_STATE).open(now - 7, open, DefenseState.Opening.BLOCK);
+                press(patch, special, 0);
+                boolean late = plays(patch, answer);
+                boolean up = patch.isHoldingAny();
+                player.getData(SorceryAttachments.DEFENSE_STATE).open(now - 7, open, DefenseState.Opening.BLOCK);
+                press(patch, special, 3); // Held that long before Epic Fight knew what it is.
+                boolean held = plays(patch, answer);
+                if (!stays || oldPress || late || !up || !held) {
+                    wrong.add(key + ": without a blow the guard stays and nothing comes " + stays + ", older than the blow " + oldPress + ", too late " + late
+                        + ", guard up then " + up + ", in time but told late " + held);
+                }
+                leave(patch);
+
+                patch = fighter(helper, "sorcery_defense_broken", style);
+                raiseGuardForAPlainBlock(helper, patch);
+                patch.setStamina(0.01F);
+                blow(patch, zombie);
+                boolean opened = isOpen(patch.getOriginal());
+                press(patch, special, 0);
+                if (opened || plays(patch, answer)) {
+                    wrong.add(key + ", broken guard: answer open " + opened + ", plays " + playing(patch));
+                }
+                zombie.discard();
+                leave(patch);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** @param ticksAgo what the player's own client says about when the key went down */
+    private static void press(ServerPlayerPatch patch, boolean special, int ticksAgo) {
+        CompoundTag arguments = new CompoundTag();
+        arguments.putInt(StyleDefense.TICKS_AGO, ticksAgo);
+        patch.getSkill(special ? SkillSlots.WEAPON_INNATE : SkillSlots.COMBO_ATTACKS).requestCasting(patch, arguments);
+    }
+
+    /** One blow, one answer: after a Punish no Zone. After a Zone the next blow gives no Zone until it has rested, and the guard stays; a Punish it gives all the same. */
+    @GameTest(template = "empty")
+    public static void oneBlowIsOneAnswerAndTheZoneRests(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_defense_rest", style);
+            ServerPlayer player = patch.getOriginal();
+            Mob zombie = toughZombie(helper, 1.2);
+            var own = SorceryDefense.of(style);
+            raiseGuardForAPlainBlock(helper, patch);
+            patch.setStamina(patch.getMaxStamina());
+            blow(patch, zombie);
+            punch(patch);
+            specialKey(patch);
+            boolean punishOnly = plays(patch, own.punish()) && patch.isHoldingAny();
+            ticks(patch, MORE_TICKS_THAN_ANY_CLIP);
+            patch.setStamina(patch.getMaxStamina());
+            blow(patch, zombie);
+            boolean zone = specialKey(patch) && plays(patch, own.zone());
+            ticks(patch, MORE_TICKS_THAN_ANY_CLIP);
+            raiseGuardForAPlainBlock(helper, patch);
+            patch.setStamina(patch.getMaxStamina());
+            blow(patch, zombie);
+            specialKey(patch);
+            boolean rests = !plays(patch, own.zone()) && patch.isHoldingAny();
+            punch(patch);
+            boolean punish = plays(patch, own.punish());
+            player.getData(SorceryAttachments.DEFENSE_STATE).zoneBegins(player.level().getGameTime() - 60, 60);
+            ticks(patch, MORE_TICKS_THAN_ANY_CLIP);
+            patch.setStamina(patch.getMaxStamina());
+            blow(patch, zombie);
+            specialKey(patch);
+            boolean again = plays(patch, own.zone());
+            if (!punishOnly || !zone || !rests || !punish || !again) {
+                wrong.add(style.id() + ": after a Punish no Zone " + punishOnly + ", the Zone for the next blow " + zone + ", then it rests and the guard stays " + rests
+                    + ", a Punish does not rest " + punish + ", after the rest again " + again);
+            }
+            zombie.discard();
+            leave(patch);
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
@@ -259,8 +411,8 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Three of them around him, a blow every half second, each a plain block. After the last one he lets go of the key and clicks
-     * at once: the Zone begins in that very tick, in the middle of the recoil, and lands before the fourth blow would.
+     * Three of them around him, a blow every half second, each a plain block. After the last one he presses the special key
+     * at once, with the block key still held: the Zone begins in that very tick, in the middle of the recoil, and lands before the fourth blow would.
      */
     @GameTest(template = "empty")
     public static void outOfABlockInACrowdTheZoneComesFirst(GameTestHelper helper) {
@@ -276,9 +428,8 @@ public final class DefenseGameTests {
                     ticks(patch, TICKS_BETWEEN_BLOWS);
                 }
             }
-            patch.getSkill(SkillSlots.GUARD).requestCancel(patch, null);
+            boolean begins = specialKey(patch) && plays(patch, SorceryDefense.of(style).zone());
             boolean lowered = !patch.isHoldingAny();
-            boolean begins = punch(patch) && plays(patch, SorceryDefense.of(style).zone());
             float health = totalHealth(crowd);
             ticks(patch, TICKS_BETWEEN_BLOWS);
             boolean landed = totalHealth(crowd) < health;
@@ -294,8 +445,8 @@ public final class DefenseGameTests {
     }
 
     /**
-     * The Zone hurts everybody in front of him and at both sides once and stuns them, a slime too, and nobody behind him. Until it lands
-     * a blow costs him health and stuns him not; after it he can be stunned again. The series begins with its first hit after it.
+     * The Zone hurts everybody close around him once and stuns them, a slime too, and nobody further away. All but the slime slide away from
+     * him. Until it lands a blow costs him health and stuns him not; after it he can be stunned again. The series begins with its first hit after it.
      */
     @GameTest(template = "empty")
     public static void theZoneMeetsEverybodyAroundHimAndIsNotBrokenOff(GameTestHelper helper) {
@@ -312,8 +463,7 @@ public final class DefenseGameTests {
             AnimationAccessor<? extends StaticAnimation> zone = SorceryDefense.of(style).zone();
             raiseGuardForAPlainBlock(helper, patch);
             blow(patch, ahead);
-            patch.resetHolding();
-            boolean begins = punch(patch) && plays(patch, zone);
+            boolean begins = specialKey(patch) && plays(patch, zone);
 
             boolean firm = true;
             boolean hurts = false;
@@ -326,15 +476,16 @@ public final class DefenseGameTests {
             }
             List<Boolean> stunned = everybody.stream().map(mob -> TrainingDummy.isStunned(mob) || HeldStill.isHeld(mob)).toList();
             List<Float> once = everybody.stream().map(mob -> TOUGH - mob.getHealth()).toList();
+            boolean away = List.of(ahead, left, right, behind).stream()
+                .allMatch(mob -> mob.getDeltaMovement().dot(mob.position().subtract(patch.getOriginal().position())) > 0.05);
             ticks(patch, TICKS_BETWEEN_BLOWS);
             boolean soft = SpecialMoveGameTests.stunsHim(patch);
             List<Float> lost = everybody.stream().map(mob -> TOUGH - mob.getHealth()).toList();
-            boolean met = lost.equals(once) && lost.subList(0, 4).stream().allMatch(health -> health > 0.0F)
-                && lost.subList(4, 6).stream().allMatch(health -> health == 0.0F);
+            boolean met = lost.equals(once) && lost.subList(0, 5).stream().allMatch(health -> health > 0.0F) && lost.get(5) == 0.0F;
             boolean series = punchAsSoonAsItMay(patch) && plays(patch, SorceryStyleHits.of(style).combo().get(0));
-            if (!begins || landsAfter > 8 || !firm || !hurts || !soft || !met || !stunned.equals(List.of(true, true, true, true, false, false)) || !series) {
+            if (!begins || landsAfter > 8 || !firm || !hurts || !soft || !met || !away || !stunned.equals(List.of(true, true, true, true, true, false)) || !series) {
                 wrong.add(style.id() + ": begins " + begins + ", lands after " + landsAfter + " ticks, not broken off before " + firm + ", but hurt " + hurts
-                    + ", can be stunned after it " + soft + "; ahead, left, right, slime, behind, far lost " + lost + ", stunned " + stunned
+                    + ", can be stunned after it " + soft + "; ahead, left, right, slime, behind, far lost " + lost + ", stunned " + stunned + ", slide away " + away
                     + "; the series begins with its first hit " + series + " and plays " + playing(patch));
             }
             everybody.forEach(Mob::discard);
@@ -406,12 +557,12 @@ public final class DefenseGameTests {
     }
 
     /** What happens between a parry and the Punish that follows it by itself. */
-    private enum AfterAParry { NOTHING, HE_IS_FAR, IT_WAS_AN_ARROW, SWITCHED_OFF, HE_ONLY_TAPPED, GUARD_LET_GO, A_CLICK, A_DODGE }
+    private enum AfterAParry { NOTHING, HE_IS_FAR, IT_WAS_AN_ARROW, SWITCHED_OFF, HE_ONLY_TAPPED, GUARD_LET_GO, A_CLICK, THE_SPECIAL_KEY, A_DODGE }
 
     /**
-     * A parry plays the Punish by itself, once, and pushes the attacker then. The guard stays up if its key is held; whoever only tapped
-     * it, or lets go in the middle, gets the Punish all the same. Not at somebody who is not in reach, not after an arrow, not when it is
-     * switched off. A click gives the counter in its place, and a dodge before it leaves it out.
+     * A parry plays the Punish by itself, once, and neither of the two pushes the attacker, who stays in reach. The guard stays up if its key is held;
+     * whoever only tapped it, or lets go in the middle, gets the Punish all the same. Not at somebody who is not in reach, not after an arrow,
+     * not when it is switched off. A click or the special key in the middle of it waits until it has landed, and a dodge before it leaves it out.
      */
     @GameTest(template = "empty")
     public static void aParryPunishesByItself(GameTestHelper helper) {
@@ -461,7 +612,8 @@ public final class DefenseGameTests {
         boolean guardUp = true;
         int hits = 0;
         boolean pushed = false;
-        boolean counters = false;
+        boolean followed = false;
+        var follows = what == AfterAParry.THE_SPECIAL_KEY ? SorceryDefense.of(style).answer() : SorceryStyleHits.of(style).combo().get(0);
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP; tick++) {
             patch.preTick();
             if (!began && plays(patch, punish)) {
@@ -470,9 +622,15 @@ public final class DefenseGameTests {
                 if (what == AfterAParry.GUARD_LET_GO) {
                     patch.getSkill(SkillSlots.GUARD).requestCancel(patch, null);
                 } else if (what == AfterAParry.A_CLICK) {
-                    counters = punch(patch) && plays(patch, SorceryDefense.of(style).answer());
-                    break;
+                    punch(patch);
+                } else if (what == AfterAParry.THE_SPECIAL_KEY) {
+                    specialKey(patch);
                 }
+            }
+            if (began && plays(patch, follows)) {
+                followed = true;
+                hits += zombie.getHealth() < health ? 1 : 0;
+                break;
             }
             if (zombie.getHealth() < health) {
                 health = zombie.getHealth();
@@ -481,14 +639,14 @@ public final class DefenseGameTests {
             }
         }
         boolean right = parried && guardUp != (what == AfterAParry.HE_ONLY_TAPPED) && switch (what) {
-            case NOTHING -> began && !pushedByTheParry && hits == 1 && pushed && patch.isHoldingAny();
+            case NOTHING -> began && !pushedByTheParry && hits == 1 && !pushed && patch.isHoldingAny();
             case HE_IS_FAR, IT_WAS_AN_ARROW, SWITCHED_OFF, A_DODGE -> !began && hits == 0;
-            case HE_ONLY_TAPPED, GUARD_LET_GO -> began && hits == 1 && pushed && !patch.isHoldingAny();
-            case A_CLICK -> counters;
+            case HE_ONLY_TAPPED, GUARD_LET_GO -> began && hits == 1 && !pushed && !patch.isHoldingAny();
+            case A_CLICK, THE_SPECIAL_KEY -> followed && hits == 1 && !patch.isHoldingAny();
         };
         if (!right) {
             wrong.add(style.id() + ", " + what + ": parried " + parried + ", began " + began + ", guard up " + guardUp + ", hits " + hits
-                + ", pushed by the parry " + pushedByTheParry + ", by the Punish " + pushed + ", counter " + counters + ", plays " + playing(patch));
+                + ", pushed by the parry " + pushedByTheParry + ", by the Punish " + pushed + ", then came what he pressed " + followed + ", plays " + playing(patch));
         }
         if (arrow != null) {
             arrow.discard();

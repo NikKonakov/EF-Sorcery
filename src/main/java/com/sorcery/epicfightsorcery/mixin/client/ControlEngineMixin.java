@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.mixin.client;
 
 import com.sorcery.epicfightsorcery.client.EarlyPunch;
 import com.sorcery.epicfightsorcery.client.HeldGuard;
+import com.sorcery.epicfightsorcery.client.KeyDownTime;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import net.minecraft.client.KeyMapping;
@@ -75,6 +76,7 @@ public abstract class ControlEngineMixin {
 
     @Inject(method = "handleEpicFightKeyMappings()V", at = @At("HEAD"))
     private void sorcery$keepOrLetGo(CallbackInfo callback) {
+        KeyDownTime.beforeTheKeys();
         HeldGuard.Early early = this.playerpatch == null ? null
             : HeldGuard.beforeTheKeys((ControlEngine) (Object) this, this.playerpatch, this.currentHoldingKey != null);
         if (early != null) {

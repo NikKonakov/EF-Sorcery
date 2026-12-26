@@ -5,8 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.defense.DefenseState.Kept;
 import com.sorcery.epicfightsorcery.defense.DefenseState.Opening;
 import java.util.Optional;
+import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 
 /** The plain rules of block, dash, dodge and answer: {@link DefenseMove}, {@link DefenseNumbers}, {@link DefenseState}. */
@@ -70,22 +72,77 @@ class DefenseRulesTest {
         assertFalse(state.isOpen(200), "switched off in the config");
     }
 
-    /** Whoever clicks fast after a Punish must not punch himself out of his guard. */
+    /** The author, Dec 26: "not within a second but within a quarter of a second", from when he hears the blow. */
     @Test
-    void aPunishUsesTheAnswerUpAndTheNextClicksDoNothing() {
+    void aBlockIsAnsweredWithinAQuarterOfASecond() {
         DefenseState state = new DefenseState();
-        assertFalse(state.hasJustPunished(0));
-        state.open(100, 20, Opening.BLOCK);
+        state.open(100, DefenseState.ticksToAnswerABlock(0.25F, 0), Opening.BLOCK);
+        state.pressed(105);
+        assertEquals(Optional.of(Opening.BLOCK), state.answeredByThePress());
+        state.pressed(107);
+        assertEquals(Optional.empty(), state.answeredByThePress());
+        assertEquals(DefenseState.ticksToAnswerABlock(0.25F, 0) + 2, DefenseState.ticksToAnswerABlock(0.25F, 100), "he hears it later, and his key comes later");
+        assertEquals(DefenseState.ticksToAnswerABlock(0.25F, 200), DefenseState.ticksToAnswerABlock(0.25F, 900), "but no more than a fifth of a second");
+        assertEquals(0, DefenseState.ticksToAnswerABlock(0.0F, 100), "switched off in the config");
+    }
+
+    /** Whoever hammers the key would never have to look. */
+    @Test
+    void aPressFromBeforeTheBlowAnswersNothing() {
+        DefenseState state = new DefenseState();
+        state.pressed(99);
+        state.open(100, 6, Opening.BLOCK);
+        assertEquals(Optional.empty(), state.answeredByThePress());
+        state.pressed(100);
+        assertEquals(Optional.of(Opening.BLOCK), state.answeredByThePress());
+    }
+
+    @Test
+    void oneBlowIsOneAnswerAndOnlyTheZoneRests() {
+        DefenseState state = new DefenseState();
+        assertTrue(state.mayZone(0));
+        state.open(100, 6, Opening.BLOCK);
         state.punished();
-        assertFalse(state.isOpen(105), "one for one blocked blow");
-        assertTrue(state.hasJustPunished(119));
-        assertFalse(state.hasJustPunished(120));
-        state.open(110, 20, Opening.BLOCK);
-        assertTrue(state.isOpen(110), "the next blow gives the next one");
+        assertFalse(state.isOpen(101), "one for one blocked blow");
+        state.open(110, 6, Opening.BLOCK);
+        state.zoneBegins(111, 60);
+        assertFalse(state.isOpen(111));
+        assertFalse(state.mayZone(170));
+        assertTrue(state.mayZone(171));
+        state.open(120, 6, Opening.BLOCK);
+        assertTrue(state.isOpen(120), "a Punish can be had all the same");
+    }
+
+    /** The special key is the counter after a parry and after nothing else. */
+    @Test
+    void theCounterIsOpenAfterAParry() {
+        DefenseState state = new DefenseState();
+        assertEquals(0, state.counterTicksLeft(100));
+        state.open(100, 20, Opening.PARRY);
+        assertEquals(20, state.counterTicksLeft(100));
+        assertEquals(1, state.counterTicksLeft(119));
+        assertEquals(0, state.counterTicksLeft(120));
+        state.open(130, 20, Opening.DODGE);
+        assertEquals(0, state.counterTicksLeft(130));
+        state.open(140, 6, Opening.BLOCK);
+        assertEquals(0, state.counterTicksLeft(140));
+    }
+
+    @Test
+    void whatHePressesBeforeThePunishOfAParryHasLandedIsKept() {
+        DefenseState state = new DefenseState();
+        state.parried(OptionalInt.of(7));
+        state.keep(Kept.ATTACK);
+        state.keep(Kept.SPECIAL);
         state.punishesByItself();
         assertTrue(state.isPunishingByItself());
-        state.punished();
-        assertFalse(state.isPunishingByItself(), "this one he has clicked for");
+        assertEquals(Kept.SPECIAL, state.noPunishIsComing(), "the last one counts");
+        assertFalse(state.isPunishingByItself());
+        assertTrue(state.parried().isEmpty());
+        assertEquals(Kept.NOTHING, state.noPunishIsComing(), "once");
+        state.keep(Kept.ATTACK);
+        state.parried(OptionalInt.empty());
+        assertEquals(Kept.NOTHING, state.noPunishIsComing(), "a press in an old parry says nothing about the next");
     }
 
     @Test

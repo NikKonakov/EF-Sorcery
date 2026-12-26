@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.client.HeldKeys;
 import com.sorcery.epicfightsorcery.client.SpecialSlotIcon;
+import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import java.util.Arrays;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
@@ -42,12 +43,15 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
      * Epic Fight's own version asks the held item for its skill. An empty hand is no item and has
      * none, so the bare hands are asked here. Runs on the client before it sends the key press and
      * again on the server. When the answer is no, Epic Fight keeps the press for 8 ticks and asks
-     * again: pressed a little early, the special still comes. In a special the press can be kept longer ({@code client/EarlyPunch}). Pressed while the
-     * guard is held it is kept as well, by {@code client/HeldGuard}: Epic Fight itself would forget it there. After a parry nothing is refused.
+     * again: pressed a little early, the special still comes. In a special the press can be kept longer ({@code client/EarlyPunch}). While the
+     * guard is held, and for a moment after a parry, the key belongs to the defence: every press goes to the server, which decides.
      */
     @Override
     public boolean canExecute(SkillContainer container) {
         PlayerPatch<?> executor = container.getExecutor();
+        if (StyleDefense.takesTheSpecialKey(executor)) {
+            return true;
+        }
         // Which key is held only his own client knows here. The server is told with the press: executeOnServer.
         return executor.isLogicalClient()
             ? SpecialRules.isWorthAsking(checkExecuteCondition(container), Chasing.isInASeries(executor)) && SpecialMoves.mayFollow(executor, HeldKeys.now())
@@ -87,6 +91,10 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
 
     @Override
     public void executeOnServer(SkillContainer container, CompoundTag arguments) {
+        if (StyleDefense.takesTheSpecialKey(container.getServerExecutor())) {
+            StyleDefense.onTheSpecialKey(container.getServerExecutor(), () -> super.executeOnServer(container, arguments));
+            return;
+        }
         // A press without the value, as in the GameTests, reads as 0: no movement key.
         ChaseRules.Held held = ChaseRules.Held.read(arguments.getInt(HELD));
         if (!SpecialMoves.mayFollow(container.getServerExecutor(), held) || SpecialMoves.moveNow(container.getServerExecutor(), held).isEmpty()) {

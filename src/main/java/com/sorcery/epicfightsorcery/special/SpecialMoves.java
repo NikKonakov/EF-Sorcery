@@ -35,7 +35,6 @@ import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -242,7 +241,8 @@ public final class SpecialMoves {
 
     /** Both sides. Is this press gone, or does Epic Fight keep it for 8 ticks and try again? The rules are in {@link SpecialRules#isGone}. */
     private static void forgetsAPressForNothing(SkillCastEvent event) {
-        if (!(event.getSkillContainer().getSkill() instanceof StyleSpecialSkill) || event.getArguments() == null) {
+        if (!(event.getSkillContainer().getSkill() instanceof StyleSpecialSkill) || event.getArguments() == null
+                || StyleDefense.takesTheSpecialKey(event.getPlayerPatch())) {
             return;
         }
         PlayerPatch<?> patch = event.getPlayerPatch();
@@ -294,12 +294,7 @@ public final class SpecialMoves {
         // A hit out of a sprint opens no series at once: only the leap follows it, also from Rhythm on.
         boolean closesTheDistance = inAction && patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof SprintHit;
         return Chasing.nextLeap(patch, held).isPresent() || !closesTheDistance && SpecialRules.mayFollow(SorceryPlayers.view(patch.getOriginal()).styleStep(),
-            inAction, Chasing.isAfterParry(patch));
-    }
-
-    /** Server. This player has just parried and plays {@code clip}: a special may take its place until it is over. */
-    public static void afterParry(ServerPlayer player, ResourceLocation clip) {
-        Chasing.parried(player, clip);
+            inAction);
     }
 
     static SpecialRules.Situation situation(PlayerPatch<?> patch) {
@@ -452,7 +447,7 @@ public final class SpecialMoves {
             patch.setModelYRot(SpecialPaths.yawTo(player, cast.target), true);
         }
         // Whatever opened the counter of the style: this move is the answer now.
-        player.getData(SorceryAttachments.DEFENSE_STATE).close();
+        StyleDefense.close(player);
         if (move != SpecialMove.SLIDE) {
             // As after Epic Fight's own sprint attack. A slide goes on as a run when it meets nobody.
             player.setSprinting(false);
@@ -729,7 +724,7 @@ public final class SpecialMoves {
     }
 
     /** Does the entity play the clip with this name, or blend into it? */
-    static boolean isPlaying(LivingEntityPatch<?> patch, String clip) {
+    public static boolean isPlaying(LivingEntityPatch<?> patch, String clip) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         // By name: Epic Fight may hand out more than one accessor object for one clip.
         // The server's "no clip" after the end of one has no name at all, so it is turned into text here.
@@ -1370,7 +1365,7 @@ public final class SpecialMoves {
             .row("Has to wait", SpecialCooldowns.of(player).isEmpty() ? "none" : SpecialCooldowns.of(player).stream()
                 .map(one -> String.format(Locale.ROOT, "%s %.0f of %.0f s", one.move().words(), one.secondsLeft(player.level().getGameTime(), 0.0F), one.seconds()))
                 .collect(Collectors.joining(", ")))
-            .row("It may start now", !mayFollow(patch) ? "no, this move plays out first" : Chasing.isAfterParry(patch) ? "yes, out of the parry" : "yes")
+            .row("It may start now", !mayFollow(patch) ? "no, this move plays out first" : StyleDefense.takesTheSpecialKey(patch) ? "no, the key is Zone or counter" : "yes")
             .row("Last special", cast.move == null ? "none yet" : cast.move.words()
                 + (cast.part == SpecialCast.Part.OVER ? "" : ", " + cast.part.name().toLowerCase(Locale.ROOT)))
             .row("It came to", cast.move == null ? "none yet"

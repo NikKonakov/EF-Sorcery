@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Server to client: what the special key may follow right now. "Your hit has landed, this is what
- * the key gives now", "you have just parried", or neither of the two any more. Epic Fight asks the
+ * the key gives now", "you have just parried, so it is your counter", or neither of the two any more. Epic Fight asks the
  * skill on the player's own client before it sends a press, so the client has to know. Sent to that
  * player only, and only when the answer changes.
  * <p>
@@ -18,12 +18,11 @@ import net.minecraft.resources.ResourceLocation;
  * value here and no packet of its own.
  *
  * @param next       what the key gives after the hit or the leap that has landed, or empty for nothing new
- * @param parryClip  the registry name of the recoil clip of a parry, or empty for none. A special
- *                   may follow while the player is in this clip. The name travels and not a plain
- *                   yes, so that the client itself sees when the clip is over
+ * @param counterTicks for how many ticks from now on the key is the counter of the style, after a parry; 0 = it is not. The
+ *                   client counts them itself
  * @param seriesClip the name of the special that has gone on with the running series, or empty for none; in this clip it is still running
  */
-public record ChasePayload(Optional<FollowUpChoice> next, Optional<String> parryClip, Optional<String> seriesClip) implements CustomPacketPayload {
+public record ChasePayload(Optional<FollowUpChoice> next, int counterTicks, Optional<String> seriesClip) implements CustomPacketPayload {
 
     /** The packet's name on the wire: {@code epicfight_sorcery:chase}. */
     public static final Type<ChasePayload> TYPE =
@@ -39,14 +38,14 @@ public record ChasePayload(Optional<FollowUpChoice> next, Optional<String> parry
             out.writeOptional(choice.keys(), FriendlyByteBuf::writeEnum);
             out.writeOptional(choice.notThis(), FriendlyByteBuf::writeEnum);
         });
-        buffer.writeOptional(parryClip, FriendlyByteBuf::writeUtf);
+        buffer.writeVarInt(counterTicks);
         buffer.writeOptional(seriesClip, FriendlyByteBuf::writeUtf);
     }
 
     private static ChasePayload read(FriendlyByteBuf buffer) {
         return new ChasePayload(buffer.readOptional(in -> new FollowUpChoice(in.readEnum(FightingStyle.class),
             in.readOptional(move -> move.readEnum(SpecialMove.class)), in.readOptional(hit -> hit.readEnum(ChaseRules.Opening.class)),
-            in.readOptional(last -> last.readEnum(SpecialMove.class)))), buffer.readOptional(FriendlyByteBuf::readUtf),
+            in.readOptional(last -> last.readEnum(SpecialMove.class)))), buffer.readVarInt(),
             buffer.readOptional(FriendlyByteBuf::readUtf));
     }
 

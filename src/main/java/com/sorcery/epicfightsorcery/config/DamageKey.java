@@ -139,7 +139,7 @@ public final class DamageKey {
             case HIT_4 -> "The last hit of the series.";
             case SPRINT -> "The ordinary hit out of a sprint.";
             case AIR -> "The ordinary hit in the air.";
-            case COUNTER -> "The first punch after a blow that was parried or dodged.";
+            case COUNTER -> "The answer to a blow that was parried (special key) or dodged (attack key).";
             case PUNISH -> "The quick blow out of the raised guard, after a blow that was blocked or parried.";
             case ZONE -> "The sweep out of the block, after a blow that was blocked: for each enemy it meets.";
         };

@@ -273,14 +273,6 @@ public final class SorceryAttachments {
         REGISTRY.register("airborne", () -> AttachmentType.builder(() -> new AirborneState()).build());
 
     /**
-     * {@code epicfight_sorcery:client_parry_clip}: on a client, the recoil clip of the last parry
-     * for as long as a special may follow it ({@code special/Chasing}). Unsaved; a new player entity
-     * starts with none.
-     */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<String>>> CLIENT_PARRY_CLIP =
-        REGISTRY.register("client_parry_clip", () -> AttachmentType.builder(() -> Optional.<String>empty()).build());
-
-    /**
      * {@code epicfight_sorcery:client_series_clip}: on a client, the special that has gone on with the running series of
      * ordinary hits ({@code special/Chasing.isInASeries}). Unsaved; a new player entity starts with none.
      */

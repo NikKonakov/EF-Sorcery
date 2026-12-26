@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
@@ -43,8 +44,8 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
  * too: what the key gives after them is a row of {@link FollowUps}. The leaps
  * themselves are special moves like all others and run in {@link SpecialMoves}.
  * <p>
- * A parry opens the way for a special too, in every style ({@link #parried}). It is kept here
- * because the client hears of both in one packet, {@link ChasePayload}.
+ * After a parry the same key is the counter of the style ({@code defense/StyleDefense}). The client hears of both in one packet,
+ * {@link ChasePayload}, so that is sent from here ({@link #tellOfTheCounter}).
  */
 public final class Chasing {
     private Chasing() {}
@@ -62,7 +63,7 @@ public final class Chasing {
     /** Client. No client-only class is used, so a dedicated server may load this. */
     private static void onPayload(ChasePayload payload, IPayloadContext context) {
         context.player().setData(SorceryAttachments.CLIENT_CHASE_NEXT, payload.next());
-        context.player().setData(SorceryAttachments.CLIENT_PARRY_CLIP, payload.parryClip());
+        StyleDefense.counterIsOpen(context.player(), payload.counterTicks());
         context.player().setData(SorceryAttachments.CLIENT_SERIES_CLIP, payload.seriesClip());
     }
 
@@ -131,25 +132,9 @@ public final class Chasing {
     // A parry
     // =====================================================================
 
-    /**
-     * Server. This player has parried and plays {@code clip}, the recoil: until it is over, a special
-     * may take its place. Called right after the clip was started, so that the client hears of the
-     * clip first.
-     */
-    static void parried(ServerPlayer player, ResourceLocation clip) {
-        ChaseState chase = of(player);
-        chase.parryClip = clip.toString();
-        tellClient(player, chase);
-    }
-
-    /**
-     * Both sides. Is the player still in the recoil of a parry? Each side looks at the clip that
-     * plays, so any other clip ends it at once: a punch, a blow that got through, the next plain block.
-     */
-    static boolean isAfterParry(PlayerPatch<?> patch) {
-        Optional<String> clip = patch.getOriginal() instanceof ServerPlayer player ? Optional.ofNullable(of(player).parryClip)
-            : patch.getOriginal().getData(SorceryAttachments.CLIENT_PARRY_CLIP);
-        return clip.isPresent() && SpecialMoves.isPlaying(patch, clip.get());
+    /** Server. The counter of the style has come onto the special key, or has left it: the player's own client has to know. */
+    public static void tellOfTheCounter(ServerPlayer player) {
+        tellClient(player, of(player));
     }
 
     // =====================================================================
@@ -375,15 +360,13 @@ public final class Chasing {
         tellClient(player, chase);
     }
 
-    /** Server. Is the way open for a leap or after a parry? Then {@link #tick} has to close it in time. Public for the GameTests. */
+    /** Server. Is the way open for a leap? Then {@link #tick} has to close it in time. Public for the GameTests. */
     public static boolean isOpen(ServerPlayer player) {
-        ChaseState chase = of(player);
-        return chase.isWayOpen() || chase.parryClip != null;
+        return of(player).isWayOpen();
     }
 
     /**
-     * Server, every tick: once the clip in which the hit landed is over, the key gives no leap any
-     * more, and once the recoil of a parry is over, a special has to wait again as always.
+     * Server, every tick: once the clip in which the hit landed is over, the key gives no leap any more.
      */
     static void tick(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
@@ -395,9 +378,6 @@ public final class Chasing {
                 chase.tooLate();
             }
         }
-        if (chase.parryClip != null && !SpecialMoves.isPlaying(patch, chase.parryClip)) {
-            chase.parryClip = null;
-        }
         if (chase.seriesClip != null && !SpecialMoves.isPlaying(patch, chase.seriesClip)) {
             chase.seriesClip = null;
         }
@@ -405,13 +385,13 @@ public final class Chasing {
     }
 
     private static void tellClient(ServerPlayer player, ChaseState chase) {
-        if (!Objects.equals(chase.sentNext, chase.choice()) || !Objects.equals(chase.sentParryClip, chase.parryClip)
-                || !Objects.equals(chase.sentSeriesClip, chase.seriesClip)) {
+        int counterTicks = StyleDefense.counterTicksLeft(player);
+        long counterUntil = counterTicks > 0 ? now(player) + counterTicks : 0L;
+        if (!Objects.equals(chase.sentNext, chase.choice()) || chase.sentCounterUntil != counterUntil || !Objects.equals(chase.sentSeriesClip, chase.seriesClip)) {
             chase.sentNext = chase.choice();
-            chase.sentParryClip = chase.parryClip;
+            chase.sentCounterUntil = counterUntil;
             chase.sentSeriesClip = chase.seriesClip;
-            PacketDistributor.sendToPlayer(player, new ChasePayload(Optional.ofNullable(chase.choice()), Optional.ofNullable(chase.parryClip),
-                Optional.ofNullable(chase.seriesClip)));
+            PacketDistributor.sendToPlayer(player, new ChasePayload(Optional.ofNullable(chase.choice()), counterTicks, Optional.ofNullable(chase.seriesClip)));
         }
     }
 

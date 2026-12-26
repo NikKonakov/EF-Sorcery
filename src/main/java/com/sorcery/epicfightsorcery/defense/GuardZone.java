@@ -21,17 +21,18 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The Zone: the small sweep with which he comes out of a block (the author, Dec 26). It meets everybody in front of him and at both
- * sides, the same area for every style, however long the limb is that is drawn: so it asks who stands there, not what the limb touches.
+ * The Zone: the small sweep out of the raised guard with which he makes room in a crowd (the author, Dec 26). It meets everybody close
+ * around him, the same area for every style, however long the limb is that is drawn: so it asks who stands there, not what the limb touches.
  * Until it has landed a blow only hurts him and breaks nothing off ({@code special/SpecialMoves.cannotBeBrokenOff}).
- * When it comes is decided in {@link StyleDefense}, how long it stuns in {@code combat/HoldStun}.
+ * When it comes is decided in {@link StyleDefense}, how long it stuns in {@code combat/HoldStun}, how far it pushes in
+ * {@code fist/FightingStyleEffects}.
  */
 public final class GuardZone extends ComboAttackAnimation {
     /** Shorter than that of a punch: he has to get out of the block. */
     private static final float BLEND = 0.05F;
     /** Epic Fight lets a bare hand hurt one enemy with a swing. */
     private static final float EVERYBODY = 100.0F;
-    /** Whoever stands exactly beside him, or in him, is in the area too. */
+    /** Whoever stands exactly at the edge, or in him, is in the area too. */
     private static final double ON_THE_EDGE = 1.0E-6;
 
     /**

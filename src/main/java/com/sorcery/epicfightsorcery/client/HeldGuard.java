@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client;
 
+import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
 import javax.annotation.Nullable;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -9,6 +10,7 @@ import yesman.epicfight.client.events.engine.ControlEngine;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
 import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.SkillSlot;
+import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.skill.guard.GuardSkill;
 
 /**
@@ -17,13 +19,14 @@ import yesman.epicfight.skill.guard.GuardSkill;
  * Epic Fight has one place for "this key is held" and "this key came too early", and that has three faults for whoever
  * blocks a crowd (the author, Dec 26: "I cannot get out of the block and strike back"):
  * <ul>
- *   <li>A click that is refused in the recoil takes that place, and in the same tick Epic Fight clears it. The click is lost.</li>
+ *   <li>A key that is refused in the block takes that place, and in the same tick Epic Fight clears it. The press is lost.</li>
  *   <li>With it goes the note that the block key is held. Then nobody sees any more that it is let go, and the guard stays up
  *       until a blow or a punch of his own ends it. The same after a click the server refuses.</li>
  *   <li>Let go and clicked in one tick, the click is worked off first and still counts as one out of the block.</li>
  * </ul>
  * So here the guard has its key back whenever it is up without one, a key pressed too early is kept beside it, and letting go comes
- * before everything else in the tick. Client's main thread only.
+ * before everything else in the tick. The attack key and the special key alone are not kept: in the block they are the answer to a blow
+ * that has met it, and a press from before that blow is none ({@code defense/StyleDefense}). Client's main thread only.
  */
 public final class HeldGuard {
     private HeldGuard() {}
@@ -85,7 +88,9 @@ public final class HeldGuard {
         if (patch == null || !(patch.getHoldingSkill() instanceof GuardSkill)) {
             return false;
         }
-        early = new Early(slot, key, KEEPS_TICKS);
+        if (slot != SkillSlots.COMBO_ATTACKS && slot != SkillSlots.WEAPON_INNATE || StyleDodgeSkill.styleOf(patch).isEmpty()) {
+            early = new Early(slot, key, KEEPS_TICKS);
+        }
         return true;
     }
 }

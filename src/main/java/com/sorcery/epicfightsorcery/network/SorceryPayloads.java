@@ -42,7 +42,7 @@ public final class SorceryPayloads {
      * when a packet is added or its layout changes, and when an enum that a packet sends gains,
      * loses or reorders a value (enums travel as their place in the list).
      */
-    private static final String PROTOCOL_VERSION = "26";
+    private static final String PROTOCOL_VERSION = "27";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -52,7 +52,7 @@ public final class SorceryPayloads {
         registrar.playToClient(SorceryStatePayload.TYPE, SorceryStatePayload.STREAM_CODEC, SorceryPayloads::handleState);
         FeatNetwork.register(registrar);         // "you earned this feat", which shows the toast
         HitStop.registerPayloads(registrar);     // hold the picture of these two fighters
-        Chasing.registerPayloads(registrar);     // what a special may follow now: a hit of Mahito's, a parry
+        Chasing.registerPayloads(registrar);     // what the special key gives now: after a hit, after a parry
         SpecialCooldowns.registerPayloads(registrar); // which specials of this player have to wait, and for how long
         SpecialMoves.registerPayloads(registrar); // has this player's special hit, or was it blocked; and back: the jump key out of the crouch
         SprintStartPayload.registerPayloads(registrar); // where in its clip the next hit out of a sprint begins

@@ -14,6 +14,9 @@ import java.util.UUID;
  *       attack lands. Each contact allows this once: an attack that does not land leads to no other.</li>
  *   <li>A special may still end the series out of the pause after the <b>last hit</b>: begun while that hit's stun
  *       runs, it prolongs it until it lands, and his turn waits that long. An ordinary punch does not.</li>
+ *   <li>A hold that comes from a <b>defence</b>, not from a hit of the series, is prolonged only by such a hit or a counter
+ *       ({@link #byDefence}). A special begun in it finds him free again before it lands. Otherwise a parry would give a whole
+ *       heavy blow for nothing, and to wait would be worth more than to attack (the author, Dec 26).</li>
  *   <li>A blow after which the attack <b>goes on</b> is a contact too: a special with another blow to come, a leap
  *       of Mahito's chase. It even takes back a turn, because the series is not over after all.</li>
  *   <li>All holds in a row together have a <b>limit</b>. After it, after the last hit of a series and after the
@@ -61,6 +64,8 @@ public final class HoldRules {
     private UUID mayProlong;
     /** Whose special may still end the series after its last hit; null when nobody's may. */
     private UUID mayEndIt;
+    /** The hold that runs was given by a defence: a block, a parry, or the blow that answers one. */
+    private boolean byDefence;
     /** Whose attack he is held for until it lands; null when no attack has made the hold longer. */
     private UUID heldFor;
 
@@ -80,7 +85,23 @@ public final class HoldRules {
         this.mayProlong = granted > 0 ? player : null;
         this.mayEndIt = null;
         this.heldFor = null;
+        this.byDefence = false;
         return granted;
+    }
+
+    /**
+     * The same, but for his defence: this player has blocked or parried his blow, or has answered it with the Punish, the Zone or
+     * the counter. Only the series goes on from here, see {@link #isByDefence}.
+     */
+    public int byDefence(long now, UUID player, int ticks, Limits limits) {
+        int granted = contact(now, player, ticks, limits);
+        this.byDefence = granted > 0;
+        return granted;
+    }
+
+    /** Does the hold that runs come from a defence? Then no special and no hit out of a run or in the air may prolong it. */
+    public boolean isByDefence() {
+        return this.byDefence;
     }
 
     /**

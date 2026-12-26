@@ -72,7 +72,7 @@ import yesman.epicfight.world.damagesource.StunType;
  *       numbers ({@link FightingStyleRules.Finisher}). Before the hit deals its damage, Epic
  *       Fight's own stun for that hit is switched off; after the damage is known, the style's
  *       stun and push are applied, if the hit took health. See {@link #finish}. The counter after a
- *       parry or a dodge goes the same way with numbers of its own ({@code defense/DefenseNumbers}).</li>
+ *       parry or a dodge goes the same way with numbers of its own ({@code defense/DefenseNumbers}), and the Zone with its push alone.</li>
  * </ol>
  * The default style starts with multipliers of 1, so its damage and speed are what they were before styles existed.
  */
@@ -97,6 +97,8 @@ public final class FightingStyleEffects {
     private enum Kind {
         LAST_HIT("Last hit", "Last hit of the combo"),
         COUNTER("Counter", "Counter"),
+        /** The sweep out of a block. It stuns like a punch, for a time of its own ({@link HoldStun}), and pushes. */
+        ZONE("Zone", "Zone"),
         /** Todo's ram that meets somebody late ({@link SorceryStyleHits#RAM_DRAG}). */
         LATE_RAM("Late ram", "Ram that came late");
 
@@ -218,7 +220,8 @@ public final class FightingStyleEffects {
         }
 
         Optional<OrdinaryHit> outsideTheSeries = source.getAnimation() == null ? Optional.empty() : SorceryDefense.blowOf(source.getAnimation().registryName());
-        boolean isCounter = outsideTheSeries.filter(OrdinaryHit.COUNTER::equals).isPresent();
+        Kind kind = outsideTheSeries.map(hit -> hit == OrdinaryHit.COUNTER ? Kind.COUNTER : hit == OrdinaryHit.ZONE ? Kind.ZONE : null)
+            .orElseGet(() -> isLastGroundHit(patch, source.getAnimation()) ? Kind.LAST_HIT : null);
         if (SorceryStyleHits.isLateRam(source.getAnimation()) && source.getAnimation().get() instanceof SprintHit drag) {
             source.attachDamageModifier(ValueModifier.multiplier(SorceryConfig.damage(DamageKey.RAM_LATE)));
             // He keeps him no longer than he is busy himself, or to come late would be the better choice.
@@ -235,8 +238,15 @@ public final class FightingStyleEffects {
             hit.map(which -> SorceryConfig.damage(DamageKey.of(style.get(), which))).filter(damage -> damage != 1.0F)
                 .ifPresent(damage -> source.attachDamageModifier(ValueModifier.multiplier(damage)));
         }
-        FightingStyleRules.Finisher finisher = isCounter ? SorceryConfig.defense(style.get()).answer() : SorceryConfig.styleFinisher(style.get());
-        if (finisher.isNone() || HitSplash.isStriking() || !isCounter && !isLastGroundHit(patch, source.getAnimation())) {
+        if (kind == null || HitSplash.isStriking()) {
+            return;
+        }
+        FightingStyleRules.Finisher finisher = switch (kind) {
+            case COUNTER -> SorceryConfig.defense(style.get()).answer();
+            case ZONE -> new FightingStyleRules.Finisher(0.0F, SorceryConfig.STYLE_ZONE_PUSH_BLOCKS.get().floatValue());
+            default -> SorceryConfig.styleFinisher(style.get());
+        };
+        if (finisher.isNone()) {
             return;
         }
         if (finisher.stuns()) {
@@ -245,7 +255,7 @@ public final class FightingStyleEffects {
             source.setStunType(StunType.NONE);
         }
         pending = new Pending(player, event.getTarget(), style.get(), finisher,
-            isCounter ? Stuns::apply : reactionTo(style.get(), source.getAnimation()), isCounter ? Kind.COUNTER : Kind.LAST_HIT, player.level().getGameTime());
+            kind == Kind.LAST_HIT ? reactionTo(style.get(), source.getAnimation()) : Stuns::apply, kind, player.level().getGameTime());
     }
 
     private static Reaction reactionTo(FightingStyle style, @Nullable AnimationAccessor<? extends StaticAnimation> lastHit) {
@@ -275,7 +285,11 @@ public final class FightingStyleEffects {
             finisher = new FightingStyleRules.Finisher(Math.max(finisher.stunSeconds(), held), finisher.knockbackBlocks());
         }
         Finished done = finish(noted.target(), finisher, noted.reaction(), from != null ? from : noted.attacker().position());
-        HoldStun.afterLastHit(noted.attacker(), noted.target());
+        if (noted.kind() == Kind.COUNTER) {
+            HoldStun.seriesOver(noted.target()); // A counter is no hit of the series: no special may prolong its stun.
+        } else if (noted.kind() != Kind.ZONE) {
+            HoldStun.afterLastHit(noted.attacker(), noted.target()); // A Zone ends no series: he may go on with the first hit of one.
+        }
         // Remembered for the test panel; the rules are done with this hit.
         noted.attacker().setData(SorceryAttachments.LAST_FINISHER, Optional.of(new LastFinisher(
             noted.target().getName().getString(), done.stunned(), finisher.stunSeconds(), done.pushStrength(),

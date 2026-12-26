@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.client.CooldownsShown.Cooling;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -67,7 +68,8 @@ public final class SpecialSlotIcon {
         List<Cooling> cooling = cooling(slot.getExecutor().getOriginal(), partialTick);
         Optional<Cooling> onSlot = cooling.stream().filter(one -> shown.filter(one.move()::equals).isPresent()).findFirst();
         boolean waits = onSlot.filter(Cooling::waits).isPresent();
-        boolean works = !slot.isDisabled() && SpecialMoves.moveNow(slot.getExecutor(), HeldKeys.now()).isPresent();
+        // In the block and after a parry the key is the Zone or the counter, and not this move.
+        boolean works = !slot.isDisabled() && !StyleDefense.takesTheSpecialKey(slot.getExecutor()) && SpecialMoves.moveNow(slot.getExecutor(), HeldKeys.now()).isPresent();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         int since = slot.getExecutor().getOriginal().tickCount - begunAt;

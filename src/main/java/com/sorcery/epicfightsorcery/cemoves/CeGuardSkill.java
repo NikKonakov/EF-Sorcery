@@ -269,7 +269,6 @@ public final class CeGuardSkill extends ParryingSkill {
         AnimationAccessor<? extends StaticAnimation> clip = getGuardMotion(container, patch, item, BlockType.ADVANCED_GUARD);
         if (clip != null) {
             patch.playAnimationSynchronized(clip, 0.0F);
-            SpecialMoves.afterParry(player, clip.registryName());
         }
         fillFocus(player, event.getDamageSource().getEntity(), Optional.ofNullable(clip).map(AnimationAccessor::registryName));
         // After the stagger: a few mobs have a reaction of their own to a blocked attack (the
@@ -303,7 +302,7 @@ public final class CeGuardSkill extends ParryingSkill {
      * where it stands. A target that cannot be stunned (stun immunity, a boss with its stun
      * shield up, a mob without a flinch clip) is only pushed.
      *
-     * @param pushBlocks 0 when the Punish follows by itself: that one pushes him
+     * @param pushBlocks 0 when the Punish follows by itself: then he stays in reach
      */
     private static void repel(LivingEntity attacker, ServerPlayer player, float pushBlocks) {
         HurtableEntityPatch<?> attackerPatch = EpicFightCapabilities.getEntityPatch(attacker, HurtableEntityPatch.class);

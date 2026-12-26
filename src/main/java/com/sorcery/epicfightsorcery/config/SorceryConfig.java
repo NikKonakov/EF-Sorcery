@@ -218,13 +218,17 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_IDLE_LOOK_DEGREES;
     public static final ModConfigSpec.IntValue STYLE_CHANGE_RELICS;
     public static final ModConfigSpec.DoubleValue STYLE_ANSWER_SECONDS;
+    public static final ModConfigSpec.DoubleValue STYLE_BLOCK_ANSWER_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_PUNISH_REACH;
     public static final ModConfigSpec.DoubleValue STYLE_PUNISH_FLINCH_SECONDS;
+    public static final ModConfigSpec.DoubleValue STYLE_PUNISH_PARRY_STUN_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_PUNISH_STAMINA;
     public static final ModConfigSpec.BooleanValue STYLE_PUNISH_AFTER_PARRY;
     public static final ModConfigSpec.DoubleValue STYLE_ZONE_REACH;
     public static final ModConfigSpec.DoubleValue STYLE_ZONE_DEGREES;
     public static final ModConfigSpec.DoubleValue STYLE_ZONE_STUN_SECONDS;
+    public static final ModConfigSpec.DoubleValue STYLE_ZONE_PUSH_BLOCKS;
+    public static final ModConfigSpec.DoubleValue STYLE_ZONE_REST_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_SPRINT_NEXT_HIT_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_FINISHER_KNOCKBACK;
@@ -592,7 +596,7 @@ public final class SorceryConfig {
             .defineInRange("stunSeconds", 0.8, 0.0, 60.0));
         GUARD_PARRY_PUSH_BLOCKS = track(builder
             .comment("Blocks a parried melee attacker is pushed back, a heavier one than a zombie less far. 0 = no push.",
-                "Keep it short, or the punch after the parry does not reach. Playtest value: first guess.")
+                "Not when the Punish of bare hands follows by itself (style.punish): that attacker stays in reach. Playtest value: first guess.")
             .defineInRange("pushBlocks", 0.5, 0.0, 20.0));
         GUARD_PARRY_CHARGES_FOCUS = track(builder
             .comment("A parry of a real opponent's hit fills the Focus by the piece focus.gain.parry. It takes no cursed energy",
@@ -701,6 +705,7 @@ public final class SorceryConfig {
             .defineInRange("afterHitSeconds", 0.8, 0.0, 5.0));
         HOLD_LONGEST_ATTACK_SECONDS = track(builder
             .comment("An attack begun while he is held holds him until it lands, but no longer than this many seconds. 0 = attacks do not prolong.",
+                "A hold by a block, a parry or the blow that answers one goes on only for the next hit of the series and for a counter.",
                 "Final Blow, the slowest special, lands 2.2 after the press.")
             .defineInRange("longestAnswerSeconds", 2.3, 0.0, 5.0));
         HOLD_MOST_IN_A_ROW_SECONDS = track(builder
@@ -764,28 +769,38 @@ public final class SorceryConfig {
         STYLE_CHANGE_RELICS = track(builder.comment("Cursed Relics that a change of the fighting style in the book uses up. The first choice, at the step Rhythm, is free.",
             "0 = a change costs nothing and is always open.")
             .defineInRange("changeRelics", 1, 0, 64));
-        STYLE_ANSWER_SECONDS = track(builder.comment("How long after a blow that was parried or dodged the next punch is the style's counter, in seconds. After a blocked one it is the Punish or the Zone.",
-            "Every style has a section 'defense': its block, its dash and its dodge on Epic Fight's dodge key, and what the counter does. 0 = none of the three.")
+        STYLE_ANSWER_SECONDS = track(builder.comment("How long the style's counter is open, in seconds: after a parry on the special key, after a blow that was dodged on the attack key. 0 = no counter.",
+            "Every style has a section 'defense': its block, its dash and its dodge on Epic Fight's dodge key, and what the counter does.")
             .defineInRange("answerSeconds", 1.0, 0.0, 5.0));
+        STYLE_BLOCK_ANSWER_SECONDS = track(builder.comment("How long after a blocked blow a key counts with the block key still held, in seconds: the attack key is the Punish, the special key the Zone.",
+            "It counts from when the player hears the blow. A key pressed before it is worth nothing. 0 = neither of the two.")
+            .defineInRange("blockAnswerSeconds", 0.25, 0.0, 1.0));
         builder.comment("The Punish: the attack key with the block key still held, after a blocked blow. A quick light blow, and the guard stays up.",
             "The same for every style. Its damage stands with the other blows, 'punish'.").push("punish");
         STYLE_PUNISH_REACH = track(builder.comment("Blocks from him to the edge of the enemy's body. It meets one enemy, the nearest in front of him.")
             .defineInRange("punishReach", 2.0, 0.0, 10.0));
         STYLE_PUNISH_FLINCH_SECONDS = track(builder.comment("Seconds the enemy flinches. A longer stun he is in already stays.")
             .defineInRange("punishFlinchSeconds", 0.4, 0.0, 5.0));
+        STYLE_PUNISH_PARRY_STUN_SECONDS = track(builder.comment("Seconds the enemy is stunned by the Punish that follows a parry by itself. It ends the longer stagger of the parry.",
+            "Only the next hit of the series and the counter hold him until they land. Every special finds him free again.")
+            .defineInRange("punishStunAfterParrySeconds", 0.3, 0.0, 5.0));
         STYLE_PUNISH_STAMINA = track(builder.comment("Stamina it costs, besides what the blocked blow has cost. A full bar is 15. Not for the one that follows a parry.")
             .defineInRange("punishStamina", 0.0, 0.0, 100.0));
         STYLE_PUNISH_AFTER_PARRY = track(builder.comment("Does a parry with bare hands play the Punish by itself, at whoever struck, if he is that near? Also after a mere tap of the block key. Anything else he does comes in its place.")
             .define("punishAfterParry", true));
         builder.pop();
-        builder.comment("The Zone: the attack key after a blocked blow, with the block key let go. A small sweep for everybody in front of him and at his sides.",
+        builder.comment("The Zone: the special key after a blocked blow, with the block key still held. A small sweep for everybody close around him, and room to get away.",
             "The same for every style. Until it lands, blows hurt him but do not break it off. Its damage stands with the other blows, 'zone'. Not the Zone after a Black Flash.").push("guardZone");
         STYLE_ZONE_REACH = track(builder.comment("Blocks from him to the edge of an enemy's body.")
             .defineInRange("zoneReach", 2.0, 0.0, 10.0));
         STYLE_ZONE_DEGREES = track(builder.comment("How far round it goes, in degrees: 180 = the half in front of him, 360 = all round.")
-            .defineInRange("zoneDegrees", 180.0, 0.0, 360.0));
-        STYLE_ZONE_STUN_SECONDS = track(builder.comment("Seconds everybody it meets is stunned; slimes stand still for as long. It throws nobody.")
+            .defineInRange("zoneDegrees", 360.0, 0.0, 360.0));
+        STYLE_ZONE_STUN_SECONDS = track(builder.comment("Seconds everybody it meets is stunned; slimes stand still for as long.")
             .defineInRange("zoneStunSeconds", 0.5, 0.0, 5.0));
+        STYLE_ZONE_PUSH_BLOCKS = track(builder.comment("How far it pushes them away from him, in blocks. Slimes stay where they are.")
+            .defineInRange("zonePushBlocks", 1.0, 0.0, 10.0));
+        STYLE_ZONE_REST_SECONDS = track(builder.comment("Seconds from one Zone to the next. In between the special key does nothing in the block, and the guard stays up. The Punish never rests.")
+            .defineInRange("zoneRestSeconds", 3.0, 0.0, 60.0));
         builder.pop();
         builder.comment("The hit out of a sprint, the same for every style: it closes the distance and opens no series at once.",
             "Its wind-up and its distance belong to each style, section 'sprint' there.").push("sprint");

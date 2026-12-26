@@ -5,11 +5,13 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.GuardPunish;
 import com.sorcery.epicfightsorcery.defense.GuardZone;
+import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.HeavyImpact;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
@@ -32,6 +34,7 @@ import yesman.epicfight.api.animation.property.AnimationProperty.PlaybackSpeedMo
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.types.AirSlashAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.animation.AnimationBeginEvent;
@@ -52,7 +55,8 @@ import yesman.epicfight.world.damagesource.StunType;
  * {@link #seriesOver}, or {@link #goesOn} while more of it may follow. Attacks need no call: every attack
  * clip of Epic Fight, a special too, is noticed when it begins, and the moment it lands is read from the
  * clip itself. So he is held through the short pause after a punch and until the next punch or the special
- * the player chose in it arrives. A special that misses holds nobody during the rest of its clip: that time
+ * the player chose in it arrives. A hold that a defence gave, though, goes on only for the next hit of the series or a counter
+ * ({@link HoldRules#isByDefence}). A special that misses holds nobody during the rest of its clip: that time
  * is the player's punishment, and the enemy may strike.
  * <p>
  * Players are never held by it, only mobs. Whoever Epic Fight does not animate, a slime for example, has no stun to play: he is
@@ -74,9 +78,11 @@ public final class HoldStun {
     /**
      * A punch on its way: noted before its damage, used when Epic Fight stuns the target for it a moment later.
      *
-     * @param whip the picture of its stun; null = the flinch
+     * @param defends it answers a blow that he has stopped, and is no hit of the series
+     * @param whip    the picture of its stun; null = the flinch
      */
-    private record Punch(ServerPlayer player, LivingEntity target, int ticks, long gameTime, @Nullable AnimationAccessor<WhipAnimation> whip) {}
+    private record Punch(ServerPlayer player, LivingEntity target, int ticks, long gameTime, boolean defends,
+                         @Nullable AnimationAccessor<WhipAnimation> whip) {}
 
     @Nullable
     private static Punch punch;
@@ -113,11 +119,10 @@ public final class HoldStun {
      */
     public static void afterParry(ServerPlayer player, LivingEntity attacker, float seconds) {
         rulesOf(attacker).acted(now(attacker));
-        if (holdable(attacker) == null) {
+        if (HeldStill.fits(attacker)) {
+            standsStill(attacker, rulesOf(attacker).byDefence(now(attacker), player.getUUID(), Math.round(seconds * 20.0F), limits()));
+        } else if (holdable(attacker) == null) {
             Stuns.apply(attacker, seconds);
-            if (HeldStill.fits(attacker)) {
-                HeldStill.hold(attacker, Math.round(seconds * 20.0F));
-            }
         } else {
             hold(player, attacker, Math.round(seconds * 20.0F), "his blow was parried");
         }
@@ -168,7 +173,7 @@ public final class HoldStun {
     }
 
     private static void hold(ServerPlayer player, LivingEntity enemy, int ticks, String why) {
-        int granted = rulesOf(enemy).contact(now(enemy), player.getUUID(), ticks, limits());
+        int granted = rulesOf(enemy).byDefence(now(enemy), player.getUUID(), ticks, limits());
         if (granted > 0 && Stuns.apply(enemy, granted / 20.0F)) {
             remember(player, enemy, why, granted);
         }
@@ -192,11 +197,16 @@ public final class HoldStun {
         // Null for a hit without a clip.
         boolean outOfASprint = source.getAnimation() != null && source.getAnimation().get() instanceof SprintHit;
         boolean zone = source.getAnimation() != null && source.getAnimation().get() instanceof GuardZone;
-        if (zone && HeldStill.fits(target)) {
-            // A punch holds nobody Epic Fight does not animate, but this one has to get him out of a crowd of slimes too.
-            int granted = rulesOf(target).contact(now(target), player.getUUID(), ticks(SorceryConfig.STYLE_ZONE_STUN_SECONDS), limits());
+        boolean punish = source.getAnimation() != null && source.getAnimation().get() instanceof GuardPunish;
+        boolean ofAParry = punish && StyleDefense.isPunishingByItself(player);
+        if ((zone || ofAParry) && HeldStill.fits(target)) {
+            // A punch holds nobody Epic Fight does not animate, but the Zone has to get him out of a crowd of slimes too, and after
+            // a parry the series has to find a slime there like anybody else.
+            HeldStill.letGo(target);
+            int granted = rulesOf(target).byDefence(now(target), player.getUUID(),
+                ticks(zone ? SorceryConfig.STYLE_ZONE_STUN_SECONDS : SorceryConfig.STYLE_PUNISH_PARRY_STUN_SECONDS), limits());
             standsStill(target, granted);
-            remember(player, target, "the Zone met him", granted);
+            remember(player, target, zone ? "the Zone met him" : "the Punish of a parry met him", granted);
             return;
         }
         if (holdable(target) == null) {
@@ -209,9 +219,9 @@ public final class HoldStun {
         // The short flinch and the stagger. Whoever is thrown down lies longer than any pause.
         boolean flinch = source.getStunType() == StunType.HOLD || source.getStunType() == StunType.SHORT;
         boolean stagger = source.getStunType() == StunType.LONG;
-        boolean punish = source.getAnimation() != null && source.getAnimation().get() instanceof GuardPunish;
-        // A light blow, but never shorter than what holds him already: after a parry that is the longer one.
-        int ticks = punish ? Math.max(ticks(SorceryConfig.STYLE_PUNISH_FLINCH_SECONDS), ticksLeft(target))
+        // A light blow, but never shorter than what holds him already. The one of a parry is what ends the long stagger of the parry.
+        int ticks = ofAParry ? ticks(SorceryConfig.STYLE_PUNISH_PARRY_STUN_SECONDS)
+            : punish ? Math.max(ticks(SorceryConfig.STYLE_PUNISH_FLINCH_SECONDS), ticksLeft(target))
             : ticks(zone ? SorceryConfig.STYLE_ZONE_STUN_SECONDS : outOfASprint ? SorceryConfig.sprintOf(style).stun() : SorceryConfig.HOLD_AFTER_HIT_SECONDS);
         if (outOfASprint && ticks <= 0) {
             source.setStunType(StunType.NONE);
@@ -221,7 +231,8 @@ public final class HoldStun {
         }
         if (rulesOf(target).mayBeHeld(now(target))) {
             boolean inTheAir = source.getAnimation() != null && source.getAnimation().get() instanceof AirSlashAnimation;
-            punch = new Punch(player, target, ticks + (inTheAir ? LANDING_TICKS : 0), now(target),
+            boolean defends = punish || SorceryDefense.isAnswer(source.getAnimation() == null ? null : source.getAnimation().registryName());
+            punch = new Punch(player, target, ticks + (inTheAir ? LANDING_TICKS : 0), now(target), defends,
                 flinch ? SorceryStyleHits.whipOf(source.getAnimation()).orElse(null) : null);
         } else if (flinch || mustGetHisTurn(target)) {
             source.setStunType(StunType.NONE);
@@ -245,7 +256,9 @@ public final class HoldStun {
         if (noted == null || noted.target() != target || noted.gameTime() != now(target)) {
             return 0;
         }
-        int granted = rulesOf(target).contact(noted.gameTime(), noted.player().getUUID(), Math.max(shortest, noted.ticks()), limits());
+        int ticks = Math.max(shortest, noted.ticks());
+        int granted = noted.defends() ? rulesOf(target).byDefence(noted.gameTime(), noted.player().getUUID(), ticks, limits())
+            : rulesOf(target).contact(noted.gameTime(), noted.player().getUUID(), ticks, limits());
         remember(noted.player(), target, "a punch landed", granted);
         return granted;
     }
@@ -254,7 +267,10 @@ public final class HoldStun {
     // What prolongs it
     // =====================================================================
 
-    /** A player begins an attack: whoever he holds stays held until it lands. A broken attack changes nothing more. */
+    /**
+     * A player begins an attack: whoever he holds stays held until it lands. A broken attack changes nothing more. Whom his defence
+     * holds stays so only for the next hit of the series and for a counter: from every other attack he gets free in the wind-up.
+     */
     private static void onClipBegins(AnimationBeginEvent event) {
         if (!(event.getEntityPatch() instanceof ServerPlayerPatch patch)
                 || !(event.getAnimation().get() instanceof AttackAnimation clip)) {
@@ -271,6 +287,9 @@ public final class HoldStun {
         for (LivingEntity enemy : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(reach),
                 other -> other != player && other.isAlive() && other.hasData(SorceryAttachments.HOLD_RULES))) {
             if (enemy.position().subtract(player.position()).dot(ahead) <= 0.0 || holdable(enemy) == null && !HeldStill.isHeld(enemy)) {
+                continue;
+            }
+            if (rulesOf(enemy).isByDefence() && !(clip instanceof ComboAttackAnimation)) {
                 continue;
             }
             int granted = clip instanceof SpecialAnimation

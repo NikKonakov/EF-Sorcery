@@ -262,15 +262,13 @@ public final class SpecialRules {
      * block, and into the end of a hit before its pause, as soon as Epic Fight lets a skill in. Before
      * Rhythm those have to be played out.
      * <p>
-     * A parry opens the way at every step, until its recoil is over (the author's pick of Dec 24):
-     * the special takes the place of the rest of the recoil. An ordinary block opens nothing, so
-     * before Rhythm its recoil has to be played out, although a punch can come sooner.
+     * All of that with the guard let go. As long as it is up, and for a moment after a parry, the key belongs to the defence: the Zone,
+     * or the counter of the style ({@code defense/StyleDefense.takesTheSpecialKey}; the author, Dec 26).
      *
      * @param inAction   the player's clip is a hit before its pause, a dodge, the recoil of a block or another action that still plays
-     * @param afterParry that clip is the recoil of a parry
      */
-    public static boolean mayFollow(StyleStep step, boolean inAction, boolean afterParry) {
-        return !inAction || afterParry || step.isAtLeast(StyleStep.RHYTHM);
+    public static boolean mayFollow(StyleStep step, boolean inAction) {
+        return !inAction || step.isAtLeast(StyleStep.RHYTHM);
     }
 
     /**

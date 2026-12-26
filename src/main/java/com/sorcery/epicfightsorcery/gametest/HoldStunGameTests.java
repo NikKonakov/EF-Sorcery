@@ -10,12 +10,16 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.defense.DefenseState;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -481,6 +485,63 @@ public final class HoldStunGameTests {
 
     /** Ticks of the test above for one style: the first half for the series, the second for the zombie that is left alone. */
     private static final int TICKS_FOR_A_STYLE = 80;
+
+    /**
+     * The author, Dec 26, from the game: after a parry he had the time for a whole Final Blow, and "to be passive pays more than to be
+     * active". After the Punish of a parry the enemy is free in the wind-up of every special, however soon it begins; the first hit of the
+     * series and the counter still hold him until they land.
+     */
+    @GameTest(template = "empty", timeoutTicks = 4 * 5 * TICKS_FOR_AN_ATTACK + 40)
+    public static void afterAParryOnlyTheSeriesAndTheCounterHoldHim(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_hold_defence");
+        ServerPlayerPatch patch = patchOf(player);
+        List<String> wrong = new ArrayList<>();
+        List<Mob> zombies = new ArrayList<>();
+        int stun = ticks(SorceryConfig.STYLE_PUNISH_PARRY_STUN_SECONDS);
+        long at = 1;
+        for (FightingStyle style : FightingStyle.values()) {
+            var defence = SorceryDefense.of(style);
+            for (AnimationAccessor<? extends AttackAnimation> attack : List.of(SorceryStyleHits.of(style).combo().getFirst(), defence.answer(),
+                    SorceryStyleHits.of(style).sprint(), SorcerySpecials.FINAL_BLOW, SorcerySpecials.GROUND_BLOW)) {
+                Mob zombie = still(helper, EntityType.ZOMBIE);
+                zombies.add(zombie);
+                Watch watch = new Watch(helper, zombie);
+                int[] looksBefore = {0};
+                helper.runAfterDelay(at, () -> {
+                    SorceryPlayers.get(player).setFightingStyle(style);
+                    HoldStun.afterParry(player, zombie, SorceryConfig.GUARD_PARRY_STUN_SECONDS.get().floatValue());
+                    // The Punish that follows by itself comes a moment later in the game, and here it is its blow alone.
+                    DefenseState state = player.getData(SorceryAttachments.DEFENSE_STATE);
+                    state.parried(OptionalInt.of(zombie.getId()));
+                    state.punishesByItself();
+                    zombie.invulnerableTime = 0;
+                    zombie.hurt(defence.punish().get().blow(patch), 1.0F);
+                    patch.playAnimationSynchronized(attack, 0.0F);
+                    looksBefore[0] = watch.stunned.size();
+                });
+                helper.runAfterDelay(at + TICKS_FOR_AN_ATTACK - 1, () -> {
+                    int held = watch.stunned.subList(looksBefore[0], watch.stunned.size()).indexOf(false);
+                    int lands = HoldStun.ticksToContact(patch, attack.get());
+                    boolean goesOn = attack.get() instanceof ComboAttackAnimation;
+                    int expected = goesOn ? Math.max(stun, lands + SLACK) : stun;
+                    if (held < 0 || Math.abs(held - expected) > SLACK || !goesOn && held >= lands) {
+                        wrong.add(style.id() + ", " + attack.registryName().getPath() + ": it lands after " + lands + " ticks, and he was held for "
+                            + held + " (-1 = still), expected " + expected);
+                    }
+                });
+                at += TICKS_FOR_AN_ATTACK;
+            }
+        }
+        helper.runAfterDelay(at, () -> {
+            zombies.forEach(Mob::discard);
+            SorceryPlayers.get(player).reset();
+            helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+            helper.succeed();
+        });
+    }
+
+    /** Ticks of the test above for one attack: longer than any first hit takes to land. */
+    private static final int TICKS_FOR_AN_ATTACK = 32;
 
     /** A golem has no flinch and a player is never held: nothing happens to them, and nothing breaks. */
     @GameTest(template = "empty")

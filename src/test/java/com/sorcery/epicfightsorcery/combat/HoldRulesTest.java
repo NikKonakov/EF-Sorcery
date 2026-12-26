@@ -375,6 +375,20 @@ class HoldRulesTest {
         assertTrue(enemy.mayBeHeld(hisTurn + 10 + LIMITS.turn()));
     }
 
+    /** To wait may not be worth more than to attack: a defence holds for the series and the counter, not for a heavy blow. */
+    @Test
+    void aHoldByDefenceIsKnownAsOneUntilAHitOfTheSeriesLands() {
+        assertEquals(16, enemy.byDefence(1000, NIK, 16, LIMITS), "a parry");
+        assertTrue(enemy.isByDefence());
+        assertEquals(6, enemy.byDefence(1006, NIK, 6, LIMITS), "the Punish of the parry");
+        assertEquals(6, enemy.ticksLeft(1006), "the Punish does not end the longer stagger");
+        assertEquals(9, enemy.prolong(1008, NIK, 9, LIMITS), "the first hit of the series");
+        assertTrue(enemy.isByDefence(), "a hit that has only begun is no contact");
+        enemy.contact(1017, NIK, 16, LIMITS);
+        assertFalse(enemy.isByDefence(), "that hit has landed");
+        assertEquals(40, enemy.prolongBySpecial(1020, NIK, 40, LIMITS), "a special out of the series");
+    }
+
     @Test
     void zeroSecondsSwitchAHoldOff() {
         assertEquals(0, enemy.contact(1000, NIK, 0, LIMITS));

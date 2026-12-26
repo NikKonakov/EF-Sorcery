@@ -46,15 +46,14 @@ public final class ChaseState {
     /** The same after a hit of a style that has no chase: {@link FollowUps} and nothing else decides. Null = nothing follows. */
     @Nullable private FollowUpChoice afterHit;
 
-    // For Chasing only: whose blow has just been dodged, the clip in which the hit landed, the recoil clip of a parry that has just
-    // been made (in any style; it belongs to no chase), and what the player's client knows of both.
+    // For Chasing only: whose blow has just been dodged, the clip in which the hit landed, and what the player's
+    // client knows, also until when the special key is the counter after a parry (in any style; it belongs to no chase).
     OptionalInt strikerId = OptionalInt.empty();
     @Nullable String openInClip;
-    @Nullable String parryClip;
     /** The clip of a special that has gone on with the series: in it the series is still running. */
     @Nullable String seriesClip;
     @Nullable FollowUpChoice sentNext;
-    @Nullable String sentParryClip;
+    long sentCounterUntil;
     @Nullable String sentSeriesClip;
 
     /**

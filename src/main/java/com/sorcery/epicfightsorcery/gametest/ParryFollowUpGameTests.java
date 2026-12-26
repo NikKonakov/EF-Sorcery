@@ -12,13 +12,15 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.defense.DefenseMove;
+import com.sorcery.epicfightsorcery.defense.DefenseState;
+import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.special.ChaseState;
-import com.sorcery.epicfightsorcery.special.Chasing;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -43,18 +45,16 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import yesman.epicfight.api.animation.types.StaticAnimation;
-import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * GameTests of what a parry opens (the author's pick of Dec 24): cursed energy fills the Focus, and
- * a special may follow at once. {@code CeGuardGameTests} has the parry itself and raises the guard
+ * the special key is the counter of the style. {@code CeGuardGameTests} has the parry itself and raises the guard
  * for both classes.
  * <p>
  * What they cannot see: that the player's own client hears of the parry, the sparks, and whether the
- * special still finds the attacker staggering. A stand-in player has no client and stands still.
+ * counter still finds the attacker staggering. A stand-in player has no client and stands still.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -77,6 +77,7 @@ public final class ParryFollowUpGameTests {
         data.setStyleStep(step);
         player.setOnGround(true);
         player.setData(SorceryAttachments.CHASE, new ChaseState());
+        player.setData(SorceryAttachments.DEFENSE_STATE, new DefenseState());
         player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
         SorcererSkills.settle(player);
         SpecialSlot.settle(player);
@@ -87,6 +88,7 @@ public final class ParryFollowUpGameTests {
         CeGuardGameTests.patchOf(helper, player).resetHolding();
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         player.setData(SorceryAttachments.CHASE, new ChaseState());
+        player.setData(SorceryAttachments.DEFENSE_STATE, new DefenseState());
         player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
         SorceryPlayers.get(player).reset();
         SorcererSkills.settle(player);
@@ -264,15 +266,15 @@ public final class ParryFollowUpGameTests {
     }
 
     // =====================================================================
-    // The special
+    // The special key
     // =====================================================================
 
     /**
-     * 0.2 s after a parry the key gives the special of the style, at Lag and Echo too, and the guard
-     * goes down for it. After a plain block it waits before Rhythm, as after a punch.
+     * At every step, Lag and Echo too, the special key after a parry is the counter of the style, and the guard goes down for it. After a plain
+     * block it gives no special as long as the guard is up. Once that is let go, a special waits for the end of the recoil before Rhythm, as after a punch.
      */
     @GameTest(template = "empty")
-    public static void aSpecialMayFollowAParryAtOnce(GameTestHelper helper) {
+    public static void theSpecialKeyAfterAParryIsTheCounterAtEveryStep(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
             for (StyleStep step : StyleStep.values()) {
@@ -283,10 +285,15 @@ public final class ParryFollowUpGameTests {
 
                 block(helper, player, player.damageSources().mobAttack(first));
                 ticks(patch, 4);
+                // The world's clock stands still in a test: the time for a Zone is over.
+                StyleDefense.close(player);
                 boolean busy = patch.getEntityState().inaction();
+                press(patch);
+                boolean stays = patch.isHoldingAny() && !SpecialMoves.isUnderWay(player);
+                patch.resetHolding();
                 boolean followed = press(patch);
-                if (!busy || followed != step.isAtLeast(StyleStep.RHYTHM)) {
-                    wrong.add(name + ", a plain block: busy " + busy + ", a special followed: " + followed);
+                if (!busy || !stays || followed != step.isAtLeast(StyleStep.RHYTHM)) {
+                    wrong.add(name + ", a plain block: busy " + busy + ", nothing with the guard up " + stays + ", a special followed: " + followed);
                 }
                 ticks(patch, MORE_TICKS_THAN_ANY_CLIP);
                 first.discard();
@@ -296,14 +303,14 @@ public final class ParryFollowUpGameTests {
 
                 Zombie second = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
                 parry(helper, player, player.damageSources().mobAttack(second));
-                ticks(patch, 4);
-                busy = patch.getEntityState().inaction();
-                SpecialMove expected = SpecialMoves.moveNow(patch).orElse(null);
-                if (!busy || !press(patch) || expected == null || !SpecialMoveGameTests.begins(patch, expected)) {
-                    wrong.add(name + ", a parry: busy " + busy + ", expected " + expected + ", did not begin");
+                press(patch);
+                boolean counters = false;
+                for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && !counters; tick++) {
+                    ticks(patch, 1);
+                    counters = SpecialMoveGameTests.plays(patch, SorceryDefense.of(style).answer());
                 }
-                if (patch.isHoldingAny()) {
-                    wrong.add(name + ": the guard stays up during the special");
+                if (!counters || patch.isHoldingAny() || SpecialMoves.isUnderWay(player)) {
+                    wrong.add(name + ", a parry: the counter comes " + counters + ", guard up " + patch.isHoldingAny());
                 }
                 ticks(patch, MORE_TICKS_THAN_ANY_CLIP);
                 second.discard();
@@ -314,13 +321,9 @@ public final class ParryFollowUpGameTests {
         helper.succeed();
     }
 
-    /**
-     * At Lag: a punch out of the parry closes the way at once, and so does the end of the recoil. It
-     * stays closed: the same clip played later without a parry opens nothing. The pool is empty, so
-     * this is also the parry that filled nothing.
-     */
+    /** The key is the counter until its time is over or he dodges. Then it gives the special again. The pool is empty, so this is also the parry that filled nothing. */
     @GameTest(template = "empty")
-    public static void whatAParryOpensEndsWithItsRecoil(GameTestHelper helper) {
+    public static void theCounterLeavesTheSpecialKeyAgain(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_parry_closes", FightingStyle.DIVERGENT, StyleStep.LAG);
         ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
         SorceryPlayers.get(player).setCursedEnergy(0.0F);
@@ -329,27 +332,24 @@ public final class ParryFollowUpGameTests {
         List<String> wrong = new ArrayList<>();
 
         parry(helper, player, blow);
-        ticks(patch, 4);
-        expect(wrong, "out of the parry", true, SpecialMoves.mayFollow(patch));
         patch.resetHolding();
-        patch.playAnimationInstantly(SorceryStyleHits.of(FightingStyle.DIVERGENT).combo().get(0));
-        // No tick has closed it yet: the clip alone decides.
-        expect(wrong, "in the first moment of the punch", false, SpecialMoves.mayFollow(patch));
-        ticks(patch, 1);
-        expect(wrong, "in the punch", false, SpecialMoves.mayFollow(patch) || press(patch) || Chasing.isOpen(player));
+        expect(wrong, "out of the parry", true, StyleDefense.takesTheSpecialKey(patch));
+        patch.playAnimationInstantly(SorceryDefense.of(FightingStyle.DIVERGENT).step(DefenseMove.LEFT));
+        expect(wrong, "in the dodge", false, StyleDefense.takesTheSpecialKey(patch));
         ticks(patch, MORE_TICKS_THAN_ANY_CLIP);
 
         parry(helper, player, blow);
-        AssetAccessor<? extends StaticAnimation> recoil = patch.getAnimator().getPlayerFor(null).getRealAnimation();
+        patch.resetHolding();
         ticks(patch, MORE_TICKS_THAN_ANY_CLIP);
-        expect(wrong, "on the server after the recoil", false, Chasing.isOpen(player));
-        patch.playAnimationInstantly(recoil);
-        ticks(patch, 1);
-        expect(wrong, "in the same clip without a parry", false, SpecialMoves.mayFollow(patch));
+        // The world's clock stands still in a test, so the parry is made older instead.
+        int open = StyleDefense.counterTicksLeft(player);
+        player.getData(SorceryAttachments.DEFENSE_STATE).open(player.level().getGameTime() - open, open, DefenseState.Opening.PARRY);
+        expect(wrong, "when its time is over", false, StyleDefense.takesTheSpecialKey(patch));
+        SpecialMove expected = SpecialMoves.moveNow(patch).orElse(null);
+        if (open != Math.round(SorceryConfig.STYLE_ANSWER_SECONDS.get() * 20.0) || expected == null || !press(patch) || !SpecialMoveGameTests.begins(patch, expected)) {
+            wrong.add("open for " + open + " ticks, then the key gives " + expected + ", under way " + SpecialMoves.isUnderWay(player));
+        }
         ticks(patch, MORE_TICKS_THAN_ANY_CLIP);
-        block(helper, player, blow);
-        ticks(patch, 1);
-        expect(wrong, "out of the plain block after it", false, SpecialMoves.mayFollow(patch));
 
         zombie.discard();
         leave(helper, player);
@@ -357,9 +357,9 @@ public final class ParryFollowUpGameTests {
         helper.succeed();
     }
 
-    private static void expect(List<String> wrong, String when, boolean expected, boolean open) {
-        if (open != expected) {
-            wrong.add("a special may follow " + when + ": " + open);
+    private static void expect(List<String> wrong, String when, boolean expected, boolean seen) {
+        if (seen != expected) {
+            wrong.add("the special key is the counter " + when + ": " + seen);
         }
     }
 }

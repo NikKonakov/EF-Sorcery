@@ -23,8 +23,8 @@ public enum OrdinaryHit {
     COUNTER("counter", 1.0),
     /** Quick and safe, the guard stays up: a third of a punch (the author, Dec 26). */
     PUNISH("punish", 0.33),
-    /** For everybody around him. */
-    ZONE("zone", 1.0);
+    /** For everybody around him. A way out and no attack: half a punch (the author, Dec 26: small damage). */
+    ZONE("zone", 0.5);
 
     private final String key;
     private final double defaultDamage;

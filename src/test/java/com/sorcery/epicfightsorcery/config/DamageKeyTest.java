@@ -44,7 +44,7 @@ class DamageKeyTest {
             for (FightingStyle style : FightingStyle.values()) {
                 for (OrdinaryHit hit : OrdinaryHit.values()) {
                     // Epic Fight's own factors for the hit out of a sprint and the one in the air.
-                    double factor = hit == OrdinaryHit.SPRINT ? 1.1 : hit == OrdinaryHit.AIR ? 1.5 : hit == OrdinaryHit.PUNISH ? 0.33
+                    double factor = hit == OrdinaryHit.SPRINT ? 1.1 : hit == OrdinaryHit.AIR ? 1.5 : hit == OrdinaryHit.PUNISH ? 0.33 : hit == OrdinaryHit.ZONE ? 0.5
                         : style == FightingStyle.DIVERGENT ? seriesOfBase.getOrDefault(hit, 1.0) : 1.0;
                     assertEquals(punch.get(style) * factor, start(profile, style, DamageKey.of(style, hit)), CLOSE, style + " " + hit);
                 }

@@ -7,14 +7,14 @@ import java.util.OptionalInt;
 import javax.annotation.Nullable;
 
 /**
- * What the defence of one player remembers, on the server: until when his next punch is an answer and to what, whom a
- * parry punishes by itself, when he dodged last and whether a second dodge may follow, and whom he has just shoved. His own
- * client keeps one too, for the dodges alone: the stamina bar shows his rest and the price. Plain Java; time is the level's
- * game time in ticks. Kept in {@code SorceryAttachments.DEFENSE_STATE},
+ * What the defence of one player remembers, on the server: until when a key is an answer and to what, whom a parry punishes by itself
+ * and what he has pressed until then, when the Zone may come again, when he dodged last and whether a second dodge may follow, and whom
+ * he has just shoved. His own client keeps one too, for the dodges, whose rest and price the stamina bar shows, and for how long the
+ * special key is a counter. Plain Java; time is the level's game time in ticks. Kept in {@code SorceryAttachments.DEFENSE_STATE},
  * unsaved and gone after a death.
  */
 public final class DefenseState {
-    /** How a blow was stopped. It decides which answer the next punch is. */
+    /** How a blow was stopped. It decides which key answers it, and with what. */
     public enum Opening {
         BLOCK("a block"),
         /** By the arms of the plain style in its dash; no key was held for it. */
@@ -34,9 +34,17 @@ public final class DefenseState {
         }
     }
 
+    /** A key he pressed while the Punish of a parry was still on its way. It counts once that has landed. */
+    public enum Kept { NOTHING, ATTACK, SPECIAL }
+
+    private static final int MOST_PING_TICKS = 4;
+
+    private long openedAt = Long.MIN_VALUE;
     private long answerUntil = Long.MIN_VALUE;
     private Opening opening = Opening.BLOCK;
-    private long punishedUntil = Long.MIN_VALUE;
+    private long pressedAt = Long.MIN_VALUE;
+    private Kept kept = Kept.NOTHING;
+    private long zoneRestsUntil = Long.MIN_VALUE;
     /** The entity id of whoever was parried, for the Punish that follows by itself. */
     private OptionalInt parried = OptionalInt.empty();
     private boolean byItself;
@@ -54,9 +62,18 @@ public final class DefenseState {
     /** Entity id to the time from which it may be shoved again. */
     private final Map<Integer, Long> shoved = new HashMap<>();
 
-    /** A blow was blocked, parried or dodged: the next punch is the answer for so long. */
+    /**
+     * How long a blocked blow can be answered on the server's clock, so that it is {@code seconds} for him, from when he hears it. The way
+     * there and back comes on top, but no more than a fifth of a second, and one tick, because a key counts in the tick after it was sent.
+     */
+    public static int ticksToAnswerABlock(float seconds, int pingMillis) {
+        return seconds <= 0.0F ? 0 : Math.round(seconds * 20.0F) + 1 + Math.clamp(Math.round(pingMillis / 50.0F), 0, MOST_PING_TICKS);
+    }
+
+    /** A blow was blocked, parried or dodged: for so long it can be answered. */
     public void open(long now, int ticks, Opening by) {
         if (ticks > 0) {
+            this.openedAt = now;
             this.answerUntil = now + ticks;
             this.opening = by;
         }
@@ -76,21 +93,54 @@ public final class DefenseState {
         return this.isOpen(now) ? Optional.of(this.opening) : Optional.empty();
     }
 
-    /** The answer was a Punish out of the raised guard. One for one blow: until its time would have been over, a click more does nothing. */
+    /** How much longer the special key is the counter of the style: after a parry and nothing else. 0 = it is not. */
+    public int counterTicksLeft(long now) {
+        return this.opening == Opening.PARRY && this.isOpen(now) ? (int) (this.answerUntil - now) : 0;
+    }
+
+    /** The attack key or the special key went down at this time. It is not always now: Epic Fight tells a click from a held key only later. */
+    public void pressed(long at) {
+        this.pressedAt = at;
+    }
+
+    /** What that press answers. A press from before the blow answers nothing, or whoever hammers the key would never have to look. */
+    public Optional<Opening> answeredByThePress() {
+        return this.pressedAt >= this.openedAt && this.pressedAt < this.answerUntil ? Optional.of(this.opening) : Optional.empty();
+    }
+
+    /** The answer was a Punish out of the raised guard. One for one blow. */
     public void punished() {
-        this.punishedUntil = this.answerUntil;
         this.byItself = false;
         this.close();
     }
 
-    /** Is a click out of the raised guard one too many after a Punish? Without this whoever clicks fast would punch himself out of his guard. */
-    public boolean hasJustPunished(long now) {
-        return now < this.punishedUntil;
+    /** A Zone begins, and the next one has to wait for so long. The Punish never waits. */
+    public void zoneBegins(long now, int restTicks) {
+        this.zoneRestsUntil = now + restTicks;
+        this.close();
+    }
+
+    public boolean mayZone(long now) {
+        return now >= this.zoneRestsUntil;
     }
 
     /** A blow was parried. @param attacker the entity id of whom the Punish will meet by itself; empty = none follows */
     public void parried(OptionalInt attacker) {
         this.parried = attacker;
+        this.byItself = false;
+        this.kept = Kept.NOTHING;
+    }
+
+    /** That Punish has landed, or comes no more. @return what he pressed until then */
+    public Kept noPunishIsComing() {
+        Kept wanted = this.kept;
+        this.parried(OptionalInt.empty());
+        return wanted;
+    }
+
+    /** He pressed this key before that Punish has landed. The last one counts. */
+    public void keep(Kept key) {
+        this.kept = key;
     }
 
     /** Whom the Punish after the last parry is for; empty when none follows it. */
