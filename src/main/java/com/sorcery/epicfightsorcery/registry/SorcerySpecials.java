@@ -774,7 +774,7 @@ public final class SorcerySpecials {
         // The sole digs in, he loses more than half of his speed in three ticks, and it throws him over the foot: one roll over the
         // right shoulder, a hand on the floor, a step.
         SLIDE_MISS = builder.nextAccessor("biped/skill/compact_b_slide_rush_roll", clip -> givesTheSprintBack(
-            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.SLIDE, 1.110F, 1.150F).movingOn())
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.SLIDE, 1.343F, 1.383F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 3.2))));
 
         // --- Folding, the end of the series ---
@@ -868,7 +868,7 @@ public final class SorcerySpecials {
         // --- Folding, clumsy after a miss ---
         // Each goes on from the picture in which the attack is over. Out of the leaps up and down the game's gravity brings him down.
         CHASE_UP_MISS = builder.nextAccessor("biped/skill/chase_b_up_miss", clip ->
-            staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_LEAP, 0.860F, 0.880F)));
+            staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_LEAP, 0.945F, 0.965F)));
         CHASE_DOWN_MISS = builder.nextAccessor("biped/skill/chase_b_down_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_DOWN, 0.780F, 0.826F).down()));
         CHASE_ROUND_RIGHT_MISS = builder.nextAccessor("biped/skill/chase_b_side_kick_right_miss", clip -> isPulledRound(clip, true));
@@ -936,7 +936,7 @@ public final class SorcerySpecials {
             staggers(clip, SpecialTiming.missed(SpecialPhases.TWO_HAND_PUSH, 0.900F, 0.950F)));
         FLYING_KICK = builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick", SorcerySpecials::flyingKick);
         FLYING_KICK_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick_miss", clip ->
-            staggers(clip, SpecialTiming.missed(SpecialPhases.FLYING_KICK, 1.100F, 1.350F)));
+            staggers(clip, SpecialTiming.missed(SpecialPhases.FLYING_KICK, 1.181F, 1.433F)));
         AXE_KICK = builder.nextAccessor("biped/skill/divergent_fist_b_axe_kick", SorcerySpecials::axeKick);
         AXE_KICK_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_axe_kick_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.AXE_KICK, 0.830F, 0.900F)));

@@ -15,7 +15,7 @@ public enum SpecialPhases {
     /** The same with two steps and with one: the short clip gathers for longer. */
     TWO_HAND_PUSH("twoHandPush", new Lengths(0.83F, 0.10F, 0.30F, 0.50F, 0.95F)),
     /** Its attack is the flight, from the jump to the kick. */
-    FLYING_KICK("flyingKick", new Lengths(0.75F, 0.40F, 0.35F, 0.60F, 1.10F), 5.0F),
+    FLYING_KICK("flyingKick", new Lengths(0.75F, 0.40F, 0.35F, 0.60F, 1.43F), 5.0F),
     /** Its wind-up is that of a jump. Out of a deeper fall he waits with the leg up until the floor is near. */
     AXE_KICK("axeKick", new Lengths(0.55F, 0.12F, 0.40F, 0.60F, 0.95F)),
     /** Not named "returnBlow" or "returnSeries" in the config: a file with the times of before would play its last wind-up too fast. */
@@ -27,7 +27,7 @@ public enum SpecialPhases {
     /** Not "finalBlow" and "finalBlowLong": a file with the times of the shorter ones of before would play this too fast. */
     FINAL_BLOW("finalBlowWeight", new Lengths(2.00F, 0.20F, 0.40F, 0.40F, 1.10F)),
     /** Not "slideGlide" and "slideRush": a file with the times of the slower ones of before would play this too slowly. Its blocks are those with the sole out. */
-    SLIDE("slideStrides", new Lengths(0.85F, 0.60F, 0.25F, 0.80F, 1.10F), 7.2F),
+    SLIDE("slideStrides", new Lengths(0.85F, 0.60F, 0.25F, 0.80F, 1.38F), 7.2F),
     /** To the side: the slip is all of its wind-up. */
     LIVER_BLOW("liverBlow", new Lengths(0.32F, 0.05F, 0.25F, 0.60F, 0.95F)),
     /** The leg goes up out of the step, and he stands on the other one until it is down again. */
