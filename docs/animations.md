@@ -104,11 +104,11 @@ One of them is a second version, `_follow` in the name: hips and chest now go in
 | `planted_b_dash_charge_miss` | Nobody hit at all: a roll over the shoulder and up onto his feet. 3.2 blocks further | 1.65 s | none; follows the drag at 0.500 s or, at a wall or an edge, the ram at 0.510 s, and never stands still | 1.020 | - | - | - |
 | `planted_b_air` | Braced air: a hammer with both fists | 0.93 s | 0.360 to 0.450* s | 0.650* | 0.550 | Both fists | 2.1 |
 | `chase_b_auto_1` | Folding 1: a long step, left hook | 0.72 s | 0.180 to 0.250 s | 0.250 | 0.250 | Left fist | 2.5 |
-| `chase_b_auto_2` | Folding 2: turns on, the straight right leg comes round from the left | 0.88 s | 0.283 to 0.367 s | 0.367 | 0.540 | Right foot | 2.4 |
+| `chase_b_auto_2` | Folding 2: turns on, the straight right leg comes round from the left | 1.08 s | 0.283 to 0.367 s | 0.367 | 0.540 | Right foot | 2.4 |
 | `chase_b_auto_3` | Folding 3: the kicking foot stamps down, a fist from above | 0.83 s | 0.180 to 0.260 s | 0.260 | 0.260 | Right fist | 2.2 |
 | `chase_b_auto_4` | Folding 4: hands to the floor, both heels come over | 1.02 s | 0.267 to 0.367 s | 0.583 | 0.583 | Both feet | 2.5 |
 | `chase_b_dash_charge` | Folding sprint: one long bound, drops low as he lands, leaps, pulls the arms down as the knee comes up | 1.25 s | 0.590 to 0.710 s | 1.060 | 0.860 | Right knee | 5.8 |
-| `chase_b_air` | Folding air: tips over, a round kick from the right | 1.05 s | 0.233 to 0.367 s | 0.420 | 0.700 | Right foot | 1.7 |
+| `chase_b_air` | Folding air: tips over, a round kick from the right | 1.28 s | 0.233 to 0.367 s | 0.420 | 0.700 | Right foot | 1.7 |
 
 - **Times** are seconds on the clip's own timeline. They come from whoever drew the clip and were checked against the frame in which the fist or foot arrives. The six with a star had no number; they were read off the path of the arm when the clips went in.
 - **Reach** is the farthest distance in blocks, from the player to a zombie standing straight in front, at which the hit still lands. The step in the clip is included. It is calculated from the clip, the box on the limb and the player's size, not measured in game. A hit also lands at every distance closer than that. For comparison, the old hits: 1.4, 1.4 and 1.9, the old dash 5.0.
