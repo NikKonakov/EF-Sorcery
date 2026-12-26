@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sorcery.epicfightsorcery.client.fx.EffectSheet.Cell;
 import java.util.List;
+import java.util.function.IntUnaryOperator;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.LightTexture;
@@ -12,7 +13,7 @@ import org.joml.Vector3f;
 
 /**
  * Puts the simple pieces of the effects into the world for one picture: a flat picture that looks at the camera, a small
- * block, a shock wave. Everything glows, so it is as bright by night as by day.
+ * block, a shock wave. Everything glows, so it is as bright by night as by day, but for blocks that are given a light.
  * <p>
  * Places are world coordinates and sizes are blocks. The game draws the world around the camera, so the camera's place is taken off here.
  */
@@ -119,18 +120,30 @@ final class Brush {
 
     /** A small block of one colour. As with the game's blocks the top is the brightest side, and the sides differ. */
     void block(Vec3 middle, double size, Quaternionf turned, EffectColors colors) {
+        block(middle, size, size, turned, colors::at, LightTexture.FULL_BRIGHT);
+    }
+
+    /**
+     * A small block with colours and light of its own, such as a piece of the ground.
+     *
+     * @param height along its own y, before it is turned
+     * @param colors the colour for each brightness, from 0 (dark) to 4
+     * @param light  the light of the place it is in, as the game packs it
+     */
+    void block(Vec3 middle, double size, double height, Quaternionf turned, IntUnaryOperator colors, int light) {
         Vector3f looks = new Vector3f();
         Vector3f corner = new Vector3f();
         for (Side side : Side.values()) {
             turned.transform(side.looks, looks);
-            Vec3 face = middle.add(looks.x * size / 2.0, looks.y * size / 2.0, looks.z * size / 2.0);
+            double half = (side == Side.UP || side == Side.DOWN ? height : size) / 2.0;
+            Vec3 face = middle.add(looks.x * half, looks.y * half, looks.z * half);
             if (eye.subtract(face).dot(new Vec3(looks)) <= 0.0) {
                 continue; // It looks away.
             }
-            int color = colors.at(looks.y > 0.5F ? 4 : new Vec3(looks).dot(right) < 0.0 ? 3 : 2);
-            for (Vector3f half : side.corners) {
-                turned.transform(half, corner).mul((float) size / 2.0F);
-                corner(middle.add(corner.x, corner.y, corner.z), EffectSheet.WHITE.left(), EffectSheet.WHITE.top(), color);
+            int color = colors.applyAsInt(looks.y > 0.5F ? 4 : new Vec3(looks).dot(right) < 0.0 ? 3 : 2);
+            for (Vector3f at : side.corners) {
+                turned.transform(corner.set(at.x * size / 2.0, at.y * height / 2.0, at.z * size / 2.0));
+                corner(middle.add(corner.x, corner.y, corner.z), EffectSheet.WHITE.left(), EffectSheet.WHITE.top(), color, light);
             }
         }
     }
@@ -194,6 +207,12 @@ final class Brush {
         return across.length() < 1.0E-6 ? otherwise : across.normalize();
     }
 
+    /** A square picture that lies on the floor, its edges along the world's own. */
+    void onTheFloor(Cell cell, Vec3 middle, double size) {
+        double half = size / 2.0;
+        side(cell, middle.add(-half, 0.0, -half), middle.add(-half, 0.0, half), middle.add(half, 0.0, half), middle.add(half, 0.0, -half));
+    }
+
     /** Four corners in the world, in order round the picture, beginning at its upper left. */
     void side(Cell cell, Vec3 upperLeft, Vec3 lowerLeft, Vec3 lowerRight, Vec3 upperRight) {
         corner(upperLeft, cell.left(), cell.top(), WHITE);
@@ -203,7 +222,11 @@ final class Brush {
     }
 
     private void corner(Vec3 place, float u, float v, int color) {
+        corner(place, u, v, color, LightTexture.FULL_BRIGHT);
+    }
+
+    private void corner(Vec3 place, float u, float v, int color, int light) {
         corners.addVertex((float) (place.x - eye.x), (float) (place.y - eye.y), (float) (place.z - eye.z))
-            .setUv(u, v).setColor(0xFF000000 | color).setLight(LightTexture.FULL_BRIGHT);
+            .setUv(u, v).setColor(0xFF000000 | color).setLight(light);
     }
 }

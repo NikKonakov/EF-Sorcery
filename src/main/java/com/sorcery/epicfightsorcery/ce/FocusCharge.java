@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryEntries;
@@ -325,7 +326,6 @@ public final class FocusCharge {
         }
         StanceWindup.Step step = stance.tick(player.getHealth(), stanceWindupTicks(stance));
         if (step == StanceWindup.Step.WINDING) {
-            ChargeEffects.stanceWindup(player);
             styleInHand(player).ifPresent(style -> SorceryEntries.cues(style).stream().filter(cue -> stance.entryIsAt(cue.tick()))
                 .forEach(cue -> ChargeEffects.entryCue(player, cue.kind())));
             return step;
@@ -333,6 +333,8 @@ public final class FocusCharge {
         // Completed or cancelled: the player may move freely again.
         setSlowed(player, false);
         if (step == StanceWindup.Step.DONE) {
+            // Also when it gives nothing: he sees that he is ready.
+            SpecialFx.energyGathered(player);
             float before = data.getFocus();
             float after = CeModel.raiseTo(before, SorceryConfig.ENERGY.focusBattleModeCharge.get().floatValue());
             if (stance.gives() && after > before) {

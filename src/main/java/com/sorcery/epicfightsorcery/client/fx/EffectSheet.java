@@ -52,6 +52,9 @@ final class EffectSheet extends RenderType {
     /** Pictures of a flame that burns on. */
     static final int FLAME_PICTURES = 8;
 
+    /** Blocks across the cracks, so that their pixels are as large as those of the floor. */
+    static final double CRACKS_BLOCKS = 43.0 / 16.0;
+
     /** A plain white pixel, for whatever brings its colour itself. */
     static final Cell WHITE = Cell.of(244, 4, 1, 1);
 
@@ -67,6 +70,10 @@ final class EffectSheet extends RenderType {
     private static final int BLADES_LEFT = 64;
     private static final int BLADE_WIDTH = 48;
     private static final int BLADE_HEIGHT = 12;
+    private static final int VIOLET_WAVES_LEFT = 112;
+    private static final int CRACKS_TOP = 352;
+    private static final int CRACKS_APART = 48;
+    private static final int CRACKS_SIZE = 43;
 
     private EffectSheet(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean affectsCrumbling, boolean sortOnUpload, Runnable setUp, Runnable clear) {
         super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setUp, clear);
@@ -85,6 +92,16 @@ final class EffectSheet extends RenderType {
     /** The skin of a shock wave. Its upper edge is the rim that runs ahead. */
     static Cell wave(FightingStyle style, boolean focus, int picture) {
         return Cell.of(WAVE_LEFT, ((focus ? FightingStyle.values().length : row(style)) * WAVE_PICTURES + picture) * WAVE_HEIGHT, WAVE_WIDTH, WAVE_HEIGHT);
+    }
+
+    /** The same in the violet of cursed energy. */
+    static Cell energyWave(int picture) {
+        return Cell.of(VIOLET_WAVES_LEFT, COATS_TOP + picture * WAVE_HEIGHT, WAVE_WIDTH, WAVE_HEIGHT);
+    }
+
+    /** Cracks in the floor with energy in them. Its picture is {@link #CRACKS_BLOCKS} wide in the world. */
+    static Cell cracks(boolean bright) {
+        return Cell.of(bright ? 0 : CRACKS_APART, CRACKS_TOP, CRACKS_SIZE, CRACKS_SIZE);
     }
 
     /**

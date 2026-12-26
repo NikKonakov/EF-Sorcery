@@ -55,6 +55,8 @@ public final class SpecialFxClient {
         switch (payload.moment()) {
             case FOCUS_FILLED -> sparksOnTheForearms(level, payload);
             case FLOOR_CRACKED -> cracksUnderAFoot(level, payload);
+            case ENERGY_GATHERED -> Aura.gathers(payload.playerId());
+            case ENERGY_BREAKS_OUT -> EnergyBurst.at(level.getEntity(payload.playerId()));
         }
     }
 

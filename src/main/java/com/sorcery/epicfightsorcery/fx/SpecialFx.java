@@ -63,6 +63,25 @@ public final class SpecialFx {
             player.level().getGameTime(), player.getRandom().nextInt()));
     }
 
+    /** Server. The stance is complete: the energy round this player runs into his fists. */
+    public static void energyGathered(ServerPlayer player) {
+        ofTheBody(player, FxMoment.ENERGY_GATHERED);
+    }
+
+    /** Server. Cursed energy bursts out of both his fists. */
+    public static void energyBreaksOut(ServerPlayer player) {
+        ofTheBody(player, FxMoment.ENERGY_BREAKS_OUT);
+    }
+
+    /** A moment that needs no number: it happens at his own body, and where his fists are each client knows better. */
+    private static void ofTheBody(ServerPlayer player, FxMoment moment) {
+        if (!ChargeEffects.hidden(player)) {
+            send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
+                player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0,
+                player.level().getGameTime(), player.getRandom().nextInt()));
+        }
+    }
+
     /**
      * Server. The floor cracks under one foot. For anything bigger there is {@code combat/FloorWave.crack}: Epic Fight's own
      * cracks are never smaller than four or five blocks.

@@ -62,15 +62,6 @@ final class HitPicture implements DrawnEffect {
     private static final double TONGUE_RISES = 1.2;
     private static final int TONGUES = 7;
 
-    /** A small block or a tongue on its way. All of it is known at the start, so any moment of it can be drawn. */
-    private record Flying(Vec3 speed, float seconds, float turn) {
-
-        /** Where it is. The air slows it down, and it falls, or rises when {@code falls} is below 0. */
-        private Vec3 at(Vec3 from, double after, double drag, double falls) {
-            return from.add(speed.scale((1.0 - Math.exp(-drag * after)) / drag)).add(0.0, -falls * after * after / 2.0, 0.0);
-        }
-    }
-
     private final FightingStyle style;
     private final boolean focus;
     private final Vec3 place;
@@ -80,8 +71,8 @@ final class HitPicture implements DrawnEffect {
     private final boolean heavy;
     private final boolean waves;
     private final EffectColors colors;
-    private final List<Flying> blocks = new ArrayList<>();
-    private final List<Flying> tongues = new ArrayList<>();
+    private final List<FlyingPiece> blocks = new ArrayList<>();
+    private final List<FlyingPiece> tongues = new ArrayList<>();
     /** What is seen of the way of a needle; null for the other styles, and before it is drawn for the first time. */
     @Nullable private Vec3 along;
 
@@ -131,11 +122,11 @@ final class HitPicture implements DrawnEffect {
         for (int i = 0; i < look.blocks(); i += oneOf) {
             Vec3 speed = way.scale(between(random, 0.5, 1.1) * look.ahead())
                 .add(around(aside, upwards, i, look.blocks(), random).scale(between(random, look.aside()[0], look.aside()[1]))).scale(look.speed());
-            blocks.add(new Flying(speed, (float) between(random, 0.22, 0.42), random.nextFloat() * 6.0F));
+            blocks.add(new FlyingPiece(speed, (float) between(random, 0.22, 0.42), random.nextFloat() * 6.0F));
         }
         for (int i = 0; focus && i < TONGUES; i += oneOf) {
             Vec3 speed = around(aside, upwards, i, TONGUES, random).scale(between(random, 1.6, 2.6) * Math.sqrt(size)).add(way.scale(0.6));
-            tongues.add(new Flying(speed, (float) between(random, 0.3, 0.45), 0.0F));
+            tongues.add(new FlyingPiece(speed, (float) between(random, 0.3, 0.45), 0.0F));
         }
     }
 
@@ -163,7 +154,7 @@ final class HitPicture implements DrawnEffect {
                 goesOn |= wave(brush, seconds - BIG_WAVE_BEGINS, 0.31F, 0.30 * size, 1.05 * size, 0.36, 0.55, 0.35);
             }
         }
-        for (Flying block : blocks) {
+        for (FlyingPiece block : blocks) {
             if (seconds < block.seconds()) {
                 double age = seconds / block.seconds();
                 float turned = block.turn() + seconds * 7.0F;
@@ -172,7 +163,7 @@ final class HitPicture implements DrawnEffect {
                 goesOn = true;
             }
         }
-        for (Flying tongue : tongues) {
+        for (FlyingPiece tongue : tongues) {
             if (seconds < tongue.seconds()) {
                 double age = seconds / tongue.seconds();
                 Vec3 now = brush.nearer(tongue.at(place, seconds, TONGUE_DRAG, -TONGUE_RISES), 0.2);
