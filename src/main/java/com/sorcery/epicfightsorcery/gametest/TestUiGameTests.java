@@ -17,12 +17,14 @@ import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.PlayerList;
+import net.minecraft.server.players.ServerOpList;
+import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
@@ -129,9 +131,10 @@ public final class TestUiGameTests {
     @GameTest(template = "empty", batch = RealEventGameTests.BATCH)
     public static void aButtonOfTheTestMenuWritesNothingIntoTheChat(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.join(helper);
-        PlayerList players = helper.getLevel().getServer().getPlayerList();
-        players.op(player.getGameProfile());
-        helper.assertTrue(player.hasPermissions(2), "the player of the test did not become an operator");
+        // Not PlayerList.op: it gives the level of the server's settings, and the test server's is 0.
+        ServerOpList operators = helper.getLevel().getServer().getPlayerList().getOps();
+        operators.add(new ServerOpListEntry(player.getGameProfile(), Commands.LEVEL_GAMEMASTERS, false));
+        helper.assertTrue(player.hasPermissions(Commands.LEVEL_GAMEMASTERS), "the player of the test did not become an operator");
         TestPlayers.forgetReceived(player);
         try {
             for (TestSwitch each : TestSwitch.values()) {
@@ -155,12 +158,12 @@ public final class TestUiGameTests {
             helper.assertTrue(answers.size() == 1 && answers.getFirst().problem().contains("nobody"), "the menu is not told what went wrong: " + answers);
             assertNothingInTheChat(helper, player);
 
-            players.deop(player.getGameProfile());
+            operators.remove(player.getGameProfile());
             TestPlayers.sendFromClient(player, new MenuCommandPayload("test off"));
             helper.assertTrue(TestUi.isOn(player), "a player without operator rights pressed a button of the test menu");
             assertNothingInTheChat(helper, player);
         } finally {
-            players.deop(player.getGameProfile());
+            operators.remove(player.getGameProfile());
         }
         helper.succeed();
     }
