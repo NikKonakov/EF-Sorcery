@@ -82,7 +82,7 @@ public final class FocusSignals {
     }
 
     /**
-     * The line over the hotbar: "Hold [key]: your blow gets energy". The key's name is filled in by the
+     * The line over the hotbar: "[key]: energy for your next hit". The key's name is filled in by the
      * player's own game, which knows what he bound it to.
      */
     private static void showTheKey(ServerPlayer player) {

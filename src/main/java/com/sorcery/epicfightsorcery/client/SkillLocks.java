@@ -3,7 +3,6 @@ package com.sorcery.epicfightsorcery.client;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
-import java.util.Locale;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -44,12 +43,12 @@ public final class SkillLocks {
     }
 
     /**
-     * What a locked slot does for the player. A closed slot opens no page of its skill, so this is
-     * told beside {@link #whyClosed}. Empty for the slot of a weapon's skill, which does nothing.
+     * What a locked slot does for the player: the tooltip of its skill. A closed slot opens no page of its skill, so
+     * this is told beside {@link #whyClosed}. Empty for the slot of a weapon's skill, which does nothing.
      */
     public static Optional<Component> aboutClosed(SkillContainer slot) {
-        return SorcererSkills.isLocked(slot) ? Optional.of(Component.translatable(
-            "gui.epicfight_sorcery." + slot.getSlot().category().toString().toLowerCase(Locale.ROOT) + "_locked.about")) : Optional.empty();
+        return SorcererSkills.isLocked(slot) ? Optional.ofNullable(slot.getSkill())
+            .map(skill -> Component.translatable(skill.getTranslationKey() + ".tooltip")) : Optional.empty();
     }
 
     /**
