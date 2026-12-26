@@ -148,6 +148,7 @@ class SorceryConfigTest {
         // The author's wish of Dec 26: "one or a few blocks" break under him in the dash.
         keys.put("style.itadori.dashCrackBlocks", 2);
         keys.put("style.todo.hitStopStrength", null);
+        keys.put("style.todo.seriesHitStop", null);
         // The pause after every ordinary hit (the author's rule of Dec 24: half a second).
         keys.put("style.hitPauseSeconds", 0.5);
         // The author, Dec 26: "a little endlag after the end of the combo". The length is a first guess.

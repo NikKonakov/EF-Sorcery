@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.gametest;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.combat.WhipAnimation;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -27,6 +28,7 @@ import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -134,6 +136,58 @@ public final class HoldStunGameTests {
             zombie.discard();
             spider.discard();
             helper.succeed();
+        });
+    }
+
+    /** So does one in which his body goes the way of the blow: the clip is over sooner, and then he stays in it. A short one cuts it short. */
+    @GameTest(template = "empty")
+    public static void aWhipLastsAsLongAsAsked(GameTestHelper helper) {
+        AnimationAccessor<WhipAnimation> whip = SorceryStyleHits.whipOf(hit(0)).orElseThrow();
+        Mob zombie = still(helper, EntityType.ZOMBIE);
+        Mob husk = still(helper, EntityType.HUSK);
+        Mob spider = still(helper, EntityType.CAVE_SPIDER);
+        helper.assertTrue(Stuns.whip(zombie, 1.2F, whip) && Stuns.whip(husk, 0.4F, whip) && Stuns.whip(spider, 0.8F, whip), "somebody could not be stunned");
+        helper.assertTrue(plays(zombie, whip) && !plays(spider, whip), "the zombie does not whip round, or the spider does");
+        Watch ofZombie = new Watch(helper, zombie);
+        Watch ofHusk = new Watch(helper, husk);
+        Watch ofSpider = new Watch(helper, spider);
+        helper.runAfterDelay(40, () -> {
+            about(helper, "1.2 s: the zombie was stunned", ofZombie.first(), 24);
+            about(helper, "0.4 s: the husk was stunned", ofHusk.first(), 8);
+            about(helper, "0.8 s: the spider was stunned", ofSpider.first(), 16);
+            zombie.discard();
+            husk.discard();
+            spider.discard();
+            helper.succeed();
+        });
+    }
+
+    private static boolean plays(Mob mob, AnimationAccessor<WhipAnimation> whip) {
+        return EpicFightCapabilities.getEntityPatch(mob, LivingEntityPatch.class).getAnimator().getPlayerFor(null).getRealAnimation()
+            .registryName().equals(whip.registryName());
+    }
+
+    /** The next hit of the series keeps him stunned until it lands. The picture of the one before goes on and does not begin anew. */
+    @GameTest(template = "empty")
+    public static void theNextHitLetsTheWhipGoOn(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_hold_whip");
+        Mob zombie = still(helper, EntityType.ZOMBIE);
+        AnimationAccessor<WhipAnimation> whip = SorceryStyleHits.whipOf(hit(0)).orElseThrow();
+        punch(player, zombie, 0);
+        helper.assertTrue(plays(zombie, whip), "the hook does not take his body with it");
+        Watch watch = new Watch(helper, zombie);
+        int begins = 10;
+        int contact = HoldStun.ticksToContact(patchOf(player), hit(1).get());
+        float[] seen = {0.0F};
+        helper.runAfterDelay(begins, () -> patchOf(player).playAnimationSynchronized(hit(1), 0.0F));
+        helper.runAfterDelay(begins + 5, () -> seen[0] = plays(zombie, whip) ? EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class)
+            .getAnimator().getPlayerFor(null).getElapsedTime() : -1.0F);
+        // Out of reach of the hit itself, or he would whip round the other way.
+        helper.runAfterDelay(begins + 1, () -> zombie.setPos(zombie.position().add(0.0, 0.0, 4.0)));
+        helper.runAfterDelay(50, () -> {
+            helper.assertTrue(seen[0] > 0.4F, "five ticks into the next hit he is " + seen[0] + " s in the clip");
+            about(helper, "with the next hit on its way he was held", watch.first(), begins + contact + SLACK);
+            done(helper, player, zombie);
         });
     }
 

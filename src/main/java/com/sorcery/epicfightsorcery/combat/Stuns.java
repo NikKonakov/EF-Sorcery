@@ -34,8 +34,13 @@ import yesman.epicfight.registry.entries.EpicFightMobEffects;
 public final class Stuns {
     private Stuns() {}
 
-    /** The stun {@link #apply} is starting right now. Server thread only. */
-    private record Wanted(LivingEntity target, int ticks) {}
+    /**
+     * The stun {@link #apply} is starting right now. Server thread only.
+     *
+     * @param whip   its picture for a human's body; null = the flinch
+     * @param goesOn whoever is in the middle of a whip goes on in it
+     */
+    private record Wanted(LivingEntity target, int ticks, @Nullable AnimationAccessor<WhipAnimation> whip, boolean goesOn) {}
 
     @Nullable
     private static Wanted wanted;
@@ -45,17 +50,26 @@ public final class Stuns {
         EpicFightEventHooks.Entity.APPLY_STUN.registerEvent(Stuns::onApplyStun);
     }
 
-    /** Epic Fight is about to play a flinch. Gives it the length it should have. */
+    /** Epic Fight is about to play a flinch. Gives it the length it should have, and after some blows another picture. */
     private static void onApplyStun(ApplyStunEvent event) {
         LivingEntity target = event.getEntityPatch().getOriginal();
         StaticAnimation clip = event.getStunAnimation().get();
         boolean asked = wanted != null && wanted.target() == target;
+        AnimationAccessor<WhipAnimation> whip = null;
         // The flinch and the stagger can be made longer; a fall takes as long as it takes.
         if (event.getStunType() == StunType.SHORT || event.getStunType() == StunType.LONG) {
+            whip = hasAHumansBody(target) ? asked ? wanted.whip() : HoldStun.whipOfPunch(target) : null;
             int shortest = StunLength.ticks(0.0F, clip.getTransitionTime(), clip.getTotalTime());
             int ticks = asked ? wanted.ticks() : HoldStun.lengthOfPunch(target, shortest);
             // The new flinch replaces the old one. Of two stuns the longer counts, so it takes over what is left.
             ticks = Math.max(ticks, HoldStun.ticksLeft(target));
+            WhipAnimation still = asked && wanted.goesOn() ? WhipAnimation.playedBy(event.getEntityPatch()) : null;
+            if (ticks > 0 && (whip != null || still != null)) {
+                event.setSTunAnimation(whip != null ? whip : still.getAccessor());
+                event.setStunTime(whip != null ? StunPace.secondsAfterTheBlend(ticks) : -StunPace.secondsAfterTheBlend(ticks));
+                HoldStun.stunnedByOther(target, ticks);
+                return;
+            }
             if (ticks > 0) {
                 event.setStunTime(StunLength.extraBlend(ticks, clip.getTransitionTime(), clip.getTotalTime()));
             }
@@ -78,14 +92,31 @@ public final class Stuns {
      * be given after this call, through the patch's own {@code knockBackEntity}.
      */
     public static boolean apply(LivingEntity target, float seconds) {
+        return apply(target, seconds, null, false);
+    }
+
+    /**
+     * The same, but he goes the way of the blow with his whole body ({@link WhipAnimation}). A mob without a human's body gets
+     * the short flinch.
+     */
+    public static boolean whip(LivingEntity target, float seconds, AnimationAccessor<WhipAnimation> whip) {
+        return apply(target, seconds, whip, false);
+    }
+
+    /** The stun he is in becomes longer: from now on so many seconds. Whoever is in the middle of a whip goes on in it. */
+    static boolean prolong(LivingEntity target, float seconds) {
+        return apply(target, seconds, null, true);
+    }
+
+    private static boolean apply(LivingEntity target, float seconds, @Nullable AnimationAccessor<WhipAnimation> whip, boolean goesOn) {
         if (!(seconds > 0.0F)) {
             return false;
         }
         int ticks = Math.min(Math.max(1, Math.round(seconds * 20.0F)), HoldStun.mostTicks(target));
-        return ticks > 0 && flinch(target, ticks);
+        return ticks > 0 && flinch(target, new Wanted(target, ticks, whip, goesOn));
     }
 
-    private static boolean flinch(LivingEntity target, int ticks) {
+    private static boolean flinch(LivingEntity target, Wanted stun) {
         if (target.hasEffect(EpicFightMobEffects.STUN_IMMUNITY) || SpecialMoves.cannotBeBrokenOff(target)) {
             return false;
         }
@@ -95,9 +126,9 @@ public final class Stuns {
         if (patch == null) {
             return false;
         }
-        wanted = new Wanted(target, ticks);
+        wanted = stun;
         try {
-            return patch.applyStun(StunType.SHORT, ticks / 20.0F);
+            return patch.applyStun(StunType.SHORT, stun.ticks() / 20.0F);
         } finally {
             wanted = null;
         }
@@ -129,7 +160,7 @@ public final class Stuns {
         // The short flinch first: it does all of Epic Fight's own bookkeeping of a stun, asks the
         // other mods, and cancels vanilla's knockback of the same hit. The next clip replaces it.
         // Not through apply: whoever must get his turn can still be thrown down, and gets it when he is up again.
-        if (patch == null || !flinch(target, 2)) {
+        if (patch == null || !flinch(target, new Wanted(target, 2, null, false))) {
             return false;
         }
         AssetAccessor<? extends StaticAnimation> own = patch.getHitAnimation(StunType.KNOCKDOWN);

@@ -153,7 +153,8 @@ public final class StyleHitGameTests {
 
     /**
      * The ground combo flows: in every style Epic Fight takes the next punch from the moment the hit
-     * window of the one before it closes, and not earlier. Only the last hit keeps the player longer.
+     * window of the one before it closes, and not earlier. Only the last hit keeps the player longer. Todo's fists first go on
+     * through the enemy for about a tenth of a second.
      */
     @GameTest(template = "empty")
     public static void theNextHitMayStartAsSoonAsTheWindowCloses(GameTestHelper helper) {
@@ -167,9 +168,11 @@ public final class StyleHitGameTests {
                 float closes = hit.phases[0].contact;
                 boolean early = hit.getState(patch, closes - 0.01F).canBasicAttack();
                 boolean then = hit.getState(patch, closes + 0.01F).canBasicAttack();
-                boolean last = index == combo.size() - 1;
-                helper.assertTrue(!early && then != last, combo.get(index).registryName() + ": next punch before the window closes: "
+                boolean waits = index == combo.size() - 1 || style == FightingStyle.BRACED;
+                helper.assertTrue(!early && then != waits, combo.get(index).registryName() + ": next punch before the window closes: "
                     + early + ", right after it: " + then);
+                helper.assertTrue(index == combo.size() - 1 || hit.getState(patch, closes + 0.11F).canBasicAttack(),
+                    combo.get(index).registryName() + " does not let the next punch begin a tenth of a second after the window");
                 helper.assertTrue(SorceryStyleHits.isGroundHit(combo.get(index)), combo.get(index).registryName() + " is not known as a ground hit");
             }
             helper.assertTrue(!SorceryStyleHits.isGroundHit(SorceryStyleHits.of(style).sprint()), "the sprint attack counts as a ground hit");

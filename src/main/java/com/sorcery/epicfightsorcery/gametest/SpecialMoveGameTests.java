@@ -1780,13 +1780,13 @@ public final class SpecialMoveGameTests {
                 zombie.setHealth(400.0F);
             }
             List<AnimationAccessor<? extends AttackAnimation>> hits = List.copyOf(SorceryStyleHits.of(FightingStyle.BRACED).combo());
-            String first = missOfTheNextHit(patch, hits.get(0), near, crowd);
+            String first = missOfTheNextHit(patch, hits.get(0), near, () -> tickWith(patch, crowd));
             double nearStood = near.getX();
             double besideStood = beside.getX();
             SpecialMoves.start(patch, SpecialMove.SIDE_SWEEP, left);
             // The stand-in is moved by no clip: he goes the half block of the drawing here.
             player.setPos(FIELD.x + 0.45 * side, FIELD.y, FIELD.z);
-            String second = missOfTheNextHit(patch, hits.get(1), near, crowd);
+            String second = missOfTheNextHit(patch, hits.get(1), near, () -> tickWith(patch, crowd));
             double nearWent = (near.getX() - nearStood) * side;
             double besideWent = (beside.getX() - besideStood) * side;
             boolean stands = !Stuns.isKnockedDown(near) && !Stuns.isKnockedDown(beside);
@@ -1807,17 +1807,81 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
+    /**
+     * Todo's series takes the body of whoever it meets along (the author, Dec 26: "no impact is felt"): half a block to his left,
+     * back to the right, half a block away, and the last one onto his knees. None of that takes him out of reach of the next
+     * hit, or out of the stun, and a wall at each side of him changes nothing but the way he can go.
+     */
+    @GameTest(template = "empty")
+    public static void todosSeriesTakesHimAlongAndStillMeetsHim(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (boolean walls : new boolean[] {false, true}) {
+            ServerPlayer player = sorcerer(helper, "sorcery_test_series_whips", FightingStyle.BRACED);
+            ServerPlayerPatch patch = patchOf(helper, player);
+            SorcererSkills.settle(player);
+            SkillContainer punches = patch.getSkill(SkillSlots.COMBO_ATTACKS);
+            if (punches.getSkill() == null) {
+                punches.setSkill(EpicFightSkills.COMBO_ATTACKS.get());
+            }
+            punches.getDataManager().setData(EpicFightSkillDataKeys.COMBO_COUNTER, 0);
+            patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+            patch.preTick();
+            BlockPos under = BlockPos.containing(FIELD).below();
+            List<BlockPos> built = new ArrayList<>();
+            BlockPos.betweenClosed(under.offset(-4, 0, -3), under.offset(4, 0, 6)).forEach(pos -> built.add(pos.immutable()));
+            for (int side : walls ? new int[] {-1, 1} : new int[0]) {
+                BlockPos.betweenClosed(under.offset(side, 1, 1), under.offset(side, 3, 3)).forEach(pos -> built.add(pos.immutable()));
+            }
+            built.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+            Mob zombie = put(helper, EntityType.ZOMBIE, 1.2);
+            zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+            zombie.setHealth(400.0F);
+            zombie.setYRot(180.0F);
+            zombie.setYBodyRot(180.0F);
+            LivingEntityPatch<?> his = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
+            Runnable tick = () -> {
+                tickWith(patch, List.of(zombie));
+                his.preTick();
+            };
+            List<String> faults = new ArrayList<>();
+            // He looks at the player: his left is where x gets smaller. The last one lets the push take him away.
+            double[] left = {0.5, -0.5, 0.0, 0.0};
+            List<AnimationAccessor<ComboAttackAnimation>> series = SorceryStyleHits.of(FightingStyle.BRACED).combo();
+            for (int hit = 0; hit < series.size(); hit++) {
+                String missed = missOfTheNextHit(patch, series.get(hit), zombie, tick);
+                Vec3 struck = zombie.position();
+                boolean whips = plays(his, SorceryStyleHits.whipOf(series.get(hit)).orElseThrow());
+                for (int ticks = 0; ticks < 6; ticks++) {
+                    tick.run();
+                }
+                Vec3 went = zombie.position().subtract(struck);
+                boolean asDrawn = walls ? Math.abs(went.x) < 0.25 : -went.x * Math.signum(left[hit]) >= Math.abs(left[hit]) / 2.0;
+                if (!missed.isEmpty() || !whips || !asDrawn || hit == 2 && went.z < 0.2 || hit == 3 && went.z < 0.8) {
+                    faults.add("hit " + (hit + 1) + " [" + missed + "], whips " + whips + ", went " + went);
+                }
+            }
+            if (!faults.isEmpty()) {
+                wrong.add((walls ? "between walls: " : "in the open: ") + faults);
+            }
+            zombie.discard();
+            built.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+            SorceryPlayers.get(player).reset();
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
     /** Presses for the next ordinary hit until it may begin. Empty when it was this one and has hurt him, who was still stunned when it began; else what went wrong. */
-    private static String missOfTheNextHit(ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit, Mob target, List<Mob> crowd) {
+    private static String missOfTheNextHit(ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit, Mob target, Runnable tick) {
         boolean waited = false;
         boolean begins = false;
-        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE && !begins; tick++) {
+        for (int ticks = 0; ticks < MORE_TICKS_THAN_ANY_MOVE && !begins; ticks++) {
             // The game presses a real player onto the floor in every tick. A stand-in would count as in the air, and get the hit in the air.
             patch.getOriginal().setOnGround(true);
             begins = patch.getSkill(SkillSlots.COMBO_ATTACKS).requestCasting(patch, new CompoundTag());
             if (!begins) {
                 waited = true;
-                tickWith(patch, crowd);
+                tick.run();
             }
         }
         int stunned = HoldStun.stunLeft(target);
@@ -1825,8 +1889,8 @@ public final class SpecialMoveGameTests {
             return "began " + begins + ", plays " + patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName() + ", he is stunned for " + stunned;
         }
         float before = target.getHealth();
-        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE && plays(patch, hit) && target.getHealth() >= before; tick++) {
-            tickWith(patch, crowd);
+        for (int ticks = 0; ticks < MORE_TICKS_THAN_ANY_MOVE && plays(patch, hit) && target.getHealth() >= before; ticks++) {
+            tick.run();
         }
         return target.getHealth() < before ? "" : "went past him: he stands at " + target.position().subtract(patch.getOriginal().position());
     }

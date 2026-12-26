@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
@@ -89,7 +90,14 @@ public final class FightingStyleEffects {
      * enough. Server thread only.
      */
     private record Pending(ServerPlayer attacker, LivingEntity target, FightingStyle style,
-                           FightingStyleRules.Finisher finisher, boolean isAnswer, long gameTime) {}
+                           FightingStyleRules.Finisher finisher, Reaction reaction, boolean isAnswer, long gameTime) {}
+
+    /** How the target takes the stun of a finisher: he flinches, bends over, or goes the way of the blow ({@link Stuns}). */
+    @FunctionalInterface
+    public interface Reaction {
+        /** False when he could not be stunned. */
+        boolean stun(LivingEntity target, float seconds);
+    }
 
     @Nullable
     private static Pending pending;
@@ -208,7 +216,15 @@ public final class FightingStyleEffects {
             // the style's stun would start the flinch a second time. NONE = no stun from the clip.
             source.setStunType(StunType.NONE);
         }
-        pending = new Pending(player, event.getTarget(), style.get(), finisher, isAnswer, player.level().getGameTime());
+        pending = new Pending(player, event.getTarget(), style.get(), finisher,
+            isAnswer ? Stuns::apply : reactionTo(style.get(), source.getAnimation()), isAnswer, player.level().getGameTime());
+    }
+
+    private static Reaction reactionTo(FightingStyle style, @Nullable AnimationAccessor<? extends StaticAnimation> lastHit) {
+        if (FightingStyleRules.lastHitBends(style)) {
+            return Stuns::bendOver;
+        }
+        return SorceryStyleHits.whipOf(lastHit).<Reaction>map(whip -> (target, seconds) -> Stuns.whip(target, seconds, whip)).orElse(Stuns::apply);
     }
 
     /** Server, battle mode. The damage of the hit is known: apply the finisher that was noted for it. */
@@ -230,8 +246,7 @@ public final class FightingStyleEffects {
             float held = HoldStun.beforeLastHit(noted.attacker(), noted.target());
             finisher = new FightingStyleRules.Finisher(Math.max(finisher.stunSeconds(), held), finisher.knockbackBlocks());
         }
-        boolean bends = !noted.isAnswer() && FightingStyleRules.lastHitBends(noted.style());
-        Finished done = finish(noted.target(), finisher, bends, from != null ? from : noted.attacker().position());
+        Finished done = finish(noted.target(), finisher, noted.reaction(), from != null ? from : noted.attacker().position());
         HoldStun.afterLastHit(noted.attacker(), noted.target());
         // Remembered for the test panel; the rules are done with this hit.
         noted.attacker().setData(SorceryAttachments.LAST_FINISHER, Optional.of(new LastFinisher(
@@ -303,13 +318,13 @@ public final class FightingStyleEffects {
      * ({@link HoldStun#mustGetHisTurn}) is only pushed. A style with no stun of its own (0 seconds) pushes
      * on top of whatever Epic Fight did for the clip.
      *
-     * @param bends the stun bends him over, his feet stay; that takes about 0.8 seconds, also when the stun is set to less
-     * @param from  where the push comes from, normally the attacker's position
+     * @param reaction how he takes the stun
+     * @param from     where the push comes from, normally the attacker's position
      */
-    public static Finished finish(LivingEntity target, FightingStyleRules.Finisher finisher, boolean bends, Vec3 from) {
+    public static Finished finish(LivingEntity target, FightingStyleRules.Finisher finisher, Reaction reaction, Vec3 from) {
         boolean stunned = false;
         if (finisher.stuns()) {
-            stunned = bends ? Stuns.bendOver(target, finisher.stunSeconds()) : Stuns.apply(target, finisher.stunSeconds());
+            stunned = reaction.stun(target, finisher.stunSeconds());
             if (!stunned && !HoldStun.mustGetHisTurn(target)) {
                 return Finished.NOTHING;
             }

@@ -99,7 +99,7 @@ public final class HitStopGameTests {
 
         for (FightingStyle style : List.of(FightingStyle.DIVERGENT, FightingStyle.BRACED)) {
             data.setFightingStyle(style);
-            float strength = SorceryConfig.styleHitStopStrength(style);
+            float strength = SorceryConfig.seriesHitStopStrength(style);
             List<AnimationAccessor<? extends AttackAnimation>> combo =
                 patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).getAutoAttackMotion(patch);
 

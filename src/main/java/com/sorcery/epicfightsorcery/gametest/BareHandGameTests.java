@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -309,7 +310,7 @@ public final class BareHandGameTests {
         helper.assertTrue(directPatch != null, "Epic Fight does not animate a plain zombie");
         FightingStyleRules.Finisher heavy = new FightingStyleRules.Finisher(1.0F, 3.0F);
         Vec3 from = direct.position().add(0.0, 0.0, -1.0);
-        FightingStyleEffects.Finished done = FightingStyleEffects.finish(direct, heavy, false, from);
+        FightingStyleEffects.Finished done = FightingStyleEffects.finish(direct, heavy, Stuns::apply, from);
         float expected = FightingStyleRules.pushStrength(3.0F, directPatch.getWeight());
         helper.assertTrue(done.stunned() && TrainingDummy.isStunned(direct), "the finisher did not stun a plain zombie");
         helper.assertTrue(Math.abs(done.pushStrength() - expected) < 0.0001F, "the finisher pushed with " + done.pushStrength()
@@ -323,7 +324,7 @@ public final class BareHandGameTests {
         // 2. A target that cannot be stunned is not pushed either.
         Zombie immune = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
         immune.addEffect(new MobEffectInstance(EpicFightMobEffects.STUN_IMMUNITY, 200));
-        FightingStyleEffects.Finished nothing = FightingStyleEffects.finish(immune, heavy, false, immune.position().add(0.0, 0.0, -1.0));
+        FightingStyleEffects.Finished nothing = FightingStyleEffects.finish(immune, heavy, Stuns::apply, immune.position().add(0.0, 0.0, -1.0));
         helper.assertTrue(!nothing.stunned() && nothing.pushStrength() == 0.0F && !TrainingDummy.isStunned(immune),
             "a stun-immune zombie was stunned or pushed by the finisher");
         immune.discard();

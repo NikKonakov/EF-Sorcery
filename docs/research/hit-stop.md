@@ -78,7 +78,7 @@ Seconds, all in the config section `hitStop`. First guesses for the playtest.
 | Heavy special: Final Blow | 0.32 | 0.36 |
 | Black Flash (postponed, only its place is kept) | 0.50 | |
 
-Styles multiply it: Todo 1.3, Itadori 0.8, Mahito and the default style 1.0 (`style.<name>.hitStopStrength`). The heavy special is the exception: it has one length in every style.
+Styles multiply it: Todo 1.3, Itadori 0.8, Mahito and the default style 1.0 (`style.<name>.hitStopStrength`). The four hits of Todo's series have a number of their own since Dec 26, 2.6 (`style.todo.seriesHitStop`): his fist goes through the enemy, and the picture stops while it is in him. The heavy special is the exception: it has one length in every style.
 
 **The heavy special does more than hold the picture** (Dec 25, `special/HeavyImpact`). The target is held a tenth of a second after the touch, so that he is folded over by then, and let go together with the attacker, and his held picture shudders by 0.035 blocks, dying out (`HitStopRules.shudder`). And here the game waits too: the attacker's clip creeps on at a tenth of its speed for as long, the target's fall waits in its first picture, and the push comes when the wait is over. Both waits are a stretch of the clip's own time, worked out on every side from the config, so nobody has to end them. A client that hears of the hit too late plays on without the wait; the server still lets him go at its own time.
 

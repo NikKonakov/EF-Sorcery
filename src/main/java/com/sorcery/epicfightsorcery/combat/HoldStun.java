@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.HeavyImpact;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
@@ -23,6 +24,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.property.AnimationProperty.PlaybackSpeedModifier;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
@@ -66,8 +68,12 @@ public final class HoldStun {
     /** The last hold a player caused, for the test panel. No rule reads it. */
     public record LastHold(String target, String why, int ticks, long gameTime) {}
 
-    /** A punch on its way: noted before its damage, used when Epic Fight stuns the target for it a moment later. */
-    private record Punch(ServerPlayer player, LivingEntity target, int ticks, long gameTime) {}
+    /**
+     * A punch on its way: noted before its damage, used when Epic Fight stuns the target for it a moment later.
+     *
+     * @param whip the picture of its stun; null = the flinch
+     */
+    private record Punch(ServerPlayer player, LivingEntity target, int ticks, long gameTime, @Nullable AnimationAccessor<WhipAnimation> whip) {}
 
     @Nullable
     private static Punch punch;
@@ -187,10 +193,17 @@ public final class HoldStun {
         }
         if (rulesOf(target).mayBeHeld(now(target))) {
             boolean inTheAir = source.getAnimation() != null && source.getAnimation().get() instanceof AirSlashAnimation;
-            punch = new Punch(player, target, ticks + (inTheAir ? LANDING_TICKS : 0), now(target));
+            punch = new Punch(player, target, ticks + (inTheAir ? LANDING_TICKS : 0), now(target),
+                flinch ? SorceryStyleHits.whipOf(source.getAnimation()).orElse(null) : null);
         } else if (flinch || mustGetHisTurn(target)) {
             source.setStunType(StunType.NONE);
         }
+    }
+
+    /** Asked by {@link Stuns} before {@link #lengthOfPunch}: which way this punch takes his body with it; null = he only flinches. */
+    @Nullable
+    static AnimationAccessor<WhipAnimation> whipOfPunch(LivingEntity target) {
+        return punch != null && punch.target() == target && punch.gameTime() == now(target) ? punch.whip() : null;
     }
 
     /**
@@ -235,7 +248,7 @@ public final class HoldStun {
             int granted = clip instanceof SpecialAnimation
                 ? rulesOf(enemy).prolongBySpecial(now(enemy), player.getUUID(), needed, limits())
                 : rulesOf(enemy).prolong(now(enemy), player.getUUID(), needed, limits());
-            if (granted > 0 && Stuns.apply(enemy, granted / 20.0F)) {
+            if (granted > 0 && Stuns.prolong(enemy, granted / 20.0F)) {
                 remember(player, enemy, "until the attack lands", granted);
             }
         }
@@ -321,11 +334,16 @@ public final class HoldStun {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         boolean stunned = patch != null && patch.getHitAnimation(StunType.SHORT) != null
             && (patch.isStunned() || Stuns.isKnockedDown(target));
-        return stunned ? ticksOfClip(patch.getServerAnimator().animationPlayer) : 0;
+        return stunned ? ticksOfClip(patch) : 0;
     }
 
     /** Ticks until the clip a mob plays is over, the blend into it included. */
-    private static int ticksOfClip(AnimationPlayer playing) {
+    private static int ticksOfClip(LivingEntityPatch<?> patch) {
+        AnimationPlayer playing = patch.getServerAnimator().animationPlayer;
+        WhipAnimation whip = WhipAnimation.playedBy(patch);
+        if (whip != null) {
+            return (int) Math.ceil(whip.secondsLeft(patch, playing) * 20.0F);
+        }
         DynamicAnimation clip = playing.getAnimation().get();
         float seconds = clip.getTotalTime() - playing.getElapsedTime();
         if (clip.isLinkAnimation()) {

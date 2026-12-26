@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.registry;
 
+import com.sorcery.epicfightsorcery.combat.WhipAnimation;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.world.InteractionHand;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
@@ -60,7 +62,7 @@ import yesman.epicfight.world.damagesource.StunType;
  *   <li><b>opens, closes</b>: the hit window. It opens one or two pictures before the fist or
  *       foot is fully out.</li>
  *   <li><b>next</b>: from here the next hit may start. Hits 1 to 3 of a ground combo have no such
- *       number: there it is the moment the window closes, as in Epic Fight's own fist combo. The arm
+ *       number, but for Braced's: there it is the moment the window closes, as in Epic Fight's own fist combo. The arm
  *       comes back while the body blends into the next hit. Until Dec 24 the next hit had to wait until
  *       the arm was back, and the series stopped for a moment after every hit (the author's remark).</li>
  *   <li><b>stands</b>: here the pause of half a second begins: he stands in the struck pose while the player
@@ -165,6 +167,11 @@ public final class SorceryStyleHits {
     /** Braced's ram met nobody: half a roll over the shoulder that hit nothing (the author, Dec 25). */
     public static AnimationAccessor<MissAnimation> RAM_MISS;
 
+    /** What the four hits of Braced's series do to a human's body, in their order. */
+    private static List<AnimationAccessor<WhipAnimation>> whips = List.of();
+    /** Seconds in the first three of those clips until which the drawing takes him along. */
+    private static final float WHIP_MOVES = 0.35F;
+
     /** The six hits of a style. Filled while mods are constructed, long before a moveset is built. */
     public static Hits of(FightingStyle style) {
         return HITS.get(style);
@@ -234,11 +241,12 @@ public final class SorceryStyleHits {
         // boxes than anybody else's; the ram out of a sprint does not yet.
         HITS.put(FightingStyle.BRACED, new Hits(List.of(
             // Body hook, wide sweep across the chest, rising forearm to the chin, a hop that falls into the fist.
-            // The third is struck in the middle of a step: its pause begins two pictures later, when the foot is nearly down.
-            builder.nextAccessor("biped/combat/planted_b_auto_1", clip -> wide(series(clip, 0.350F, 0.440F, BRACED_LEFT))),
-            builder.nextAccessor("biped/combat/planted_b_auto_2", clip -> wide(series(clip, 0.267F, 0.357F, BRACED_RIGHT))),
-            builder.nextAccessor("biped/combat/planted_b_auto_3_follow", clip -> wide(series(clip, 0.300F, 0.400F, 0.433F, BRACED_LEFT))),
-            builder.nextAccessor("biped/combat/planted_b_auto_4", clip -> wide(last(clip, 0.415F, 0.500F, 0.750F, 0.750F, BRACED_RIGHT)))),
+            // The fist goes on through the enemy after the window has closed, and only from there does the next hit begin: a
+            // series that cut that away was seen to brake in front of him (the author, Dec 26: "no impact is felt").
+            builder.nextAccessor("biped/combat/planted_b_auto_1", clip -> wide(combo(clip, 0.345F, 0.430F, 0.520F, 0.520F, BRACED_LEFT))),
+            builder.nextAccessor("biped/combat/planted_b_auto_2", clip -> wide(combo(clip, 0.225F, 0.310F, 0.410F, 0.410F, BRACED_RIGHT))),
+            builder.nextAccessor("biped/combat/planted_b_auto_3_follow", clip -> wide(combo(clip, 0.235F, 0.330F, 0.430F, 0.430F, BRACED_LEFT))),
+            builder.nextAccessor("biped/combat/planted_b_auto_4", clip -> wide(last(clip, 0.370F, 0.460F, 0.750F, 0.750F, BRACED_RIGHT)))),
             // A ram with shoulder and elbow, drawn as one charge from the run on. With nobody there it becomes RAM_MISS.
             builder.nextAccessor("biped/combat/planted_b_dash_charge", clip -> sprintCharge(clip, FightingStyle.BRACED,
                 0.390F, 0.440F, 0.510F, 0.640F, 0.740F, LEFT_ELBOW, 1.10F, 0.67F, new RunUp.Later(2.45F, 0.270F, 0.400F), new RunUp.Later(3.1F, 0.150F, 0.667F))
@@ -279,6 +287,24 @@ public final class SorceryStyleHits {
                     SorceryConfig.STYLE_HIT_PAUSE_SECONDS.get().floatValue());
             }).addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         });
+        // Over the fist and half a block to his left, head first to his right, head back, onto his knees. After the last one the
+        // push of the series takes him away.
+        whips = List.of(
+            builder.nextAccessor("biped/skill/whip_left", clip -> new WhipAnimation(clip, WHIP_MOVES)),
+            builder.nextAccessor("biped/skill/whip_right", clip -> new WhipAnimation(clip, WHIP_MOVES)),
+            builder.nextAccessor("biped/skill/whip_up", clip -> new WhipAnimation(clip, WHIP_MOVES)),
+            builder.nextAccessor("biped/skill/whip_down", clip -> new WhipAnimation(clip, 0.0F)));
+    }
+
+    /** Which way this hit takes the body of whoever it meets; empty = he only flinches. Only Braced's series is that wide. */
+    public static Optional<AnimationAccessor<WhipAnimation>> whipOf(@Nullable AssetAccessor<? extends StaticAnimation> clip) {
+        List<AnimationAccessor<ComboAttackAnimation>> series = of(FightingStyle.BRACED).combo();
+        for (int hit = 0; clip != null && hit < series.size(); hit++) {
+            if (series.get(hit).registryName().equals(clip.registryName())) {
+                return Optional.of(whips.get(hit));
+            }
+        }
+        return Optional.empty();
     }
 
     /** Is this a hit of a style's ground combo? By name: Epic Fight may hand out more than one accessor object for one clip. */

@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.fist.StruckPicture;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload.From;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
@@ -146,7 +147,7 @@ public final class HitStop {
         // Not for Epic Fight's own clips: a sword cuts all the way through its swing.
         From from = clip.registryName().getNamespace().equals(EpicFightSorcery.MOD_ID)
             ? new From(attack.getId(), Math.round(StruckPicture.of(attack, strike, patch.getArmature()) * 1000.0F)) : From.AT_ONCE;
-        play(player, player, target, kind, charged, firstOfSwing, styleStrength(SorcererFist.styleOf(weapon)), from);
+        play(player, player, target, kind, charged, firstOfSwing, strengthOf(SorcererFist.styleOf(weapon), clip), from);
     }
 
     /** Called by {@code technique/DivergentFist} when a second impact has landed. */
@@ -220,6 +221,11 @@ public final class HitStop {
         // In no list. A weapon's style can change in the middle of a swing, and the list with it;
         // Epic Fight still knows the clip as a hit of a combo. Anything else is a special move.
         return clip.get().isComboAttackAnimation() ? HitKind.COMBO : HitKind.SPECIAL;
+    }
+
+    /** The hits of a series may be held longer than everything else the style does. A splash that comes with one is light. */
+    private static float strengthOf(Optional<FightingStyle> style, AssetAccessor<? extends StaticAnimation> clip) {
+        return SorceryStyleHits.isGroundHit(clip) && !HitSplash.isStriking() ? style.map(SorceryConfig::seriesHitStopStrength).orElse(1.0F) : styleStrength(style);
     }
 
     /** The style's multiplier on every hold; 1 when no style swings (a weapon, a Human). */

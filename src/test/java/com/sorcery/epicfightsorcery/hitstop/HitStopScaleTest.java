@@ -80,6 +80,17 @@ class HitStopScaleTest {
     }
 
     @Test
+    void todosSeriesIsHeldLongerButNeverIntoItsNextBlow() {
+        // His fists go through the enemy (the author, Dec 26). From contact to contact his series takes half a second at least.
+        double series = defaultOf("style.todo.seriesHitStop");
+        assertTrue(series > defaultOf("style.todo.hitStopStrength"), "his series is no heavier than the rest");
+        for (boolean charged : new boolean[] {false, true}) {
+            float hold = HitStopRules.seconds(HitKind.COMBO, charged, (float) series, defaults());
+            assertTrue(hold + HitStopRules.catchUpSeconds(hold) < 0.5F, "charged=" + charged + ": " + hold + " s");
+        }
+    }
+
+    @Test
     void todoIsHeavierAndItadoriSharper() {
         assertTrue(defaultOf("style.todo.hitStopStrength") > 1.0);
         assertTrue(defaultOf("style.itadori.hitStopStrength") < 1.0);

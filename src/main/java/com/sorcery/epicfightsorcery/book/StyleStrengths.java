@@ -147,7 +147,7 @@ public record StyleStrengths(double damage, double reach, double enemies) {
         return switch (style) {
             case DIVERGENT -> 0.42;
             case STEP_IN -> 0.31;
-            case BRACED -> 0.70;
+            case BRACED -> 0.74;
             case FOLDING -> 0.46;
         };
     }

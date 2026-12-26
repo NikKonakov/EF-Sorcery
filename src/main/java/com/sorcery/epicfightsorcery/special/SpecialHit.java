@@ -81,7 +81,7 @@ public enum SpecialHit {
     /** The end of that run: both hands from above, into the floor. */
     DROPKICK_CHASE("dropkickChase", 2.0, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** The same blow as the end of his series ({@link SpecialMove#HAMMER}): quicker, so it is worth less. */
-    HAMMER("hammer", 1.7, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
+    HAMMER("hammer", 1.65, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
     /** The floor around such a blow with both hands ({@link SpecialAims#hammer}). */
     HAMMER_SPLASH("hammerSplash", 0.6, 1.0, 0.5F, 2.0),
     /** Before the elbow, on an enemy close by: Todo lands on his head with both feet. It holds him for the elbow ({@link AirDrop}). */
