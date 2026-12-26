@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.data.StyleStep;
 import org.junit.jupiter.api.Test;
 
 /** What the energy display sees in a Focus that changes: charging, a blow, or nothing. */
@@ -76,20 +75,5 @@ class EnergyMotionTest {
         EnergyMotion.Now now = this.motion.update(0.6F, 200L);
         assertTrue(now.charging());
         assertEquals(0.6F, now.spentUpTo());
-    }
-
-    @Test
-    void aNewStepIsNewsForAMoment() {
-        EnergyMotion motion = new EnergyMotion();
-        // The step a player joins the world with is nothing new.
-        assertEquals(0.0F, motion.stepNews(StyleStep.RHYTHM, 1000L));
-        assertEquals(0.0F, motion.stepNews(StyleStep.RHYTHM, 1016L));
-        assertEquals(1.0F, motion.stepNews(StyleStep.LAG, 1032L));
-        assertEquals(0.5F, motion.stepNews(StyleStep.LAG, 1032L + EnergyMotion.STEP_NEWS_MILLIS / 2), 0.01F);
-        assertEquals(0.0F, motion.stepNews(StyleStep.LAG, 1032L + EnergyMotion.STEP_NEWS_MILLIS));
-        // Another player object, as after a respawn: again nothing new.
-        assertEquals(1.0F, motion.stepNews(StyleStep.ECHO, 5000L));
-        motion.forget();
-        assertEquals(0.0F, motion.stepNews(StyleStep.MASTERY, 5016L));
     }
 }

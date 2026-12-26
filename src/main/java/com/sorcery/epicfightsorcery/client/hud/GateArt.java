@@ -47,10 +47,6 @@ record GateArt(int u, int v, int width, int height) {
     static final int KEYSTONE_FLASH = 4;
     /** The sign beside the damage of a blow: ready, not ready. */
     static final GateArt SPARK = new GateArt(190, 51, 9, 9);
-    /** The digits 0 to 9 and "/", five wide, their dark edges lie on each other every four pixels. */
-    static final GateArt DIGIT = new GateArt(190, 62, 5, 7);
-    static final int DIGIT_STEP = 4;
-    static final int SLASH = 10;
     /** The paper charm at the reserve, and its small form for the low gate. */
     static final GateArt CHARM = new GateArt(210, 51, 7, 7);
     static final GateArt CHARM_SMALL = new GateArt(219, 51, 7, 6);

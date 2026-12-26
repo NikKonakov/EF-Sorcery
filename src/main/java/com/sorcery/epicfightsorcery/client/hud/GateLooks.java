@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
-import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -15,11 +14,12 @@ import net.minecraft.client.gui.GuiGraphics;
  * the ice-colored piece is what the next blow takes. The number beside the spark is the damage it
  * adds ({@link DamageNiche}). The eye is closed on an empty Focus and open when a blow is ready.
  * While the Focus is activated the eye is torn open ({@link ArmedEye}), the number stands in light,
- * and a golden line runs along the piece that the next blow takes. The red seals on the left post
- * are the step ({@link StepSign}).
+ * and a golden line runs along the piece that the next blow takes. The flame in the free place shows
+ * how much the last blow cost ({@link EffortFlame}); how much energy there is, the bar shows. The frame
+ * grows with the player's steps ({@link GateFrame}).
  * <p>
  * Where the screen has too little room for a shape, the low gate stands in for it, and where even
- * that is too wide, a narrow form of it with one number ({@link #sizeFor}).
+ * that is too wide, a narrow form of it without the damage ({@link #sizeFor}).
  */
 final class GateLooks {
     private GateLooks() {}
@@ -27,50 +27,57 @@ final class GateLooks {
     /** The frames' horns stick out this far to the left and right, and the roofs this far above the beam. */
     private static final int SIDE = 2;
     private static final int ROOF = 9;
-    /** The top of the seals on the left post. On the two high gates they cover the knotted cord of the picture. */
-    private static final int SEALS_TOP = ROOF + 6;
-    private static final int LOW_SEALS_TOP = ROOF + 9;
-    /** The posts of the high gates have room for wider seals. */
-    private static final int WIDE_SEAL = 4;
+    /** The first row of the lower beam. */
+    private static final int ROUND_LOWER_BEAM = 40;
+    private static final int WIDE_LOWER_BEAM = 39;
+    private static final int LOW_LOWER_BEAM = 38;
 
-    /** The wide gate, horns included. Its bars get longer where there is room, up to the second number here. */
-    static final int WIDE_SMALLEST = 118;
+    /** The wide gate, horns included. Its bars get longer or shorter with the room there is. */
+    static final int WIDE_SMALLEST = 112;
     static final int WIDE_LARGEST = 124;
     static final int ROUND_WIDTH = 106;
     static final int GATE_HEIGHT = 43;
-    /** The low gate, horns included. Narrower than the second number here it is {@link #oneNumber}. */
+    /** The widest low gate with its free columns. When the gate itself is narrower than the second number here it is {@link #narrow}. */
     static final int LOW_LARGEST = 98;
     static final int LOW_SMALLEST = 62;
+    /** Free on the right of the low gate: the ornaments of its right post reach further than the gap to the hotbar. */
+    static final int LOW_FREE = GateFrame.BESIDE - CeHudLayout.GAP;
     static final int LOW_HEIGHT = 39;
 
     /** Tunes how long the eye twitches after a press in vain. */
     private static final float TWITCH_SECONDS = 0.35F;
 
-    /** The least free space between two numbers in the low gate's line. */
-    private static final int NUMBER_GAP = 2;
-
     /** The width of the wide gate's arch and of the plate under it. */
     private static final int ARCH = 27;
+
+    /** The width of the low gate's keystone, which stands in its middle over the bars. */
+    private static final int LOW_KEYSTONE = GateArt.KEYSTONE.width();
 
     /** The left edge of the piece of the wide gate that is repeated to make its bars longer. */
     private static final int WIDE_SEAM = 20;
 
     /**
-     * The size of a gate on a screen with this much room beside the hotbar.
+     * The size of a gate on a screen with this much room beside the hotbar. The ornaments beside its left post
+     * have to be on the screen too.
      *
      * @param smallest the narrowest the shape can be
      * @param largest  the widest it gets
      */
     static UiSize sizeFor(int room, int smallest, int largest) {
-        if (room >= smallest) {
-            return new UiSize(Math.min(largest, room), GATE_HEIGHT);
+        if (room - GateFrame.BESIDE >= smallest) {
+            return new UiSize(Math.min(largest, room - GateFrame.BESIDE), GATE_HEIGHT);
         }
         return lowSizeFor(room);
     }
 
-    /** The size of the low gate; its width is 0, "draw nothing", where not even the one number fits. */
+    /** The size of the low gate; its width is 0, "draw nothing", where not even the narrow form fits. */
     static UiSize lowSizeFor(int room) {
-        return new UiSize(room < CeHudLayout.MIN_WIDTH + 2 * SIDE ? 0 : Math.min(LOW_LARGEST, room), LOW_HEIGHT);
+        if (room < CeHudLayout.MIN_WIDTH + 2 * SIDE) {
+            return new UiSize(0, LOW_HEIGHT);
+        }
+        // On the narrowest screens the bars matter more than the outermost ornaments.
+        int width = Math.max(Math.min(room, LOW_SMALLEST + LOW_FREE), room - GateFrame.BESIDE);
+        return new UiSize(Math.min(LOW_LARGEST, width), LOW_HEIGHT);
     }
 
     // =====================================================================
@@ -84,7 +91,7 @@ final class GateLooks {
         }
         EnergyStatus status = EnergyStatus.now();
         GateArt.ROUND.draw(graphics, 0, 0);
-        graphics.drawManaged(() -> seals(graphics::fill, size, status));
+        GateFrame.left(graphics, status.growth(), 71, ROUND_LOWER_BEAM, 75, -1, 66, status.calm());
         int left = SIDE + 6;
         int width = 56;
         int right = left + width;
@@ -93,13 +100,14 @@ final class GateLooks {
         charm(graphics, left, ROOF + 5, width, status);
 
         Font font = Minecraft.getInstance().font;
-        energyNumber(graphics, font, right, ROOF + 14, status);
+        graphics.drawManaged(() -> EffortFlame.draw(graphics::fill, left + 16, ROOF + 30, EffortFlame.TALLEST, EffortFlame.WIDEST, status));
 
         int windowLeft = size.width() - SIDE - FocusRing.SIZE;
         int windowTop = ROOF - 4;
         if (status.isFull()) {
             GateArt.ROUND_WINDOW_LIT.draw(graphics, windowLeft - 2, 0);
         }
+        GateFrame.style(graphics, GateFrame.RING, status.growth(), windowLeft + FocusRing.SIZE / 2, windowTop + FocusRing.SIZE / 2, status.calm());
         // Beside the eye, over the light of a full window: it lights up together with the eye.
         DamageNiche.draw(graphics, font, right + 5 - DamageNiche.width(font, status.blows().damageText(), true), ROOF + 21, true, status);
         graphics.drawManaged(() -> FocusRing.draw(graphics::fill, windowLeft, windowTop, status));
@@ -116,55 +124,58 @@ final class GateLooks {
             return;
         }
         EnergyStatus status = EnergyStatus.now();
-        int longer = size.width() - WIDE_SMALLEST;
         GateArt art = GateArt.WIDE;
+        // Below 0 the bars are shorter than in the picture, and that many columns of them are left out.
+        int longer = size.width() - art.width();
         art.piece(graphics, 0, 0, 0, 0, WIDE_SEAM, art.height());
         for (int column = 0; column < longer; column++) {
             art.piece(graphics, WIDE_SEAM + column, 0, WIDE_SEAM, 0, 1, art.height());
         }
-        art.piece(graphics, WIDE_SEAM + longer, 0, WIDE_SEAM, 0, art.width() - WIDE_SEAM, art.height());
+        int shorter = Math.max(0, -longer);
+        art.piece(graphics, WIDE_SEAM + Math.max(0, longer), 0, WIDE_SEAM + shorter, 0, art.width() - WIDE_SEAM - shorter, art.height());
         int archLeft = size.width() - SIDE - ARCH;
         if (status.isFull()) {
             GateArt.WIDE_ARCH_LIT.draw(graphics, archLeft - 2, 0);
         }
-        graphics.drawManaged(() -> seals(graphics::fill, size, status));
+        GateFrame.left(graphics, status.growth(), archLeft + 2, WIDE_LOWER_BEAM, archLeft - 1, -1, archLeft - 4, status.calm());
+        GateFrame.style(graphics, GateFrame.ARCH, status.growth(), archLeft, 0, status.calm());
         int left = SIDE + 6;
         int width = 42 + longer;
-        int numbersRight = archLeft - 2;
         energyBar(graphics, left, ROOF + 5, width, 9, status);
         focusBar(graphics, GateArt.FOCUS_HIGH, left, ROOF + 17, width, status);
         flames(graphics, left, width, status);
         charm(graphics, left, ROOF + 5, width, status);
 
         Font font = Minecraft.getInstance().font;
-        energyNumber(graphics, font, numbersRight, ROOF + 6, status);
+        graphics.drawManaged(() -> EffortFlame.draw(graphics::fill, (left + width + archLeft) / 2, ROOF + 28, EffortFlame.TALLEST, EffortFlame.WIDEST, status));
         eye(graphics, archLeft + 13, ROOF + 12, status);
         // In the middle of the plate under the arch.
         DamageNiche.draw(graphics, font, archLeft + (ARCH - DamageNiche.width(font, status.blows().damageText(), true)) / 2, ROOF + 20, true, status);
     }
 
     // =====================================================================
-    // The low gate: the numbers in one line over two long bars, a small eye in the keystone
+    // The low gate: the flame and the damage over two long bars, a small eye in the keystone
     // =====================================================================
 
     static void drawLow(GuiGraphics graphics, UiSize size) {
         EnergyStatus status = EnergyStatus.now();
-        int inside = size.width() - 2 * GateArt.LOW_LEFT.width();
+        int gate = size.width() - LOW_FREE;
+        int inside = gate - 2 * GateArt.LOW_LEFT.width();
         GateArt middle = GateArt.LOW_MIDDLE;
         for (int done = 0; done < inside; done += middle.width()) {
             middle.piece(graphics, GateArt.LOW_LEFT.width() + done, ROOF - 3, 0, 0,
                 Math.min(middle.width(), inside - done), middle.height());
         }
         GateArt.LOW_LEFT.draw(graphics, 0, ROOF - 3);
-        GateArt.LOW_RIGHT.draw(graphics, size.width() - GateArt.LOW_RIGHT.width(), ROOF - 3);
+        GateArt.LOW_RIGHT.draw(graphics, gate - GateArt.LOW_RIGHT.width(), ROOF - 3);
 
-        graphics.drawManaged(() -> seals(graphics::fill, size, status));
+        GateFrame.left(graphics, status.growth(), gate - 2, LOW_LOWER_BEAM, gate - 3, gate - 1, gate - 6, status.calm());
 
         int left = SIDE + 4;
-        int width = size.width() - 2 * SIDE - 9;
+        int width = gate - 2 * SIDE - 9;
         Font font = Minecraft.getInstance().font;
-        if (size.width() < LOW_SMALLEST) {
-            oneNumber(graphics, font, left, width, status);
+        if (gate < LOW_SMALLEST) {
+            narrow(graphics, left, width, status);
         } else {
             energyBar(graphics, left, ROOF + 14, width, 5, status);
             focusBar(graphics, GateArt.FOCUS_LOW, left, ROOF + 20, width, status);
@@ -172,45 +183,31 @@ final class GateLooks {
             if (reserve > 0) {
                 GateArt.CHARM_SMALL.draw(graphics, left + reserve - 3, ROOF + 11);
             }
-            lowNumbers(graphics, font, left, width, status);
+            int beside = width / 2 - LOW_KEYSTONE / 2;
+            graphics.drawManaged(() -> EffortFlame.draw(graphics::fill, left + beside / 2 + 1, ROOF + 13, 9, beside / 2 + 1, status));
+            String damage = status.blows().damageText();
+            // Decided by the largest number there can be, so the spark doesn't come and go while the number changes.
+            boolean showSpark = beside >= Math.max(DamageNiche.width(font, "4.5", true), DamageNiche.width(font, damage, true));
+            DamageNiche.draw(graphics, font, left + width - DamageNiche.width(font, damage, showSpark), ROOF + 2, showSpark, status);
         }
         int keystone = status.motion().flash() && !status.calm() ? GateArt.KEYSTONE_FLASH
             : status.isFull() ? GateArt.KEYSTONE_FULL
             : status.isReady() ? GateArt.KEYSTONE_OPEN
             : status.focus() > 0.0F ? 1 : 0;
-        GateArt.KEYSTONE.draw(graphics, keystone, size.width() / 2 - 13, 0);
+        GateArt.KEYSTONE.draw(graphics, keystone, gate / 2 - LOW_KEYSTONE / 2, 0);
+        GateFrame.style(graphics, GateFrame.KEYSTONE, status.growth(), gate / 2 - LOW_KEYSTONE / 2, 0, status.calm());
         if (status.isArmed()) {
-            graphics.drawManaged(() -> ArmedEye.small(graphics::fill, size.width() / 2, 6, status));
+            graphics.drawManaged(() -> ArmedEye.small(graphics::fill, gate / 2, 6, status));
         }
     }
 
-    /**
-     * The numbers over the low gate's bars. Where not all of them fit, the size of the pool goes
-     * first and the spark beside the damage next. That is decided by the largest numbers there can
-     * be, so nothing comes and goes while the numbers change.
-     */
-    private static void lowNumbers(GuiGraphics graphics, Font font, int left, int width, EnergyStatus status) {
-        String capacity = Integer.toString(CeHudLayout.wholeNumber(status.capacity()));
-        int smallWidth = (capacity.length() + 1) * GateArt.DIGIT_STEP + 1;
-        String damage = status.blows().damageText();
-        int free = width - width(font, capacity) - Math.max(DamageNiche.width(font, "4.5", false), DamageNiche.width(font, damage, false)) - NUMBER_GAP;
-        boolean showPool = free >= smallWidth;
-        boolean showSpark = free - (showPool ? smallWidth : 0) >= GateArt.SPARK.width() + 1;
-
-        if (showPool) {
-            energyNumber(graphics, font, left + width(font, energyText(status)) + smallWidth, ROOF + 4, status);
-        } else {
-            text(graphics, font, energyText(status), left, ROOF + 4, GateArt.WHITE);
-        }
-        DamageNiche.draw(graphics, font, left + width - DamageNiche.width(font, damage, showSpark), ROOF + 2, showSpark, status);
-    }
-
-    /** The narrowest form: the energy as a number over a thin line, and the Focus as a bar. */
-    private static void oneNumber(GuiGraphics graphics, Font font, int left, int width, EnergyStatus status) {
+    /** The narrowest form: the energy as a thin line under its flame, and the Focus as a bar. */
+    private static void narrow(GuiGraphics graphics, int left, int width, EnergyStatus status) {
         int filledEnergy = CeHudLayout.filledPixels(status.energyShare(), width);
         int filledFocus = CeHudLayout.filledPixels(status.focus(), width);
         graphics.drawManaged(() -> {
             graphics.fill(left, ROOF + 4, left + width + 1, ROOF + 28, GateArt.DARK);
+            EffortFlame.draw(graphics::fill, left + width / 2, ROOF + 13, 8, width / 2, status);
             graphics.fill(left, ROOF + 13, left + width, ROOF + 15, GateArt.TRACK);
             graphics.fill(left, ROOF + 13, left + filledEnergy, ROOF + 15, GateArt.ENERGY_BASE);
             graphics.fill(left, ROOF + 19, left + width, ROOF + 26, GateArt.TRACK);
@@ -222,22 +219,11 @@ final class GateLooks {
                 graphics.fill(left + mark, ROOF + 19, left + mark + 1, ROOF + 26, GateArt.DARK);
             }
         });
-        String energy = energyText(status);
-        text(graphics, font, energy, left + (width - width(font, energy)) / 2, ROOF + 5, GateArt.WHITE);
     }
 
     // =====================================================================
     // The parts the gates share
     // =====================================================================
-
-    /** The seals of the step on the left post of a gate of this size. */
-    static void seals(Canvas canvas, UiSize size, EnergyStatus status) {
-        if (size.height() == LOW_HEIGHT) {
-            StepSign.column(canvas, SIDE - 1, LOW_SEALS_TOP, StepSign.SEAL, status);
-        } else {
-            StepSign.column(canvas, SIDE - 1, SEALS_TOP, WIDE_SEAL, status);
-        }
-    }
 
     /** The fill of the cursed energy. It streams upwards; its upper row and its end are lighter. */
     private static void energyBar(GuiGraphics graphics, int x, int y, int width, int height, EnergyStatus status) {
@@ -319,33 +305,5 @@ final class GateLooks {
             number = !(status.focus() > 0.0F) ? 0 : status.focus() < 0.35F ? 1 : 2;
         }
         GateArt.EYE.draw(graphics, number, x - GateArt.EYE.width() / 2 + aside, y - GateArt.EYE.height() / 2);
-    }
-
-    /** "57" and small behind it "/100", ending at {@code right}. */
-    private static void energyNumber(GuiGraphics graphics, Font font, int right, int y, EnergyStatus status) {
-        String capacity = Integer.toString(CeHudLayout.wholeNumber(status.capacity()));
-        int x = right - (capacity.length() + 1) * GateArt.DIGIT_STEP;
-        String energy = energyText(status);
-        text(graphics, font, energy, x - 1 - width(font, energy), y, GateArt.WHITE);
-        // The dark edge of a digit starts one pixel further left and up than the digit.
-        GateArt.DIGIT.draw(graphics, GateArt.SLASH, x, y + 1);
-        for (int place = 0; place < capacity.length(); place++) {
-            x += GateArt.DIGIT_STEP;
-            GateArt.DIGIT.draw(graphics, capacity.charAt(place) - '0', x, y + 1);
-        }
-    }
-
-    private static String energyText(EnergyStatus status) {
-        return Integer.toString(CeHudLayout.wholeNumber(status.energy()));
-    }
-
-    private static void text(GuiGraphics graphics, Font font, String text, int x, int y, int color) {
-        // Without a shadow: the gates are dark enough behind the letters, and a shadow makes them thick.
-        graphics.drawString(font, text, x, y, color, false);
-    }
-
-    /** The width of the letters themselves: the font counts one free pixel behind the last one. */
-    private static int width(Font font, String text) {
-        return font.width(text) - 1;
     }
 }

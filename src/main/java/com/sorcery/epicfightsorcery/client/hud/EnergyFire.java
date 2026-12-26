@@ -14,10 +14,10 @@ final class EnergyFire {
     private EnergyFire() {}
 
     /** Tunes how far the end sways, in pixels to each side, and how fast. */
-    private static final float SWAY = 1.5F;
+    private static final float SWAY = 1.1F;
     private static final float SWAY_SPEED = 1.3F;
     /** Tunes how far the tongues reach beyond the end at rest, in pixels, and how much farther in a flare. */
-    private static final float TONGUE = 4.0F;
+    private static final float TONGUE = 2.4F;
     private static final float FLARE = 3.0F;
     /** The tallest the fire over a bar gets: there is no more room. */
     static final int TALLEST_FLAME = 6;
@@ -129,7 +129,7 @@ final class EnergyFire {
         for (int column = Math.max(0, (int) middle - 6); column < Math.min(width, (int) middle + 7); column++) {
             float height = 0.0F;
             for (int tongue = -1; tongue <= 1; tongue++) {
-                float tall = (tongue == 0 ? 4.8F : 2.9F) * (0.65F + 0.6F * noise(tongue * 3.7F + 5.0F, moves * 2.6F)) * (1.0F + 0.8F * light);
+                float tall = (tongue == 0 ? 2.9F : 1.7F) * (0.65F + 0.6F * noise(tongue * 3.7F + 5.0F, moves * 2.6F)) * (1.0F + 0.8F * light);
                 float swing = 0.7F * (float) Math.sin(moves * 2.6F + tongue * 2.0F);
                 tall = Math.min(tall, TALLEST_FLAME + 0.4F - 1.3F * Math.abs(tongue));
                 height = Math.max(height, tall - Math.abs(column - middle - tongue * 3.0F - swing) * (1.6F - 0.3F * light));

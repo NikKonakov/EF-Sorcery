@@ -65,7 +65,7 @@ class CeHudLayoutTest {
     @Test
     void theTwoPlainBarsAreAsTallAsTheHotbarAndEndJustAboveTheScreensEdge() {
         assertEquals(22, 2 * CeHudLayout.BAR_HEIGHT);
-        assertEquals(GUI_HEIGHT - 1, CeHudLayout.bottomEdge(GUI_HEIGHT));
+        assertEquals(GUI_HEIGHT - 1 - GateFrame.BELOW, CeHudLayout.bottomEdge(GUI_HEIGHT));
     }
 
     // ---------------------------------------------------------------

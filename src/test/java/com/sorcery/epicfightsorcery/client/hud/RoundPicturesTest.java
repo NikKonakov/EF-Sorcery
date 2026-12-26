@@ -32,16 +32,16 @@ class RoundPicturesTest {
 
     private static EnergyStatus status(float energy, float focus, FocusBlows blows) {
         return new EnergyStatus(energy, 100.0F, 30.0F, focus, blows, new EnergyMotion.Now(false, false, focus, 1.0F),
-            FocusPress.Now.NOTHING, 1234L, false, true, StyleStep.ECHO, 0.0F, EnergyFlow.Now.still(energy / 100.0F));
+            FocusPress.Now.NOTHING, 1234L, false, true, Growth.settled(1, 0), EnergyFlow.Now.still(energy / 100.0F), 0.0F);
     }
 
     private static EnergyStatus armed(float focus, FocusBlows blows) {
         return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, blows, new EnergyMotion.Now(false, false, focus, 1.0F),
-            new FocusPress.Now(1.0F, -1.0F, 0.0F), 1234L, false, true, StyleStep.ECHO, 0.0F, EnergyFlow.Now.still(0.57F));
+            new FocusPress.Now(1.0F, -1.0F, 0.0F), 1234L, false, true, Growth.settled(1, 0), EnergyFlow.Now.still(0.57F), 0.0F);
     }
 
     private static EnergyStatus moving(float focus, EnergyMotion.Now motion, boolean calm) {
-        return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, fists(StyleStep.ECHO, focus), motion, FocusPress.Now.NOTHING, 1234L, calm, true, StyleStep.ECHO, 0.0F, EnergyFlow.Now.still(0.57F));
+        return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, fists(StyleStep.ECHO, focus), motion, FocusPress.Now.NOTHING, 1234L, calm, true, Growth.settled(1, 0), EnergyFlow.Now.still(0.57F), 0.0F);
     }
 
     private static int count(PixelGrid grid, int color) {
@@ -107,8 +107,41 @@ class RoundPicturesTest {
     @Test
     void whileAWorldIsJoinedThereIsNoPoolAndNothingBreaks() {
         EnergyStatus joining = new EnergyStatus(57.0F, 0.0F, 0.0F, 0.0F, FocusBlows.NONE,
-            new EnergyMotion.Now(false, false, 0.0F, 1.0F), FocusPress.Now.NOTHING, 0L, false, true, StyleStep.LAG, 0.0F, EnergyFlow.Now.still(0.0F));
+            new EnergyMotion.Now(false, false, 0.0F, 1.0F), FocusPress.Now.NOTHING, 0L, false, true, Growth.settled(0, 0), EnergyFlow.Now.still(0.0F), 0.0F);
         ALL.forEach(look -> assertEquals(0, count(look.apply(joining), GateArt.ENERGY_BASE)));
+    }
+
+    // ---------------------------------------------------------------
+    // The steps
+    // ---------------------------------------------------------------
+
+    /** The author, Dec 24: "I go to another step and the interface does not change." */
+    @Test
+    void everyStepOfTheStyleHasItsOwnMetalOnAnEmptyFocus() {
+        for (Function<EnergyStatus, PixelGrid> look : ALL) {
+            for (int step = 1; step < Growth.STEPS; step++) {
+                assertTrue(differing(look.apply(grown(Growth.settled(step, 0))), look.apply(grown(Growth.settled(step - 1, 0)))) >= 4, "step " + step);
+            }
+        }
+        // By the crosshair the left arc is the energy's, so its step shows there.
+        for (int step = 1; step < Growth.STEPS; step++) {
+            assertTrue(differing(RoundPictures.arcs(grown(Growth.settled(0, step))), RoundPictures.arcs(grown(Growth.settled(0, step - 1)))) >= 4, "step " + step);
+        }
+    }
+
+    private static EnergyStatus grown(Growth growth) {
+        return new EnergyStatus(57.0F, 100.0F, 30.0F, 0.0F, FocusBlows.NONE, new EnergyMotion.Now(false, false, 0.0F, 1.0F),
+            FocusPress.Now.NOTHING, 1234L, false, true, growth, EnergyFlow.Now.still(0.57F), 0.0F);
+    }
+
+    private static int differing(PixelGrid one, PixelGrid other) {
+        int count = 0;
+        for (int y = 0; y < one.height(); y++) {
+            for (int x = 0; x < one.width(); x++) {
+                count += one.at(x, y) == other.at(x, y) ? 0 : 1;
+            }
+        }
+        return count;
     }
 
     // ---------------------------------------------------------------
@@ -185,7 +218,7 @@ class RoundPicturesTest {
                     EnergyMotion.Now still = new EnergyMotion.Now(false, false, focus, 1.0F);
                     PixelGrid ready = look.apply(moving(focus, still, calm));
                     PixelGrid armed = look.apply(new EnergyStatus(57.0F, 100.0F, 30.0F, focus, fists(StyleStep.ECHO, focus), still,
-                        new FocusPress.Now(1.0F, -1.0F, 0.0F), 1234L, calm, true, StyleStep.ECHO, 0.0F, EnergyFlow.Now.still(0.57F)));
+                        new FocusPress.Now(1.0F, -1.0F, 0.0F), 1234L, calm, true, Growth.settled(1, 0), EnergyFlow.Now.still(0.57F), 0.0F));
                     int changed = 0;
                     for (int y = 0; y < ready.height(); y++) {
                         for (int x = 0; x < ready.width(); x++) {
@@ -202,7 +235,7 @@ class RoundPicturesTest {
     void nothingStandsAtTheCrosshair() {
         // Vanilla's crosshair is 15 wide; the bar of the attack strength lies under it.
         EnergyStatus charging = new EnergyStatus(57.0F, 100.0F, 30.0F, 1.0F, fists(StyleStep.ECHO, 1.0F),
-            new EnergyMotion.Now(true, false, 1.0F, 1.0F), new FocusPress.Now(1.0F, -1.0F, 0.0F), 1234L, false, true, StyleStep.ECHO, 0.0F, EnergyFlow.Now.still(0.57F));
+            new EnergyMotion.Now(true, false, 1.0F, 1.0F), new FocusPress.Now(1.0F, -1.0F, 0.0F), 1234L, false, true, Growth.settled(1, 0), EnergyFlow.Now.still(0.57F), 0.0F);
         PixelGrid arcs = RoundPictures.arcs(charging);
         for (int y = 0; y < arcs.height(); y++) {
             for (int x = arcs.width() / 2 - 20; x < arcs.width() / 2 + 20; x++) {

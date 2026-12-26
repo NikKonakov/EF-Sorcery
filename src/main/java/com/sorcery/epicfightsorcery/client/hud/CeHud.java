@@ -47,8 +47,8 @@ public final class CeHud {
     private static final int FOCUS_FULL_COLOR = UiTheme.FOCUS_FULL;
     /** Tunes the marks of the Focus bar where it is empty: the black of the frame cannot be seen there. */
     private static final int EMPTY_MARK_COLOR = 0xFF56516B;
-    /** What the seals of the step add to the height of the plain bars: their lower edge lies on the frame. */
-    private static final int PLAIN_SEALS = StepSign.THICKNESS - 1;
+    /** Tunes how long the metal corners of the plain bars are at each step; at the first there are none. */
+    private static final int[] CORNER_LENGTH = {0, 3, 5, 7};
     /** Tunes the labels: white, drawn with the font's usual dark shadow. */
     private static final int TEXT_COLOR = 0xFFFFFFFF;
 
@@ -104,7 +104,7 @@ public final class CeHud {
     /** The width is 0, which means "not drawn", on a screen too narrow for the bars. */
     private static UiSize plainSize(UiSize screen) {
         int width = display.isMoved() ? CeHudLayout.MAX_WIDTH : CeHudLayout.width(screen.width(), offhandSlotOnLeft());
-        return new UiSize(width, PLAIN_SEALS + 2 * CeHudLayout.BAR_HEIGHT);
+        return new UiSize(width, 2 * CeHudLayout.BAR_HEIGHT);
     }
 
     /**
@@ -116,7 +116,7 @@ public final class CeHud {
         return player != null && player.getMainArm() == HumanoidArm.RIGHT && !player.getOffhandItem().isEmpty();
     }
 
-    /** Draws the seals of the step and the two plain bars under them from their own top left corner. */
+    /** Draws the two plain bars from their own top left corner. */
     private static void drawPlain(GuiGraphics graphics, UiSize size) {
         EnergyStatus status = EnergyStatus.now();
         Font font = Minecraft.getInstance().font;
@@ -125,7 +125,7 @@ public final class CeHud {
         int innerWidth = width - 2;
 
         // ---- The cursed energy bar ----
-        int ceY = PLAIN_SEALS;
+        int ceY = 0;
         int ceFilled = Math.round(status.flow().level() * innerWidth);
         drawBar(graphics, x, ceY, width, ceFilled, CE_COLOR);
         graphics.drawManaged(() -> {
@@ -149,9 +149,6 @@ public final class CeHud {
             CeHudLayout.wholeNumber(status.energy()), CeHudLayout.wholeNumber(status.capacity()));
         drawLabel(graphics, font, ceLabel, x, ceY, width);
 
-        // ---- The step, on the right where the reserve mark seldom is ----
-        graphics.drawManaged(() -> StepSign.row(graphics::fill, width - StepSign.LENGTH, 0, status));
-
         // ---- The Focus bar ----
         int focusY = ceY + CeHudLayout.BAR_HEIGHT;
         int focusFilled = CeHudLayout.filledPixels(status.focus(), innerWidth);
@@ -173,6 +170,38 @@ public final class CeHud {
         }
         if (status.isArmed()) {
             graphics.drawManaged(() -> armedEdge(graphics::fill, x, focusY, width, CeHudLayout.BAR_HEIGHT));
+        }
+
+        // ---- The steps: metal corners, above for the cursed energy and below for the style ----
+        graphics.drawManaged(() -> {
+            corners(graphics::fill, width, -1, 1, status.growth().energy(), status.calm());
+            corners(graphics::fill, width, size.height(), -1, status.growth().style(), status.calm());
+        });
+    }
+
+    /**
+     * A metal corner at each end of one long edge of the bars, just outside their frame.
+     *
+     * @param row     the row outside that edge
+     * @param inwards 1 when the bars are below that row, -1 when they are above it
+     */
+    static void corners(Canvas canvas, int width, int row, int inwards, Growth.Rung rung, boolean calm) {
+        int step = rung.shown(calm);
+        int length = CORNER_LENGTH[step];
+        if (length == 0) {
+            return;
+        }
+        int light = GateBars.mix(GateFrame.METAL[step][0], GateArt.WHITE, rung.light(calm));
+        int middle = GateBars.mix(GateFrame.METAL[step][1], GateArt.WHITE, rung.light(calm));
+        for (int along = -1; along < length; along++) {
+            int color = along < length / 2 ? light : middle;
+            canvas.fill(along, row, along + 1, row + 1, color);
+            canvas.fill(width - 1 - along, row, width - along, row + 1, color);
+            if (along >= 0) {
+                int down = row + inwards * (along + 1);
+                canvas.fill(-1, down, 0, down + 1, color);
+                canvas.fill(width, down, width + 1, down + 1, color);
+            }
         }
     }
 

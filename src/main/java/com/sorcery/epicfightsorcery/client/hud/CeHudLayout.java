@@ -8,8 +8,7 @@ import com.sorcery.epicfightsorcery.client.ui.UiSize;
  * {@link CeHud} draws what this class works out; {@code CeHudLayoutTest} checks it without a
  * game window.
  * <p>
- * The bars lie flat, one above the other, left of the hotbar, and together they are as tall as
- * the hotbar. The upper one is the cursed energy a Sorcerer holds; the lower one is the Focus,
+ * The bars lie flat, one above the other, left of the hotbar. The upper one is the cursed energy a Sorcerer holds; the lower one is the Focus,
  * the part already charged for the next hit. Each is wide enough to carry its own label.
  * <p>
  * They are always on the left. The right side is busy in Epic Fight's battle mode, where the
@@ -75,9 +74,12 @@ public final class CeHudLayout {
         return guiWidth / 2 - HOTBAR_HALF_WIDTH - GAP - (offhandSlotOnLeft ? OFFHAND_SLOT_WIDTH : 0);
     }
 
-    /** Where every look ends at the bottom: one pixel above the bottom of the screen. */
+    /**
+     * Where every look ends at the bottom: one pixel above the bottom of the screen, and above the ornaments that
+     * hang under a gate or a ring ({@link GateFrame}).
+     */
     static int bottomEdge(int guiHeight) {
-        return guiHeight - 1;
+        return guiHeight - 1 - GateFrame.BELOW;
     }
 
     /**
@@ -90,7 +92,7 @@ public final class CeHudLayout {
         int bottom = bottomEdge(screen.height());
         if (offhandSlotOnLeft && left < SCREEN_MARGIN) {
             left = rightEdge(screen.width(), false) - look.width();
-            bottom = screen.height() - OFFHAND_SLOT_HEIGHT;
+            bottom = screen.height() - OFFHAND_SLOT_HEIGHT - GateFrame.BELOW;
         }
         return new UiPlace.Corner(left, bottom - look.height());
     }

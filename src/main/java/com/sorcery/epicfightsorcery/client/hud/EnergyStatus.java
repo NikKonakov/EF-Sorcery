@@ -7,7 +7,6 @@ import com.sorcery.epicfightsorcery.client.ui.ArrangeScreen;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.SorceryView;
-import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.lang.ref.WeakReference;
 import net.minecraft.Util;
@@ -32,17 +31,20 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * @param calm     the player turned lightning flashes off: no white flash of a blow and no glint on a full Focus
  * @param awake    the player is in Epic Fight's battle mode, or has F7 open: a look that
  *                 rests outside a fight shows itself now
- * @param step     the step of the style ladder the player is on, also with a weapon in hand, which does not use it
- * @param stepNews 1 when the step changed just now, falling to 0 within a moment
+ * @param growth   how far the player has come: the frames show it
  * @param flow     where the energy ends, and whether a piece of it came, went or filled the pool just now
+ * @param effort   how much the last blow cost, 0 to 1, falling back to 0 within a moment: the height of the flame
  */
 public record EnergyStatus(float energy, float capacity, float reserve, float focus, FocusBlows blows,
                            EnergyMotion.Now motion, FocusPress.Now press, long millis, boolean calm, boolean awake,
-                           StyleStep step, float stepNews, EnergyFlow.Now flow) {
+                           Growth growth, EnergyFlow.Now flow, float effort) {
 
     private static final EnergyMotion MOTION = new EnergyMotion();
     private static final FocusPress PRESS = new FocusPress();
     private static final EnergyFlow FLOW = new EnergyFlow();
+    private static final BlowEffort EFFORT = new BlowEffort();
+    private static final Growth.News STYLE = new Growth.News();
+    private static final Growth.News ENERGY = new Growth.News();
     /** Whose Focus {@link #MOTION} has seen. After a respawn or in another world it is a new object. */
     private static WeakReference<LocalPlayer> seen = new WeakReference<>(null);
 
@@ -60,11 +62,15 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
             MOTION.forget();
             PRESS.forget();
             FLOW.forget();
+            EFFORT.forget();
+            STYLE.forget();
+            ENERGY.forget();
         }
         // What only the server knows: is the energy key on, was the last gain a doubled one.
         FocusSigns signs = player.getData(SorceryAttachments.FOCUS_SIGNS);
         FocusBlows blows = configReady ? blows(player, view) : FocusBlows.NONE;
         EnergyMotion.Now motion = MOTION.update(view.focus(), millis);
+        float effort = EFFORT.update(motion, view.focus(), millis);
         if (signs.isDoubledNews(millis)) {
             // A doubled piece flashes longer than a plain one: the display stays bright as while the Focus grows.
             motion = new EnergyMotion.Now(true, motion.flash(), motion.spentUpTo(), motion.fading());
@@ -80,9 +86,13 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
             millis,
             minecraft.options.hideLightningFlash().get(),
             minecraft.screen instanceof ArrangeScreen || inBattleMode(player),
-            view.styleStep(),
-            MOTION.stepNews(view.styleStep(), millis),
-            FLOW.update(CeHudLayout.fraction(view.cursedEnergy(), configReady ? SorceryConfig.CE_CAPACITY.get().floatValue() : 0.0F), millis));
+            new Growth(STYLE.update(view.styleStep().place(), millis), ENERGY.update(energyPlace(view), millis)),
+            FLOW.update(CeHudLayout.fraction(view.cursedEnergy(), configReady ? SorceryConfig.CE_CAPACITY.get().floatValue() : 0.0F), millis),
+            effort);
+    }
+
+    private static int energyPlace(SorceryView view) {
+        return view.progress().map(progress -> Growth.energyPlace(progress.ceSteps())).orElse(Growth.News.UNKNOWN);
     }
 
     private static boolean inBattleMode(LocalPlayer player) {

@@ -15,7 +15,8 @@ class RoundLooksTest {
         UiPlace.Corner place = CeHudLayout.place(new UiSize(480, 270), RoundLooks.RING, false);
         // The hotbar begins at 149.
         assertEquals(149 - CeHudLayout.GAP, place.left() + RoundLooks.RING.width());
-        assertEquals(269, place.top() + RoundLooks.RING.height());
+        // Everything that hangs under the ring is on the screen.
+        assertEquals(269 - GateFrame.BELOW, place.top() + RoundLooks.RING.height());
     }
 
     @Test

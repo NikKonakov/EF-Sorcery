@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
-import com.sorcery.epicfightsorcery.data.StyleStep;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -21,7 +20,7 @@ class GateLooksTest {
     private static final FocusBlows ONE_OF_TWO = new FocusBlows(2, 0.5F, 1, HALF, 4.5F);
 
     private static EnergyStatus status(float focus, FocusBlows blows, EnergyMotion.Now motion, boolean calm) {
-        return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, blows, motion, FocusPress.Now.NOTHING, 1234L, calm, true, StyleStep.ECHO, 0.0F, EnergyFlow.Now.still(0.57F));
+        return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, blows, motion, FocusPress.Now.NOTHING, 1234L, calm, true, Growth.settled(1, 0), EnergyFlow.Now.still(0.57F), 0.0F);
     }
 
     private static EnergyStatus still(float focus, FocusBlows blows) {
@@ -57,7 +56,7 @@ class GateLooksTest {
         }
         // The narrowest screen of the game: the low gate stands in, and beside the offhand slot its narrowest form.
         assertEquals(GateLooks.LOW_HEIGHT, GateLooks.sizeFor(CeHudLayout.room(320, false), 106, 106).height());
-        assertTrue(GateLooks.lowSizeFor(CeHudLayout.room(320, false)).width() >= GateLooks.LOW_SMALLEST);
+        assertTrue(GateLooks.lowSizeFor(CeHudLayout.room(320, false)).width() >= GateLooks.LOW_SMALLEST + GateLooks.LOW_FREE);
         assertTrue(GateLooks.lowSizeFor(CeHudLayout.room(320, true)).width() > 0);
         assertEquals(0, GateLooks.lowSizeFor(10).width());
     }
@@ -82,7 +81,6 @@ class GateLooksTest {
         everyDrawing(picture, GateArt.EYE_FLASH + 1, GateArt.EYE);
         everyDrawing(picture, GateArt.KEYSTONE_FLASH + 1, GateArt.KEYSTONE);
         everyDrawing(picture, 2, GateArt.SPARK);
-        everyDrawing(picture, GateArt.SLASH + 1, GateArt.DIGIT);
         // The three states of the Focus stand below each other.
         for (GateArt fill : List.of(GateArt.FOCUS_HIGH, GateArt.FOCUS_LOW)) {
             for (int state = 0; state <= GateArt.FOCUS_NEXT; state++) {
@@ -110,6 +108,50 @@ class GateLooksTest {
             }
         }
         return count;
+    }
+
+    // ---------------------------------------------------------------
+    // The frame that grows
+    // ---------------------------------------------------------------
+
+    @Test
+    void everyStepHasAFrameOfItsOwnAndAWhiteOneForItsLight() throws IOException {
+        BufferedImage picture;
+        try (InputStream in = GateLooksTest.class.getResourceAsStream("/assets/epicfight_sorcery/textures/gui/hud/gate_frames.png")) {
+            assertNotNull(in, "gate_frames.png is missing");
+            picture = ImageIO.read(in);
+        }
+        assertEquals(GateFrame.PICTURE_WIDTH, picture.getWidth());
+        assertEquals(GateFrame.PICTURE_HEIGHT, picture.getHeight());
+        for (GateFrame.Part part : GateFrame.ALL) {
+            assertTrue(part.u() + Growth.STEPS * part.width() <= picture.getWidth() && part.v() + part.height() <= GateFrame.LIGHT, part.toString());
+            for (int step = 1; step < Growth.STEPS; step++) {
+                int left = part.u() + step * part.width();
+                int differs = 0;
+                for (int y = part.v(); y < part.v() + part.height(); y++) {
+                    for (int x = left; x < left + part.width(); x++) {
+                        differs += picture.getRGB(x, y) == picture.getRGB(x - part.width(), y) ? 0 : 1;
+                        // The light has the shape of the drawing, without its dark edge.
+                        assertTrue(picture.getRGB(x, y + GateFrame.LIGHT) >>> 24 == 0 || picture.getRGB(x, y) >>> 24 != 0, part + " at " + x + ", " + y);
+                    }
+                }
+                // The rivets under the beam begin with the crystals.
+                assertTrue(differs > 0 || part == GateFrame.DROP && step == 1, part + ", step " + step + " looks like the one before");
+            }
+        }
+    }
+
+    @Test
+    void theOrnamentsAreOnTheScreenBesideAndUnderAGate() {
+        for (GateFrame.Part part : GateFrame.ALL) {
+            assertTrue(part.left() >= -GateFrame.BESIDE - 1 || part == GateFrame.RING || part == GateFrame.RING_ORNAMENTS, part.toString());
+        }
+        for (int gui = 360; gui <= 1000; gui++) {
+            int room = CeHudLayout.room(gui, false);
+            assertTrue(GateLooks.sizeFor(room, GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST).width() + GateFrame.BESIDE <= room, "at " + gui);
+            assertTrue(GateLooks.lowSizeFor(room).width() + GateFrame.BESIDE <= room, "at " + gui);
+        }
+        assertTrue(GateFrame.BESIDE <= GateLooks.LOW_FREE + CeHudLayout.GAP, "the right post's ornaments stay beside the hotbar");
     }
 
     // ---------------------------------------------------------------
@@ -191,7 +233,7 @@ class GateLooksTest {
     // ---------------------------------------------------------------
 
     private static EnergyStatus pressed(float focus, FocusBlows blows, FocusPress.Now press, boolean calm) {
-        return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, blows, new EnergyMotion.Now(false, false, focus, 1.0F), press, 1234L, calm, true, StyleStep.ECHO, 0.0F, EnergyFlow.Now.still(0.57F));
+        return new EnergyStatus(57.0F, 100.0F, 30.0F, focus, blows, new EnergyMotion.Now(false, false, focus, 1.0F), press, 1234L, calm, true, Growth.settled(1, 0), EnergyFlow.Now.still(0.57F), 0.0F);
     }
 
     @Test

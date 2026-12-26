@@ -18,7 +18,7 @@ import java.util.List;
  *   <li>A white piece is what the last blow took, a piece in the color of paper is what a refused press is short of.</li>
  *   <li>While the Focus is activated the fire burns high and blue, the fist stands in blue flames, and by the
  *       crosshair three points show inwards. Each differs by its shape too from the same look with a full Focus.</li>
- *   <li>The four red seals are the step of the style ladder ({@link StepSign}).</li>
+ *   <li>The metal of the frame and the ends of the arcs show the player's steps ({@link GateFrame}).</li>
  * </ul>
  */
 final class RoundPictures {
@@ -38,7 +38,6 @@ final class RoundPictures {
     private static final int IRON_OUTLINE = 0xFF120B22;
     private static final int IRON_DIM = 0xFF372759;
     private static final int IRON = 0xFF4A3970;
-    private static final int IRON_LIGHT = 0xFF715E99;
     private static final int INSIDE = 0xFF12101C;
     private static final int ENERGY_EMPTY = 0xFF2B2145;
     private static final int ENERGY_EMPTY_RIM = 0xFF5B5088;
@@ -92,7 +91,7 @@ final class RoundPictures {
                 } else if (distance > 16.7F) {
                     // The golden line lies on the frame, so the ring stays as small as it is.
                     grid.set(x, y, covers(status.golden(), spot.turn()) && distance <= 17.9F
-                        ? GateArt.GOLD : frameColor(spot, 17.6F));
+                        ? GateArt.GOLD : frameColor(spot, 17.6F, status));
                 } else if (distance > 12.3F && isNotch(notches, spot, status.blows())) {
                     grid.set(x, y, GateArt.DARK);
                 } else if (distance > 12.7F) {
@@ -112,7 +111,6 @@ final class RoundPictures {
         if (status.motion().charging()) {
             streams(grid, status, 7.0F, 15.0F);
         }
-        StepSign.byTheRing(grid::fill, status);
         return grid;
     }
 
@@ -138,7 +136,7 @@ final class RoundPictures {
                     continue;
                 }
                 float glimmer = noise(x / 2.4F, (y + seconds * 15.0F) / 3.6F, 2);
-                float tongue = burning ? tongue(spot.dx(), row - top, seconds, share) : 0.0F;
+                float tongue = burning ? tongue(spot.dx(), row - top, seconds, share, status.effort()) : 0.0F;
                 int color = INSIDE;
                 if (row < top) {
                     color = glimmer > 0.68F ? GateArt.ENERGY_LIGHT : glimmer > 0.26F ? GateArt.ENERGY_BASE
@@ -190,11 +188,11 @@ final class RoundPictures {
         return share <= 0.0F ? 0 : share >= 1.0F ? FIRE_ROWS : Math.max(1, Math.min(FIRE_ROWS - 1, Math.round(share * FIRE_ROWS)));
     }
 
-    /** How high the fire stands above its level at this distance from the middle, in rows. With little energy it is low. */
-    private static float tongue(float beside, int above, float seconds, float share) {
+    /** How high the fire stands above its level at this distance from the middle, in rows. With little energy it is low, and a blow that costs much makes it leap up. */
+    private static float tongue(float beside, int above, float seconds, float share, float effort) {
         float highest = 0.0F;
         for (int number = 0; number < TONGUES.length; number++) {
-            float tall = TONGUES[number][1] * (0.7F + 0.5F * noise(number * 5.3F, seconds * 3.2F, 7)) * Math.min(1.0F, 0.45F + share * 1.1F);
+            float tall = TONGUES[number][1] * (1.0F + effort) * (0.7F + 0.5F * noise(number * 5.3F, seconds * 3.2F, 7)) * Math.min(1.0F, 0.45F + share * 1.1F);
             // Its tip swings from side to side, its foot stands still.
             float swing = 0.8F * (float) Math.sin(seconds * 4.0F + number * 3.0F + above * 0.45F) * Math.min(1.0F, above / 3.0F);
             highest = Math.max(highest, tall - Math.abs(beside - TONGUES[number][0] - swing) * 1.75F);
@@ -232,7 +230,7 @@ final class RoundPictures {
                 }
                 int color;
                 if (distance > 17.7F) {
-                    color = frameColor(spot, 18.6F);
+                    color = frameColor(spot, 18.6F, status);
                 } else if (distance > 14.1F) {
                     Lane lane = distance > 16.5F ? Lane.OUTER : distance < 14.9F ? Lane.INNER : Lane.MIDDLE;
                     color = spot.beside(0.0F) < 0.95F ? GateArt.DARK
@@ -265,7 +263,6 @@ final class RoundPictures {
         if (status.motion().charging()) {
             streams(grid, status, 17.0F, 9.5F);
         }
-        StepSign.byTheRing(grid::fill, status);
         return grid;
     }
 
@@ -308,8 +305,8 @@ final class RoundPictures {
         if (status.motion().charging()) {
             arcStreams(grid, status);
         }
-        // Outside the left arc: nothing may stand between the arcs, where the enemy is.
-        StepSign.column(grid::fill, 2, (ARCS_HEIGHT - StepSign.LENGTH) / 2, StepSign.SEAL, status);
+        ends(grid, true, status.growth().energy(), status.calm());
+        ends(grid, false, status.growth().style(), status.calm());
         return grid;
     }
 
@@ -331,6 +328,40 @@ final class RoundPictures {
                 }
             }
             grid.set(foot - length, y, GateArt.DARK);
+        }
+    }
+
+    /** Tunes how far the end pieces of an arc reach beyond it at each step. */
+    private static final float[] END_LENGTH = {0.0F, 3.0F, 4.0F, 5.0F};
+    /** The color of the end pieces at each step: bone, bone with a red root, gold. */
+    private static final int[] END_COLOR = {0, GateArt.PAPER, GateArt.PAPER, GateFrame.METAL[3][1]};
+    private static final int[] END_ROOT = {0, GateFrame.METAL[1][1], 0xFFD63640, GateFrame.METAL[3][0]};
+
+    /** The points at both ends of an arc, which grow with the player's step on one ladder. */
+    private static void ends(PixelGrid grid, boolean left, Growth.Rung rung, boolean calm) {
+        int step = rung.shown(calm);
+        float length = END_LENGTH[step];
+        if (length <= 0.0F) {
+            return;
+        }
+        float centerX = ARCS_WIDTH / 2.0F + (left ? LEFT_NEARER : 0.0F);
+        for (int y = 0; y < ARCS_HEIGHT; y++) {
+            for (int x = 0; x < ARCS_WIDTH; x++) {
+                Spot spot = Spot.of(x, y, centerX, ARCS_HEIGHT / 2.0F);
+                float share = arcShare(spot, left);
+                float beyond = Math.max(-share, share - 1.0F) * ARC_LENGTH;
+                // On the other side of the crosshair the share says nothing.
+                if (beyond < 0.0F || beyond > length + 1.2F || (left ? spot.dx() > 0.0F : spot.dx() < 0.0F)) {
+                    continue;
+                }
+                float beside = Math.abs(spot.distance() - (ARC_INNER + ARC_OUTER) / 2.0F);
+                float half = 2.9F * (1.0F - beyond / (length + 1.2F)) + 0.3F;
+                if (beside <= half) {
+                    grid.set(x, y, GateBars.mix(beyond < 1.4F ? END_ROOT[step] : END_COLOR[step], GateArt.WHITE, rung.light(calm)));
+                } else if (beside <= half + 1.0F && grid.at(x, y) == 0) {
+                    grid.set(x, y, GateArt.DARK);
+                }
+            }
         }
     }
 
@@ -451,13 +482,13 @@ final class RoundPictures {
         return EnergyFire.at((at - status.flow().level()) * length, lane.ordinal() * 2, full, empty, length, status.flow(), status.seconds(), status.calm());
     }
 
-    /** The iron frame, lit from above. */
-    private static int frameColor(Spot spot, float radius) {
+    /** The metal of the frame, lit from above. */
+    private static int frameColor(Spot spot, float radius, EnergyStatus status) {
         if (spot.distance() > radius + 0.3F || spot.distance() <= radius - 0.9F) {
             return IRON_OUTLINE;
         }
         float slope = Math.abs(spot.dx()) * 0.4F;
-        return spot.dy() < -slope ? IRON_LIGHT : spot.dy() > slope ? IRON_DIM : IRON;
+        return GateFrame.ringMetal(status.growth(), spot.dy() < -slope ? 2 : spot.dy() > slope ? 0 : 1, spot.turn(), status.calm());
     }
 
     /** The light round the ring of a full Focus. */

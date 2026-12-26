@@ -20,12 +20,15 @@ final class RoundLooks {
     static final UiSize ARCS = new UiSize(RoundPictures.ARCS_WIDTH, RoundPictures.ARCS_HEIGHT);
 
     static void drawFire(GuiGraphics graphics, UiSize size) {
-        show(graphics, RoundPictures.fire(EnergyStatus.now()));
+        EnergyStatus status = EnergyStatus.now();
+        show(graphics, RoundPictures.fire(status));
+        ornaments(graphics, status);
     }
 
     static void drawFireWithNumber(GuiGraphics graphics, UiSize size) {
         EnergyStatus status = EnergyStatus.now();
         show(graphics, RoundPictures.fire(status));
+        ornaments(graphics, status);
         Font font = Minecraft.getInstance().font;
         String energy = Integer.toString(CeHudLayout.wholeNumber(status.energy()));
         // The font counts one free pixel behind the last letter.
@@ -42,7 +45,9 @@ final class RoundLooks {
     }
 
     static void drawFist(GuiGraphics graphics, UiSize size) {
-        show(graphics, RoundPictures.fist(EnergyStatus.now()));
+        EnergyStatus status = EnergyStatus.now();
+        show(graphics, RoundPictures.fist(status));
+        ornaments(graphics, status);
     }
 
     /** The arcs are in the middle of the view, so they are there only while they are of use. */
@@ -51,6 +56,11 @@ final class RoundLooks {
         if (status.awake() || status.focus() > 0.0F) {
             show(graphics, RoundPictures.arcs(status));
         }
+    }
+
+    /** What stands on the ring's frame at the player's step of the style; the metal itself is in the picture. */
+    private static void ornaments(GuiGraphics graphics, EnergyStatus status) {
+        GateFrame.style(graphics, GateFrame.RING_ORNAMENTS, status.growth(), RING.width() / 2, RING.height() / 2, status.calm());
     }
 
     private static void show(GuiGraphics graphics, PixelGrid picture) {
