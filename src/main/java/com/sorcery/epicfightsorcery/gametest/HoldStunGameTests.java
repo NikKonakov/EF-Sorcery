@@ -192,8 +192,8 @@ public final class HoldStunGameTests {
         float[] seen = {0.0F};
         helper.runAfterDelay(begins, () -> patchOf(player).playAnimationSynchronized(hit(1), 0.0F));
         helper.runAfterDelay(begins + 5, () -> seen[0] = plays(zombie, whip) ? timeOf(zombie) : -1.0F);
-        // Out of reach of the hit itself, or he would whip round the other way.
-        helper.runAfterDelay(begins + 1, () -> zombie.setPos(zombie.position().add(0.0, 0.0, 4.0)));
+        // Out of reach of the hit itself, or he would whip round the other way. Upward: four blocks on may be a chunk without ticks, and there no stun ends.
+        helper.runAfterDelay(begins + 1, () -> zombie.setPos(zombie.position().add(0.0, 4.0, 0.0)));
         helper.runAfterDelay(50, () -> {
             helper.assertTrue(seen[0] > 0.4F, "five ticks into the next hit he is " + seen[0] + " s in the clip");
             about(helper, "with the next hit on its way he was held", watch.first(), begins + contact + SLACK);
