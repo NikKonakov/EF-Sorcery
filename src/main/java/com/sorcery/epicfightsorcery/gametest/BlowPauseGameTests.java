@@ -16,7 +16,9 @@ import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
+import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -400,7 +402,8 @@ public final class BlowPauseGameTests {
     /**
      * The two ways out of the pause (the author's rule of Dec 24): go on with the series, or end it with a
      * special. The special really begins, out of every hit of every style, already at the first step. Before
-     * the hit window has closed nothing may follow.
+     * the hit window has closed nothing may follow. Itadori's slow special comes from neutral only, so out of his series he asks for the
+     * cartwheel with its own key.
      */
     @GameTest(template = "empty")
     public static void aSpecialEndsTheSeriesOutOfEveryPauseAtEveryStep(GameTestHelper helper) {
@@ -413,11 +416,14 @@ public final class BlowPauseGameTests {
                 data.setStyleStep(step);
                 for (AnimationAccessor<? extends AttackAnimation> hit : SorceryStyleHits.of(style).inEpicFightsOrder()) {
                     SkillContainer key = patch.getSkill(SkillSlots.WEAPON_INNATE);
+                    boolean toTheSide = style == FightingStyle.STEP_IN && SorceryStyleHits.of(style).combo().contains(hit);
+                    CompoundTag held = new CompoundTag();
+                    held.putInt(StyleSpecialSkill.HELD, (toTheSide ? ChaseRules.Held.RIGHT : ChaseRules.Held.NONE).ordinal());
                     patch.playAnimationInstantly(hit);
                     patch.preTick();
-                    boolean early = key.requestCasting(patch, new CompoundTag());
+                    boolean early = key.requestCasting(patch, held);
                     playUntilHeIsFree(helper, patch, hit);
-                    boolean cast = key.requestCasting(patch, new CompoundTag());
+                    boolean cast = key.requestCasting(patch, held);
                     if (early || !cast || plays(patch, hit)) {
                         wrong.add(hit.registryName().getPath() + " at " + step + ": in the middle of the hit " + early + ", in the pause " + cast
                             + ", now plays " + playing(patch).getRealAnimation().registryName());
