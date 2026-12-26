@@ -153,7 +153,7 @@ public enum SpecialHit {
     /** In place of a stun time: the target is thrown on its back and gets up again. */
     private static final float KNOCKDOWN = -1.0F;
     /** As long as Epic Fight's long stagger, which most of the chase's targets play. */
-    static final float STAGGER_SECONDS = 0.83F;
+    public static final float STAGGER_SECONDS = 0.83F;
 
     /** In place of a multiplier: a guard does not stop this blow. */
     private static final double BREAKS = -1.0;

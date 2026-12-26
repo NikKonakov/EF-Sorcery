@@ -384,6 +384,23 @@ public final class HoldStun {
         standsStill(target, (int) Math.ceil(seconds * 20.0F));
     }
 
+    /**
+     * Something throws him over whom Epic Fight does not animate: he stands still for as long as everybody else lies.
+     *
+     * @return false for everybody who can fall
+     */
+    static boolean standsStillInPlaceOfAFall(LivingEntity target) {
+        if (!HeldStill.fits(target)) {
+            return false;
+        }
+        if (mayBeThrown(target)) {
+            int ticks = Stuns.ticksOfAFall();
+            HeldStill.hold(target, ticks);
+            thrown(target, ticks);
+        }
+        return true;
+    }
+
     /** The blow he was held for has missed, or whoever held him was stopped: in so many seconds he can act again. Mobs only. */
     public static void letGo(LivingEntity target, float seconds) {
         int ticks = Math.round(seconds * 20.0F);

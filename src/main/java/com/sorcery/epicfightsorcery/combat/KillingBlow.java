@@ -81,10 +81,11 @@ public final class KillingBlow {
         }
     }
 
-    /** What this player's blows have killed and the bodies on their way, kept at the player ({@code SorceryAttachments.KILLING_BLOWS}). */
+    /** What this player's blows have killed, the bodies on their way and those that may fly into others, kept at the player ({@code SorceryAttachments.KILLING_BLOWS}). */
     public static final class State {
         private final List<Killed> killed = new ArrayList<>();
         private final List<Carried> carried = new ArrayList<>();
+        private final List<FlyingBody> flying = new ArrayList<>();
     }
 
     /** The damage of such a blow is known, and it has left nothing of him. */
@@ -96,6 +97,7 @@ public final class KillingBlow {
     public static void tick(ServerPlayer player) {
         State state = player.getData(SorceryAttachments.KILLING_BLOWS);
         state.carried.removeIf(body -> !body.goesOn());
+        state.flying.removeIf(body -> !body.goesOn(player));
         for (Killed one : state.killed) {
             // Something may have saved him in the last moment.
             if (one.target.isDeadOrDying() && !one.target.isRemoved() && one.target.level() == player.level()) {
@@ -155,6 +157,10 @@ public final class KillingBlow {
         if (patch instanceof LivingEntityPatch<?> animated && !diesLikeAHuman(animated)) {
             player.getData(SorceryAttachments.KILLING_BLOWS).carried.add(new Carried(target, target.getDeltaMovement()));
             target.setDeltaMovement(Vec3.ZERO);
+        }
+        FlyingBody flying = FlyingBody.of(player, target);
+        if (flying != null) {
+            player.getData(SorceryAttachments.KILLING_BLOWS).flying.add(flying);
         }
         FightLog.note(player, String.format(Locale.ROOT, "That was the end of %s: thrown about %.1f blocks.", target.getName().getString(), blocks));
     }

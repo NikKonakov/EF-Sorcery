@@ -7,7 +7,10 @@ import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.sorcere
 
 import com.mojang.logging.LogUtils;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.HeldStill;
+import com.sorcery.epicfightsorcery.combat.KillingBlow;
 import com.sorcery.epicfightsorcery.combat.KillingBlowRules;
+import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -36,6 +39,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -133,9 +137,7 @@ public final class KillingBlowGameTests {
             }
             SpecialMoves.tick(patch);
             stood = stood == null && enemy.getHealth() < health ? before : stood;
-            EventHooks.fireEntityTickPre(enemy);
-            enemy.tick();
-            EventHooks.fireEntityTickPost(enemy);
+            tick(enemy);
             if (stood != null) {
                 up = Math.max(up, enemy.getY() - stood.y);
                 lies = enemy.onGround() && enemy.position().subtract(before).horizontalDistance() < 0.02;
@@ -243,11 +245,8 @@ public final class KillingBlowGameTests {
                 died[0] = died[0] < 0 && right.isDeadOrDying() ? tick[0] : died[0];
                 died[1] = died[1] < 0 && left.isDeadOrDying() ? tick[0] : died[1];
                 tick[0]++;
-                for (Mob mob : List.of(right, left)) {
-                    EventHooks.fireEntityTickPre(mob);
-                    mob.tick();
-                    EventHooks.fireEntityTickPost(mob);
-                }
+                tick(right);
+                tick(left);
             });
             double wentRight = right.position().subtract(RUNWAY.add(-2.2, 0.0, 0.4)).horizontalDistance();
             double wentLeft = left.position().subtract(RUNWAY.add(2.2, 0.0, 0.4)).horizontalDistance();
@@ -267,6 +266,86 @@ public final class KillingBlowGameTests {
         SpecialMoveGameTests.runway(helper, Blocks.AIR, RUNWAY_BLOCKS, null);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /**
+     * The author, Dec 26: whoever the Brawler kills knocks down the enemies his body flies into. A husk into three slimes, a husk into two husks, and a slime
+     * into two husks, which splits where it lands. Nobody loses health, a cow in the way and a husk beside it stay as they are, and out of a blow of the
+     * Powerhouse nobody falls.
+     */
+    @GameTest(template = "empty")
+    public static void whoeverTheBrawlerKillsKnocksOthersDown(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, RUNWAY_BLOCKS, null);
+        for (FightingStyle style : List.of(FightingStyle.STEP_IN, FightingStyle.BRACED)) {
+            for (String crowd : List.of("a husk into slimes", "a husk into husks", "a slime into husks")) {
+                ServerPlayer player = sorcerer(helper, "sorcery_test_flying_body", style);
+                player.setPos(RUNWAY);
+                Mob body = crowd.startsWith("a slime") ? slime(helper, 0.0, 1.2) : husk(helper, 0.0, 1.2);
+                List<Mob> inTheWay = crowd.endsWith("slimes") ? List.of(slime(helper, 0.0, 2.6), slime(helper, 0.5, 3.6), slime(helper, -0.5, 3.8))
+                    : List.of(husk(helper, 0.1, 2.6), husk(helper, -0.2, 3.7));
+                Mob beside = husk(helper, 1.9, 3.0);
+                Mob cow = put(helper, EntityType.COW, 0.0);
+                cow.goalSelector.removeAllGoals(goal -> true);
+                cow.setPos(RUNWAY.add(-0.3, 0.0, 5.6));
+                List<Mob> all = new ArrayList<>(inTheWay);
+                all.addAll(List.of(beside, cow));
+                List<Vec3> stood = all.stream().map(Mob::position).toList();
+                List<Float> health = all.stream().map(Mob::getHealth).toList();
+                boolean[] fell = new boolean[all.size()];
+                body.kill();
+                KillingBlow.notes(player, body, RUNWAY, 3.5F, 0.3F, KillingBlowRules.Throw.AHEAD);
+                double landed = 0.0;
+                for (int tick = 0; tick < 40; tick++) {
+                    KillingBlow.tick(player);
+                    for (int one = 0; one < all.size(); one++) {
+                        fell[one] |= Stuns.isKnockedDown(all.get(one)) || HeldStill.isHeld(all.get(one));
+                    }
+                    if (!body.isRemoved()) {
+                        tick(body);
+                        landed = body.getZ() - RUNWAY.z;
+                    }
+                    all.forEach(KillingBlowGameTests::tick);
+                }
+                double childrenAt = helper.getLevel().getEntitiesOfClass(Slime.class, new AABB(RUNWAY, RUNWAY).inflate(24.0), slime -> !all.contains(slime)).stream()
+                    .mapToDouble(slime -> slime.getZ() - RUNWAY.z).average().orElse(-1.0);
+                StringBuilder seen = new StringBuilder(crowd + " by " + style.id() + ": the body landed " + landed + " ahead, small slimes at " + childrenAt);
+                boolean right = landed > 4.0 && (childrenAt < 0.0 ? !(body instanceof Slime) : Math.abs(childrenAt - landed) < 1.0);
+                for (int one = 0; one < all.size(); one++) {
+                    double went = all.get(one).getZ() - stood.get(one).z;
+                    boolean should = style == FightingStyle.STEP_IN && one < inTheWay.size();
+                    right &= fell[one] == should && all.get(one).getHealth() == health.get(one) && (should ? went > 0.2 && went < 2.0 : Math.abs(went) < 0.6);
+                    seen.append("; ").append(all.get(one).getType().toShortString()).append(" fell ").append(fell[one]).append(", went ").append(went);
+                }
+                LOGGER.info("{}", seen);
+                if (!right) {
+                    wrong.add(seen.toString());
+                }
+                all.forEach(Mob::discard);
+                helper.getLevel().getEntitiesOfClass(Slime.class, new AABB(RUNWAY, RUNWAY).inflate(24.0)).forEach(Slime::discard);
+                body.discard();
+                SorceryPlayers.get(player).reset();
+            }
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, RUNWAY_BLOCKS, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static void tick(Mob mob) {
+        EventHooks.fireEntityTickPre(mob);
+        mob.tick();
+        EventHooks.fireEntityTickPost(mob);
+    }
+
+    /** A middle one that does not hop, so many blocks to the left of the player and ahead of him. */
+    private static Mob slime(GameTestHelper helper, double beside, double ahead) {
+        Slime slime = put(helper, EntityType.SLIME, 0.0);
+        slime.setSize(2, true);
+        slime.goalSelector.removeAllGoals(goal -> true);
+        slime.setPos(RUNWAY.add(beside, 0.0, ahead));
+        slime.setOnGround(true);
+        return slime;
     }
 
     /** One who does not walk and has health enough, so many blocks to the left of the player and ahead of him. */
