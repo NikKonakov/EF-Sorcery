@@ -91,8 +91,11 @@ public enum SpecialPhases {
     CHASE_RUSH("chaseLongRush", new Lengths(0.80F, 0.16F, 0.76F, 0.90F, 1.85F)),
     CHASE_LOW("chaseLow", new Lengths(0.25F, 0.39F, 0.15F, 0.70F, 1.00F)),
     CHASE_HEADBUTT("chaseHeadbutt", new Lengths(0.60F, 0.10F, 0.40F, 0.60F, 1.00F)),
-    /** Not "chaseStompLeap": a file with the times of the leap off the floor would play this one half as fast. The fall from high up comes on top. */
-    CHASE_STOMP("chaseStompHop", new Lengths(0.63F, 0.10F, 0.35F, 0.45F, 1.15F)),
+    /**
+     * Not "chaseStompLeap" and "chaseStompHop": a file with the times of the leap off the floor or of the quicker roll would play this
+     * one at a wrong speed. The fall from high up comes on top.
+     */
+    CHASE_STOMP("chaseStompRoll", new Lengths(0.80F, 0.10F, 0.35F, 0.45F, 1.15F)),
     /** The spinning top. Its attack is all of it, from the first quick kick to the last one. */
     CHASE_TOP("chaseTop", new Lengths(0.96F, 0.99F, 0.35F, 0.45F, 1.25F));
 

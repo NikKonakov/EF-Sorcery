@@ -1268,7 +1268,7 @@ public final class ChaseGameTests {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, null);
         for (double height : new double[] {0.4, 1.25, 9.0}) {
             Stomp seen = stompsFrom(helper, height, 0.0F, 2.6);
-            boolean soon = seen.tick() > 0 && seen.tick() <= (height < 2.0 ? 15 : 19);
+            boolean soon = seen.tick() > 0 && seen.tick() <= (height < 2.0 ? 19 : 23);
             if (seen.rose() < 1.4 || seen.rose() > 1.65 || Math.abs(seen.ahead() - 1.36) > 0.15 || Math.abs(seen.slid()) > 0.15 || !soon
                     || seen.struck() < seen.tick() || seen.struck() > seen.tick() + 3) {
                 wrong.add("from " + height + " blocks: " + seen);

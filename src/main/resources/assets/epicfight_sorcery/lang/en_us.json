@@ -678,6 +678,7 @@
   "epicfight_sorcery.configuration.chaseHeadbutt": "Chase, the headbutt after the last hit",
   "epicfight_sorcery.configuration.chaseStomp": "Trickster: stomp on the floor",
   "epicfight_sorcery.configuration.chaseStompHop": "Trickster: stomp on the floor",
+  "epicfight_sorcery.configuration.chaseStompRoll": "Trickster: stomp on the floor",
   "epicfight_sorcery.configuration.chaseStompSplash": "Trickster: stomp, everyone around",
   "epicfight_sorcery.configuration.chaseTop": "Trickster: spinning top, the last kick",
   "epicfight_sorcery.configuration.chaseTopKick": "Trickster: spinning top, each quick kick",

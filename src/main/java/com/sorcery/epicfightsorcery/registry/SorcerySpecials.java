@@ -382,9 +382,9 @@ public final class SorcerySpecials {
     private static final float HEADBUTT_SWUNG = 0.620F;
     /** In {@link #CHASE_STOMP}: feet and fists meet the floor; and what he does next begins in the second picture. */
     private static final float STOMP_LANDS = StompPath.LANDS;
-    private static final float STOMP_LANDED = 0.616F;
+    private static final float STOMP_LANDED = 0.790F;
     /** The picture of the fall that waits for the floor. */
-    private static final float STOMP_WAITS = 0.423F;
+    private static final float STOMP_WAITS = 0.597F;
     /** Blocks the fall into the spinning top goes further than drawn at most: more would look like flying. */
     private static final float HEAVY_CATCHES_UP = 1.5F;
     /** In {@link #CHASE_TOP}: seconds at which a leg goes past whoever stands in front, when the last kick arrives, and when it is over. */
@@ -782,9 +782,9 @@ public final class SorcerySpecials {
         // drops ({@link StompPath}). The floor breaks and the enemy is hit in one moment. He can aim until the roll is over.
         CHASE_STOMP = builder.nextAccessor("biped/skill/chase_b_air_stomp", clip -> {
             AnimationEvent.E0 asFastAsHeWas = (patch, self, params) -> StompPath.begins(patch, self);
-            SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_STOMP, 0.325F, STOMP_LANDS, STOMP_LANDED, 0.866F, 0.946F).down();
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_STOMP, 0.499F, STOMP_LANDS, STOMP_LANDED, 1.040F, 1.120F).down();
             return struck(StruckPicture.DOWN, new SpecialAnimation(LEAP_BLEND, clip, timing, List.of(SpecialHit.CHASE_STOMP), SpecialAims::stomp,
-                SpecialPaths.waitsForTheFloor(STOMP_WAITS, STOMP_LANDS), strike(timing, 0.0F, 0.280F, STOMP_LANDS, fist(body().toolR), fist(body().toolL))))
+                SpecialPaths.waitsForTheFloor(STOMP_WAITS, STOMP_LANDS), strike(timing, 0.0F, 0.454F, STOMP_LANDS, fist(body().toolR), fist(body().toolL))))
                 .movedBy(StompPath::goes, STOMP_LANDED)
                 .addEvents(StaticAnimationProperty.ON_BEGIN_EVENTS, AnimationEvent.SimpleEvent.create(asFastAsHeWas, AnimationEvent.Side.LOCAL_CLIENT));
         });
