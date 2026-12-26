@@ -12,8 +12,8 @@ class StyleLadderRulesTest {
 
     private static final float CLOSE = 0.0001F;
 
-    /** The numbers of the plan: 1, 2, 3, 4 impacts; Lag fires from 0.9; 5 kills; 6 hits 3 s apart; 1 clean kill; 60 minutes. */
-    private static final StyleLadderRules.Tuning PLAN = new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 5, 6, 3.0F, 1, 60);
+    /** 1, 2, 3, 4 impacts; Lag fires from 0.9; 5 kills; 3 kills with each special, within 5 s of its blow; 1 clean kill; 60 minutes. */
+    private static final StyleLadderRules.Tuning PLAN = new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 5, 3, 5.0F, 1, 60);
 
     @Test
     void aFullFocusHoldsOneToFourImpacts() {
@@ -63,62 +63,66 @@ class StyleLadderRulesTest {
 
     @Test
     void eachStepHasItsOwnGoalAndTheLastOneHasNone() {
-        assertEquals(5, StyleLadderRules.goal(StyleStep.LAG, PLAN), "kills by the second impact open Echo");
-        assertEquals(6, StyleLadderRules.goal(StyleStep.ECHO, PLAN), "the hits of a clean series open Rhythm");
-        assertEquals(1, StyleLadderRules.goal(StyleStep.RHYTHM, PLAN), "the clean kill of a Cursed mob opens Mastery");
-        assertEquals(0, StyleLadderRules.goal(StyleStep.MASTERY, PLAN));
+        assertEquals(5, StyleLadderRules.goal(StyleStep.LAG, PLAN, 4), "kills by the second impact open Echo");
+        assertEquals(12, StyleLadderRules.goal(StyleStep.ECHO, PLAN, 4), "three kills with each of four specials open Rhythm");
+        assertEquals(15, StyleLadderRules.goal(StyleStep.ECHO, PLAN, 5), "a fifth special is asked for as soon as the style has it");
+        assertEquals(1, StyleLadderRules.goal(StyleStep.RHYTHM, PLAN, 4), "the clean kill of a Cursed mob opens Mastery");
+        assertEquals(0, StyleLadderRules.goal(StyleStep.MASTERY, PLAN, 4));
     }
 
     @Test
     void aGoalOfZeroInTheConfigDoesNotGiveTheStepAway() {
-        StyleLadderRules.Tuning zeros = new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 0, 0, 3.0F, 0, 60);
+        StyleLadderRules.Tuning zeros = new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 0, 0, 5.0F, 0, 60);
 
-        assertEquals(1, StyleLadderRules.goal(StyleStep.LAG, zeros));
-        assertEquals(1, StyleLadderRules.goal(StyleStep.ECHO, zeros));
-        assertEquals(1, StyleLadderRules.goal(StyleStep.RHYTHM, zeros));
-        assertFalse(StyleLadderRules.opensNext(StyleStep.LAG, 0, 0.0F, zeros));
+        assertEquals(1, StyleLadderRules.goal(StyleStep.LAG, zeros, 4));
+        assertEquals(4, StyleLadderRules.goal(StyleStep.ECHO, zeros, 4), "one kill with each special is the least");
+        assertEquals(1, StyleLadderRules.goal(StyleStep.ECHO, zeros, 0), "a style without specials is not given Rhythm either");
+        assertEquals(1, StyleLadderRules.goal(StyleStep.RHYTHM, zeros, 4));
+        assertFalse(StyleLadderRules.opensNext(StyleStep.LAG, 0, 0.0F, zeros, 4));
+        assertFalse(StyleLadderRules.opensNext(StyleStep.ECHO, 0, 0.0F, zeros, 0));
     }
 
     @Test
     void theGoalOpensTheNextStep() {
-        assertFalse(StyleLadderRules.opensNext(StyleStep.LAG, 4, 0.0F, PLAN));
-        assertTrue(StyleLadderRules.opensNext(StyleStep.LAG, 5, 0.0F, PLAN));
-        assertFalse(StyleLadderRules.opensNext(StyleStep.ECHO, 5, 0.0F, PLAN));
-        assertTrue(StyleLadderRules.opensNext(StyleStep.ECHO, 6, 0.0F, PLAN));
-        assertFalse(StyleLadderRules.opensNext(StyleStep.RHYTHM, 0, 0.0F, PLAN));
-        assertTrue(StyleLadderRules.opensNext(StyleStep.RHYTHM, 1, 0.0F, PLAN));
+        assertFalse(StyleLadderRules.opensNext(StyleStep.LAG, 4, 0.0F, PLAN, 4));
+        assertTrue(StyleLadderRules.opensNext(StyleStep.LAG, 5, 0.0F, PLAN, 4));
+        assertFalse(StyleLadderRules.opensNext(StyleStep.ECHO, 11, 0.0F, PLAN, 4));
+        assertTrue(StyleLadderRules.opensNext(StyleStep.ECHO, 12, 0.0F, PLAN, 4));
+        assertFalse(StyleLadderRules.opensNext(StyleStep.RHYTHM, 0, 0.0F, PLAN, 4));
+        assertTrue(StyleLadderRules.opensNext(StyleStep.RHYTHM, 1, 0.0F, PLAN, 4));
     }
 
     @Test
     void sixtyMinutesOfCombatAtAStepAlsoOpenTheNextOne() {
         for (StyleStep step : new StyleStep[] {StyleStep.LAG, StyleStep.ECHO, StyleStep.RHYTHM}) {
-            assertFalse(StyleLadderRules.opensNext(step, 0, 59.9F, PLAN), step.id());
-            assertTrue(StyleLadderRules.opensNext(step, 0, 60.0F, PLAN), step.id());
+            assertFalse(StyleLadderRules.opensNext(step, 0, 59.9F, PLAN, 4), step.id());
+            assertTrue(StyleLadderRules.opensNext(step, 0, 60.0F, PLAN, 4), step.id());
             assertEquals(60, StyleLadderRules.combatMinutesGoal(step, PLAN), step.id());
         }
     }
 
     @Test
     void zeroMinutesInTheConfigSwitchTheSecondWayOff() {
-        StyleLadderRules.Tuning off = new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 5, 6, 3.0F, 1, 0);
+        StyleLadderRules.Tuning off = new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 5, 3, 5.0F, 1, 0);
 
         assertEquals(0, StyleLadderRules.combatMinutesGoal(StyleStep.LAG, off));
-        assertFalse(StyleLadderRules.opensNext(StyleStep.LAG, 0, 500.0F, off), "0 must not mean 'at once'");
-        assertTrue(StyleLadderRules.opensNext(StyleStep.LAG, 5, 0.0F, off), "the goal still works");
+        assertFalse(StyleLadderRules.opensNext(StyleStep.LAG, 0, 500.0F, off, 4), "0 must not mean 'at once'");
+        assertTrue(StyleLadderRules.opensNext(StyleStep.LAG, 5, 0.0F, off, 4), "the goal still works");
     }
 
     @Test
     void nothingOpensAfterTheLastStep() {
-        assertFalse(StyleLadderRules.opensNext(StyleStep.MASTERY, 1000, 1000.0F, PLAN));
+        assertFalse(StyleLadderRules.opensNext(StyleStep.MASTERY, 1000, 1000.0F, PLAN, 4));
         assertEquals(0, StyleLadderRules.combatMinutesGoal(StyleStep.MASTERY, PLAN));
     }
 
     @Test
-    void thePauseOfTheSeriesIsCountedInTicks() {
-        assertEquals(60, StyleLadderRules.seriesGapTicks(PLAN));
-        StyleLadderRules.Tuning broken = new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 5, 6, Float.NaN, 1, 60);
-        assertEquals(1, StyleLadderRules.seriesGapTicks(broken));
-        StyleLadderRules.Tuning zero = new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 5, 6, 0.0F, 1, 60);
-        assertEquals(1, StyleLadderRules.seriesGapTicks(zero));
+    void theTimeOfASpecialsKillIsCountedInTicks() {
+        assertEquals(100, StyleLadderRules.specialKillTicks(PLAN));
+        StyleLadderRules.Tuning broken = new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 5, 3, Float.NaN, 1, 60);
+        assertEquals(0, StyleLadderRules.specialKillTicks(broken), "no number: only who dies of the blow itself");
+        StyleLadderRules.Tuning zero = new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 5, 3, 0.0F, 1, 60);
+        assertEquals(0, StyleLadderRules.specialKillTicks(zero));
+        assertEquals(3, StyleLadderRules.killsPerSpecial(PLAN));
     }
 }

@@ -115,9 +115,11 @@ class SorceryConfigTest {
         keys.put("steps.impactsEcho", 2);
         keys.put("steps.impactsRhythm", 3);
         keys.put("steps.impactsMastery", 4);
-        keys.put("steps.echoKills", 5);
-        keys.put("steps.rhythmSeriesHits", 6);
-        keys.put("steps.rhythmSeriesGapSeconds", 3.0);
+        // Dec 26, the author: the steps were over in five minutes. Echo asks for twice as many kills, and Rhythm
+        // for kills with each special of the style instead of a clean series.
+        keys.put("steps.echoKills", 10);
+        keys.put("steps.rhythmKillsPerSpecial", 3);
+        keys.put("steps.rhythmKillSeconds", 5.0);
         keys.put("steps.masteryCleanKills", 1);
         keys.put("steps.combatMinutes", 60);
         // Added with the bare-hand fighting styles (the author's request of Dec 20). Not in the

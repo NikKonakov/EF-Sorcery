@@ -32,7 +32,7 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
  * <p>
  * It comes when the hit window closes, so whoever the fist itself met is known by then and is not hit
  * again. It is a side effect of the hit and no hit of its own: it takes no Focus and sends no second impact,
- * has neither the stun nor the push of the last hit, is no hit of the clean series, and the picture is held
+ * has neither the stun nor the push of the last hit, and the picture is held
  * only as for a light hit. {@link #isStriking} is what the places that decide those things ask.
  * <p>
  * A blow that comes down from the air may shake the floor as well ({@link #cracksTheFloor}, the author's wish of

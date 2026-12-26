@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.data;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
@@ -64,11 +65,32 @@ public record SorceryView(SorceryPath path, TechniqueStage techniqueStage, boole
      * @param combatMinutesGoal how many such minutes also open the next step
      * @param showAll           true lets the book show the words of every goal at once, for testing
      * @param chosen            true once the player has chosen a fighting style in the book
+     * @param specials          when the next step asks for kills with the specials: each of them with its count, in the
+     *                          style's order. Empty for every other goal
      */
-    public record Style(int count, int goal, int combatMinutes, int combatMinutesGoal, boolean showAll, boolean chosen) {
+    public record Style(int count, int goal, int combatMinutes, int combatMinutesGoal, boolean showAll, boolean chosen,
+                        List<SpecialCount> specials) {
         /** Nothing known: no count and no goal. */
         public static final Style NONE = new Style(0, 0, 0, 0, false, false);
+
+        /** A goal that asks for no kills with specials. */
+        public Style(int count, int goal, int combatMinutes, int combatMinutesGoal, boolean showAll, boolean chosen) {
+            this(count, goal, combatMinutes, combatMinutesGoal, showAll, chosen, List.of());
+        }
+
+        public Style {
+            specials = List.copyOf(specials);
+        }
     }
+
+    /**
+     * One special the next step asks kills with: the book's row "special, done, goal".
+     *
+     * @param specialId the special's id ({@code special/SpecialMove.id}); the book has its name under {@code BookMove.nameKey}
+     * @param done      kills that count, never more than {@code goal}
+     * @param goal      kills this special needs
+     */
+    public record SpecialCount(String specialId, int done, int goal) {}
 
     /**
      * The part of the view that only the player's own client receives. The book screen reads it.

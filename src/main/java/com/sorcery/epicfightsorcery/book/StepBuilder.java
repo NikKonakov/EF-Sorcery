@@ -3,8 +3,8 @@ package com.sorcery.epicfightsorcery.book;
 /**
  * Describes a step of the style in one readable line:
  * <pre>
- * StepBuilder.step("rhythm").after("echo").goal("clean_series").build()
- * StepBuilder.step("rhythm").after("echo").goal("clean_series").secret().build()
+ * StepBuilder.step("rhythm").after("echo").goal("special_kills").build()
+ * StepBuilder.step("rhythm").after("echo").goal("special_kills").secret().build()
  * </pre>
  * {@link #after} is the line of the diagram that leads to the step. Two steps after the same one
  * make a fork; how many the page has room for is said in {@code client/book/SpiralTree}. Before the first real fork is added,

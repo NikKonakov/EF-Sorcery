@@ -180,8 +180,8 @@ public final class SorceryConfig {
     public static final ModConfigSpec.IntValue STEPS_IMPACTS_RHYTHM;
     public static final ModConfigSpec.IntValue STEPS_IMPACTS_MASTERY;
     public static final ModConfigSpec.IntValue STEPS_ECHO_KILLS;
-    public static final ModConfigSpec.IntValue STEPS_RHYTHM_SERIES_HITS;
-    public static final ModConfigSpec.DoubleValue STEPS_RHYTHM_SERIES_GAP_SECONDS;
+    public static final ModConfigSpec.IntValue STEPS_RHYTHM_KILLS_PER_SPECIAL;
+    public static final ModConfigSpec.DoubleValue STEPS_RHYTHM_KILL_SECONDS;
     public static final ModConfigSpec.IntValue STEPS_MASTERY_CLEAN_KILLS;
     public static final ModConfigSpec.IntValue STEPS_COMBAT_MINUTES;
 
@@ -627,15 +627,17 @@ public final class SorceryConfig {
             .defineInRange("impactsMastery", 4, 1, 10));
         STEPS_ECHO_KILLS = track(builder
             .comment("Echo opens after this many kills by the second impact, counted at Lag.")
-            .defineInRange("echoKills", 5, 1, 10000));
-        STEPS_RHYTHM_SERIES_HITS = track(builder
-            .comment("Rhythm opens after one clean series at Echo: this many bare-hand hits landed one after the other, with",
-                "no health lost in between. One swing counts as one hit, however many mobs it touches; a second impact is",
-                "not a hit; a blocked hit that takes no health does not break the series.")
-            .defineInRange("rhythmSeriesHits", 6, 1, 1000));
-        STEPS_RHYTHM_SERIES_GAP_SECONDS = track(builder
-            .comment("The longest pause between two hits of that series, in seconds. A longer pause starts the count again.")
-            .defineInRange("rhythmSeriesGapSeconds", 3.0, 0.1, 60.0));
+            .defineInRange("echoKills", 10, 1, 10000));
+        STEPS_RHYTHM_KILLS_PER_SPECIAL = track(builder
+            .comment("Rhythm opens at Echo after this many kills with each special of the style: with five specials and 3,",
+                "that is 15 kills. Each special has its own count; more kills with one do not help another, and no count",
+                "goes back.")
+            .defineInRange("rhythmKillsPerSpecial", 3, 1, 1000));
+        STEPS_RHYTHM_KILL_SECONDS = track(builder
+            .comment("An enemy who dies within this many seconds after a special hit him counts as killed by it, whatever he",
+                "died of: a fall after a push is that push's kill. The newest special that hit him gets it. 0 = only who",
+                "dies of the blow itself.")
+            .defineInRange("rhythmKillSeconds", 5.0, 0.0, 60.0));
         STEPS_MASTERY_CLEAN_KILLS = track(builder
             .comment("Mastery opens after this many clean kills of a Cursed mob at Rhythm: the Sorcerer kills it with the bare",
                 "hands or their second impact and loses no health to anything from the mob's first attack to the kill.")
@@ -1244,8 +1246,8 @@ public final class SorceryConfig {
             STEPS_IMPACTS_MASTERY.get(),
             STEPS_LAG_MIN_FOCUS.get().floatValue(),
             STEPS_ECHO_KILLS.get(),
-            STEPS_RHYTHM_SERIES_HITS.get(),
-            STEPS_RHYTHM_SERIES_GAP_SECONDS.get().floatValue(),
+            STEPS_RHYTHM_KILLS_PER_SPECIAL.get(),
+            STEPS_RHYTHM_KILL_SECONDS.get().floatValue(),
             STEPS_MASTERY_CLEAN_KILLS.get(),
             STEPS_COMBAT_MINUTES.get());
     }

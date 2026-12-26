@@ -496,6 +496,58 @@ class SorceryDataTest {
     }
 
     @Test
+    void theKillsWithEachSpecialAreSavedAndANewStepForgetsThem() {
+        SorceryData data = new SorceryData();
+        data.awaken();
+        data.setStyleStep(StyleStep.ECHO);
+        data.clearSyncFlags();
+        data.addSpecialKill("flying_kick");
+        data.addSpecialKill("flying_kick");
+        data.addSpecialKill("axe_kick");
+        assertTrue(data.needsProgressSync(), "the book shows the kills grow, so the client has to be told");
+
+        SorceryData loaded = saveAndLoad(data);
+        assertEquals(StyleStep.ECHO, loaded.getStyleStep());
+        assertEquals(Map.of("flying_kick", 2, "axe_kick", 1), loaded.getSpecialKills());
+        loaded.clearOnDeath();
+        assertEquals(Map.of("flying_kick", 2, "axe_kick", 1), loaded.getSpecialKills(), "a death takes no kill away");
+
+        loaded.setStyleStep(StyleStep.RHYTHM);
+        assertTrue(loaded.getSpecialKills().isEmpty(), "the step they were for is open: the next goal starts from nothing");
+    }
+
+    @Test
+    void aSaveFromBeforeTheKillsWithSpecialsKeepsItsStep() {
+        for (StyleStep step : StyleStep.values()) {
+            JsonObject save = new JsonObject();
+            save.addProperty("style_step", step.id());
+            // At Echo this used to be the hits of a clean series.
+            save.addProperty("style_count", 4);
+
+            SorceryData loaded = SorceryData.CODEC.parse(JsonOps.INSTANCE, save).getOrThrow();
+
+            assertEquals(step, loaded.getStyleStep(), "nobody loses a step");
+            assertTrue(loaded.getSpecialKills().isEmpty(), step.id());
+            assertEquals(step == StyleStep.ECHO ? 0 : 4, loaded.getStyleCount(), step.id() + ": at Echo the count is the sum of the kills");
+        }
+
+        JsonObject strange = new JsonObject();
+        strange.addProperty("style_step", "echo");
+        JsonObject kills = new JsonObject();
+        kills.addProperty("axe_kick", -3);
+        kills.addProperty("return_blow", 2);
+        strange.add("special_kills", kills);
+        assertEquals(Map.of("return_blow", 2), SorceryData.CODEC.parse(JsonOps.INSTANCE, strange).getOrThrow().getSpecialKills());
+
+        JsonObject garbage = new JsonObject();
+        garbage.addProperty("style_step", "echo");
+        garbage.addProperty("special_kills", "many");
+        SorceryData fromGarbage = SorceryData.CODEC.parse(JsonOps.INSTANCE, garbage).getOrThrow();
+        assertEquals(StyleStep.ECHO, fromGarbage.getStyleStep());
+        assertTrue(fromGarbage.getSpecialKills().isEmpty());
+    }
+
+    @Test
     void theStyleLadderIsProgressAndSurvivesDeath() {
         SorceryData data = new SorceryData();
         data.debugFill();

@@ -76,7 +76,7 @@ class StylePageTest {
 
         assertEquals(List.of(State.EARNED, State.EARNED, State.NEXT, State.LOCKED, State.LOCKED), states(nodes));
         assertEquals(GoalView.COUNTED, nodes.get(RHYTHM).goalView());
-        assertEquals("book.epicfight_sorcery.style_goal.clean_series", nodes.get(RHYTHM).goalKey());
+        assertEquals("book.epicfight_sorcery.style_goal.special_kills", nodes.get(RHYTHM).goalKey());
         assertEquals(0, nodes.get(RHYTHM).count());
         assertEquals(6, nodes.get(RHYTHM).goal());
     }
@@ -108,7 +108,7 @@ class StylePageTest {
 
         assertEquals(State.LOCKED, nodes.get(RHYTHM).state());
         assertEquals(GoalView.WORDS, nodes.get(RHYTHM).goalView());
-        assertEquals("book.epicfight_sorcery.style_goal.clean_series", nodes.get(RHYTHM).goalKey());
+        assertEquals("book.epicfight_sorcery.style_goal.special_kills", nodes.get(RHYTHM).goalKey());
         assertEquals("book.epicfight_sorcery.style_goal.cursed_kill", nodes.get(MASTERY).goalKey());
         assertEquals(GoalView.COUNTED, nodes.get(ECHO).goalView());
     }
@@ -134,7 +134,7 @@ class StylePageTest {
         List<BookStep> fork = List.of(
                 StepBuilder.step("lag").build(),
                 StepBuilder.step("echo").after("lag").goal("impact_kills").build(),
-                StepBuilder.step("rhythm").after("lag").goal("clean_series").build(),
+                StepBuilder.step("rhythm").after("lag").goal("special_kills").build(),
                 StepBuilder.step("mastery").after("rhythm").goal("cursed_kill").build());
 
         List<StepNode> nodes = StylePage.nodes(fork, at(LAG, 0, 5, false));
@@ -146,7 +146,7 @@ class StylePageTest {
     private static final List<BookStep> WITH_A_SECRET = List.of(
             StepBuilder.step("lag").build(),
             StepBuilder.step("echo").after("lag").goal("impact_kills").secret().build(),
-            StepBuilder.step("rhythm").after("echo").goal("clean_series").build());
+            StepBuilder.step("rhythm").after("echo").goal("special_kills").build());
 
     @Test
     void aSecretGoalStaysHiddenAlsoWhenItIsTheNextOne() {

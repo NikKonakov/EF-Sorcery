@@ -22,6 +22,7 @@ import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.fist.FightingStyleText;
 import com.sorcery.epicfightsorcery.fist.StyleLadder;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
+import com.sorcery.epicfightsorcery.special.SpecialRules;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
@@ -60,7 +61,8 @@ final class StatsCommand {
             + (StyleLadderRules.impacts(step, ladder) == 1 ? " second impact" : " second impacts") + " per full Focus)");
         if (step.next().isPresent()) {
             int minutesGoal = StyleLadderRules.combatMinutesGoal(step, ladder);
-            lines.add("Next step, " + step.next().get().id() + ": " + data.getStyleCount() + " of " + StyleLadderRules.goal(step, ladder)
+            lines.add("Next step, " + step.next().get().id() + ": " + data.getStyleCount() + " of "
+                + StyleLadderRules.goal(step, ladder, SpecialRules.all(data.getFightingStyle()).size())
                 + " " + StyleLadder.goalWords(step)
                 + (minutesGoal > 0 ? ", or " + oneDecimal(data.getStyleCombatMinutes(step)) + " of " + minutesGoal + " combat minutes at this step" : ""));
         } else {

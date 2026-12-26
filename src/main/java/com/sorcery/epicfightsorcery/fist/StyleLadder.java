@@ -9,7 +9,6 @@ import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.FightVerdict;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
-import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -18,22 +17,24 @@ import com.sorcery.epicfightsorcery.feat.FeatEarnedPayload;
 import com.sorcery.epicfightsorcery.feat.ProgressNotice;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
-import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -46,13 +47,13 @@ import yesman.epicfight.api.event.types.entity.DealDamageEvent;
  * step and says so.
  * <p>
  * This class only connects, like {@code technique/DivergentFist}: every number and every yes or
- * no comes from {@link StyleLadderRules}, {@link CleanSeries} and {@code combat/CombatState}.
+ * no comes from {@link StyleLadderRules}, {@link SpecialKills} and {@code combat/CombatState}.
  * What it listens for, by the step the Sorcerer is on:
  * <ul>
  *   <li><b>Lag:</b> a kill by the second impact ({@link #impactKilled}, told by
  *       {@code DivergentFist}).</li>
- *   <li><b>Echo:</b> bare-hand hits that land one after the other, and health the Sorcerer
- *       loses, which breaks that series.</li>
+ *   <li><b>Echo:</b> which special hit an enemy last, and his death soon after it: Rhythm asks
+ *       for kills with each special of the style ({@link SpecialKills}).</li>
  *   <li><b>Rhythm:</b> the death of a Cursed mob by the Sorcerer's bare hands or their second
  *       impact, in a fight in which the Sorcerer lost no health.</li>
  *   <li><b>Every step:</b> the minutes of real combat, which {@code combat/CombatTracker}
@@ -69,8 +70,19 @@ public final class StyleLadder {
     /** How often, in ticks, the ladder looks at the clock of the second way and at a series that ran out. */
     private static final int LOOK_EVERY_TICKS = 20;
 
-    /** One swing is one hit of the clean series, however many enemies it meets. */
-    private static final OncePerSwing COUNTED_IN_SWING = new OncePerSwing();
+    /**
+     * The newest special that hit an enemy: whose it was, which one, and in which game tick. Server thread only; an
+     * enemy that is gone leaves the map by itself.
+     */
+    private record Mark(ServerPlayer player, SpecialMove move, long gameTime) {
+        /** The player as he is in the game now, or null when he has left. After a death the game has a new object for him. */
+        @Nullable
+        ServerPlayer owner() {
+            return player.isRemoved() ? player.server.getPlayerList().getPlayer(player.getUUID()) : player;
+        }
+    }
+
+    private static final Map<LivingEntity, Mark> MARKS = new WeakHashMap<>();
 
     /** What became of each player's last kill, as the fight log said it: only for the test panel. */
     private static final Map<ServerPlayer, String> LAST_KILL = new WeakHashMap<>();
@@ -78,10 +90,8 @@ public final class StyleLadder {
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
     public static void register(IEventBus gameBus) {
         // Epic Fight posts this on the server after an attack of its battle mode has dealt its damage.
+        // A special is such an attack, so every blow of one passes here.
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_POST.registerEvent(StyleLadder::afterHitDealt);
-        // A plain vanilla punch, made outside battle mode, never reaches that hook. The same
-        // event also says when the player lost health.
-        gameBus.addListener(StyleLadder::afterVanillaDamage);
         // HIGH: before CombatTracker's listener, which ends the fight with the dead mob. The
         // question "was this a clean fight?" has to be asked while the fight is still open.
         gameBus.addListener(EventPriority.HIGH, StyleLadder::onDeath);
@@ -142,7 +152,7 @@ public final class StyleLadder {
         int count = data.getStyleCount() + 1;
         data.setStyleCount(count);
         tellKill(player, FightLogText.killCounts(step.next().orElseThrow(), count,
-            StyleLadderRules.goal(step, SorceryConfig.styleLadderTuning()), fight.onlyByDebugMode() ? fight.limit().words() : ""));
+            StyleLadderRules.goal(step, SorceryConfig.styleLadderTuning(), 0), fight.onlyByDebugMode() ? fight.limit().words() : ""));
         checkGate(player);
     }
 
@@ -160,87 +170,92 @@ public final class StyleLadder {
 
     private static void afterHitDealt(DealDamageEvent.Post event) {
         ServerPlayer player = MeleeHits.epicFightAttacker(event);
-        // The splash of Todo's last hit belongs to that hit; the series counts swings of the hands.
-        if (player != null && !HitSplash.isStriking()) {
-            // In the "post" event this is the final damage, after the target's armor.
-            punchLanded(player, event.getTarget(), event.getDamageSource().getUsedItem(), event.getModifiedDamage());
-        }
-    }
-
-    private static void afterVanillaDamage(LivingDamageEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer hurt && event.getNewDamage() > 0.0F) {
-            healthLost(hurt);
-        }
-        // Null for everything but a vanilla punch or swing, also for the second impact: that is
-        // not a hit of the series.
-        ServerPlayer player = MeleeHits.vanillaAttacker(event.getSource());
-        if (player != null) {
-            punchLanded(player, event.getEntity(), player.getMainHandItem(), event.getNewDamage());
+        // A splash and a wave of a special are blows of that special too.
+        if (player != null && event.getModifiedDamage() > 0.0F && SpecialMoves.isStriking(player)) {
+            SpecialMoves.moveOfBlow(player).ifPresent(move -> specialHit(player, event.getTarget(), move));
         }
     }
 
     /**
-     * A melee hit of the player has dealt its damage. At Echo a bare-hand hit on a mob the
-     * player is really fighting is one hit of the clean series. Public so that a GameTest can
-     * call it with a stand-in player.
+     * A blow of a special has hurt an enemy. At Echo the ladder remembers it: if he dies of this blow or soon after
+     * it, the kill is this special's. A newer special takes the place of an older one, whoever made it. Public so
+     * that a GameTest can call it with a stand-in player.
+     */
+    public static void specialHit(ServerPlayer player, LivingEntity target, SpecialMove move) {
+        SorceryData data = SorceryPlayers.get(player);
+        if (data.getStyleStep() == StyleStep.ECHO && data.usesDivergentFist()) {
+            MARKS.put(target, new Mark(player, move, target.level().getGameTime()));
+        }
+    }
+
+    /**
+     * An enemy has died whom this player's special hit last. At Echo it is a kill with that special when he died
+     * soon enough after it, in a real fight, and the special still needs one. Public so that a GameTest can call it.
      *
-     * @param usedItem the item the hit was made with; {@code ItemStack.EMPTY} for a bare hand
-     * @param damage   the final damage of the hit
+     * @param hitAt the game tick in which the special hit him
      */
-    public static void punchLanded(ServerPlayer player, LivingEntity target, ItemStack usedItem, float damage) {
+    public static void specialKilled(ServerPlayer player, LivingEntity dead, SpecialMove move, long hitAt) {
         SorceryData data = SorceryPlayers.get(player);
-        if (data.getStyleStep() != StyleStep.ECHO || !data.usesDivergentFist() || !(damage > 0.0F)) {
+        if (data.getStyleStep() != StyleStep.ECHO || !data.usesDivergentFist()) {
             return;
         }
-        if (FocusCharge.carrierOf(usedItem) != CeModel.Carrier.FIST) {
-            // The ladder is the bare-hand style's: a sword hit is no part of its series (roadmap question 86).
-            return;
-        }
-        FightVerdict fight = CombatTracker.verdict(player, target);
-        if (!data.isSorcerer() || !fight.counts()) {
-            return;
-        }
-        if (COUNTED_IN_SWING.isDone(player)) {
-            return; // A second enemy of the same swing.
-        }
-        COUNTED_IN_SWING.done(player);
         StyleLadderRules.Tuning tuning = SorceryConfig.styleLadderTuning();
-        int hits = player.getData(SorceryAttachments.CLEAN_SERIES)
-            .hit(player.level().getGameTime(), StyleLadderRules.seriesGapTicks(tuning));
-        data.setStyleCount(hits);
-        if (fight.onlyByDebugMode()) {
-            FightLog.note(player, "This hit is " + hits + " of the clean series only because debug mode is on: " + fight.limit().words() + ".");
+        List<SpecialKills.Row> rows = specialRows(data, tuning);
+        // The fight is asked first, as for every other goal: a kill outside a real fight is nobody's.
+        FightVerdict fight = CombatTracker.verdict(player, dead);
+        if (!fight.counts()) {
+            doesNotCount(player, fight.limit().words());
+            return;
         }
-        checkGate(player);
+        switch (SpecialKills.outcome(rows, move, hitAt, dead.level().getGameTime(), StyleLadderRules.specialKillTicks(tuning))) {
+            case NOT_OF_THE_STYLE -> doesNotCount(player, move.words() + " is no special of this style");
+            case TOO_LATE -> doesNotCount(player, "it died too long after " + move.words() + " hit it");
+            case HAS_ENOUGH -> doesNotCount(player, move.words() + " has its " + StyleLadderRules.killsPerSpecial(tuning) + " already");
+            case COUNTS -> {
+                data.addSpecialKill(move.id());
+                List<SpecialKills.Row> now = specialRows(data, tuning);
+                data.setStyleCount(SpecialKills.done(now));
+                SpecialKills.Row row = now.stream().filter(one -> one.move() == move).findFirst().orElseThrow();
+                tellKill(player, FightLogText.specialKillCounts(move.words(), row.done(), row.goal(), data.getStyleCount(),
+                    StyleLadderRules.goal(StyleStep.ECHO, tuning, now.size()), fight.onlyByDebugMode() ? fight.limit().words() : ""));
+                checkGate(player);
+            }
+        }
     }
 
-    /**
-     * The player lost health, to anything. A series that is running is broken. Public so that
-     * a GameTest can call it. (The fights that stop being clean are marked by
-     * {@code CombatTracker}, which hears the same event.)
-     */
-    public static void healthLost(ServerPlayer player) {
-        SorceryData data = SorceryPlayers.get(player);
-        if (data.getStyleStep() != StyleStep.ECHO) {
-            return;
-        }
-        player.getData(SorceryAttachments.CLEAN_SERIES).hitTaken();
-        data.setStyleCount(0);
+    /** The specials Rhythm asks kills with, for this player's style, each with its count. The book's rows come from the same list. */
+    public static List<SpecialKills.Row> specialRows(ServerPlayer player) {
+        return specialRows(SorceryPlayers.get(player), SorceryConfig.styleLadderTuning());
+    }
+
+    private static List<SpecialKills.Row> specialRows(SorceryData data, StyleLadderRules.Tuning tuning) {
+        return SpecialKills.rows(SpecialRules.all(data.getFightingStyle()), data.getSpecialKills(), StyleLadderRules.killsPerSpecial(tuning));
     }
 
     private static void onDeath(LivingDeathEvent event) {
+        LivingEntity dead = event.getEntity();
         DamageSource source = event.getSource();
-        if (source.getEntity() instanceof ServerPlayer player) {
+        // The special that hit him last gets the kill, whatever he died of: a fall after a push is that push's kill.
+        Mark mark = MARKS.remove(dead);
+        ServerPlayer marker = mark != null ? mark.owner() : null;
+        ServerPlayer killer = source.getEntity() instanceof ServerPlayer byPlayer ? byPlayer : null;
+        StyleStep killersStep = killer != null ? SorceryPlayers.get(killer).getStyleStep() : null;
+        if (marker != null) {
+            specialKilled(marker, dead, mark.move(), mark.gameTime());
+        }
+        // A kill that has just opened a step says so, and is not asked about the step after it as well.
+        if (killer != null && SorceryPlayers.get(killer).getStyleStep() == killersStep) {
+            ServerPlayer player = killer;
             boolean byImpact = source.is(DivergentFist.DAMAGE_TYPE);
             boolean byBareHand = MeleeHits.isBlowOf(source, player)
                 && FocusCharge.carrierOf(player.getMainHandItem()) == CeModel.Carrier.FIST;
             SorceryData data = SorceryPlayers.get(player);
             if (data.usesDivergentFist() && data.getStyleStep() == StyleStep.LAG && !byImpact) {
                 doesNotCount(player, "not by the second impact");
-            } else if (data.usesDivergentFist() && data.getStyleStep() == StyleStep.ECHO) {
-                doesNotCount(player, "it asks for hits in a row");
+            } else if (data.usesDivergentFist() && data.getStyleStep() == StyleStep.ECHO && player != marker) {
+                doesNotCount(player, "no special of yours hit it last");
             }
-            mobKilled(player, event.getEntity(), byImpact || byBareHand);
+            mobKilled(player, dead, byImpact || byBareHand);
         }
     }
 
@@ -277,7 +292,7 @@ public final class StyleLadder {
         }
     }
 
-    /** The player tick: the second way (minutes of real combat), and a series whose pause ran out. */
+    /** The player tick: the second way (minutes of real combat). */
     private static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % LOOK_EVERY_TICKS != 0) {
             return;
@@ -285,14 +300,6 @@ public final class StyleLadder {
         SorceryData data = SorceryPlayers.get(player);
         if (!data.isSorcerer() || data.getStyleStep().next().isEmpty()) {
             return;
-        }
-        if (data.getStyleStep() == StyleStep.ECHO && data.getStyleCount() > 0) {
-            // The count the book shows falls back once the pause between two hits is over.
-            int stillWorth = player.getData(SorceryAttachments.CLEAN_SERIES).hitsAt(
-                player.level().getGameTime(), StyleLadderRules.seriesGapTicks(SorceryConfig.styleLadderTuning()));
-            if (stillWorth == 0) {
-                data.setStyleCount(0);
-            }
         }
         checkGate(player);
     }
@@ -314,8 +321,14 @@ public final class StyleLadder {
         if (!data.isSorcerer() || step.next().isEmpty()) {
             return false;
         }
-        if (!StyleLadderRules.opensNext(step, data.getStyleCount(), data.getStyleCombatMinutes(step),
-                SorceryConfig.styleLadderTuning())) {
+        StyleLadderRules.Tuning tuning = SorceryConfig.styleLadderTuning();
+        List<SpecialKills.Row> specials = specialRows(data, tuning);
+        if (step == StyleStep.ECHO) {
+            // The one number is the sum of the specials' kills. Worked out here, so that it is true after a save
+            // was loaded, and after the settings or the list of specials changed.
+            data.setStyleCount(SpecialKills.done(specials));
+        }
+        if (!StyleLadderRules.opensNext(step, data.getStyleCount(), data.getStyleCombatMinutes(step), tuning, specials.size())) {
             return false;
         }
         open(player, step.next().get());
@@ -336,12 +349,14 @@ public final class StyleLadder {
         PacketDistributor.sendToPlayer(player, new FeatEarnedPayload(toastId(step)));
         ProgressNotice.show(player, Component.translatable(nameKey(step)),
             Component.translatable("notice.epicfight_sorcery.style_step"));
+        // The line after the kill that did it (the author, Dec 26): the fight log says that the step is open.
+        tellKill(player, FightLogText.stepOpened(step));
     }
 
     /**
      * Puts the player on a step and says nothing: for {@code /sorcery stage}, which is a test
-     * tool. Everything that counts toward the step after it starts from zero: the counter, a
-     * series that was running, the fights that are open, and the combat minutes at this step,
+     * tool. Everything that counts toward the step after it starts from zero: the counter, the
+     * kills with each special, the fights that are open, and the combat minutes at this step,
      * also when the player was on it already (minutes fought there earlier would open the next
      * step again at the next look).
      */
@@ -351,9 +366,9 @@ public final class StyleLadder {
 
     /**
      * The player stands on {@code step} from now on, and the goal of the step after it counts
-     * from zero: the counter, a series that was running, and the fights that are open. Without
-     * the last one, the punch that completes the series at Echo could open Rhythm and, by
-     * killing a Cursed mob with the same blow, Mastery too.
+     * from zero: the counter, the kills with each special, and the fights that are open. Without
+     * the last one, the kill that opens Rhythm at Echo could, if it was a Cursed mob, open Mastery
+     * too.
      *
      * @param clearClock also forget the combat minutes fought at this step
      */
@@ -364,7 +379,7 @@ public final class StyleLadder {
         if (clearClock) {
             data.setStyleCombatTicks(step, 0);
         }
-        player.getData(SorceryAttachments.CLEAN_SERIES).reset();
+        data.clearSpecialKills();
         CombatTracker.cleanFightsStartOver(player);
     }
 
@@ -383,8 +398,8 @@ public final class StyleLadder {
         String next = "none: this is the last step";
         String clock = "not counted at the last step";
         if (step.next().isPresent()) {
-            next = step.next().get().id() + ": " + data.getStyleCount() + " of " + StyleLadderRules.goal(step, tuning)
-                + " " + goalWords(step);
+            next = step.next().get().id() + ": " + data.getStyleCount() + " of "
+                + StyleLadderRules.goal(step, tuning, SpecialRules.all(data.getFightingStyle()).size()) + " " + goalWords(step);
             int minutesGoal = StyleLadderRules.combatMinutesGoal(step, tuning);
             clock = oneDecimal(data.getStyleCombatMinutes(step)) + (minutesGoal > 0 ? " of " + minutesGoal : " (this way is off)");
         }
@@ -398,13 +413,19 @@ public final class StyleLadder {
             .row("Last kill", LAST_KILL.getOrDefault(player, "none yet"))
             .row("Combat minutes here", clock)
             .row("Clean fights now", clean);
+        if (step == StyleStep.ECHO) {
+            // What Rhythm asks for, special by special.
+            for (SpecialKills.Row row : specialRows(data, tuning)) {
+                panel.row("Kills with " + row.move().words(), row.done() + " of " + row.goal());
+            }
+        }
     }
 
     /** What the count toward the step after {@code step} counts, in a few words. */
     public static String goalWords(StyleStep step) {
         return switch (step) {
             case LAG -> "kills by the second impact";
-            case ECHO -> "hits in a row, none taken";
+            case ECHO -> "kills with the specials";
             case RHYTHM -> "clean kills of a Cursed mob";
             case MASTERY -> "";
         };

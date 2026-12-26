@@ -143,4 +143,13 @@ class FightLogTextTest {
         assertFalse(line.contains("\n"));
         assertTrue(line.endsWith("Bad Name"));
     }
+
+    @Test
+    void aKillWithASpecialNamesTheSpecialAndBothCountsAndTheNextLineSaysTheStepIsOpen() {
+        assertEquals("Kill counts for Rhythm: Flying kick 2 of 3, 5 of 12 in all",
+            FightLogText.specialKillCounts("Flying kick", 2, 3, 5, 12, ""));
+        assertEquals("Kill counts for Rhythm: Flying kick 3 of 3, 12 of 12 in all, only by debug mode (the mob never attacked you)",
+            FightLogText.specialKillCounts("Flying kick", 3, 3, 12, 12, "the mob never attacked you"));
+        assertEquals("Rhythm is open", FightLogText.stepOpened(StyleStep.RHYTHM));
+    }
 }

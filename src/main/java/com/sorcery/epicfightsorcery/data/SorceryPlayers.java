@@ -4,9 +4,12 @@ import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.fist.SpecialKills;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.network.SorceryStatePayload;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.SpecialRules;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -64,8 +67,13 @@ public final class SorceryPlayers {
         SorceryData data = get(player);
         StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
         StyleStep step = data.getStyleStep();
-        return withUnsaved(player, data.toView(StyleLadderRules.goal(step, ladder),
-            StyleLadderRules.combatMinutesGoal(step, ladder), player.getData(SorceryAttachments.SHOW_ALL_STYLE_GOALS)));
+        // Rhythm asks for kills with each special of the style; the book shows them one by one.
+        List<SpecialKills.Row> specials = SpecialKills.rows(SpecialRules.all(data.getFightingStyle()), data.getSpecialKills(),
+            StyleLadderRules.killsPerSpecial(ladder));
+        List<SorceryView.SpecialCount> shown = step != StyleStep.ECHO ? List.of()
+            : specials.stream().map(row -> new SorceryView.SpecialCount(row.move().id(), row.done(), row.goal())).toList();
+        return withUnsaved(player, data.toView(StyleLadderRules.goal(step, ladder, specials.size()),
+            StyleLadderRules.combatMinutesGoal(step, ladder), player.getData(SorceryAttachments.SHOW_ALL_STYLE_GOALS), shown));
     }
 
     /** The view without progress, as it is right now: what the per-tick sync compares. */

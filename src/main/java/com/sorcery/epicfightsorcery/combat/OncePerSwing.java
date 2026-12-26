@@ -13,9 +13,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * Remembers that something has happened in the running swing of a player, for a rule that counts a swing
- * once although it meets several enemies: the energy of the Focus ({@code technique/DivergentFist}) and
- * the clean series ({@code fist/StyleLadder}). A swing meets the second enemy often a tick after the
- * first, so "in the same tick" is not enough.
+ * once although it meets several enemies: the energy of the Focus ({@code technique/DivergentFist}).
+ * A swing meets the second enemy often a tick after the first, so "in the same tick" is not enough.
  * <p>
  * Each rule keeps an object of its own. A swing is over when its hit window closes. Outside Epic Fight's
  * battle mode there are no swings: nothing is remembered there, and the answer is always "not yet".

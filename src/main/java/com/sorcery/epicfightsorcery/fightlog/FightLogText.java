@@ -124,6 +124,26 @@ public final class FightLogText {
             + (onlyDebug.isEmpty() ? "" : ", only by debug mode (" + onlyDebug + ")");
     }
 
+    /**
+     * A kill with a special counted toward Rhythm.
+     *
+     * @param special   the special's name as a tester reads it
+     * @param done      kills with this special now
+     * @param each      kills one special needs
+     * @param all       the kills of all specials that count, now
+     * @param goal      how many Rhythm asks for in all
+     * @param onlyDebug as for {@link #killCounts}
+     */
+    public static String specialKillCounts(String special, int done, int each, int all, int goal, String onlyDebug) {
+        return "Kill counts for " + stepName(StyleStep.RHYTHM) + ": " + special + " " + done + " of " + each + ", " + all + " of " + goal + " in all"
+            + (onlyDebug.isEmpty() ? "" : ", only by debug mode (" + onlyDebug + ")");
+    }
+
+    /** A step of the style ladder has opened: the line right after the kill that did it. */
+    public static String stepOpened(StyleStep step) {
+        return stepName(step) + " is open";
+    }
+
     /** A kill did not count toward the next step. Without this line it looks like a bug. */
     public static String killDoesNotCount(StyleStep next, String why) {
         return "Kill does not count for " + stepName(next) + ": " + why;

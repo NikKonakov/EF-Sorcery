@@ -94,9 +94,8 @@ public final class TrainingDummy {
     public static final String MORTAL_TAG = "epicfight_sorcery.training_dummy.mortal";
 
     /**
-     * How long after its death a dummy that can die stands at its place again: 1.5 seconds.
-     * Shorter than the longest pause the clean series of the style ladder allows (3 seconds by
-     * default), so that a series can go on from a dummy that died to the one that takes its place.
+     * How long after its death a dummy that can die stands at its place again: 1.5 seconds,
+     * so that the kills the style ladder asks for can follow one another.
      */
     public static final int RESPAWN_TICKS = 30;
 

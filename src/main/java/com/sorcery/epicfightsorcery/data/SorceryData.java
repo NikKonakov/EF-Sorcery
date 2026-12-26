@@ -69,10 +69,12 @@ public final class SorceryData {
     private boolean styleChosen;
     /** The step on the style ladder. One for all fighting styles. Every Sorcerer starts at Lag. */
     private StyleStep styleStep = StyleStep.LAG;
-    /** How much of the next step's goal is done: kills, hits of a clean series, clean kills. 0 again after each step. */
+    /** How much of the next step's goal is done: kills, kills with the specials, clean kills. 0 again after each step. */
     private int styleCount;
     /** Ticks of real combat at each step of the style ladder: the second way to the next step. */
     private final EnumMap<StyleStep, Integer> styleCombatTicks = new EnumMap<>(StyleStep.class);
+    /** Kills with each special at Echo, by the special's id: what Rhythm asks for ({@code fist/SpecialKills}). */
+    private final Map<String, Integer> specialKills = new LinkedHashMap<>();
     /** Starts as true: a new player has not looked at the book yet, and the "!" icon tells them it exists. */
     private boolean unseenProgress = true;
     /** True from the awakening until the book is opened: the book then shows once how the path changes. */
@@ -149,7 +151,14 @@ public final class SorceryData {
             // style, the first choice is still open, and the book says that it has something new.
             this.unseenProgress = true;
         }
-        this.styleCount = Math.max(0, savedStyle.count());
+        // At Echo the count is the sum of the kills below; the ladder works it out at its next look. A save from
+        // before Dec 26 has the hits of a clean series there, which mean nothing any more.
+        this.styleCount = this.styleStep == StyleStep.ECHO ? 0 : Math.max(0, savedStyle.count());
+        savedStyle.specialKills().forEach((id, kills) -> {
+            if (kills > 0) {
+                this.specialKills.put(id, kills);
+            }
+        });
         savedStyle.combatTicksByStepId().forEach((id, ticks) -> {
             Optional<StyleStep> step = StyleStep.byId(id);
             if (step.isPresent() && ticks > 0) {
@@ -247,7 +256,7 @@ public final class SorceryData {
      * @param chosen empty in a save written before the book offered the choice (December 2026)
      */
     private record SavedStyle(FightingStyle fightingStyle, Optional<String> stepId, int count,
-                              Map<String, Integer> combatTicksByStepId, Optional<Boolean> chosen) {
+                              Map<String, Integer> combatTicksByStepId, Optional<Boolean> chosen, Map<String, Integer> specialKills) {
     }
 
     /**
@@ -259,7 +268,9 @@ public final class SorceryData {
         MAYBE_TEXT.lenientOptionalFieldOf("style_step", Optional.<String>empty()).forGetter(SavedStyle::stepId),
         Codec.INT.lenientOptionalFieldOf("style_count", 0).forGetter(SavedStyle::count),
         Codec.unboundedMap(Codec.STRING, Codec.INT).lenientOptionalFieldOf("style_combat_ticks", Map.of()).forGetter(SavedStyle::combatTicksByStepId),
-        MAYBE_BOOL.lenientOptionalFieldOf("style_chosen", Optional.<Boolean>empty()).forGetter(SavedStyle::chosen)
+        MAYBE_BOOL.lenientOptionalFieldOf("style_chosen", Optional.<Boolean>empty()).forGetter(SavedStyle::chosen),
+        // New on Dec 26. A save without it has no kills, and its step is kept.
+        Codec.unboundedMap(Codec.STRING, Codec.INT).lenientOptionalFieldOf("special_kills", Map.of()).forGetter(SavedStyle::specialKills)
     ).apply(instance, SavedStyle::new));
 
     /**
@@ -298,7 +309,7 @@ public final class SorceryData {
         Codec.INT.lenientOptionalFieldOf("zone_chains", 0).forGetter(data -> data.zoneChains),
         Codec.INT.lenientOptionalFieldOf("technique_kills", 0).forGetter(data -> data.techniqueKills),
         STYLE_FIELDS.forGetter(data -> new SavedStyle(data.fightingStyle, Optional.of(data.styleStep.id()), data.styleCount,
-            data.styleCombatTicksByStepId(), Optional.of(data.styleChosen)))
+            data.styleCombatTicksByStepId(), Optional.of(data.styleChosen), new LinkedHashMap<>(data.specialKills)))
     ).apply(instance, SorceryData::new));
 
     private List<String> ceStepIds() {
@@ -462,13 +473,15 @@ public final class SorceryData {
             styleStep = newStep;
             styleChosen &= newStep.isAtLeast(StyleStep.RHYTHM);
             styleCount = 0;
+            specialKills.clear();
             progressDirty = true;
         }
     }
 
     /**
      * How much of the next step's goal is done. What is counted depends on the step: kills by
-     * the second impact, the hits of the series that is running, clean kills of a Cursed mob.
+     * the second impact, kills with the specials (the sum of {@link #getSpecialKills}, as far as
+     * each one counts), clean kills of a Cursed mob.
      * The player's own client is told, so the book can show it grow.
      */
     public int getStyleCount() {
@@ -479,6 +492,25 @@ public final class SorceryData {
         int clamped = Math.max(0, count);
         if (styleCount != clamped) {
             styleCount = clamped;
+            progressDirty = true;
+        }
+    }
+
+    /** Kills with each special at this step, by the special's id. The returned map cannot be changed. */
+    public Map<String, Integer> getSpecialKills() {
+        return Collections.unmodifiableMap(specialKills);
+    }
+
+    /** One more kill with this special. The count of one special never goes back; only a new step clears them all. */
+    public void addSpecialKill(String specialId) {
+        specialKills.merge(specialId, 1, Integer::sum);
+        progressDirty = true;
+    }
+
+    /** Forgets the kills with every special: the step's goal starts from zero. */
+    public void clearSpecialKills() {
+        if (!specialKills.isEmpty()) {
+            specialKills.clear();
             progressDirty = true;
         }
     }
@@ -775,6 +807,7 @@ public final class SorceryData {
         styleStep = StyleStep.LAG;
         styleChosen = false;
         styleCount = 0;
+        specialKills.clear();
         styleCombatTicks.clear();
         unseenProgress = true;
         awakeningUnseen = false;
@@ -861,7 +894,12 @@ public final class SorceryData {
      * Tests and code that does not show the ladder use this one.
      */
     public SorceryView toView() {
-        return toView(0, 0, false);
+        return toView(0, 0, false, List.of());
+    }
+
+    /** {@link #toView(int, int, boolean, List)} for a goal that asks for no kills with specials. */
+    public SorceryView toView(int styleGoal, int styleMinutesGoal, boolean showAllStyleGoals) {
+        return toView(styleGoal, styleMinutesGoal, showAllStyleGoals, List.of());
     }
 
     /**
@@ -872,12 +910,13 @@ public final class SorceryData {
      * @param styleGoal           what the next step of the style ladder asks for, 0 at the last step
      * @param styleMinutesGoal    how many minutes of real combat at this step also open the next one
      * @param showAllStyleGoals   true lets the book show the words of every goal, for testing
+     * @param specials            the specials the next step asks kills with, each with its count; empty when it asks for none
      */
-    public SorceryView toView(int styleGoal, int styleMinutesGoal, boolean showAllStyleGoals) {
+    public SorceryView toView(int styleGoal, int styleMinutesGoal, boolean showAllStyleGoals, List<SorceryView.SpecialCount> specials) {
         // Only the numbers of the next goal travel. What the steps after it ask for has no
         // place in the view, so a client cannot be told by accident.
         SorceryView.Style style = new SorceryView.Style(styleCount, styleGoal,
-            getStyleCombatTicks(styleStep) / TICKS_PER_MINUTE, styleMinutesGoal, showAllStyleGoals, styleChosen);
+            getStyleCombatTicks(styleStep) / TICKS_PER_MINUTE, styleMinutesGoal, showAllStyleGoals, styleChosen, specials);
         return toUpdate().withProgress(Optional.of(new SorceryView.Progress(ceSteps, feats, relicEaten, pathChosen, unseenProgress,
             awakeningUnseen, style)));
     }

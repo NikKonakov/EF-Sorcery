@@ -2,7 +2,10 @@ package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The rules of the special moves as plain arithmetic, like {@code fist/FightingStyleRules}: which
@@ -102,6 +105,23 @@ public final class SpecialRules {
      */
     public static boolean onlyFromNeutral(SpecialMove move) {
         return move == SpecialMove.FINAL_BLOW;
+    }
+
+    /**
+     * Every ordinary special of a style, each once: what the key gives standing, out of a run and in the air, with any
+     * movement key, then what it gives after a hit ({@link FollowUps}). A move that is put aside is not among them. A leap
+     * of Mahito's chase that only follows another leap is not listed either.
+     * The style ladder asks: Rhythm wants kills with each of these ({@code fist/SpecialKills}).
+     */
+    public static List<SpecialMove> all(FightingStyle style) {
+        Set<SpecialMove> moves = new LinkedHashSet<>();
+        for (Situation situation : List.of(Situation.STANDING, Situation.RUNNING, Situation.AIR)) {
+            for (ChaseRules.Held held : ChaseRules.Held.values()) {
+                pick(style, situation, held).ifPresent(moves::add);
+            }
+        }
+        FollowUps.TABLE.stream().filter(row -> row.style() == style).forEach(row -> moves.add(row.move()));
+        return List.copyOf(moves);
     }
 
     /**

@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import io.netty.buffer.Unpooled;
+import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
@@ -69,6 +70,13 @@ class SorceryStatePayloadTest {
 
         assertEquals(StyleStep.RHYTHM, received.styleStep());
         assertEquals(new SorceryView.Style(4, 6, 7, 60, true, false), received.progress().orElseThrow().style());
+
+        // What Rhythm asks for travels special by special, in the style's order.
+        List<SorceryView.SpecialCount> specials = List.of(new SorceryView.SpecialCount("two_hand_push", 3, 3),
+            new SorceryView.SpecialCount("flying_kick", 1, 3), new SorceryView.SpecialCount("axe_kick", 0, 3));
+        SorceryView withSpecials = throughTheWire(new SorceryStatePayload(7, data.toView(9, 60, false, specials))).view();
+        assertEquals(new SorceryView.Style(4, 9, 7, 60, false, false, specials), withSpecials.progress().orElseThrow().style());
+        assertTrue(received.progress().orElseThrow().style().specials().isEmpty(), "a goal that asks for no special sends none");
 
         // Another player sees the step, and none of the numbers.
         SorceryView forOthers = throughTheWire(new SorceryStatePayload(7, data.toUpdate().forWatchers())).view();

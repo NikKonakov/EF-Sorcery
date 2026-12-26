@@ -15,7 +15,6 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.defense.DefenseState;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
-import com.sorcery.epicfightsorcery.fist.CleanSeries;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.hint.LastWordsState;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
@@ -80,15 +79,6 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<CombatState>> COMBAT_STATE =
         REGISTRY.register("combat_state", () -> AttachmentType.builder(() -> new CombatState()).build());
-
-    /**
-     * {@code epicfight_sorcery:clean_series}: on the server, the series of bare-hand hits a
-     * Sorcerer at the style ladder's step Echo is in the middle of ({@code fist/StyleLadder}).
-     * Unsaved and not copied on death: a relog or a death ends the series, and the count the
-     * book shows falls back to zero at the ladder's next look.
-     */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CleanSeries>> CLEAN_SERIES =
-        REGISTRY.register("clean_series", () -> AttachmentType.builder(() -> new CleanSeries()).build());
 
     /**
      * {@code epicfight_sorcery:last_words}: on the server, when a dying Cursed mob last spoke to

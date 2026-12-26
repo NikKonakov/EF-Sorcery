@@ -695,6 +695,14 @@ public final class SpecialMoves {
         return Optional.ofNullable(blow).map(Blow::hit);
     }
 
+    /**
+     * The special whose blow is landing for this player; empty when no blow of his is. A wave that goes on after the clip
+     * still belongs to its special. The style ladder asks: a kill by a special counts for Rhythm.
+     */
+    public static Optional<SpecialMove> moveOfBlow(ServerPlayer player) {
+        return isStriking(player) ? Optional.ofNullable(castOf(player).move) : Optional.empty();
+    }
+
     /** True while this player's hit that is being worked out belongs to a special move. {@code DivergentFist} asks. */
     public static boolean isStriking(ServerPlayer player) {
         return blow != null && blow.player() == player;

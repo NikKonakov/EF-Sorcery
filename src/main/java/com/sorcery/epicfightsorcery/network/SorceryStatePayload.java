@@ -68,6 +68,11 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             buffer.writeVarInt(style.combatMinutesGoal());
             buffer.writeBoolean(style.showAll());
             buffer.writeBoolean(style.chosen());
+            buffer.writeCollection(style.specials(), (buf, special) -> {
+                buf.writeUtf(special.specialId());
+                buf.writeVarInt(special.done());
+                buf.writeVarInt(special.goal());
+            });
         }
     }
 
@@ -92,7 +97,8 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             boolean unseenProgress = buffer.readBoolean();
             boolean awakeningUnseen = buffer.readBoolean();
             SorceryView.Style style = new SorceryView.Style(buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(),
-                buffer.readVarInt(), buffer.readBoolean(), buffer.readBoolean());
+                buffer.readVarInt(), buffer.readBoolean(), buffer.readBoolean(),
+                buffer.readList(buf -> new SorceryView.SpecialCount(buf.readUtf(), buf.readVarInt(), buf.readVarInt())));
             EnumSet<CeStep> steps = EnumSet.noneOf(CeStep.class);
             steps.addAll(stepList);
             progress = Optional.of(new SorceryView.Progress(steps, new LinkedHashSet<>(featList), relicEaten, pathChosen,

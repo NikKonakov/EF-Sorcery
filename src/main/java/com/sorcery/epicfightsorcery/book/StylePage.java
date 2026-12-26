@@ -22,7 +22,7 @@ public final class StylePage {
     public static final List<BookStep> LADDER = List.of(
             StepBuilder.step("lag").build(),
             StepBuilder.step("echo").after("lag").goal("impact_kills").build(),
-            StepBuilder.step("rhythm").after("echo").goal("clean_series").build(),
+            StepBuilder.step("rhythm").after("echo").goal("special_kills").build(),
             StepBuilder.step("mastery").after("rhythm").goal("cursed_kill").build(),
             StepBuilder.nameless().after("mastery").build());
 

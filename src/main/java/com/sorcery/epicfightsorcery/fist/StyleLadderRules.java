@@ -15,8 +15,8 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
  * How the next step is reached:
  * <ul>
  *   <li><b>Echo:</b> kills by the second impact.</li>
- *   <li><b>Rhythm:</b> one clean series: hits landed one after the other, none taken
- *       ({@link CleanSeries}).</li>
+ *   <li><b>Rhythm:</b> kills with each ordinary special of the style, so many with each one
+ *       ({@link SpecialKills}; the author's rule of Dec 26: the steps were over in five minutes).</li>
  *   <li><b>Mastery:</b> the kill of a Cursed mob in a fight in which the Sorcerer lost no health.</li>
  *   <li><b>The second way to each:</b> enough minutes of real combat at the step before it.</li>
  * </ul>
@@ -42,8 +42,8 @@ public final class StyleLadderRules {
      * @param impactsMastery     {@code steps.impactsMastery}: the same at Mastery
      * @param lagMinFocus        {@code steps.lagMinFocus}: how full the Focus must be at Lag for a punch to carry energy
      * @param echoKills          {@code steps.echoKills}: kills by the second impact that open Echo
-     * @param seriesHits         {@code steps.rhythmSeriesHits}: hits of the clean series that opens Rhythm
-     * @param seriesGapSeconds   {@code steps.rhythmSeriesGapSeconds}: the longest pause between two hits of that series
+     * @param killsPerSpecial    {@code steps.rhythmKillsPerSpecial}: kills with each special of the style that open Rhythm
+     * @param specialKillSeconds {@code steps.rhythmKillSeconds}: an enemy who dies so long after a special hit him was killed by it
      * @param masteryCleanKills  {@code steps.masteryCleanKills}: clean kills of a Cursed mob that open Mastery
      * @param combatMinutes      {@code steps.combatMinutes}: minutes of real combat at a step that also open the next one; 0 switches this way off
      */
@@ -54,8 +54,8 @@ public final class StyleLadderRules {
         int impactsMastery,
         float lagMinFocus,
         int echoKills,
-        int seriesHits,
-        float seriesGapSeconds,
+        int killsPerSpecial,
+        float specialKillSeconds,
         int masteryCleanKills,
         int combatMinutes) {
     }
@@ -102,13 +102,16 @@ public final class StyleLadderRules {
 
     /**
      * What the step after {@code step} asks for, as one number: kills by the second impact for
-     * Echo, hits of a clean series for Rhythm, clean kills of a Cursed mob for Mastery. 0 at
-     * the last step: there is nothing left to reach. Never less than 1 otherwise.
+     * Echo, kills with the specials for Rhythm (so many with each one, added up), clean kills of
+     * a Cursed mob for Mastery. 0 at the last step: there is nothing left to reach. Never less
+     * than 1 otherwise.
+     *
+     * @param specials how many ordinary specials the style has; only Rhythm's goal asks
      */
-    public static int goal(StyleStep step, Tuning tuning) {
+    public static int goal(StyleStep step, Tuning tuning, int specials) {
         return switch (step) {
             case LAG -> Math.max(1, tuning.echoKills());
-            case ECHO -> Math.max(1, tuning.seriesHits());
+            case ECHO -> Math.max(1, specials) * killsPerSpecial(tuning);
             case RHYTHM -> Math.max(1, tuning.masteryCleanKills());
             case MASTERY -> 0;
         };
@@ -128,22 +131,28 @@ public final class StyleLadderRules {
      *
      * @param count         how much of the goal is done
      * @param combatMinutes minutes of real combat spent at this step
+     * @param specials      as for {@link #goal}
      */
-    public static boolean opensNext(StyleStep step, int count, float combatMinutes, Tuning tuning) {
+    public static boolean opensNext(StyleStep step, int count, float combatMinutes, Tuning tuning, int specials) {
         if (step.next().isEmpty()) {
             return false;
         }
         int minutesGoal = combatMinutesGoal(step, tuning);
-        return count >= goal(step, tuning) || (minutesGoal > 0 && combatMinutes >= minutesGoal);
+        return count >= goal(step, tuning, specials) || (minutesGoal > 0 && combatMinutes >= minutesGoal);
     }
 
-    /** The longest pause between two hits of a clean series, in game ticks. Never less than 1. */
-    public static int seriesGapTicks(Tuning tuning) {
-        float seconds = tuning.seriesGapSeconds();
-        if (!(seconds > 0.0F)) {
-            // Also true for NaN.
-            return 1;
-        }
-        return Math.max(1, Math.round(seconds * TICKS_PER_SECOND));
+    /** Kills with one special that Rhythm asks for. Never less than 1. */
+    public static int killsPerSpecial(Tuning tuning) {
+        return Math.max(1, tuning.killsPerSpecial());
+    }
+
+    /**
+     * How long after a special hit him an enemy's death is still that special's kill, in game ticks.
+     * 0 for a number that is none or not above zero: then only who dies in the tick of the blow counts.
+     */
+    public static int specialKillTicks(Tuning tuning) {
+        float seconds = tuning.specialKillSeconds();
+        // Also false for NaN.
+        return seconds > 0.0F ? Math.round(seconds * TICKS_PER_SECOND) : 0;
     }
 }

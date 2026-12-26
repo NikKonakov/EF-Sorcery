@@ -16,16 +16,18 @@ import com.sorcery.epicfightsorcery.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
-import com.sorcery.epicfightsorcery.fist.CleanSeries;
 import com.sorcery.epicfightsorcery.fist.StyleLadder;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
@@ -43,6 +45,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
@@ -54,6 +57,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.StunType;
 
 /**
@@ -105,8 +109,8 @@ public final class TechniqueGameTests {
                 && ladder.impactsMastery() == SorceryConfig.STEPS_IMPACTS_MASTERY.get(),
             "the impacts per step did not reach the ladder's numbers");
         helper.assertTrue(ladder.echoKills() == SorceryConfig.STEPS_ECHO_KILLS.get()
-                && ladder.seriesHits() == SorceryConfig.STEPS_RHYTHM_SERIES_HITS.get()
-                && ladder.seriesGapSeconds() == SorceryConfig.STEPS_RHYTHM_SERIES_GAP_SECONDS.get().floatValue()
+                && ladder.killsPerSpecial() == SorceryConfig.STEPS_RHYTHM_KILLS_PER_SPECIAL.get()
+                && ladder.specialKillSeconds() == SorceryConfig.STEPS_RHYTHM_KILL_SECONDS.get().floatValue()
                 && ladder.masteryCleanKills() == SorceryConfig.STEPS_MASTERY_CLEAN_KILLS.get()
                 && ladder.combatMinutes() == SorceryConfig.STEPS_COMBAT_MINUTES.get(),
             "the goals of the steps did not reach the ladder's numbers");
@@ -576,7 +580,7 @@ public final class TechniqueGameTests {
 
         data.awaken();
         data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
-        int goal = StyleLadderRules.goal(StyleStep.LAG, ladder);
+        int goal = StyleLadderRules.goal(StyleStep.LAG, ladder, 0);
         if (!(fullImpact(StyleStep.LAG) >= 2.0F)) {
             // An edited config in which the second impact cannot kill a mob with 1 health: nothing to show.
             data.reset();
@@ -615,14 +619,14 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * Echo to Rhythm (plan decisions 2.5 and 2.14): bare-hand hits that land one after the other
-     * on a mob of a real fight make a series; one swing is one hit; health the Sorcerer loses
-     * sets the series back to zero; a sword hit, a hit that took nothing and a hit on a mob that
-     * never attacked are no part of it; the hit that makes the series long enough opens Rhythm.
-     * The count is marked to be sent to the client hit by hit (decision 4.4).
+     * Echo to Rhythm (the author's rule of Dec 26): kills with each special of the style, so many with each one.
+     * A kill is a special's when that special hit the enemy last and he died soon after it, in a real fight. A kill
+     * nobody's special made, one outside a real fight, one that came too late, and one more than a special needs
+     * count for nothing; the last kill that is missing opens Rhythm. The count is marked to be sent to the
+     * client kill by kill (decision 4.4).
      */
     @GameTest(template = "empty")
-    public static void aCleanSeriesOfBareHandHitsOpensRhythm(GameTestHelper helper) {
+    public static void killsWithEachSpecialOpenRhythm(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-rhythm-test");
         SorceryData data = SorceryPlayers.get(player);
         StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
@@ -630,53 +634,59 @@ public final class TechniqueGameTests {
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, middle);
         Zombie bystander = helper.spawn(EntityType.ZOMBIE, middle);
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
-        player.removeData(SorceryAttachments.CLEAN_SERIES);
 
         data.awaken();
         StyleLadder.set(player, StyleStep.ECHO);
         openFight(helper, player, zombie);
-        int goal = StyleLadderRules.goal(StyleStep.ECHO, ladder);
-
-        // Hits that do not count: a sword, a mob that never attacked, a hit that took nothing.
-        StyleLadder.punchLanded(player, zombie, new ItemStack(Items.IRON_SWORD), 3.0F);
-        StyleLadder.punchLanded(player, bystander, ItemStack.EMPTY, 3.0F);
-        StyleLadder.punchLanded(player, zombie, ItemStack.EMPTY, 0.0F);
-        helper.assertTrue(data.getStyleCount() == 0, "a hit that is no part of the series was counted: " + data.getStyleCount());
-
-        if (goal >= 2) {
-            // A bare-hand hit on the mob of the fight is hit 1. The same swing touching the mob
-            // again in the same tick is still hit 1.
-            data.clearSyncFlags();
-            StyleLadder.punchLanded(player, zombie, ItemStack.EMPTY, 3.0F);
-            StyleLadder.punchLanded(player, zombie, ItemStack.EMPTY, 3.0F);
-            helper.assertTrue(data.getStyleCount() == 1, "one swing counted as " + data.getStyleCount() + " hits");
-            helper.assertTrue(data.needsProgressSync(), "the growing count is not marked to be sent to the client");
-
-            // The Sorcerer loses health: the series starts again.
-            StyleLadder.healthLost(player);
-            helper.assertTrue(data.getStyleCount() == 0, "losing health did not break the series: " + data.getStyleCount());
-            helper.assertTrue(data.getStyleStep() == StyleStep.ECHO, "a broken series changed the step");
-        }
-
-        // A clean series that is one hit short. The world's clock stands still inside a test, so
-        // the earlier hits are put into the series with the ticks just before now.
-        CleanSeries series = player.getData(SorceryAttachments.CLEAN_SERIES);
+        List<SpecialMove> specials = SpecialRules.all(data.getFightingStyle());
+        int each = StyleLadderRules.killsPerSpecial(ladder);
+        int goal = StyleLadderRules.goal(StyleStep.ECHO, ladder, specials.size());
         long now = player.level().getGameTime();
-        int gap = StyleLadderRules.seriesGapTicks(ladder);
-        series.reset();
-        for (int hit = 1; hit < goal; hit++) {
-            data.setStyleCount(series.hit(now - goal + hit, gap));
+        helper.assertTrue(specials.size() >= 2 && goal == specials.size() * each,
+            "the test needs a style with two specials: " + specials + ", goal " + goal);
+        SpecialMove first = specials.get(0);
+        SpecialMove second = specials.get(1);
+
+        // Kills that do not count: of a mob that never attacked, too long after the special, with a special of another style.
+        StyleLadder.specialKilled(player, bystander, first, now);
+        StyleLadder.specialKilled(player, zombie, first, now - StyleLadderRules.specialKillTicks(ladder) - 1);
+        StyleLadder.specialKilled(player, zombie, SpecialMove.FINAL_BLOW, now);
+        helper.assertTrue(data.getStyleCount() == 0 && data.getSpecialKills().isEmpty(),
+            "a kill that is no special's was counted: " + data.getSpecialKills());
+
+        // The first special gets all it needs, and one more that helps nobody.
+        data.clearSyncFlags();
+        for (int kill = 0; kill <= each; kill++) {
+            StyleLadder.specialKilled(player, zombie, first, now);
+        }
+        helper.assertTrue(data.getStyleCount() == each && data.getSpecialKills().getOrDefault(first.id(), 0) == each,
+            each + 1 + " kills with " + first + " count as " + data.getStyleCount() + ", expected " + each + ": " + data.getSpecialKills());
+        helper.assertTrue(data.needsProgressSync(), "the growing count is not marked to be sent to the client");
+        helper.assertTrue(StyleLadder.specialRows(player).get(0).isDone() && !StyleLadder.specialRows(player).get(1).isDone(),
+            "the rows for the book are wrong: " + StyleLadder.specialRows(player));
+        helper.assertTrue(data.getStyleStep() == StyleStep.ECHO, "kills with one special alone opened " + data.getStyleStep());
+
+        // Every other special but the last kill of the last one.
+        for (SpecialMove move : specials.subList(1, specials.size())) {
+            for (int kill = 0; kill < each; kill++) {
+                if (move != second || kill < each - 1) {
+                    StyleLadder.specialKilled(player, zombie, move, now);
+                }
+            }
         }
         helper.assertTrue(data.getStyleStep() == StyleStep.ECHO && data.getStyleCount() == goal - 1,
-            "the series is not one hit short of its goal: " + data.getStyleCount() + " of " + goal);
-        // The last hit comes through the same door the game's events use.
-        StyleLadder.punchLanded(player, zombie, ItemStack.EMPTY, 3.0F);
+            "one kill short of the goal: step " + data.getStyleStep() + ", " + data.getStyleCount() + " of " + goal);
+
+        // The last one comes the way the game brings it: the special's blow marks the zombie, then it dies of a punch.
+        StyleLadder.specialHit(player, zombie, second);
+        zombie.setHealth(1.0F);
+        zombie.hurt(player.damageSources().playerAttack(player), 5.0F);
+        helper.assertTrue(!zombie.isAlive(), "the punch did not kill a zombie with 1 health");
         helper.assertTrue(data.getStyleStep() == StyleStep.RHYTHM,
-            "a clean series of " + goal + " bare-hand hits did not open Rhythm: step " + data.getStyleStep() + ", count " + data.getStyleCount());
-        helper.assertTrue(data.getStyleCount() == 0, "Rhythm's own count did not start from zero");
+            each + " kills with each of " + specials + " did not open Rhythm: step " + data.getStyleStep() + ", kills " + data.getSpecialKills());
+        helper.assertTrue(data.getStyleCount() == 0 && data.getSpecialKills().isEmpty(), "Rhythm's own count did not start from zero");
 
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
-        player.removeData(SorceryAttachments.CLEAN_SERIES);
         zombie.discard();
         bystander.discard();
         data.reset();
@@ -684,19 +694,93 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * A step counts from zero when its turn comes (plan section 8, rule 5), also inside one
-     * blow: the punch that completes the clean series opens Rhythm, and when that same punch
-     * kills a Cursed mob in a fight that was clean so far, it does not open Mastery as well.
-     * The punch is a real one of the bare hand, so the game's damage event and then its death
-     * event reach the ladder in the order of a fight.
+     * An enemy who dies without a special's blow on him is nobody's kill, and the newest special gets the one who has two:
+     * the game's own death event decides, for a death by anything.
      */
     @GameTest(template = "empty")
-    public static void thePunchThatOpensRhythmDoesNotOpenMasteryToo(GameTestHelper helper) {
+    public static void theNewestSpecialGetsTheKillWhateverHeDiesOf(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-special-kill-test");
+        SorceryData data = SorceryPlayers.get(player);
+        BlockPos middle = new BlockPos(1, 1, 1);
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        data.awaken();
+        StyleLadder.set(player, StyleStep.ECHO);
+        List<SpecialMove> specials = SpecialRules.all(data.getFightingStyle());
+        SpecialMove older = specials.get(0);
+        SpecialMove newer = specials.get(1);
+
+        // No special hit him: a punch kills, and nothing is counted.
+        Zombie plain = helper.spawn(EntityType.ZOMBIE, middle);
+        openFight(helper, player, plain);
+        plain.setHealth(1.0F);
+        plain.hurt(player.damageSources().playerAttack(player), 5.0F);
+        helper.assertTrue(!plain.isAlive() && data.getSpecialKills().isEmpty(), "a kill without a special counted: " + data.getSpecialKills());
+
+        // Two specials hit him, then he dies of something that is not the player's: a fall, here the world's own damage.
+        Zombie thrown = helper.spawn(EntityType.ZOMBIE, middle);
+        openFight(helper, player, thrown);
+        StyleLadder.specialHit(player, thrown, older);
+        StyleLadder.specialHit(player, thrown, newer);
+        thrown.setHealth(1.0F);
+        thrown.hurt(player.damageSources().fall(), 5.0F);
+        helper.assertTrue(!thrown.isAlive(), "the fall did not kill a zombie with 1 health");
+        helper.assertTrue(data.getSpecialKills().equals(Map.of(newer.id(), 1)),
+            "the kill went to " + data.getSpecialKills() + ", expected one for " + newer);
+
+        // At another step nothing is remembered.
+        StyleLadder.set(player, StyleStep.LAG);
+        Zombie early = helper.spawn(EntityType.ZOMBIE, middle);
+        openFight(helper, player, early);
+        StyleLadder.specialHit(player, early, older);
+        StyleLadder.set(player, StyleStep.ECHO);
+        early.setHealth(1.0F);
+        early.hurt(player.damageSources().fall(), 5.0F);
+        helper.assertTrue(data.getSpecialKills().isEmpty(), "a special's blow from before Echo counted: " + data.getSpecialKills());
+
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * A real special through Epic Fight: Return Blow at a zombie in reach that has little health left. The blow's own
+     * damage event marks the zombie and the death event counts the kill for Return Blow.
+     */
+    @GameTest(template = "empty")
+    public static void aRealSpecialThatKillsIsCounted(GameTestHelper helper) {
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_special_kill", FightingStyle.DIVERGENT);
+        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+        SorceryData data = SorceryPlayers.get(player);
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        StyleLadder.set(player, StyleStep.ECHO);
+        Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
+        openFight(helper, player, zombie);
+        zombie.setHealth(1.0F);
+
+        SpecialMoveGameTests.play(patch, SpecialMove.RETURN_BLOW, time -> { });
+        boolean died = !zombie.isAlive();
+        Map<String, Integer> kills = Map.copyOf(data.getSpecialKills());
+
+        zombie.discard();
+        player.getData(SorceryAttachments.COMBAT_STATE).clear();
+        data.reset();
+        helper.assertTrue(died, "Return Blow did not kill a zombie with 1 health in reach");
+        helper.assertTrue(kills.equals(Map.of(SpecialMove.RETURN_BLOW.id(), 1)), "the kill of a real Return Blow was counted as " + kills);
+        helper.succeed();
+    }
+
+    /**
+     * A step counts from zero when its turn comes (plan section 8, rule 5), also inside one
+     * blow: the kill that opens Rhythm does not open Mastery as well when the dead mob was a Cursed
+     * one and the fight was clean so far. The punch is a real one of the bare hand, so the game's
+     * death event reaches the ladder as in a fight.
+     */
+    @GameTest(template = "empty")
+    public static void theKillThatOpensRhythmDoesNotOpenMasteryToo(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-one-step-per-punch-test");
         SorceryData data = SorceryPlayers.get(player);
         StyleLadderRules.Tuning ladder = SorceryConfig.styleLadderTuning();
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
-        player.removeData(SorceryAttachments.CLEAN_SERIES);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
         data.awaken();
@@ -705,23 +789,24 @@ public final class TechniqueGameTests {
         openFight(helper, player, cursed);
         helper.assertTrue(CombatTracker.isCleanFight(player, cursed), "the fight is not clean before the punch");
 
-        // One hit short of the series, put in with the ticks just before now (the clock stands still in a test).
-        CleanSeries series = player.getData(SorceryAttachments.CLEAN_SERIES);
-        int goal = StyleLadderRules.goal(StyleStep.ECHO, ladder);
-        long now = player.level().getGameTime();
-        for (int hit = 1; hit < goal; hit++) {
-            data.setStyleCount(series.hit(now - goal + hit, StyleLadderRules.seriesGapTicks(ladder)));
+        // One kill short: every special has its kills but the last one, which lacks one.
+        List<SpecialMove> specials = SpecialRules.all(data.getFightingStyle());
+        SpecialMove last = specials.get(specials.size() - 1);
+        for (SpecialMove move : specials) {
+            for (int kill = 0; kill < StyleLadderRules.killsPerSpecial(ladder) - (move == last ? 1 : 0); kill++) {
+                data.addSpecialKill(move.id());
+            }
         }
 
+        StyleLadder.specialHit(player, cursed, last);
         cursed.setHealth(1.0F);
         cursed.hurt(player.damageSources().playerAttack(player), 5.0F);
         helper.assertTrue(!cursed.isAlive(), "the punch did not kill a Cursed zombie with 1 health");
         helper.assertTrue(data.getStyleStep() == StyleStep.RHYTHM,
-            "the punch that completed the series and killed a Cursed mob left the step at " + data.getStyleStep() + ", expected Rhythm");
+            "the kill that was missing, of a Cursed mob, left the step at " + data.getStyleStep() + ", expected Rhythm");
         helper.assertTrue(data.getStyleCount() == 0, "Rhythm's count did not start from zero: " + data.getStyleCount());
 
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
-        player.removeData(SorceryAttachments.CLEAN_SERIES);
         data.reset();
         helper.succeed();
     }
@@ -749,7 +834,7 @@ public final class TechniqueGameTests {
             helper.succeed();
             return;
         }
-        data.setStyleCount(StyleLadderRules.goal(StyleStep.RHYTHM, ladder) - 1);
+        data.setStyleCount(StyleLadderRules.goal(StyleStep.RHYTHM, ladder, 0) - 1);
         int before = data.getStyleCount();
 
         // A plain zombie killed in a clean fight: not a Cursed mob.
