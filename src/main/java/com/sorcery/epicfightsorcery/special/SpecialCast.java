@@ -121,6 +121,8 @@ public final class SpecialCast {
     /** The cartwheel in the middle of a series: the enemy staggers beside him, and this ordinary hit comes next ({@link FollowUps#extendsTheSeries}). */
     boolean extendsTheSeries;
     int nextOfTheSeries;
+    /** Whom the sweep in the middle of a series leaves within reach of that hit; everybody else flies off. Null for every other move. */
+    @Nullable LivingEntity staysInReach;
     /** Which stance Itadori waits in: 0 is the usual one, the others come rarely ({@link CounterRules#stance}). */
     int stance;
     /** Seconds at the beginning of the clip that were not played, because an enemy is near or he is in the air. */

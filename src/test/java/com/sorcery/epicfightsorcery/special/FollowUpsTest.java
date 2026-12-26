@@ -149,11 +149,13 @@ class FollowUpsTest {
         }
     }
 
-    /** The cartwheel after a hit before the last goes on with the series; nothing else does (the author, Dec 26). How often is asked of its cooldown. */
+    /** The cartwheel and the side sweep after a hit before the last go on with the series; nothing else does (the author, Dec 26). How often is asked of their cooldowns. */
     @Test
-    void onlyTheCartwheelGoesOnWithASeries() {
+    void onlyTheCartwheelAndTheSweepGoOnWithASeries() {
         for (FollowUps.Row row : FollowUps.TABLE) {
-            boolean extended = row.style() == FightingStyle.STEP_IN && row.hit() == Opening.COMBO && row.held() != Held.BACK;
+            boolean toASide = row.held() == Held.LEFT || row.held() == Held.RIGHT;
+            boolean extended = row.hit() == Opening.COMBO
+                && (row.style() == FightingStyle.STEP_IN && row.held() != Held.BACK || row.style() == FightingStyle.BRACED && toASide);
             assertEquals(extended, FollowUps.extendsTheSeries(row.move(), row.hit()), row.toString());
         }
         ChaseState state = new ChaseState();

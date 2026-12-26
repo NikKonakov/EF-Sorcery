@@ -28,6 +28,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -364,6 +365,12 @@ public final class SpecialMoves {
         if (move == SpecialMove.CARTWHEEL_KICK) {
             cast.tookOff = player.position();
             cast.target = SpecialAims.kickedFrom(player, cast.tookOff, patch.getYRot()).stream().findFirst().orElse(null);
+        }
+        if (move == SpecialMove.SIDE_SWEEP && cast.extendsTheSeries) {
+            cast.tookOff = player.position();
+            cast.staysInReach = SpecialAims.whoStaysInReach(player, patch.getYRot(), cast.toTheLeft).orElse(null);
+            // With nobody in front of him there is nobody to go on with.
+            cast.extendsTheSeries = cast.staysInReach != null;
         }
         if (move == SpecialMove.ELBOW_DROP) {
             AirDrop.begins(player, cast);
@@ -821,7 +828,8 @@ public final class SpecialMoves {
         if (now.hit().isHeavy()) {
             HeavyImpact.lands(patch, cast, event.getTarget(), now.hit(), !staggers && !falls && share == 1.0F);
         }
-        if (cast.extendsTheSeries) {
+        boolean goesOnWithHim = cast.extendsTheSeries && (cast.staysInReach == null || cast.staysInReach == event.getTarget());
+        if (goesOnWithHim) {
             Chasing.seriesGoesOn(patch, cast.nextOfTheSeries);
         }
         if (blockBroken && now.hit() == SpecialHit.DROPKICK && cast.runsAfter == null && event.getTarget().isAlive()) {
@@ -829,7 +837,8 @@ public final class SpecialMoves {
         }
         if (event.getTarget().isAlive()) {
             boolean heRunsAfterHim = event.getTarget() == cast.runsAfter;
-            float next = heRunsAfterHim ? RunsAfter.untilTheBlow(patch) : untilNextBlow(patch, cast, now.hit());
+            float next = heRunsAfterHim ? RunsAfter.untilTheBlow(patch)
+                : cast.extendsTheSeries && !goesOnWithHim ? 0.0F : untilNextBlow(patch, cast, now.hit());
             // Before the blow's own stun, so that it lasts until the next one.
             if (now.hit() == SpecialHit.SLIDE_TOUCH || now.hit() == SpecialHit.ELBOW_STOMP || heRunsAfterHim) {
                 HoldStun.halfABlow(now.player(), event.getTarget(), next);
@@ -845,11 +854,11 @@ public final class SpecialMoves {
                     FloorWave.crack(now.player(), event.getTarget().position(), SorceryConfig.SPECIAL_HEADBUTT_BROKEN_CRACK.get());
                 }
             } else {
-                Vec3 from = now.from() != null ? now.from() : pushesFrom(patch, event.getTarget(), now.hit());
+                Vec3 from = now.from() != null ? now.from() : pushesFrom(patch, cast, event.getTarget(), now.hit());
                 if (share < 1.0F) {
                     weakEffect(event.getTarget(), now.hit(), share, from);
                 } else {
-                    effect(cast, event.getTarget(), now.hit(), from);
+                    effect(patch, cast, event.getTarget(), now.hit(), from);
                 }
             }
             if (now.hit().isHeavy()) {
@@ -1032,7 +1041,7 @@ public final class SpecialMoves {
      * What a blow does to its target. The stun comes first, because it stops the target where it
      * stands. Someone who cannot be stunned is only pushed, and someone who lies already stays down.
      */
-    private static void effect(SpecialCast cast, LivingEntity target, SpecialHit hit, Vec3 from) {
+    private static void effect(ServerPlayerPatch player, SpecialCast cast, LivingEntity target, SpecialHit hit, Vec3 from) {
         HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
         if (patch == null) {
             return; // Epic Fight does not animate this kind of entity.
@@ -1069,8 +1078,20 @@ public final class SpecialMoves {
         } else if (hit == SpecialHit.SLIDE_TOUCH) {
             return;
         }
+        if (cast.extendsTheSeries && target == cast.staysInReach) {
+            push(target, SpecialAims.asideToTheNextHit(cast, target, player.getYRot()), from);
+            if (!(target instanceof Player)) {
+                // The next hit is to meet his front.
+                target.lookAt(EntityAnchorArgument.Anchor.FEET, target.position().subtract(SpecialPaths.ahead(player.getYRot())));
+            }
+            return;
+        }
         if (!hit.isHeavy()) {
             throwAway(target, patch, hit, from);
+        }
+        if (hit.sweepsAside() && !(target instanceof Player) && Stuns.hasAHumansBody(target)) {
+            // The arm whirls him round. The stagger is drawn backwards, so he looks against the way he goes, or he would glide sideways.
+            target.lookAt(EntityAnchorArgument.Anchor.FEET, from);
         }
         if (hit.stunsAtAWall()) {
             cast.sentAway.add(new AgainstTheWall(target, from, Math.round(SorceryConfig.SPECIAL_SHOVE_WALL_WITHIN_SECONDS.get().floatValue() * 20.0F)));
@@ -1110,7 +1131,10 @@ public final class SpecialMoves {
     }
 
     /** Where a push of this blow comes from. One to the side goes by the way the player faces, wherever the target stands or looks. */
-    private static Vec3 pushesFrom(ServerPlayerPatch patch, LivingEntity target, SpecialHit hit) {
+    private static Vec3 pushesFrom(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, SpecialHit hit) {
+        if (hit.sweepsAside()) {
+            return target.position().subtract(SpecialPaths.ahead(patch.getYRot() + (cast.toTheLeft ? -90.0F : 90.0F)));
+        }
         if (!hit.throwsToTheRight()) {
             return patch.getOriginal().position();
         }

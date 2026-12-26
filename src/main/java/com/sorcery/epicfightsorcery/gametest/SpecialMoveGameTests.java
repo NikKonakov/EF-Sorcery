@@ -97,6 +97,8 @@ import yesman.epicfight.api.event.IdentifierProvider;
 import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
+import yesman.epicfight.registry.entries.EpicFightSkills;
 import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
@@ -1628,7 +1630,7 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
-    /** Seven around him: the six on the way of the arm are hit once each and go away from him, whichever side it is. The one behind him is not. */
+    /** Seven around him: the six on the way of the arm are hit once each and all go to the side it goes to. The one behind him is not hit. */
     @GameTest(template = "empty")
     public static void theSweepHitsEverybodyAtItsSide(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_sweep", FightingStyle.BRACED);
@@ -1657,9 +1659,10 @@ public final class SpecialMoveGameTests {
                 Mob zombie = crowd.get(index);
                 boolean inTheWay = index < 6;
                 float lost = zombie.getMaxHealth() - zombie.getHealth();
-                double away = zombie.getDeltaMovement().dot(zombie.position().subtract(player.position()).normalize());
-                if (inTheWay ? !(lost > 0.0F) || Math.abs(lost - once) > 0.01F || !(away > 0.2) : lost > 0.0F) {
-                    wrong.add((left ? "left, " : "right, ") + places[index][0] + " degrees: lost " + lost + ", goes away with " + away);
+                double aside = zombie.getDeltaMovement().x * (left ? 1.0 : -1.0);
+                double ahead = zombie.getDeltaMovement().z;
+                if (inTheWay ? !(lost > 0.0F) || Math.abs(lost - once) > 0.01F || !(aside > 0.2) || Math.abs(ahead) > 0.05 : lost > 0.0F) {
+                    wrong.add((left ? "left, " : "right, ") + places[index][0] + " degrees: lost " + lost + ", goes aside with " + aside + ", ahead with " + ahead);
                 }
                 zombie.discard();
             }
@@ -1681,6 +1684,158 @@ public final class SpecialMoveGameTests {
         SorceryPlayers.get(player).reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /**
+     * Four in the way of the arm, one of them right behind another: over the floor each of them goes about three blocks to that side
+     * and looks against his way, and nobody is left ahead of him. A wall there stops them all, and stuns nobody for longer.
+     */
+    @GameTest(template = "empty")
+    public static void theSweepThrowsTheCrowdToOneSide(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_sweep_side", FightingStyle.BRACED);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        // Blocks to the side of the blow, and blocks ahead.
+        double[][] places = {{0.0, 1.2}, {0.0, 2.0}, {1.0, 1.0}, {1.4, 0.0}};
+        BlockPos floor = BlockPos.containing(FIELD).below();
+        for (boolean left : new boolean[] {false, true}) {
+            for (boolean wall : new boolean[] {false, true}) {
+                double side = left ? 1.0 : -1.0;
+                List<BlockPos> built = new ArrayList<>();
+                BlockPos.betweenClosed(floor.offset(-8, 0, -3), floor.offset(8, 0, 5)).forEach(pos -> built.add(pos.immutable()));
+                if (wall) {
+                    int column = left ? 3 : -3;
+                    BlockPos.betweenClosed(floor.offset(column, 1, -3), floor.offset(column, 2, 5)).forEach(pos -> built.add(pos.immutable()));
+                }
+                built.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+                List<Mob> crowd = new ArrayList<>();
+                for (double[] place : places) {
+                    Mob zombie = put(helper, EntityType.ZOMBIE, place[1]);
+                    zombie.setPos(FIELD.x + place[0] * side, FIELD.y, zombie.getZ());
+                    crowd.add(zombie);
+                }
+                patch.preTick();
+                SpecialMoves.start(patch, SpecialMove.SIDE_SWEEP, left);
+                for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE; tick++) {
+                    patch.preTick();
+                    SpecialMoves.tick(patch);
+                }
+                for (int index = 0; index < places.length; index++) {
+                    Mob zombie = crowd.get(index);
+                    double looks = Vec3.directionFromRotation(0.0F, zombie.getYRot()).x * side;
+                    int stunned = HoldStun.stunLeft(zombie);
+                    // Nobody is moved here between the ticks, so the push is played out now.
+                    for (int tick = 0; tick < 30; tick++) {
+                        zombie.travel(Vec3.ZERO);
+                    }
+                    double aside = (zombie.getX() - FIELD.x) * side;
+                    double gone = aside - places[index][0];
+                    double ahead = zombie.getZ() - FIELD.z - places[index][1];
+                    boolean right = wall ? gone > 0.5 && aside < 2.5 && stunned <= 25 : gone > 2.0 && gone < 4.5;
+                    if (!right || Math.abs(ahead) > 0.3 || !(looks < -0.9)) {
+                        wrong.add((left ? "left" : "right") + (wall ? ", wall" : "") + ", number " + index + ": went " + gone + " aside to " + aside
+                            + " and " + ahead + " ahead, looks " + looks + ", stunned for " + stunned);
+                    }
+                    zombie.discard();
+                }
+                built.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+            }
+        }
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * After a hit of the series (the author, Dec 26): the one in front of him is only shoved aside, stays on his feet and stunned, and
+     * the next ordinary hit is the second of the series and finds him without a turn. The one beside him flies off. A second sweep
+     * in the same series does the same once more.
+     */
+    @GameTest(template = "empty")
+    public static void theSweepAfterAHitGoesOnWithTheSeries(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (boolean left : new boolean[] {false, true}) {
+            double side = left ? 1.0 : -1.0;
+            ServerPlayer player = sorcerer(helper, "sorcery_test_sweep_series", FightingStyle.BRACED);
+            ServerPlayerPatch patch = patchOf(helper, player);
+            SorcererSkills.settle(player);
+            SkillContainer punches = patch.getSkill(SkillSlots.COMBO_ATTACKS);
+            if (punches.getSkill() == null) {
+                punches.setSkill(EpicFightSkills.COMBO_ATTACKS.get());
+            }
+            punches.getDataManager().setData(EpicFightSkillDataKeys.COMBO_COUNTER, 0);
+            player.setData(SorceryAttachments.CHASE, new ChaseState());
+            patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+            patch.preTick();
+            List<BlockPos> floor = new ArrayList<>();
+            BlockPos under = BlockPos.containing(FIELD).below();
+            BlockPos.betweenClosed(under.offset(-8, 0, -3), under.offset(8, 0, 6)).forEach(pos -> floor.add(pos.immutable()));
+            floor.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+            Mob near = put(helper, EntityType.ZOMBIE, 1.2);
+            Mob beside = put(helper, EntityType.ZOMBIE, 0.3);
+            beside.setPos(FIELD.x + 1.4 * side, FIELD.y, beside.getZ());
+            List<Mob> crowd = List.of(near, beside);
+            for (Mob zombie : crowd) {
+                zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+                zombie.setHealth(400.0F);
+            }
+            List<AnimationAccessor<? extends AttackAnimation>> hits = List.copyOf(SorceryStyleHits.of(FightingStyle.BRACED).combo());
+            String first = missOfTheNextHit(patch, hits.get(0), near, crowd);
+            double nearStood = near.getX();
+            double besideStood = beside.getX();
+            SpecialMoves.start(patch, SpecialMove.SIDE_SWEEP, left);
+            // The stand-in is moved by no clip: he goes the half block of the drawing here.
+            player.setPos(FIELD.x + 0.45 * side, FIELD.y, FIELD.z);
+            String second = missOfTheNextHit(patch, hits.get(1), near, crowd);
+            double nearWent = (near.getX() - nearStood) * side;
+            double besideWent = (beside.getX() - besideStood) * side;
+            boolean stands = !Stuns.isKnockedDown(near) && !Stuns.isKnockedDown(beside);
+            near.setPos(player.getX(), FIELD.y, FIELD.z + 1.2);
+            SpecialMoves.start(patch, SpecialMove.SIDE_SWEEP, left);
+            player.setPos(FIELD.x + 0.9 * side, FIELD.y, FIELD.z);
+            String third = missOfTheNextHit(patch, hits.get(2), near, () -> tickWith(patch, crowd));
+            if (!first.isEmpty() || !second.isEmpty() || !third.isEmpty() || nearWent < 0.2 || nearWent > 1.3 || besideWent < 2.0 || !stands) {
+                wrong.add((left ? "left" : "right") + ": first hit [" + first + "], second after the sweep [" + second + "], the near one went " + nearWent
+                    + ", the one beside " + besideWent + ", on their feet " + stands + ", third after a second sweep [" + third + "]");
+            }
+            crowd.forEach(Mob::discard);
+            floor.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+            player.setData(SorceryAttachments.CHASE, new ChaseState());
+            SorceryPlayers.get(player).reset();
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Presses for the next ordinary hit until it may begin. Empty when it was this one and has hurt him, who was still stunned when it began; else what went wrong. */
+    private static String missOfTheNextHit(ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit, Mob target, List<Mob> crowd) {
+        boolean waited = false;
+        boolean begins = false;
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE && !begins; tick++) {
+            // The game presses a real player onto the floor in every tick. A stand-in would count as in the air, and get the hit in the air.
+            patch.getOriginal().setOnGround(true);
+            begins = patch.getSkill(SkillSlots.COMBO_ATTACKS).requestCasting(patch, new CompoundTag());
+            if (!begins) {
+                waited = true;
+                tickWith(patch, crowd);
+            }
+        }
+        int stunned = HoldStun.stunLeft(target);
+        if (!begins || !plays(patch, hit) || waited && stunned <= 0) {
+            return "began " + begins + ", plays " + patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName() + ", he is stunned for " + stunned;
+        }
+        float before = target.getHealth();
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE && plays(patch, hit) && target.getHealth() >= before; tick++) {
+            tickWith(patch, crowd);
+        }
+        return target.getHealth() < before ? "" : "went past him: he stands at " + target.position().subtract(patch.getOriginal().position());
+    }
+
+    /** One tick of the player, and the push of the last blow carries each of these on over the floor. */
+    private static void tickWith(ServerPlayerPatch patch, List<Mob> crowd) {
+        patch.preTick();
+        SpecialMoves.tick(patch);
+        crowd.forEach(mob -> mob.travel(Vec3.ZERO));
     }
 
     /**

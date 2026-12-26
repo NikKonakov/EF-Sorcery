@@ -91,7 +91,7 @@ public enum SpecialHit {
     ELBOW_SPLASH("elbowSplash", 0.75, 1.5, 0.5F),
     /** The shoulder: far away and still on his feet. A wall behind him stops him, and then he stands stunned ({@link #stunsAtAWall}). */
     SHOULDER_SHOVE("shoulderShove", 1.3, 4.5, SpecialHit.STAGGER_SECONDS, 1.5),
-    /** The whole arm, for each one it meets. */
+    /** The whole arm, for each one it meets: all of them fly to the side it goes to ({@link #sweepsAside}). */
     SIDE_SWEEP("sideSweep", 1.5, 3.0, SpecialHit.STAGGER_SECONDS),
     /** The answer to a blow he has taken: twice the shoulder and a little more, and no block holds it. */
     BRACE_ANSWER("braceAnswer", 2.8, 5.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
@@ -340,6 +340,14 @@ public enum SpecialHit {
     /** The push goes to the right of the player and a little back: he flies past on the left, and stands behind the enemy at the end. */
     public boolean throwsToTheRight() {
         return this == CHASE_RUSH;
+    }
+
+    /**
+     * Everybody it meets is pushed straight to the side the blow goes to, wherever he stood, and nobody ahead or back: a crowd ends
+     * up at one side, and the way ahead is free (the author, Dec 26).
+     */
+    public boolean sweepsAside() {
+        return this == SIDE_SWEEP;
     }
 
     /** What the floor around a blow does. It sounds like a light blow, because it can reach many at once. */

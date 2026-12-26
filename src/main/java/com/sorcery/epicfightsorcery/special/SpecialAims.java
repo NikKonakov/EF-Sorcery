@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -39,6 +40,13 @@ public final class SpecialAims {
     private static final double RUSH_REACH_WITH_LAG = 5.0;
     /** The cartwheel and the push find whom they meet up to 60 degrees to each side of where he looks: this is the cosine. */
     private static final double IN_FRONT = 0.5;
+    /**
+     * Blocks to the side at which the drawing of the sweep ends, and how much further to that side the next hit of the series still
+     * finds somebody without a turn: the box on the fist of this style is wide. Whoever stands there already is still moved a little.
+     */
+    private static final double SWEEP_ENDS_ASIDE = 0.45;
+    private static final double NEXT_HIT_FINDS_ASIDE = 0.40;
+    private static final double SEEN_TO_MOVE = 0.20;
     /** Blocks since the last tick; less and something has stopped him. */
     private static final double STILL_RUSHING = 0.3;
     private static final float ONE_TICK = 0.05F;
@@ -193,7 +201,7 @@ public final class SpecialAims {
         ServerPlayer player = patch.getOriginal();
         SpecialCast cast = castOf(patch);
         Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
-        Vec3 aside = new Vec3(-ahead.z, 0.0, ahead.x).scale(cast.toTheLeft ? -1.0 : 1.0);
+        Vec3 aside = asideOf(ahead, cast.toTheLeft);
         float now = patch.getAnimator().getPlayerFor(null).getElapsedTime();
         // In its last tick the window is asked for the whole way, or the ones behind him would depend on how the ticks fall.
         double share = now >= phase.contact - ONE_TICK ? 1.0 : (now - phase.preDelay) / (phase.contact - phase.preDelay);
@@ -207,6 +215,31 @@ public final class SpecialAims {
                     () -> hit(patch, clip, phase, other));
             }
         }
+    }
+
+    /**
+     * Whom the sweep in the middle of a series does not send away, asked at the press: the nearest one in front of him whom the arm
+     * will meet and the next hit can still find.
+     */
+    static Optional<LivingEntity> whoStaysInReach(ServerPlayer player, float yaw, boolean toTheLeft) {
+        Vec3 ahead = SpecialPaths.ahead(yaw);
+        Vec3 aside = asideOf(ahead, toTheLeft);
+        return inFrontOf(player, player.position(), yaw, SorceryConfig.SPECIAL_SWEEP_REACH.get()).stream().filter(other -> {
+            Vec3 to = other.position().subtract(player.position());
+            double beside = to.dot(aside);
+            return beside <= SWEEP_ENDS_ASIDE + NEXT_HIT_FINDS_ASIDE && SpecialRules.hasSweptOver(to.dot(ahead), beside - SWEEP_ENDS_ASIDE, 1.0);
+        }).findFirst();
+    }
+
+    /** How many blocks the sweep shoves that one aside, counted from where it began: as far as the next hit still finds him. */
+    static float asideToTheNextHit(SpecialCast cast, LivingEntity target, float yaw) {
+        double beside = target.position().subtract(cast.tookOff).dot(asideOf(SpecialPaths.ahead(yaw), cast.toTheLeft));
+        return (float) Math.max(SEEN_TO_MOVE, SWEEP_ENDS_ASIDE + NEXT_HIT_FINDS_ASIDE - beside);
+    }
+
+    /** One block to the side the arm goes to. */
+    private static Vec3 asideOf(Vec3 ahead, boolean toTheLeft) {
+        return new Vec3(-ahead.z, 0.0, ahead.x).scale(toTheLeft ? -1.0 : 1.0);
     }
 
     /** The joined fists on the floor. When the blow is charged, his second movement will send the wave ({@link #tearOutTheWave}). */

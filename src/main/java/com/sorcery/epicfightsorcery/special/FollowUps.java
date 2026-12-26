@@ -42,6 +42,7 @@ public final class FollowUps {
         // Between two hits of the series: the shoulder, which sends one enemy away, the arm for everybody at one side, and
         // the stand against whoever is about to strike back.
         new Row(FightingStyle.BRACED, Opening.COMBO, Held.NONE, SpecialMove.SHOULDER_SHOVE),
+        // The one in front of him stays within reach, and the series goes on (extendsTheSeries).
         new Row(FightingStyle.BRACED, Opening.COMBO, Held.LEFT, SpecialMove.SIDE_SWEEP),
         new Row(FightingStyle.BRACED, Opening.COMBO, Held.RIGHT, SpecialMove.SIDE_SWEEP),
         new Row(FightingStyle.BRACED, Opening.COMBO, Held.BACK, SpecialMove.BRACE_ANSWER),
@@ -92,7 +93,7 @@ public final class FollowUps {
      * left to go on with. How often: the cooldown of the move ({@link SpecialCooldown}).
      */
     static boolean extendsTheSeries(SpecialMove move, Opening hit) {
-        return move == SpecialMove.CARTWHEEL_KICK && hit == Opening.COMBO;
+        return (move == SpecialMove.CARTWHEEL_KICK || move == SpecialMove.SIDE_SWEEP) && hit == Opening.COMBO;
     }
 
     /** Does the special key give anything new to this style after this hit, with whichever key? */
