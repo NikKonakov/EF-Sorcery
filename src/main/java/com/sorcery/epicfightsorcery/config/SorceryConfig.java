@@ -898,7 +898,7 @@ public final class SorceryConfig {
         STYLE_MAHITO_SECOND_OPEN = track(builder.comment("Seconds at the start of the second one in which he can still be hit. After that he is protected until defense.dodgeProtectedSeconds, or dashProtectedSeconds, are over.")
             .defineInRange("secondOpenSeconds", 0.10, 0.0, 2.0));
         STYLE_MAHITO_PAIR_REST = track(builder.comment("Seconds from the start of the second one until he may dash or dodge again.")
-            .defineInRange("pairRestSeconds", 1.8, 0.0, 10.0));
+            .defineInRange("pairRestSeconds", asWritten(DefenseNumbers.FOLDING_RESTS_AFTER_A_PAIR), 0.0, 10.0));
         STYLE_MAHITO_SECOND_BLOCKS.put(DefenseMove.DASH, track(builder.comment("How many blocks the second dash goes. The start value of these three is what the move was drawn with.")
             .defineInRange("secondDashBlocks", 3.6, 0.5, 8.0)));
         ModConfigSpec.DoubleValue aside = track(builder.comment("How many blocks the cartwheel goes.").defineInRange("secondAsideBlocks", 2.3, 0.2, 6.0));

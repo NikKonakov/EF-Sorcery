@@ -28,8 +28,8 @@ public record DodgesLeft(int left, int most, float next, boolean together) {
     }
 
     /**
-     * Both sides: how far the dash is back, 0 to 1; 1 = he can dash. Empty when it never has to come back, as in every
-     * style but Step-in with the start values and in Folding, where {@link #of} counts it, with a weapon in hand and for a Human: then there is nothing to draw.
+     * Both sides: how far the dash is back, 0 to 1; 1 = he can dash. Empty when it never has to come back, for
+     * Folding, whose dash {@link #of} counts with his dodges, with a weapon in hand and for a Human: then there is nothing to draw.
      */
     public static OptionalDouble dashOf(PlayerPatch<?> patch, float partialTick) {
         Optional<FightingStyle> style = StyleDodgeSkill.styleOf(patch).filter(StyleDefense::dashRestsAlone);

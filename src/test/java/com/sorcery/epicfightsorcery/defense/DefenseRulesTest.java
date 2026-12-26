@@ -47,8 +47,11 @@ class DefenseRulesTest {
                 assertTrue(style == FightingStyle.FOLDING || numbers.blocks(move) == plain.blocks(move) && further >= 0.0F,
                     "everybody dodges as far as the next, and Folding furthest: " + style.id() + " " + move);
             }
-            assertEquals(style == FightingStyle.STEP_IN || style == FightingStyle.FOLDING, numbers.dashRestSeconds() > 0.0F,
-                "the strongest dash and the first of a pair have to come back: " + style.id());
+            assertEquals(switch (style) {
+                case STEP_IN -> 2.0F;
+                case FOLDING -> DefenseNumbers.REST / 2.0F;
+                default -> DefenseNumbers.REST;
+            }, numbers.dashRestSeconds(), "Folding's dash comes back twice as fast, the strongest one slowly: " + style.id());
         }
         assertEquals(1.0F, stepIn.guardWalk(), "Step-in walks on as if there were no guard");
         assertEquals(0.0F, braced.guardWalk(), "the rock stands");

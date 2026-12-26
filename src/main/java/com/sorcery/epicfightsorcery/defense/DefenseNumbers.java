@@ -28,19 +28,28 @@ public record DefenseNumbers(float blockCost, float guardWalk, float dashStamina
                              float answerStunSeconds, float answerPushBlocks) {
 
     /**
+     * Seconds until a dash is back. Folding rests half as long, after a single dash or dodge and after a pair: he turns about more than
+     * anybody, at the same price, and so is soon out of breath (the author, Dec 26). Step-in rests longer after his mighty dash.
+     */
+    public static final float REST = 1.2F;
+    public static final float FOLDING_RESTS = REST / 2.0F;
+    /** A pair is longer than a single dash, and so is the rest after it. */
+    public static final float FOLDING_RESTS_AFTER_A_PAIR = 1.8F / 2.0F;
+
+    /**
      * First guesses for the playtest (the proposal of Dec 24, sets 1, 3, 5 and 7). The blocks are the author's of Dec 26:
      * about the same for everyone, more for Folding, who also has a second dodge, and the strongest single dash for Step-in. They are what the clips are drawn with.
      */
     public static DefenseNumbers defaultsOf(FightingStyle style) {
         return switch (style) {
             // Shield and answer: the cheapest block, the hardest answer.
-            case DIVERGENT -> new DefenseNumbers(0.6F, 0.5F, 2.0F, 2.0F, 0.0F, 0.38F, 1.2F, 0.0F, 3.0F, 1.6F, 1.6F, 1.4F, 0.4F);
+            case DIVERGENT -> new DefenseNumbers(0.6F, 0.5F, 2.0F, 2.0F, 0.0F, 0.38F, 1.2F, REST, 3.0F, 1.6F, 1.6F, 1.4F, 0.4F);
             // Always at the enemy: walks on behind the guard, and pays for it. One mighty dash, and then none for a while.
             case STEP_IN -> new DefenseNumbers(1.5F, 1.0F, 3.0F, 2.0F, 0.2F, 0.35F, 2.5F, 2.0F, 4.0F, 1.6F, 1.6F, 0.0F, 0.0F);
             // The rock: he stands, and makes room.
-            case BRACED -> new DefenseNumbers(0.8F, 0.0F, 3.0F, 4.0F, 0.0F, 0.41F, 1.5F, 0.0F, 3.0F, 1.6F, 1.6F, 1.0F, 3.5F);
-            // Out of reach: the worst block, the longest protection.
-            case FOLDING -> new DefenseNumbers(1.3F, 0.5F, 3.0F, 4.0F, 0.38F, 0.47F, 1.2F, 1.2F, 3.6F, 1.6F, 2.8F, 0.0F, 0.0F);
+            case BRACED -> new DefenseNumbers(0.8F, 0.0F, 3.0F, 4.0F, 0.0F, 0.41F, 1.5F, REST, 3.0F, 1.6F, 1.6F, 1.0F, 3.5F);
+            // Out of reach: the worst block, the longest protection, the shortest rest.
+            case FOLDING -> new DefenseNumbers(1.3F, 0.5F, 3.0F, 4.0F, 0.38F, 0.47F, FOLDING_RESTS, FOLDING_RESTS, 3.6F, 1.6F, 2.8F, 0.0F, 0.0F);
         };
     }
 

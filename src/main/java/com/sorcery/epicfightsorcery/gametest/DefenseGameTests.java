@@ -1132,16 +1132,15 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Step-in's dash is the strongest one and has to come back (the author, Dec 26): a second one is not let through and costs
-     * nothing, his dodges aside are free of that, and the mark beside his stamina is told. The other styles have no such mark:
-     * two of them dash as often as they like, and Folding's second press here is the second of his pair.
+     * Every dash has to come back (the author, Dec 26): a second one is not let through and costs nothing, his dodges aside are free of that,
+     * and the mark beside his stamina is told. Only Folding has no such mark: his second press here is the second of his pair.
      */
     @GameTest(template = "empty")
-    public static void stepInsDashNeedsARest(GameTestHelper helper) {
+    public static void everyDashNeedsARest(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
             ServerPlayerPatch patch = fighter(helper, "sorcery_defense_dash_rest", style);
-            boolean rests = style == FightingStyle.STEP_IN;
+            boolean rests = style != FightingStyle.FOLDING;
             OptionalDouble fresh = DodgesLeft.dashOf(patch, 0.0F);
             boolean first = dodgeKey(patch, DefenseMove.DASH);
             OptionalDouble used = DodgesLeft.dashOf(patch, 0.0F);
