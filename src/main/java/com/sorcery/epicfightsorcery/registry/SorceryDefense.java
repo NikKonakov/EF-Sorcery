@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.defense.GuardPunish;
 import com.sorcery.epicfightsorcery.defense.GuardZone;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
+import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.OrdinaryHit;
 import com.sorcery.epicfightsorcery.sound.FootSounds;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
@@ -101,6 +102,9 @@ public final class SorceryDefense {
      */
     private static final float ZONE_OPENS = 0.29F;
     private static final float ZONE_CLOSES = 0.37F;
+    /** Step-in's Zone: blocks ahead of him where his fist goes into the floor, and how wide it cracks there. Only a picture. */
+    private static final double FIST_IN_THE_FLOOR = 0.7;
+    private static final double SMALLEST_CRACK = 1.0;
 
     /**
      * Braced pushes his arms out in the recoil at this moment: before the next blow of a crowd can land (half a
@@ -183,12 +187,12 @@ public final class SorceryDefense {
         put(builder, FightingStyle.STEP_IN,
             builder.nextAccessor("biped/skill/compact_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.STEP_IN, 0.460F, 0.560F, 0.620F, SorceryStyleHits.RIGHT_FIST)),
-            0.085F, 0.420F, SorceryStyleHits.RIGHT_FIST, new Times(0.43F, 0.35F, 0.34F), new Times(0.35F, 0.18F, 0.19F), 1.0F);
+            0.085F, 0.640F, SorceryStyleHits.RIGHT_FIST, new Times(0.43F, 0.35F, 0.34F), new Times(0.35F, 0.18F, 0.19F), 1.0F);
         // The rock: a shoulder that goes through a crowd from the first step on.
         put(builder, FightingStyle.BRACED,
             builder.nextAccessor("biped/skill/planted_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.BRACED, 0.535F, 0.640F, 0.700F, 0.700F, SorceryStyleHits.BRACED_RIGHT)),
-            0.110F, 0.450F, SorceryStyleHits.BRACED_RIGHT, new Times(0.49F, 0.41F, 0.42F), new Times(0.40F, 0.20F, 0.21F), 0.0F);
+            0.110F, 0.550F, SorceryStyleHits.BRACED_BOTH, new Times(0.49F, 0.41F, 0.42F), new Times(0.40F, 0.20F, 0.21F), 0.0F);
         // Out of reach: aside a low loose skid, and back one long flat leap, after which he nearly falls. Then a second one, below.
         put(builder, FightingStyle.FOLDING,
             builder.nextAccessor("biped/skill/loose_b_counter", clip ->
@@ -227,7 +231,7 @@ public final class SorceryDefense {
 
     /**
      * @param punishLands when the fist of the Punish is there
-     * @param zoneStands  when he stops after the Zone, on both feet
+     * @param zoneStands  when he stops after the Zone, on both feet: Step-in is up again by then, Braced stands with his arms open
      * @param zoneLimb    what is drawn to hit in it
      * @param free        from when on he is free again
      * @param lands       the foot that carries him comes down after the way, and that is heard; the other follows
@@ -254,7 +258,12 @@ public final class SorceryDefense {
                 default -> List.of();
             },
             answer, builder.nextAccessor(name + "punish", clip -> new GuardPunish(clip, style, punishLands)),
-            builder.nextAccessor(name + "zone", clip -> SorceryStyleHits.zone(clip, style, ZONE_OPENS, ZONE_CLOSES, zoneStands, zoneLimb)), steps));
+            builder.nextAccessor(name + "zone", clip -> zone(clip, style, zoneStands, zoneLimb)), steps));
+    }
+
+    private static GuardZone zone(AnimationAccessor<GuardZone> clip, FightingStyle style, float stands, SorceryStyleHits.Limb limb) {
+        GuardZone zone = SorceryStyleHits.zone(clip, style, ZONE_OPENS, ZONE_CLOSES, stands, limb);
+        return style == FightingStyle.STEP_IN ? HitSplash.cracksTheFloor(zone, ZONE_OPENS, FIST_IN_THE_FLOOR, () -> SMALLEST_CRACK) : zone;
     }
 
     /** One dash or dodge. {@code blocks} is how far it goes, asked while it plays. */

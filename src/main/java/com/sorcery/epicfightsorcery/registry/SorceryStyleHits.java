@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
@@ -209,7 +210,7 @@ public final class SorceryStyleHits {
     static final Limb RIGHT_FIST = body -> strikers(JointColliderPair.of(body.toolR, ColliderPreset.FIST));
     private static final Limb BRACED_LEFT = body -> strikers(JointColliderPair.of(body.toolL, BRACED_FIST));
     static final Limb BRACED_RIGHT = body -> strikers(JointColliderPair.of(body.toolR, BRACED_FIST));
-    private static final Limb BRACED_BOTH = body -> strikers(
+    static final Limb BRACED_BOTH = body -> strikers(
         JointColliderPair.of(body.toolR, BRACED_FIST), JointColliderPair.of(body.toolL, BRACED_FIST));
     private static final Limb LEFT_ELBOW = body -> strikers(JointColliderPair.of(body.elbowL, ColliderPreset.FIST));
     /** Fist and elbow, so that somebody who stands close to him is met too. */
@@ -477,14 +478,16 @@ public final class SorceryStyleHits {
 
     /**
      * The Zone out of a block ({@link SorceryDefense}). It strikes, sounds and stands like {@link #answer}, only that it meets everybody
-     * around him ({@link GuardZone}).
+     * around him ({@link GuardZone}). One that is a single shock has its own sound: Epic Fight plays the swing once, when the window opens,
+     * and that is the moment it lands. Then each enemy only gets a light hit, so that a crowd does not drown it.
      */
     static GuardZone zone(AnimationAccessor<GuardZone> clip, FightingStyle style, float opens, float closes, float stands, Limb limb) {
         GuardZone zone = new GuardZone(clip, opens, closes, stands, limb.of(Armatures.BIPED.get()));
         struck(zone);
         zone.addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST);
-        zone.addProperty(AttackPhaseProperty.HIT_SOUND, BlowSounds.hit(style, HitKind.LAST));
-        zone.addProperty(AttackPhaseProperty.SWING_SOUND, BlowSounds.swing(style, HitKind.LAST));
+        Optional<SoundEvent> shock = BlowSounds.ofTheZone(style);
+        zone.addProperty(AttackPhaseProperty.HIT_SOUND, BlowSounds.hit(style, shock.isPresent() ? HitKind.COMBO : HitKind.LAST));
+        zone.addProperty(AttackPhaseProperty.SWING_SOUND, shock.orElseGet(() -> BlowSounds.swing(style, HitKind.LAST)));
         return pause(zone, closes, stands, closes);
     }
 

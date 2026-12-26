@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.sound;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
+import java.util.Optional;
 import net.minecraft.sounds.SoundEvent;
 
 /**
@@ -103,6 +104,18 @@ public final class BlowSounds {
     /** The blow of a special begins, and from now on nothing breaks it off. */
     public static SoundEvent begins(boolean heavy) {
         return (heavy ? SorcerySounds.SWING_BLOW_HEAVY : SorcerySounds.SWING_BLOW_LIGHT).get();
+    }
+
+    /**
+     * What a Zone sounds like that is one shock for everybody and no limb on its way round: Step-in's fist in the floor, Braced's clap.
+     * Heard once, whether anybody stands there or not, in place of the swing. Empty for the styles that turn round.
+     */
+    public static Optional<SoundEvent> ofTheZone(FightingStyle style) {
+        return switch (style) {
+            case STEP_IN -> Optional.of(SorcerySounds.ZONE_FLOOR.get());
+            case BRACED -> Optional.of(SorcerySounds.ZONE_CLAP.get());
+            case DIVERGENT, FOLDING -> Optional.empty();
+        };
     }
 
     /** From here on a second impact sounds like that of a whole Focus. Lag never sends less than this. */

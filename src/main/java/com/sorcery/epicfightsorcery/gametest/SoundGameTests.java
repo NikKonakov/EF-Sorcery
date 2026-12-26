@@ -14,6 +14,8 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
+import com.sorcery.epicfightsorcery.defense.GuardZone;
+import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
@@ -299,6 +301,51 @@ public final class SoundGameTests {
                 helper.assertTrue(feet.equals(List.of(push, land)),
                     step.registryName() + " sounds like " + feet.stream().map(SoundEvent::getLocation).toList());
             }
+        }
+        patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+        SorceryPlayers.get(player).reset();
+        helper.succeed();
+    }
+
+    /**
+     * The Zone with nobody around: Step-in's fist is heard in the floor, which cracks, and Braced's clap, each once and at the moment it
+     * lands, with no swing before it. The two that turn round swing. An enemy adds only a light hit to a shock.
+     */
+    @GameTest(template = "empty")
+    public static void aZoneThatIsOneShockIsHeardOnce(GameTestHelper helper) {
+        for (int x = 0; x <= 2; x++) {
+            for (int z = 0; z <= 2; z++) {
+                helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+            }
+        }
+        ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_zone");
+        ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        Vec3 middle = helper.absoluteVec(new Vec3(1.5, 2.0, 1.5));
+        player.moveTo(middle.x, middle.y, middle.z);
+        player.setOnGround(true);
+        SorceryPlayers.get(player).awaken();
+        for (FightingStyle style : FightingStyle.values()) {
+            SorceryPlayers.get(player).setFightingStyle(style);
+            AnimationAccessor<GuardZone> zone = SorceryDefense.of(style).zone();
+            List<SoundEvent> wanted = switch (style) {
+                case STEP_IN -> List.of(SorcerySounds.ZONE_FLOOR.get(), SorcerySounds.FLOOR_CRACK_SMALL.get());
+                case BRACED -> List.of(SorcerySounds.ZONE_CLAP.get());
+                case DIVERGENT -> List.of(SorcerySounds.SWING_MASSIVE_HEAVY.get());
+                case FOLDING -> List.of(SorcerySounds.SWING_QUICK_HEAVY.get());
+            };
+            boolean shock = style == FightingStyle.STEP_IN || style == FightingStyle.BRACED;
+            helper.assertTrue(zone.get().phases[0].getProperty(AttackPhaseProperty.HIT_SOUND).orElse(null)
+                == BlowSounds.hit(style, shock ? HitKind.COMBO : HitKind.LAST), zone.registryName() + " lands with another hit");
+            List<SoundEvent> sounds = heard(() -> {
+                patch.playAnimationSynchronized(zone, 0.0F);
+                for (int tick = 0; tick < TICKS_OF_THE_LONGEST_DODGE; tick++) {
+                    patch.preTick();
+                }
+            });
+            List<SoundEvent> own = sounds.stream().filter(sound -> Stream.of("zone.", "swing.", "floor.", "hit.")
+                .anyMatch(sound.getLocation().getPath()::startsWith)).toList();
+            helper.assertTrue(own.size() == wanted.size() && own.containsAll(wanted),
+                zone.registryName() + " sounds like " + own.stream().map(SoundEvent::getLocation).toList());
         }
         patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
         SorceryPlayers.get(player).reset();
