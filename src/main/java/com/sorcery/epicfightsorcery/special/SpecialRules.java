@@ -47,6 +47,7 @@ public final class SpecialRules {
             case DIVERGENT -> switch (situation) {
                 case STANDING -> SpecialMove.TWO_HAND_PUSH;
                 case RUNNING -> SpecialMove.FLYING_KICK;
+                case AIR -> SpecialMove.AXE_KICK;
                 default -> null;
             };
             case STEP_IN -> switch (situation) {
@@ -236,6 +237,20 @@ public final class SpecialRules {
      */
     public static float fallSpeed(float fallenBlocks) {
         return (float) Math.sqrt(2.0 * 0.08 * Math.max(0.0F, fallenBlocks));
+    }
+
+    /**
+     * How far someone falls in this time who has fallen so far already, in blocks. As {@link #fallSpeed} without the air's drag.
+     *
+     * @param ticks may be a part of one
+     */
+    public static float fallsIn(float fallenBlocks, float ticks) {
+        return fallSpeed(fallenBlocks) * ticks + 0.04F * ticks * ticks;
+    }
+
+    /** Health that is left when a move costs its own player some of it: it never takes the last half heart, and never gives any back. */
+    public static float healthAfterAMiss(float health, float hurts) {
+        return Math.min(health, Math.max(1.0F, health - Math.max(0.0F, hurts)));
     }
 
     /**

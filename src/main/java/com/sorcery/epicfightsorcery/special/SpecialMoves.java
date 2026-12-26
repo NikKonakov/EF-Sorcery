@@ -27,6 +27,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -426,7 +427,8 @@ public final class SpecialMoves {
         // Epic Fight empties this list when the next strike of the clip begins, so it is read every tick.
         List<LivingEntity> hit = patch.getCurrentlyActuallyHitEntities();
         boolean blockedOnlyNow = !cast.touched && !cast.blockers.isEmpty();
-        cast.touched |= !hit.isEmpty() || !cast.blockers.isEmpty();
+        // Epic Fight's list holds whom the splash of the axe kick has reached too.
+        cast.touched |= (cast.move == SpecialMove.AXE_KICK ? cast.hits > 0 : !hit.isEmpty()) || !cast.blockers.isEmpty();
         if (cast.outcome() == BlowOutcome.BLOCKED && blockedOnlyNow && cast.move == SpecialMove.GUARD_CRASH) {
             Ramming.pushBack(patch, cast.blockers);
         } else if (cast.outcome() == BlowOutcome.BLOCKED && blockedOnlyNow && cast.move == SpecialMove.CARTWHEEL_KICK) {
@@ -491,6 +493,9 @@ public final class SpecialMoves {
                 if (cast.move.isLeap()) {
                     Chasing.leapMissed(player);
                 }
+                if (cast.move == SpecialMove.AXE_KICK) {
+                    hurtsHisFoot(player);
+                }
             });
         }
         tellOutcome(player, cast.outcome());
@@ -547,6 +552,20 @@ public final class SpecialMoves {
             HoldStun.afterParry(player, attacker, answer.clock(patch).after(BlowOutcome.MISSED).secondsUntil(answer.phases[0].contact));
         }
         FightLog.note(player, "Braced against " + attacker.getName().getString() + ": the answer follows.");
+    }
+
+    /**
+     * The heel has met nothing but the floor (the author, Dec 25: "a miss: a little damage to himself"). Health and not a blow: a blow
+     * would break the ending off and could be blocked by armor. It never kills him.
+     */
+    private static void hurtsHisFoot(ServerPlayer player) {
+        float left = SpecialRules.healthAfterAMiss(player.getHealth(), SorceryConfig.SPECIAL_AXE_MISS_HURTS.get().floatValue());
+        if (player.getAbilities().invulnerable || left >= player.getHealth()) {
+            return;
+        }
+        player.setHealth(left);
+        player.serverLevel().playSound(null, player, SoundEvents.PLAYER_HURT, player.getSoundSource(), 0.7F, 1.0F);
+        FightLog.note(player, "His heel hits the floor, and it hurts him.");
     }
 
     /** The clip that goes on when this part of the move has met nobody. */
@@ -734,7 +753,9 @@ public final class SpecialMoves {
             return;
         }
         SpecialCast cast = castOf(now.player());
-        cast.hits++;
+        if (now.hit().countsAsAHit()) {
+            cast.hits++;
+        }
         cast.damage += damage;
         cast.stompKilled |= now.hit() == SpecialHit.ELBOW_STOMP && !event.getTarget().isAlive();
         if (event.getTarget() == cast.pressed) {
@@ -890,7 +911,7 @@ public final class SpecialMoves {
 
     private static void blockedBy(LivingEntity blocker, DamageSource source) {
         Blow now = blow;
-        if (now != null && source.getEntity() == now.player()) {
+        if (now != null && source.getEntity() == now.player() && now.hit().countsAsAHit()) {
             castOf(now.player()).blockers.add(blocker);
         }
     }

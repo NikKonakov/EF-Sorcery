@@ -74,6 +74,10 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> FLYING_KICK;
     /** Nobody was there: he comes down on the other foot, jumps on off it, somersaults with a turn and kneels, facing ahead. */
     public static AnimationAccessor<MissAnimation> FLYING_KICK_MISS;
+    /** Base, in the air: the heel comes down from above. */
+    public static AnimationAccessor<SpecialAnimation> AXE_KICK;
+    /** Only the floor was there: it hurts, he hops on the left foot, holds the knee, and sets the foot down with care. */
+    public static AnimationAccessor<MissAnimation> AXE_KICK_MISS;
     public static AnimationAccessor<SpecialAnimation> GUARD_CRASH;
     /** The end of Guard Crash when the ram met nobody: he stumbles on and stands open. */
     public static AnimationAccessor<MissAnimation> GUARD_CRASH_MISS;
@@ -292,6 +296,10 @@ public final class SorcerySpecials {
 
     /** In {@link #FLYING_KICK}: the kick is over, and with nobody hit {@link #FLYING_KICK_MISS} goes on from this picture. */
     private static final float FLYING_KICKED = 1.133F;
+    /** In {@link #AXE_KICK}: the leg is up beside the head; the heel is on the floor; and with nobody hit {@link #AXE_KICK_MISS} goes on. */
+    private static final float AXE_WAITS = 0.465F;
+    private static final float AXE_LANDS = 0.600F;
+    private static final float AXE_KICKED = 0.700F;
     /** In {@link #GUARD_CRASH}: with nobody hit by now, {@link #GUARD_CRASH_MISS} goes on from this picture. */
     public static final float CRASH_MISSED = 1.800F;
     /** In {@link #DROPKICK}: the kick is over, and with nobody hit {@link #DROPKICK_MISS} goes on from this picture. */
@@ -403,6 +411,7 @@ public final class SorcerySpecials {
         return switch (move) {
             case TWO_HAND_PUSH -> TWO_HAND_PUSH;
             case FLYING_KICK -> FLYING_KICK;
+            case AXE_KICK -> AXE_KICK;
             case RETURN_BLOW -> RETURN_BLOW;
             case GUARD_CRASH -> GUARD_CRASH;
             case FINAL_BLOW -> FINAL_BLOW;
@@ -497,6 +506,7 @@ public final class SorcerySpecials {
         return Optional.ofNullable(switch (move) {
             case TWO_HAND_PUSH -> new Miss(TWO_HAND_PUSH_MISS, PUSHED);
             case FLYING_KICK -> new Miss(FLYING_KICK_MISS, FLYING_KICKED);
+            case AXE_KICK -> new Miss(AXE_KICK_MISS, AXE_KICKED);
             case GUARD_CRASH -> new Miss(GUARD_CRASH_MISS, CRASH_MISSED);
             case DROPKICK -> new Miss(DROPKICK_MISS, DROPKICK_MISSED);
             case SLIDE -> new Miss(SLIDE_MISS, SLIDE_MISSED);
@@ -835,6 +845,9 @@ public final class SorcerySpecials {
         FLYING_KICK = builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick", SorcerySpecials::flyingKick);
         FLYING_KICK_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.FLYING_KICK, 1.100F, 1.350F)));
+        AXE_KICK = builder.nextAccessor("biped/skill/divergent_fist_b_axe_kick", SorcerySpecials::axeKick);
+        AXE_KICK_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_axe_kick_miss", clip ->
+            staggers(clip, SpecialTiming.missed(SpecialPhases.AXE_KICK, 0.830F, 0.900F)));
     }
 
     /**
@@ -849,6 +862,20 @@ public final class SorcerySpecials {
             .outOfASprint(charge(SpecialPhases.FLYING_KICK, 1.10F, jumps, 1.080F, new RunUp.Later(4.4F, 0.600F, 0.180F),
                 new RunUp.Later(6.6F, 0.450F, 0.390F), new RunUp.Later(8.3F, 0.220F, 0.700F)))
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+    }
+
+    /**
+     * He falls as the game lets him fall, and in the fall he goes up to one block further than drawn, so that an enemy stands under
+     * his heel. The leg waits beside his head until the floor is near: the heel meets it at the clip's own moment.
+     */
+    private static SpecialAnimation axeKick(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.AXE_KICK, AXE_WAITS, AXE_LANDS - 0.017F, AXE_KICKED, 0.750F, 1.250F).down();
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.050F, AXE_WAITS), AXE_LANDS, 0.90F, () -> LEAPS_FURTHER);
+        return new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.AXE_KICK), SpecialAims::axeKick,
+            SpecialPaths.waitsForTheFall(AXE_WAITS, AXE_LANDS), strike(timing, 0.0F, AXE_WAITS, AXE_LANDS, foot(body().legR)))
+            .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0));
     }
 
     /**

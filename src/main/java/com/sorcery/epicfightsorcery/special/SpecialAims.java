@@ -49,6 +49,7 @@ public final class SpecialAims {
     private static final double OUT_OF_A_HOP = 0.7;
     private static final double STOMP_AHEAD = 0.4;
     private static final double HAMMER_AHEAD = 0.85;
+    private static final double HEEL_AHEAD = 0.6;
     /** The server may still see a falling player this far above the floor when he is down on his own screen. */
     static final double MOST_ABOVE_FLOOR = 4.0;
 
@@ -224,6 +225,12 @@ public final class SpecialAims {
     public static void hammer(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         strikeFloor(patch, clip, phase, HAMMER_AHEAD, SorceryConfig.specialDamage(clip.hitOf(phase)), SpecialHit.HAMMER_SPLASH,
             SorceryConfig.SPECIAL_HAMMER_RADIUS.get(), false);
+    }
+
+    /** The heel of Base's axe kick: whoever stands under it, and a small splash around him. */
+    public static void axeKick(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        strikeFloor(patch, clip, phase, HEEL_AHEAD, SorceryConfig.specialDamage(clip.hitOf(phase)), SpecialHit.AXE_SPLASH,
+            SorceryConfig.SPECIAL_AXE_RADIUS.get(), false);
     }
 
     /**

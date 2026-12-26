@@ -204,6 +204,9 @@ class SorceryConfigTest {
         keys.put("special.topRadius", null);
         keys.put("special.cartwheelReach", null);
         keys.put("special.pushReach", null);
+        // The author, Dec 25: a miss of the kick in the air costs Base a little.
+        keys.put("special.axeKickRadius", null);
+        keys.put("special.axeKickMissHurts", 1.0);
         keys.put("special.returnCatchUpBlocks", null);
         keys.put("special.headbuttCrackBlocks", null);
         keys.put("special.headbuttBrokenCrackBlocks", null);

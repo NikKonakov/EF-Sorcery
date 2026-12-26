@@ -287,6 +287,8 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_TOP_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_CARTWHEEL_REACH;
     public static final ModConfigSpec.DoubleValue SPECIAL_PUSH_REACH;
+    public static final ModConfigSpec.DoubleValue SPECIAL_AXE_RADIUS;
+    public static final ModConfigSpec.DoubleValue SPECIAL_AXE_MISS_HURTS;
     private static final ModConfigSpec.DoubleValue SPECIAL_RETURN_CATCH_UP;
     public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_CRACK;
     public static final ModConfigSpec.DoubleValue SPECIAL_HEADBUTT_BROKEN_CRACK;
@@ -849,6 +851,12 @@ public final class SorceryConfig {
             .comment("Blocks from Base, when his push with both hands arrives, to the edge of a body in front of him that it still moves. Everybody there is pushed.",
                 "Drawn, the palms come 0.9 blocks ahead of him.")
             .defineInRange("pushReach", 1.4, 0.5, 6.0));
+        SPECIAL_AXE_RADIUS = track(builder
+            .comment("Blocks round the place where the heel of Base's kick in the air comes down within which the floor hurts other enemies.")
+            .defineInRange("axeKickRadius", 2.0, 0.0, 16.0));
+        SPECIAL_AXE_MISS_HURTS = track(builder
+            .comment("Health this kick costs Base when it meets nobody but the floor; 1 is half a heart. It never takes the last half heart.")
+            .defineInRange("axeKickMissHurts", 1.0, 0.0, 20.0));
         SPECIAL_RETURN_CATCH_UP = track(builder
             .comment("Blocks the first step of Base's Return Blow goes further than drawn, to reach an enemy whom the hit before has pushed away.",
                 "After the last hit of the series, which pushes 2.5 blocks, it takes about 2.")

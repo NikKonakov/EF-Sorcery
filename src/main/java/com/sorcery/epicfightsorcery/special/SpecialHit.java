@@ -22,6 +22,10 @@ public enum SpecialHit {
     TWO_HAND_PUSH("twoHandPush", 3.2, 4.0, SpecialHit.STAGGER_SECONDS, 1.5),
     /** The heel out of the flight, with the whole run behind it: heavy as the kick of the slide, and with the lift he flies as far. A block stops it. */
     FLYING_KICK("flyingKick", 4.5, 2.8, SpecialHit.KNOCKDOWN),
+    /** The heel from above. It breaks a block, and then the enemy staggers on the spot. */
+    AXE_KICK("axeKick", 2.8, 0.0, SpecialHit.KNOCKDOWN, SpecialHit.BREAKS),
+    /** The floor around it, 0.4 of the kick, also when the heel has met nobody ({@link #countsAsAHit}). */
+    AXE_SPLASH("axeSplash", 1.1, 1.0, 0.5F),
     /** Return Blow, right out of the block. The two jabs push nobody, or the hook would come too short. */
     RETURN_RIGHT_JAB("returnRightJab", 1.2, 0.0, 0.5F),
     RETURN_LEFT_JAB("returnLeftJab", 1.2, 0.0, 0.5F),
@@ -158,7 +162,7 @@ public enum SpecialHit {
     /** Whose special it belongs to. */
     public FightingStyle style() {
         return switch (this) {
-            case TWO_HAND_PUSH, FLYING_KICK, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
+            case TWO_HAND_PUSH, FLYING_KICK, AXE_KICK, AXE_SPLASH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_HOOK, CRASH_RAM -> FightingStyle.DIVERGENT;
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_HOOK, COUNTER_PUNCH, COUNTER_LAST,
                  RISING_UPPERCUT, AIR_KICK -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_STOMP, ELBOW_DROP, ELBOW_SPLASH, SHOULDER_SHOVE,
@@ -241,7 +245,7 @@ public enum SpecialHit {
      */
     public boolean staggersWhoeverBlocks() {
         return this == CHASE_STOMP || this == CHASE_TOP || this == DROPKICK || this == COUNTER_LAST
-            || this == RISING_UPPERCUT || this == AIR_KICK;
+            || this == RISING_UPPERCUT || this == AIR_KICK || this == AXE_KICK;
     }
 
     /** The same, and he does not keep his place: he staggers far back ({@code special.dropkickBrokenPushBlocks}). */
@@ -321,12 +325,21 @@ public enum SpecialHit {
 
     /** What the floor around a blow does. It sounds like a light blow, because it can reach many at once. */
     public boolean isSplash() {
-        return this == GROUND_SPLASH || this == HAMMER_SPLASH || this == ELBOW_SPLASH || this == CHASE_STOMP_SPLASH;
+        return this == GROUND_SPLASH || this == HAMMER_SPLASH || this == ELBOW_SPLASH || this == CHASE_STOMP_SPLASH || this == AXE_SPLASH;
+    }
+
+    /**
+     * False for a splash that says nothing about the move: whoever was next to the heel has felt the floor, but the kick has
+     * gone past, with the ending and the price of a miss (the author, Dec 25).
+     */
+    public boolean countsAsAHit() {
+        return this != AXE_SPLASH;
     }
 
     /** It goes over the floor or comes down on it, so nobody gets out of its way with a step to the side ({@link Counter}). */
     public boolean hitsTheFloor() {
-        return isSplash() || this == GROUND_BLOW || this == HAMMER || this == DROPKICK_CHASE || this == ELBOW_DROP || this == CHASE_STOMP || this == CHASE_LOW;
+        return isSplash() || this == GROUND_BLOW || this == HAMMER || this == DROPKICK_CHASE || this == ELBOW_DROP || this == CHASE_STOMP
+            || this == CHASE_LOW || this == AXE_KICK;
     }
 
     /** False for a splash, because the Focus goes into the enemy the move was meant for, and for a kick before the last one. */

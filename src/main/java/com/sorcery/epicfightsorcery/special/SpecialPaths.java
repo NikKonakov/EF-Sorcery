@@ -608,6 +608,22 @@ public final class SpecialPaths {
         };
     }
 
+    /**
+     * The same for a move that falls as the game lets him fall: the clip waits until the rest of the fall takes as long as the
+     * rest of the way to the landing. Both sides know how far he has fallen.
+     */
+    public static PlaybackSpeedModifier waitsForTheFall(float holdAt, float landing) {
+        return (self, patch, speed, prevElapsedTime, elapsedTime) -> {
+            LivingEntity faller = patch.getOriginal();
+            float ticks = (landing - holdAt) / TICK;
+            if (prevElapsedTime + TICK * speed <= holdAt || prevElapsedTime > holdAt + 0.001F || isCaught(faller)
+                    || heightAboveFloor(faller, 16.0) <= SpecialRules.fallsIn(faller.fallDistance, ticks)) {
+                return speed;
+            }
+            return Math.max(0.0F, (holdAt - prevElapsedTime) / TICK);
+        };
+    }
+
     /** On the floor already, or in something that ends a fall. */
     static boolean isCaught(LivingEntity faller) {
         return faller.onGround() || faller.isInWater() || faller.isInLava() || faller.onClimbable() || faller.isFallFlying()

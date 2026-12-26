@@ -43,7 +43,7 @@ class SpecialRulesTest {
     void whatTheKeyGivesDependsOnStyleAndSituation() {
         assertEquals(Optional.of(SpecialMove.TWO_HAND_PUSH), SpecialRules.pick(FightingStyle.DIVERGENT, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.FLYING_KICK), SpecialRules.pick(FightingStyle.DIVERGENT, Situation.RUNNING));
-        assertEquals(Optional.empty(), SpecialRules.pick(FightingStyle.DIVERGENT, Situation.AIR));
+        assertEquals(Optional.of(SpecialMove.AXE_KICK), SpecialRules.pick(FightingStyle.DIVERGENT, Situation.AIR));
         assertEquals(Optional.of(SpecialMove.FINAL_BLOW), SpecialRules.pick(FightingStyle.STEP_IN, Situation.STANDING));
         assertEquals(Optional.of(SpecialMove.SLIDE), SpecialRules.pick(FightingStyle.STEP_IN, Situation.RUNNING));
         assertEquals(Optional.of(SpecialMove.AIR_KICK), SpecialRules.pick(FightingStyle.STEP_IN, Situation.AIR));
@@ -232,6 +232,7 @@ class SpecialRulesTest {
         double plain = 1.0 / StyleStrengths.secondsPerHit(FightingStyle.DIVERGENT);
         assertWorth(plain, secondsOfAHit(SpecialPhases.TWO_HAND_PUSH), SpecialHit.TWO_HAND_PUSH);
         assertWorth(plain, secondsOfAHit(SpecialPhases.FLYING_KICK) + 0.9 * 0.32 * SpecialHit.FLYING_KICK.impactShare(), SpecialHit.FLYING_KICK);
+        assertWorth(plain, secondsOfAHit(SpecialPhases.AXE_KICK), SpecialHit.AXE_KICK);
         assertWorth(plain, secondsOfAHit(SpecialPhases.RETURN_BLOW), SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_HOOK);
         // Three quarters of a second of wind-up with an enemy within six blocks. Further away nobody could punch him either.
         SpecialPhases ram = SpecialPhases.GUARD_CRASH;
@@ -350,6 +351,26 @@ double share = damage / (punchesPerSecond * seconds);
         assertEquals(-0.1F, SpecialRules.wayOfASeries(-0.1F, 0.4F, 1.2F, 2.0F, 0.0F, 3.0F, 0.95F), CLOSE);
     }
 
+    /** The author, Dec 25: a miss of the kick in the air hurts him a little, and its splash hurts less than the kick. */
+    @Test
+    void aMissedAxeKickCostsALittleAndNeverTheLastHalfHeart() {
+        assertEquals(19.0F, SpecialRules.healthAfterAMiss(20.0F, 1.0F), CLOSE);
+        assertEquals(1.0F, SpecialRules.healthAfterAMiss(1.5F, 1.0F), CLOSE);
+        assertEquals(0.5F, SpecialRules.healthAfterAMiss(0.5F, 1.0F), CLOSE);
+        assertEquals(20.0F, SpecialRules.healthAfterAMiss(20.0F, -3.0F), CLOSE);
+        assertEquals(0.4, SpecialHit.AXE_SPLASH.defaultDamage() / SpecialHit.AXE_KICK.defaultDamage(), 0.02);
+        assertTrue(SpecialHit.AXE_SPLASH.isSplash() && !SpecialHit.AXE_SPLASH.countsAsAHit() && SpecialHit.AXE_KICK.staggersWhoeverBlocks());
+    }
+
+    @Test
+    void whoeverHasFallenFartherFallsFaster() {
+        // Out of rest: the first tick of a fall is less than a tenth of a block.
+        assertEquals(0.04F, SpecialRules.fallsIn(0.0F, 1.0F), CLOSE);
+        // Four ticks after a fall of four blocks: a little over three.
+        assertEquals(3.84F, SpecialRules.fallsIn(4.0F, 4.0F), 0.01F);
+        assertTrue(SpecialRules.fallsIn(10.0F, 2.7F) > SpecialRules.fallsIn(1.0F, 2.7F));
+    }
+
     /** From straight ahead round one side to a little behind him; the other side and his back are left out. */
     @Test
     void theSweepPassesEverybodyAtOneSide() {
@@ -445,7 +466,7 @@ double share = damage / (punchesPerSecond * seconds);
     void onlyTheHeaviestBlowsGoThroughABlock() {
         assertEquals(EnumSet.of(SpecialHit.FINAL_BLOW, SpecialHit.GROUND_BLOW, SpecialHit.DROPKICK, SpecialHit.DROPKICK_CHASE, SpecialHit.HAMMER,
                 SpecialHit.BRACE_ANSWER, SpecialHit.CHASE_HEADBUTT, SpecialHit.CHASE_STOMP, SpecialHit.CHASE_TOP,
-                SpecialHit.COUNTER_HOOK, SpecialHit.COUNTER_LAST, SpecialHit.RISING_UPPERCUT, SpecialHit.AIR_KICK),
+                SpecialHit.COUNTER_HOOK, SpecialHit.COUNTER_LAST, SpecialHit.RISING_UPPERCUT, SpecialHit.AIR_KICK, SpecialHit.AXE_KICK),
             Arrays.stream(SpecialHit.values()).filter(SpecialHit::breaksBlockByDefault).collect(Collectors.toCollection(() -> EnumSet.noneOf(SpecialHit.class))));
         for (SpecialHit hit : SpecialHit.values()) {
             assertTrue(hit.defaultBlockDamage() >= 1.0, hit.key());

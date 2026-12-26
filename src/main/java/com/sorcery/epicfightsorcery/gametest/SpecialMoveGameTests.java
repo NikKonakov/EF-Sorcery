@@ -307,7 +307,7 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.CHASE_STORM_HOP, SorcerySpecials.CHASE_OFF_FAR, SorcerySpecials.RISING_UPPERCUT, SorcerySpecials.AIR_KICK,
             SorcerySpecials.ELBOW_DROP, SorcerySpecials.ELBOW_DROP_SHORT, SorcerySpecials.ELBOW_DROP_TURNED, SorcerySpecials.ELBOW_STOMP);
         List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.TWO_HAND_PUSH, SorcerySpecials.TWO_HAND_PUSH_NEAR,
-            SorcerySpecials.FLYING_KICK, SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
+            SorcerySpecials.FLYING_KICK, SorcerySpecials.AXE_KICK, SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
             SorcerySpecials.GROUND_WAVE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER,
             SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.SIDE_SWEEP_LEFT, SorcerySpecials.BRACE_ANSWER_STRIKE,
             SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
@@ -501,6 +501,47 @@ public final class SpecialMoveGameTests {
         var event = new yesman.epicfight.api.event.types.entity.StunnedEvent(null, patch, yesman.epicfight.world.damagesource.StunType.SHORT);
         yesman.epicfight.api.event.EpicFightEventHooks.Entity.ON_STUNNED.postWithListener(event, patch.getEventListener());
         return !event.isCanceled();
+    }
+
+    /**
+     * Whoever stands under the heel gets the kick alone, whoever stands next to him the floor. With nobody under it the floor still
+     * hurts him, but the kick has missed and costs the player half a heart, only never the last one.
+     */
+    @GameTest(template = "empty")
+    public static void theAxeKickSplashesAndAMissHurtsHimself(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_axe_kick", FightingStyle.DIVERGENT);
+        player.getAbilities().invulnerable = false;
+        ServerPlayerPatch patch = patchOf(helper, player);
+        Mob under = put(helper, EntityType.ZOMBIE, 0.8);
+        Mob beside = put(helper, EntityType.ZOMBIE, 0.8);
+        beside.setPos(FIELD.x + 1.7, FIELD.y, FIELD.z + 0.8);
+        float full = under.getHealth();
+        boolean[] missed = {false, false, false};
+        player.setHealth(10.0F);
+        play(patch, SpecialMove.AXE_KICK, time -> missed[0] |= plays(patch, SorcerySpecials.AXE_KICK_MISS));
+        float kicked = full - under.getHealth();
+        float splashed = full - beside.getHealth();
+        float after = player.getHealth();
+        boolean lies = Stuns.isKnockedDown(under) && !Stuns.isKnockedDown(beside);
+        under.discard();
+        beside.discard();
+        // Far enough aside that he does not go up to it, and near enough for the splash.
+        Mob alone = put(helper, EntityType.ZOMBIE, 0.8);
+        alone.setPos(FIELD.x + 1.7, FIELD.y, FIELD.z + 0.8);
+        play(patch, SpecialMove.AXE_KICK, time -> missed[1] |= plays(patch, SorcerySpecials.AXE_KICK_MISS));
+        float floor = full - alone.getHealth();
+        float paid = after - player.getHealth();
+        alone.discard();
+        player.setHealth(1.0F);
+        play(patch, SpecialMove.AXE_KICK, time -> missed[2] |= plays(patch, SorcerySpecials.AXE_KICK_MISS));
+        float last = player.getHealth();
+        player.setHealth(player.getMaxHealth());
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(!missed[0] && after == 10.0F && kicked > 0.0F && splashed > 0.0F && splashed < 0.6F * kicked && lies,
+            "the kick took " + kicked + ", the floor " + splashed + ", lies " + lies + ", missed " + missed[0] + ", health " + after);
+        helper.assertTrue(missed[1] && floor > 0.0F && Math.abs(paid - 1.0F) < 0.01F, "past him: missed " + missed[1] + ", the floor took " + floor + ", it cost " + paid);
+        helper.assertTrue(missed[2] && last == 1.0F, "with half a heart he has " + last + " left");
+        helper.succeed();
     }
 
     /** One heavy kick for the one in the way: he flies and lies. With nobody there the player rolls on through the air. */
@@ -1777,7 +1818,8 @@ public final class SpecialMoveGameTests {
         boolean staggersOn = expected == BlowOutcome.MISSED && (move == SpecialMove.GUARD_CRASH || move == SpecialMove.DROPKICK
             || move == SpecialMove.SLIDE || move == SpecialMove.HAMMER || move.isLeap() && move != SpecialMove.CHASE_OFF
             || move == SpecialMove.SHOULDER_SHOVE || move == SpecialMove.SIDE_SWEEP || move == SpecialMove.BRACE_ANSWER || move == SpecialMove.CARTWHEEL_KICK
-            || move == SpecialMove.RISING_UPPERCUT || move == SpecialMove.AIR_KICK || move == SpecialMove.TWO_HAND_PUSH || move == SpecialMove.FLYING_KICK);
+            || move == SpecialMove.RISING_UPPERCUT || move == SpecialMove.AIR_KICK || move == SpecialMove.TWO_HAND_PUSH || move == SpecialMove.FLYING_KICK
+            || move == SpecialMove.AXE_KICK);
         if (staggersOn ? stood[0] > 0 : stood[0] * TICK < SHORTEST_POSE - 0.001F) {
             faults.add("stood for " + stood[0] * TICK + " s");
         }
@@ -1880,7 +1922,7 @@ public final class SpecialMoveGameTests {
         attacker.moveTo(FIELD.x, FIELD.y, FIELD.z + 1.2, 180.0F, 0.0F);
         ServerPlayerPatch striker = patchOf(helper, attacker);
         List<String> wrong = new ArrayList<>();
-        List<AnimationAccessor<SpecialAnimation>> clips = List.of(SorcerySpecials.TWO_HAND_PUSH, SorcerySpecials.FLYING_KICK, SorcerySpecials.RETURN_BLOW,
+        List<AnimationAccessor<SpecialAnimation>> clips = List.of(SorcerySpecials.TWO_HAND_PUSH, SorcerySpecials.FLYING_KICK, SorcerySpecials.AXE_KICK, SorcerySpecials.RETURN_BLOW,
             SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW,
             SorcerySpecials.SLIDE, SorcerySpecials.GROUND_BLOW, SorcerySpecials.DROPKICK, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER,
             SorcerySpecials.ELBOW_DROP, SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.BRACE_ANSWER_STRIKE,

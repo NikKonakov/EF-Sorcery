@@ -181,6 +181,7 @@ public record StyleStrengths(double damage, double reach, double enemies) {
         return switch (move) {
             case TWO_HAND_PUSH -> List.of(SpecialHit.TWO_HAND_PUSH);
             case FLYING_KICK -> List.of(SpecialHit.FLYING_KICK);
+            case AXE_KICK -> List.of(SpecialHit.AXE_KICK);
             case RETURN_BLOW -> List.of(SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_HOOK);
             case GUARD_CRASH -> List.of(SpecialHit.CRASH_RAM);
             case FINAL_BLOW -> List.of(SpecialHit.FINAL_BLOW);
@@ -254,7 +255,7 @@ public record StyleStrengths(double damage, double reach, double enemies) {
             case CHASE_STOMP -> 1.4 + HEAVY_CATCHES_UP + FLOOR_BLOW;
             case CHASE_TOP -> 0.62 + HEAVY_CATCHES_UP + TOP_RADIUS + HALF_A_BODY;
             // Out of a sprint and out of a jump: not counted.
-            case FLYING_KICK, GUARD_CRASH, SLIDE, AIR_KICK, DROPKICK, ELBOW_DROP -> throw new IllegalArgumentException(move.id());
+            case FLYING_KICK, AXE_KICK, GUARD_CRASH, SLIDE, AIR_KICK, DROPKICK, ELBOW_DROP -> throw new IllegalArgumentException(move.id());
         };
     }
 
@@ -267,7 +268,7 @@ public record StyleStrengths(double damage, double reach, double enemies) {
             };
         }
         return switch (specialOf(move)) {
-            case GROUND_BLOW, HAMMER, ELBOW_DROP, SIDE_SWEEP, CHASE_LOW -> CROWD;
+            case AXE_KICK, GROUND_BLOW, HAMMER, ELBOW_DROP, SIDE_SWEEP, CHASE_LOW -> CROWD;
             // The others get a share only (SpecialHit.weakensInACrowd).
             case CHASE_STOMP, CHASE_TOP -> 1.0 + (CROWD - 1) * CROWD_SHARE;
             // Everybody but the one behind him.
