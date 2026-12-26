@@ -17,7 +17,7 @@ import net.minecraft.client.gui.GuiGraphics;
  * Focus and wide open when a blow is ready. The red seals on the left post are the step ({@link StepSign}).
  * <p>
  * Where the screen has too little room for a shape, the low gate stands in for it, and where even
- * that is too wide, a narrow form of it with the two numbers ({@link #sizeFor}).
+ * that is too wide, a narrow form of it with one number ({@link #sizeFor}).
  */
 final class GateLooks {
     private GateLooks() {}
@@ -31,12 +31,12 @@ final class GateLooks {
     /** The posts of the high gates have room for wider seals. */
     private static final int WIDE_SEAL = 4;
 
-    /** The wide gate, horns included. Its bars get longer up to the second number. */
+    /** The wide gate, horns included. Its bars get longer where there is room, up to the second number here. */
     static final int WIDE_SMALLEST = 118;
     static final int WIDE_LARGEST = 124;
     static final int ROUND_WIDTH = 106;
     static final int GATE_HEIGHT = 43;
-    /** The low gate, horns included. Narrower than the second number it has only the two numbers. */
+    /** The low gate, horns included. Narrower than the second number here it is {@link #oneNumber}. */
     static final int LOW_LARGEST = 98;
     static final int LOW_SMALLEST = 62;
     static final int LOW_HEIGHT = 39;
@@ -63,7 +63,7 @@ final class GateLooks {
         return lowSizeFor(room);
     }
 
-    /** The size of the low gate; its width is 0, "draw nothing", where not even the two numbers fit. */
+    /** The size of the low gate; its width is 0, "draw nothing", where not even the one number fits. */
     static UiSize lowSizeFor(int room) {
         return new UiSize(room < CeHudLayout.MIN_WIDTH + 2 * SIDE ? 0 : Math.min(LOW_LARGEST, room), LOW_HEIGHT);
     }
@@ -89,7 +89,6 @@ final class GateLooks {
 
         Font font = Minecraft.getInstance().font;
         energyNumber(graphics, font, right, ROOF + 14, status);
-        focusNumber(graphics, font, right, ROOF + 23, status);
         blow(graphics, font, left - 1, ROOF + 22, status);
 
         int windowLeft = size.width() - SIDE - FocusRing.SIZE;
@@ -133,7 +132,6 @@ final class GateLooks {
 
         Font font = Minecraft.getInstance().font;
         energyNumber(graphics, font, numbersRight, ROOF + 6, status);
-        focusNumber(graphics, font, numbersRight, ROOF + 19, status);
         eye(graphics, archLeft + 5, ROOF + 8, status);
         // In the middle of the plate under the arch. The spark's picture has a dark edge one pixel wide on its left.
         blow(graphics, font, archLeft + 1 + (PLATE - blowWidth(font, status) + 1) / 2, ROOF + 21, status);
@@ -160,7 +158,7 @@ final class GateLooks {
         int width = size.width() - 2 * SIDE - 9;
         Font font = Minecraft.getInstance().font;
         if (size.width() < LOW_SMALLEST) {
-            twoNumbers(graphics, font, left, width, status);
+            oneNumber(graphics, font, left, width, status);
         } else {
             energyBar(graphics, left, ROOF + 14, width, 5, status);
             focusBar(graphics, GateArt.FOCUS_LOW, left, ROOF + 20, width, status);
@@ -178,56 +176,46 @@ final class GateLooks {
     }
 
     /**
-     * The numbers over the low gate's bars. Where not all of them fit, the spark beside the damage
-     * goes first and the size of the pool next. That is decided by the largest numbers there can
+     * The numbers over the low gate's bars. Where not all of them fit, the size of the pool goes
+     * first and the spark beside the damage next. That is decided by the largest numbers there can
      * be, so nothing comes and goes while the numbers change.
      */
     private static void lowNumbers(GuiGraphics graphics, Font font, int left, int width, EnergyStatus status) {
-        int right = left + width;
         String capacity = Integer.toString(CeHudLayout.wholeNumber(status.capacity()));
         int smallWidth = (capacity.length() + 1) * GateArt.DIGIT_STEP + 1;
-        int damageWidth = Math.max(width(font, "4.5"), width(font, status.blows().damageText()));
-        int free = width - width(font, capacity) - width(font, "100%") - damageWidth;
-        boolean both = free - smallWidth >= 2 * NUMBER_GAP;
-        boolean showDamage = both || free >= 2 * NUMBER_GAP;
-        boolean showPool = both || !showDamage && free + damageWidth - smallWidth >= NUMBER_GAP;
-        boolean showSpark = both && free - smallWidth - GateArt.SPARK.width() - 1 >= 2 * NUMBER_GAP;
+        String damage = status.blows().damageText();
+        int free = width - width(font, capacity) - Math.max(width(font, "4.5"), width(font, damage)) - NUMBER_GAP;
+        boolean showPool = free >= smallWidth;
+        boolean showSpark = free - (showPool ? smallWidth : 0) >= GateArt.SPARK.width() + 1;
 
-        int energyEnd = left + width(font, energyText(status));
         if (showPool) {
-            energyEnd += smallWidth;
-            energyNumber(graphics, font, energyEnd, ROOF + 4, status);
+            energyNumber(graphics, font, left + width(font, energyText(status)) + smallWidth, ROOF + 4, status);
         } else {
             text(graphics, font, energyText(status), left, ROOF + 4, GateArt.WHITE);
         }
-        focusNumber(graphics, font, right, ROOF + 4, status);
-        int middle = (energyEnd + right - width(font, focusText(status))) / 2;
         if (showSpark) {
-            blow(graphics, font, middle - blowWidth(font, status) / 2, ROOF + 3, status);
-        } else if (showDamage) {
-            String damage = status.blows().damageText();
-            text(graphics, font, damage, middle - width(font, damage) / 2, ROOF + 4, damageColor(status));
+            blow(graphics, font, left + width - blowWidth(font, status), ROOF + 3, status);
+        } else {
+            text(graphics, font, damage, left + width - width(font, damage), ROOF + 4, damageColor(status));
         }
     }
 
-    /** The narrowest form: each number over a thin line. */
-    private static void twoNumbers(GuiGraphics graphics, Font font, int left, int width, EnergyStatus status) {
+    /** The narrowest form: the energy as a number over a thin line, and the Focus as a bar. */
+    private static void oneNumber(GuiGraphics graphics, Font font, int left, int width, EnergyStatus status) {
         int filledEnergy = CeHudLayout.filledPixels(status.energyShare(), width);
         int filledFocus = CeHudLayout.filledPixels(status.focus(), width);
         graphics.drawManaged(() -> {
             graphics.fill(left, ROOF + 4, left + width + 1, ROOF + 28, GateArt.DARK);
             graphics.fill(left, ROOF + 13, left + width, ROOF + 15, GateArt.TRACK);
             graphics.fill(left, ROOF + 13, left + filledEnergy, ROOF + 15, GateArt.ENERGY_BASE);
-            graphics.fill(left, ROOF + 25, left + width, ROOF + 27, GateArt.TRACK);
-            graphics.fill(left, ROOF + 25, left + filledFocus, ROOF + 27, status.isReady() ? GateArt.ICE : GateArt.FOCUS_BLUE);
+            graphics.fill(left, ROOF + 19, left + width, ROOF + 26, GateArt.TRACK);
+            graphics.fill(left, ROOF + 19, left + filledFocus, ROOF + 26, status.isReady() ? GateArt.ICE : GateArt.FOCUS_BLUE);
             for (int mark : GateBars.markColumns(status.blows(), width)) {
-                graphics.fill(left + mark, ROOF + 25, left + mark + 1, ROOF + 27, GateArt.DARK);
+                graphics.fill(left + mark, ROOF + 19, left + mark + 1, ROOF + 26, GateArt.DARK);
             }
         });
         String energy = energyText(status);
-        String focus = width(font, focusText(status)) <= width ? focusText(status) : Integer.toString(CeHudLayout.percent(status.focus()));
         text(graphics, font, energy, left + (width - width(font, energy)) / 2, ROOF + 5, GateArt.WHITE);
-        text(graphics, font, focus, left + (width - width(font, focus)) / 2, ROOF + 17, focusTextColor(status));
     }
 
     // =====================================================================
@@ -338,21 +326,8 @@ final class GateLooks {
         }
     }
 
-    private static void focusNumber(GuiGraphics graphics, Font font, int right, int y, EnergyStatus status) {
-        String text = focusText(status);
-        text(graphics, font, text, right - width(font, text), y, focusTextColor(status));
-    }
-
     private static String energyText(EnergyStatus status) {
         return Integer.toString(CeHudLayout.wholeNumber(status.energy()));
-    }
-
-    private static String focusText(EnergyStatus status) {
-        return CeHudLayout.percent(status.focus()) + "%";
-    }
-
-    private static int focusTextColor(EnergyStatus status) {
-        return status.isFull() ? GateArt.ICE : GateArt.FOCUS_LIGHT;
     }
 
     private static void text(GuiGraphics graphics, Font font, String text, int x, int y, int color) {

@@ -20,8 +20,9 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  * Charge key moves cursed energy into the Focus, and a hit spends it. A Human has no display.
  * <p>
  * It is one element of the interface with several looks, and the player switches them on the F7
- * screen. This class declares them and draws the plain one: two labelled bars, "CE 57/100" and
- * "Focus 85%", made of rectangles and the game's own letters. The gates are in {@link GateLooks},
+ * screen. This class declares them and draws the plain one: two bars, the energy with its number
+ * "CE 57/100", made of rectangles and the game's own letters. No look writes the Focus as a number:
+ * its fill shows it, and the exact percent is in the test panel on F7. The gates are in {@link GateLooks},
  * the round looks in {@link RoundLooks}.
  * <p>
  * The client only draws. What a look shows comes from {@link EnergyStatus}.
@@ -150,15 +151,12 @@ public final class CeHud {
         drawBar(graphics, x, focusY, width, focusFilled, focusFilled == innerWidth ? FOCUS_FULL_COLOR : FOCUS_COLOR);
         // One part for each second impact a full Focus holds at the player's step of the style
         // ladder: the marks show how much one punch takes. A weapon takes everything, so there are
-        // none with one in hand. Drawn over the fill, under the label.
+        // none with one in hand. Drawn over the fill.
         for (int markColumn : CeHudLayout.focusPartMarks(status.blows().parts(), innerWidth)) {
             int markX = x + 1 + markColumn;
             graphics.fill(markX, focusY + 1, markX + 1, focusY + CeHudLayout.BAR_HEIGHT - 1,
                 markColumn < focusFilled ? FRAME_COLOR : EMPTY_MARK_COLOR);
         }
-
-        Component focusLabel = Component.translatable("hud.epicfight_sorcery.focus", CeHudLayout.percent(status.focus()));
-        drawLabel(graphics, font, focusLabel, x, focusY, width);
     }
 
     /** One bar: a black frame, a dark inside, and the fill growing from the left. */

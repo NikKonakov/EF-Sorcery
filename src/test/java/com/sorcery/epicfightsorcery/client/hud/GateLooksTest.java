@@ -55,7 +55,7 @@ class GateLooksTest {
                 GateLooks.sizeFor(room, GateLooks.ROUND_WIDTH, GateLooks.ROUND_WIDTH));
             assertEquals(GateLooks.GATE_HEIGHT, GateLooks.sizeFor(room, GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST).height());
         }
-        // The narrowest screen of the game: the low gate stands in, and beside the offhand slot its two numbers.
+        // The narrowest screen of the game: the low gate stands in, and beside the offhand slot its narrowest form.
         assertEquals(GateLooks.LOW_HEIGHT, GateLooks.sizeFor(CeHudLayout.room(320, false), 106, 106).height());
         assertTrue(GateLooks.lowSizeFor(CeHudLayout.room(320, false)).width() >= GateLooks.LOW_SMALLEST);
         assertTrue(GateLooks.lowSizeFor(CeHudLayout.room(320, true)).width() > 0);
