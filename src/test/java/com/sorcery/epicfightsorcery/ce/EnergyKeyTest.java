@@ -163,11 +163,15 @@ class EnergyKeyTest {
     @Test
     void thePlayersGameIsToldOnceForEachChange() {
         EnergyKey key = new EnergyKey();
+        assertFalse(key.wasToldOn(), "nothing was told yet");
         assertTrue(key.tell(false), "a new key, as after a respawn, has told nothing yet");
         assertFalse(key.tell(false));
+        assertFalse(key.wasToldOn());
         assertTrue(key.tell(true));
         assertFalse(key.tell(true));
+        assertTrue(key.wasToldOn());
         assertTrue(key.tell(false));
+        assertFalse(key.wasToldOn());
     }
 
     @Test

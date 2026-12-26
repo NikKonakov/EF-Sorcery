@@ -37,7 +37,7 @@ public final class EnergyKey {
     private long pressedAt;
     /** Only with the switch: on until the next press. */
     private boolean latched;
-    /** What the player's own game was last told about the key; null for nothing yet. */
+    /** What the player's own game was last told about the key ({@link FocusSigns#showsKeyOn}); null for nothing yet. */
     private Boolean told;
     /**
      * The key is down for a press that took the energy back. A tap gives nothing until it comes up; a
@@ -122,8 +122,8 @@ public final class EnergyKey {
     }
 
     /**
-     * For whoever tells the player's own game whether the key is on: true when it has not been told this
-     * yet. A new object, as after a respawn, has told nothing, so the first answer is always true.
+     * For whoever tells the player's own game whether the key is shown as on ({@link FocusSigns#showsKeyOn}): true when it has
+     * not been told this yet. A new object, as after a respawn, has told nothing, so the first answer is always true.
      */
     public boolean tell(boolean on) {
         if (told != null && told == on) {
@@ -131,6 +131,11 @@ public final class EnergyKey {
         }
         told = on;
         return true;
+    }
+
+    /** His own game was last told that the key is on. */
+    public boolean wasToldOn() {
+        return told != null && told;
     }
 
     /** The switch is on. Always false without {@code energyKey.toggle}. */

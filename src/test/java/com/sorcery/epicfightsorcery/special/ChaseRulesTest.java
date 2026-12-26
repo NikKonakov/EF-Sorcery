@@ -103,6 +103,50 @@ class ChaseRulesTest {
         assertEquals(SpecialMove.CHASE_STORM, chase.choice().with(Held.BACK));
     }
 
+    /** After the plain leap nothing follows without the energy key and the next leap with it: only then a leap waits for the key alone. */
+    @Test
+    void aLeapWaitsForTheEnergyKeyOnlyAfterAPlainLeapThatLeftHimStanding() {
+        ChaseState chase = hitAt1000(PLAIN);
+        assertFalse(chase.waitsForEnergy(), "after an ordinary hit a plain leap is open anyway");
+        chase.leapBegins(SpecialMove.CHASE_FORWARD, PLAIN, 1005L, LIMITS);
+        assertFalse(chase.waitsForEnergy(), "the leap is in the air: nothing is open yet");
+        chase.leapLanded(STANDS, PLAIN, 1010L, LIMITS);
+        assertTrue(chase.waitsForEnergy());
+        assertNull(chase.choice(), "without the key the special key gives nothing");
+        chase.energy(PAID, LIMITS);
+        assertTrue(chase.waitsForEnergy() && chase.canPayNext());
+        assertEquals(SpecialMove.CHASE_UP, chase.next(), "with the key it gives the next leap");
+        chase.tooLate();
+        assertFalse(chase.waitsForEnergy(), "the clip of the leap is over");
+
+        ChaseState thrown = hitAt1000(PLAIN);
+        thrown.leapBegins(SpecialMove.CHASE_FORWARD, PLAIN, 1005L, LIMITS);
+        thrown.leapLanded(THROWN, PLAIN, 1010L, LIMITS);
+        assertFalse(thrown.waitsForEnergy(), "he was thrown out of reach");
+
+        ChaseState last = hitAt1000(PAID);
+        last.leapBegins(SpecialMove.CHASE_FORWARD, PAID, 1005L, LIMITS);
+        last.leapLanded(STANDS, PAID, 1010L, LIMITS);
+        last.leapBegins(SpecialMove.CHASE_UP, PAID, 1015L, LIMITS);
+        last.leapLanded(STANDS, PAID, 1020L, LIMITS);
+        last.leapBegins(SpecialMove.CHASE_DOWN, PAID, 1025L, LIMITS);
+        last.leapLanded(STANDS, PAID, 1030L, LIMITS);
+        assertFalse(last.waitsForEnergy(), "the chase has had all its leaps");
+
+        ChaseState twoPlain = new ChaseState();
+        Limits generous = new Limits(3, 2, 1.0F / 3.0F, 40, true);
+        twoPlain.hitLanded(Opening.COMBO, PLAIN, 1000L, generous);
+        twoPlain.leapBegins(SpecialMove.CHASE_FORWARD, PLAIN, 1005L, generous);
+        twoPlain.leapLanded(STANDS, PLAIN, 1010L, generous);
+        assertFalse(twoPlain.waitsForEnergy(), "the second leap is plain too: it needs no key");
+
+        ChaseState nonePlain = new ChaseState();
+        Limits strict = new Limits(3, 0, 1.0F / 3.0F, 40, true);
+        nonePlain.hitLanded(Opening.COMBO, PLAIN, 1000L, strict);
+        assertNull(nonePlain.choice(), "with no plain leaps in the config the first leap needs the key too");
+        assertTrue(nonePlain.waitsForEnergy(), "so it waits for the key alone already after an ordinary hit");
+    }
+
     /** Behind his shield the enemy is kicked in the back; without a side key nothing follows, and what a hit that landed has opened stays. */
     @Test
     void aBlockedHitOpensTheKickFromBehindForASideKey() {

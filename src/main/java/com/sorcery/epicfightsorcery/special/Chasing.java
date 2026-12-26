@@ -365,6 +365,14 @@ public final class Chasing {
         tellClient(player, chase);
     }
 
+    /**
+     * Server. Is the energy key on, and does it open the leap that follows the one he is in? Then a press during that leap is used by
+     * the special itself, and the display may show it at once ({@code ce/FocusSignals}).
+     */
+    public static boolean keyOpensTheNextLeap(ServerPlayer player) {
+        return of(player).waitsForEnergy() && SpecialCharge.aLeapCarriesEnergy(player);
+    }
+
     /** Server. Is the way open for a leap? Then {@link #tick} has to close it in time. Public for the GameTests. */
     public static boolean isOpen(ServerPlayer player) {
         return of(player).isWayOpen();

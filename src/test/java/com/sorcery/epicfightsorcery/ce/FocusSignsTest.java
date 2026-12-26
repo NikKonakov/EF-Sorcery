@@ -66,6 +66,22 @@ class FocusSignsTest {
     }
 
     @Test
+    void aPressDuringAnOrdinarySpecialIsShownOnlyWhenItIsOver() {
+        assertTrue(FocusSigns.showsKeyOn(true, false, false, false), "no special runs: the next blow gets the energy");
+        assertFalse(FocusSigns.showsKeyOn(true, true, false, false), "the special asked when it began and takes nothing of this press");
+        assertTrue(FocusSigns.showsKeyOn(true, true, true, false), "the Trickster's next leap opens with the key");
+        assertFalse(FocusSigns.showsKeyOn(false, false, false, false));
+        assertFalse(FocusSigns.showsKeyOn(false, true, true, true), "nothing is shown of a key that is not on");
+    }
+
+    @Test
+    void aKeyThatWasOnBeforeTheSpecialStaysShown() {
+        assertTrue(FocusSigns.showsKeyOn(true, true, false, true), "held, or the switch: nothing new was pressed, so nothing goes out");
+        assertFalse(FocusSigns.showsKeyOn(false, true, false, true), "let go during the special, it goes out");
+        assertFalse(FocusSigns.showsKeyOn(true, true, false, false), "and pressed again before the special is over, it waits for its end");
+    }
+
+    @Test
     void aClockThatWasSetBackShowsNoNewsForEver() {
         FocusSigns signs = new FocusSigns();
         signs.told(false, 0, 0.12F, true, 1_000_000L);

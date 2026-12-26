@@ -46,7 +46,7 @@ final class FocusPress {
     /**
      * Tells it how things stand in this frame.
      *
-     * @param key   the next blow asks for energy
+     * @param key   the energy key is shown as on ({@code ce/FocusSigns.showsKeyOn})
      * @param ready the Focus pays for one
      * @param blow  a blow took a piece of the Focus just now; it may stay true for some frames
      * @param secondImpactSeconds how long after that blow its second impact lands, 0 when it has none

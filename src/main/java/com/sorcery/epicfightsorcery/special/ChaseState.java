@@ -294,9 +294,18 @@ public final class ChaseState {
         return leaps;
     }
 
-    /** The next leap can be paid at this moment. For the fight log and the test panel. */
+    /** The next leap can be paid at this moment. For the fight log, the test panel and what the player is shown of the energy key. */
     public boolean canPayNext() {
         return paid;
+    }
+
+    /**
+     * Does a leap wait for the energy key alone? The way is open for the next leap of this chase, the chase has had its plain
+     * leaps, and no plain leap of a new chase is open beside it: without the key the special key gives no leap now, with it the
+     * next one. After an ordinary hit a plain leap of a new chase is open too, unless the config gives no plain leaps at all.
+     */
+    boolean waitsForEnergy() {
+        return afterHit == null && next != null && leaps >= plainLeaps && (anew == null || plainLeaps == 0);
     }
 
     public boolean isOver() {

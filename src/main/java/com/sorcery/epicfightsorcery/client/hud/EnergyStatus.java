@@ -66,7 +66,7 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
             STYLE.forget();
             ENERGY.forget();
         }
-        // What only the server knows: is the energy key on, was the last gain a doubled one.
+        // What only the server knows: is the energy key on for what he does now or next, was the last gain a doubled one.
         FocusSigns signs = player.getData(SorceryAttachments.FOCUS_SIGNS);
         FocusBlows blows = configReady ? blows(player, view) : FocusBlows.NONE;
         EnergyMotion.Now motion = MOTION.update(view.focus(), millis);

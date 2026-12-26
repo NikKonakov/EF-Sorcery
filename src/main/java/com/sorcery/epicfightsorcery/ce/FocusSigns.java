@@ -26,7 +26,7 @@ public final class FocusSigns {
     /**
      * The server said how things stand.
      *
-     * @param keyOn        a blow that lands now would ask for energy: the key is held, or a short press waits
+     * @param keyOn        the energy key is on for what he does now or next ({@link #showsKeyOn})
      * @param mixTicksLeft how long the mix of attack and defence still runs, in game ticks; 0 when it does not
      * @param gain         what the Focus has just grown by, 0 to 1; 0 when this is not about a gain
      * @param doubled      that gain was doubled by the mix
@@ -40,7 +40,22 @@ public final class FocusSigns {
         }
     }
 
-    /** The next blow asks for energy. Whether it gets any depends on the Focus, which the display knows. */
+    /**
+     * Is the energy key shown as on? A special asks for energy once, when it begins. A press during an ordinary special goes into
+     * the blow after it, so it is shown only when that special is over: a display that lights up at once says that the special
+     * took the press, and then nothing of it follows. The Trickster's chase is the exception: there the key opens the next leap.
+     * A key that was on before the special began stays shown as on: it is held, or the switch is on, and nothing new was pressed.
+     *
+     * @param keyOn           a blow that lands now would ask for energy: the key is held, or a short press waits
+     * @param ordinarySpecial a special of his is running that began without energy
+     * @param opensItsNext    the key opens what follows inside that special: the next leap of a chase
+     * @param shownAsOn       his own game was last told that the key is on
+     */
+    public static boolean showsKeyOn(boolean keyOn, boolean ordinarySpecial, boolean opensItsNext, boolean shownAsOn) {
+        return keyOn && (!ordinarySpecial || opensItsNext || shownAsOn);
+    }
+
+    /** The energy key is on for what he does now or next. Whether that gets any energy depends on the Focus, which the display knows. */
     public boolean isKeyOn() {
         return keyOn;
     }
