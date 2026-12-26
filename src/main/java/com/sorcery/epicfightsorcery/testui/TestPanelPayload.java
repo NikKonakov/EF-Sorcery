@@ -10,7 +10,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Server to client: the rows of the test panel and the enemy of the window "Enemy status", or "debug mode is off, draw no panel".
+ * Server to client: the rows of the test panel and the enemy of the window "Enemy", or "debug mode is off, draw no panel".
  * <p>
  * It is sent only to the player it is about, and only while that player has debug mode on and
  * may use the debug commands ({@link TestUi}). It carries values the normal packets leave out on

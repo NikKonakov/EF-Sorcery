@@ -119,6 +119,9 @@ public final class ArrangeScreen extends Screen {
         if (this.heldStrip != null && !this.heldStrip.box().contains(mouseX, mouseY)) {
             this.heldStrip = null;
         }
+        if (this.lastPress != null && !this.lastPress.isAt(mouseX, mouseY)) {
+            this.lastPress = null;
+        }
         PartStrip strip = this.strip();
         if (strip != null && strip.isNear(mouseX, mouseY)) {
             this.pointedAtAny = true;
@@ -169,7 +172,7 @@ public final class ArrangeScreen extends Screen {
         if (this.active == null || !this.active.isWindow() || this.isMoving()) {
             return null;
         }
-        if (this.lastPress != null && this.lastPress.part() == this.active && this.lastPress.isAt(mouseX, mouseY)) {
+        if (this.lastPress != null && this.lastPress.part() == this.active) {
             return this.lastPress.button();
         }
         WindowFrame frame = this.active.window(this.screen());
@@ -289,7 +292,7 @@ public final class ArrangeScreen extends Screen {
         this.windows.raise(this.active);
         ButtonGrid.Button inside = this.contentButtonAt(mouseX, mouseY);
         if (inside != null) {
-            inside.press();
+            this.active.pressContent(inside, this.screen());
             return true;
         }
         HudBox box = this.active.box(this.screen());

@@ -65,7 +65,7 @@ public final class TestPanel {
      * @param on       false = debug mode is off for this player and the client draws no panel
      * @param sections the groups, in the order they are drawn
      * @param switches which switches for testing are on, one bit for each {@link TestSwitch}
-     * @param enemy    what the window "Enemy status" shows, or null while it is switched off
+     * @param enemy    what the window "Enemy" shows, or null while it is switched off
      */
     public record Snapshot(boolean on, List<Section> sections, int switches, @Nullable EnemyState enemy) {
         /** Debug mode off: nothing to draw. Also what a client has before the first packet. */
@@ -183,7 +183,7 @@ public final class TestPanel {
             return this;
         }
 
-        /** What the window "Enemy status" shows, see {@link Snapshot#enemy}. */
+        /** What the window "Enemy" shows, see {@link Snapshot#enemy}. */
         Builder enemy(@Nullable EnemyState seen) {
             enemy = seen;
             return this;

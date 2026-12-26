@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.testui;
 
 /**
- * What the window "Enemy status" says about one enemy at one moment, as plain data with no Minecraft in it (the author's
+ * What the window "Enemy" says about one enemy at one moment, as plain data with no Minecraft in it (the author's
  * request of 2026-12-25: is he stunned right now or not?). The server fills it ({@link EnemyWatch}), the packet of the
  * test panel carries it, and {@code client/testui/EnemyStatusHud} draws it.
  *

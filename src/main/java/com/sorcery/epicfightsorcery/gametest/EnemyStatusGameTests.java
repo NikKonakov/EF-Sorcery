@@ -27,7 +27,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
- * GameTests of the window "Enemy status" (the author's request of Dec 25): the server names what an enemy does,
+ * GameTests of the window "Enemy" (the author's request of Dec 25): the server names what an enemy does,
  * counts his stuns, and chooses the right one of several. How the window looks is the author's check.
  * <p>
  * They stand high above the other tests, whose mobs are then too far away to be chosen.

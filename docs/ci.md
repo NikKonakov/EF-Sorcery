@@ -332,13 +332,14 @@ The test panel keeps its GameTests in `gametest/TestUiGameTests.java`:
 
 - `everyTestSwitchGoesOnAndOffAndTheClientHearsOfIt`: the switches of the test menu start off, go on and off, what the client is sent says which one is on, and all go off with test mode.
 - `anEndlessMeterIsFullAgainInTheNextTickUntilItIsSwitchedOff`: Focus, cursed energy, stamina and health of a real player are full again in the next tick, a deadly blow does not kill, and with test mode off nothing is filled any more.
+- `aButtonOfTheTestMenuWritesNothingIntoTheChat`: every button a client sends does what its command does, the chat stays empty, a line that fails tells the menu why, and without operator rights nothing happens.
 - `thePanelShowsTheValuesTheModTracksForAPlayer`: the panel built for a Sorcerer holds the groups of the mod's own values, and the cursed energy and Focus rows show what the player's data holds. No screen is drawn: a stand-in player has no client.
 - `aFeatureAddsItsOwnGroupAndABrokenOneDoesNotBreakThePanel`: a group registered with one call appears on the panel, and a source that throws is counted on the panel while the other groups stay. The source throws on purpose, so the server log of every run has one warning from it.
 - `thePanelShowsDivergentFistAndTheFightingStyle`: a Sorcerer's panel has the Focus's hold time, the Divergent Fist group and the Fighting style group; a Human's has neither group. After a real fist hit with a full Focus the panel shows one impact on its way, and after it is delivered the last impact. No combo is played, so the last hit of a combo stays "none yet".
 - `debugModeIsOneSwitchKeptOnThePlayer`: without a choice the switch follows the kind of run (on in a development run, which the test server is), a choice set on the player is read back, and the panel follows it. It does not type the command and does not save and load the player.
 - `theFightLogIsOnlyForAPlayerWithDebugMode`: with debug mode on, a second impact adds one line to the fight log, which names the target, and the log's file grows; with debug mode off the same impact, a line and a note add nothing to the screen or the file. A stand-in player has no client, so the test reads the log's own count of lines sent, not a screen.
 
-The window "Enemy status" (switched on with the button "Enemy" of the test tools) has `gametest/EnemyStatusGameTests.java`:
+The window "Enemy" (switched on with the button "Enemy" of the test menu) has `gametest/EnemyStatusGameTests.java`:
 
 - `everyStateOfAnEnemyHasItsName`: free, stunned, knocked down, guard broken, attacking and blocking are each named while they last, and all but the blocking one are free afterwards.
 - `aShortStunIsStillToldWhenItIsOver`: a stun of 8 ticks shows the time left while it lasts, then its length for two seconds, then nothing.

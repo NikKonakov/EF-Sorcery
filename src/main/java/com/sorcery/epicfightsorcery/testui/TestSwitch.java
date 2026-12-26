@@ -33,7 +33,7 @@ public enum TestSwitch {
     /** Todo's blows on the floor count as charged, at no price. */
     CHARGED("charged", "The charged blow on the ground", "The Powerhouse's blows on the ground are charged, for free",
         SpecialCharge::isCharged, SpecialCharge::toggleForTest),
-    /** The window "Enemy status" says what the enemy the player fights does right now, and whether he is stunned ({@link EnemyWatch}). */
+    /** The window "Enemy" says what the enemy the player fights does right now, and whether he is stunned ({@link EnemyWatch}). */
     ENEMY_STATUS("enemy", "The enemy window", "A window says whether the enemy you fight is stunned",
         player -> player.getData(SorceryAttachments.ENEMY_STATUS),
         player -> player.setData(SorceryAttachments.ENEMY_STATUS, !player.getData(SorceryAttachments.ENEMY_STATUS))),

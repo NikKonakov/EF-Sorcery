@@ -347,11 +347,24 @@ public final class UiElement {
         }
         HudBox before = this.box(screen);
         button.change(this, screen);
+        this.keepTitleBar(before, screen);
+        HudPositions.save();
+    }
+
+    /** Presses a button in its content, which can make the window higher or lower. */
+    void pressContent(ButtonGrid.Button button, UiSize screen) {
+        HudBox before = this.box(screen);
+        button.press();
+        this.keepTitleBar(before, screen);
+        HudPositions.save();
+    }
+
+    /** A window that got another size grows down and to the left: the button under the mouse stays there. */
+    private void keepTitleBar(HudBox before, UiSize screen) {
         HudBox after = this.box(screen);
-        if (this.made.window && before != null && after != null) {
+        if (this.made.window && before != null && after != null && !before.equals(after)) {
             HudPositions.keepTopRight(this.placeId(this.look()), before, after, screen);
         }
-        HudPositions.save();
     }
 
     private float inLimits(float size) {

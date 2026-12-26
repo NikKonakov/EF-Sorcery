@@ -2,6 +2,8 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.command.MenuAnswerPayload;
+import com.sorcery.epicfightsorcery.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -18,7 +20,9 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
@@ -83,7 +87,6 @@ public final class TestUiGameTests {
         TestSwitch.VOICES.flip(player);
         TestUi.setOn(player, false);
         helper.assertTrue(!TestSwitch.VOICES.isOn(player), "a switch stays on when debug mode goes off");
-        helper.assertTrue(!TestUi.maySwitch(player), "a player with debug mode off may press the switches");
         helper.succeed();
     }
 
@@ -117,6 +120,56 @@ public final class TestUiGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /**
+     * The buttons of the test menu, as a client sends them: each does what its command does and writes
+     * nothing into the chat, a line that fails tells the menu why, and without operator rights nothing happens.
+     */
+    @GameTest(template = "empty", batch = RealEventGameTests.BATCH)
+    public static void aButtonOfTheTestMenuWritesNothingIntoTheChat(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.join(helper);
+        PlayerList players = helper.getLevel().getServer().getPlayerList();
+        players.op(player.getGameProfile());
+        helper.assertTrue(player.hasPermissions(2), "the player of the test did not become an operator");
+        TestPlayers.forgetReceived(player);
+        try {
+            for (TestSwitch each : TestSwitch.values()) {
+                TestPlayers.sendFromClient(player, new MenuCommandPayload("test " + each.word()));
+                helper.assertTrue(TestUi.isOn(player) && each.isOn(player), "the button for " + each + " did not switch it on");
+            }
+            TestPlayers.sendFromClient(player, new MenuCommandPayload("path sorcerer"));
+            TestPlayers.sendFromClient(player, new MenuCommandPayload("stage echo"));
+            TestPlayers.sendFromClient(player, new MenuCommandPayload("style brawler"));
+            TestPlayers.sendFromClient(player, new MenuCommandPayload("dummy remove"));
+            SorceryData data = SorceryPlayers.get(player);
+            helper.assertTrue(data.isSorcerer() && data.getStyleStep() == StyleStep.ECHO, "a button did not do what its command does");
+            for (MenuAnswerPayload answer : TestPlayers.received(player, MenuAnswerPayload.class)) {
+                helper.assertTrue(answer.problem().isEmpty(), "a button that worked says: " + answer.problem());
+            }
+            assertNothingInTheChat(helper, player);
+
+            TestPlayers.forgetReceived(player);
+            TestPlayers.sendFromClient(player, new MenuCommandPayload("style nobody"));
+            List<MenuAnswerPayload> answers = TestPlayers.received(player, MenuAnswerPayload.class);
+            helper.assertTrue(answers.size() == 1 && answers.getFirst().problem().contains("nobody"), "the menu is not told what went wrong: " + answers);
+            assertNothingInTheChat(helper, player);
+
+            players.deop(player.getGameProfile());
+            TestPlayers.sendFromClient(player, new MenuCommandPayload("test off"));
+            helper.assertTrue(TestUi.isOn(player), "a player without operator rights pressed a button of the test menu");
+            assertNothingInTheChat(helper, player);
+        } finally {
+            players.deop(player.getGameProfile());
+        }
+        helper.succeed();
+    }
+
+    private static void assertNothingInTheChat(GameTestHelper helper, ServerPlayer player) {
+        for (ClientboundSystemChatPacket line : TestPlayers.receivedFromTheGame(player, ClientboundSystemChatPacket.class)) {
+            // An overlay is the line above the hotbar, not the chat.
+            helper.assertTrue(line.overlay(), "the chat says: " + line.content().getString());
+        }
     }
 
     private static void empty(ServerPlayer player, SorceryData data, ServerPlayerPatch patch) {

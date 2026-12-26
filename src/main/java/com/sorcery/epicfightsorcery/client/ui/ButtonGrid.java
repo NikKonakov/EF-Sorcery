@@ -24,6 +24,8 @@ public final class ButtonGrid {
     static final int PAD = 4;
     static final int GAP = 2;
     static final int WORD_PAD = 4;
+    /** Tunes the height of a line of the problem under the rows. */
+    private static final int LINE = 10;
 
     /**
      * One button.
@@ -57,17 +59,35 @@ public final class ButtonGrid {
     record Placed(Button button, HudBox box) {
     }
 
-    private record Row(String name, List<Button> buttons) {
+    private record Row(String name, List<Button> buttons, BooleanSupplier there) {
     }
 
     private final List<Row> rows = new ArrayList<>();
     /** The button the mouse is on, or null. {@link ArrangeScreen} says it with every frame. */
     private Button hovered;
 
+    /** Why the last press did nothing, or empty. */
+    private Supplier<String> problem = () -> "";
+
     /** A row with its buttons, from left to right. The rows stand under each other in the order of the calls. */
     public ButtonGrid row(String name, List<Button> buttons) {
-        this.rows.add(new Row(name, List.copyOf(buttons)));
+        return this.rowWhile(() -> true, name, buttons);
+    }
+
+    /** A row that is there only while this is true, and takes no room otherwise. */
+    public ButtonGrid rowWhile(BooleanSupplier there, String name, List<Button> buttons) {
+        this.rows.add(new Row(name, List.copyOf(buttons), there));
         return this;
+    }
+
+    /** Under the rows, in red: why the last press did nothing. Asked every frame; empty takes no room. */
+    public ButtonGrid problem(Supplier<String> why) {
+        this.problem = why;
+        return this;
+    }
+
+    private List<Row> shownRows() {
+        return this.rows.stream().filter(row -> row.there().getAsBoolean()).toList();
     }
 
     void hover(Button button) {
@@ -81,10 +101,12 @@ public final class ButtonGrid {
     /** @param width how wide a text is, in pixels */
     List<Placed> placed(ToIntFunction<String> width) {
         List<Placed> placed = new ArrayList<>();
+        // The names of all rows, also of those that are not there now: the buttons do not move aside for them.
         int left = PAD + this.rows.stream().mapToInt(row -> width.applyAsInt(row.name())).max().orElse(0) + 2 * PAD;
-        for (int i = 0; i < this.rows.size(); i++) {
+        List<Row> shown = this.shownRows();
+        for (int i = 0; i < shown.size(); i++) {
             int x = left;
-            for (Button button : this.rows.get(i).buttons()) {
+            for (Button button : shown.get(i).buttons()) {
                 int wide = width.applyAsInt(button.words()) + 2 * WORD_PAD;
                 placed.add(new Placed(button, new HudBox(x, rowTop(i), wide, BUTTON_HEIGHT)));
                 x += wide + GAP;
@@ -94,8 +116,27 @@ public final class ButtonGrid {
     }
 
     UiSize size(ToIntFunction<String> width) {
-        int right = this.placed(width).stream().mapToInt(placed -> placed.box().x() + placed.box().width()).max().orElse(0);
-        return new UiSize(right + PAD, rowTop(this.rows.size()) - GAP + PAD);
+        int lines = this.problemLines(width).size();
+        return new UiSize(this.right(width) + PAD, rowTop(this.shownRows().size()) - GAP + PAD + (lines == 0 ? 0 : lines * LINE + PAD));
+    }
+
+    private int right(ToIntFunction<String> width) {
+        return this.placed(width).stream().mapToInt(placed -> placed.box().x() + placed.box().width()).max().orElse(0);
+    }
+
+    /** The problem, broken between its words so that it makes the window no wider. */
+    List<String> problemLines(ToIntFunction<String> width) {
+        List<String> lines = new ArrayList<>();
+        int room = this.right(width) - PAD;
+        for (String word : this.problem.get().split("\\s+")) {
+            String longer = lines.isEmpty() ? word : lines.getLast() + " " + word;
+            if (!lines.isEmpty() && width.applyAsInt(longer) <= room) {
+                lines.set(lines.size() - 1, longer);
+            } else if (!word.isEmpty()) {
+                lines.add(word);
+            }
+        }
+        return lines;
     }
 
     /** The button at this point of the grid, or null. */
@@ -129,8 +170,9 @@ public final class ButtonGrid {
 
     void draw(GuiGraphics graphics, UiSize size) {
         Font font = font();
-        for (int i = 0; i < this.rows.size(); i++) {
-            graphics.drawString(font, this.rows.get(i).name(), PAD, rowTop(i) + (BUTTON_HEIGHT - 8) / 2 + 1, UiTheme.TEXT_DIM, false);
+        List<Row> shown = this.shownRows();
+        for (int i = 0; i < shown.size(); i++) {
+            graphics.drawString(font, shown.get(i).name(), PAD, rowTop(i) + (BUTTON_HEIGHT - 8) / 2 + 1, UiTheme.TEXT_DIM, false);
         }
         for (Placed placed : this.placed(font::width)) {
             HudBox box = placed.box();
@@ -143,6 +185,10 @@ public final class ButtonGrid {
             }
             graphics.drawString(font, placed.button().words(), box.x() + WORD_PAD, box.y() + (BUTTON_HEIGHT - 8) / 2 + 1,
                 UiTheme.onButton(enabled, pointed || lit), false);
+        }
+        List<String> problemLines = this.problemLines(font::width);
+        for (int i = 0; i < problemLines.size(); i++) {
+            graphics.drawString(font, problemLines.get(i), PAD, rowTop(shown.size()) + PAD + i * LINE, UiTheme.RED, false);
         }
     }
 

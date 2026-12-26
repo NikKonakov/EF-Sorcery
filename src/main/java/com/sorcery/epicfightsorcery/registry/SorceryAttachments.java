@@ -283,7 +283,7 @@ public final class SorceryAttachments {
 
     /**
      * {@code epicfight_sorcery:enemy_status}: on the server, whether this player switched the window
-     * "Enemy status" on ({@code testui/TestSwitch}). Saved and kept after death like debug mode, so that it
+     * "Enemy" on ({@code testui/TestSwitch}). Saved and kept after death like debug mode, so that it
      * does not go off in the middle of a test.
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> ENEMY_STATUS =

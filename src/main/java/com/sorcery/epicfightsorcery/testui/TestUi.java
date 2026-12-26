@@ -1,7 +1,6 @@
 package com.sorcery.epicfightsorcery.testui;
 
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
@@ -49,7 +48,6 @@ public final class TestUi {
     /** Called from {@code network/SorceryPayloads}. */
     public static void registerPayloads(PayloadRegistrar registrar) {
         registrar.playToClient(TestPanelPayload.TYPE, TestPanelPayload.STREAM_CODEC, TestUi::handlePanel);
-        registrar.playToServer(TestSwitchPayload.TYPE, TestSwitchPayload.STREAM_CODEC, TestUi::onSwitch);
     }
 
     /**
@@ -82,18 +80,6 @@ public final class TestUi {
         // The switch is asked first: for a player with debug mode off this is all that runs.
         return isOn(player)
             && TestUiRules.shows(true, FMLEnvironment.production);
-    }
-
-    /** Who may press the switches for testing: whoever has debug mode on and may type the commands. */
-    public static boolean maySwitch(ServerPlayer player) {
-        return shows(player) && player.hasPermissions(Commands.LEVEL_GAMEMASTERS);
-    }
-
-    /** A client pressed a switch. The client's word is never trusted: check, then switch. */
-    private static void onSwitch(TestSwitchPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && maySwitch(player)) {
-            payload.pressed().flip(player);
-        }
     }
 
     /** Server, every tick of every player: send the panel's rows when they are due, or "off" once. */

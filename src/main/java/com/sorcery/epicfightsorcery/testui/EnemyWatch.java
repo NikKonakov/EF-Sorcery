@@ -22,7 +22,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.StunType;
 
 /**
- * Server. Watches the enemy a player fights for the window "Enemy status" ({@link TestSwitch#ENEMY_STATUS}) and counts
+ * Server. Watches the enemy a player fights for the window "Enemy" ({@link TestSwitch#ENEMY_STATUS}) and counts
  * his stuns. It looks in every tick, though the client hears of it only a few times a second: a stun may be shorter than
  * the time between two packets. One object per player, and it only reads.
  */

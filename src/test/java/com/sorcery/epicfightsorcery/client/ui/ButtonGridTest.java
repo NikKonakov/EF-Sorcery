@@ -53,6 +53,37 @@ class ButtonGridTest {
     }
 
     @Test
+    void aRowThatIsNotThereTakesNoRoomAndMovesNoButton() {
+        boolean[] more = {false};
+        ButtonGrid grid = new ButtonGrid()
+            .row("Rare", List.of(button("More")))
+            .rowWhile(() -> more[0], "A long name", List.of(button("Voices")));
+        HudBox closed = grid.placed(WIDTH).getFirst().box();
+        UiSize low = grid.size(WIDTH);
+        assertEquals(1, grid.placed(WIDTH).size());
+        more[0] = true;
+        assertEquals(2, grid.placed(WIDTH).size());
+        assertEquals(closed, grid.placed(WIDTH).getFirst().box(), "the button that opens the row stays under the mouse");
+        assertEquals(low.height() + ButtonGrid.BUTTON_HEIGHT + ButtonGrid.GAP, grid.size(WIDTH).height());
+    }
+
+    @Test
+    void theProblemStandsUnderTheRowsAndMakesTheWindowNoWider() {
+        String[] why = {""};
+        ButtonGrid grid = new ButtonGrid().row("Dummy", List.of(button("Stands"), button("Can die"))).problem(() -> why[0]);
+        UiSize before = grid.size(WIDTH);
+        assertEquals(List.of(), grid.problemLines(WIDTH));
+        why[0] = "No dummy on Peaceful: Minecraft removes it at once.";
+        List<String> lines = grid.problemLines(WIDTH);
+        assertEquals(why[0], String.join(" ", lines));
+        for (String line : lines) {
+            assertFalse(WIDTH.applyAsInt(line) > before.width() - 2 * ButtonGrid.PAD, line + " is too long");
+        }
+        assertEquals(before.width(), grid.size(WIDTH).width());
+        assertFalse(grid.size(WIDTH).height() <= before.height());
+    }
+
+    @Test
     void aButtonWithAProblemSaysItAndDoesNothing() {
         ButtonGrid.Button button = button("Todo");
         button.press();

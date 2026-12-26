@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.book.SorceryBook;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.ce.FocusSignals;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
+import com.sorcery.epicfightsorcery.command.MenuCommands;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.feat.FeatNetwork;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
@@ -41,7 +42,7 @@ public final class SorceryPayloads {
      * when a packet is added or its layout changes, and when an enum that a packet sends gains,
      * loses or reorders a value (enums travel as their place in the list).
      */
-    private static final String PROTOCOL_VERSION = "24";
+    private static final String PROTOCOL_VERSION = "25";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -56,8 +57,9 @@ public final class SorceryPayloads {
         SpecialMoves.registerPayloads(registrar); // has this player's special hit, or was it blocked; and back: the jump key out of the crouch
         SprintStartPayload.registerPayloads(registrar); // where in its clip the next hit out of a sprint begins
         SpecialFx.registerPayloads(registrar);   // what a move has just done, mostly with cursed energy, to be drawn
-        TestUi.registerPayloads(registrar);      // the rows of the test panel, in debug mode; and back: a switch for testing was pressed
+        TestUi.registerPayloads(registrar);      // the rows of the test panel, in debug mode
         FightLog.registerPayloads(registrar);    // one line of the fight log, in debug mode
+        MenuCommands.registerPayloads(registrar); // a button of the test menu was pressed; and back: why nothing happened
 
         // From a client to the server (playToServer).
         FocusCharge.registerPayloads(registrar); // the energy key went down or came up

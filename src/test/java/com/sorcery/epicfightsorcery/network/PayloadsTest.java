@@ -9,6 +9,8 @@ import com.sorcery.epicfightsorcery.book.network.ChooseStylePayload;
 import com.sorcery.epicfightsorcery.ce.ChargeKeyPayload;
 import com.sorcery.epicfightsorcery.ce.FocusSignsPayload;
 import com.sorcery.epicfightsorcery.cemoves.GuardPressPayload;
+import com.sorcery.epicfightsorcery.command.MenuAnswerPayload;
+import com.sorcery.epicfightsorcery.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
@@ -30,8 +32,6 @@ import com.sorcery.epicfightsorcery.special.SpecialCooldownsPayload;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelPayload;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
-import com.sorcery.epicfightsorcery.testui.TestSwitchPayload;
 import io.netty.buffer.Unpooled;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -85,7 +85,8 @@ class PayloadsTest {
         new Sent<>(new OutcomePayload(7, BlowOutcome.BLOCKED), OutcomePayload.STREAM_CODEC),
         new Sent<>(new TestPanelPayload(new TestPanel.Builder().section("Focus").row("Focus", "85%").build()),
             TestPanelPayload.STREAM_CODEC),
-        new Sent<>(new TestSwitchPayload(TestSwitch.VOICES), TestSwitchPayload.STREAM_CODEC),
+        new Sent<>(new MenuCommandPayload("test focus"), MenuCommandPayload.STREAM_CODEC),
+        new Sent<>(new MenuAnswerPayload("No dummy on Peaceful"), MenuAnswerPayload.STREAM_CODEC),
         new Sent<>(new FightLogPayload("Zombie hit you: 3.0"), FightLogPayload.STREAM_CODEC),
         new Sent<>(new ChargeKeyPayload(true, true), ChargeKeyPayload.STREAM_CODEC),
         new Sent<>(new FocusSignsPayload(true, 120, 0.12F, true), FocusSignsPayload.STREAM_CODEC),

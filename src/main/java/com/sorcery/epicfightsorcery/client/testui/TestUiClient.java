@@ -13,7 +13,8 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * Client-only entry point for the test UI: it declares the test panel, the fight log, the
- * enemy status and the test tools as windows of the interface, which are there only in debug mode. {@code dist = Dist.CLIENT} makes
+ * enemy status and the test menu as windows of the interface, which are there only in debug mode, the menu
+ * for an operator always. {@code dist = Dist.CLIENT} makes
  * NeoForge load this class only on a game client, so a dedicated server never sees the drawing
  * code.
  * <p>
@@ -65,14 +66,14 @@ public final class TestUiClient {
                 .stepsAsideForF3()
                 .draw(TestSignHud::draw)
                 .register();
-        // On F7 only: in play the mouse is not free for its buttons, and it would cover the fight.
+        // Under a full fight log. On F7 only: in play the mouse is not free for its buttons, and it would cover the fight.
         UiBuilder.element(HudSpots.TOOLS)
                 .name("ui.epicfight_sorcery.tools")
-                .testPart(TestPanelHud::isOn)
+                .testPart(TestTools::isOffered)
                 .window()
                 .buttonGrid(TestTools.grid())
                 .shownWhen(() -> false)
-                .place(UiPlace.topLeft(4, 96))
+                .place(UiPlace.topLeft(4, 106))
                 .register();
         NeoForge.EVENT_BUS.addListener(TestUiClient::onClientTick);
     }
