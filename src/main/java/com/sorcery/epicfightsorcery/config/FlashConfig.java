@@ -2,15 +2,16 @@ package com.sorcery.epicfightsorcery.config;
 
 import com.sorcery.epicfightsorcery.flash.FlashTuning;
 import com.sorcery.epicfightsorcery.flash.StrikeTuning;
+import com.sorcery.epicfightsorcery.flash.ZoneTuning;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * Black Flash: the gauge that good fighting fills, and the blow. Section {@code blackFlash}.
- * Read the numbers through {@link #gaugeTuning} and {@link #strikeTuning}, only while a world is running.
+ * Black Flash: the gauge that good fighting fills, the blow, and the Zone after it. Section {@code blackFlash}.
+ * Read the numbers through {@link #gaugeTuning}, {@link #strikeTuning} and {@link #zoneTuning}, only while a world is running.
  * <p>
  * A number that nothing in the game feeds yet has no line here: it keeps the start value of {@link FlashTuning#START} or {@link StrikeTuning#START} until
- * its part is built (the pieces of the answer to a shot, the factor of the Zone, a wall in the way of the flight).
+ * its part is built (the pieces of the answer to a shot, a wall in the way of the flight).
  */
 public final class FlashConfig {
     public final ModConfigSpec.DoubleValue piecesToFull;
@@ -44,6 +45,18 @@ public final class FlashConfig {
     public final ModConfigSpec.DoubleValue markWeaker;
     public final ModConfigSpec.DoubleValue markBossShare;
     public final ModConfigSpec.DoubleValue crackBlocks;
+    // ---- the Zone after it ----
+    public final ModConfigSpec.DoubleValue shortSeconds;
+    public final ModConfigSpec.DoubleValue middleSeconds;
+    public final ModConfigSpec.DoubleValue longSeconds;
+    public final ModConfigSpec.DoubleValue nextShare;
+    public final ModConfigSpec.IntValue maxFlashes;
+    public final ModConfigSpec.DoubleValue nextFreezeSeconds;
+    public final ModConfigSpec.DoubleValue damageFactor;
+    public final ModConfigSpec.BooleanValue strengthenedFree;
+    public final ModConfigSpec.DoubleValue gaugeFactor;
+    public final ModConfigSpec.DoubleValue secondsLostPerBlow;
+    public final ModConfigSpec.DoubleValue sleepShare;
 
     FlashConfig(ConfigFile file) {
         ModConfigSpec.Builder builder = file.builder();
@@ -155,6 +168,43 @@ public final class FlashConfig {
             .comment("Blocks around the enemy in which the ground breaks after a special that opens a fight. Only a picture: it hurts nobody and no block changes. 0 = none.")
             .defineInRange("crackBlocks", 2.5, 0.0, 8.0));
         builder.pop();
+
+        builder.comment("The Zone, the state after a Black Flash. It begins when the picture moves again. It protects from nothing.",
+            "Death and leaving battle mode end it; the end of a fight does not.").push("zone");
+        shortSeconds = file.track(builder
+            .comment("Seconds of the Zone that a special out of a series opens.")
+            .defineInRange("shortSeconds", start(ZoneTuning.START.shortSeconds()), 0.0, 600.0));
+        middleSeconds = file.track(builder
+            .comment("The same for a special out of his defence.")
+            .defineInRange("middleSeconds", start(ZoneTuning.START.middleSeconds()), 0.0, 600.0));
+        longSeconds = file.track(builder
+            .comment("The same for the one big special of his style, the hardest to land.")
+            .defineInRange("longSeconds", start(ZoneTuning.START.longSeconds()), 0.0, 600.0));
+        nextShare = file.track(builder
+            .comment("A further Black Flash in the Zone adds this share of the Zone its special would open.")
+            .defineInRange("nextShare", start(ZoneTuning.START.nextShare()), 0.0, 10.0));
+        maxFlashes = file.track(builder
+            .comment("How many Black Flashes one Zone can hold, the one that opens it counted. After the last one the gauge takes nothing until the Zone is over.")
+            .defineInRange("maxFlashes", ZoneTuning.START.maxFlashes(), 1, 100));
+        nextFreezeSeconds = file.track(builder
+            .comment("How long the picture stands at a further one, shorter than at the first. But never less than strike.overHeaviest says.")
+            .defineInRange("nextFreezeSeconds", start(StrikeTuning.START.nextFreezeSeconds()), 0.0, 1.0));
+        damageFactor = file.track(builder
+            .comment("What the damage of every bare-hand blow in battle mode is multiplied by. The second impact is not: it is worth its Focus.")
+            .defineInRange("damageFactor", start(ZoneTuning.START.damageFactor()), 0.0, 100.0));
+        strengthenedFree = file.track(builder
+            .comment("On: an ordinary attack with the energy key costs no Focus and works with an empty one. A special with it still takes the whole Focus.")
+            .define("strengthenedFree", true));
+        gaugeFactor = file.track(builder
+            .comment("How many times faster the gauge of Black Flash fills in the Zone.")
+            .defineInRange("gaugeFactor", start(FlashTuning.START.zoneFactor()), 0.0, 100.0));
+        secondsLostPerBlow = file.track(builder
+            .comment("Seconds a blow that hurts him takes from the Zone. Fire, poison and a fall take nothing.")
+            .defineInRange("secondsLostPerBlow", start(ZoneTuning.START.secondsLostPerBlow()), 0.0, 600.0));
+        sleepShare = file.track(builder
+            .comment("After the Zone the gauge takes nothing for this share of the time the Zone has lasted. 0 = it takes at once.")
+            .defineInRange("sleepShare", start(ZoneTuning.START.sleepShare()), 0.0, 10.0));
+        builder.pop();
         builder.pop();
     }
 
@@ -177,7 +227,7 @@ public final class FlashConfig {
             lockSeconds.get().floatValue(),
             afterLock.get().floatValue(),
             lockedAgainstDamage.get(),
-            start.zoneFactor(),
+            gaugeFactor.get().floatValue(),
             chainWindowSeconds.get().floatValue());
     }
 
@@ -188,7 +238,7 @@ public final class FlashConfig {
             extraHits.get().floatValue(),
             enderDamageFactor.get().floatValue(),
             SorceryConfig.HIT_STOP.hitStopSeconds(HitKind.BLACK_FLASH, 1.0F),
-            start.nextFreezeSeconds(),
+            nextFreezeSeconds.get().floatValue(),
             overHeaviest.get().floatValue(),
             nearFlightBlocks.get().floatValue(),
             extraFlightBlocks.get().floatValue(),
@@ -202,6 +252,19 @@ public final class FlashConfig {
             markSlower.get().floatValue(),
             markWeaker.get().floatValue(),
             markBossShare.get().floatValue());
+    }
+
+    /** The numbers of the Zone as plain values, for {@code flash/ZoneModel}. Call it only while a world is running. */
+    public ZoneTuning zoneTuning() {
+        return new ZoneTuning(
+            shortSeconds.get().floatValue(),
+            middleSeconds.get().floatValue(),
+            longSeconds.get().floatValue(),
+            nextShare.get().floatValue(),
+            maxFlashes.get(),
+            damageFactor.get().floatValue(),
+            secondsLostPerBlow.get().floatValue(),
+            sleepShare.get().floatValue());
     }
 
     /** A start value as the file shows it: 0.33 and not 0.33000001311302185. */

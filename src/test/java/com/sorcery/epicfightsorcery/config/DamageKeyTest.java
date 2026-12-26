@@ -140,7 +140,7 @@ class DamageKeyTest {
     @Test
     void whatIsNotUsedYetMovesWithItsValue() {
         CommentedConfig file = CommentedConfig.inMemory();
-        file.set("zone.maxChains", 7);
+        file.set("technique.pointBudget", 30);
         file.set("ladder.mastery.cursedMobKill", false);
         file.set("ladder.maximum.advancements", List.of("minecraft:story/root"));
         file.set("hitStop.comboSeconds", 0.07);
@@ -148,12 +148,12 @@ class DamageKeyTest {
         file.set("hitStop.timedSeconds", 0.2);
         assertEquals(3, OldConfigKeys.bringOver(file));
         SorceryConfig.SPEC.correct(file);
-        assertEquals(7, file.<Integer>get("notUsedYet.zone.maxChains"));
+        assertEquals(30, file.<Integer>get("notUsedYet.technique.pointBudget"));
         assertEquals(false, file.<Boolean>get("notUsedYet.ladder.mastery.cursedMobKill"));
         assertEquals(List.of("minecraft:story/root"), file.<List<String>>get("notUsedYet.ladder.maximum.advancements"));
         assertEquals(0.07, file.<Double>get("hitStop.comboSeconds"), CLOSE);
         assertEquals(0.2, file.<Double>get("hitStop.timedSeconds"), CLOSE);
-        assertTrue(!file.contains("zone") && !file.contains("ladder"), "the old places stayed in the file");
+        assertTrue(!file.contains("technique") && !file.contains("ladder"), "the old places stayed in the file");
     }
 
     /** Every number that had a place before has one now. New are the ordinary hits and what came later than the move of all the others. */

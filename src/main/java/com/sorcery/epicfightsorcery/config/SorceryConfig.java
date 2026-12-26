@@ -149,7 +149,7 @@ public final class SorceryConfig {
         return FILE.all();
     }
 
-    /** The full dotted name of a value, for example {@code zone.baseSeconds}. */
+    /** The full dotted name of a value, for example {@code hitStop.comboSeconds}. */
     public static String keyOf(ModConfigSpec.ConfigValue<?> value) {
         return String.join(".", value.getPath());
     }

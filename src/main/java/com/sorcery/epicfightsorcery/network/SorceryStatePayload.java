@@ -49,6 +49,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         buffer.writeVarInt(view.entry());
         buffer.writeEnum(view.energy());
         buffer.writeEnum(view.flashShown());
+        buffer.writeBoolean(view.inZone());
         // The two parts for the player's own client are optional: one boolean each says whether it follows.
         buffer.writeBoolean(view.own().isPresent());
         if (view.own().isPresent()) {
@@ -61,6 +62,8 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             buffer.writeVarLong(flash.lockedUntil());
             buffer.writeVarInt(flash.lockTicks());
             buffer.writeBoolean(flash.asleep());
+            buffer.writeVarLong(flash.zoneUntil());
+            buffer.writeVarInt(flash.zoneTicks());
         }
         buffer.writeBoolean(view.progress().isPresent());
         if (view.progress().isPresent()) {
@@ -96,10 +99,11 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         int entry = buffer.readVarInt();
         EnergyShown energy = buffer.readEnum(EnergyShown.class);
         FlashShown flashShown = buffer.readEnum(FlashShown.class);
+        boolean inZone = buffer.readBoolean();
         Optional<SorceryView.Own> own = buffer.readBoolean()
             // Java works arguments out from left to right, so they are read in the order they were written.
             ? Optional.of(new SorceryView.Own(buffer.readFloat(), buffer.readFloat(), buffer.readBoolean(),
-                new FlashView(buffer.readFloat(), buffer.readVarLong(), buffer.readVarInt(), buffer.readBoolean())))
+                new FlashView(buffer.readFloat(), buffer.readVarLong(), buffer.readVarInt(), buffer.readBoolean(), buffer.readVarLong(), buffer.readVarInt())))
             : Optional.empty();
         Optional<SorceryView.Progress> progress = Optional.empty();
         if (buffer.readBoolean()) {
@@ -117,7 +121,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             progress = Optional.of(new SorceryView.Progress(steps, new LinkedHashSet<>(featList), relicEaten, pathChosen,
                 unseenProgress, awakeningUnseen, style));
         }
-        return new SorceryStatePayload(entityId, new SorceryView(path, stage, divergentFist, fightingStyle, styleStep, entry, energy, flashShown, own, progress));
+        return new SorceryStatePayload(entityId, new SorceryView(path, stage, divergentFist, fightingStyle, styleStep, entry, energy, flashShown, inZone, own, progress));
     }
 
     @Override

@@ -28,6 +28,7 @@ import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
+import com.sorcery.epicfightsorcery.flash.ZoneState;
 import com.sorcery.epicfightsorcery.hint.LastWordsState;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.special.ChaseState;
@@ -256,6 +257,20 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Float>> SPECIAL_FLASH_IMPACT =
         REGISTRY.register("special_flash_impact", () -> AttachmentType.builder(() -> 0.0F).build());
+
+    /**
+     * {@code epicfight_sorcery:zone_state}: on the server, the Zone a player is in after a Black Flash, and the sleep of his gauge after
+     * it ({@code flash/Zone}). Unsaved and not copied on death: both end it.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<ZoneState>> ZONE_STATE =
+        REGISTRY.register("zone_state", () -> AttachmentType.builder(() -> new ZoneState()).build());
+
+    /**
+     * {@code epicfight_sorcery:no_zone_for_test}: on the server, whether a Black Flash of this player opens no Zone
+     * ({@code /sorcery test zone}, a test tool; {@code flash/Zone}). Unsaved, and carried over a death there.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> NO_ZONE_FOR_TEST =
+        REGISTRY.register("no_zone_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
 
     /**
      * {@code epicfight_sorcery:no_black_flash_for_test}: on the server, whether this player goes without Black Flash

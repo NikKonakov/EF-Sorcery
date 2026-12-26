@@ -164,10 +164,17 @@ class SorceryConfigTest {
         keys.put("blackFlash.strike.crackBlocks", 2.5);
         keys.put("notUsedYet.answerStance.waitSeconds", 1.0);
         keys.put("notUsedYet.answerStance.openSeconds", 0.5);
-        keys.put("notUsedYet.zone.baseSeconds", 7.2);
-        keys.put("notUsedYet.zone.chainSeconds", 2.4);
-        keys.put("notUsedYet.zone.maxChains", 4);
-        keys.put("notUsedYet.zone.ringWindowSeconds", 0.15);
+        keys.put("blackFlash.zone.shortSeconds", 5.0);
+        keys.put("blackFlash.zone.middleSeconds", 7.0);
+        keys.put("blackFlash.zone.longSeconds", 10.0);
+        keys.put("blackFlash.zone.nextShare", 0.5);
+        keys.put("blackFlash.zone.maxFlashes", 4);
+        keys.put("blackFlash.zone.nextFreezeSeconds", 0.5);
+        keys.put("blackFlash.zone.damageFactor", 1.2);
+        keys.put("blackFlash.zone.strengthenedFree", true);
+        keys.put("blackFlash.zone.gaugeFactor", 2.0);
+        keys.put("blackFlash.zone.secondsLostPerBlow", 1.0);
+        keys.put("blackFlash.zone.sleepShare", 1.0);
         // The design doc's divergent.delaySeconds (0.3) became impactDelaySeconds (1.0) on the author's
         // word, after he played it: at 0.3 seconds the impact fell together with the punch.
         keys.put("divergent.impactDelaySeconds", 1.0);

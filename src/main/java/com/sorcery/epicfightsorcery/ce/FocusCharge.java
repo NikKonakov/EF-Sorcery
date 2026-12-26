@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
@@ -523,7 +524,8 @@ public final class FocusCharge {
         SorceryData data = SorceryPlayers.get(player);
         float before = data.getFocus();
         float extraDamage = spendOnHit(player, target, usedItem);
-        if (data.getFocus() < before) {
+        // In the Zone a blow with energy takes nothing and has used the press all the same.
+        if (data.getFocus() < before || Zone.strengthenedIsFree(player) && spentInThisSwing(player)) {
             key(player).used();
             // He has found the key: the line that shows it is not needed any more.
             data.setKnowsEnergyKey(true);
@@ -560,7 +562,7 @@ public final class FocusCharge {
         SorceryData data = SorceryPlayers.get(player);
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
         DivergentFistRules.Plan plan = carrierOf(player.getMainHandItem()) == CeModel.Carrier.FIST
-            ? DivergentFistRules.planHit(data.getStyleStep(), data.getFocus(), true, true, false, tuning)
+            ? DivergentFist.planFist(player, data.getStyleStep(), data.getFocus(), true, false, tuning)
             : DivergentFistRules.planWeaponHit(data.getFocus(), false, tuning);
         return plan.focusSpent() > 0.0F;
     }
@@ -592,12 +594,13 @@ public final class FocusCharge {
      */
     public static float spendOnHit(ServerPlayer player, LivingEntity target, ItemStack usedItem) {
         SorceryData data = SorceryPlayers.get(player);
-        if (!data.isSorcerer() || !(data.getFocus() > 0.0F)) {
+        CeModel.Carrier carrier = carrierOf(usedItem);
+        boolean free = carrier == CeModel.Carrier.FIST && Zone.strengthenedIsFree(player);
+        if (!data.isSorcerer() || !free && !(data.getFocus() > 0.0F)) {
             return 0.0F;
         }
         CeTuning tuning = SorceryConfig.ceTuning();
         float strength = CeModel.armorStrength(player.getArmorValue(), tuning);
-        CeModel.Carrier carrier = carrierOf(usedItem);
         // Divergent Fist decides the share, and remembers the hit if a second impact follows.
         DivergentFistRules.Plan plan = DivergentFist.planHit(player, target, carrier == CeModel.Carrier.FIST);
         float focusSpent = plan.focusSpent();
@@ -609,7 +612,7 @@ public final class FocusCharge {
         }
         CeModel.ChargedHit hit = CeModel.chargedHit(focusSpent, strength, carrier, tuning, SorceryConfig.weaponTuning());
         // For the line the player reads once the hit has landed.
-        HitReport.charged(player, focusSpent, hit.extraDamage(), carrier);
+        HitReport.charged(player, focusSpent, Math.max(0.0F, data.getFocus() - plan.focusLeft()), hit.extraDamage(), carrier);
         SPENT_AT.put(player, player.level().getGameTime());
         SPENT_IN_SWING.done(player);
 

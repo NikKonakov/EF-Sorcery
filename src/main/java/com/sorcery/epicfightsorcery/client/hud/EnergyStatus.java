@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.lang.ref.WeakReference;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -114,7 +115,10 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
             return FocusBlows.ofWeapon(view.focus(), strength, carrier,
                 SorceryConfig.ceTuning(), SorceryConfig.weaponTuning(), SorceryConfig.divergentTuning());
         }
-        return FocusBlows.ofFists(view.styleStep(), view.focus(), strength,
+        // In the Zone an ordinary attack with energy is free, so one is always ready.
+        float counts = view.inZone() && SorceryConfig.FLASH.strengthenedFree.get()
+            ? Math.max(view.focus(), DivergentFistRules.focusNeeded(view.styleStep(), SorceryConfig.divergentTuning())) : view.focus();
+        return FocusBlows.ofFists(view.styleStep(), counts, strength,
             SorceryConfig.styleModifiers(view.fightingStyle()), SorceryConfig.divergentTuning());
     }
 

@@ -25,6 +25,7 @@ import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.StyleLadder;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
+import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
@@ -84,11 +85,16 @@ public final class DivergentFist {
     public static final ResourceKey<DamageType> DAMAGE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE,
         ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "divergent_fist"));
 
-    /** A hit that a second impact follows, remembered from just before the hit until it has landed. */
-    private record Armed(LivingEntity target, long gameTime, StyleStep step, float focusSpent, float focusLeft) {}
+    /**
+     * A hit that a second impact follows, remembered from just before the hit until it has landed.
+     *
+     * @param focusSpent the share of the Focus the impact is worth
+     * @param paid       what the hit took from the Focus: the same, or nothing in the Zone
+     */
+    private record Armed(LivingEntity target, long gameTime, StyleStep step, float focusSpent, float focusLeft, float paid) {}
 
     /** A second impact that is waiting for its tick. */
-    private record Pending(LivingEntity target, StyleStep step, float focusSpent, long punchedAt) {}
+    private record Pending(LivingEntity target, StyleStep step, float focusSpent, float paid, long punchedAt) {}
 
     /**
      * What a second impact came to.
@@ -245,7 +251,7 @@ public final class DivergentFist {
         } else if (special) {
             plan = DivergentFistRules.planSpecial(step, focus, hasTarget, SpecialBlows.mayCarryFocus(player, target), tuning);
         } else if (fist) {
-            plan = DivergentFistRules.planHit(step, focus, true, hasTarget, firedThisSwing, tuning);
+            plan = planFist(player, step, focus, hasTarget, firedThisSwing, tuning);
         } else {
             // The whole bar, and only from an almost full one (the new rules of the Focus).
             plan = DivergentFistRules.planWeaponHit(focus, firedThisSwing, tuning);
@@ -254,7 +260,7 @@ public final class DivergentFist {
             if (special) {
                 SpecialBlows.focusSpent(player);
             }
-            ARMED.put(player, new Armed(target, now, step, plan.focusSpent(), plan.focusLeft()));
+            ARMED.put(player, new Armed(target, now, step, plan.focusSpent(), plan.focusLeft(), Math.max(0.0F, focus - plan.focusLeft())));
             FIRED_AT.put(player, now);
             FIRED_IN_SWING.done(player);
         } else {
@@ -271,6 +277,13 @@ public final class DivergentFist {
             }
         }
         return plan;
+    }
+
+    /** An ordinary attack of the bare hands with energy: what it takes from this Focus. In the Zone it takes nothing. */
+    public static DivergentFistRules.Plan planFist(ServerPlayer player, StyleStep step, float focus, boolean hasTarget, boolean firedThisSwing,
+                                                   DivergentFistRules.Tuning tuning) {
+        return Zone.strengthenedIsFree(player) ? DivergentFistRules.planFreeHit(step, focus, hasTarget, firedThisSwing, tuning)
+            : DivergentFistRules.planHit(step, focus, true, hasTarget, firedThisSwing, tuning);
     }
 
     // =====================================================================
@@ -315,7 +328,7 @@ public final class DivergentFist {
             // Left over from a hit that never landed. It must not be pinned on a later hit.
             // The player's tick normally clears it first, see onPlayerTick.
             ARMED.remove(player);
-            giveFocusBack(player, armed.focusSpent());
+            giveFocusBack(player, armed.paid());
             return;
         }
         if (armed.target() != target) {
@@ -328,7 +341,7 @@ public final class DivergentFist {
             // itself. The Focus it took would be burnt for nothing, so it goes back (the same
             // reason as for a punch that does not fire; roadmap question 83).
             boolean punchKilled = damage > 0.0F;
-            float back = giveFocusBack(player, armed.focusSpent());
+            float back = giveFocusBack(player, armed.paid());
             FIRED_IN_SWING.undo(player);
             if (SpecialBlows.isStriking(player)) {
                 SpecialBlows.focusGivenBack(player);
@@ -339,9 +352,9 @@ public final class DivergentFist {
         }
         int delay = DivergentFistRules.delayTicks(SorceryConfig.divergentTuning());
         WAITING.computeIfAbsent(player, key -> new DelayedQueue<>())
-            .add(new Pending(target, armed.step(), armed.focusSpent(), now), now + delay);
-        FightLog.add(player, FightLogText.techniqueFires(armed.focusSpent(), delay),
-            DivergentFistText.armed(armed.step(), armed.focusSpent(), armed.focusLeft(), delay));
+            .add(new Pending(target, armed.step(), armed.focusSpent(), armed.paid(), now), now + delay);
+        FightLog.add(player, FightLogText.techniqueFires(armed.paid(), delay),
+            DivergentFistText.armed(armed.step(), armed.paid(), armed.focusLeft(), delay));
     }
 
     /**
@@ -354,7 +367,7 @@ public final class DivergentFist {
     public static void follows(ServerPlayer player, LivingEntity target, float energy, int ticks) {
         long now = player.level().getGameTime();
         WAITING.computeIfAbsent(player, key -> new DelayedQueue<>())
-            .add(new Pending(target, SorceryPlayers.get(player).getStyleStep(), energy, now), now + ticks);
+            .add(new Pending(target, SorceryPlayers.get(player).getStyleStep(), energy, energy, now), now + ticks);
         FightLog.add(player, FightLogText.techniqueFires(energy, ticks), "A strengthened special sends it at " + target.getName().getString() + ".");
     }
 
@@ -376,7 +389,7 @@ public final class DivergentFist {
             // far as taking the Focus, so nothing should be left here. If something is, no
             // impact follows and the Focus goes back.
             ARMED.remove(player);
-            float back = giveFocusBack(player, armed.focusSpent());
+            float back = giveFocusBack(player, armed.paid());
             FightLog.add(player, FightLogText.techniqueNoImpact(false),
                 "The punch never landed. Focus given back: " + percent(back) + "%.");
         }
@@ -441,11 +454,11 @@ public final class DivergentFist {
                 case FOCUS_BACK -> {
                     // Another punch of the combo, or anything else, finished the target during
                     // the wait. The Focus was not used, so it goes back (roadmap question 85).
-                    float back = giveFocusBack(player, pending.focusSpent());
+                    float back = giveFocusBack(player, pending.paid());
                     FightLog.add(player, FightLogText.secondImpactLost(true),
                         "The target died or left before the impact. Focus given back: "
                             + percent(back) + "% of the "
-                            + percent(pending.focusSpent()) + "% the punch took.");
+                            + percent(pending.paid()) + "% the punch took.");
                 }
                 case LOST -> FightLog.add(player, FightLogText.secondImpactLost(false),
                     "The player died before the impact.");
@@ -556,8 +569,7 @@ public final class DivergentFist {
         // this punch a blow with energy after the fact, so its share is taken from the Focus as it stood before the
         // punch. Otherwise "never press first, always tap" would be the cheapest way to send energy.
         float focusBeforeThePunch = Math.max(0.0F, data.getFocus() - FocusGain.gainOfBlowAt(player, punchedAt));
-        DivergentFistRules.Plan plan = DivergentFistRules.planHit(step, focusBeforeThePunch, true, true, false,
-            SorceryConfig.divergentTuning());
+        DivergentFistRules.Plan plan = planFist(player, step, focusBeforeThePunch, true, false, SorceryConfig.divergentTuning());
         if (!plan.fires()) {
             return Optional.empty();
         }

@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.PerfectDodges;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialCharge;
@@ -72,7 +73,9 @@ public enum TestSwitch {
     STRENGTHENED("strengthened", "Strengthened specials", "From Mastery on a special with the energy key gets a new part. Off: the late second impact, as before",
         player -> !Strengthened.isOffForTest(player), Strengthened::toggleForTest, Strengthened::isOffForTest),
     PERFECT_DODGE("perfect", "Perfect dodge", "A dash or dodge at the last moment gives back its stamina and does not have to come back",
-        player -> !PerfectDodges.isOffForTest(player), PerfectDodges::toggleForTest, PerfectDodges::isOffForTest);
+        player -> !PerfectDodges.isOffForTest(player), PerfectDodges::toggleForTest, PerfectDodges::isOffForTest),
+    ZONE("zone", "The Zone", "A Black Flash opens the Zone: harder blows, strengthened attacks for free, and the gauge fills faster",
+        player -> !Zone.isOffForTest(player), Zone::toggleForTest, Zone::isOffForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

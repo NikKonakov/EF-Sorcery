@@ -33,7 +33,7 @@ public final class HitReport {
     private HitReport() {}
 
     /** What a charge did, remembered from just before the hit until just after it. */
-    private record Charged(float focusSpent, float extraDamage, CeModel.Carrier carrier, long gameTime) {}
+    private record Charged(float focusSpent, float taken, float extraDamage, CeModel.Carrier carrier, long gameTime) {}
 
     /**
      * One entry per player, between the "before" and the "after" event of the same hit. Both
@@ -94,8 +94,8 @@ public final class HitReport {
     }
 
     /** Called by {@link FocusCharge} at the moment a hit spends the Focus. */
-    static void charged(ServerPlayer player, float focusSpent, float extraDamage, CeModel.Carrier carrier) {
-        PENDING.put(player, new Charged(focusSpent, extraDamage, carrier, player.level().getGameTime()));
+    static void charged(ServerPlayer player, float focusSpent, float taken, float extraDamage, CeModel.Carrier carrier) {
+        PENDING.put(player, new Charged(focusSpent, taken, extraDamage, carrier, player.level().getGameTime()));
     }
 
     /**
@@ -115,7 +115,7 @@ public final class HitReport {
 
         // Remembered for the test panel; the rules are done with this hit.
         player.setData(SorceryAttachments.LAST_HIT, Optional.of(new LastHit(target.getName().getString(), damage, charged != null,
-            charged != null ? charged.focusSpent() : 0.0F, charged != null ? charged.extraDamage() : 0.0F,
+            charged != null ? charged.taken() : 0.0F, charged != null ? charged.extraDamage() : 0.0F,
             ceBefore, ceAfter, player.level().getGameTime())));
 
         // Asked first: the clip's name is read from Epic Fight, which nobody else needs to pay for.
@@ -123,7 +123,7 @@ public final class HitReport {
             String clip = AttackClip.shortNameOf(player);
             FightLog.add(player,
                 FightLogText.hit(FightLogText.moveName(clip), damage, target.getName().getString(), charged != null,
-                    charged != null ? charged.extraDamage() : 0.0F, charged != null ? charged.focusSpent() : 0.0F),
+                    charged != null ? charged.extraDamage() : 0.0F, charged != null ? charged.taken() : 0.0F),
                 "clip=" + (clip.isEmpty() ? "none" : clip) + " " + detail(player, charged, ceBefore, ceAfter));
         }
         return charged != null;
@@ -142,10 +142,10 @@ public final class HitReport {
                 .append(" (Reinforcement). ");
         }
         if (charged != null && charged.carrier() == CeModel.Carrier.FIST) {
-            line.append("Focus ").append(percent(charged.focusSpent()))
+            line.append("Focus ").append(percent(charged.taken()))
                 .append("% spent on Divergent Fist: the punch gets nothing from it, the second impact carries it. ");
         } else if (charged != null) {
-            line.append("Charged: Focus ").append(percent(charged.focusSpent())).append("% spent, +")
+            line.append("Charged: Focus ").append(percent(charged.taken())).append("% spent, +")
                 .append(oneDecimal(charged.extraDamage())).append(" added before the move's own multiplier (")
                 .append(carrierName(charged.carrier())).append("). ");
         } else {

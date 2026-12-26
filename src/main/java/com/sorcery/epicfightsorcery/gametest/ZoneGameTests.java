@@ -1,0 +1,175 @@
+package com.sorcery.epicfightsorcery.gametest;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.ce.FocusGain;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.flash.FlashModel;
+import com.sorcery.epicfightsorcery.flash.FlashMove.Situation;
+import com.sorcery.epicfightsorcery.flash.Zone;
+import com.sorcery.epicfightsorcery.flash.ZoneTuning;
+import com.sorcery.epicfightsorcery.network.SorceryStatePayload;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.technique.TimedHit;
+import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Husk;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * The Zone in the game ({@code flash/Zone}). Its lengths are checked by {@code ZoneModelTest} and {@code ZoneStateTest}, and that a real
+ * Black Flash opens it by {@link BlackFlashGameTests}; here the game decides what a blow in it does, what a blow with energy costs, and
+ * what ends it.
+ */
+@GameTestHolder(EpicFightSorcery.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class ZoneGameTests {
+    private ZoneGameTests() {}
+
+    /** The Zone is on, and its first tick has passed. */
+    private static void opens(GameTestHelper helper, ServerPlayer player, Situation situation) {
+        Zone.flashLanded(player, situation, 0.0F);
+        Zone.tick(player);
+        helper.assertTrue(Zone.isIn(player), "a Black Flash opened no Zone");
+    }
+
+    private static void letPass(ServerPlayer player, int ticks) {
+        for (int tick = 0; tick < ticks; tick++) {
+            Zone.tick(player);
+        }
+    }
+
+    private static float secondsLeft(ServerPlayer player) {
+        return SorceryPlayers.get(player).getZoneTicksLeft() / (float) FlashModel.TICKS;
+    }
+
+    /** A punch in it is harder, a blow with energy works with an empty Focus and takes nothing, and everybody near is told. */
+    @GameTest(template = "empty", batch = RealEventGameTests.BATCH, timeoutTicks = 200)
+    public static void inTheZonePunchesAreHarderAndEnergyIsFree(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.join(helper);
+        SorceryData data = SorceryPlayers.get(player);
+        data.awaken();
+        data.setStyleStep(StyleStep.MASTERY);
+        FocusGain.forget(player);
+        FlashGauge.forget(player);
+        ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        patch.toEpicFightMode(false);
+        TestPlayers.letTheEnergyKeyGo(player);
+        Husk outside = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 1, 1));
+        Husk inside = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 1, 1));
+
+        // Vanilla makes a punch weaker that comes soon after another one, so both have had time.
+        helper.runAfterDelay(30, () -> {
+            float before = lostBy(outside, () -> RealEventGameTests.battleModePunch(helper, player, outside));
+            helper.runAfterDelay(30, () -> {
+                opens(helper, player, Situation.SIGNATURE);
+                float now = lostBy(inside, () -> RealEventGameTests.battleModePunch(helper, player, inside));
+                float factor = SorceryConfig.FLASH.zoneTuning().damageFactor();
+                // His armor takes a little less of a harder blow, so the factor is not met exactly.
+                helper.assertTrue(before > 0.0F && Math.abs(now / before - factor) < 0.05F,
+                    "a punch took " + before + " outside the Zone and " + now + " in it, expected x" + factor);
+
+                helper.runAfterDelay(2, () -> {
+                    data.setFocus(0.0F);
+                    TimedHit.letTheWindowPass(player);
+                    FocusCharge.setKeyHeld(player, true);
+                    inside.invulnerableTime = 0;
+                    RealEventGameTests.battleModePunch(helper, player, inside);
+                    int sent = DivergentFist.waiting(player);
+                    float focus = data.getFocus();
+                    boolean told = false;
+                    for (SorceryStatePayload payload : TestPlayers.received(player, SorceryStatePayload.class)) {
+                        told |= payload.entityId() == player.getId() && payload.view().inZone()
+                            && payload.view().flash().isInZone(player.level().getGameTime());
+                    }
+                    DivergentFist.forgetAfterDeath(player);
+                    Zone.clear(player);
+                    outside.discard();
+                    inside.discard();
+                    helper.assertTrue(sent == 1 && focus == 0.0F, "with an empty Focus the punch sent " + sent + " impacts and left the Focus at " + focus);
+                    helper.assertTrue(told, "his game was not told that he is in the Zone");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    private static float lostBy(Husk target, Runnable hit) {
+        float before = target.getHealth();
+        hit.run();
+        return before - target.getHealth();
+    }
+
+    /** It runs out, a blow taken takes time from it, and afterwards the gauge is empty and sleeps as long as the Zone has lasted. */
+    @GameTest(template = "empty")
+    public static void itRunsOutAndTheGaugeSleepsAfterIt(GameTestHelper helper) {
+        ServerPlayer player = fighter(helper, "sorcery_test_zone_end");
+        SorceryData data = SorceryPlayers.get(player);
+        ZoneTuning tuning = SorceryConfig.FLASH.zoneTuning();
+        opens(helper, player, Situation.DEFENCE);
+        helper.assertTrue(secondsLeft(player) == tuning.middleSeconds(), "a Zone out of the defence began with " + secondsLeft(player) + " s");
+        Zone.blowTaken(player);
+        helper.assertTrue(secondsLeft(player) == tuning.middleSeconds() - tuning.secondsLostPerBlow(), "after a blow " + secondsLeft(player) + " s were left");
+
+        data.setFlow(0.7F);
+        int left = data.getZoneTicksLeft();
+        letPass(player, left);
+        helper.assertTrue(!Zone.isIn(player) && data.getFlow() == 0.0F, "after its last tick the gauge stands at " + data.getFlow());
+        helper.assertTrue(FlashGauge.view(player).asleep(), "the gauge does not sleep");
+        letPass(player, left);
+        helper.assertFalse(FlashGauge.view(player).asleep(), "it sleeps longer than the Zone has lasted");
+        leave(helper, player);
+        helper.succeed();
+    }
+
+    /** Leaving battle mode ends it, and so does the switch of the test menu, which then lets none begin. */
+    @GameTest(template = "empty")
+    public static void leavingBattleModeAndTheSwitchEndIt(GameTestHelper helper) {
+        ServerPlayer player = fighter(helper, "sorcery_test_zone_leaves");
+        ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        opens(helper, player, Situation.SERIES);
+        letPass(player, 20);
+        patch.toVanillaMode(false);
+        letPass(player, 2);
+        helper.assertTrue(FlashGauge.view(player).asleep(), "without battle mode the gauge does not sleep after it");
+        helper.assertTrue(!Zone.isIn(player), "it goes on outside battle mode");
+
+        patch.toEpicFightMode(false);
+        opens(helper, player, Situation.SERIES);
+        TestSwitch.ZONE.flip(player);
+        boolean ended = !Zone.isIn(player);
+        Zone.flashLanded(player, Situation.SERIES, 0.0F);
+        letPass(player, 1);
+        boolean none = !Zone.isIn(player);
+        TestSwitch.ZONE.flip(player);
+        leave(helper, player);
+        helper.assertTrue(ended && none, "switched off, the Zone " + (ended ? "began again" : "went on"));
+        helper.succeed();
+    }
+
+    private static ServerPlayer fighter(GameTestHelper helper, String name) {
+        ServerPlayer player = CeGuardGameTests.testPlayer(helper, name);
+        SorceryData data = SorceryPlayers.get(player);
+        data.awaken();
+        data.setStyleStep(StyleStep.MASTERY);
+        FlashGauge.forget(player);
+        CeGuardGameTests.patchOf(helper, player).toEpicFightMode(false);
+        return player;
+    }
+
+    private static void leave(GameTestHelper helper, ServerPlayer player) {
+        CeGuardGameTests.patchOf(helper, player).toVanillaMode(false);
+        FlashGauge.forget(player);
+        SorceryPlayers.get(player).reset();
+    }
+}

@@ -92,6 +92,7 @@ public final class FlashGauge {
     private static FlashState stateOf(ServerPlayer player, SorceryData data) {
         FlashState state = memoryOf(player).state;
         state.gaugeIs(data.getFlow());
+        Zone.tells(player, state);
         return state;
     }
 
@@ -143,6 +144,12 @@ public final class FlashGauge {
         SorceryPlayers.get(player).setFlow(0.0F);
     }
 
+    /** The Zone has run out, and with it a lock that began in it: the gauge sleeps now. */
+    static void zoneEnds(ServerPlayer player) {
+        memoryOf(player).state.spent();
+        SorceryPlayers.get(player).setFlow(FlashModel.whenTheZoneEnds());
+    }
+
     /**
      * The gauge has just locked. The specials that deliver a Black Flash are ready, whatever rest they had, and he alone hears that it is time.
      */
@@ -160,17 +167,17 @@ public final class FlashGauge {
     }
 
     /**
-     * What his own game is told, to draw the gauge. {@code SorceryPlayers} puts it into the state it sends. It asks every tick and
+     * What his own game is told, to draw the gauge and the Zone. {@code SorceryPlayers} puts it into the state it sends. It asks every tick and
      * for every player, so this only reads.
      */
     public static FlashView view(ServerPlayer player) {
         float gauge = SorceryPlayers.get(player).getFlow();
         FlashState state = memoryOf(player).state;
         if (!state.isLocked() || gauge < 1.0F) {
-            return FlashView.of(gauge, 0, 0, 0L);
+            return Zone.view(player, FlashView.of(gauge, 0, 0, 0L));
         }
-        return FlashView.of(gauge, state.lockTicksLeft(), FlashModel.lockTicks(SorceryConfig.FLASH.gaugeTuning()),
-            player.level().getGameTime());
+        return Zone.view(player, FlashView.of(gauge, state.lockTicksLeft(), FlashModel.lockTicks(SorceryConfig.FLASH.gaugeTuning()),
+            player.level().getGameTime()));
     }
 
     /** What everybody else sees of it: bolts on his fists. Asked every tick too, so it only reads. */
@@ -197,6 +204,7 @@ public final class FlashGauge {
     /** Forgets what is kept about this player beside the saved gauge. For a GameTest: the game keeps a stand-in player between tests. */
     public static void forget(ServerPlayer player) {
         player.setData(SorceryAttachments.FLASH_MEMORY, new Memory());
+        Zone.clear(player);
         FED_IN_SWING.undo(player);
     }
 

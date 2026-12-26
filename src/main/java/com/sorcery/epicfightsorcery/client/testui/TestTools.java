@@ -166,7 +166,8 @@ final class TestTools {
                 forSorcerers(serverSwitch("Borrowed time", TestSwitch.BORROWED_TIME))))
             .row("Black Flash", List.of(
                 forSorcerers(serverSwitch("Black Flash", TestSwitch.BLACK_FLASH)),
-                forSorcerers(serverSwitch("Full gauge", TestSwitch.ENDLESS_FLASH))))
+                forSorcerers(serverSwitch("Full gauge", TestSwitch.ENDLESS_FLASH)),
+                forSorcerers(serverSwitch("Zone", TestSwitch.ZONE))))
             .row("Book", List.of(
                 serverSwitch("All goals", TestSwitch.ALL_GOALS),
                 button("Lightning", withCommand("Opens the book: one black lightning after the other", "test lightning"),

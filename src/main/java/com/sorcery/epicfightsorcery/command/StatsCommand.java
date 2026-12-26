@@ -109,7 +109,7 @@ final class StatsCommand {
         lines.add("Black Flash gauge: " + percent(data.getFlow()));
         lines.add("Hidden meter: Spark " + percent(data.getSpark()));
         lines.add(data.isInZone()
-            ? "Zone: " + oneDecimal(inSeconds(data.getZoneTicksLeft())) + " s left, chains " + data.getZoneChains()
+            ? "Zone: " + oneDecimal(inSeconds(data.getZoneTicksLeft())) + " s left, Black Flashes in it: " + data.getZoneChains()
             : "Zone: not active");
 
         say(context, String.join("\n", lines));

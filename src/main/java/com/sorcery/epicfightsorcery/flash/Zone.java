@@ -1,0 +1,246 @@
+package com.sorcery.epicfightsorcery.flash;
+
+import static com.sorcery.epicfightsorcery.text.NumberText.oneDecimal;
+
+import com.sorcery.epicfightsorcery.ce.CeModel;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.combat.MeleeHits;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.flash.FlashMove.Situation;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.testui.TestPanel;
+import com.sorcery.epicfightsorcery.testui.TestPanelSources;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import yesman.epicfight.api.event.EpicFightEventHooks;
+import yesman.epicfight.api.event.types.entity.DealDamageEvent;
+import yesman.epicfight.api.utils.math.ValueModifier;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * Server. The Zone in the game, the state after a Black Flash. The rules are in {@link ZoneModel} and {@link ZoneState}; this class
+ * hears what happens and gives what the Zone gives:
+ * <ul>
+ *   <li>every blow of his bare hands in battle mode is a little harder ({@link #beforeHitDealt});</li>
+ *   <li>a strengthened attack costs no Focus ({@link #strengthenedIsFree}, asked by {@code technique/DivergentFist}). A strengthened
+ *       special still does: it takes the whole Focus for one big blow, and free it would be all he does;</li>
+ *   <li>the gauge fills faster ({@link FlashGauge}).</li>
+ * </ul>
+ * Nothing protects him. A blow that hurts him takes time from it, and the end of a fight does not end it, because most Black
+ * Flashes kill. Leaving battle mode and death do.
+ * <p>
+ * Not the sweep out of a block, which the config calls "zone" too ({@code defense/StyleDefense}).
+ */
+public final class Zone {
+    private Zone() {}
+
+    /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
+    public static void register(IEventBus gameBus) {
+        EpicFightEventHooks.Entity.DELIVER_DAMAGE_PRE.registerEvent(Zone::beforeHitDealt);
+        gameBus.addListener(Zone::afterDamage);
+        gameBus.addListener(Zone::onPlayerTick);
+        gameBus.addListener(Zone::onClone);
+        TestPanelSources.register(Zone::panelRows);
+    }
+
+    private static ZoneState stateOf(ServerPlayer player) {
+        return player.getData(SorceryAttachments.ZONE_STATE);
+    }
+
+    public static boolean isIn(ServerPlayer player) {
+        return stateOf(player).isIn();
+    }
+
+    /** The Zone has had all its Black Flashes: none can land before it is over. */
+    public static boolean isFull(ServerPlayer player) {
+        return stateOf(player).isFull(SorceryConfig.FLASH.zoneTuning());
+    }
+
+    /** How many Black Flashes have landed in the Zone he is in; 0 outside it. */
+    public static int flashes(ServerPlayer player) {
+        ZoneState zone = stateOf(player);
+        return zone.isIn() ? zone.flashes() : 0;
+    }
+
+    /** What the gauge has to know before it takes anything. */
+    static void tells(ServerPlayer player, FlashState gauge) {
+        ZoneState zone = stateOf(player);
+        gauge.zoneIs(zone.isIn(), zone.isAsleep(), zone.isFull(SorceryConfig.FLASH.zoneTuning()));
+    }
+
+    /** The same picture with the Zone in it, for his own game. This only reads. */
+    static FlashView view(ServerPlayer player, FlashView gauge) {
+        ZoneState zone = stateOf(player);
+        return zone.isIn() ? gauge.inZone(player.level().getGameTime() + zone.ticksLeft(), zone.whole()) : zone.isAsleep() ? gauge.fallsAsleep() : gauge;
+    }
+
+    /** Server. Does this player go without the Zone, to test? */
+    public static boolean isOffForTest(ServerPlayer player) {
+        return player.hasData(SorceryAttachments.NO_ZONE_FOR_TEST) && player.getData(SorceryAttachments.NO_ZONE_FOR_TEST);
+    }
+
+    /** {@code /sorcery test zone}: a Black Flash opens no Zone, and one that runs is over; and back again. */
+    public static void toggleForTest(ServerPlayer player) {
+        boolean off = !isOffForTest(player);
+        player.setData(SorceryAttachments.NO_ZONE_FOR_TEST, off);
+        if (off) {
+            clear(player);
+        }
+        FightLog.add(player, off ? "The Zone: off" : "The Zone: on", "");
+    }
+
+    /** A new player object, after a death or on the way out of the End, keeps the test switch and nothing else. */
+    private static void onClone(PlayerEvent.Clone event) {
+        if (event.getOriginal() instanceof ServerPlayer before && event.getEntity() instanceof ServerPlayer player && isOffForTest(before)) {
+            player.setData(SorceryAttachments.NO_ZONE_FOR_TEST, true);
+        }
+    }
+
+    // =====================================================================
+    // Beginning and end
+    // =====================================================================
+
+    /**
+     * A Black Flash of his has landed.
+     *
+     * @param situation     when its move is used: the harder it was to land, the longer the Zone
+     * @param freezeSeconds how long the picture stands. A new Zone begins after it
+     */
+    public static void flashLanded(ServerPlayer player, Situation situation, float freezeSeconds) {
+        if (isOffForTest(player)) {
+            return;
+        }
+        ZoneState zone = stateOf(player);
+        ZoneTuning tuning = SorceryConfig.FLASH.zoneTuning();
+        boolean further = zone.isIn();
+        zone.flashLanded(situation, Math.round(Math.max(0.0F, freezeSeconds) * FlashModel.TICKS), tuning);
+        if (further) {
+            FightLog.add(player, "The Zone goes on: Black Flash " + zone.flashes() + " of " + tuning.maxFlashes(),
+                seconds(zone.ticksLeft()) + " s are left.");
+        }
+        saves(player, zone);
+    }
+
+    /** He is in no Zone any more, and his gauge does not sleep either. */
+    public static void clear(ServerPlayer player) {
+        ZoneState zone = stateOf(player);
+        zone.clear();
+        saves(player, zone);
+    }
+
+    /** The saved numbers are what the test panel and the command read. After a login the Zone itself is over. */
+    private static void saves(ServerPlayer player, ZoneState zone) {
+        SorceryPlayers.get(player).setZone(zone.ticksLeft(), zone.flashes());
+    }
+
+    private static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            tick(player);
+        }
+    }
+
+    /** One game tick of this player. Public so that a GameTest can let time pass for a stand-in player, whom the game never ticks. */
+    public static void tick(ServerPlayer player) {
+        ZoneState zone = stateOf(player);
+        if (zone.isAtRest()) {
+            // The usual case. A Zone in the save is one that a logout has ended.
+            if (SorceryPlayers.get(player).isInZone()) {
+                saves(player, zone);
+            }
+            return;
+        }
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        ZoneTuning tuning = SorceryConfig.FLASH.zoneTuning();
+        if (!player.isAlive()) {
+            clear(player);
+            return;
+        }
+        if (isOnOrComing(player) && patch != null && !patch.isEpicFightMode()) {
+            // The sleep comes all the same, or leaving battle mode for a moment would be the way round it.
+            zone.breaksOff(tuning);
+            saves(player, zone);
+            FightLog.note(player, "The Zone is over: he has left battle mode.");
+            return;
+        }
+        ZoneState.Turn turn = zone.tick(tuning);
+        saves(player, zone);
+        switch (turn) {
+            case BEGINS -> FightLog.add(player, "The Zone begins", seconds(zone.ticksLeft()) + " s: every blow x" + oneDecimal(tuning.damageFactor())
+                + (SorceryConfig.FLASH.strengthenedFree.get() ? ", strengthened attacks cost no Focus." : "."));
+            case ENDS -> {
+                FlashGauge.zoneEnds(player);
+                FightLog.add(player, "The Zone is over", "The gauge of Black Flash takes nothing for " + seconds(zone.sleepTicksLeft()) + " s.");
+            }
+            case WAKES -> FightLog.note(player, "The gauge of Black Flash takes again.");
+            case NOTHING -> { }
+        }
+    }
+
+    private static String seconds(int ticks) {
+        return oneDecimal(ticks / (float) FlashModel.TICKS);
+    }
+
+    // =====================================================================
+    // What it gives
+    // =====================================================================
+
+    /** Does a strengthened attack of his bare hands cost no Focus right now, and works with an empty one too? */
+    public static boolean strengthenedIsFree(ServerPlayer player) {
+        return isIn(player) && SorceryConfig.FLASH.strengthenedFree.get();
+    }
+
+    private static void beforeHitDealt(DealDamageEvent.Pre event) {
+        // The second impact has its own damage type, and it is worth what its Focus was worth.
+        if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player && isIn(player) && !DivergentFist.isStriking()
+                && MeleeHits.isBlowOf(event.getDamageSource(), player)
+                && FocusCharge.carrierOf(event.getDamageSource().getUsedItem()) == CeModel.Carrier.FIST) {
+            event.getDamageSource().attachDamageModifier(ValueModifier.multiplier(ZoneModel.damageFactor(true, SorceryConfig.FLASH.zoneTuning())));
+        }
+    }
+
+    // =====================================================================
+    // What it costs
+    // =====================================================================
+
+    private static void afterDamage(LivingDamageEvent.Post event) {
+        // As for the gauge: a blow is damage somebody dealt. Fire, poison and a fall have nobody.
+        Entity attacker = event.getSource().getEntity();
+        if (event.getEntity() instanceof ServerPlayer hurt && attacker != null && attacker != hurt && event.getNewDamage() > 0.0F) {
+            blowTaken(hurt);
+        }
+    }
+
+    /** Somebody's blow has hurt him. Public so that a GameTest can call it with a stand-in player, whom the game cannot hurt. */
+    public static void blowTaken(ServerPlayer player) {
+        ZoneState zone = stateOf(player);
+        if (zone.blowTaken(SorceryConfig.FLASH.zoneTuning())) {
+            saves(player, zone);
+            FightLog.note(player, "The Zone: a blow has taken time from it, " + seconds(zone.ticksLeft()) + " s are left.");
+        }
+    }
+
+    // =====================================================================
+    // The test panel
+    // =====================================================================
+
+    private static void panelRows(ServerPlayer player, TestPanel.Builder panel) {
+        SorceryData data = SorceryPlayers.get(player);
+        if (!data.isSorcerer()) {
+            return;
+        }
+        ZoneState zone = stateOf(player);
+        panel.section("Zone")
+            .fightRow("Zone", isOffForTest(player) ? "off" : zone.isIn() ? seconds(zone.ticksLeft()) + " s left" : zone.isComing() ? "begins" : "not in it")
+            .row("Black Flashes in it", zone.flashes() + " of " + SorceryConfig.FLASH.zoneTuning().maxFlashes())
+            .row("The gauge sleeps", zone.isAsleep() ? seconds(zone.sleepTicksLeft()) + " s left" : "no");
+    }
+}

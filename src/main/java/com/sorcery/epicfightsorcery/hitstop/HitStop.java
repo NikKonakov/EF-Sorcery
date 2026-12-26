@@ -223,7 +223,7 @@ public final class HitStop {
                              boolean holdAttacker, float styleStrength, From from) {
         HitKind kind = look.kind();
         boolean charged = look.charged();
-        float seconds = kind == HitKind.BLACK_FLASH ? BlackFlash.freezeSeconds()
+        float seconds = kind == HitKind.BLACK_FLASH ? BlackFlash.freezeSeconds(reportTo)
             : HitStopRules.seconds(kind, charged, styleStrength, SorceryConfig.HIT_STOP.hitStopTuning());
         // The impact of a blow with weight is as long as the picture of its kind is held.
         boolean heavy = kind == HitKind.BLACK_FLASH || SpecialBlows.hitOfBlow().map(SpecialHit::impact).filter(kind::equals).isPresent();

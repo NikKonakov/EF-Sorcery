@@ -18,12 +18,6 @@ public final class LaterConfig {
     public final ModConfigSpec.DoubleValue answerStanceWaitSeconds;
     public final ModConfigSpec.DoubleValue answerStanceOpenSeconds;
 
-    // ---- zone ----
-    public final ModConfigSpec.DoubleValue zoneBaseSeconds;
-    public final ModConfigSpec.DoubleValue zoneChainSeconds;
-    public final ModConfigSpec.IntValue zoneMaxChains;
-    public final ModConfigSpec.DoubleValue zoneRingWindowSeconds;
-
     // ---- technique ladder gates ----
     public final ModConfigSpec.IntValue ladderControlSparkKills;
     public final ModConfigSpec.IntValue ladderControlCombatMinutes;
@@ -67,20 +61,6 @@ public final class LaterConfig {
             .defineInRange("openSeconds", 0.5, 0.0, 10.0));
         builder.pop();
 
-        builder.comment("The Zone after a Black Flash. 7.2 s is 3 bars at 100 BPM, 2.4 s is 1 bar.").push("zone");
-        zoneBaseSeconds = file.track(builder
-            .comment("Length of the Zone in seconds.")
-            .defineInRange("baseSeconds", 7.2, 0.05, 600.0));
-        zoneChainSeconds = file.track(builder
-            .comment("Seconds each chained Black Flash adds.")
-            .defineInRange("chainSeconds", 2.4, 0.0, 600.0));
-        zoneMaxChains = file.track(builder
-            .comment("How many Black Flashes can be chained in one Zone.")
-            .defineInRange("maxChains", 4, 0, 100));
-        zoneRingWindowSeconds = file.track(builder
-            .comment("How close to the mark a hit must land to chain, in seconds. 0.15 s is 3 game ticks.")
-            .defineInRange("ringWindowSeconds", 0.15, 0.05, 5.0));
-        builder.pop();
         builder.comment("Gates of the technique ladder (Spark, Control, Mastery, Maximum). The bare hands use the",
             "style ladder, section steps; these are kept for the innate techniques of later releases.").push("ladder");
         builder.push("control");

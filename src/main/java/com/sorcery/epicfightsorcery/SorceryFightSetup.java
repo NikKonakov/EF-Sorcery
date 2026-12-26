@@ -15,6 +15,7 @@ import com.sorcery.epicfightsorcery.energy.Thorns;
 import com.sorcery.epicfightsorcery.fist.MountedLanding;
 import com.sorcery.epicfightsorcery.fist.StyleLadder;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
@@ -49,6 +50,7 @@ final class SorceryFightSetup {
         StyleLadder.register(NeoForge.EVENT_BUS);
         // The gauge of Black Flash: blows that land, parries and dodged blows fill it, a blow he takes lowers it.
         FlashGauge.register(NeoForge.EVENT_BUS);
+        Zone.register(NeoForge.EVENT_BUS);
         // The styles' landing clip is for a player on foot; a rider keeps Epic Fight's reaction.
         MountedLanding.register(NeoForge.EVENT_BUS);
         // The empty hotbar slot for bare hands.

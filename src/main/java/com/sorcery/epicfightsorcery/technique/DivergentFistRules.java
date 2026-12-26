@@ -146,6 +146,19 @@ public final class DivergentFistRules {
     }
 
     /**
+     * The same for a fist in the Zone, where a strengthened attack costs nothing: it is worth the price of the step, also with an empty
+     * Focus, and the Focus stays as it is.
+     */
+    public static Plan planFreeHit(StyleStep step, float focus, boolean hasTarget, boolean firedThisSwing, Tuning tuning) {
+        float held = clamp01(focus);
+        if (firedThisSwing) {
+            return new Plan(Verdict.ALREADY_FIRED, 0.0F, held, 0.0F);
+        }
+        return hasTarget ? new Plan(Verdict.FIRES, StyleLadderRules.share(step, tuning.ladder()), held, 0.0F)
+            : new Plan(Verdict.NO_TARGET, 0.0F, held, 0.0F);
+    }
+
+    /**
      * A hit with a weapon. It takes the whole Focus and turns it into
      * damage on the hit itself ({@code ce/CeModel.chargedHit}). An almost full Focus is enough, the same as for
      * Lag's punch; with less nothing is taken, never "a bit".

@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.flash.FlashModel;
 import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.flash.FlashStrike;
 import com.sorcery.epicfightsorcery.flash.StrikeTuning;
+import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
@@ -57,7 +58,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * The Black Flash in the game. While his gauge is full and locked, the next blow of a delivering move ({@link FlashMove}) that takes
  * health is one, and only the first enemy that blow meets gets it. What it does is decided by {@link FlashStrike}; in the order in which it is seen:
  * <ol>
- *   <li>{@link #lands}: the gauge is spent, the energy goes in with the fist, the rests of his dash and his specials are over, and the
+ *   <li>{@link #lands}: the gauge is spent, the energy goes in with the fist, the rests of his dash and his specials are over, the Zone
+ *       is on its way ({@link Zone}), and the
  *       picture of the two stands. It is the impact of a blow with weight ({@link HeavyImpact}), longer and for every delivering move: the
  *       clips of both wait. In that time nothing hurts him ({@link Protection}) and nothing hurts the enemy ({@link #nothingReachesHim}).</li>
  *   <li>{@link #goesOn}: the picture moves again, and the enemy flies, slides a short way or stays over the broken ground, by the type of
@@ -76,15 +78,18 @@ public final class BlackFlash {
 
         final FlashMove move;
         final LivingEntity target;
+        /** How long its picture stands. */
+        final float seconds;
         /** The game time at which the picture moved again. */
         private long goesOnAt = STILL_STANDS;
         private int freeTicks;
         /** What follows it has begun, or will not come any more. */
         private boolean isOver;
 
-        private Landed(FlashMove move, LivingEntity target) {
+        private Landed(FlashMove move, LivingEntity target, float seconds) {
             this.move = move;
             this.target = target;
+            this.seconds = seconds;
         }
     }
 
@@ -136,9 +141,9 @@ public final class BlackFlash {
     /** Would this blow of his be one, if it takes health from somebody now? */
     private static boolean isReadyFor(ServerPlayer player, SpecialHit hit) {
         Optional<FightingStyle> style = Optional.ofNullable(EpicFightCapabilities.getServerPlayerPatch(player)).flatMap(SpecialPress::styleInHand);
-        // The step from which it works is a part of the first question, and there is no Zone that could be full.
+        // The step from which it works is a part of the first question.
         return style.isPresent() && !HitSplash.isStriking()
-            && FlashStrike.delivers(FlashGauge.isLockedBeforeThisBlow(player), true, style.get(), hit, true);
+            && FlashStrike.delivers(FlashGauge.isLockedBeforeThisBlow(player), true, style.get(), hit, !Zone.isFull(player));
     }
 
     /**
@@ -153,11 +158,21 @@ public final class BlackFlash {
         return cast.flash == null ? cast.move != null && isReadyFor(player, hit) : cast.flash.target == target && cast.flash.move.blow() == hit;
     }
 
-    /** How long the picture of the two stands: longer than after the heaviest special, whichever lengths are set. 0 with the hit-stop off. */
-    public static float freezeSeconds() {
+    /**
+     * How long the picture of the two stands: longer than after the heaviest special, whichever lengths are set. A further one in the Zone
+     * is shorter than the one that opened it. 0 with the hit-stop off.
+     */
+    public static float freezeSeconds(ServerPlayer player) {
+        Landed flash = SpecialMoves.castOf(player).flash;
+        // Once it has landed it counts for the Zone itself, and would be asked about as the next one.
+        return flash != null && flash.goesOnAt == Landed.STILL_STANDS ? flash.seconds : freezeSeconds(Zone.flashes(player));
+    }
+
+    /** The same by how many have landed in the Zone he is in: 0 for the one that opens it. */
+    public static float freezeSeconds(int flashesBefore) {
         StrikeTuning tuning = SorceryConfig.FLASH.strikeTuning();
         return tuning.freezeSeconds() > 0.0F
-            ? Math.min(HitStopRules.MAX_SECONDS, FlashStrike.freezeSeconds(0, SorceryConfig.HIT_STOP.impactSeconds(HitKind.HEAVIEST), tuning)) : 0.0F;
+            ? Math.min(HitStopRules.MAX_SECONDS, FlashStrike.freezeSeconds(flashesBefore, SorceryConfig.HIT_STOP.impactSeconds(HitKind.HEAVIEST), tuning)) : 0.0F;
     }
 
     /**
@@ -172,8 +187,10 @@ public final class BlackFlash {
             return false;
         }
         FlashMove move = FlashMove.of(hit).orElseThrow();
-        cast.flash = new Landed(move, target);
+        float seconds = freezeSeconds(Zone.flashes(player));
+        cast.flash = new Landed(move, target, seconds);
         FlashGauge.spent(player, cast.move);
+        Zone.flashLanded(player, move.situation(), seconds);
         if (blockBroken && target.isAlive()) {
             SpecialEffects.staysOnTheSpot(target, hit);
         }
@@ -184,7 +201,6 @@ public final class BlackFlash {
         SpecialCooldowns.clear(player);
         StyleDefense.restsAreOver(player);
 
-        float seconds = freezeSeconds();
         // With no picture that stands his clip does not wait, but it still has to know: his way forward ends here.
         cast.flashImpact = NO_IMPACT;
         if (seconds > 0.0F && SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip) {

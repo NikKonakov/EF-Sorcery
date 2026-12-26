@@ -46,6 +46,9 @@ public final class FlashState {
     private List<String> lastBlows = List.of();
     /** His last ordinary attack was among his last blows and gave a part only. */
     private boolean lastHitRepeated;
+    private boolean inZone;
+    private boolean asleep;
+    private boolean zoneIsFull;
 
     /** The gauge, from 0 to 1. */
     public float gauge() {
@@ -84,6 +87,19 @@ public final class FlashState {
     }
 
     /**
+     * What the Zone does to the gauge right now ({@link ZoneState}). Said before every action, as the saved value is.
+     *
+     * @param inZone     he is in the Zone: every piece counts more
+     * @param asleep     it is over, and the gauge takes nothing for a while
+     * @param zoneIsFull the Zone can hold no further Black Flash
+     */
+    public void zoneIs(boolean inZone, boolean asleep, boolean zoneIsFull) {
+        this.inZone = inZone;
+        this.asleep = asleep;
+        this.zoneIsFull = zoneIsFull;
+    }
+
+    /**
      * A good action of his: a blow that landed, a parry, a blow he slipped. A locked gauge takes nothing, but the action is
      * remembered all the same: what he does in the lock decides what the next gauge gets.
      *
@@ -105,11 +121,10 @@ public final class FlashState {
             ticksSinceHit = LONG_AGO;
         }
         idleTicks = 0;
-        // The Zone is not part of this class: no factor of it, no sleep after it.
-        if (!FlashModel.takes(isLocked(), false, false)) {
+        if (!FlashModel.takes(isLocked(), asleep, zoneIsFull)) {
             return Fed.NOTHING;
         }
-        return grows(FlashModel.gain(feed, repeated, chained, false, tuning), repeated, chained, tuning);
+        return grows(FlashModel.gain(feed, repeated, chained, inZone, tuning), repeated, chained, tuning);
     }
 
     /**
@@ -117,11 +132,11 @@ public final class FlashState {
      * gauge already. The same blow again counts less here too.
      */
     public Fed timed(FlashTuning tuning) {
-        if (!FlashModel.takes(isLocked(), false, false)) {
+        if (!FlashModel.takes(isLocked(), asleep, zoneIsFull)) {
             return Fed.NOTHING;
         }
-        float more = FlashModel.gain(FlashModel.Feed.TIMED_HIT, lastHitRepeated, false, false, tuning)
-            - FlashModel.gain(FlashModel.Feed.HIT, lastHitRepeated, false, false, tuning);
+        float more = FlashModel.gain(FlashModel.Feed.TIMED_HIT, lastHitRepeated, false, inZone, tuning)
+            - FlashModel.gain(FlashModel.Feed.HIT, lastHitRepeated, false, inZone, tuning);
         idleTicks = 0;
         return grows(Math.max(0.0F, more), lastHitRepeated, false, tuning);
     }

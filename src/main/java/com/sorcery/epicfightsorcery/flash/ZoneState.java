@@ -1,0 +1,162 @@
+package com.sorcery.epicfightsorcery.flash;
+
+import com.sorcery.epicfightsorcery.flash.FlashMove.Situation;
+
+/**
+ * The Zone of one player from one moment to the next: whether he is in it, how much of it is left, how many Black Flashes it has
+ * had, and how long his gauge sleeps after it. {@link ZoneModel} has the arithmetic of one step; this class keeps what the next
+ * step needs, so a whole Zone has a unit test ({@code ZoneStateTest}).
+ * <p>
+ * The Zone begins when the picture of the Black Flash moves again and not at the blow: a clock that ran while he stands still
+ * would take time from him in which he can do nothing.
+ * <p>
+ * No Minecraft import. One object per player, used from the server thread only ({@link Zone}).
+ */
+public final class ZoneState {
+
+    /** What one tick did. */
+    public enum Turn {
+        NOTHING,
+        BEGINS,
+        ENDS,
+        /** The gauge takes again. */
+        WAKES
+    }
+
+    private int waitsTicks;
+    private int opensTicks;
+    private int ticksLeft;
+    private int whole;
+    private int lasted;
+    private int flashes;
+    private int sleepTicks;
+
+    /** He is in the Zone right now. */
+    public boolean isIn() {
+        return ticksLeft > 0;
+    }
+
+    /** A Black Flash has landed, and its Zone begins in a moment. */
+    public boolean isComing() {
+        return waitsTicks > 0;
+    }
+
+    public int ticksLeft() {
+        return ticksLeft;
+    }
+
+    /** What the time that is left is measured against ({@link ZoneModel#whole}). */
+    public int whole() {
+        return whole;
+    }
+
+    /** Black Flashes in this Zone, the one that opens it counted; 0 outside it. */
+    public int flashes() {
+        return flashes;
+    }
+
+    public boolean isAsleep() {
+        return sleepTicks > 0;
+    }
+
+    public int sleepTicksLeft() {
+        return sleepTicks;
+    }
+
+    /** It has had all the Black Flashes it can hold, so none can land and the gauge takes nothing. */
+    public boolean isFull(ZoneTuning tuning) {
+        return flashes > 0 && !ZoneModel.mayFlashAgain(flashes, tuning);
+    }
+
+    /** True when there is nothing to count down. */
+    public boolean isAtRest() {
+        return !isIn() && !isComing() && !isAsleep();
+    }
+
+    /**
+     * A Black Flash has landed. The first one opens a Zone, a further one lengthens it.
+     *
+     * @param afterTicks how long the picture of the two stands: until then a new Zone waits
+     */
+    public void flashLanded(Situation situation, int afterTicks, ZoneTuning tuning) {
+        if (isIn()) {
+            flashes++;
+            ticksLeft = ZoneModel.afterNextFlash(ticksLeft, situation, tuning);
+            whole = ZoneModel.whole(whole, ticksLeft);
+            return;
+        }
+        opensTicks = ZoneModel.openTicks(situation, tuning);
+        if (opensTicks <= 0) {
+            // A Zone of no length is none, and one that will not come must not hold the next.
+            waitsTicks = 0;
+            return;
+        }
+        flashes = 1;
+        sleepTicks = 0;
+        // At least one tick: the Zone begins with a tick and never in the middle of a blow.
+        waitsTicks = Math.max(1, afterTicks);
+    }
+
+    /** @return true when this blow has taken time from the Zone */
+    public boolean blowTaken(ZoneTuning tuning) {
+        if (!isIn()) {
+            return false;
+        }
+        int before = ticksLeft;
+        // It ends in the next tick and not here, so that the end is noticed in one place.
+        ticksLeft = Math.max(1, ZoneModel.afterBlowTaken(ticksLeft, tuning));
+        return ticksLeft < before;
+    }
+
+    /** One game tick has passed. */
+    public Turn tick(ZoneTuning tuning) {
+        if (waitsTicks > 0) {
+            waitsTicks--;
+            if (waitsTicks > 0) {
+                return Turn.NOTHING;
+            }
+            ticksLeft = opensTicks;
+            whole = opensTicks;
+            lasted = 0;
+            return Turn.BEGINS;
+        }
+        if (ticksLeft > 0) {
+            ticksLeft--;
+            lasted++;
+            if (ticksLeft > 0) {
+                return Turn.NOTHING;
+            }
+            sleepTicks = ZoneModel.sleepTicks(lasted, tuning);
+            whole = 0;
+            flashes = 0;
+            return Turn.ENDS;
+        }
+        if (sleepTicks > 0) {
+            sleepTicks--;
+            return sleepTicks > 0 ? Turn.NOTHING : Turn.WAKES;
+        }
+        return Turn.NOTHING;
+    }
+
+    /** He has left battle mode: the Zone is over at once, and the gauge sleeps as after any other. A Zone that was still to come does not. */
+    public void breaksOff(ZoneTuning tuning) {
+        if (ticksLeft > 0) {
+            sleepTicks = ZoneModel.sleepTicks(lasted, tuning);
+        }
+        waitsTicks = 0;
+        ticksLeft = 0;
+        whole = 0;
+        flashes = 0;
+    }
+
+    /** He has died, or a tester has taken the Zone away: no Zone, and no sleep after it either. */
+    public void clear() {
+        waitsTicks = 0;
+        opensTicks = 0;
+        ticksLeft = 0;
+        whole = 0;
+        lasted = 0;
+        flashes = 0;
+        sleepTicks = 0;
+    }
+}

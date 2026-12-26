@@ -1,0 +1,126 @@
+package com.sorcery.epicfightsorcery.flash;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.sorcery.epicfightsorcery.flash.FlashMove.Situation;
+import com.sorcery.epicfightsorcery.flash.ZoneState.Turn;
+import org.junit.jupiter.api.Test;
+
+/** A whole Zone, tick by tick. */
+class ZoneStateTest {
+
+    private static final ZoneTuning T = ZoneTuning.START;
+    private static final int FREEZE = 16;
+
+    private static ZoneState begun(Situation situation) {
+        ZoneState zone = new ZoneState();
+        zone.flashLanded(situation, FREEZE, T);
+        for (int tick = 1; tick < FREEZE; tick++) {
+            assertEquals(Turn.NOTHING, zone.tick(T));
+        }
+        assertEquals(Turn.BEGINS, zone.tick(T));
+        return zone;
+    }
+
+    private static int ticksUntil(ZoneState zone, Turn turn) {
+        for (int tick = 1; tick < 10_000; tick++) {
+            if (zone.tick(T) == turn) {
+                return tick;
+            }
+        }
+        throw new AssertionError(turn + " never came");
+    }
+
+    @Test
+    void itBeginsWhenThePictureMovesAgainAndIsAsLongAsItsMoveSays() {
+        ZoneState zone = new ZoneState();
+        zone.flashLanded(Situation.SERIES, FREEZE, T);
+        assertTrue(zone.isComing() && !zone.isIn());
+
+        assertEquals(100, ticksUntil(begun(Situation.SERIES), Turn.ENDS));
+        assertEquals(140, ticksUntil(begun(Situation.DEFENCE), Turn.ENDS));
+        assertEquals(200, ticksUntil(begun(Situation.SIGNATURE), Turn.ENDS));
+    }
+
+    @Test
+    void withNoFreezeItBeginsInTheNextTick() {
+        ZoneState zone = new ZoneState();
+        zone.flashLanded(Situation.SERIES, 0, T);
+        assertEquals(Turn.BEGINS, zone.tick(T));
+    }
+
+    @Test
+    void theGaugeSleepsAsLongAsTheZoneHasLasted() {
+        ZoneState zone = begun(Situation.SERIES);
+        zone.blowTaken(T);
+        assertEquals(80, ticksUntil(zone, Turn.ENDS));
+        assertTrue(zone.isAsleep());
+        assertFalse(zone.isIn());
+        assertEquals(80, ticksUntil(zone, Turn.WAKES));
+        assertTrue(zone.isAtRest());
+    }
+
+    @Test
+    void aFurtherOneLengthensItAndTheFourthIsTheLast() {
+        ZoneState zone = begun(Situation.SERIES);
+        assertEquals(1, zone.flashes());
+        zone.tick(T);
+        zone.flashLanded(Situation.SIGNATURE, FREEZE, T);
+        assertEquals(99 + 100, zone.ticksLeft());
+        assertEquals(199, zone.whole(), "the rim is full again");
+        zone.flashLanded(Situation.SERIES, FREEZE, T);
+        assertFalse(zone.isFull(T));
+        zone.flashLanded(Situation.SERIES, FREEZE, T);
+        assertEquals(4, zone.flashes());
+        assertTrue(zone.isFull(T));
+        ticksUntil(zone, Turn.ENDS);
+        assertFalse(zone.isFull(T), "the next Zone counts from nothing");
+    }
+
+    @Test
+    void blowsEndItAndTheEndIsNoticedOnce() {
+        ZoneState zone = begun(Situation.SERIES);
+        for (int blow = 0; blow < 9; blow++) {
+            zone.blowTaken(T);
+        }
+        assertTrue(zone.isIn());
+        assertEquals(Turn.ENDS, zone.tick(T));
+        assertFalse(zone.blowTaken(T), "there is nothing left to take from");
+        assertEquals(Turn.WAKES, zone.tick(T), "it lasted one tick, and so does the sleep");
+    }
+
+    @Test
+    void aZoneOfNoLengthIsNone() {
+        ZoneTuning none = new ZoneTuning(0.0F, 7.0F, 10.0F, 0.5F, 4, 1.2F, 1.0F, 1.0F);
+        ZoneState zone = new ZoneState();
+        zone.flashLanded(Situation.SERIES, FREEZE, none);
+        assertTrue(zone.isAtRest());
+        assertEquals(0, zone.flashes());
+    }
+
+    @Test
+    void whoDiesHasNeitherZoneNorSleep() {
+        ZoneState zone = begun(Situation.SIGNATURE);
+        zone.clear();
+        assertTrue(zone.isAtRest());
+        assertEquals(Turn.NOTHING, zone.tick(T));
+    }
+
+    @Test
+    void whoLeavesBattleModeEndsItAndTheGaugeSleepsAllTheSame() {
+        ZoneState zone = begun(Situation.SIGNATURE);
+        for (int tick = 0; tick < 30; tick++) {
+            zone.tick(T);
+        }
+        zone.breaksOff(T);
+        assertFalse(zone.isIn());
+        assertEquals(30, zone.sleepTicksLeft());
+        // A Zone that has not begun has nothing to sleep for.
+        ZoneState coming = new ZoneState();
+        coming.flashLanded(Situation.SERIES, 16, T);
+        coming.breaksOff(T);
+        assertTrue(coming.isAtRest());
+    }
+}

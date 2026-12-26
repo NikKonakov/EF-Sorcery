@@ -8,6 +8,8 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
+import com.sorcery.epicfightsorcery.flash.Zone;
+import com.sorcery.epicfightsorcery.flash.ZoneTuning;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
@@ -152,7 +154,7 @@ public final class BlackFlashGameTests {
     }
 
     private static void waitsForTheFreeze(GameTestHelper helper, Seen flash) {
-        int freeze = Math.round(BlackFlash.freezeSeconds() * 20.0F);
+        int freeze = Math.round(BlackFlash.freezeSeconds(0) * 20.0F);
         helper.assertTrue(flash.movesAfter() >= freeze - 2 && flash.movesAfter() <= freeze + 5,
             "he moves " + flash.movesAfter() + " ticks after the touch, and the picture stands for " + freeze);
     }
@@ -163,6 +165,39 @@ public final class BlackFlashGameTests {
         Seen flash = both(helper, "sorcery_test_flash_ender", FightingStyle.STEP_IN, SpecialMove.FINAL_BLOW)[1];
         helper.assertTrue(flash.fell() && flash.marked() && !flash.nextBlow() && flash.drawn().contains(FxMoment.FLASH_THROWS), flash.toString());
         waitsForTheFreeze(helper, flash);
+        helper.succeed();
+    }
+
+    /** The Zone begins when the picture moves again, and the next Black Flash in it adds to it instead of opening a new one. */
+    @GameTest(template = "empty")
+    public static void aBlackFlashOpensTheZoneAndTheNextLengthensIt(GameTestHelper helper) {
+        ServerPlayerPatch patch = master(helper, "sorcery_test_flash_zone", FightingStyle.STEP_IN);
+        ServerPlayer player = patch.getOriginal();
+        ZoneTuning tuning = SorceryConfig.FLASH.zoneTuning();
+        fills(player);
+        Mob first = DropkickChaseGameTests.husk(helper, AHEAD);
+        strikes(patch, SpecialMove.LIVER_BLOW, first);
+        first.discard();
+        boolean waits = !Zone.isIn(player);
+        for (int tick = 0; tick < Math.round(BlackFlash.freezeSeconds(0) * 20.0F); tick++) {
+            Zone.tick(player);
+        }
+        float opened = SorceryPlayers.get(player).getZoneTicksLeft() / 20.0F;
+
+        player.setPos(SpecialMoveGameTests.RUNWAY);
+        player.setYRot(0.0F);
+        patch.setModelYRot(0.0F, false);
+        SpecialCooldowns.clear(player);
+        fills(player);
+        Mob second = DropkickChaseGameTests.husk(helper, AHEAD);
+        strikes(patch, SpecialMove.LIVER_BLOW, second);
+        second.discard();
+        float longer = SorceryPlayers.get(player).getZoneTicksLeft() / 20.0F;
+        int flashes = Zone.flashes(player);
+        leave(helper, patch);
+        helper.assertTrue(waits && Math.abs(opened - tuning.shortSeconds()) < 0.1F, "waited: " + waits + ", then it had " + opened + " s");
+        helper.assertTrue(flashes == 2 && Math.abs(longer - opened - tuning.shortSeconds() * tuning.nextShare()) < 0.1F,
+            "after Black Flash " + flashes + " it had " + longer + " s, before " + opened);
         helper.succeed();
     }
 
