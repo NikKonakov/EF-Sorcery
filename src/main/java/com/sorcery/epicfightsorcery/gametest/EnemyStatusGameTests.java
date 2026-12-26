@@ -54,12 +54,19 @@ public final class EnemyStatusGameTests {
         return player;
     }
 
-    /** A husk, because the sun does not burn it up here. */
     private static Zombie zombie(GameTestHelper helper, double ahead) {
+        return zombie(helper, ahead, 0.0);
+    }
+
+    /**
+     * A husk, because the sun does not burn it up here. Only over the test's own three blocks is it sure to be ticked: the next
+     * chunk may begin behind them, and there the stun of a husk stands still.
+     */
+    private static Zombie zombie(GameTestHelper helper, double ahead, double higher) {
         Zombie zombie = EntityType.HUSK.create(helper.getLevel());
         helper.assertTrue(zombie != null, "no zombie could be made");
         Vec3 there = place(helper, ahead);
-        zombie.moveTo(there.x, there.y, there.z, 0.0F, 0.0F);
+        zombie.moveTo(there.x, there.y + higher, there.z, 0.0F, 0.0F);
         zombie.setNoAi(true);
         zombie.setNoGravity(true);
         helper.assertTrue(helper.getLevel().addFreshEntity(zombie), "the zombie could not be put into the world");
@@ -92,7 +99,7 @@ public final class EnemyStatusGameTests {
         Zombie[] zombies = new Zombie[expected.length];
         List<Set<Kind>> seen = new ArrayList<>();
         for (int i = 0; i < expected.length; i++) {
-            zombies[i] = zombie(helper, 2.0 * i);
+            zombies[i] = zombie(helper, 1.0, 3.0 * i);
             seen.add(EnumSet.noneOf(Kind.class));
         }
         zombies[5].setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
@@ -126,7 +133,7 @@ public final class EnemyStatusGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aShortStunIsStillToldWhenItIsOver(GameTestHelper helper) {
         ServerPlayer player = watcher(helper, "sorcery_enemy_short");
-        Zombie zombie = zombie(helper, 3.0);
+        Zombie zombie = zombie(helper, 2.0);
         helper.onEachTick(() -> EnemyWatch.tick(player));
         helper.runAfterDelay(5, () -> {
             EnemyState before = sent(player);

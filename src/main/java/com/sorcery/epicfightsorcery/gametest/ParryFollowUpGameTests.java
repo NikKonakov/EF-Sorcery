@@ -16,7 +16,6 @@ import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.Chasing;
@@ -298,7 +297,7 @@ public final class ParryFollowUpGameTests {
                 ticks(patch, 4);
                 busy = patch.getEntityState().inaction();
                 SpecialMove expected = SpecialMoves.moveNow(patch).orElse(null);
-                if (!busy || !press(patch) || expected == null || !SpecialMoveGameTests.plays(patch, SorcerySpecials.of(expected))) {
+                if (!busy || !press(patch) || expected == null || !SpecialMoveGameTests.begins(patch, expected)) {
                     wrong.add(name + ", a parry: busy " + busy + ", expected " + expected + ", did not begin");
                 }
                 if (patch.isHoldingAny()) {

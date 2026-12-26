@@ -860,7 +860,7 @@ public final class SorcerySpecials {
         return new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.FLYING_KICK), null,
             strike(timing, 0.0F, jumps, 1.050F, JointColliderPair.of(body().legL, WIDE_FOOT)))
             .outOfASprint(charge(SpecialPhases.FLYING_KICK, 1.10F, jumps, 1.080F, new RunUp.Later(4.4F, 0.600F, 0.180F),
-                new RunUp.Later(6.6F, 0.450F, 0.390F), new RunUp.Later(8.3F, 0.220F, 0.700F)))
+                new RunUp.Later(6.2F, 0.450F, 0.390F), new RunUp.Later(8.3F, 0.220F, 0.700F)))
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
     }
 

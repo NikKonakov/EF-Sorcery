@@ -166,6 +166,11 @@ public final class SpecialMoveGameTests {
         return clip.registryName().equals(patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName());
     }
 
+    /** The same for a special as a press begins it. With somebody near, the push has a clip of its own with one step. */
+    static boolean begins(LivingEntityPatch<?> patch, SpecialMove move) {
+        return plays(patch, SorcerySpecials.of(move)) || move == SpecialMove.TWO_HAND_PUSH && plays(patch, SorcerySpecials.TWO_HAND_PUSH_NEAR);
+    }
+
     /** As if every blow met somebody: a ram of Todo's that hits nobody ends in its own pose and not in a roll. */
     static <T> T withoutTheRoll(Supplier<T> what) {
         double before = SorceryConfig.STYLE_TODO_RAM_MISS_SECONDS.get();
@@ -1904,7 +1909,8 @@ public final class SpecialMoveGameTests {
         return move.isLeap() ? FightingStyle.FOLDING : Arrays.stream(FightingStyle.values())
             .filter(style -> Arrays.stream(SpecialRules.Situation.values()).anyMatch(now -> SpecialRules.pick(style, now).filter(move::equals).isPresent())
                 || FollowUps.gives(style, move))
-            .findFirst().orElseThrow();
+            // Guard Crash is put aside: no key gives it now, and it is the Base's.
+            .findFirst().orElse(FightingStyle.DIVERGENT);
     }
 
     /** A block stops an ordinary special; it does not stop the heaviest. */
