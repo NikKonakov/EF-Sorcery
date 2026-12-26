@@ -846,6 +846,8 @@ public final class SorceryData {
         setStyleStep(StyleStep.RHYTHM);
         setStyleChosen(true);
         setStyleCount(4);
+        // After the step: a new step forgets the kills of the one before.
+        addSpecialKill("return_blow");
         setStyleCombatTicks(StyleStep.LAG, 7 * TICKS_PER_MINUTE);
         setStyleCombatTicks(StyleStep.RHYTHM, 9 * TICKS_PER_MINUTE);
         // A new player starts with "unseen progress" set, so the recognisable test value is "seen".
