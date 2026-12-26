@@ -32,6 +32,8 @@ import yesman.epicfight.api.animation.property.AnimationProperty.AttackAnimation
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.PoseModifier;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
+import yesman.epicfight.api.animation.property.MoveCoordFunctions;
+import yesman.epicfight.api.animation.property.MoveCoordFunctions.MoveCoordSetter;
 import yesman.epicfight.api.animation.types.AirSlashAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation.JointColliderPair;
@@ -216,6 +218,8 @@ public final class SorceryStyleHits {
     /** The side kick goes straight ahead. The box on the knee meets who stands so close that the foot is past him. */
     private static final Limb SIDE_KICK = body -> strikers(
         JointColliderPair.of(body.legL, FOOT), JointColliderPair.of(body.legL, ColliderPreset.FIST));
+    /** Blocks between him and the middle of whoever stands in the way of that kick's step: the knee and the foot both meet him there. */
+    private static final float SIDE_KICK_STAND_OFF = 0.80F;
     static final Limb RIGHT_FOOT = body -> strikers(JointColliderPair.of(body.legR, FOOT));
     private static final Limb BOTH_FEET = body -> strikers(JointColliderPair.of(body.legR, FOOT), JointColliderPair.of(body.legL, FOOT));
     /**
@@ -243,7 +247,8 @@ public final class SorceryStyleHits {
             builder.nextAccessor("biped/combat/divergent_fist_b_series_1", clip -> series(clip, 0.170F, 0.260F, LEFT_FIST)),
             builder.nextAccessor("biped/combat/divergent_fist_b_series_2", clip -> series(clip, 0.150F, 0.260F, RIGHT_FIST)),
             builder.nextAccessor("biped/combat/divergent_fist_b_series_3", clip -> through(series(clip, 0.140F, 0.290F, LEFT_FOREARM), SWING_EXTRA_TARGETS)),
-            builder.nextAccessor("biped/combat/divergent_fist_b_series_4", clip -> last(clip, 0.235F, 0.345F, 0.450F, 0.450F, SIDE_KICK))),
+            builder.nextAccessor("biped/combat/divergent_fist_b_series_4",
+                clip -> endsInFront(last(clip, 0.235F, 0.345F, 0.450F, 0.450F, SIDE_KICK), 0.235F, SIDE_KICK_STAND_OFF))),
             // Ducks behind his fists over one long bound, then a low lunge carries the lead straight.
             builder.nextAccessor("biped/combat/divergent_fist_b_dash_charge", clip -> sprintCharge(clip, FightingStyle.DIVERGENT,
                 0.590F, 0.640F, 0.710F, 0.860F, 1.000F, LEFT_FIST, 1.20F, 0.60F, new RunUp.Later(3.3F, 0.270F, 0.58F), new RunUp.Later(3.9F, 0.190F, 0.70F),
@@ -413,6 +418,22 @@ public final class SorceryStyleHits {
         SeriesEnd hit = new SeriesEnd(COMBO_BLEND, clip, stands, SorceryConfig.STYLE_SERIES_ENDLAG_SECONDS::get, strike(opens, opens, closes, stands, next, limb));
         struck(hit);
         return sounding(clip, hit.pauses(next, SorceryConfig.STYLE_HIT_PAUSE_SECONDS::get));
+    }
+
+    /**
+     * For a hit with a long step. Aimed at somebody the step ends in front of him, as Epic Fight shortens the way of every attack. With nobody
+     * under the crosshair it went on as drawn, through whoever stood right at him: the side kick of the plain style goes 1.4 blocks, and it landed
+     * behind a silverfish or a child at his feet. Now such a step ends in front of the first one in the way, like the lunge of a special.
+     *
+     * @param until    seconds in the clip when the hit window opens
+     * @param standOff blocks between the player and that one's middle then
+     */
+    private static ComboAttackAnimation endsInFront(ComboAttackAnimation hit, float until, float standOff) {
+        MoveCoordSetter unaimed = SpecialPaths.endsInFront(until, standOff);
+        MoveCoordSetter way = (self, patch, sheet) -> (patch.getTarget() == null ? unaimed : MoveCoordFunctions.TRACE_TARGET_DISTANCE).set(self, patch, sheet);
+        hit.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
+        hit.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
+        return hit;
     }
 
     /** Any other hit of a ground combo. */
