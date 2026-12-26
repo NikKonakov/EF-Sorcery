@@ -21,6 +21,12 @@ class StyleStrengthsTest {
     private static final List<ToDoubleFunction<StyleStrengths>> NUMBERS =
             List.of(StyleStrengths::damage, StyleStrengths::reach, StyleStrengths::enemies);
 
+    /**
+     * Dec 26: Mahito's Leap Down is worth 0.78 of the punches. Its somersault got slower, so its blow comes a quarter of a second later,
+     * for the same damage. All damage is balanced in one step of its own (the author, Dec 25): then this exception goes.
+     */
+    private static final double LEAP_DOWN_UNTIL_THE_BALANCE = 0.78;
+
     /** The rule of {@code SpecialHit}: a special is worth the punches of the same time, at most a third more. Wrong seconds or hits break it. */
     @Test
     void everySpecialIsCountedWithItsOwnHitsAndSeconds() {
@@ -28,7 +34,8 @@ class StyleStrengthsTest {
             for (BookMove move : StyleStrengths.movesOf(style)) {
                 if (move.group().special()) {
                     double share = StyleStrengths.punchesPerSecond(style, move) * StyleStrengths.secondsPerHit(style);
-                    assertTrue(share >= 1.0 && share <= 4.0 / 3.0, move.id() + " " + move.when() + " is worth " + share + " of the punches");
+                    double least = move.id().equals(SpecialMove.CHASE_DOWN.id()) ? LEAP_DOWN_UNTIL_THE_BALANCE : 1.0;
+                    assertTrue(share >= least && share <= 4.0 / 3.0, move.id() + " " + move.when() + " is worth " + share + " of the punches");
                 }
             }
         }
