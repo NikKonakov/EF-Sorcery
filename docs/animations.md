@@ -243,10 +243,10 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 | `chase_b_storm_miss` | The same when the first two kicks met nobody: the last kick pulls his hips on, he slides on his heels with the trunk behind them, rows with his arms, tips over forward and catches himself with one long step. Two blocks | 1.20 s | none; follows at 0.450 s, after the hop at 0.600 s, and never stands still | 0.900 |
 | `bent_over` | The enemy whom Itadori's fourth hit or the last blow of Return Blow met: folds over the fist, holds his belly, one step back, half up again | 0.80 s | none | |
 | `bounced_off_the_floor` | The enemy whom that heel met: onto his back, half a block up again, down and onto his feet | 1.45 s | none | |
-| `chase_b_down` | Folding, after Leap Up has landed. Up once more, rolls over forwards, the heel comes over the top | 1.17 s | 0.333 to 0.450 s, right foot | 0.700 (next leap 0.580) |
+| `chase_b_down` | Folding, after Leap Up has landed. Up once more, rolls over forwards, the heel comes over the top and goes down to the floor, and there the picture is held | 1.43 s | 0.520 to 0.640 s, right foot | 0.784 (next leap 0.684) |
 | `chase_b_side_kick_right`, `chase_b_side_kick_left` | Folding, after a combo hit with "right" or "left" held, also one that a block stopped. A very short step to that side, a long low one round the enemy, stands sideways on that foot, turns away from him, and the outer leg goes round in one big circle into his back; ends turned by 122 degrees | 1.42 s | 0.700 to 0.820 s, right or left foot | 1.370 (next leap 0.920) |
 | `chase_b_up_miss` | Leap Up with nobody hit: he runs backwards after his somersault, rowing, and hangs on one leg. Two blocks back | 1.17 s | none; follows at 0.340 s, and never stands still | 0.880 |
-| `chase_b_down_miss` | Leap Down with nobody hit: the heel slides away, he sits in the splits and hauls the leg in | 1.13 s | none; follows at 0.450 s, and never stands still | 0.926 |
+| `chase_b_down_miss` | Leap Down with nobody hit: the heel slides away, he sits in the splits and hauls the leg in | 1.03 s | none; follows at 0.640 s, and never stands still | 0.826 |
 | `chase_b_side_kick_right_miss`, `chase_b_side_kick_left_miss` | The same with nobody hit: the leg does not stop and pulls him round once more, comes down far outside, and he sits down into it; ends turned by 122 degrees | 1.20 s | none; follows at 0.820 s, and never stands still | 1.130 |
 | `chase_b_low_circle_miss` | The sweep with nobody hit: the leg pulls his hands away, he lies flat on his belly and looks round | 1.00 s | none; follows at 0.540 s, and never stands still | 0.980 |
 | `chase_b_off` | Folding, after a combo hit with "back" held. Steps on the enemy, crouches on him, both legs push, one backflip four blocks back | 1.18 s | 0.200 to 0.280 s, both feet; first foot down at 0.660 | 0.890 (next leap 0.810) |
@@ -360,7 +360,8 @@ The defaults, in seconds. They come from the proposal the author took as a start
 | Side sweep | `sideSweep` | 0.45 | 0.18 | 0.35 | 0.60 | 1.00 | as a punch | |
 | Answer after the brace | `braceAnswer` | 0.72 | 0.06 | 0.35 | 0.55 | 1.05 | breaks it | the wait before it is `braceWaitSeconds` |
 | The chase, first leap out of a run | `chaseRun` | 0.56 (0.20 to 0.31 with somebody near) | 0.43 | 0.30 | 0.60 | 0.90 | as a punch | 5 |
-| The chase, leaps forward, up and down | `chaseLeap` | 0.35 | 0.15 | 0.20 | 0.70 | 0.90 | as a punch | |
+| The chase, leaps forward and up | `chaseLeap` | 0.35 | 0.15 | 0.20 | 0.70 | 0.90 | as a punch | |
+| The chase, leap down | `chaseLeapDown` | 0.62 | 0.12 | 0.20 | 0.70 | 0.90 | as a punch | |
 | The chase, storm of kicks | `chaseStorm` | 0.34 | 1.20 | 0.20 | 0.70 | 0.90 | as a punch, each kick | |
 | The same off the floor | `chaseStormHop` | 0.49 | 1.20 | 0.20 | 0.70 | 0.90 | as a punch, each kick | |
 | The chase, the kick from behind | `chaseSideKick` | 0.80 | 0.12 | 0.20 | 0.45 | 1.10 | goes through, and he staggers on the spot | |

@@ -375,7 +375,7 @@ public final class SorcerySpecials {
     private static final float START_KICKED = 0.827F;
     /** The same in {@link #CHASE_UP}, {@link #CHASE_DOWN}, {@link #CHASE_ROUND_RIGHT}, {@link #CHASE_ROUND_LEFT} and {@link #CHASE_LOW}. */
     private static final float UP_KICKED = 0.342F;
-    private static final float DOWN_KICKED = 0.450F;
+    private static final float DOWN_KICKED = 0.640F;
     private static final float ROUND_KICKED = 0.820F;
     private static final float LOW_SWEPT = 0.540F;
     /** In {@link #CHASE_HEADBUTT}: the head has swung through; with nobody hit, {@link #CHASE_HEADBUTT_MISS} goes on from here. */
@@ -711,8 +711,8 @@ public final class SorcerySpecials {
             struck(StruckPicture.UP, leap(clip, SpecialHit.CHASE_UP, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.190F, UP_KICKED, 0.675F, 0.755F), 0.10F, 0.240F,
                 SpecialPaths.fittedTo(0.280F, 0.80F, SorceryConfig::chaseCatchUp), foot(body().legR))));
         CHASE_DOWN = builder.nextAccessor("biped/skill/chase_b_down", clip ->
-            struck(StruckPicture.DOWN, leap(clip, SpecialHit.CHASE_DOWN, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.300F, DOWN_KICKED, 0.600F, 0.700F), 0.10F, 0.333F,
-                SpecialPaths.fittedTo(0.383F, 0.95F, SorceryConfig::chaseCatchUp), foot(body().legR))));
+            struck(StruckPicture.DOWN, leap(clip, SpecialHit.CHASE_DOWN, SpecialTiming.of(SpecialPhases.CHASE_DOWN, 0.111F, 0.520F, DOWN_KICKED, 0.684F, 0.784F), 0.10F, 0.520F,
+                SpecialPaths.fittedTo(0.520F, 0.82F, SorceryConfig::chaseCatchUp), foot(body().legR))));
         // The three with a movement key begin in the first picture of the leap forward.
         CHASE_ROUND_RIGHT = builder.nextAccessor("biped/skill/chase_b_side_kick_right", clip -> round(clip, body().legR, true));
         CHASE_ROUND_LEFT = builder.nextAccessor("biped/skill/chase_b_side_kick_left", clip -> round(clip, body().legL, false));
@@ -859,7 +859,7 @@ public final class SorcerySpecials {
         CHASE_UP_MISS = builder.nextAccessor("biped/skill/chase_b_up_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_LEAP, 0.860F, 0.880F)));
         CHASE_DOWN_MISS = builder.nextAccessor("biped/skill/chase_b_down_miss", clip ->
-            staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_LEAP, 0.880F, 0.926F).down()));
+            staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_DOWN, 0.780F, 0.826F).down()));
         CHASE_ROUND_RIGHT_MISS = builder.nextAccessor("biped/skill/chase_b_side_kick_right_miss", clip -> isPulledRound(clip, true));
         CHASE_ROUND_LEFT_MISS = builder.nextAccessor("biped/skill/chase_b_side_kick_left_miss", clip -> isPulledRound(clip, false));
         CHASE_LOW_MISS = builder.nextAccessor("biped/skill/chase_b_low_circle_miss", clip ->

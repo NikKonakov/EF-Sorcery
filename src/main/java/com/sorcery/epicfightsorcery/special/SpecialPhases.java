@@ -71,6 +71,8 @@ public enum SpecialPhases {
     /** The same leap out of a run. Its attack begins with the crouch before the jump. */
     CHASE_RUN("chaseRun", new Lengths(0.56F, 0.43F, 0.30F, 0.60F, 0.90F), 5.0F),
     CHASE_LEAP("chaseLeap", new Lengths(0.35F, 0.15F, 0.20F, 0.70F, 0.90F)),
+    /** The leap down turns over first, so its blow comes later than those of the other two. */
+    CHASE_DOWN("chaseLeapDown", new Lengths(0.62F, 0.12F, 0.20F, 0.70F, 0.90F)),
     /** The storm of kicks out of the air. Its attack is all of it, from the first kick to the heel on the floor. */
     CHASE_STORM("chaseStorm", new Lengths(0.34F, 1.20F, 0.20F, 0.70F, 0.90F)),
     /** The same off the floor: first he hops up to where the kicks begin. */
@@ -156,7 +158,8 @@ public enum SpecialPhases {
             case SIDE_SWEEP -> SIDE_SWEEP;
             case BRACE_ANSWER -> BRACE_ANSWER;
             case CHASE_START -> CHASE_START;
-            case CHASE_FORWARD, CHASE_UP, CHASE_DOWN -> CHASE_LEAP;
+            case CHASE_FORWARD, CHASE_UP -> CHASE_LEAP;
+            case CHASE_DOWN -> CHASE_DOWN;
             case CHASE_STORM -> CHASE_STORM;
             case CHASE_ROUND -> CHASE_ROUND;
             case CHASE_OFF -> CHASE_OFF;

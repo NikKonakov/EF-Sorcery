@@ -266,7 +266,9 @@ class SpecialRulesTest {
         double folding = 1.0 / StyleStrengths.secondsPerHit(FightingStyle.FOLDING);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_START), SpecialHit.CHASE_START);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_RUN), SpecialHit.CHASE_START);
-        assertWorth(folding, 3 * secondsOfAHit(SpecialPhases.CHASE_LEAP), SpecialHit.CHASE_FORWARD, SpecialHit.CHASE_UP, SpecialHit.CHASE_DOWN);
+        // Slower since Dec 26, for the somersault. Damage is balanced later, for all moves together (the author, Dec 25).
+        assertWorth(LATER, folding, 2 * secondsOfAHit(SpecialPhases.CHASE_LEAP) + secondsOfAHit(SpecialPhases.CHASE_DOWN),
+            SpecialHit.CHASE_FORWARD, SpecialHit.CHASE_UP, SpecialHit.CHASE_DOWN);
         // Seven kicks and the heel are one special.
         SpecialHit[] storm = new SpecialHit[8];
         Arrays.fill(storm, SpecialHit.CHASE_STORM_KICK);
@@ -300,13 +302,20 @@ class SpecialRulesTest {
         return 0.9 * HitStopSet.SHORT.seconds(hit.impact());
     }
 
+    /** So little may a move be worth until damage has its own turn. */
+    private static final double LATER = 0.94;
+
     private static void assertWorth(double punchesPerSecond, double seconds, SpecialHit... hits) {
+        assertWorth(1.0, punchesPerSecond, seconds, hits);
+    }
+
+    private static void assertWorth(double least, double punchesPerSecond, double seconds, SpecialHit... hits) {
         double damage = 0.0;
         for (SpecialHit hit : hits) {
             damage += hit.defaultDamage();
         }
 double share = damage / (punchesPerSecond * seconds);
-        assertTrue(share >= 1.0 && share <= 4.0 / 3.0, hits[0] + " is worth " + share + " of the punches in the same time");
+        assertTrue(share >= least && share <= 4.0 / 3.0, hits[0] + " is worth " + share + " of the punches in the same time");
     }
 
     @Test
