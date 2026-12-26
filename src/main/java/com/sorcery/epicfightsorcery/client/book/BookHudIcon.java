@@ -18,12 +18,12 @@ import net.minecraft.resources.ResourceLocation;
 public final class BookHudIcon {
 
     /**
-     * Tunes how far the icon stands from the bottom of the screen, in GUI pixels. Epic Fight
-     * draws its weapon skill icon in the bottom right corner in battle mode: 32 x 32 pixels,
-     * about 48 pixels up from the bottom edge by default. The gap puts the book icon and its
-     * "!" above that block. Not seen in game yet: check it in battle mode with a sword in hand.
+     * Tunes how far the icon stands from the bottom of the screen, in GUI pixels. In a fight the
+     * bottom right corner holds the window of the special, up to 56 pixels high, and above it the
+     * small windows of the specials on cooldown ({@code client/SpecialCooldownView}), up to 78. The
+     * gap puts the book icon and its "!" above both.
      */
-    private static final int BOTTOM_GAP = 58;
+    private static final int BOTTOM_GAP = 82;
 
     /** The badge sticks out of the 16 x 16 icon by this much at the top and at the right. */
     private static final int BADGE_ABOVE = 8;
