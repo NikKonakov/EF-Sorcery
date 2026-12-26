@@ -1030,9 +1030,9 @@ public final class SorceryConfig {
                 "With nobody there the key gives no Liver Blow. Both go up to 0.7 further than drawn to be there.")
             .defineInRange("closeReach", 1.5, 0.5, 6.0));
         SPECIAL_PUSH_REACH = track(builder
-            .comment("Blocks from Base, when his push with both hands arrives, to the edge of a body in front of him that it still moves. Everybody there is pushed.",
-                "Drawn, the palms come 0.9 blocks ahead of him.")
-            .defineInRange("pushReach", 1.4, 0.5, 6.0));
+            .comment("Blocks from Base, when his push with both hands arrives, to the edge of a body in front of him that it still moves. Everybody there is pushed,",
+                "and whoever stands right beside him up to four fifths of that away. Drawn, the palms come 0.9 blocks ahead of him.")
+            .defineInRange("pushReach", 1.8, 0.5, 6.0));
         SPECIAL_AXE_RADIUS = track(builder
             .comment("Blocks round the place where the heel of Base's kick in the air comes down within which the floor hurts other enemies.")
             .defineInRange("axeKickRadius", 2.0, 0.0, 16.0));

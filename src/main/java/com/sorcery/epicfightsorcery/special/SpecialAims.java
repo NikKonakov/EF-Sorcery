@@ -45,6 +45,8 @@ public final class SpecialAims {
     private static final double WHEEL_REACH = 1.5;
     /** The blows at one enemy and the push find whom they meet up to 60 degrees to each side of where he looks: this is the cosine. */
     private static final double IN_FRONT = 0.5;
+    /** Blocks the one step of the push brings him forward, as drawn, until the palms arrive. */
+    private static final double ONE_STEP = 0.6;
     /**
      * Blocks to the side at which the drawing of the sweep ends, seen the way he has turned then, and how much further to that side the next hit of the series still
      * finds somebody without a turn: the box on the fist of this style is wide. Whoever stands there already is still moved a little.
@@ -178,13 +180,14 @@ public final class SpecialAims {
     }
 
     /**
-     * Both palms and the whole body behind them: everybody in front of him at once. The hands are not asked, because somebody beside the
-     * one he runs at would be left standing. Whoever is no enemy is pushed only when nobody else is there.
+     * Both palms and the whole body behind them: everybody in front of him at once, and whoever he comes to stand beside
+     * ({@link SpecialRules#isPushed}). The hands are not asked, because somebody beside the one he runs at would be left standing. Whoever is
+     * no enemy is pushed only when nobody else is there.
      */
     public static void pushEverybodyAhead(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         SpecialCast cast = castOf(patch);
         ServerPlayer player = patch.getOriginal();
-        for (LivingEntity other : inFrontOf(player, player.position(), patch.getYRot(), SorceryConfig.SPECIAL_PUSH_REACH.get())) {
+        for (LivingEntity other : pushedFrom(player, patch.getYRot(), 0.0)) {
             // Only the first one gives cursed energy, or a crowd would pay for the next blow.
             boolean first = cast.target == null || cast.target == other;
             cast.target = first ? other : cast.target;
@@ -193,6 +196,24 @@ public final class SpecialAims {
                     () -> hit(patch, clip, phase, other));
             }
         }
+    }
+
+    /** At the press: does the push reach an enemy after the one step? With the long bound he would run past somebody beside his line. */
+    static boolean isOneStepEnough(ServerPlayer player, float yaw) {
+        return pushedFrom(player, yaw, ONE_STEP).stream().anyMatch(other -> FloorWave.isEnemyOf(player, other));
+    }
+
+    /** Whom the push moves when he has come so many blocks further. */
+    private static List<LivingEntity> pushedFrom(ServerPlayer player, float yaw, double further) {
+        double reach = SorceryConfig.SPECIAL_PUSH_REACH.get();
+        Vec3 ahead = SpecialPaths.ahead(yaw);
+        Vec3 place = player.position().add(ahead.scale(further));
+        List<LivingEntity> there = FloorWave.inFrontOf(player, place, yaw, reach, SpecialRules.PUSHED_BESIDE);
+        there.removeIf(other -> {
+            Vec3 to = other.position().subtract(place);
+            return !SpecialRules.isPushed(to.dot(ahead), to.dot(asideOf(ahead, false)), other.getBbWidth() / 2.0, reach);
+        });
+        return there;
     }
 
     /** Everybody in front of this place, enemies before everybody else and the nearest first. @param reach blocks to the edge of a body */

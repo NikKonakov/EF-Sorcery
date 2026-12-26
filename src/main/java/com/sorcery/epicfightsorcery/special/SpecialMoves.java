@@ -715,8 +715,9 @@ public final class SpecialMoves {
     /** At the press: the drawing for somebody who is near, when the move has one and somebody is. */
     private static Optional<AnimationAccessor<SpecialAnimation>> nearClip(ServerPlayerPatch patch, SpecialCast cast) {
         if (cast.move == SpecialMove.TWO_HAND_PUSH) {
-            return SpecialPaths.whoIsAhead(patch.getOriginal(), patch.getYRot(), SorcerySpecials.PUSH_WITH_ONE_STEP)
-                .filter(there -> there.blocks() <= SorcerySpecials.PUSH_WITH_ONE_STEP).map(there -> SorcerySpecials.TWO_HAND_PUSH_NEAR);
+            ServerPlayer player = patch.getOriginal();
+            boolean near = SpecialPaths.whoIsAhead(player, patch.getYRot(), SorcerySpecials.PUSH_WITH_ONE_STEP).filter(there -> there.blocks() <= SorcerySpecials.PUSH_WITH_ONE_STEP).isPresent();
+            return near || SpecialAims.isOneStepEnough(player, patch.getYRot()) ? Optional.of(SorcerySpecials.TWO_HAND_PUSH_NEAR) : Optional.empty();
         }
         SpecialPhases phases = cast.outOfARun ? SpecialPhases.CHASE_RUN : SpecialPhases.of(cast.move);
         return SorcerySpecials.nearOf(phases).isEmpty() || !(clipOf(cast).get() instanceof SpecialAnimation clip) ? Optional.empty()

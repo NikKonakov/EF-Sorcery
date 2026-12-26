@@ -76,6 +76,25 @@ class SpecialRulesTest {
         assertEquals(Optional.of(SpecialMove.CHASE_STOMP), SpecialRules.pick(FightingStyle.FOLDING, Situation.AIR));
     }
 
+    /** The author, Dec 26: the push of the Base needs a bigger hit box. Whoever stood in his way at the press is met wherever the way has brought him. */
+    @Test
+    void thePushMeetsWhoeverIsInFrontAndBesideHim() {
+        double zombie = 0.3;
+        assertTrue(SpecialRules.isPushed(2.0, 0.0, zombie, 1.8));
+        assertTrue(SpecialRules.isPushed(1.45, -1.45, zombie, 1.8));
+        assertFalse(SpecialRules.isPushed(2.2, 0.0, zombie, 1.8));
+        assertTrue(SpecialRules.isPushed(0.0, 1.5, zombie, 1.8), "right beside him");
+        assertFalse(SpecialRules.isPushed(0.0, 1.9, zombie, 1.8));
+        assertFalse(SpecialRules.isPushed(-0.4, 0.0, zombie, 1.8), "at his back");
+        // Beside the line: one step when that is enough, and it brings him 0.6 nearer; else the bound of 2.76. Nobody stands in a gap between the two.
+        for (double aside = 0.8; aside < 1.5; aside += 0.05) {
+            for (double ahead = 0.8; ahead < 4.2; ahead += 0.05) {
+                boolean oneStep = SpecialRules.isPushed(ahead - 0.6, aside, zombie, 1.8);
+                assertTrue(oneStep || SpecialRules.isPushed(ahead - 2.76, aside, zombie, 1.8), "somebody " + ahead + " ahead and " + aside + " aside");
+            }
+        }
+    }
+
     @Test
     void everyMoveBelongsToOneStyle() {
         Set<SpecialMove> given = EnumSet.noneOf(SpecialMove.class);

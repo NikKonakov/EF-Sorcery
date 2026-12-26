@@ -72,6 +72,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -565,6 +566,47 @@ public final class SpecialMoveGameTests {
         }
         SorceryPlayers.get(player).reset();
         helper.assertTrue(!oneStep[0] && oneStep[1], "one step with nobody there: " + oneStep[0] + ", with somebody: " + oneStep[1]);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * The author, Dec 26: "it needs a bigger hit box". 1.8 blocks from where he stamps to the edge of a body, straight ahead and halfway to the side, a small
+     * slime too; and whoever he comes to stand beside. Nobody behind him. With an enemy beside the line he takes the one step, or he would run past him.
+     */
+    @GameTest(template = "empty")
+    public static void thePushReachesFurtherAndBesideHim(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_push_reach", FightingStyle.DIVERGENT);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        List<String> wrong = new ArrayList<>();
+        record Place(EntityType<? extends Mob> type, double aside, double ahead, boolean pushed) {}
+        for (Place place : List.of(new Place(EntityType.ZOMBIE, 0.0, 2.0, true), new Place(EntityType.ZOMBIE, 1.45, 1.45, true), new Place(EntityType.ZOMBIE, -1.45, 1.45, true),
+                new Place(EntityType.SLIME, 0.0, 2.0, true), new Place(EntityType.SLIME, 1.3, 0.4, true), new Place(EntityType.ZOMBIE, -1.4, -0.3, true),
+                new Place(EntityType.ZOMBIE, 0.0, 2.4, false), new Place(EntityType.ZOMBIE, 0.0, -0.8, false), new Place(EntityType.ZOMBIE, 1.9, 0.0, false))) {
+            Mob mob = put(helper, place.type, 1.2);
+            if (mob instanceof Slime slime) {
+                slime.setSize(1, true);
+            }
+            mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100.0);
+            mob.setHealth(100.0F);
+            mob.setPos(FIELD.x + place.aside, FIELD.y, FIELD.z + place.ahead);
+            play(patch, SpecialMove.TWO_HAND_PUSH, time -> { });
+            if (mob.getHealth() < 100.0F != place.pushed) {
+                wrong.add(place + " has " + mob.getHealth() + " health left");
+            }
+            mob.discard();
+        }
+        for (double ahead : new double[] {1.5, 2.9}) {
+            Mob beside = put(helper, EntityType.ZOMBIE, 1.2);
+            beside.setPos(FIELD.x + 1.3, FIELD.y, FIELD.z + ahead);
+            boolean[] oneStep = {false};
+            play(patch, SpecialMove.TWO_HAND_PUSH, time -> oneStep[0] |= plays(patch, SorcerySpecials.TWO_HAND_PUSH_NEAR));
+            beside.discard();
+            if (oneStep[0] != ahead < 2.0) {
+                wrong.add("somebody beside the line and " + ahead + " ahead: one step " + oneStep[0]);
+            }
+        }
+        SorceryPlayers.get(player).reset();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }

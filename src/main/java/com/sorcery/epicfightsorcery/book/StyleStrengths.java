@@ -77,7 +77,7 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
     static final double SWEEP_REACH = 2.1;
     static final double TOP_RADIUS = 1.4;
     static final double CLOSE_REACH = 1.5;
-    static final double PUSH_REACH = 1.4;
+    static final double PUSH_REACH = 1.8;
     /** What everybody but the first enemy gets of Mahito's moves for all around him, and of Itadori's counter: {@code special.crowdShare}. */
     static final double CROWD_SHARE = 0.4;
     /** A body is 0.6 blocks wide. */

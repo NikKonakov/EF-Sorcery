@@ -138,6 +138,26 @@ public final class SpecialRules {
         return -SHOULDERS_GIVE_DEGREES * left * left * (float) Math.sin(3.0 * Math.PI * since / SHOULDERS_GIVE);
     }
 
+    /** The push with both hands, as cosines: up to 60 degrees to each side it is in front of him, and a little behind his shoulders it is still beside him. */
+    private static final double PUSHED_IN_FRONT = 0.5;
+    static final double PUSHED_BESIDE = -0.45;
+    /** Beside him it reaches so much of the way it reaches in front. */
+    private static final double PUSHED_SHARE_BESIDE = 0.8;
+
+    /**
+     * Does the push move somebody there? All in blocks, seen from the player's middle.
+     *
+     * @param ahead negative behind him
+     * @param aside to either side
+     * @param half  half the width of that body
+     * @param reach in front of him, to the edge of a body
+     */
+    static boolean isPushed(double ahead, double aside, double half, double reach) {
+        double away = Math.hypot(ahead, aside);
+        double cosine = away < 1.0E-4 ? 1.0 : ahead / away;
+        return cosine >= PUSHED_BESIDE && away - half <= (cosine >= PUSHED_IN_FRONT ? reach : reach * PUSHED_SHARE_BESIDE);
+    }
+
     /**
      * The author, Dec 26: a slow move begun in the middle of a series breaks the series. So this one comes from neutral only: he stands or
      * walks, and no series is running that could still go on ({@link Chasing#isInASeries}). Until then the key gives nothing.
