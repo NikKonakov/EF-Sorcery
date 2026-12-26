@@ -79,7 +79,7 @@ public final class GuardConfig {
             .comment("Skills a Sorcerer cannot equip, by their ids. The three get around stamina, which is what limits a Sorcerer's defence.",
                 "One that was equipped before the Sorcerer path comes back with the Human path. An empty list forbids none.")
             .defineListAllowEmpty("forbidden", List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend"),
-                () -> "epicfight:forbidden_strength", LaterConfig::isResourceLocation));
+                () -> "epicfight:forbidden_strength", ConfigFile::isResourceLocation));
         skillsWeaponSkills = file.track(builder
             .comment("May a Sorcerer use the special skill of the weapon in the hand? false = no. The weapon's ordinary hits work either way.",
                 "Switched on, a weapon that is in the hand already has to be taken into the hand anew.")

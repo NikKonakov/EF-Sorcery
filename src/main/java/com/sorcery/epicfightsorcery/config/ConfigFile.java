@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -48,5 +49,10 @@ final class ConfigFile {
     /** The number of a value, or this one where a blow or a move has no such value. */
     static float number(@Nullable ModConfigSpec.DoubleValue value, float withoutOne) {
         return value == null ? withoutOne : value.get().floatValue();
+    }
+
+    /** Checks one entry of a list of ids: it must be text that is a valid id like {@code minecraft:end/root}. */
+    static boolean isResourceLocation(Object element) {
+        return element instanceof String text && ResourceLocation.tryParse(text) != null;
     }
 }

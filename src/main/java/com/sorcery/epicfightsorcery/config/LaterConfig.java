@@ -2,7 +2,6 @@ package com.sorcery.epicfightsorcery.config;
 
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import java.util.List;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -104,7 +103,7 @@ public final class LaterConfig {
         builder.push("mastery");
         ladderMasteryAdvancements = file.track(builder
             .comment("Mastery stage: advancements the player must have. The default is \"Into Fire\".")
-            .defineListAllowEmpty("advancements", List.of("minecraft:nether/obtain_blaze_rod"), () -> "minecraft:story/root", LaterConfig::isResourceLocation));
+            .defineListAllowEmpty("advancements", List.of("minecraft:nether/obtain_blaze_rod"), () -> "minecraft:story/root", ConfigFile::isResourceLocation));
         ladderMasteryCursedMobKill = file.track(builder
             .comment("Mastery stage: also require that the player has killed any Cursed mob.")
             .define("cursedMobKill", true));
@@ -115,7 +114,7 @@ public final class LaterConfig {
         builder.push("maximum");
         ladderMaximumAdvancements = file.track(builder
             .comment("Maximum stage: advancements the player must have. The default is \"The End?\".")
-            .defineListAllowEmpty("advancements", List.of("minecraft:end/root"), () -> "minecraft:story/root", LaterConfig::isResourceLocation));
+            .defineListAllowEmpty("advancements", List.of("minecraft:end/root"), () -> "minecraft:story/root", ConfigFile::isResourceLocation));
         ladderMaximumCombatMinutes = file.track(builder
             .comment("Maximum stage: minutes of real combat in the Mastery stage that also open it.")
             .defineInRange("combatMinutes", 120, 0, 100000));
@@ -132,10 +131,5 @@ public final class LaterConfig {
         hitStop.define(file, HitKind.BLACK_FLASH, "blackFlashSeconds", 0.5, "Black Flash.");
         builder.pop();
         builder.pop();
-    }
-
-    /** Checks one entry of an advancement list: it must be text that is a valid id like {@code minecraft:end/root}. */
-    private static boolean isResourceLocation(Object element) {
-        return element instanceof String text && ResourceLocation.tryParse(text) != null;
     }
 }
