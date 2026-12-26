@@ -2,7 +2,9 @@ package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -58,6 +60,8 @@ public final class SpecialCast {
     final List<HeavyImpact.Struck> struck = new ArrayList<>();
     /** Whom the blows of this move that weaken in a crowd have reached, in that order ({@link SpecialHit#weakensInACrowd}). */
     private final List<Entity> crowd = new ArrayList<>();
+    /** Whom only the rule of the last blow has kept alive: that blow kills them ({@link LastBlowKills}). */
+    final Set<LivingEntity> spared = new HashSet<>();
     /** The sound of that impact has been played. */
     boolean weightHeard;
     /** The blow against the floor has happened. */
@@ -103,8 +107,6 @@ public final class SpecialCast {
     boolean turnedOver;
     /** Who hangs under him until the elbow comes. */
     @Nullable LivingEntity pressed;
-    /** The feet have killed him already: no miss, whatever the elbow meets. */
-    boolean stompKilled;
     /** The height from which his own fall counts; he is down; and he has paid for it. */
     double fallsFrom;
     boolean isDown;
@@ -157,11 +159,10 @@ public final class SpecialCast {
     }
 
     /**
-     * What the part that is playing has come to. The wave counts as a hit: he tears it out only when somebody is there. So does
-     * the elbow after a jump that has killed.
+     * What the part that is playing has come to. The wave counts as a hit: he tears it out only when somebody is there.
      */
     BlowOutcome outcome() {
-        if (part == Part.WAVE || part == Part.DROP && stompKilled) {
+        if (part == Part.WAVE) {
             return BlowOutcome.HIT;
         }
         return hits > hitsBefore ? BlowOutcome.HIT : blockers.isEmpty() ? BlowOutcome.MISSED : BlowOutcome.BLOCKED;

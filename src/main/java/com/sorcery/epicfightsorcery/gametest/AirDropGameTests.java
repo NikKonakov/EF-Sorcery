@@ -259,6 +259,23 @@ public final class AirDropGameTests {
         done(helper, wrong);
     }
 
+    /** The feet never kill, so there is always somebody under the elbow, and that one kills (the author, Dec 26). */
+    @GameTest(template = "empty")
+    public static void somebodyWeakLivesUntilTheElbow(GameTestHelper helper) {
+        runway(helper, Blocks.STONE, LENGTH, null);
+        List<String> wrong = new ArrayList<>();
+        boolean[] dead = {false};
+        Seen seen = play(helper, new Scene(1.0, 0.0F).with(EntityType.HUSK, 1.8, 0.0).meanwhile((tick, patch, enemy) -> {
+            if (tick == 1 && enemy != null) {
+                enemy.setHealth(1.2F);
+            }
+            dead[0] |= enemy != null && enemy.isDeadOrDying();
+        }));
+        expect(wrong, "a weak husk, dead " + dead[0], seen, dead[0] && seen.played(STOMP, TURNED) && seen.losses.size() == 2
+            && seen.losses.get(0) < 0.3F && seen.losses.get(1) > 0.99F);
+        done(helper, wrong);
+    }
+
     /** With nobody near he drops at once, and all of the little fall is his own. With somebody he cannot jump on he turns to him and strikes. */
     @GameTest(template = "empty")
     public static void withNobodyToJumpOnHeDropsAtOnce(GameTestHelper helper) {

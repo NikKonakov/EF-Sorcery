@@ -252,6 +252,24 @@ public final class SpecialRules {
         return fallSpeed(fallenBlocks) * ticks + 0.04F * ticks * ticks;
     }
 
+    /** What the blows before the last one of a special leave their target at least ({@link SpecialHit#leavesHimAlive}). */
+    static final float HALF_A_HEART = 1.0F;
+
+    /**
+     * What such a blow still takes from somebody at half a heart: nothing one can see. It is not 0, because a blow that takes nothing
+     * counts as stopped everywhere, here and in Epic Fight: no stagger, no hit-stop, and the special would have missed.
+     */
+    private static final float NEXT_TO_NOTHING = 0.0001F;
+
+    /**
+     * The damage of a blow that must not kill.
+     *
+     * @param left the target's health, with absorption
+     */
+    public static float leavingHimAlive(float damage, float left) {
+        return Math.min(damage, Math.max(left - HALF_A_HEART, Math.min(NEXT_TO_NOTHING, left / 2.0F)));
+    }
+
     /** Health that is left when a move costs its own player some of it: it never takes the last half heart, and never gives any back. */
     public static float healthAfterAMiss(float health, float hurts) {
         return Math.min(health, Math.max(1.0F, health - Math.max(0.0F, hurts)));

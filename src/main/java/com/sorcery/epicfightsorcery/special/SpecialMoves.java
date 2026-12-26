@@ -137,6 +137,7 @@ public final class SpecialMoves {
         NeoForge.EVENT_BUS.addListener(SpecialMoves::beforeHeIsPushed);
         EpicFightEventHooks.Player.CAST_SKILL.registerEvent(SpecialMoves::forgetsAPressInTheSeries);
         Chasing.init();
+        LastBlowKills.init();
         TestPanelSources.register(SpecialMoves::panelRows);
     }
 
@@ -264,7 +265,7 @@ public final class SpecialMoves {
     // The move runs
     // =====================================================================
 
-    private static SpecialCast castOf(ServerPlayer player) {
+    static SpecialCast castOf(ServerPlayer player) {
         return player.getData(SorceryAttachments.SPECIAL_CAST);
     }
 
@@ -447,7 +448,7 @@ public final class SpecialMoves {
 
         boolean jumpsOnSomebody = AirDrop.isJumping(cast);
         // The author, Dec 25: whoever was touched gets the kick. Only somebody who blocks stops the slide: no kick, and he sits
-        // there in front of him. Whom the touch alone has killed he leaves behind and slides on.
+        // there in front of him. Whoever has died in that moment, of something else, he leaves behind and slides on.
         Optional<LivingEntity> kicked = cast.part == SpecialCast.Part.MOVE && cast.move == SpecialMove.SLIDE && cast.blockers.isEmpty()
             ? hit.stream().filter(LivingEntity::isAlive).findFirst() : Optional.empty();
         if (kicked.isPresent()) {
@@ -484,7 +485,7 @@ public final class SpecialMoves {
             FightLog.note(player, "Nobody is there any more: he stops in the run.");
             return;
         } else if ((cast.part == SpecialCast.Part.MOVE || cast.part == SpecialCast.Part.RUSH || cast.part == SpecialCast.Part.RUN
-                || cast.part == SpecialCast.Part.ANSWER || cast.part == SpecialCast.Part.DROP) && !cast.touched && !cast.stompKilled) {
+                || cast.part == SpecialCast.Part.ANSWER || cast.part == SpecialCast.Part.DROP) && !cast.touched) {
             missOf(cast).filter(miss -> time >= miss.from() - 0.001F).ifPresent(miss -> {
                 cast.part = SpecialCast.Part.MISSED;
                 patch.playAnimationInstantly(miss.clip());
@@ -757,7 +758,6 @@ public final class SpecialMoves {
             cast.hits++;
         }
         cast.damage += damage;
-        cast.stompKilled |= now.hit() == SpecialHit.ELBOW_STOMP && !event.getTarget().isAlive();
         if (event.getTarget() == cast.pressed) {
             // The elbow has come: whatever it does to him takes the place of the hold.
             cast.pressed = null;

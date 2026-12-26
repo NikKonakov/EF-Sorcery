@@ -415,8 +415,11 @@ public final class ChaseGameTests {
         return new Thrown(up, back, freeInTheAir, enemy.onGround(), hurtByTheFall, landed);
     }
 
-    /** What a storm of kicks did, and the punch right after it. {@code from}: how far off he was at the press; {@code freeAt}: the first tick after it in which nothing held him, or -1. */
-    private record Stormed(double from, int freeAt, int blows, double aboveTheFloor, boolean bounced, boolean laidDown, boolean punched) {
+    /**
+     * What a storm of kicks did, and the punch right after it. {@code from}: how far off he was at the press; {@code freeAt}: the first tick
+     * after it in which nothing held him, or -1; {@code diedOf}: which blow killed him, or 0.
+     */
+    private record Stormed(double from, int freeAt, int blows, double aboveTheFloor, boolean bounced, boolean laidDown, boolean punched, int diedOf) {
         boolean asItShould() {
             return blows == 8 && Math.abs(aboveTheFloor - 0.75) <= 0.3 && bounced && !laidDown && freeAt < 0 && punched;
         }
@@ -462,11 +465,39 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
+    /** The seven kicks of the storm and the five of the spinning top leave half a heart; the heel and the last kick kill (the author, Dec 26). */
+    @GameTest(template = "empty")
+    public static void onlyTheLastKickKills(GameTestHelper helper) {
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 12, null);
+        Stormed storm = stormAt(helper, 0.3, 1.0, LEAPS_AT_ONCE, 1.5F);
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 12, null);
+        ServerPlayerPatch patch = mahito(helper, "sorcery_test_last_kick");
+        Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, 1.0);
+        husk.setHealth(1.5F);
+        float[] health = {1.5F};
+        int[] kicks = {0};
+        int[] diedOf = {0};
+        SpecialMoveGameTests.play(patch, SpecialMove.CHASE_TOP, time -> {
+            kicks[0] += husk.getHealth() < health[0] ? 1 : 0;
+            health[0] = husk.getHealth();
+            diedOf[0] = diedOf[0] == 0 && husk.isDeadOrDying() ? kicks[0] : diedOf[0];
+        });
+        husk.discard();
+        leave(patch);
+        helper.assertTrue(storm.blows() == 8 && storm.diedOf() == 8, "the storm: " + storm);
+        helper.assertTrue(kicks[0] == 6 && diedOf[0] == 6, "the spinning top: " + kicks[0] + " kicks landed, he died of number " + diedOf[0]);
+        helper.succeed();
+    }
+
     /** For {@link #stormAt}: without a hit before it. */
     private static final int LEAPS_AT_ONCE = -1;
 
     /** @param waits ticks from the knee that has landed to the press, or {@link #LEAPS_AT_ONCE} */
     private static Stormed stormAt(GameTestHelper helper, double jumped, double away, int waits) {
+        return stormAt(helper, jumped, away, waits, 400.0F);
+    }
+
+    private static Stormed stormAt(GameTestHelper helper, double jumped, double away, int waits, float health) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_storm");
         ServerPlayer player = patch.getOriginal();
         player.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, jumped, 0.0));
@@ -475,6 +506,7 @@ public final class ChaseGameTests {
         patch.preTick();
         // One who does not strike back: a blow of his own would end the hold on him.
         Mob husk = DropkickChaseGameTests.husk(helper, away);
+        husk.setHealth(health);
         ServerLevelData clock = (ServerLevelData) helper.getLevel().getLevelData();
         long now = clock.getGameTime();
         Stormed seen = SpecialMoveGameTests.withItsWay(waits == LEAPS_AT_ONCE ? SorcerySpecials.CHASE_STORM : SorcerySpecials.CHASE_STORM_HOP,
@@ -499,6 +531,7 @@ public final class ChaseGameTests {
         int freeAt = -1;
         boolean punches = false;
         boolean punched = false;
+        int diedOf = 0;
         boolean storms = waits == LEAPS_AT_ONCE;
         int sinceTheKnee = -1;
         if (storms) {
@@ -508,7 +541,7 @@ public final class ChaseGameTests {
         }
         // Within one test the clock of the world stands still, and the hold on the enemy counts by it.
         ServerLevelData clock = (ServerLevelData) husk.level().getLevelData();
-        for (int tick = 0; tick < 3 * MORE_TICKS_THAN_ANY_CLIP && !punched; tick++) {
+        for (int tick = 0; tick < 3 * MORE_TICKS_THAN_ANY_CLIP && !punched && !husk.isRemoved(); tick++) {
             clock.setGameTime(clock.getGameTime() + 1L);
             float health = husk.getHealth();
             patch.preTick();
@@ -526,6 +559,7 @@ public final class ChaseGameTests {
                 blows += punches ? 0 : 1;
                 punched = punches;
             }
+            diedOf = diedOf == 0 && husk.isDeadOrDying() ? blows : diedOf;
             if (!punches && blows == 8 && patch.getEntityState().canBasicAttack()) {
                 patch.playAnimationInstantly(punch);
                 punches = true;
@@ -539,7 +573,7 @@ public final class ChaseGameTests {
                 freeAt = tick - pressedAt;
             }
         }
-        return new Stormed(from, freeAt, blows, aboveTheFloor, bounced, laidDown, punched);
+        return new Stormed(from, freeAt, blows, aboveTheFloor, bounced, laidDown, punched, diedOf);
     }
 
     /** From here he pushes off, backwards to the beginning of the runway, and forward again to its end. */

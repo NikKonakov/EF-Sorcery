@@ -275,6 +275,14 @@ public enum SpecialHit {
             || this == COUNTER_HOOK || this == COUNTER_PUNCH;
     }
 
+    /**
+     * A blow of a special that has more of them, and not its last one: it never kills ({@link LastBlowKills}). One name here is all a move
+     * needs for it. Not for a splash, or for a follow-up that comes only now and then: nothing may come after those.
+     */
+    public boolean leavesHimAlive() {
+        return leadsOn() || this == SLIDE_TOUCH || this == RETURN_RIGHT_JAB || this == RETURN_LEFT_JAB;
+    }
+
     /** A blow that goes round him: everybody it meets flies away from him, and not the way he faces. */
     public boolean goesRound() {
         return this == CHASE_TOP;

@@ -50,6 +50,18 @@ class StyleStrengthsTest {
         }
     }
 
+    /** The author, Dec 26: in a special of several blows the last one kills, and only that one. */
+    @Test
+    void onlyTheLastBlowOfASpecialKills() {
+        for (SpecialMove move : SpecialMove.values()) {
+            List<SpecialHit> hits = StyleStrengths.hitsOf(move);
+            for (int place = 0; place < hits.size(); place++) {
+                assertEquals(place < hits.size() - 1, hits.get(place).leavesHimAlive(), move + ", blow " + (place + 1));
+            }
+        }
+        assertTrue(SpecialHit.ELBOW_STOMP.leavesHimAlive());
+    }
+
     @Test
     void theBlocksAndTheImpactAreThoseOfTheConfig() {
         assertEquals(startValue("hitStop.heavySeconds"), StyleStrengths.HEAVY_SECONDS);

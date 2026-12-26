@@ -395,6 +395,21 @@ public final class SpecialMoveGameTests {
         helper.succeed();
     }
 
+    /** Only the third blow kills (the author, Dec 26); the two jabs leave half a heart. */
+    @GameTest(template = "empty")
+    public static void onlyTheLastBlowOfReturnBlowKills(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_return_kills", FightingStyle.DIVERGENT);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        Mob zombie = put(helper, EntityType.ZOMBIE, 1.1);
+        zombie.setHealth(1.5F);
+        List<Float> losses = lossesOf(patch, SpecialMove.RETURN_BLOW, zombie);
+        boolean dead = zombie.isDeadOrDying();
+        zombie.discard();
+        SorceryPlayers.get(player).reset();
+        helper.assertTrue(dead && losses.size() == 3 && losses.get(2) > 0.99F, "dead: " + dead + ", lost " + losses);
+        helper.succeed();
+    }
+
     /** He steps with every blow, but never into the one he hits. */
     @GameTest(template = "empty")
     public static void returnBlowEndsInFrontOfTheEnemy(GameTestHelper helper) {
@@ -1984,32 +1999,27 @@ public final class SpecialMoveGameTests {
     // The Focus
     // =====================================================================
 
-    /** The first blow kills, so no impact can follow it: the Focus goes back, and the second blow carries it. */
+    /** One blow meets two, and the nearer one dies of it, so no impact can follow for him: the Focus goes back, and the other one gets it. */
     @GameTest(template = "empty")
-    public static void aKillWithTheFirstBlowLeavesTheFocusToTheSecond(GameTestHelper helper) {
+    public static void whoeverDiesOfTheBlowLeavesTheFocusToTheNextOne(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_special_focus_back", FightingStyle.DIVERGENT);
         ServerPlayerPatch patch = patchOf(helper, player);
         SorceryData data = SorceryPlayers.get(player);
         data.setStyleStep(StyleStep.MASTERY);
         data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
         data.setFocus(1.0F);
-        Mob weak = put(helper, EntityType.ZOMBIE, 1.2);
+        Mob weak = put(helper, EntityType.ZOMBIE, 1.0);
         weak.setHealth(1.0F);
-        Mob[] second = {null};
-        play(patch, SpecialMove.RETURN_BLOW, time -> {
-            if (second[0] == null && weak.isDeadOrDying()) {
-                weak.discard();
-                second[0] = put(helper, EntityType.HUSK, 1.2);
-            }
-        });
+        Mob other = put(helper, EntityType.HUSK, 1.4);
+        float before = other.getHealth();
+        play(patch, SpecialMove.TWO_HAND_PUSH, time -> { });
         int waiting = DivergentFist.waiting(player);
         DivergentFist.forgetAfterDeath(player);
-        boolean there = second[0] != null;
-        if (there) {
-            second[0].discard();
-        }
+        boolean both = weak.isDeadOrDying() && other.isAlive() && other.getHealth() < before;
+        weak.discard();
+        other.discard();
         data.reset();
-        helper.assertTrue(there, "the first blow did not kill");
+        helper.assertTrue(both, "the push did not kill the weak one and hurt the other");
         helper.assertTrue(waiting == 1, waiting + " impacts are on their way");
         helper.succeed();
     }

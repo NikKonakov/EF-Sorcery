@@ -5,7 +5,6 @@ import com.sorcery.epicfightsorcery.combat.HoldRules;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -213,26 +212,18 @@ public final class SlideGameTests {
         helper.succeed();
     }
 
-    /** Whom the touch alone has killed he leaves behind: he kicks no empty air, and the next one on the way gets both blows. */
+    /** The touch never kills (the author, Dec 26: "the kick, always"): somebody with next to no health gets the kick too, and dies of it. */
     @GameTest(template = "empty")
-    public static void heSlidesOnWhenTheTouchHasKilled(GameTestHelper helper) {
+    public static void theWeakestGetsTheKickToo(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 20, null);
-        // The one who lives stands further on, or behind the player, where he plays no part.
-        for (double lives : new double[] {9.0, -1.8}) {
-            Slide slide = new Slide(helper, EntityType.HUSK, new Vec3(0.0, 0.0, lives));
-            Mob weak = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 0.0);
-            weak.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, 7.0));
-            weak.setHealth(0.5F);
-            boolean[] kicks = {false};
-            slide.play(tick -> kicks[0] |= SpecialMoveGameTests.plays(slide.patch, SorcerySpecials.SLIDE_KICK));
-            boolean killed = weak.isDeadOrDying();
-            weak.discard();
-            BlowOutcome outcome = slide.player.getData(SorceryAttachments.SPECIAL_OUTCOME);
-            boolean right = lives > 0.0 ? slide.isKickedInTime() : !kicks[0] && !slide.rolled && outcome == BlowOutcome.HIT;
-            if (!killed || !right) {
-                wrong.add("with one who lives at " + lives + ": killed the weak one " + killed + ", kicked " + kicks[0] + ", rolled " + slide.rolled
-                    + ", came to " + outcome + ", " + slide);
+        for (float health : new float[] {0.4F, 1.0F, 1.2F}) {
+            Slide slide = new Slide(helper, EntityType.HUSK, new Vec3(0.0, 0.0, 5.0));
+            slide.enemy.setHealth(health);
+            boolean[] diedEarly = {false};
+            slide.play(tick -> diedEarly[0] |= slide.kicked == NEVER && slide.enemy.isDeadOrDying());
+            if (diedEarly[0] || !slide.isKickedInTime() || !slide.enemy.isDeadOrDying()) {
+                wrong.add("with " + health + " health: died before the kick " + diedEarly[0] + ", died " + slide.enemy.isDeadOrDying() + ", " + slide);
             }
         }
         SpecialMoveGameTests.runway(helper, Blocks.AIR, 20, null);

@@ -24,6 +24,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -118,6 +119,65 @@ public final class CounterGameTests {
         leave(patch);
         helper.assertTrue(!hurt && answered, "the blow hit him: " + hurt + ", he answers: " + answered);
         helper.assertTrue(blows == BLOWS && fellAfter == BLOWS, blows + " blows landed, he fell after " + fellAfter);
+        helper.succeed();
+    }
+
+    /**
+     * Only the last blow kills (the author, Dec 26): somebody weak lives through the eighteen before it, and all of them land. The last one
+     * kills him through any armor, and nobody who has health left for more. Broken off, he lives.
+     */
+    @GameTest(template = "empty")
+    public static void onlyTheLastBlowOfTheAnswerKills(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (String who : List.of("weak", "in armor", "with absorption", "tough in armor", "broken off")) {
+            ServerPlayerPatch patch = itadori(helper, "sorcery_test_counter_kills");
+            Mob zombie = tough(helper, 1.2);
+            if (!who.startsWith("tough")) {
+                zombie.setHealth(1.5F);
+            }
+            if (who.contains("armor")) {
+                zombie.getAttribute(Attributes.ARMOR).setBaseValue(30.0);
+                zombie.getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(20.0);
+            }
+            if (who.equals("with absorption")) {
+                zombie.getAttribute(Attributes.MAX_ABSORPTION).setBaseValue(1.0);
+                zombie.setAbsorptionAmount(1.0F);
+            }
+            waits(patch, LISTENS);
+            hits(patch, zombie);
+            int blows = 0;
+            int diedOf = 0;
+            float least = Float.MAX_VALUE;
+            float left = zombie.getHealth() + zombie.getAbsorptionAmount();
+            for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && answers(patch); tick++) {
+                tick(patch);
+                float now = zombie.getHealth() + zombie.getAbsorptionAmount();
+                if (now < left) {
+                    left = now;
+                    blows++;
+                }
+                if (zombie.isAlive()) {
+                    least = Math.min(least, now);
+                } else if (diedOf == 0) {
+                    diedOf = blows;
+                }
+                if (who.equals("broken off") && blows == 10) {
+                    patch.playAnimationInstantly(Animations.BIPED_HIT_SHORT);
+                    tick(patch);
+                }
+            }
+            boolean right = switch (who) {
+                case "tough in armor" -> blows == BLOWS && diedOf == 0;
+                case "broken off" -> blows == 10 && diedOf == 0;
+                default -> blows == BLOWS && diedOf == BLOWS;
+            };
+            if (!right || least < 0.99F) {
+                wrong.add(who + ": " + blows + " blows landed, he died of number " + diedOf + " and had " + least + " left before");
+            }
+            zombie.discard();
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 

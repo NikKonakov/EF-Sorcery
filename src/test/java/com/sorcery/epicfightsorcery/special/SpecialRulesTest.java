@@ -344,6 +344,18 @@ double share = damage / (punchesPerSecond * seconds);
         assertEquals(-0.1F, SpecialRules.wayOfASeries(-0.1F, 0.4F, 1.2F, 2.0F, 0.0F, 3.0F, 0.95F), CLOSE);
     }
 
+    /** The author, Dec 26: only the last blow of a special kills. */
+    @Test
+    void theBlowsBeforeTheLastLeaveHalfAHeart() {
+        assertEquals(3.0F, SpecialRules.leavingHimAlive(3.0F, 20.0F), CLOSE);
+        assertEquals(1.5F, SpecialRules.leavingHimAlive(3.0F, 2.5F), CLOSE);
+        // At half a heart the blow still takes something, or it would count as stopped, and never all of it.
+        for (float left : new float[] {1.0F, 0.4F, 0.00001F}) {
+            float taken = SpecialRules.leavingHimAlive(3.0F, left);
+            assertTrue(taken > 0.0F && taken < left && taken < 0.001F, taken + " of " + left);
+        }
+    }
+
     /** The author, Dec 25: a miss of the kick in the air hurts him a little, and its splash hurts less than the kick. */
     @Test
     void aMissedAxeKickCostsALittleAndNeverTheLastHalfHeart() {
