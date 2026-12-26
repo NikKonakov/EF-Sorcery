@@ -37,6 +37,8 @@ public final class SpecialCast {
         RUN,
         /** Todo has jumped up from the enemy, or missed him: the elbow comes down ({@link AirDrop}). */
         DROP,
+        /** Mahito's headbutt has killed: he drives the body into the floor ({@link DrivenDown}). */
+        DRIVES_DOWN,
         /** It met nobody and has an ending of its own for that. */
         MISSED,
         /** Over, or never begun. */
@@ -65,6 +67,8 @@ public final class SpecialCast {
     final Set<LivingEntity> spared = new HashSet<>();
     /** That last blow has landed on somebody in this tick; null in every other one. */
     @Nullable SpecialHit lastBlow;
+    /** Where the body of whoever the headbutt has killed will hit the floor; null before and after. */
+    @Nullable Vec3 drivenAt;
     /** Whom it takes along though it has not touched them: they fly away from the player, and not the way of his fist. */
     final Set<LivingEntity> takenAlong = new HashSet<>();
     /** What is heard of the wind-up and the beginning of the blow in the clip that plays; null before its first tick. */

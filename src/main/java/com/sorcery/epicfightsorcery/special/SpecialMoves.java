@@ -746,6 +746,7 @@ public final class SpecialMoves {
             case RUN -> SorcerySpecials.DROPKICK_CHASE;
             case ANSWER -> cast.move == SpecialMove.COUNTER_BARRAGE ? SorcerySpecials.COUNTER_ANSWER : SorcerySpecials.BRACE_ANSWER_STRIKE;
             case DROP -> AirDrop.clipOf(cast);
+            case DRIVES_DOWN -> SorcerySpecials.CHASE_HEADBUTT_KILL;
             case MISSED -> missOf(cast).orElseThrow().clip();
             default -> cast.air != null ? AirDrop.clipOf(cast) : cast.near != null ? cast.near
                 : cast.flipsFar ? SorcerySpecials.CHASE_OFF_FAR : cast.outOfARun ? SorcerySpecials.CHASE_RUN

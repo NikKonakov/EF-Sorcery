@@ -9,7 +9,9 @@ import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
+import java.util.function.Predicate;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -113,11 +115,25 @@ public final class HitSplash {
     }
 
     private static void splash(ServerPlayerPatch patch, AttackAnimation clip, Phase phase) {
-        double radius = SorceryConfig.STYLE_TODO_SPLASH_RADIUS.get();
+        Vec3 place = patch.getOriginal().position();
+        Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
+        // The circle ends a little behind him; whoever stands at his back is left alone.
+        splash(patch, clip, phase, aheadOf(patch, AHEAD), SorceryConfig.STYLE_TODO_SPLASH_RADIUS.get(), FightingStyle.BRACED,
+            other -> other.position().subtract(place).dot(ahead) > 0.0, other -> { });
+    }
+
+    /**
+     * The floor breaks, and every enemy in the circle whom this clip has not met yet feels it a little. How hard is one setting for all splashes.
+     *
+     * @param clip   the attack it belongs to
+     * @param sounds the style whose light hit is heard on everybody
+     * @param whom   who in the circle is asked at all
+     * @param then   what else happens to whoever it has hurt and not killed
+     */
+    public static void splash(ServerPlayerPatch patch, AttackAnimation clip, Phase phase, Vec3 middle, double radius, FightingStyle sounds,
+                              Predicate<LivingEntity> whom, Consumer<LivingEntity> then) {
         float damage = SorceryConfig.damage(DamageKey.LAST_HIT_SPLASH);
         ServerPlayer player = patch.getOriginal();
-        Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
-        Vec3 middle = aheadOf(patch, AHEAD);
         // Over a hole or at an edge there is no floor to strike.
         if (!(radius > 0.0) || !FloorWave.crack(player, middle, radius) || !(damage > 0.0F)) {
             return;
@@ -126,17 +142,19 @@ public final class HitSplash {
         striking = true;
         try {
             for (LivingEntity other : FloorWave.touched(player, middle, radius)) {
-                // The circle ends a little behind him; whoever stands at his back is left alone.
-                boolean inFront = other.position().subtract(player.position()).dot(ahead) > 0.0;
-                if (inFront && FloorWave.isEnemyOf(player, other)) {
+                if (whom.test(other) && FloorWave.isEnemyOf(player, other)) {
+                    float health = other.getHealth();
                     EpicFightDamageSource source = clip.getEpicFightDamageSource(patch, other, phase);
                     source.attachDamageModifier(ValueModifier.multiplier(damage));
-                    FloorWave.hit(patch, source, other, BlowSounds.hit(FightingStyle.BRACED, HitKind.COMBO));
+                    FloorWave.hit(patch, source, other, BlowSounds.hit(sounds, HitKind.COMBO));
+                    if (other.isAlive() && other.getHealth() < health) {
+                        then.accept(other);
+                    }
                 }
             }
         } finally {
             striking = false;
         }
-        FightLog.note(player, "The last hit splashes: " + (patch.getCurrentlyAttackTriedEntities().size() - before) + " more touched.");
+        FightLog.note(player, "The blow splashes: " + (patch.getCurrentlyAttackTriedEntities().size() - before) + " more touched.");
     }
 }

@@ -64,6 +64,7 @@ public final class HeavyImpact {
         private static Fall of(SpecialHit hit) {
             return hit == SpecialHit.RISING_UPPERCUT || hit == SpecialHit.KNEE_UP ? new Fall(SorcerySpecials.THROWN_UP, SorcerySpecials.DIES_THROWN_UP)
                 : hit.leavesHimStanding() ? new Fall(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_FOLDED)
+                : hit.drivesDownWhomItKills() ? new Fall(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DRIVEN_INTO_THE_FLOOR)
                 : hit.impact() == HitKind.HEAVIEST ? new Fall(SorcerySpecials.THROWN_LAST, SorcerySpecials.DIES_THROWN_LAST)
                 : new Fall(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_THROWN);
         }
@@ -128,7 +129,7 @@ public final class HeavyImpact {
     private static void turnsTo(LivingEntity target, Vec3 place) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         if (patch != null && !(target instanceof Player) && Stream.of(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_THROWN, SorcerySpecials.THROWN_UP,
-                SorcerySpecials.DIES_THROWN_UP, SorcerySpecials.DIES_FOLDED, SorcerySpecials.THROWN_LAST, SorcerySpecials.DIES_THROWN_LAST, SorcerySpecials.KICKED_OVER_RIGHT, SorcerySpecials.KICKED_OVER_LEFT)
+                SorcerySpecials.DIES_THROWN_UP, SorcerySpecials.DIES_FOLDED, SorcerySpecials.DRIVEN_INTO_THE_FLOOR, SorcerySpecials.THROWN_LAST, SorcerySpecials.DIES_THROWN_LAST, SorcerySpecials.KICKED_OVER_RIGHT, SorcerySpecials.KICKED_OVER_LEFT)
                 .anyMatch(fall -> SpecialMoves.isPlaying(patch, fall.registryName().toString()))) {
             target.lookAt(EntityAnchorArgument.Anchor.FEET, place);
         }
@@ -181,6 +182,10 @@ public final class HeavyImpact {
             LivingEntity target = struck.target();
             HurtableEntityPatch<?> thrown = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
             if (thrown == null || target.isRemoved() || target.level() != patch.getOriginal().level()) {
+                continue;
+            }
+            if (target.isDeadOrDying() && struck.hit().drivesDownWhomItKills()) {
+                DrivenDown.begins(patch, cast, target);
                 continue;
             }
             if (target.isDeadOrDying()) {

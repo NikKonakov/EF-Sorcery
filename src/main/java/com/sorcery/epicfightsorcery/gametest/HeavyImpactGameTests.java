@@ -1,10 +1,12 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.HeldStill;
 import com.sorcery.epicfightsorcery.combat.KillingBlowRules;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
@@ -16,6 +18,7 @@ import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -32,6 +35,9 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
+import yesman.epicfight.api.animation.types.ActionAnimation;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -98,6 +104,9 @@ public final class HeavyImpactGameTests {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 14, null);
         for (Blow blow : Blow.values()) {
             for (Enemy enemy : Enemy.values()) {
+                if (enemy == Enemy.IS_KILLED && blow.hit.drivesDownWhomItKills()) {
+                    continue; // theHeadbuttDrivesWhomItKillsIntoTheFloor
+                }
                 measure(helper, blow, enemy, wrong);
             }
         }
@@ -171,9 +180,7 @@ public final class HeavyImpactGameTests {
             if (stood == null && husk.getHealth() < health) {
                 stood = before;
             }
-            EventHooks.fireEntityTickPre(husk);
-            husk.tick();
-            EventHooks.fireEntityTickPost(husk);
+            tick(husk);
             if (stood != null) {
                 sinceTheHit++;
                 between = Math.min(between, husk.getZ() - player.getZ());
@@ -193,6 +200,88 @@ public final class HeavyImpactGameTests {
         husk.discard();
         SorceryPlayers.get(player).reset();
         return new Seen(stood != null, inTheImpact, between, fliesAfter, back, up, waited, went);
+    }
+
+    /**
+     * The author, Dec 26: whom the headbutt kills it does not throw. He goes down on the spot, and when he hits the floor everybody hostile round him is
+     * hurt once, a little, and stands stunned where he is: a husk and a slime. A cow, and a husk further off, feel nothing.
+     */
+    @GameTest(template = "empty")
+    public static void theHeadbuttDrivesWhomItKillsIntoTheFloor(GameTestHelper helper) {
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 14, null);
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_drives_down", FightingStyle.FOLDING);
+        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+        player.setPos(SpecialMoveGameTests.RUNWAY);
+        patch.preTick();
+        Mob dies = stands(helper, EntityType.HUSK, 0.0, 1.0);
+        dies.setHealth(1.0F);
+        Mob husk = stands(helper, EntityType.HUSK, 1.6, 2.4);
+        Mob slime = stands(helper, EntityType.SLIME, -1.6, 2.6);
+        Mob cow = stands(helper, EntityType.COW, 1.0, 3.8);
+        Mob far = stands(helper, EntityType.HUSK, 0.0, 7.0);
+        List<Mob> others = List.of(husk, slime, cow, far);
+        List<Vec3> stood = others.stream().map(Mob::position).toList();
+        float[] health = {husk.getHealth(), slime.getHealth(), cow.getHealth(), far.getHealth()};
+        int[] hurt = new int[4];
+        boolean[] stunned = new boolean[4];
+        double[] went = new double[4];
+        double[] deadWent = {0.0, 0.0};
+        boolean[] goesDown = {false, false};
+        SpecialMoveGameTests.withItsWay(SorcerySpecials.CHASE_HEADBUTT, () -> {
+            SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
+            SpecialMoves.start(patch, SpecialMove.CHASE_HEADBUTT);
+            for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE; tick++) {
+                patch.preTick();
+                if (patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof ActionAnimation clip) {
+                    traveller.go(patch, clip);
+                }
+                SpecialMoves.tick(patch);
+                goesDown[0] |= SpecialMoveGameTests.plays(patch, SorcerySpecials.CHASE_HEADBUTT_KILL);
+                if (!dies.isRemoved()) {
+                    LivingEntityPatch<?> his = EpicFightCapabilities.getEntityPatch(dies, LivingEntityPatch.class);
+                    goesDown[1] |= SpecialMoveGameTests.plays(his, SorcerySpecials.DRIVEN_INTO_THE_FLOOR);
+                    tick(dies);
+                    deadWent[0] = Math.max(deadWent[0], Math.abs(dies.getZ() - SpecialMoveGameTests.RUNWAY.z - 1.0));
+                    deadWent[1] = Math.max(deadWent[1], dies.getY() - SpecialMoveGameTests.RUNWAY.y);
+                }
+                for (int one = 0; one < 4; one++) {
+                    Mob other = others.get(one);
+                    hurt[one] += other.getHealth() < health[one] ? 1 : 0;
+                    health[one] = other.getHealth();
+                    stunned[one] |= TrainingDummy.isStunned(other) || HeldStill.isHeld(other);
+                    tick(other);
+                    went[one] = Math.max(went[one], other.position().subtract(stood.get(one)).horizontalDistance());
+                }
+            }
+            return null;
+        });
+        others.forEach(Mob::discard);
+        dies.discard();
+        SorceryPlayers.get(player).reset();
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 14, null);
+        String seen = "both play their clip " + Arrays.toString(goesDown) + ", the dead one went " + deadWent[0] + " and " + deadWent[1] + " up; husk, slime, cow and the far one: hurt "
+            + Arrays.toString(hurt) + " times, stunned " + Arrays.toString(stunned) + ", went " + Arrays.toString(went);
+        helper.assertTrue(goesDown[0] && goesDown[1] && deadWent[0] < 0.3 && deadWent[1] < 0.2 && hurt[0] == 1 && hurt[1] == 1 && hurt[2] == 0 && hurt[3] == 0
+            && stunned[0] && stunned[1] && !stunned[2] && !stunned[3] && went[0] < 0.3 && went[1] < 0.3, seen);
+        helper.succeed();
+    }
+
+    private static void tick(Mob mob) {
+        EventHooks.fireEntityTickPre(mob);
+        mob.tick();
+        EventHooks.fireEntityTickPost(mob);
+    }
+
+    /** One with health enough who goes nowhere by himself, so many blocks to the left of the player and ahead of him. */
+    private static Mob stands(GameTestHelper helper, EntityType<? extends Mob> type, double beside, double ahead) {
+        Mob mob = SpecialMoveGameTests.put(helper, type, 0.0);
+        mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+        mob.setHealth(200.0F);
+        mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+        mob.goalSelector.removeAllGoals(goal -> true);
+        mob.setPos(SpecialMoveGameTests.RUNWAY.add(beside, 0.0, ahead));
+        mob.setOnGround(true);
+        return mob;
     }
 
     /** A blow that meets nobody waits for nothing: the clip runs from the end of the attack to the struck pose as it was drawn. */

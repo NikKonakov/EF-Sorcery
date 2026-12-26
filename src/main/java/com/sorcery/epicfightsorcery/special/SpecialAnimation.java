@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fist.BodySettles;
+import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.fist.RunUp;
@@ -500,6 +501,9 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     public EpicFightDamageSource getEpicFightDamageSource(LivingEntityPatch<?> patch, Entity target, Phase phase) {
         EpicFightDamageSource source = super.getEpicFightDamageSource(patch, target, phase)
             .attachDamageModifier(ValueModifier.multiplier(SpecialMoves.damageOfBlow(target)));
+        if (HitSplash.isStriking()) {
+            return source; // As light as that of an ordinary hit: a block stops it, and it has a number of its own.
+        }
         // The splash of a blow on the ground is a blow of its own, in the same phase.
         SpecialHit hit = SpecialMoves.hitOfBlow().orElse(hitOf(phase));
         // The setting is a multiple of an ordinary punch, and that one has this impact.

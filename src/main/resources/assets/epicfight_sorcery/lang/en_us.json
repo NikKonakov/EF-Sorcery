@@ -307,7 +307,7 @@
   "book.epicfight_sorcery.move.chase_low": "Low Sweep",
   "book.epicfight_sorcery.move.chase_low.desc": "Down on your hands, one leg sweeps all the way round and hits everyone close to you. Good with several enemies around.",
   "book.epicfight_sorcery.move.chase_headbutt": "Headbutt",
-  "book.epicfight_sorcery.move.chase_headbutt.desc": "Hit|throws far;Block|breaks it;Miss|pulls you on",
+  "book.epicfight_sorcery.move.chase_headbutt.desc": "Hit|throws far;Kill|into the floor, hurts others;Block|breaks it;Miss|pulls you on",
   "book.epicfight_sorcery.move.chase_top": "Spinning Top",
   "book.epicfight_sorcery.move.chase_top.desc": "Hit|throws one, hurts all close by;Block|breaks it, a leap can follow;Miss|you lie down",
   "book.epicfight_sorcery.move.chase_stomp": "Ground Stomp",

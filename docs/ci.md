@@ -183,7 +183,7 @@ The pause after those hits has `gametest/BlowPauseGameTests.java`, and its clock
 
 Breaking Final Blow off with the block key has `gametest/BreakOffGameTests.java`: a press at the start, early, in the middle and just in time ends it; no guard, dodge or blow comes before `finalBlowFeintSeconds` are over, then the button that is still down raises a guard that blocks and does not parry; a press too late changes nothing. `whoeverSeesTheFeintCanPunishIt`: a blow right after it, in the middle and near its end lands and staggers him. What the client itself decides, with lag and with a kept press, no test sees.
 
-The impact of a heavy blow has `gametest/HeavyImpactGameTests.java`: Final Blow meets a husk that lives, one that it kills, and one while something else breaks the blow off, each near and far. He has to stay where he was hit until the impact is over and then fly about four blocks. A miss waits for nothing, and the picture is held for the heavy blow's own time.
+The impact of a heavy blow has `gametest/HeavyImpactGameTests.java`: Final Blow meets a husk that lives, one that it kills, and one while something else breaks the blow off, each near and far. He has to stay where he was hit until the impact is over and then fly about four blocks. A miss waits for nothing, and the picture is held for the heavy blow's own time. `theHeadbuttDrivesWhomItKillsIntoTheFloor`: the dead one stays on the spot, both play their clips, and a husk and a slime beside him are hurt once and stunned where they stand, while a cow and a husk further off feel nothing.
 
 The special moves have `gametest/SpecialMoveGameTests.java`. It plays each move tick by tick on the server, at real mobs, in the middle of the world for the same reason:
 

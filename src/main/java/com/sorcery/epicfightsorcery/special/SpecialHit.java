@@ -293,6 +293,11 @@ public enum SpecialHit {
         return this == CHASE_HEADBUTT;
     }
 
+    /** Whom it kills it throws nowhere: he goes down on the spot, and the floor breaks under him ({@link DrivenDown}). */
+    public boolean drivesDownWhomItKills() {
+        return this == CHASE_HEADBUTT;
+    }
+
     /** Drawn for somebody who is off his feet already: he is thrown on, though nobody else is thrown twice in a row. */
     public boolean throwsOutOfTheAir() {
         return this == AIR_KICK;

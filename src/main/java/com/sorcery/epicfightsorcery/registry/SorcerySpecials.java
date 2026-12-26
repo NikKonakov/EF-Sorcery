@@ -3,13 +3,16 @@ package com.sorcery.epicfightsorcery.registry;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.WhipAnimation;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
+import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.fist.RunUp;
 import com.sorcery.epicfightsorcery.fist.StruckPicture;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.special.AirDrop;
 import com.sorcery.epicfightsorcery.special.HeavyImpact;
 import com.sorcery.epicfightsorcery.special.BraceAnimation;
+import com.sorcery.epicfightsorcery.special.DrivenDown;
 import com.sorcery.epicfightsorcery.special.FeintAnimation;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
 import com.sorcery.epicfightsorcery.special.SideAfterDodge;
@@ -54,6 +57,7 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.gameasset.ColliderPreset;
 import yesman.epicfight.model.armature.HumanoidArmature;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The clips of the special moves (build plan, block 3; package {@code special/} runs them): the
@@ -174,6 +178,10 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> CHASE_HEADBUTT;
     /** Nobody was there: his own momentum pulls him on, three stumbling steps and a hand on the floor. */
     public static AnimationAccessor<MissAnimation> CHASE_HEADBUTT_MISS;
+    /** And when it has killed: he goes over the head of the dead one with his whole trunk and down onto his hands beside him ({@link DrivenDown}). */
+    public static AnimationAccessor<MissAnimation> CHASE_HEADBUTT_KILL;
+    /** Whoever that is: hangs at the brow as long as the impact lasts, then back and head hit the floor on the spot. */
+    public static AnimationAccessor<LongHitAnimation> DRIVEN_INTO_THE_FLOOR;
     /** Mahito out of the crouch: three blocks up with a roll forward, and down with feet and fists. */
     public static AnimationAccessor<SpecialAnimation> CHASE_STOMP;
     /** Nobody was near: the blow goes up his own arms, he hangs over his fists and gets up slowly. */
@@ -426,6 +434,10 @@ public final class SorcerySpecials {
     private static final float LOW_SWEPT = 0.540F;
     /** In {@link #CHASE_HEADBUTT}: the head has swung through; with nobody hit, {@link #CHASE_HEADBUTT_MISS} goes on from here. */
     private static final float HEADBUTT_SWUNG = 0.620F;
+    /** In {@link #CHASE_HEADBUTT_KILL}: the dead one hits the floor. */
+    private static final float HEADBUTT_HITS_THE_FLOOR = 0.150F;
+    /** In {@link #DRIVEN_INTO_THE_FLOOR}: up to here he hangs at the brow. */
+    private static final float HANGS_AT_THE_BROW = 0.030F;
     /** Ticks after which the stone under a blow is heard: in the same tick the blow covers it. The foot of the headbutt stamps a moment before. */
     private static final int STONE_FOLLOWS = 2;
     private static final int STONE_FOLLOWS_THE_HEAD = 3;
@@ -1030,6 +1042,25 @@ public final class SorcerySpecials {
             builder.nextAccessor("biped/skill/planted_b_dropkick_drive_near", clip -> dropkick(clip, new RunUp.Brakes(0.340F, 0.955F))));
         near(SpecialPhases.CHASE_RUN, 5.4F, builder.nextAccessor("biped/skill/chase_b_forward_far_nearer", clip -> leapOutOfARun(clip, new RunUp.Brakes(0.0F, 0.480F))),
             builder.nextAccessor("biped/skill/chase_b_forward_far_near", clip -> leapOutOfARun(clip, new RunUp.Brakes(0.170F, 0.480F))));
+
+        // --- Folding, the headbutt that kills ---
+        CHASE_HEADBUTT_KILL = builder.nextAccessor("biped/skill/chase_b_headbutt_kill", clip -> {
+            // He stands open on his hands, and the next move may come. From there he shoves himself off and stands up.
+            float open = 0.460F;
+            PhaseClock.Moments drawn = new PhaseClock.Moments(PhaseClock.Start.AT_ONCE, 0.0F, 0.0F, 0.0F, open, 1.000F);
+            MissAnimation down = new MissAnimation(clip, open, false, patch -> {
+                float endlag = SorceryConfig.specialLengths(SpecialPhases.CHASE_HEADBUTT).endlagHit();
+                return new PhaseClock(drawn, new PhaseClock.Lengths(0.0F, 0.0F, endlag, endlag, endlag), BlowOutcome.HIT, SorceryConfig.STYLE_HIT_PAUSE_SECONDS.get().floatValue());
+            });
+            down.addEvents(AnimationEvent.InTimeEvent.create(HEADBUTT_HITS_THE_FLOOR, (AnimationEvent.E0) (patch, self, params) -> {
+                if (patch instanceof ServerPlayerPatch player) {
+                    DrivenDown.meetsTheFloor(player);
+                }
+            }, AnimationEvent.Side.SERVER));
+            return down.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        });
+        DRIVEN_INTO_THE_FLOOR = builder.nextAccessor("biped/skill/driven_into_the_floor", clip ->
+            HeavyImpact.foldsFirst(staysAtTheFist(dies(new LongHitAnimation(BLEND, clip, Armatures.BIPED))), HANGS_AT_THE_BROW, SpecialHit.CHASE_HEADBUTT));
     }
 
     /** The two drawings of a run-up for somebody near. */
@@ -1635,8 +1666,12 @@ public final class SorcerySpecials {
 
     /** Epic Fight's death, which begins like its knockdown, but a push still moves him. */
     private static LongHitAnimation diesThrown(AnimationAccessor<LongHitAnimation> clip) {
-        LongHitAnimation dies = new LongHitAnimation(BLEND, clip, Armatures.BIPED)
-            .setResourceLocation(Animations.BIPED_DEATH.registryName().getNamespace(), Animations.BIPED_DEATH.registryName().getPath());
+        return dies(new LongHitAnimation(BLEND, clip, Armatures.BIPED)
+            .setResourceLocation(Animations.BIPED_DEATH.registryName().getNamespace(), Animations.BIPED_DEATH.registryName().getPath()));
+    }
+
+    /** What makes a clip a death in which only a push moves him. */
+    private static LongHitAnimation dies(LongHitAnimation dies) {
         dies.addProperty(ActionAnimationProperty.REMOVE_DELTA_MOVEMENT, false);
         dies.addProperty(ActionAnimationProperty.STOP_MOVEMENT, false);
         // Or Epic Fight begins its own once more when the news of the death arrives after this.
