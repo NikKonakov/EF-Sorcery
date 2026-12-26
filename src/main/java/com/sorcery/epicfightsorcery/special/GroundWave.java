@@ -128,7 +128,7 @@ final class GroundWave {
         DivergentFist.Impact impact = DivergentFist.strikeInAWave(player, other, step, energy * share, !killed);
         killed |= impact.killed() && counts;
         if (impact.landed() && other.isAlive() && !lies) {
-            SpecialMoves.push(other, SorceryConfig.SPECIAL_CHARGED_PUSH_BLOCKS.get().floatValue(), middle);
+            SpecialEffects.push(other, SorceryConfig.SPECIAL_CHARGED_PUSH_BLOCKS.get().floatValue(), middle);
         }
         HoldStun.seriesOver(other);
     }

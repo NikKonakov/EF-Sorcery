@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.defense;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.registry.HiddenCreativeTab;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
@@ -42,7 +42,7 @@ public final class StyleDodgeSkill extends DodgeSkill {
 
     /** The bare-hand style whose moves the key gives now; empty with a weapon in hand and for a Human. */
     public static Optional<FightingStyle> styleOf(PlayerPatch<?> patch) {
-        return SpecialMoves.styleInHand(patch);
+        return SpecialPress.styleInHand(patch);
     }
 
     /**

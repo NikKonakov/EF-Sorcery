@@ -53,19 +53,19 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
             return true;
         }
         // Not sent, the press is kept.
-        if (SpecialMoves.waitsForTheLanding(executor)) {
+        if (SpecialPress.waitsForTheLanding(executor)) {
             return false;
         }
         // Which key is held only his own client knows here. The server is told with the press: executeOnServer.
         return executor.isLogicalClient()
-            ? SpecialRules.isWorthAsking(checkExecuteCondition(container), Chasing.isInASeries(executor)) && SpecialMoves.mayFollow(executor, HeldKeys.now())
-            : checkExecuteCondition(container) && SpecialMoves.mayFollow(executor);
+            ? SpecialRules.isWorthAsking(checkExecuteCondition(container), Chasing.isInASeries(executor)) && SpecialPress.mayFollow(executor, HeldKeys.now())
+            : checkExecuteCondition(container) && SpecialPress.mayFollow(executor);
     }
 
     /** Is there a move for what the player does now, with whichever movement key? The key itself is known only when the press begins. */
     @Override
     public boolean checkExecuteCondition(SkillContainer container) {
-        return Arrays.stream(ChaseRules.Held.values()).anyMatch(held -> SpecialMoves.moveNow(container.getExecutor(), held).isPresent());
+        return Arrays.stream(ChaseRules.Held.values()).anyMatch(held -> SpecialPress.moveNow(container.getExecutor(), held).isPresent());
     }
 
     /** The slot on the screen. Only a client calls it; why Epic Fight's own drawing is not used is said there. */
@@ -77,7 +77,7 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
     /** Epic Fight allows no skill in the air; the elbow drop and Mahito's leap down are two. {@link SpecialRules#situation} has the rest. And none while the last hit of a series costs him time, but the one that follows it; and none while he lands after a leap, but the next leap. */
     @Override
     public boolean isExecutableState(PlayerPatch<?> executor) {
-        return !executor.getOriginal().isSpectator() && (executor.getEntityState().canUseSkill() || SpecialMoves.endsTheSeries(executor) || SpecialMoves.leapsOn(executor));
+        return !executor.getOriginal().isSpectator() && (executor.getEntityState().canUseSkill() || SpecialPress.endsTheSeries(executor) || SpecialPress.leapsOn(executor));
     }
 
     /** The player's own client, before it asks itself and the server: which movement key goes with the press. */
@@ -101,7 +101,7 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
         }
         // A press without the value, as in the GameTests, reads as 0: no movement key.
         ChaseRules.Held held = ChaseRules.Held.read(arguments.getInt(HELD));
-        if (!SpecialMoves.mayFollow(container.getServerExecutor(), held) || SpecialMoves.moveNow(container.getServerExecutor(), held).isEmpty()) {
+        if (!SpecialPress.mayFollow(container.getServerExecutor(), held) || SpecialPress.moveNow(container.getServerExecutor(), held).isEmpty()) {
             return;
         }
         // First Epic Fight's part: it lowers a raised guard and tells the player's client.

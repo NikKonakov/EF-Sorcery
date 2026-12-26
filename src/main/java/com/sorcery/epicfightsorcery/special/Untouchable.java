@@ -5,7 +5,7 @@ package com.sorcery.epicfightsorcery.special;
  * break it off, and it is to play to its end for sure; that is, he is invulnerable in it"). No damage, no stun and no push, until the clip's
  * last blow has landed or gone past. Never in the first part, in the ending of a miss, or after the last blow.
  * <p>
- * Each clip names its own once, in {@code registry/SorcerySpecials}; {@link SpecialMoves#isUntouchable} asks. Plain Java with no Minecraft
+ * Each clip names its own once, in {@code registry/SorcerySpecials}; {@link SpecialProtection#isUntouchable} asks. Plain Java with no Minecraft
  * import, so {@code UntouchableTest} proves the rule.
  *
  * @param from      seconds in the clip from which it may hold

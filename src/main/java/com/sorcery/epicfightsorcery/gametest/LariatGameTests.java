@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -244,9 +245,9 @@ public final class LariatGameTests {
         player.setPos(new Vec3(player.getX(), player.getY() + 3.0, player.getZ()));
         player.setOnGround(false);
         player.fallDistance = 3.9F;
-        Optional<SpecialMove> before = SpecialMoves.moveNow(patch);
+        Optional<SpecialMove> before = SpecialPress.moveNow(patch);
         player.fallDistance = 4.0F;
-        Optional<SpecialMove> after = SpecialMoves.moveNow(patch);
+        Optional<SpecialMove> after = SpecialPress.moveNow(patch);
         player.resetFallDistance();
         SorceryPlayers.get(player).reset();
         helper.assertTrue(before.equals(Optional.of(SpecialMove.AIR_LARIAT)) && after.equals(Optional.of(SpecialMove.ELBOW_DROP)),

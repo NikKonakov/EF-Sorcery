@@ -76,7 +76,7 @@ public final class SpecialSlot {
             return false;
         }
         Skill ours = SorcerySkills.STYLE_SPECIAL.get();
-        boolean wanted = SpecialMoves.styleInHand(patch).filter(SpecialRules::hasSpecials).isPresent();
+        boolean wanted = SpecialPress.styleInHand(patch).filter(SpecialRules::hasSpecials).isPresent();
         // A weapon's skill stays where it is open to the player. One that is being held down, for a charge, is let go first.
         boolean staysWithTheWeapon = slot.getSkill() != ours && (!closesWeaponSkills(player) || patch.isHoldingSkill(slot.getSkill()));
         if (wanted ? slot.getSkill() == ours && !slot.isDisabled() : !slot.hasSkill() || staysWithTheWeapon) {

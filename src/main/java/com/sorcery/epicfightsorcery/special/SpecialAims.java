@@ -80,7 +80,7 @@ public final class SpecialAims {
         // Whoever takes the touch and lives is kicked in the same tick, so after a touch he slides on only when it has killed.
         if (castOf(patch).blockers.isEmpty()) {
             SpecialPaths.whoIsAhead(patch.getOriginal(), patch.getYRot(), SOLE_REACHES + NEARLY_THERE).map(SpecialPaths.Ahead::who).filter(patch.getOriginal()::hasLineOfSight)
-                .ifPresent(target -> SpecialMoves.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target)));
+                .ifPresent(target -> SpecialBlows.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target)));
         }
     }
 
@@ -99,7 +99,7 @@ public final class SpecialAims {
         LivingEntity target = cast.target;
         if (target != null) {
             SpecialHit hit = clip.hitOf(phase);
-            SpecialMoves.during(patch, hit, SorceryConfig.specialDamage(hit), null, !hit.leadsOn(), () -> hit(patch, clip, phase, target));
+            SpecialBlows.during(patch, hit, SorceryConfig.specialDamage(hit), null, !hit.leadsOn(), () -> hit(patch, clip, phase, target));
         }
     }
 
@@ -121,7 +121,7 @@ public final class SpecialAims {
                     // Whoever stands beside the first one flies away from the player, and not across him.
                     cast.takenAlong.add(other);
                 }
-                SpecialMoves.during(patch, hit, SorceryConfig.crowdShare() * SorceryConfig.specialDamage(hit), null, false, () -> hit(patch, clip, phase, other));
+                SpecialBlows.during(patch, hit, SorceryConfig.crowdShare() * SorceryConfig.specialDamage(hit), null, false, () -> hit(patch, clip, phase, other));
             }
         }
     }
@@ -143,7 +143,7 @@ public final class SpecialAims {
             if (first) {
                 cast.target = other;
             }
-            SpecialMoves.during(patch, hit, SorceryConfig.specialDamage(hit), null, first, () -> hit(patch, clip, phase, other));
+            SpecialBlows.during(patch, hit, SorceryConfig.specialDamage(hit), null, first, () -> hit(patch, clip, phase, other));
         }
     }
 
@@ -165,7 +165,7 @@ public final class SpecialAims {
         }
         LivingEntity target = cast.target;
         if (target != null) {
-            SpecialMoves.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target));
+            SpecialBlows.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target));
         }
     }
 
@@ -192,7 +192,7 @@ public final class SpecialAims {
             boolean first = cast.target == null || cast.target == other;
             cast.target = first ? other : cast.target;
             if (first || FloorWave.isEnemyOf(player, other)) {
-                SpecialMoves.during(patch, clip.hitOf(phase), SorceryConfig.specialDamage(clip.hitOf(phase)), null, first,
+                SpecialBlows.during(patch, clip.hitOf(phase), SorceryConfig.specialDamage(clip.hitOf(phase)), null, first,
                     () -> hit(patch, clip, phase, other));
             }
         }
@@ -235,7 +235,7 @@ public final class SpecialAims {
             boolean lastTick = patch.getAnimator().getPlayerFor(null).getElapsedTime() >= phase.contact - ONE_TICK;
             boolean onHisWay = cast.lastPlace != null && player.position().distanceTo(cast.lastPlace) > STILL_RUSHING;
             if (left <= RUSH_REACH || lastTick && onHisWay && left <= RUSH_REACH_WITH_LAG) {
-                SpecialMoves.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, there.who()));
+                SpecialBlows.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, there.who()));
             }
         });
     }
@@ -244,7 +244,7 @@ public final class SpecialAims {
     public static void strikeTouched(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         LivingEntity target = castOf(patch).target;
         if (target != null && target.level() == patch.getOriginal().level() && target.distanceTo(patch.getOriginal()) <= KICK_REACH) {
-            SpecialMoves.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target));
+            SpecialBlows.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target));
         }
     }
 
@@ -267,7 +267,7 @@ public final class SpecialAims {
                 // Only the first one gives cursed energy, or a crowd would pay for the next blow.
                 boolean first = cast.target == null || cast.target == other;
                 cast.target = first ? other : cast.target;
-                SpecialMoves.during(patch, clip.hitOf(phase), SorceryConfig.specialDamage(clip.hitOf(phase)), null, first,
+                SpecialBlows.during(patch, clip.hitOf(phase), SorceryConfig.specialDamage(clip.hitOf(phase)), null, first,
                     () -> hit(patch, clip, phase, other));
             }
         }
@@ -403,9 +403,9 @@ public final class SpecialAims {
                 if (first) {
                     cast.target = other;
                 }
-                SpecialMoves.during(patch, clip.hitOf(phase), damage, middle, first, () -> hit(patch, clip, phase, other));
+                SpecialBlows.during(patch, clip.hitOf(phase), damage, middle, first, () -> hit(patch, clip, phase, other));
             } else if (FloorWave.isEnemyOf(player, other)) {
-                SpecialMoves.during(patch, splash, SorceryConfig.specialDamage(splash), middle, false, () -> hit(patch, clip, phase, other));
+                SpecialBlows.during(patch, splash, SorceryConfig.specialDamage(splash), middle, false, () -> hit(patch, clip, phase, other));
             }
         }
         // Todo's fists on the floor are one sound with the stone; the feet of the stomp land on somebody, and would cover it.

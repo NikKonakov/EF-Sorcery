@@ -24,11 +24,13 @@ import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
+import com.sorcery.epicfightsorcery.special.SpecialEffects;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
@@ -233,8 +235,8 @@ public final class ChaseGameTests {
             Mob zombie = toughZombie(helper);
             if (!hitLands(patch, hit, zombie)) {
                 wrong.add(name + " did not land");
-            } else if (SpecialMoves.moveNow(patch).orElse(null) != expected || !SpecialMoves.mayFollow(patch)) {
-                wrong.add(name + " opens " + SpecialMoves.moveNow(patch) + ", may follow: " + SpecialMoves.mayFollow(patch));
+            } else if (SpecialPress.moveNow(patch).orElse(null) != expected || !SpecialPress.mayFollow(patch)) {
+                wrong.add(name + " opens " + SpecialPress.moveNow(patch) + ", may follow: " + SpecialPress.mayFollow(patch));
             } else if (!pressUntilItLeaps(patch, hit)
                     || !plays(patch, expected == SpecialMove.CHASE_STORM ? SorcerySpecials.CHASE_STORM_HOP : SpecialClips.firstOf(expected))) {
                 wrong.add(name + ": the key did not give " + expected);
@@ -262,8 +264,8 @@ public final class ChaseGameTests {
         boolean leapOffered = false;
         // Until the pause after the hit: out of it a special may start whatever the hit met.
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, hit) && !BlowPause.hasBegun(patch); tick++) {
-            followed |= SpecialMoves.mayFollow(patch);
-            leapOffered |= SpecialMoves.moveNow(patch).orElse(null) != SpecialMove.CHASE_TOP;
+            followed |= SpecialPress.mayFollow(patch);
+            leapOffered |= SpecialPress.moveNow(patch).orElse(null) != SpecialMove.CHASE_TOP;
             tick(patch);
         }
         leave(patch);
@@ -281,7 +283,7 @@ public final class ChaseGameTests {
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP; tick++) {
             tick(patch);
         }
-        SpecialMove now = SpecialMoves.moveNow(patch).orElse(null);
+        SpecialMove now = SpecialPress.moveNow(patch).orElse(null);
         zombie.discard();
         leave(patch);
         helper.assertTrue(landed && now == SpecialMove.CHASE_TOP, "landed: " + landed + ", the key gives " + now);
@@ -942,7 +944,7 @@ public final class ChaseGameTests {
         guard.preTick();
         CeGuardSkill.announce(blocker, true);
         boolean up = guard.getSkill(SkillSlots.GUARD).requestHold(guard, null) && guard.isHoldingAny();
-        SpecialMoves.staysOnTheSpot(blocker, SpecialHit.CHASE_HEADBUTT);
+        SpecialEffects.staysOnTheSpot(blocker, SpecialHit.CHASE_HEADBUTT);
         guard.preTick();
         boolean holds = guard.isHoldingAny();
         boolean falls = plays(guard, SorcerySpecials.THROWN_AFTER);
@@ -1169,7 +1171,7 @@ public final class ChaseGameTests {
         boolean landed = hitLands(patch, SorceryStyleHits.of(FightingStyle.FOLDING).air(), zombie);
         Vec3 stood = player.position();
         hangs(player, stood.add(0.0, 1.2, 0.0));
-        Optional<SpecialMove> afterTheHit = SpecialMoves.moveNow(patch);
+        Optional<SpecialMove> afterTheHit = SpecialPress.moveNow(patch);
         zombie.discard();
         player.setPos(stood);
         player.setOnGround(true);
@@ -1425,7 +1427,7 @@ public final class ChaseGameTests {
         target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
         target.setHealth(200.0F);
         boolean landed = hitLands(patch, hit, target);
-        SpecialMove shown = SpecialMoves.moveShown(patch, held).orElse(null);
+        SpecialMove shown = SpecialPress.moveShown(patch, held).orElse(null);
         String got = !landed ? "the hit did not land" : !pressUntilItLeaps(patch, hit, held) ? "nothing"
             : patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName().getPath();
         boolean leftSide = shown == SpecialMove.CHASE_ROUND && held == ChaseRules.Held.LEFT;

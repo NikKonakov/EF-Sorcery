@@ -304,7 +304,7 @@ public enum SpecialHit {
         return this == CHASE_HEADBUTT;
     }
 
-    /** Drawn for somebody who is off his feet already: he is thrown on, though nobody else is thrown twice in a row, and his guard does not count ({@link SpecialMoves#goesThroughAGuard}). */
+    /** Drawn for somebody who is off his feet already: he is thrown on, though nobody else is thrown twice in a row, and his guard does not count ({@link SpecialBlows#goesThroughAGuard}). */
     public boolean throwsOutOfTheAir() {
         return this == AIR_KICK;
     }

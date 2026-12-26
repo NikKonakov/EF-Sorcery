@@ -11,8 +11,8 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
-import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
+import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.FollowUps;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
@@ -21,6 +21,7 @@ import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialCooldownsPayload;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
@@ -124,7 +125,7 @@ public final class SpecialCooldownGameTests {
             tick(patch);
             if (!landed && zombie.getHealth() < before) {
                 landed = true;
-                shown = SpecialMoves.moveShown(patch, one.held);
+                shown = SpecialPress.moveShown(patch, one.held);
                 // Not sooner: a hit out of a run begins the series anew by itself.
                 punches.getDataManager().setData(EpicFightSkillDataKeys.COMBO_COUNTER, NEXT_HIT);
             }

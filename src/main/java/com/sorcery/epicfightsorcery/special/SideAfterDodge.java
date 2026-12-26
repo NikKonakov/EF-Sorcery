@@ -50,13 +50,13 @@ public final class SideAfterDodge {
         Player player = patch.getOriginal();
         ChaseRules.Held side = StyleDefense.sideJustDodgedTo(player);
         // He may be a hair above the floor when the dodge lets him go, so that is asked as for every other special.
-        SpecialRules.Situation situation = side == ChaseRules.Held.NONE ? SpecialRules.Situation.NONE : SpecialMoves.situation(patch);
+        SpecialRules.Situation situation = side == ChaseRules.Held.NONE ? SpecialRules.Situation.NONE : SpecialPress.situation(patch);
         boolean onTheFloor = situation == SpecialRules.Situation.STANDING || situation == SpecialRules.Situation.RUNNING;
         if (held == ChaseRules.Held.BACK || !onTheFloor || Chasing.isInASeries(patch)) {
             return Optional.empty();
         }
-        return SpecialMoves.styleInHand(patch).filter(style -> !SpecialRules.asksForTheStance(style, held)).flatMap(SpecialRules::toTheSide)
-            .map(move -> aimed(patch, move, side == ChaseRules.Held.LEFT)).filter(aim -> SpecialMoves.canBeginNow(patch, aim.move()))
+        return SpecialPress.styleInHand(patch).filter(style -> !SpecialRules.asksForTheStance(style, held)).flatMap(SpecialRules::toTheSide)
+            .map(move -> aimed(patch, move, side == ChaseRules.Held.LEFT)).filter(aim -> SpecialPress.canBeginNow(patch, aim.move()))
             .filter(aim -> SpecialPaths.hasTheWay(aim.move(), player, aim.yaw(), aim.toTheLeft(), true));
     }
 

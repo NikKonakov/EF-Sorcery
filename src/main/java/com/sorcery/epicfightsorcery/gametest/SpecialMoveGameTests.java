@@ -46,6 +46,7 @@ import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.TurnRound;
@@ -333,17 +334,17 @@ public final class SpecialMoveGameTests {
         for (FightingStyle style : FightingStyle.values()) {
             data.setFightingStyle(style);
             player.setOnGround(true);
-            SpecialMove standing = SpecialMoves.moveNow(patch).orElse(null);
-            helper.assertTrue(standing != null && SpecialMoves.moveShown(patch, ChaseRules.Held.NONE).orElse(null) == standing,
-                style.id() + " standing shows " + SpecialMoves.moveShown(patch, ChaseRules.Held.NONE) + ", a press gives " + standing);
+            SpecialMove standing = SpecialPress.moveNow(patch).orElse(null);
+            helper.assertTrue(standing != null && SpecialPress.moveShown(patch, ChaseRules.Held.NONE).orElse(null) == standing,
+                style.id() + " standing shows " + SpecialPress.moveShown(patch, ChaseRules.Held.NONE) + ", a press gives " + standing);
             player.setOnGround(false);
-            SpecialMove inTheAir = SpecialMoves.moveNow(patch).orElse(standing);
-            helper.assertTrue(SpecialMoves.moveShown(patch, ChaseRules.Held.NONE).orElse(null) == inTheAir,
-                style.id() + " in the air shows " + SpecialMoves.moveShown(patch, ChaseRules.Held.NONE) + " and not " + inTheAir);
+            SpecialMove inTheAir = SpecialPress.moveNow(patch).orElse(standing);
+            helper.assertTrue(SpecialPress.moveShown(patch, ChaseRules.Held.NONE).orElse(null) == inTheAir,
+                style.id() + " in the air shows " + SpecialPress.moveShown(patch, ChaseRules.Held.NONE) + " and not " + inTheAir);
         }
         player.setOnGround(true);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
-        helper.assertTrue(SpecialMoves.moveShown(patch, ChaseRules.Held.NONE).isEmpty(), "with a sword in hand the slot still shows a special of the bare hands");
+        helper.assertTrue(SpecialPress.moveShown(patch, ChaseRules.Held.NONE).isEmpty(), "with a sword in hand the slot still shows a special of the bare hands");
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         data.reset();
         helper.succeed();
@@ -358,7 +359,7 @@ public final class SpecialMoveGameTests {
         for (FightingStyle style : FightingStyle.values()) {
             data.setFightingStyle(style);
             SpecialSlot.settle(player);
-            SpecialMove expected = SpecialMoves.moveNow(patch).orElse(null);
+            SpecialMove expected = SpecialPress.moveNow(patch).orElse(null);
             helper.assertTrue(expected != null, style.id() + " has no move on the ground");
             // The clip of the style before is over by now.
             for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE; tick++) {
@@ -1381,7 +1382,7 @@ public final class SpecialMoveGameTests {
                 later[0] = clip.clock(patch).endlag();
                 impact[0] = later[0] - clip.clock(patch).withImpact(0.0F).endlag();
                 EntityState state = patch.getEntityState();
-                boolean[] may = {patch.getSkill(SkillSlots.WEAPON_INNATE).getSkill().isExecutableState(patch) && SpecialMoves.mayFollow(patch),
+                boolean[] may = {patch.getSkill(SkillSlots.WEAPON_INNATE).getSkill().isExecutableState(patch) && SpecialPress.mayFollow(patch),
                     state.canUseSkill(), state.canBasicAttack(), !state.movementLocked()};
                 for (int what = 0; what < may.length; what++) {
                     first[what] = first[what] == 0 && may[what] ? since[0] : first[what];
@@ -1871,7 +1872,7 @@ public final class SpecialMoveGameTests {
         Mob zombie = put(helper, EntityType.ZOMBIE, 0.9);
         zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
         zombie.setHealth(200.0F);
-        SpecialMove before = SpecialMoves.moveNow(patch).orElse(null);
+        SpecialMove before = SpecialPress.moveNow(patch).orElse(null);
         AnimationAccessor<ComboAttackAnimation> hit = SorceryStyleHits.of(FightingStyle.BRACED).combo().getFirst();
         patch.preTick();
         patch.playAnimationInstantly(hit);
@@ -1883,7 +1884,7 @@ public final class SpecialMoveGameTests {
             pressed = zombie.getHealth() < 200.0F && slot.requestCasting(patch, new CompoundTag());
         }
         boolean shoves = plays(patch, SorcerySpecials.SHOULDER_SHOVE);
-        SpecialMove after = SpecialMoves.moveNow(patch).orElse(null);
+        SpecialMove after = SpecialPress.moveNow(patch).orElse(null);
         zombie.discard();
         player.setData(SorceryAttachments.CHASE, new ChaseState());
         SorceryPlayers.get(player).reset();
@@ -2471,7 +2472,7 @@ public final class SpecialMoveGameTests {
         boolean freeAtLast = false;
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE && !freeAtLast; tick++) {
             boolean busy = patch.getEntityState().inaction() && !BlowPause.hasBegun(patch);
-            boolean follows = SpecialMoves.mayFollow(patch);
+            boolean follows = SpecialPress.mayFollow(patch);
             if (follows == busy) {
                 wrong.add("tick " + tick + ": busy " + busy + ", a special may follow " + follows);
             }

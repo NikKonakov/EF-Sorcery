@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.fist;
 
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import java.util.Map;
 import java.util.function.DoubleSupplier;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -16,7 +17,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * what is left of {@link BlowPause the pause}.
  * <p>
  * One thing is allowed all the time, or it would be lost: the special that follows a last hit that landed
- * ({@code special/FollowUps}). {@code special/SpecialMoves.endsTheSeries} lets it through; to everything else Epic Fight says no by
+ * ({@code special/FollowUps}). {@code special/SpecialPress.endsTheSeries} lets it through; to everything else Epic Fight says no by
  * the states below.
  */
 public final class SeriesEnd extends ComboAttackAnimation {

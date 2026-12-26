@@ -24,7 +24,7 @@ import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.sound.CrowdSound;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialProtection;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
@@ -542,7 +542,7 @@ public final class SoundGameTests {
                 List<SoundEvent> others;
                 try {
                     others = heard(() -> SpecialMoveGameTests.play(patch, now.move(), time -> {
-                        boolean firm = SpecialMoves.cannotBeBrokenOff(player);
+                        boolean firm = SpecialProtection.cannotBeBrokenOff(player);
                         for (; known[0] < swings.size(); known[0]++) {
                             boolean blow = known[0] > 0;
                             if (blow ? !firm || before[0] != now.armored() : firm != now.armored()) {

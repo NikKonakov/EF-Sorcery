@@ -47,7 +47,7 @@ This file authorizes nothing: merging is the author's word alone.
 |---|---|---|
 | Fighting styles, the step ladder, ordinary hits | `fist/`, `registry/SorceryFightingStyles.java`, `registry/SorceryStyleHits.java` | Every hit follows attack speed. The pause after a hit is `BlowPause`, also for counters and specials |
 | Divergent Fist, the second impact | `technique/` | It is no technique, and a step is no stage (`AGENTS.md`) |
-| Special moves | `special/`, `registry/SpecialClips.java`, `registry/SorcerySpecials.java` | What may begin is asked from `SpecialRules` alone: the slot, the book and the press all ask it. A new special needs its phases, its blows, its clip and its two texts, or nothing compiles or a test turns red |
+| Special moves | `special/`, `registry/SpecialClips.java`, `registry/SorcerySpecials.java` | What may begin is asked from `SpecialRules` alone: the slot, the book and the press all ask it (`special/SpecialPress`). `SpecialMoves` runs the move, `SpecialBlows` is the blow that lands, `SpecialEffects` what it does to the enemy, `SpecialProtection` what gets at the player meanwhile. A new special needs its phases, its blows, its clip and its two texts, or nothing compiles or a test turns red |
 | Block, parry, counters, dash, dodges | `defense/`, `cemoves/` | The one sound and sign of a parry is `ParrySign` |
 | Holding an enemy, stuns, pushes | `combat/HoldStun.java`, `combat/Stuns.java`, `combat/HoldRules.java` | A stun always ends. A new counter or special needs no call of its own |
 | Hit-stop | `hitstop/`, `client/hitstop/` | A heavy move calls `HitStop.play`; another heavy blow is one line in `SpecialHit.isHeavy` |

@@ -17,8 +17,8 @@ import com.sorcery.epicfightsorcery.hitstop.HitStopPayload.From;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.List;
@@ -118,7 +118,7 @@ public final class HitStop {
      * @param charged the hit spent Focus
      */
     public static void playerHitLanded(ServerPlayer player, LivingEntity target, float damage, boolean charged) {
-        if (!(damage > 0.0F) || SpecialMoves.hitOfBlow().filter(SpecialHit::holdsNoPicture).isPresent()) {
+        if (!(damage > 0.0F) || SpecialBlows.hitOfBlow().filter(SpecialHit::holdsNoPicture).isPresent()) {
             return;
         }
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
@@ -138,7 +138,7 @@ public final class HitStop {
         CapabilityItem weapon = patch.getHoldingItemCapability(patch.getPrimaryHand());
         // The splash of Todo's last hit is played with that hit's clip, but it is a light one.
         HitKind kind = player.isPassenger() || HitSplash.isStriking() ? HitKind.COMBO : kindOf(clip, weapon.getAutoAttackMotion(patch));
-        if (SpecialMoves.laysDown(player)) {
+        if (SpecialBlows.laysDown(player)) {
             // The last leap of Mahito's chase is played with the same clip as the lighter ones.
             kind = HitKind.SPECIAL;
         }
@@ -200,7 +200,7 @@ public final class HitStop {
                              boolean holdAttacker, float styleStrength, From from) {
         float seconds = HitStopRules.seconds(kind, charged, styleStrength, SorceryConfig.hitStopTuning());
         // The impact of a blow with weight is as long as the picture of its kind is held.
-        boolean heavy = SpecialMoves.hitOfBlow().map(SpecialHit::impact).filter(kind::equals).isPresent();
+        boolean heavy = SpecialBlows.hitOfBlow().map(SpecialHit::impact).filter(kind::equals).isPresent();
         reportTo.setData(SorceryAttachments.LAST_HIT_STOP, Optional.of(
             new LastHitStop(kind, charged, holdAttacker, seconds, from, reportTo.level().getGameTime())));
         if (!(seconds > 0.0F)) {

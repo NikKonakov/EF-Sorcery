@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -63,7 +64,7 @@ public final class FocusSignals {
             ChargeEffects.energyOn(player);
         }
         // A plain special shows no energy, although the blow after it may have some.
-        boolean inPlainSpecial = SpecialMoves.moveRunning(player).isPresent() && !SpecialMoves.beganWithEnergy(player);
+        boolean inPlainSpecial = SpecialMoves.moveRunning(player).isPresent() && !SpecialBlows.beganWithEnergy(player);
         if (keyOn && carries && !inPlainSpecial && player.tickCount % SPARK_INTERVAL_TICKS == 0) {
             ChargeEffects.energyInFists(player);
         }

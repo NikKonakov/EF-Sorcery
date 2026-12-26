@@ -7,7 +7,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.Chasing;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import javax.annotation.Nullable;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
@@ -99,11 +99,11 @@ public final class EarlyPunch {
             // At 0 Epic Fight drops the note by itself in this tick.
             return 0;
         }
-        if (patch != null && slot == SkillSlots.WEAPON_INNATE && SpecialMoves.waitsForTheLanding(patch)) {
+        if (patch != null && slot == SkillSlots.WEAPON_INNATE && SpecialPress.waitsForTheLanding(patch)) {
             return KeptClick.untilHeLands(ticksLeft);
         }
         boolean waits = patch != null && Chasing.isInASpecialOfTheSeries(patch)
-            && (slot == SkillSlots.COMBO_ATTACKS || slot == SkillSlots.WEAPON_INNATE && SpecialMoves.moveNow(patch, HeldKeys.now()).isPresent());
+            && (slot == SkillSlots.COMBO_ATTACKS || slot == SkillSlots.WEAPON_INNATE && SpecialPress.moveNow(patch, HeldKeys.now()).isPresent());
         return waits ? KeptClick.waits(ticksLeft) : ticksLeft;
     }
 

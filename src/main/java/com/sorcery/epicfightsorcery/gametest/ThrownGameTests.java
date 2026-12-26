@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
@@ -103,7 +104,7 @@ public final class ThrownGameTests {
     /** What comes of a click, and what the special key would give, each written down when it is not as it should be. */
     private static void expect(ServerPlayerPatch patch, FightingStyle style, boolean fromTheGround, String when, List<String> wrong) {
         SorceryStyleHits.Hits hits = SorceryStyleHits.of(style);
-        SpecialMove special = SpecialMoves.moveNow(patch).orElse(null);
+        SpecialMove special = SpecialPress.moveNow(patch).orElse(null);
         SpecialMove right = SpecialRules.pick(style, fromTheGround ? Situation.STANDING : Situation.AIR).orElse(null);
         if (special != right) {
             wrong.add(style.id() + ", " + when + ": the special is " + special + " and not " + right);
@@ -171,11 +172,11 @@ public final class ThrownGameTests {
                 }
                 leavesTheFloor(player, UP);
                 leavesTheFloor(player, 1.0);
-                SpecialMove inTheAir = SpecialMoves.moveNow(patch).orElse(null);
-                boolean waits = SpecialMoves.waitsForTheLanding(patch);
+                SpecialMove inTheAir = SpecialPress.moveNow(patch).orElse(null);
+                boolean waits = SpecialPress.waitsForTheLanding(patch);
                 boolean begins = thrown && ChaseGameTests.press(patch);
                 lands(player);
-                boolean stillWaits = SpecialMoves.waitsForTheLanding(patch);
+                boolean stillWaits = SpecialPress.waitsForTheLanding(patch);
                 boolean lands = !thrown || ChaseGameTests.press(patch) && SpecialMoves.moveRunning(player).equals(SpecialRules.pick(style, Situation.STANDING));
                 if (waits != thrown || begins || stillWaits || !lands || inTheAir != (thrown ? null : SpecialRules.pick(style, Situation.AIR).orElseThrow())) {
                     wrong.add(style.id() + (thrown ? " thrown up" : " in his own jump") + ": in the air " + inTheAir + ", waits " + waits + ", begins there " + begins

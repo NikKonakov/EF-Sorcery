@@ -1,0 +1,212 @@
+package com.sorcery.epicfightsorcery.special;
+
+import com.sorcery.epicfightsorcery.combat.Airborne;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.defense.StyleDefense;
+import com.sorcery.epicfightsorcery.fist.BlowPause;
+import com.sorcery.epicfightsorcery.fist.SeriesEnd;
+import com.sorcery.epicfightsorcery.fist.SorcererFist;
+import com.sorcery.epicfightsorcery.fist.SprintHit;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import java.util.Arrays;
+import java.util.Optional;
+import javax.annotation.Nullable;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import yesman.epicfight.api.animation.AnimationPlayer;
+import yesman.epicfight.api.event.types.player.SkillCastEvent;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
+
+/**
+ * What the special key would give right now: which move fits what he does, whether it may begin, and what it costs. Both
+ * sides ask here, the slot and the press alike. The choice itself is {@link SpecialRules}, plain Java; this class tells it
+ * what the player is doing. {@link SpecialMoves} then runs the move.
+ */
+public final class SpecialPress {
+    private SpecialPress() {}
+
+    /** Epic Fight's number for the part of an attack in which its hit window has closed. */
+    private static final int AFTER_THE_BLOW = 3;
+
+    // =====================================================================
+    // Which move, and may it start? Both sides ask.
+    // =====================================================================
+
+    /** The style of the bare hands that swing right now; empty for a Human and for a weapon in either hand. */
+    public static Optional<FightingStyle> styleInHand(PlayerPatch<?> patch) {
+        return patch.isMirrorMode() ? Optional.empty()
+            : SorcererFist.styleOf(patch.getHoldingItemCapability(InteractionHand.MAIN_HAND));
+    }
+
+    /**
+     * Whether that hand is really empty. A block, a torch or shears in it swing as fists too (roadmap row 3.1), but
+     * they are there to work with: the left button goes on digging with them ({@code client/dig/BattleDig}).
+     */
+    public static boolean hasBareFists(PlayerPatch<?> patch) {
+        return patch.getOriginal().getMainHandItem().isEmpty() && styleInHand(patch).isPresent();
+    }
+
+    /** The special the key would give now without a movement key, whether or not the player is free to start it. */
+    public static Optional<SpecialMove> moveNow(PlayerPatch<?> patch) {
+        return moveNow(patch, ChaseRules.Held.NONE);
+    }
+
+    /** The same with this movement key held. */
+    public static Optional<SpecialMove> moveNow(PlayerPatch<?> patch, ChaseRules.Held held) {
+        return moveAsked(patch, held).filter(move -> SpecialCooldowns.isReady(patch.getOriginal(), move));
+    }
+
+    /** The special this movement key asks for now, also when its cooldown is not over. Then the key gives nothing, and no other special in its place. */
+    private static Optional<SpecialMove> moveAsked(PlayerPatch<?> patch, ChaseRules.Held held) {
+        Optional<SpecialMove> afterADodge = SideAfterDodge.of(patch, held).map(SideAfterDodge.Aim::move);
+        if (afterADodge.isPresent()) {
+            return afterADodge;
+        }
+        SpecialRules.Situation situation = situation(patch);
+        if (situation.isInTheAir() && SpecialMoves.isPlaying(patch, SorcerySpecials.RISING_UPPERCUT.registryName().toString())) {
+            return Optional.empty(); // The kick at the top belongs to the strengthened uppercut, which comes with a later step.
+        }
+        // A hit has just landed: what follows it in this style. In the air only the leaps of the chase do.
+        Optional<SpecialMove> followUp = situation == SpecialRules.Situation.NONE ? Optional.empty()
+            : Chasing.next(patch, held).filter(move -> move.isLeap() || !situation.isInTheAir());
+        return (followUp.isPresent() ? followUp
+            : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation, held, Chasing.isInASeries(patch), move -> canBegin(patch, move, held)))
+                .filter(move -> !SpecialRules.onlyFromNeutral(move) || !Chasing.isInASeries(patch)))
+            .filter(move -> hasStaminaFor(patch, move));
+    }
+
+    /** From standing: may the move that belongs to this movement key begin, or does the key give the one without a key ({@link SpecialRules#pick})? */
+    private static boolean canBegin(PlayerPatch<?> patch, SpecialMove move, ChaseRules.Held held) {
+        return canBeginNow(patch, move) && Chasing.hasTheWay(patch, move, held);
+    }
+
+    /** Is its cooldown over, and is there stamina for it? */
+    static boolean canBeginNow(PlayerPatch<?> patch, SpecialMove move) {
+        return SpecialCooldowns.isReady(patch.getOriginal(), move) && hasStaminaFor(patch, move);
+    }
+
+    private static boolean hasStaminaFor(PlayerPatch<?> patch, SpecialMove move) {
+        return staminaFor(patch, move) <= 0.0F || patch.hasStamina(staminaFor(patch, move));
+    }
+
+    /** Both sides. Is this press gone, or does Epic Fight keep it for 8 ticks and try again? The rules are in {@link SpecialRules#isGone}. */
+    static void forgetsAPressForNothing(SkillCastEvent event) {
+        if (!(event.getSkillContainer().getSkill() instanceof StyleSpecialSkill) || event.getArguments() == null
+                || StyleDefense.takesTheSpecialKey(event.getPlayerPatch())) {
+            return;
+        }
+        PlayerPatch<?> patch = event.getPlayerPatch();
+        ChaseRules.Held held = ChaseRules.Held.read(event.getArguments().getInt(StyleSpecialSkill.HELD));
+        boolean waits = moveAsked(patch, held).filter(move -> !SpecialCooldowns.isReady(patch.getOriginal(), move)).isPresent();
+        if (SpecialRules.isGone(patch.isLogicalClient(), waits || patch.getEntityState().getLevel() < AFTER_THE_BLOW && Chasing.willHaveToWait(patch, held),
+                patch.getEntityState().canUseSkill() && moveNow(patch, held).isEmpty() && Chasing.isInASeries(patch))) {
+            event.cancel();
+        }
+    }
+
+    /** What this move costs him in stamina; 0 for nearly all of them. As for a dodge, heavy armor makes it dearer. */
+    static float staminaFor(PlayerPatch<?> patch, SpecialMove move) {
+        return move == SpecialMove.BACK_KICK ? patch.getModifiedStaminaConsume(SorceryConfig.SPECIAL_BACK_KICK_STAMINA.get().floatValue()) : 0.0F;
+    }
+
+    /** The special whose icon the slot shows ({@link SpecialRules#shown}), also while it waits for its cooldown; empty for a Human and with a weapon in hand. */
+    public static Optional<SpecialMove> moveShown(PlayerPatch<?> patch, ChaseRules.Held held) {
+        return styleInHand(patch).flatMap(style -> SpecialRules.shown(style, moveAsked(patch, held)));
+    }
+
+    /**
+     * Both sides. Right after the last hit of a series he can do nothing ({@link SeriesEnd}), but for one thing: the special
+     * that follows it, when it has landed, or the kick from behind, when a shield has stopped it. Whichever movement key is held.
+     */
+    public static boolean endsTheSeries(PlayerPatch<?> patch) {
+        // Not while the blow itself is still going on.
+        return patch.getEntityState().getLevel() == AFTER_THE_BLOW && BlowPause.isInEndlag(patch)
+            && Arrays.stream(ChaseRules.Held.values()).anyMatch(held -> followsTheHit(patch, held));
+    }
+
+    /** The hit that has just landed has opened a special for this key, and that one does not have to wait. */
+    private static boolean followsTheHit(PlayerPatch<?> patch, ChaseRules.Held held) {
+        return Chasing.next(patch, held).filter(move -> SpecialCooldowns.isReady(patch.getOriginal(), move)).isPresent();
+    }
+
+    /** True when the punch, dodge or other clip the player is in lets a special follow, whichever movement key is held. */
+    public static boolean mayFollow(PlayerPatch<?> patch) {
+        return Arrays.stream(ChaseRules.Held.values()).anyMatch(held -> mayFollow(patch, held));
+    }
+
+    /** The same with this movement key held: out of a hit that a shield stopped, only the kick from behind comes at once. */
+    static boolean mayFollow(PlayerPatch<?> patch, ChaseRules.Held held) {
+        GoesOn early = goesOnNow(patch);
+        if (early != null) {
+            return early == GoesOn.LEAP && Chasing.nextLeap(patch, held).isPresent();
+        }
+        if (BlowPause.isInEndlag(patch) && !followsTheHit(patch, held)) {
+            return false;
+        }
+        // The pause after a hit is there to decide in: a special may end the series out of it, at every step.
+        boolean inAction = patch.getEntityState().inaction() && !BlowPause.hasBegun(patch);
+        // A hit out of a sprint opens no series at once: only the leap follows it, also from Rhythm on.
+        boolean closesTheDistance = inAction && patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof SprintHit;
+        return Chasing.nextLeap(patch, held).isPresent() || !closesTheDistance && SpecialRules.mayFollow(SorceryPlayers.view(patch.getOriginal()).styleStep(),
+            inAction);
+    }
+
+    /** Both sides. He still lands after a special that has hit: what may he begin already? Null for nothing, and when he is free or in no such move. */
+    @Nullable
+    private static GoesOn goesOnNow(PlayerPatch<?> patch) {
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        return !playing.isEnd() && playing.getAnimation().get() instanceof SpecialAnimation clip ? clip.goesOnAt(patch, playing.getElapsedTime()) : null;
+    }
+
+    /** Both sides. He still lands after a leap that has hit, and the next one may begin already, with one of the movement keys. */
+    public static boolean leapsOn(PlayerPatch<?> patch) {
+        return goesOnNow(patch) == GoesOn.LEAP && mayFollow(patch);
+    }
+
+    /**
+     * Both sides. A blow has thrown him up or over an edge, and he is not down again (the author, Dec 26): the special key gives nothing, and a press
+     * is kept until he lands ({@code client/EarlyPunch}). Out of a small hop it begins at once, or every push would cost him his answer.
+     */
+    public static boolean waitsForTheLanding(PlayerPatch<?> patch) {
+        Player player = patch.getOriginal();
+        return player.isAlive() && !player.isInWater() && !player.isInLava() && !player.onClimbable() && isInTheThrow(player);
+    }
+
+    private static boolean isInTheThrow(Player player) {
+        if (player.onGround() || !Airborne.isThrown(player)) {
+            return false;
+        }
+        // His own client knows how fast he still rises, so there the throw counts from its first moment.
+        double rises = player.isLocalPlayer() ? Math.max(0.0, player.getDeltaMovement().y) : 0.0;
+        return SpecialRules.stillRises(rises) > SpecialRules.SMALL_HOP_BLOCKS
+            || player.level().noCollision(player, player.getBoundingBox().move(0.0, -SpecialRules.SMALL_HOP_BLOCKS, 0.0));
+    }
+
+    static SpecialRules.Situation situation(PlayerPatch<?> patch) {
+        Player player = patch.getOriginal();
+        boolean canAct = player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.isFallFlying()
+            && !player.getAbilities().flying && !player.isSwimming() && !player.isInLava() && !player.onClimbable()
+            && (player.onGround() || !player.isInWater());
+        if (canAct && isInTheThrow(player)) {
+            return SpecialRules.Situation.NONE;
+        }
+        // Thrown off the floor by a blow he has not jumped, and he does not run either.
+        boolean thrown = Airborne.isThrown(player);
+        boolean floorNear = player.onGround() || thrown
+            || !player.level().noCollision(player, player.getBoundingBox().move(0.0, -SpecialRules.AIR_FROM_BLOCKS, 0.0));
+        return SpecialRules.situation(canAct, floorNear, player.isSprinting() && !thrown ? sprintTicks(patch) : 0, player.fallDistance);
+    }
+
+    /**
+     * For how many ticks the player has been sprinting. Epic Fight counts them on the server only:
+     * on a client its count is always 0, so the player's own client keeps one itself. That one does
+     * not begin anew when a special starts, which nobody sees: the move plays longer than
+     * {@link SpecialRules#SPRINT_TICKS}.
+     */
+    private static int sprintTicks(PlayerPatch<?> patch) {
+        return patch.isLogicalClient() ? patch.getOriginal().getData(SorceryAttachments.CLIENT_SPRINT_TICKS) : patch.getSprintTickCount();
+    }
+}

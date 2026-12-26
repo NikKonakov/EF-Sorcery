@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.special.SpecialEffects;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
@@ -323,7 +324,7 @@ public final class DropkickChaseGameTests {
         guard.preTick();
         CeGuardSkill.announce(blocker, true);
         boolean up = guard.getSkill(SkillSlots.GUARD).requestHold(guard, null) && guard.isHoldingAny();
-        SpecialMoves.staysOnTheSpot(blocker, SpecialHit.DROPKICK);
+        SpecialEffects.staysOnTheSpot(blocker, SpecialHit.DROPKICK);
         guard.preTick();
         boolean holds = guard.isHoldingAny();
         boolean staggers = plays(guard, SorcerySpecials.STAGGERED);

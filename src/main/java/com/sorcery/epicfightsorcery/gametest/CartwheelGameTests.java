@@ -21,6 +21,7 @@ import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
@@ -407,9 +408,9 @@ public final class CartwheelGameTests {
         List<String> wrong = new ArrayList<>();
         for (Held held : Held.values()) {
             SpecialMove expected = held == Held.SNEAK ? SpecialMove.COUNTER_BARRAGE : SpecialMove.FINAL_BLOW;
-            Optional<SpecialMove> standing = SpecialMoves.moveNow(patch, held);
+            Optional<SpecialMove> standing = SpecialPress.moveNow(patch, held);
             player.setOnGround(false);
-            Optional<SpecialMove> inTheAir = SpecialMoves.moveNow(patch, held);
+            Optional<SpecialMove> inTheAir = SpecialPress.moveNow(patch, held);
             player.setOnGround(true);
             if (!standing.equals(Optional.of(expected)) || !inTheAir.equals(Optional.of(SpecialMove.AIR_KICK))) {
                 wrong.add(held + " held: standing " + standing + ", in the air " + inTheAir);
@@ -421,7 +422,7 @@ public final class CartwheelGameTests {
             patch.preTickServer();
         }
         for (Held held : Held.values()) {
-            Optional<SpecialMove> running = SpecialMoves.moveNow(patch, held);
+            Optional<SpecialMove> running = SpecialPress.moveNow(patch, held);
             if (!running.equals(Optional.of(SpecialMove.SLIDE))) {
                 wrong.add(held + " held: running " + running);
             }
@@ -466,7 +467,7 @@ public final class CartwheelGameTests {
             arguments.putInt(StyleSpecialSkill.HELD, held.ordinal());
             float price = kick == Kick.BACK_KICK ? patch.getModifiedStaminaConsume(SorceryConfig.SPECIAL_BACK_KICK_STAMINA.get().floatValue()) : 0.0F;
             patch.setStamina(price / 2.0F);
-            boolean withTooLittle = SpecialMoves.moveNow(patch, held).isPresent();
+            boolean withTooLittle = SpecialPress.moveNow(patch, held).isPresent();
             patch.setStamina(patch.getMaxStamina());
             float full = patch.getStamina();
             boolean begins = patch.getSkill(SkillSlots.WEAPON_INNATE).requestCasting(patch, arguments);
@@ -503,8 +504,8 @@ public final class CartwheelGameTests {
         Wheel wheel = new Wheel(helper, false, 5.0).inASeries(0);
         SpecialSlot.settle(wheel.player);
         boolean landed = wheel.hits(0);
-        Optional<SpecialMove> inThePause = SpecialMoves.moveNow(wheel.patch);
-        Optional<SpecialMove> toTheSide = SpecialMoves.moveNow(wheel.patch, Held.LEFT);
+        Optional<SpecialMove> inThePause = SpecialPress.moveNow(wheel.patch);
+        Optional<SpecialMove> toTheSide = SpecialPress.moveNow(wheel.patch, Held.LEFT);
         boolean taken = press(wheel, Held.NONE);
         int next = wheel.patch.getSkill(SkillSlots.COMBO_ATTACKS).getDataManager().getDataValue(EpicFightSkillDataKeys.COMBO_COUNTER);
         boolean stands = SpecialMoveGameTests.plays(wheel.patch, hit);
@@ -512,10 +513,10 @@ public final class CartwheelGameTests {
             wrong.add("in the pause: the hit landed " + landed + ", the key gives " + inThePause + ", with left " + toTheSide + ", the press was taken "
                 + taken + ", the next hit is " + next + ", he still stands in the hit " + stands);
         }
-        for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && SpecialMoves.moveNow(wheel.patch).isEmpty(); tick++) {
+        for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && SpecialPress.moveNow(wheel.patch).isEmpty(); tick++) {
             wheel.oneTick(tick, none -> { });
         }
-        Optional<SpecialMove> afterIt = SpecialMoves.moveNow(wheel.patch);
+        Optional<SpecialMove> afterIt = SpecialPress.moveNow(wheel.patch);
         boolean begins = press(wheel, Held.NONE) && SpecialMoveGameTests.plays(wheel.patch, SorcerySpecials.FINAL_BLOW);
         if (!begins) {
             wrong.add("after the pause the key gives " + afterIt + ", and it does not begin");
@@ -541,10 +542,10 @@ public final class CartwheelGameTests {
                 wheel.oneTick(tick, none -> { });
             }
             wheel.standsOnTheFloor();
-            Optional<SpecialMove> inTheBlow = SpecialMoves.moveNow(wheel.patch).or(() -> SpecialMoves.moveNow(wheel.patch, Held.RIGHT));
+            Optional<SpecialMove> inTheBlow = SpecialPress.moveNow(wheel.patch).or(() -> SpecialPress.moveNow(wheel.patch, Held.RIGHT));
             boolean taken = press(wheel, Held.NONE) || press(wheel, Held.RIGHT);
             boolean second = wheel.hits(1);
-            Optional<SpecialMove> afterTheSecond = SpecialMoves.moveNow(wheel.patch, Held.RIGHT);
+            Optional<SpecialMove> afterTheSecond = SpecialPress.moveNow(wheel.patch, Held.RIGHT);
             taken |= press(wheel, Held.RIGHT);
             if (!first || inTheBlow.isPresent() || !second || afterTheSecond.isPresent() || taken) {
                 wrong.add("the hits landed " + first + " and " + second + ", in the liver blow the key gives " + inTheBlow + ", after the second hit "
@@ -622,7 +623,7 @@ public final class CartwheelGameTests {
                     }
                     default -> there.setPos(PLACE.add(0.0, 0.0, 1.2));
                 }
-                Optional<SpecialMove> given = SpecialMoves.moveNow(wheel.patch, held);
+                Optional<SpecialMove> given = SpecialPress.moveNow(wheel.patch, held);
                 SpecialMove expected = now.equals("near") ? SpecialMove.LIVER_BLOW : SpecialMove.KNEE_UP;
                 if (!landed || !given.equals(Optional.of(expected))) {
                     wrong.add(held + ", " + now + ": the hit landed " + landed + ", the key gives " + given);
@@ -746,7 +747,7 @@ public final class CartwheelGameTests {
                         wheel.behindAShield();
                     }
                     boolean hurt = wheel.hits(hit);
-                    boolean knee = SpecialMoves.moveNow(wheel.patch, held).equals(Optional.of(SpecialMove.KNEE_UP));
+                    boolean knee = SpecialPress.moveNow(wheel.patch, held).equals(Optional.of(SpecialMove.KNEE_UP));
                     boolean wanted = hit < 3 && (blocks || held == Held.NONE || held == Held.BACK);
                     if (hurt == blocks || knee != wanted) {
                         wrong.add("hit " + (hit + 1) + (blocks ? " stopped, " : ", ") + held + ": hurt him " + hurt + ", the knee " + knee + " (" + wheel.lastHit + ")");

@@ -112,7 +112,7 @@ public final class Chasing {
             return false;
         }
         ChaseRules.Opening hit = openingOf(patch, clip);
-        return hit != null && SpecialMoves.styleInHand(patch)
+        return hit != null && SpecialPress.styleInHand(patch)
             .filter(style -> !ChaseRules.chases(style) || !SorceryPlayers.view(patch.getOriginal()).styleStep().isAtLeast(SorceryConfig.specialEnergyFrom()))
             .flatMap(style -> FollowUps.of(style, hit, held)
                 .filter(move -> !SpecialCooldown.leavesItsKey(move) || SpecialCooldowns.isReady(patch.getOriginal(), move))
@@ -124,7 +124,7 @@ public final class Chasing {
         Optional<FollowUpChoice> given = patch.getOriginal() instanceof ServerPlayer player ? Optional.ofNullable(of(player).choice())
             : patch.getOriginal().getData(SorceryAttachments.CLIENT_CHASE_NEXT);
         // Another style in hand since the hit, or a weapon: then the hit opens nothing any more.
-        return given.filter(choice -> SpecialMoves.styleInHand(patch).filter(style -> style == choice.style()).isPresent());
+        return given.filter(choice -> SpecialPress.styleInHand(patch).filter(style -> style == choice.style()).isPresent());
     }
 
     // =====================================================================
@@ -179,7 +179,7 @@ public final class Chasing {
         ServerPlayer player = patch.getOriginal();
         // The player's own fist or foot: no arrow, no thorns.
         boolean ownBlow = event.getDamageSource().is(DamageTypes.PLAYER_ATTACK) && event.getDamageSource().getDirectEntity() == player;
-        Optional<FightingStyle> style = SpecialMoves.styleInHand(patch);
+        Optional<FightingStyle> style = SpecialPress.styleInHand(patch);
         if (!ownBlow || style.isEmpty()) {
             return;
         }
@@ -205,7 +205,7 @@ public final class Chasing {
     static void afterBlockedHit(ServerPlayer player, DamageSource source) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         if (patch == null || !(source instanceof EpicFightDamageSource blow) || source.getDirectEntity() != player || !source.is(DamageTypes.PLAYER_ATTACK)
-                || SpecialMoves.styleInHand(patch).filter(style -> ChaseRules.chases(style) || FollowUps.any(style, ChaseRules.Opening.BLOCKED)).isEmpty()) {
+                || SpecialPress.styleInHand(patch).filter(style -> ChaseRules.chases(style) || FollowUps.any(style, ChaseRules.Opening.BLOCKED)).isEmpty()) {
             return;
         }
         ResourceLocation clip = blow.getAnimation().registryName();
@@ -213,7 +213,7 @@ public final class Chasing {
         if (hit != ChaseRules.Opening.COMBO && hit != ChaseRules.Opening.LAST) {
             return;
         }
-        FightingStyle style = SpecialMoves.styleInHand(patch).orElseThrow();
+        FightingStyle style = SpecialPress.styleInHand(patch).orElseThrow();
         ChaseState chase = of(player);
         boolean wasOpen = chase.isWayOpen();
         if (ChaseRules.chases(style)) {

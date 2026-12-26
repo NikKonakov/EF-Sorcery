@@ -4,8 +4,8 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.special.SpecialEffects;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
@@ -80,7 +80,7 @@ final class FlyingBody {
                 other.lookAt(EntityAnchorArgument.Anchor.FEET, from);
             }
         }
-        SpecialMoves.push(other, NUDGE, from);
+        SpecialEffects.push(other, NUDGE, from);
         FightLog.note(player, body.getName().getString() + " flew into " + other.getName().getString() + ".");
     }
 }

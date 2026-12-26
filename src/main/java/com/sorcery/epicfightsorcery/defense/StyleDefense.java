@@ -16,6 +16,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.Chasing;
+import com.sorcery.epicfightsorcery.special.SpecialEffects;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
@@ -179,7 +180,7 @@ public final class StyleDefense {
         for (LivingEntity enemy : opponentsWithin(player, SHOVE_REACH)) {
             if (enemy.position().subtract(player.position()).dot(ahead) > 0.0
                     && stateOf(player).mayShove(enemy.getId(), now(player), shoveRest())) {
-                SpecialMoves.push(enemy, SorceryConfig.STYLE_TODO_SHOVE_BLOCKS.get().floatValue(), player.position());
+                SpecialEffects.push(enemy, SorceryConfig.STYLE_TODO_SHOVE_BLOCKS.get().floatValue(), player.position());
                 FightLog.note(player, "The block shoved " + enemy.getName().getString() + " away.");
             }
         }
@@ -681,7 +682,7 @@ public final class StyleDefense {
             Vec3 to = enemy.position().subtract(player.position());
             if (to.dot(ahead) > 0.0 && stateOf(player).mayShove(enemy.getId(), now(player), shoveRest())) {
                 Vec3 aside = right.scale(to.dot(right) < 0.0 ? -1.0 : 1.0);
-                SpecialMoves.push(enemy, SorceryConfig.STYLE_TODO_BARGE_BLOCKS.get().floatValue(), enemy.position().subtract(aside));
+                SpecialEffects.push(enemy, SorceryConfig.STYLE_TODO_BARGE_BLOCKS.get().floatValue(), enemy.position().subtract(aside));
                 FightLog.note(player, "The dash pushed " + enemy.getName().getString() + " aside.");
             }
         }
@@ -706,7 +707,7 @@ public final class StyleDefense {
             if (SpecialPaths.isSmall(enemy) && to.distanceTo(nearest) <= BRUSHES + enemy.getBbWidth() / 2.0
                     && stateOf(player).mayShove(enemy.getId(), now(player), Math.round(dash.free() * 20.0F))) {
                 HoldStun.offHisFeet(player, enemy, seconds);
-                SpecialMoves.push(enemy, SLIDES_ASIDE, enemy.position().subtract(right.scale(to.dot(right) < 0.0 ? -1.0 : 1.0)));
+                SpecialEffects.push(enemy, SLIDES_ASIDE, enemy.position().subtract(right.scale(to.dot(right) < 0.0 ? -1.0 : 1.0)));
                 player.serverLevel().sendParticles(ParticleTypes.POOF, enemy.getX(), enemy.getY() + 0.1, enemy.getZ(), 4, 0.2, 0.05, 0.2, 0.02);
                 FightLog.note(player, "The dash knocked " + enemy.getName().getString() + " over.");
             }

@@ -202,7 +202,7 @@ public final class HeavyImpact {
                 pushesInFrontOfHim(patch, cast, target);
             } else {
                 LandingSound.tearsOff(cast, target, 0.0F);
-                SpecialMoves.throwAway(target, thrown, struck.hit(), SorceryConfig.specialPush(struck.hit()), struck.pushedFrom(), false);
+                SpecialEffects.throwAway(target, thrown, struck.hit(), SorceryConfig.specialPush(struck.hit()), struck.pushedFrom(), false);
             }
         }
         cast.struck.clear();
@@ -215,7 +215,7 @@ public final class HeavyImpact {
             .subtract(target.position()).multiply(1.0, 0.0, 1.0);
         double blocks = Math.min(way.length(), FURTHEST_IN_FRONT);
         if (blocks > 0.1) {
-            SpecialMoves.pushNear(target, (float) blocks, target.position().subtract(way));
+            SpecialEffects.pushNear(target, (float) blocks, target.position().subtract(way));
         }
     }
 

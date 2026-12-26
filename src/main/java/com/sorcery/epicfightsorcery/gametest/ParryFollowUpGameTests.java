@@ -25,6 +25,7 @@ import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import java.util.ArrayList;
 import java.util.List;
@@ -347,7 +348,7 @@ public final class ParryFollowUpGameTests {
         int open = StyleDefense.counterTicksLeft(player);
         player.getData(SorceryAttachments.DEFENSE_STATE).open(player.level().getGameTime() - open, open, DefenseState.Opening.PARRY);
         expect(wrong, "when its time is over", false, StyleDefense.takesTheSpecialKey(patch));
-        SpecialMove expected = SpecialMoves.moveNow(patch).orElse(null);
+        SpecialMove expected = SpecialPress.moveNow(patch).orElse(null);
         if (open != Math.round(SorceryConfig.STYLE_ANSWER_SECONDS.get() * 20.0) || expected == null || !press(patch) || !SpecialMoveGameTests.begins(patch, expected)) {
             wrong.add("open for " + open + " ticks, then the key gives " + expected + ", under way " + SpecialMoves.isUnderWay(player));
         }

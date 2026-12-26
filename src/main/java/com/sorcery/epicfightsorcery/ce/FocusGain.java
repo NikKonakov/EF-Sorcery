@@ -12,7 +12,7 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
@@ -137,7 +137,7 @@ public final class FocusGain {
         if (!(target instanceof Enemy) && !CombatTracker.isFighting(player, target)) {
             return 0.0F;
         }
-        if (HitSplash.isStriking() || !SpecialMoves.mayGiveEnergy(player) || FocusCharge.spentInThisSwing(player)) {
+        if (HitSplash.isStriking() || !SpecialBlows.mayGiveEnergy(player) || FocusCharge.spentInThisSwing(player)) {
             return 0.0F;
         }
         long now = player.level().getGameTime();
@@ -145,7 +145,7 @@ public final class FocusGain {
         if (filledAt != null && filledAt == now || FILLED_IN_SWING.isDone(player)) {
             return 0.0F;
         }
-        if (SpecialMoves.isStriking(player) && !SpecialMoves.fillsFocusNow(player)) {
+        if (SpecialBlows.isStriking(player) && !SpecialBlows.fillsFocusNow(player)) {
             return 0.0F;
         }
         FILLED_AT.put(player, now);

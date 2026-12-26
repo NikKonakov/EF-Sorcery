@@ -12,7 +12,8 @@ import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryEntries;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialBlows;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.Map;
@@ -347,7 +348,7 @@ public final class FocusCharge {
     /** The style of his bare hands; empty with a weapon. */
     private static Optional<FightingStyle> styleInHand(ServerPlayer player) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-        return patch == null ? Optional.empty() : SpecialMoves.styleInHand(patch);
+        return patch == null ? Optional.empty() : SpecialPress.styleInHand(patch);
     }
 
     /** A blow, a special, a dodge, or a block that he holds. */
@@ -476,7 +477,7 @@ public final class FocusCharge {
      * @return the damage the Focus adds to the blow itself; 0 for a fist, whose energy is the second impact
      */
     private static float energyOfBlow(ServerPlayer player, LivingEntity target, ItemStack usedItem) {
-        boolean asked = SpecialMoves.isStriking(player) ? SpecialMoves.beganWithEnergy(player) : asksEnergy(player);
+        boolean asked = SpecialBlows.isStriking(player) ? SpecialBlows.beganWithEnergy(player) : asksEnergy(player);
         if (!asked) {
             return 0.0F;
         }

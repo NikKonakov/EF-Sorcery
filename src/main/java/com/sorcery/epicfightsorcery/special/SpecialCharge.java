@@ -13,7 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
  * "Does this special carry energy?": the one place that answers it, for the special of every style. The key, the step
  * of the style ladder and the Focus decide ({@link SpecialRules#carriesEnergy}); the step is a setting of the config,
  * {@code special.energyFrom}, and is Mastery by the author's rule of Dec 25. A special asks once, when it begins, and
- * the answer goes with it ({@link SpecialMoves#beganWithEnergy}). Whoever builds another shape for a special with
+ * the answer goes with it ({@link SpecialBlows#beganWithEnergy}). Whoever builds another shape for a special with
  * energy asks that answer and not the key.
  * <p>
  * The first such shape, Todo's blow on the ground that is wider and tears a wave out of the floor ({@link GroundWave}),

@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
@@ -235,7 +236,7 @@ public final class KillingBlowGameTests {
                 if (!struck[0]) {
                     struck[0] = true;
                     SpecialAnimation clip = SorcerySpecials.RETURN_BLOW.get();
-                    SpecialMoves.during(patch, SpecialHit.RETURN_RIGHT_JAB, () -> spared.forEach(mob ->
+                    SpecialBlows.during(patch, SpecialHit.RETURN_RIGHT_JAB, () -> spared.forEach(mob ->
                         patch.attack(clip.getEpicFightDamageSource(patch, mob, clip.phases[0]), mob, InteractionHand.MAIN_HAND)));
                 }
                 if (ahead.getHealth() < health[0]) {

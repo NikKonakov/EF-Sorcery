@@ -15,8 +15,8 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.SpecialEffects;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -203,7 +203,7 @@ public final class HeldStillGameTests {
             ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
             Vec3 from = player.position();
             Map<String, Consumer<Mob>> throwing = new LinkedHashMap<>();
-            throwing.put("a push of two blocks", mob -> SpecialMoves.push(mob, 2.0F, from));
+            throwing.put("a push of two blocks", mob -> SpecialEffects.push(mob, 2.0F, from));
             throwing.put("the last hit", mob -> FightingStyleEffects.finish(mob, new FightingStyleRules.Finisher(0.0F, 2.0F), Stuns::apply, from));
             throwing.put("the hit in the air", mob -> mob.hurt(patch.getDamageSource(SorceryStyleHits.of(style).air(), InteractionHand.MAIN_HAND), 0.1F));
             throwing.put("the hit out of a run", mob -> mob.hurt(patch.getDamageSource(SorceryStyleHits.of(style).sprint(), InteractionHand.MAIN_HAND), 0.1F));

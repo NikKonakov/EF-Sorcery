@@ -135,7 +135,7 @@ public final class AirDrop {
         // From here on he falls anew.
         player.resetFallDistance();
         if (isUnderHim(player, target)) {
-            SpecialMoves.during(patch, clip.hitOf(phase), () ->
+            SpecialBlows.during(patch, clip.hitOf(phase), () ->
                 FloorWave.hit(patch, clip.getEpicFightDamageSource(patch, target, phase), target, clip.getHitSound(patch, phase)));
         }
     }

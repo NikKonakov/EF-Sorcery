@@ -59,7 +59,7 @@ final class Counter {
         }
         // The same question as Epic Fight's own dodge asks; a blow that no guard can stop goes past him too.
         boolean canBeDodged = DodgeAnimation.DODGEABLE_SOURCE_VALIDATOR.apply(source) == AttackResult.ResultType.MISSED;
-        boolean overTheFloor = HitSplash.isStriking() || SpecialMoves.hitOfBlow().filter(SpecialHit::hitsTheFloor).isPresent();
+        boolean overTheFloor = HitSplash.isStriking() || SpecialBlows.hitOfBlow().filter(SpecialHit::hitsTheFloor).isPresent();
         boolean byHimself = source.getDirectEntity() == source.getEntity() && !source.is(DamageTypes.THORNS);
         return canBeDodged && byHimself && !overTheFloor ? Incoming.CLOSE_BLOW : Incoming.ANYTHING_ELSE;
     }

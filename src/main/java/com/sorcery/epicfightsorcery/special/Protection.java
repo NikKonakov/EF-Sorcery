@@ -20,7 +20,7 @@ import com.sorcery.epicfightsorcery.fist.BlowOutcome;
  * nothing gets at him ({@link Untouchable}), and Final Blow, which nothing breaks off from the press on
  * ({@link SpecialAnimation#withHyperArmor}; only his own block key ends its wind-up).
  * <p>
- * {@link SpecialMoves#cannotBeBrokenOff} and {@link SpecialMoves#isUntouchable} ask here. Plain Java with no Minecraft import, so
+ * {@link SpecialProtection#cannotBeBrokenOff} and {@link SpecialProtection#isUntouchable} ask here. Plain Java with no Minecraft import, so
  * {@code ProtectionTest} proves the rule.
  */
 public enum Protection {

@@ -98,7 +98,7 @@ public final class Lariat {
             boolean first = cast.target == null || cast.target == other;
             cast.target = first ? other : cast.target;
             if (first || FloorWave.isEnemyOf(player, other)) {
-                SpecialMoves.during(patch, clip.hitOf(phase), SorceryConfig.specialDamage(clip.hitOf(phase)), null, first, () -> SpecialAims.hit(patch, clip, phase, other));
+                SpecialBlows.during(patch, clip.hitOf(phase), SorceryConfig.specialDamage(clip.hitOf(phase)), null, first, () -> SpecialAims.hit(patch, clip, phase, other));
             }
         }
     }

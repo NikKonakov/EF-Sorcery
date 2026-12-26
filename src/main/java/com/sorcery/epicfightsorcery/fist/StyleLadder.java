@@ -18,8 +18,8 @@ import com.sorcery.epicfightsorcery.feat.ProgressNotice;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
+import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
@@ -178,8 +178,8 @@ public final class StyleLadder {
     private static void afterHitDealt(DealDamageEvent.Post event) {
         ServerPlayer player = MeleeHits.epicFightAttacker(event);
         // A splash and a wave of a special are blows of that special too.
-        if (player != null && event.getModifiedDamage() > 0.0F && SpecialMoves.isStriking(player)) {
-            SpecialMoves.moveOfBlow(player).ifPresent(move -> specialHit(player, event.getTarget(), move));
+        if (player != null && event.getModifiedDamage() > 0.0F && SpecialBlows.isStriking(player)) {
+            SpecialBlows.moveOfBlow(player).ifPresent(move -> specialHit(player, event.getTarget(), move));
         }
     }
 

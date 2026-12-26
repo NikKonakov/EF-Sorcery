@@ -10,6 +10,8 @@ import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
+import com.sorcery.epicfightsorcery.special.SpecialProtection;
 import com.sorcery.epicfightsorcery.special.StanceAnimation;
 import java.util.ArrayList;
 import java.util.List;
@@ -289,7 +291,7 @@ public final class CounterGameTests {
         // The last blow of the answer is a heavy one: while its picture stands nothing hurts him (special/Protection). He hears of the
         // hit a tick after it.
         tick(patch);
-        for (int picture = 0; picture < UntouchableGameTests.PICTURE_AT_MOST && SpecialMoves.isUntouchable(patch.getOriginal()); picture++) {
+        for (int picture = 0; picture < UntouchableGameTests.PICTURE_AT_MOST && SpecialProtection.isUntouchable(patch.getOriginal()); picture++) {
             tick(patch);
         }
         boolean afterwards = hits(patch, second);
@@ -353,9 +355,9 @@ public final class CounterGameTests {
             }
             boolean last = hit == series.getLast();
             SpecialMove expected = last ? SpecialMove.RISING_UPPERCUT : SpecialMove.COUNTER_BARRAGE;
-            SpecialMove sneaking = SpecialMoves.moveNow(patch, ChaseRules.Held.SNEAK).orElse(null);
-            SpecialMove withBack = SpecialMoves.moveNow(patch, ChaseRules.Held.BACK).orElse(null);
-            SpecialMove alone = SpecialMoves.moveNow(patch).orElse(null);
+            SpecialMove sneaking = SpecialPress.moveNow(patch, ChaseRules.Held.SNEAK).orElse(null);
+            SpecialMove withBack = SpecialPress.moveNow(patch, ChaseRules.Held.BACK).orElse(null);
+            SpecialMove alone = SpecialPress.moveNow(patch).orElse(null);
             if (sneaking != expected || withBack != alone || alone != (last ? SpecialMove.RISING_UPPERCUT : SpecialMove.KNEE_UP)) {
                 wrong.add(hit.registryName().getPath() + ": sneaking " + sneaking + ", with back " + withBack + ", without " + alone);
             }

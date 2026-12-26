@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.special.SpecialCooldown;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
@@ -117,15 +118,15 @@ public final class NeutralKeyGameTests {
                 Optional<SpecialMove> plain = SpecialRules.pick(style, Situation.STANDING);
                 ServerPlayerPatch patch = stands(helper, style);
                 ServerPlayer player = patch.getOriginal();
-                Optional<SpecialMove> alone = SpecialMoves.moveShown(patch, held);
+                Optional<SpecialMove> alone = SpecialPress.moveShown(patch, held);
                 Mob enemy = zombie(helper, 2.4);
-                Optional<SpecialMove> shown = SpecialMoves.moveShown(patch, held);
+                Optional<SpecialMove> shown = SpecialPress.moveShown(patch, held);
                 boolean pressed = ChaseGameTests.press(patch, held);
                 Optional<SpecialMove> began = SpecialMoves.moveRunning(player);
                 boolean waits = expected.filter(SpecialCooldown.MOVES::contains).isPresent();
-                Optional<SpecialMove> again = SpecialMoves.moveShown(patch, held);
+                Optional<SpecialMove> again = SpecialPress.moveShown(patch, held);
                 patch.setStamina(0.0F);
-                Optional<SpecialMove> tired = SpecialMoves.moveShown(patch, held);
+                Optional<SpecialMove> tired = SpecialPress.moveShown(patch, held);
                 if (!alone.equals(expected) || !expected.equals(theirs(style, held).or(() -> plain)) || !shown.equals(expected) || !pressed || !began.equals(expected)
                         || !again.equals(waits ? plain : expected) || !tired.equals(waits ? plain : expected)) {
                     wrong.add(style + " with " + held + ", expected " + expected + ": with nobody there " + alone + ", shown " + shown + ", pressed " + pressed + ", began "

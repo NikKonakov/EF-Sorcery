@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.sorcery.epicfightsorcery.combat.Airborne;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -33,6 +33,6 @@ public abstract class ComboAttacksMixin {
 
     @Unique
     private static boolean sorcery$isThrown(PlayerPatch<?> patch) {
-        return SpecialMoves.styleInHand(patch).isPresent() && Airborne.isThrown(patch.getOriginal());
+        return SpecialPress.styleInHand(patch).isPresent() && Airborne.isThrown(patch.getOriginal());
     }
 }

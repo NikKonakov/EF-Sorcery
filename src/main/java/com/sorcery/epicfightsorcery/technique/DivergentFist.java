@@ -9,9 +9,9 @@ import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.FightVerdict;
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.OncePerSwing;
-import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -26,7 +26,7 @@ import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.List;
@@ -236,13 +236,13 @@ public final class DivergentFist {
         StyleStep step = data.getStyleStep();
         // A special move that carries energy takes its Focus once, whatever it hits, and all of it. A leap
         // of Mahito's chase takes a part of its own.
-        boolean special = fist && SpecialMoves.isStriking(player);
-        float part = special ? SpecialMoves.focusPart(player) : 0.0F;
+        boolean special = fist && SpecialBlows.isStriking(player);
+        float part = special ? SpecialBlows.focusPart(player) : 0.0F;
         DivergentFistRules.Plan plan;
         if (part > 0.0F) {
-            plan = DivergentFistRules.planPart(part, focus, hasTarget, SpecialMoves.mayCarryFocus(player));
+            plan = DivergentFistRules.planPart(part, focus, hasTarget, SpecialBlows.mayCarryFocus(player));
         } else if (special) {
-            plan = DivergentFistRules.planSpecial(step, focus, hasTarget, SpecialMoves.mayCarryFocus(player), tuning);
+            plan = DivergentFistRules.planSpecial(step, focus, hasTarget, SpecialBlows.mayCarryFocus(player), tuning);
         } else if (fist) {
             plan = DivergentFistRules.planHit(step, focus, true, hasTarget, firedThisSwing, tuning);
         } else {
@@ -251,7 +251,7 @@ public final class DivergentFist {
         }
         if (plan.fires()) {
             if (special) {
-                SpecialMoves.focusSpent(player);
+                SpecialBlows.focusSpent(player);
             }
             ARMED.put(player, new Armed(target, now, step, plan.focusSpent(), plan.focusLeft()));
             FIRED_AT.put(player, now);
@@ -329,8 +329,8 @@ public final class DivergentFist {
             boolean punchKilled = damage > 0.0F;
             float back = giveFocusBack(player, armed.focusSpent());
             FIRED_IN_SWING.undo(player);
-            if (SpecialMoves.isStriking(player)) {
-                SpecialMoves.focusGivenBack(player);
+            if (SpecialBlows.isStriking(player)) {
+                SpecialBlows.focusGivenBack(player);
             }
             FightLog.add(player, FightLogText.techniqueNoImpact(punchKilled),
                 "Focus given back: " + percent(back) + "%.");

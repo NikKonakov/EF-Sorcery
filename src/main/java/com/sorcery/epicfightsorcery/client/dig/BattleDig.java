@@ -5,7 +5,7 @@ import com.sorcery.epicfightsorcery.client.testui.TestPanelHud;
 import com.sorcery.epicfightsorcery.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.command.SorceryCommand;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
@@ -107,7 +107,7 @@ public final class BattleDig {
         HitResult hit = Minecraft.getInstance().hitResult;
         return BattleDigRules.fistsStrike(
             patch.isEpicFightMode(),
-            SpecialMoves.hasBareFists(patch),
+            SpecialPress.hasBareFists(patch),
             hit != null && hit.getType() == HitResult.Type.BLOCK,
             on);
     }

@@ -31,14 +31,14 @@ final class LastBlowKills {
     private static void beforeDamage(LivingDamageEvent.Pre event) {
         // 0 for a blow a shield has stopped or that he is immune to: nothing is added to it.
         if (!(event.getNewDamage() > 0.0F) || !(event.getSource().getEntity() instanceof ServerPlayer player)
-                || !SpecialMoves.isStriking(player) || !MeleeHits.isBlowOf(event.getSource(), player)) {
+                || !SpecialBlows.isStriking(player) || !MeleeHits.isBlowOf(event.getSource(), player)) {
             return;
         }
         LivingEntity target = event.getEntity();
         float damage = event.getNewDamage();
         float left = target.getHealth() + target.getAbsorptionAmount();
         SpecialCast cast = SpecialMoves.castOf(player);
-        if (SpecialMoves.hitOfBlow().filter(SpecialHit::leavesHimAlive).isPresent()) {
+        if (SpecialBlows.hitOfBlow().filter(SpecialHit::leavesHimAlive).isPresent()) {
             float sparing = SpecialRules.leavingHimAlive(damage, left);
             if (sparing < damage) {
                 cast.spared.add(target);
@@ -69,9 +69,9 @@ final class LastBlowKills {
         Vec3 from = player.position();
         for (LivingEntity other : List.copyOf(cast.spared)) {
             if (other.isAlive() && other.level() == player.level() && other.getHealth() + other.getAbsorptionAmount() <= SpecialRules.HALF_A_HEART
-                    && other.distanceTo(player) <= reach && player.hasLineOfSight(other) && !SpecialMoves.isGuardingAgainst(other, player)) {
+                    && other.distanceTo(player) <= reach && player.hasLineOfSight(other) && !SpecialBlows.isGuardingAgainst(other, player)) {
                 cast.takenAlong.add(other);
-                SpecialMoves.during(patch, last, SorceryConfig.specialDamage(last), from, false, () -> SpecialAims.hit(patch, clip, phase, other));
+                SpecialBlows.during(patch, last, SorceryConfig.specialDamage(last), from, false, () -> SpecialAims.hit(patch, clip, phase, other));
             }
         }
         cast.lastBlow = null;

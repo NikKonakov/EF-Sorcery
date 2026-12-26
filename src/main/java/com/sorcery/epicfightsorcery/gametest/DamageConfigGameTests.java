@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.PutAside;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialCharge;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
@@ -206,7 +207,7 @@ public final class DamageConfigGameTests {
                     // after the first would be one more in the crowd (SpecialHit.weakensInACrowd).
                     player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
                     float lost = lostTo(helper, data, mob ->
-                        SpecialMoves.during(patch, hit, () -> strike(patch, SorcerySpecials.FINAL_BLOW.get(), mob)));
+                        SpecialBlows.during(patch, hit, () -> strike(patch, SorcerySpecials.FINAL_BLOW.get(), mob)));
                     compare(book, hit.key(), lost, book.punch(style) * book.number(section + hit.key()), wrong);
                 }
             }
