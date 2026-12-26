@@ -430,7 +430,13 @@ public final class SorceryStyleHits {
      * of the last hit of a series.
      */
     static ComboAttackAnimation answer(AnimationAccessor<ComboAttackAnimation> clip, FightingStyle style, float opens, float closes, float stands, Limb limb) {
-        ComboAttackAnimation answer = series(clip, opens, closes, stands, limb);
+        return answer(clip, style, opens, closes, stands, closes, limb);
+    }
+
+    /** The same for one that goes on through the enemy after its window has closed: only then does the next hit begin. */
+    static ComboAttackAnimation answer(AnimationAccessor<ComboAttackAnimation> clip, FightingStyle style, float opens, float closes, float stands,
+                                       float next, Limb limb) {
+        ComboAttackAnimation answer = combo(clip, opens, closes, stands, next, limb);
         answer.addProperty(ActionAnimationProperty.RESET_PLAYER_COMBO_COUNTER, false);
         answer.addProperty(AttackPhaseProperty.HIT_SOUND, BlowSounds.hit(style, HitKind.LAST));
         answer.addProperty(AttackPhaseProperty.SWING_SOUND, BlowSounds.swing(style, HitKind.LAST));

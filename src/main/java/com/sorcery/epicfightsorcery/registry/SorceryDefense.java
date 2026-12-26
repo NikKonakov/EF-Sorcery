@@ -123,7 +123,7 @@ public final class SorceryDefense {
         // The rock: a shoulder that goes through a crowd from the first step on.
         put(builder, FightingStyle.BRACED,
             builder.nextAccessor("biped/skill/planted_b_counter", clip ->
-                SorceryStyleHits.answer(clip, FightingStyle.BRACED, 0.535F, 0.640F, 0.700F, SorceryStyleHits.BRACED_RIGHT)),
+                SorceryStyleHits.answer(clip, FightingStyle.BRACED, 0.535F, 0.640F, 0.700F, 0.700F, SorceryStyleHits.BRACED_RIGHT)),
             new Free(0.48F, 0.36F, 0.34F), null);
         // Out of reach: cartwheels aside, and back a hop in which he nearly falls.
         put(builder, FightingStyle.FOLDING,
