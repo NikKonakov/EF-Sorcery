@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param holdsHim     false = only the target is held
  * @param targetId     the network id of the one who was hit
  * @param milliseconds how long they are held
- * @param heavy        the target folds over before he is held, and shudders ({@link HitKind#HEAVY})
+ * @param heavy        the target folds over before he is held, and shudders ({@code special/HeavyImpact})
  * @param from         when the hold begins
  */
 public record HitStopPayload(int attackerId, boolean holdsHim, int targetId, int milliseconds, boolean heavy, From from) implements CustomPacketPayload {

@@ -37,8 +37,8 @@ public final class HitStopRules {
      * How long this hit holds the picture, in seconds; 0 for not at all.
      *
      * @param charged       the hit spent Focus
-     * @param styleStrength the multiplier of the fighting style the hit was made in; 1 for a weapon. A heavy special
-     *                      has a length of its own and does not ask for it: the clip that waits for it does not either
+     * @param styleStrength the multiplier of the fighting style the hit was made in; 1 for a weapon. A special does not
+     *                      ask for it: with it a special of one style would be held longer than a heavier one of another
      */
     public static float seconds(HitKind kind, boolean charged, float styleStrength, Tuning tuning) {
         if (kind == null || !tuning.enabled()) {
@@ -50,8 +50,21 @@ public final class HitStopRules {
             return 0.0F;
         }
         float seconds = (base + (charged ? Math.max(0.0F, tuning.chargedExtra()) : 0.0F))
-            * Math.max(0.0F, tuning.strength()) * (kind == HitKind.HEAVY ? 1.0F : Math.max(0.0F, styleStrength));
+            * Math.max(0.0F, tuning.strength()) * (isSpecial(kind) ? 1.0F : Math.max(0.0F, styleStrength));
+        float special = tuning.seconds().getOrDefault(HitKind.SPECIAL, 0.0F) * Math.max(0.0F, tuning.strength());
+        if (isOrdinary(kind) && special > 0.0F) {
+            // However heavy a style's own hits are, none is held longer than a special.
+            seconds = Math.min(seconds, special);
+        }
         return seconds < MIN_SECONDS ? 0.0F : Math.min(seconds, MAX_SECONDS);
+    }
+
+    private static boolean isOrdinary(HitKind kind) {
+        return kind == HitKind.COMBO || kind == HitKind.SPRINT || kind == HitKind.AIR || kind == HitKind.LAST;
+    }
+
+    private static boolean isSpecial(HitKind kind) {
+        return kind == HitKind.SPECIAL || kind == HitKind.HEAVY || kind == HitKind.HEAVIEST;
     }
 
     /**

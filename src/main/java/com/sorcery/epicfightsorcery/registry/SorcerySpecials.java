@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.RunUp;
 import com.sorcery.epicfightsorcery.fist.StruckPicture;
+import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.special.AirDrop;
 import com.sorcery.epicfightsorcery.special.HeavyImpact;
 import com.sorcery.epicfightsorcery.special.BraceAnimation;
@@ -209,6 +210,9 @@ public final class SorcerySpecials {
     /** {@link #THROWN_AFTER} and {@link #DIES_THROWN} for a blow from below: his head is thrown back in place of folding over. */
     public static AnimationAccessor<KnockdownAnimation> THROWN_UP;
     public static AnimationAccessor<LongHitAnimation> DIES_THROWN_UP;
+    /** {@link #THROWN_AFTER} and {@link #DIES_THROWN} for the heaviest blow: the same clips, and they wait as long as it is held. */
+    public static AnimationAccessor<KnockdownAnimation> THROWN_LAST;
+    public static AnimationAccessor<LongHitAnimation> DIES_THROWN_LAST;
     /** Epic Fight's long stagger, but only a push moves whoever staggers: see {@link #staggered}. */
     public static AnimationAccessor<LongHitAnimation> STAGGERED;
 
@@ -401,6 +405,8 @@ public final class SorcerySpecials {
     private static final String DIES_THROWN_ID = "biped/skill/dies_thrown";
     private static final String THROWN_UP_ID = "biped/skill/thrown_up_after_an_impact";
     private static final String DIES_THROWN_UP_ID = "biped/skill/dies_thrown_up";
+    private static final String THROWN_LAST_ID = "biped/skill/thrown_after_the_heaviest_impact";
+    private static final String DIES_THROWN_LAST_ID = "biped/skill/dies_thrown_after_the_heaviest_impact";
     // And a file of ours that two clips play.
     private static final String CHASE_MISS_FILE = "biped/skill/chase_b_forward_miss";
     private static final String CHASE_FORWARD_MISS_ID = "biped/skill/chase_b_forward_leap_miss";
@@ -690,8 +696,8 @@ public final class SorcerySpecials {
             fliesPast(clip, SpecialPhases.CHASE_LEAP).setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_MISS_FILE));
 
         // --- Whoever a heavy blow has met ---
-        THROWN_AFTER = builder.nextAccessor(THROWN_AFTER_ID, clip -> HeavyImpact.foldsAndWaits(staysAtTheFist(thrown(clip))));
-        DIES_THROWN = builder.nextAccessor(DIES_THROWN_ID, clip -> HeavyImpact.foldsAndWaits(staysAtTheFist(diesThrown(clip))));
+        THROWN_AFTER = builder.nextAccessor(THROWN_AFTER_ID, clip -> HeavyImpact.foldsAndWaits(staysAtTheFist(thrown(clip)), HitKind.HEAVY));
+        DIES_THROWN = builder.nextAccessor(DIES_THROWN_ID, clip -> HeavyImpact.foldsAndWaits(staysAtTheFist(diesThrown(clip)), HitKind.HEAVY));
 
         // --- Braced, once more ---
         // Crashes on his hip, is thrown over his heels into half a roll and brakes on a knee and both hands. He is free before
@@ -879,9 +885,12 @@ public final class SorcerySpecials {
         backKickRight = backKick(builder, "biped/skill/divergent_fist_b_back_kick_r", false);
         backKickLeft = backKick(builder, "biped/skill/divergent_fist_b_back_kick_l", true);
         // --- Whoever a blow from below has met ---
-        THROWN_UP = builder.nextAccessor(THROWN_UP_ID, clip -> HeavyImpact.throwsTheHeadBack(HeavyImpact.foldsAndWaits(staysAtTheFist(thrown(clip)))));
+        THROWN_UP = builder.nextAccessor(THROWN_UP_ID, clip ->
+            HeavyImpact.throwsTheHeadBack(HeavyImpact.foldsAndWaits(staysAtTheFist(thrown(clip)), HitKind.SPECIAL)));
         DIES_THROWN_UP = builder.nextAccessor(DIES_THROWN_UP_ID, clip ->
-            HeavyImpact.throwsTheHeadBack(HeavyImpact.foldsAndWaits(staysAtTheFist(diesThrown(clip)))));
+            HeavyImpact.throwsTheHeadBack(HeavyImpact.foldsAndWaits(staysAtTheFist(diesThrown(clip)), HitKind.SPECIAL)));
+        THROWN_LAST = builder.nextAccessor(THROWN_LAST_ID, clip -> HeavyImpact.foldsAndWaits(staysAtTheFist(thrown(clip)), HitKind.HEAVIEST));
+        DIES_THROWN_LAST = builder.nextAccessor(DIES_THROWN_LAST_ID, clip -> HeavyImpact.foldsAndWaits(staysAtTheFist(diesThrown(clip)), HitKind.HEAVIEST));
     }
 
     /**

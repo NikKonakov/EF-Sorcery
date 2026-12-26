@@ -105,7 +105,7 @@ public final class HeavyImpactGameTests {
     }
 
     private static void measure(GameTestHelper helper, Blow blow, Enemy enemy, List<String> wrong) {
-        int impact = Math.round(SorceryConfig.heavyHoldSeconds() * blow.hit.impactShare() * 20.0F);
+        int impact = Math.round(SorceryConfig.impactSeconds(blow.hit) * 20.0F);
         for (double away : blow.distances) {
             Seen seen = SpecialMoveGameTests.withItsWayIfLifted(blow.clip, () -> blowAt(helper, blow, enemy, away));
             // Broken off he flies at once. Else in the tick after the wait; the attack itself needs up to two before it.
@@ -217,8 +217,8 @@ public final class HeavyImpactGameTests {
         zombie.discard();
         HitStop.LastHitStop held = player.getData(SorceryAttachments.LAST_HIT_STOP).orElse(null);
         SorceryPlayers.get(player).reset();
-        helper.assertTrue(held != null && held.kind() == HitKind.HEAVY && held.attackerHeld()
-            && Math.abs(held.seconds() - SorceryConfig.heavyHoldSeconds()) < 0.001F, "Final Blow is " + held);
+        helper.assertTrue(held != null && held.kind() == HitKind.HEAVIEST && held.attackerHeld()
+            && Math.abs(held.seconds() - SorceryConfig.impactSeconds(SpecialHit.FINAL_BLOW)) < 0.001F, "Final Blow is " + held);
         helper.succeed();
     }
 }

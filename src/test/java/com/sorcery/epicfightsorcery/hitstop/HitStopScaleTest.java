@@ -1,10 +1,12 @@
 package com.sorcery.epicfightsorcery.hitstop;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.junit.jupiter.api.Test;
@@ -14,10 +16,11 @@ class HitStopScaleTest {
 
     /** The timed hit and Black Flash are not built, so their lengths stand in the section "Not used yet". */
     private static final Map<HitKind, String> KEYS = Map.of(
-        HitKind.TAKEN, "hitStop.takenSeconds", HitKind.COMBO, "hitStop.comboSeconds", HitKind.SPRINT, "hitStop.sprintSeconds",
-        HitKind.AIR, "hitStop.airSeconds", HitKind.LAST, "hitStop.lastHitSeconds", HitKind.SECOND_IMPACT, "hitStop.secondImpactSeconds",
-        HitKind.TIMED, "notUsedYet.hitStop.timedSeconds", HitKind.SPECIAL, "hitStop.specialSeconds", HitKind.HEAVY, "hitStop.heavySeconds",
+        HitKind.TAKEN, "hitStop.takenSeconds", HitKind.COMBO, "hitStop.comboSeconds", HitKind.SPRINT, "hitStop.sprintHoldSeconds",
+        HitKind.AIR, "hitStop.airHoldSeconds", HitKind.LAST, "hitStop.lastHitHoldSeconds", HitKind.SECOND_IMPACT, "hitStop.secondImpactSeconds",
+        HitKind.TIMED, "notUsedYet.hitStop.timedSeconds", HitKind.SPECIAL, "hitStop.specialHoldSeconds", HitKind.HEAVY, "hitStop.heavyHoldSeconds",
         HitKind.BLACK_FLASH, "notUsedYet.hitStop.blackFlashSeconds");
+    private static final String HEAVIEST = "hitStop.heaviestHoldSeconds";
 
     private static double defaultOf(String key) {
         for (ModConfigSpec.ConfigValue<?> value : SorceryConfig.all()) {
@@ -28,22 +31,50 @@ class HitStopScaleTest {
         throw new AssertionError("no config key '" + key + "'");
     }
 
-    private static HitStopRules.Tuning defaults() {
+    /** The start values of the config, with the lengths of one of the sets the author compares. */
+    private static HitStopRules.Tuning with(HitStopSet set) {
         Map<HitKind, Float> seconds = new EnumMap<>(HitKind.class);
         KEYS.forEach((kind, key) -> seconds.put(kind, (float) defaultOf(key)));
+        seconds.put(HitKind.HEAVIEST, (float) defaultOf(HEAVIEST));
+        set.seconds().forEach((kind, held) -> seconds.put(kind, held.floatValue()));
         return new HitStopRules.Tuning(true, (float) defaultOf("hitStop.strength"), seconds,
             (float) defaultOf("hitStop.chargedExtraSeconds"));
     }
 
+    private static HitStopRules.Tuning defaults() {
+        return with(HitStopSet.LONG);
+    }
+
     @Test
-    void everyKindOfHitHasALengthAndTheyGrowInTheOrderOfTheKinds() {
-        assertEquals(HitKind.values().length, KEYS.size(), "a kind of hit has no config key in this test");
-        float before = 0.0F;
-        for (HitKind kind : HitKind.values()) {
-            float seconds = HitStopRules.seconds(kind, false, 1.0F, defaults());
-            assertTrue(seconds > 0.0F, kind + " holds nothing");
-            assertTrue(seconds >= before, kind + " is held shorter than the lighter kind before it");
-            before = seconds;
+    void theSettingsBeginWithTheLongSet() {
+        assertEquals(HitKind.values().length, KEYS.size() + 1, "a kind of hit has no config key in this test");
+        HitStopSet.LONG.seconds().forEach((kind, held) ->
+            assertEquals(held, defaultOf(kind == HitKind.HEAVIEST ? HEAVIEST : KEYS.get(kind)), kind.words()));
+    }
+
+    /** The second impact, the timed hit and Black Flash have lengths of their own and are in no set. */
+    @Test
+    void inEverySetTheHeavierBlowIsHeldLongerInEveryStyle() {
+        List<HitKind> ladder = List.of(HitKind.COMBO, HitKind.SPRINT, HitKind.LAST, HitKind.SPECIAL, HitKind.HEAVY, HitKind.HEAVIEST);
+        for (HitStopSet set : HitStopSet.values()) {
+            for (int rung = 1; rung < ladder.size(); rung++) {
+                HitKind lighter = ladder.get(rung - 1);
+                HitKind heavier = ladder.get(rung);
+                assertTrue(HitStopRules.seconds(heavier, false, 1.0F, with(set)) >= HitStopRules.seconds(lighter, false, 1.0F, with(set)), set + ": " + heavier);
+            }
+            // The last hit of the style whose series is held longest, against a special of the sharpest one.
+            float last = HitStopRules.seconds(HitKind.LAST, false, (float) Math.max(defaultOf("style.todo.lastHoldSeconds") / set.seconds(HitKind.LAST), defaultOf("style.todo.hitStopStrength")), with(set));
+            float run = HitStopRules.seconds(HitKind.SPRINT, false, (float) defaultOf("style.todo.hitStopStrength"), with(set));
+            assertTrue(last >= run, set + ": a last hit " + last + " s, a hit out of a run " + run + " s");
+            float special = HitStopRules.seconds(HitKind.SPECIAL, false, (float) defaultOf("style.itadori.hitStopStrength"), with(set));
+            assertTrue(special >= last, set + ": a special " + special + " s, a last hit " + last + " s");
+        }
+    }
+
+    @Test
+    void theHitsOfASeriesAreTheSameInEverySet() {
+        for (HitStopSet set : HitStopSet.values()) {
+            assertFalse(set.seconds().containsKey(HitKind.COMBO), set.word());
         }
     }
 
@@ -62,9 +93,10 @@ class HitStopScaleTest {
     @Test
     void blackFlashIsManyTimesHeavierThanAPlainHit() {
         // The author, Dec 23: attacks of the black lightning have "many times" the impact of standard attacks.
-        float flash = HitStopRules.seconds(HitKind.BLACK_FLASH, false, 1.0F, defaults());
-        assertTrue(flash >= 5.0F * HitStopRules.seconds(HitKind.COMBO, false, 1.0F, defaults()));
-        assertTrue(flash >= 2.0F * HitStopRules.seconds(HitKind.SPECIAL, false, 1.0F, defaults()));
+        // Not built yet, so its length still goes with the shortest set.
+        float flash = HitStopRules.seconds(HitKind.BLACK_FLASH, false, 1.0F, with(HitStopSet.SHORT));
+        assertTrue(flash >= 5.0F * HitStopRules.seconds(HitKind.COMBO, false, 1.0F, with(HitStopSet.SHORT)));
+        assertTrue(flash >= 2.0F * HitStopRules.seconds(HitKind.SPECIAL, false, 1.0F, with(HitStopSet.SHORT)));
     }
 
     @Test

@@ -122,7 +122,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     private PhaseClock clock(LivingEntityPatch<?> patch, float leftOut) {
         PhaseClock whole = timing.clock(patch);
         if (hits.getLast().isHeavy()) {
-            whole = whole.withImpact(SorceryConfig.heavyHoldSeconds() * hits.getLast().impactShare());
+            whole = whole.withImpact(SorceryConfig.impactSeconds(hits.getLast()));
         }
         return run == null ? whole : run.clock(whole, leftOut);
     }
@@ -282,7 +282,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
             case CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW -> HitKind.SPRINT;
             // It meets several, one after the other, and must not stop at each of them.
             case SIDE_SWEEP -> HitKind.SPRINT;
-            default -> hit.isHeavy() ? HitKind.HEAVY : HitKind.SPECIAL;
+            default -> hit.isHeavy() ? hit.impact() : HitKind.SPECIAL;
         };
     }
 

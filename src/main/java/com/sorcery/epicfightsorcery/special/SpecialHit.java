@@ -1,6 +1,8 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.hitstop.HitKind;
+import javax.annotation.Nullable;
 
 /**
  * Every blow a special move can land, with what it does. Damage, push and what it does to a block are config values: the
@@ -232,21 +234,22 @@ public enum SpecialHit {
     /**
      * A blow with an impact of its own ({@link HeavyImpact}): the picture is held longer, the attacker's clip waits with it,
      * the enemy folds over, shudders and only then flies, and it sounds heavier. Another blow gets all of that by being
-     * named in {@link #impactShare}; its clip needs something drawn between the end of the attack and the struck pose, or nothing goes on
+     * named in {@link #impact}; its clip needs something drawn between the end of the attack and the struck pose, or nothing goes on
      * after the wait.
      */
     public boolean isHeavy() {
-        return impactShare() > 0.0F;
+        return impact() != null;
     }
 
-    /** How long this blow's impact is, as a share of {@code hitStop.heavySeconds}; 0 for a blow that is not heavy. */
-    public float impactShare() {
+    /** This blow's impact lasts as long as the picture is held after this kind of hit; null for a blow that is not heavy. */
+    @Nullable
+    public HitKind impact() {
         return switch (this) {
-            case FINAL_BLOW, AIR_KICK -> 1.0F;
-            case FLYING_KICK, BACK_KICK, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_LAST, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> 0.75F;
-            // As long as the picture of a special without weight is held: he has to follow the enemy up.
-            case RISING_UPPERCUT -> 0.7F;
-            default -> 0.0F;
+            case FINAL_BLOW -> HitKind.HEAVIEST;
+            case FLYING_KICK, BACK_KICK, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_LAST, AIR_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> HitKind.HEAVY;
+            // As long as a special without weight: he has to follow the enemy up.
+            case RISING_UPPERCUT -> HitKind.SPECIAL;
+            default -> null;
         };
     }
 

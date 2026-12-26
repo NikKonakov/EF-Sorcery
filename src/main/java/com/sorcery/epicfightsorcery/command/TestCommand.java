@@ -9,6 +9,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import net.minecraft.commands.CommandSourceStack;
@@ -30,11 +31,28 @@ final class TestCommand {
                 return testMode(context, player, !TestUi.isOn(player));
             })
             .then(Commands.literal("off").executes(context -> testMode(context, context.getSource().getPlayerOrException(), false)))
-            .then(targeted(Commands.literal("guard"), TestCommand::guard));
+            .then(targeted(Commands.literal("guard"), TestCommand::guard))
+            .then(freeze());
         for (TestSwitch each : TestSwitch.values()) {
             test.then(targeted(Commands.literal(each.word()), (context, target) -> flip(context, target, each)));
         }
         return test;
+    }
+
+    /** {@code /sorcery test freeze short|medium|long}: how long the picture stands still at a hit. For the world, like every setting. */
+    private static LiteralArgumentBuilder<CommandSourceStack> freeze() {
+        LiteralArgumentBuilder<CommandSourceStack> freeze = Commands.literal("freeze").executes(context -> {
+            say(context, "The freeze at a hit: " + SorceryConfig.hitStopSet().map(HitStopSet::word).orElse("numbers of your own") + ".");
+            return 1;
+        });
+        for (HitStopSet set : HitStopSet.values()) {
+            freeze.then(Commands.literal(set.word()).executes(context -> {
+                SorceryConfig.useHitStopSet(set);
+                say(context, "The freeze at a hit is " + set.word() + " now.");
+                return 1;
+            }));
+        }
+        return freeze;
     }
 
     /** The test windows on the HUD, and no limits on a real fight ({@code testui/TestUi}). Off switches everything for testing off. */

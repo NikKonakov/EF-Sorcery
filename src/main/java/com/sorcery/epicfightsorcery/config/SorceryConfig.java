@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
 import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
+import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.PutAside;
 import com.sorcery.epicfightsorcery.special.SpecialCooldown;
@@ -20,6 +21,7 @@ import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -226,6 +228,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_TODO_FINISHER_KNOCKBACK;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_HIT_STOP;
     public static final ModConfigSpec.DoubleValue STYLE_TODO_SERIES_HIT_STOP;
+    public static final ModConfigSpec.DoubleValue STYLE_TODO_LAST_HOLD;
     /** The splash of his last ground hit, and the cracks under his attack in the air ({@code fist/HitSplash}). */
     public static final ModConfigSpec.DoubleValue STYLE_TODO_SPLASH_RADIUS;
     // What only the block and the dash of this style do (defense/StyleDefense).
@@ -760,9 +763,11 @@ public final class SorceryConfig {
         STYLE_TODO_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 1.0, 0.0, 5.0));
         STYLE_TODO_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 3.0, 0.0, 10.0));
         STYLE_TODO_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 1.3, 0.0, 5.0));
-        STYLE_TODO_SERIES_HIT_STOP = track(builder.comment("The same for the four hits of his series, in place of the number above: his fist goes through the enemy, and the picture stops while it is in him.",
-                "2.6 = 0.13 seconds for the first three and 0.23 for the last one.")
+        STYLE_TODO_SERIES_HIT_STOP = track(builder.comment("The same for the first three hits of his series, in place of the number above: his fist goes through the enemy, and the picture stops while it is in him.",
+                "2.6 = 0.13 seconds.")
             .defineInRange("seriesHitStop", 2.6, 0.0, 10.0));
+        STYLE_TODO_LAST_HOLD = track(builder.comment("And how many seconds the picture is held at the last one at least. Never longer than at a special.")
+            .defineInRange("lastHoldSeconds", 0.23, 0.0, 1.0));
         STYLE_TODO_SPLASH_RADIUS = track(builder.comment("The last hit of the ground combo and the attack in the air crack the floor: how many blocks around the fist.",
                 "From 1.5 on it is loud and dusty. 0 = no splash and no cracks.")
             .defineInRange("splashRadius", 1.4, 0.0, 8.0));
@@ -810,16 +815,18 @@ public final class SorceryConfig {
             .defineInRange("strength", 1.0, 0.0, 5.0));
         hitStopSeconds(builder, HitKind.TAKEN, "takenSeconds", 0.05, "A mob's blow reaches the player.");
         hitStopSeconds(builder, HitKind.COMBO, "comboSeconds", 0.05, "A hit of the ground combo before its last one: a tick you hardly notice.");
-        hitStopSeconds(builder, HitKind.SPRINT, "sprintSeconds", 0.08, "The attack out of a sprint.");
-        hitStopSeconds(builder, HitKind.AIR, "airSeconds", 0.08, "The attack in the air.");
-        hitStopSeconds(builder, HitKind.LAST, "lastHitSeconds", 0.09, "The last hit of the ground combo.");
+        hitStopSeconds(builder, HitKind.SPRINT, "sprintHoldSeconds", HitStopSet.LONG.seconds(HitKind.SPRINT), "The attack out of a sprint.");
+        hitStopSeconds(builder, HitKind.AIR, "airHoldSeconds", HitStopSet.LONG.seconds(HitKind.AIR), "The attack in the air.");
+        hitStopSeconds(builder, HitKind.LAST, "lastHitHoldSeconds", HitStopSet.LONG.seconds(HitKind.LAST), "The last hit of the ground combo, and the skill of an Epic Fight weapon.");
         HIT_STOP_CHARGED_EXTRA = track(builder
             .comment("Seconds added to a hit that spends Focus: a punch that sends a second impact, or a charged weapon hit.")
             .defineInRange("chargedExtraSeconds", 0.04, 0.0, 1.0));
         hitStopSeconds(builder, HitKind.SECOND_IMPACT, "secondImpactSeconds", 0.15, "The second impact of Divergent Fist. Only the target is held.");
-        hitStopSeconds(builder, HitKind.SPECIAL, "specialSeconds", 0.22, "A special move, or the skill of an Epic Fight weapon.");
-        hitStopSeconds(builder, HitKind.HEAVY, "heavySeconds", 0.32, "A special that puts all its weight into one blow: Final Blow, and three quarters of it the kick of the slide, the Brawler's cartwheel, the last blow of Counter Barrage and the Trickster's headbutt, stomp and spinning top, and a little less the Rising Uppercut. The style's hitStopStrength does not count for it.",
+        hitStopSeconds(builder, HitKind.SPECIAL, "specialHoldSeconds", HitStopSet.LONG.seconds(HitKind.SPECIAL), "The last blow of a special move. The style's hitStopStrength does not count for any special.",
+            "Mahito's leaps and Side Sweep, which meet one enemy after the other, count as an attack out of a sprint.");
+        hitStopSeconds(builder, HitKind.HEAVY, "heavyHoldSeconds", HitStopSet.LONG.seconds(HitKind.HEAVY), "A special that puts all its weight into one blow: the kick of the slide, the Air Kick, the last blow of Counter Barrage and many more.",
             "Here not only the picture waits: the attacker goes on, and the enemy flies away, when it is over.");
+        hitStopSeconds(builder, HitKind.HEAVIEST, "heaviestHoldSeconds", HitStopSet.LONG.seconds(HitKind.HEAVIEST), "The same for the strongest blow of all, Final Blow.");
         builder.pop();
 
         builder.comment("The special moves of the bare-hand fighting styles, one part for each blow.",
@@ -1361,13 +1368,38 @@ public final class SorceryConfig {
     }
 
     /** The same for the four hits of a style's ground combo. */
-    public static float seriesHitStopStrength(FightingStyle style) {
-        return style == FightingStyle.BRACED ? STYLE_TODO_SERIES_HIT_STOP.get().floatValue() : styleHitStopStrength(style);
+    public static float seriesHitStopStrength(FightingStyle style, HitKind kind) {
+        if (style != FightingStyle.BRACED) {
+            return styleHitStopStrength(style);
+        }
+        if (kind != HitKind.LAST) {
+            return STYLE_TODO_SERIES_HIT_STOP.get().floatValue();
+        }
+        // His last hit has seconds of its own in every set, but it is never lighter than his hit out of a run.
+        float usual = HIT_STOP_SECONDS.get(kind).get().floatValue();
+        return usual > 0.0F ? Math.max(STYLE_TODO_LAST_HOLD.get().floatValue() / usual, styleHitStopStrength(style)) : 0.0F;
     }
 
-    /** How long the clips of both fighters wait after a heavy special: as long as the picture is held. 0 with the hit-stop switched off. */
-    public static float heavyHoldSeconds() {
-        return HitStopRules.seconds(HitKind.HEAVY, false, 1.0F, hitStopTuning());
+    /** How long the clips of both fighters wait after a blow with weight: as long as the picture is held. 0 for any other blow, and with the hit-stop switched off. */
+    public static float impactSeconds(SpecialHit hit) {
+        return impactSeconds(hit.impact());
+    }
+
+    /** The same for a fall that waits as long as blows of this kind do. */
+    public static float impactSeconds(@Nullable HitKind kind) {
+        return HitStopRules.seconds(kind, false, 1.0F, hitStopTuning());
+    }
+
+    /** Which of the three ladders to compare the settings hold now; empty when a number was changed by hand. */
+    public static Optional<HitStopSet> hitStopSet() {
+        return Arrays.stream(HitStopSet.values()).filter(set -> set.seconds().entrySet().stream()
+            .allMatch(each -> HIT_STOP_SECONDS.get(each.getKey()).get().equals(each.getValue()))).findFirst();
+    }
+
+    /** Writes a ladder into the settings and into their file. The next hit has it. */
+    public static void useHitStopSet(HitStopSet set) {
+        set.seconds().forEach((kind, seconds) -> HIT_STOP_SECONDS.get(kind).set(seconds));
+        SPEC.save();
     }
 
     /** The damage of a special move's blow, as a multiplier of a plain punch. */

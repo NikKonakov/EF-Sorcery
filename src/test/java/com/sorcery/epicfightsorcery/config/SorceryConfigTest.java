@@ -138,8 +138,8 @@ class SorceryConfigTest {
         keys.put("style.mahito.finisherStunSeconds", 0.8);
         keys.put("style.mahito.finisherKnockbackBlocks", 2.0);
         // Hit-stop (the author's request of Dec 23). Not in the design doc; first guesses for the playtest.
-        for (String key : List.of("enabled", "strength", "takenSeconds", "comboSeconds", "sprintSeconds", "airSeconds",
-            "lastHitSeconds", "chargedExtraSeconds", "secondImpactSeconds", "specialSeconds", "heavySeconds")) {
+        for (String key : List.of("enabled", "strength", "takenSeconds", "comboSeconds", "sprintHoldSeconds", "airHoldSeconds",
+            "lastHitHoldSeconds", "chargedExtraSeconds", "secondImpactSeconds", "specialHoldSeconds", "heavyHoldSeconds", "heaviestHoldSeconds")) {
             keys.put("hitStop." + key, null);
         }
         keys.put("notUsedYet.hitStop.timedSeconds", null);
@@ -149,6 +149,7 @@ class SorceryConfigTest {
         keys.put("style.itadori.dashCrackBlocks", 2);
         keys.put("style.todo.hitStopStrength", null);
         keys.put("style.todo.seriesHitStop", null);
+        keys.put("style.todo.lastHoldSeconds", 0.23);
         // The pause after every ordinary hit (the author's rule of Dec 24: half a second).
         keys.put("style.hitPauseSeconds", 0.5);
         // The author, Dec 26: "a little endlag after the end of the combo". The length is a first guess.

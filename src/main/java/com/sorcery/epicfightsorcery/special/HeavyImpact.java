@@ -1,8 +1,11 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.stream.Stream;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,8 +40,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *   <li>When the attacker's clip goes on, the enemy flies: {@link #throwThem}, asked by {@link SpecialMoves#tick}.</li>
  * </ol>
  * Nothing here can keep anybody: both waits are a stretch of a clip's own timeline, and when the attacker's clip is broken
- * off the enemy flies at once. The length is {@code hitStop.heavySeconds}, or a share of it ({@link SpecialHit#impactShare});
- * 0 there switches the wait off as well.
+ * off the enemy flies at once. The length is the one of the hit-stop for this kind of blow
+ * ({@link SpecialHit#impact}, the section {@code hitStop} of the settings); 0 there switches the wait off as well.
  */
 public final class HeavyImpact {
     private HeavyImpact() {}
@@ -62,6 +65,7 @@ public final class HeavyImpact {
 
         private static Fall of(SpecialHit hit) {
             return hit == SpecialHit.RISING_UPPERCUT ? new Fall(SorcerySpecials.THROWN_UP, SorcerySpecials.DIES_THROWN_UP)
+                : hit.impact() == HitKind.HEAVIEST ? new Fall(SorcerySpecials.THROWN_LAST, SorcerySpecials.DIES_THROWN_LAST)
                 : new Fall(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_THROWN);
         }
     }
@@ -72,6 +76,11 @@ public final class HeavyImpact {
     /** Moments of the fall's clip at which the clip itself has laid the chest and the head so far back that nothing is added any more. */
     private static final float CHEST_FALLS = 0.25F;
     private static final float HEAD_FALLS = 0.35F;
+
+    /** Every blow but the heaviest sounds higher by this. */
+    private static final float LIGHTER = 0.75F;
+    /** The falls that wait folded over, each with the kind of blow whose impact it waits for: a clip knows only itself, not the blow. */
+    private static final Map<StaticAnimation, HitKind> WAIT_FOR = new IdentityHashMap<>();
 
     /** Up to here on the fall's own clip he is folded over, and that part passes slowly: hardly a move. */
     private static final float FOLDED = 0.05F;
@@ -91,7 +100,7 @@ public final class HeavyImpact {
         if (!cast.weightHeard) {
             cast.weightHeard = true;
             target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlowSounds.weight(), target.getSoundSource(),
-                1.0F, BlowSounds.WEIGHT_PITCH / hit.impactShare());
+                1.0F, hit.impact() == HitKind.HEAVIEST ? BlowSounds.WEIGHT_PITCH : BlowSounds.WEIGHT_PITCH / LIGHTER);
         }
         if (flies) {
             cast.struck.add(new Struck(target, hit, wayOf(patch, cast, target, hit)));
@@ -127,7 +136,7 @@ public final class HeavyImpact {
     private static void turnsTo(LivingEntity target, Vec3 place) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         if (patch != null && !(target instanceof Player) && Stream.of(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_THROWN, SorcerySpecials.THROWN_UP,
-                SorcerySpecials.DIES_THROWN_UP, SorcerySpecials.KICKED_OVER_RIGHT, SorcerySpecials.KICKED_OVER_LEFT)
+                SorcerySpecials.DIES_THROWN_UP, SorcerySpecials.THROWN_LAST, SorcerySpecials.DIES_THROWN_LAST, SorcerySpecials.KICKED_OVER_RIGHT, SorcerySpecials.KICKED_OVER_LEFT)
                 .anyMatch(fall -> SpecialMoves.isPlaying(patch, fall.registryName().toString()))) {
             target.lookAt(EntityAnchorArgument.Anchor.FEET, place);
         }
@@ -234,8 +243,13 @@ public final class HeavyImpact {
         }
     }
 
-    /** Makes a fall wait in its first picture, folded over, as long as the attacker's clip waits. */
-    public static <A extends LongHitAnimation> A foldsAndWaits(A fall) {
+    /**
+     * Makes a fall wait in its first picture, folded over, as long as the attacker's clip waits.
+     *
+     * @param kind the blows it is played after
+     */
+    public static <A extends LongHitAnimation> A foldsAndWaits(A fall, HitKind kind) {
+        WAIT_FOR.put(fall, kind);
         fall.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) ->
             // The blend into it runs in real time. While Epic Fight works that blend out it asks with two different times.
             playing.isLinkAnimation() || before != now || before >= FOLDED ? speed
@@ -252,7 +266,7 @@ public final class HeavyImpact {
     public static <A extends LongHitAnimation> A foldsFirst(A fall, float folded, SpecialHit hit) {
         fall.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) ->
             playing.isLinkAnimation() || before != now || before >= folded ? speed
-                : (folded - enters(fall)) / Math.max(TICK, SorceryConfig.heavyHoldSeconds() * hit.impactShare() - blend(fall)));
+                : (folded - enters(fall)) / Math.max(TICK, SorceryConfig.impactSeconds(hit) - blend(fall)));
         return fall;
     }
 
@@ -266,14 +280,14 @@ public final class HeavyImpact {
         return blend(fall) - fall.getTransitionTime();
     }
 
-    /** Real seconds he is folded over after the blend. After a blow with a shorter impact he flies for the rest of them folded over. */
+    /** Real seconds he is folded over after the blend. */
     private static float waits(StaticAnimation fall) {
-        return Math.max(0.0F, SorceryConfig.heavyHoldSeconds() - blend(fall));
+        return Math.max(0.0F, SorceryConfig.impactSeconds(WAIT_FOR.get(fall)) - blend(fall));
     }
 
     /** Seconds by which the wait makes this fall longer than its file; 0 for every other clip. */
     public static float adds(StaticAnimation clip) {
-        return clip == SorcerySpecials.THROWN_AFTER.get() || clip == SorcerySpecials.THROWN_UP.get() ? Math.max(0.0F, waits(clip) - (FOLDED - enters(clip))) : 0.0F;
+        return WAIT_FOR.containsKey(clip) ? Math.max(0.0F, waits(clip) - (FOLDED - enters(clip))) : 0.0F;
     }
 
     /** The part of {@link #adds} that is still to come. */

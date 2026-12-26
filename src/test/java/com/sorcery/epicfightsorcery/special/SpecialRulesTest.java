@@ -8,6 +8,8 @@ import com.sorcery.epicfightsorcery.book.StyleStrengths;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
+import com.sorcery.epicfightsorcery.hitstop.HitKind;
+import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -223,28 +225,27 @@ class SpecialRulesTest {
     void aSpecialThatLandsIsWorthThePunchesOfTheSameTime() {
         double plain = 1.0 / StyleStrengths.secondsPerHit(FightingStyle.DIVERGENT);
         assertWorth(plain, secondsOfAHit(SpecialPhases.TWO_HAND_PUSH), SpecialHit.TWO_HAND_PUSH);
-        assertWorth(plain, secondsOfAHit(SpecialPhases.FLYING_KICK) + 0.9 * 0.32 * SpecialHit.FLYING_KICK.impactShare(), SpecialHit.FLYING_KICK);
+        assertWorth(plain, secondsOfAHit(SpecialPhases.FLYING_KICK) + impact(SpecialHit.FLYING_KICK), SpecialHit.FLYING_KICK);
         assertWorth(plain, secondsOfAHit(SpecialPhases.AXE_KICK), SpecialHit.AXE_KICK);
-        assertWorth(plain, secondsOfAHit(SpecialPhases.BACK_KICK) + 0.9 * 0.32 * SpecialHit.BACK_KICK.impactShare(), SpecialHit.BACK_KICK);
+        assertWorth(plain, secondsOfAHit(SpecialPhases.BACK_KICK) + impact(SpecialHit.BACK_KICK), SpecialHit.BACK_KICK);
         assertWorth(plain, secondsOfAHit(SpecialPhases.RETURN_BLOW), SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_STRAIGHT);
         // Three quarters of a second of wind-up with an enemy within six blocks. Further away nobody could punch him either.
         SpecialPhases ram = SpecialPhases.GUARD_CRASH;
         assertWorth(plain, 0.75 + ram.defaults().attack() + ram.defaults().endlagHit(), SpecialHit.CRASH_RAM);
         double stepIn = 1.0 / StyleStrengths.secondsPerHit(FightingStyle.STEP_IN);
-        // After a hit he waits in the impact: hitStop.heavySeconds without the tenth of it that the clip plays meanwhile.
-        assertWorth(stepIn, secondsOfAHit(SpecialPhases.FINAL_BLOW) + 0.9 * 0.32, SpecialHit.FINAL_BLOW);
+        assertWorth(stepIn, secondsOfAHit(SpecialPhases.FINAL_BLOW) + impact(SpecialHit.FINAL_BLOW), SpecialHit.FINAL_BLOW);
         // The slide touches as soon as its window opens. The kick needs 0.44 more, the landing 0.39, and its impact is shorter.
-        assertWorth(stepIn, SpecialPhases.SLIDE.defaults().windUp() + 0.44 + 0.39 + 0.9 * 0.32 * SpecialHit.SLIDE_KICK.impactShare(),
+        assertWorth(stepIn, SpecialPhases.SLIDE.defaults().windUp() + 0.44 + 0.39 + impact(SpecialHit.SLIDE_KICK),
             SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
-        assertWorth(stepIn, secondsOfAHit(SpecialPhases.CARTWHEEL_KICK) + 0.9 * 0.32 * SpecialHit.CARTWHEEL_KICK.impactShare(), SpecialHit.CARTWHEEL_KICK);
+        assertWorth(stepIn, secondsOfAHit(SpecialPhases.CARTWHEEL_KICK) + impact(SpecialHit.CARTWHEEL_KICK), SpecialHit.CARTWHEEL_KICK);
         // From the enemy's blow on. The wait before it is the risk of this one.
         SpecialHit[] answer = new SpecialHit[19];
         Arrays.fill(answer, SpecialHit.COUNTER_PUNCH);
         answer[0] = SpecialHit.COUNTER_HOOK;
         answer[18] = SpecialHit.COUNTER_LAST;
-        assertWorth(stepIn, secondsOfAHit(SpecialPhases.COUNTER_ANSWER) + 0.9 * 0.32 * SpecialHit.COUNTER_LAST.impactShare(), answer);
-        assertWorth(stepIn, secondsOfAHit(SpecialPhases.RISING_UPPERCUT) + 0.9 * 0.32 * SpecialHit.RISING_UPPERCUT.impactShare(), SpecialHit.RISING_UPPERCUT);
-        assertWorth(stepIn, secondsOfAHit(SpecialPhases.AIR_KICK) + 0.9 * 0.32 * SpecialHit.AIR_KICK.impactShare(), SpecialHit.AIR_KICK);
+        assertWorth(stepIn, secondsOfAHit(SpecialPhases.COUNTER_ANSWER) + impact(SpecialHit.COUNTER_LAST), answer);
+        assertWorth(stepIn, secondsOfAHit(SpecialPhases.RISING_UPPERCUT) + impact(SpecialHit.RISING_UPPERCUT), SpecialHit.RISING_UPPERCUT);
+        assertWorth(stepIn, secondsOfAHit(SpecialPhases.AIR_KICK) + impact(SpecialHit.AIR_KICK), SpecialHit.AIR_KICK);
         double braced = 1.0 / StyleStrengths.secondsPerHit(FightingStyle.BRACED);
         assertWorth(braced, secondsOfAHit(SpecialPhases.GROUND_BLOW), SpecialHit.GROUND_BLOW);
         assertWorth(braced, secondsOfAHit(SpecialPhases.DROPKICK), SpecialHit.DROPKICK);
@@ -276,18 +277,26 @@ class SpecialRulesTest {
         // The rush begins out of the flip, 0.93 seconds after the press.
         assertWorth(folding, 0.93 + secondsOfAHit(SpecialPhases.CHASE_RUSH), SpecialHit.CHASE_OFF, SpecialHit.CHASE_RUSH);
         assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_LOW), SpecialHit.CHASE_LOW);
-        assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_HEADBUTT) + 0.9 * 0.32 * SpecialHit.CHASE_HEADBUTT.impactShare(), SpecialHit.CHASE_HEADBUTT);
-        assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_STOMP) + 0.9 * 0.32 * SpecialHit.CHASE_STOMP.impactShare(), SpecialHit.CHASE_STOMP);
+        assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_HEADBUTT) + impact(SpecialHit.CHASE_HEADBUTT), SpecialHit.CHASE_HEADBUTT);
+        assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_STOMP) + impact(SpecialHit.CHASE_STOMP), SpecialHit.CHASE_STOMP);
         // Five quick kicks and the last one are one special.
         SpecialHit[] top = new SpecialHit[6];
         Arrays.fill(top, SpecialHit.CHASE_TOP_KICK);
         top[5] = SpecialHit.CHASE_TOP;
-        assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_TOP) + 0.9 * 0.32 * SpecialHit.CHASE_TOP.impactShare(), top);
+        assertWorth(folding, secondsOfAHit(SpecialPhases.CHASE_TOP) + impact(SpecialHit.CHASE_TOP), top);
     }
 
     /** From the press to the moment he is free after a hit, with the config's defaults. */
     private static double secondsOfAHit(SpecialPhases phases) {
         return phases.defaults().windUp() + phases.defaults().attack() + phases.defaults().endlagHit();
+    }
+
+    /**
+     * Seconds he waits after such a hit: its impact without the tenth of it that the clip plays meanwhile. Of the shortest set, for
+     * which the damage was worked out; it is balanced anew when the author has picked one (HitStopSet).
+     */
+    private static double impact(SpecialHit hit) {
+        return 0.9 * HitStopSet.SHORT.seconds(hit.impact());
     }
 
     private static void assertWorth(double punchesPerSecond, double seconds, SpecialHit... hits) {
@@ -313,7 +322,7 @@ double share = damage / (punchesPerSecond * seconds);
         assertTrue(SpecialHit.FINAL_BLOW.knocksDown() && SpecialHit.FINAL_BLOW.isHeavy());
         // Whether a leap of the chase lays somebody down depends on its number, not on the blow.
         assertTrue(SpecialHit.CHASE_FORWARD.staggers() && !SpecialHit.CHASE_FORWARD.knocksDown());
-        assertTrue(SpecialHit.SLIDE_KICK.isHeavy() && SpecialHit.SLIDE_KICK.impactShare() < SpecialHit.FINAL_BLOW.impactShare());
+        assertTrue(SpecialHit.SLIDE_KICK.impact() == HitKind.HEAVY && SpecialHit.FINAL_BLOW.impact() == HitKind.HEAVIEST);
         assertFalse(SpecialHit.DROPKICK.isHeavy());
         assertTrue(SpecialHit.CHASE_UP.defaultLift() > SpecialHit.FINAL_BLOW.defaultLift() && SpecialHit.FINAL_BLOW.defaultLift() > 0.0);
         assertEquals(0.0, SpecialHit.CHASE_FORWARD.defaultLift(), 0.0);

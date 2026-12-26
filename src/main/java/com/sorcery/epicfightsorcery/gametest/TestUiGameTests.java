@@ -9,6 +9,9 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.hitstop.HitKind;
+import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
@@ -144,6 +147,12 @@ public final class TestUiGameTests {
             TestPlayers.sendFromClient(player, new MenuCommandPayload("path sorcerer"));
             TestPlayers.sendFromClient(player, new MenuCommandPayload("stage echo"));
             TestPlayers.sendFromClient(player, new MenuCommandPayload("style brawler"));
+            // For the whole server, so it is put back before another test sees it.
+            for (HitStopSet set : List.of(HitStopSet.SHORT, HitStopSet.MEDIUM, HitStopSet.LONG)) {
+                TestPlayers.sendFromClient(player, new MenuCommandPayload("test freeze " + set.word()));
+                helper.assertTrue(SorceryConfig.hitStopSet().filter(set::equals).isPresent()
+                    && Math.abs(SorceryConfig.impactSeconds(SpecialHit.SLIDE_KICK) - set.seconds(HitKind.HEAVY)) < 0.001, "the freeze is not " + set);
+            }
             SorceryData data = SorceryPlayers.get(player);
             helper.assertTrue(data.isSorcerer() && data.getStyleStep() == StyleStep.ECHO, "a button did not do what its command does");
             for (MenuAnswerPayload answer : TestPlayers.received(player, MenuAnswerPayload.class)) {

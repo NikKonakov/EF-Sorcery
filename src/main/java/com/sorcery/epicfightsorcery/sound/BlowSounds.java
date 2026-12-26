@@ -28,7 +28,7 @@ public final class BlowSounds {
         return switch (kind) {
             case TAKEN, COMBO -> Strength.LIGHT;
             case SPRINT, AIR, LAST, SECOND_IMPACT, TIMED -> Strength.HEAVY;
-            case SPECIAL, HEAVY, BLACK_FLASH -> Strength.SPECIAL;
+            case SPECIAL, HEAVY, HEAVIEST, BLACK_FLASH -> Strength.SPECIAL;
         };
     }
 

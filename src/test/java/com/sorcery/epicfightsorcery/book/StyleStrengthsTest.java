@@ -63,8 +63,7 @@ class StyleStrengthsTest {
     }
 
     @Test
-    void theBlocksAndTheImpactAreThoseOfTheConfig() {
-        assertEquals(startValue("hitStop.heavySeconds"), StyleStrengths.HEAVY_SECONDS);
+    void theBlocksAreThoseOfTheConfig() {
         assertEquals(startValue("special.chase.catchUpBlocks"), StyleStrengths.CATCHES_UP);
         assertEquals(startValue("special.hammerCatchUpBlocks"), StyleStrengths.HAMMER_CATCHES_UP);
         assertEquals(startValue("special.followUpCatchUpBlocks"), StyleStrengths.FOLLOWS_UP);

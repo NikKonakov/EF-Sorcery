@@ -148,7 +148,7 @@ public final class HitStop {
         // Not for Epic Fight's own clips: a sword cuts all the way through its swing.
         From from = clip.registryName().getNamespace().equals(EpicFightSorcery.MOD_ID)
             ? new From(attack.getId(), Math.round(StruckPicture.of(attack, strike, patch.getArmature()) * 1000.0F)) : From.AT_ONCE;
-        play(player, player, target, kind, charged, firstOfSwing, strengthOf(SorcererFist.styleOf(weapon), clip), from);
+        play(player, player, target, kind, charged, firstOfSwing, strengthOf(SorcererFist.styleOf(weapon), clip, kind), from);
     }
 
     /** Called by {@code technique/DivergentFist} when a second impact has landed. */
@@ -193,9 +193,8 @@ public final class HitStop {
     private static void play(ServerPlayer reportTo, LivingEntity attacker, LivingEntity target, HitKind kind, boolean charged,
                              boolean holdAttacker, float styleStrength, From from) {
         float seconds = HitStopRules.seconds(kind, charged, styleStrength, SorceryConfig.hitStopTuning());
-        if (kind == HitKind.HEAVY) {
-            seconds *= SpecialMoves.hitOfBlow().map(SpecialHit::impactShare).orElse(1.0F);
-        }
+        // The impact of a blow with weight is as long as the picture of its kind is held.
+        boolean heavy = SpecialMoves.hitOfBlow().map(SpecialHit::impact).filter(kind::equals).isPresent();
         reportTo.setData(SorceryAttachments.LAST_HIT_STOP, Optional.of(
             new LastHitStop(kind, charged, holdAttacker, seconds, from, reportTo.level().getGameTime())));
         if (!(seconds > 0.0F)) {
@@ -204,7 +203,7 @@ public final class HitStop {
         // "Tracking" = the players whose client was told about the target, normally everyone who
         // can see it. "AndSelf" adds the target when the target is a player.
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(target, new HitStopPayload(
-            attacker.getId(), holdAttacker, target.getId(), Math.round(seconds * 1000.0F), kind == HitKind.HEAVY, from));
+            attacker.getId(), holdAttacker, target.getId(), Math.round(seconds * 1000.0F), heavy, from));
         FightLog.note(reportTo, "Hit-stop " + twoDecimals(seconds) + " s: " + kind.words() + (charged ? ", charged" : "")
             + (holdAttacker ? "." : ", only the target is held."));
     }
@@ -224,13 +223,15 @@ public final class HitStop {
             return HitKind.COMBO;
         }
         // In no list. A weapon's style can change in the middle of a swing, and the list with it;
-        // Epic Fight still knows the clip as a hit of a combo. Anything else is a special move.
-        return clip.get().isComboAttackAnimation() ? HitKind.COMBO : HitKind.SPECIAL;
+        // Epic Fight still knows the clip as a hit of a combo. Anything else is the skill of a weapon: nothing makes its clip
+        // wait, so its picture is not held as long as the one of a special.
+        return clip.get().isComboAttackAnimation() ? HitKind.COMBO : HitKind.LAST;
     }
 
     /** The hits of a series may be held longer than everything else the style does. A splash that comes with one is light. */
-    private static float strengthOf(Optional<FightingStyle> style, AssetAccessor<? extends StaticAnimation> clip) {
-        return SorceryStyleHits.isGroundHit(clip) && !HitSplash.isStriking() ? style.map(SorceryConfig::seriesHitStopStrength).orElse(1.0F) : styleStrength(style);
+    private static float strengthOf(Optional<FightingStyle> style, AssetAccessor<? extends StaticAnimation> clip, HitKind kind) {
+        return SorceryStyleHits.isGroundHit(clip) && !HitSplash.isStriking() ? style.map(which -> SorceryConfig.seriesHitStopStrength(which, kind)).orElse(1.0F)
+            : styleStrength(style);
     }
 
     /** The style's multiplier on every hold; 1 when no style swings (a weapon, a Human). */
@@ -255,7 +256,7 @@ public final class HitStop {
             .row("Sprint / air", scale(tuning, HitKind.SPRINT) + " / " + scale(tuning, HitKind.AIR))
             .row("Charged adds", twoDecimals(tuning.chargedExtra()) + " s")
             .row("2nd impact / special", scale(tuning, HitKind.SECOND_IMPACT) + " / " + scale(tuning, HitKind.SPECIAL))
-            .row("Heavy special", scale(tuning, HitKind.HEAVY))
+            .row("Heavy / heaviest", scale(tuning, HitKind.HEAVY) + " / " + scale(tuning, HitKind.HEAVIEST))
             .row("Last hit-stop", last);
     }
 

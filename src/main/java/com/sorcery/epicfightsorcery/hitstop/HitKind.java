@@ -23,13 +23,15 @@ public enum HitKind {
     SECOND_IMPACT("second impact"),
     /** A hit with the right timing. Nothing in the mod uses it yet; it waits for the timed hits of the step Rhythm. */
     TIMED("timed hit"),
-    /** An attack that is in no combo list: a special move, or the skill of an Epic Fight weapon. */
+    /** A special move of the mod: its last blow, the ones before it count as combo hits. */
     SPECIAL("special move"),
     /**
      * A special that puts all its weight into one blow ({@code special/SpecialHit.isHeavy}). The enemy folds over before
      * he is held, and shudders; the attacker's clip waits as well ({@code special/HeavyImpact}).
      */
     HEAVY("heavy special"),
+    /** The same for the strongest blow of all, Final Blow. */
+    HEAVIEST("the heaviest special"),
     /** Black Flash, the top of the scale. Black Flash itself is postponed by the author; this is only its place. */
     BLACK_FLASH("Black Flash");
 

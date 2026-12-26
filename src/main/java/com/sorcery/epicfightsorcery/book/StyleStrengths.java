@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.OrdinaryHit;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
+import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
 import com.sorcery.epicfightsorcery.special.CounterRules;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -79,9 +80,8 @@ public record StyleStrengths(double damage, double reach, double enemies) {
     private static final double HALF_A_BODY = 0.3;
     /** Blocks from the middle of a blow on the floor to the middle of the furthest enemy who gets the full blow. */
     private static final double FLOOR_BLOW = SpecialRules.FULL_BLOW_BLOCKS + HALF_A_BODY;
-    /** Seconds of the impact of a heavy blow: {@code hitStop.heavySeconds}. The player waits in it, but for a tenth the clip plays on. */
-    static final double HEAVY_SECONDS = 0.32;
-    private static final double IMPACT_SECONDS = 0.9 * HEAVY_SECONDS;
+    /** In the impact of a heavy blow the player waits, but for a tenth the clip plays on. */
+    private static final double WAITS = 0.9;
 
     public static StyleStrengths of(FightingStyle style) {
         return new StyleStrengths(
@@ -137,7 +137,8 @@ public record StyleStrengths(double damage, double reach, double enemies) {
         List<SpecialHit> hits = hitsOf(special);
         double seconds = secondsOf(special, move.when() == When.RUNNING);
         for (SpecialHit hit : hits) {
-            seconds += IMPACT_SECONDS * hit.impactShare();
+            // The lengths the damage is worked out for, until the author has picked a set: then the damage is balanced anew.
+            seconds += hit.isHeavy() ? WAITS * HitStopSet.SHORT.seconds(hit.impact()) : 0.0;
         }
         return hits.stream().mapToDouble(hit -> DamageKey.of(hit).usual()).sum() / seconds;
     }

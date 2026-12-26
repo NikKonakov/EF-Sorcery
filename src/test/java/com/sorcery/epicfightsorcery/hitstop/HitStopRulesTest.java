@@ -77,11 +77,11 @@ class HitStopRulesTest {
     }
 
     @Test
-    void aHeavySpecialHasALengthOfItsOwnInEveryStyle() {
-        HitStopRules.Tuning tuning = new HitStopRules.Tuning(true, 1.0F, Map.of(HitKind.SPECIAL, 0.22F, HitKind.HEAVY, 0.32F), 0.04F);
-        assertEquals(0.32F, HitStopRules.seconds(HitKind.HEAVY, false, 0.8F, tuning), 1.0E-6F);
+    void aSpecialIsHeldEquallyLongInEveryStyle() {
+        HitStopRules.Tuning tuning = new HitStopRules.Tuning(true, 1.0F, Map.of(HitKind.LAST, 0.10F, HitKind.SPECIAL, 0.22F, HitKind.HEAVY, 0.32F), 0.04F);
         assertEquals(0.32F, HitStopRules.seconds(HitKind.HEAVY, false, 1.3F, tuning), 1.0E-6F);
-        assertEquals(0.176F, HitStopRules.seconds(HitKind.SPECIAL, false, 0.8F, tuning), 1.0E-6F);
+        assertEquals(0.22F, HitStopRules.seconds(HitKind.SPECIAL, false, 0.8F, tuning), 1.0E-6F);
+        assertEquals(0.08F, HitStopRules.seconds(HitKind.LAST, false, 0.8F, tuning), 1.0E-6F);
     }
 
     @Test
