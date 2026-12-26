@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
+import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -9,14 +10,15 @@ import net.minecraft.client.gui.GuiGraphics;
  * The energy display as a dark gate, in three shapes the player can choose from: with a round
  * window, wide, and low (the author's pick of Dec 23 from drawings).
  * <p>
- * How to read all three: the purple bar is cursed energy, with a paper charm at the reserve.
- * The blue bar or ring is the Focus. Hatched is not enough for a blow yet, blue is enough, and
- * the ice-colored piece is what the next blow takes. The number beside the spark is the damage it
- * adds ({@link DamageNiche}). The eye is closed on an empty Focus and open when a blow is ready.
- * While the Focus is activated the eye is torn open ({@link ArmedEye}), the number stands in light,
- * and a golden line runs along the piece that the next blow takes. The flame in the free place shows
- * how much the last blow cost ({@link EffortFlame}); how much energy there is, the bar shows. The frame
- * grows with the player's steps ({@link GateFrame}).
+ * How to read all three: the purple bar is cursed energy, with a paper charm at the reserve. The blue bar
+ * or ring is the Focus. Hatched is not enough for a blow yet, blue is enough, and the ice-colored piece is
+ * what the next blow takes. The damage it adds is cut into the metal under the first gate's bar
+ * ({@link MetalNumber}) and stands beside the spark in the others ({@link DamageNiche}). The eye is closed on
+ * an empty Focus and open when a blow is ready. While the Focus is activated the eye is torn open
+ * ({@link ArmedEye}), the number is full of light, and a golden line runs along the piece that the next blow
+ * takes. The energy of the first gate burns the higher the faster it is spent ({@link EnergyFire#burn}); in the
+ * others a flame in the free place says so ({@link EffortFlame}). The frame grows with the player's steps
+ * ({@link GateFrame}).
  * <p>
  * Where the screen has too little room for a shape, the low gate stands in for it, and where even
  * that is too wide, a narrow form of it without the damage ({@link #sizeFor}).
@@ -28,15 +30,25 @@ final class GateLooks {
     private static final int SIDE = 2;
     private static final int ROOF = 9;
     /** The first row of the lower beam. */
-    private static final int ROUND_LOWER_BEAM = 40;
+    private static final int ROUND_LOWER_BEAM = 23;
     private static final int WIDE_LOWER_BEAM = 39;
     private static final int LOW_LOWER_BEAM = 38;
 
     /** The wide gate, horns included. Its bars get longer or shorter with the room there is. */
     static final int WIDE_SMALLEST = 112;
     static final int WIDE_LARGEST = 124;
-    static final int ROUND_WIDTH = 106;
     static final int GATE_HEIGHT = 43;
+    /** The gate with the round window: as low as the window lets it be. */
+    static final int ROUND_WIDTH = 106;
+    /** Its bar gets shorter where the room is less, down to about a third off: then the damage still has its place under it. */
+    static final int ROUND_SMALLEST = 86;
+    static final int ROUND_HEIGHT = 40;
+    private static final int ROUND_BAR = 7;
+    /** Where its beams end, behind the window. */
+    private static final int ROUND_BEAMS = 72;
+    /** The plate with the damage hangs from the lower beam: its rows, and where the number ends. */
+    private static final int ROUND_PLATE = 16;
+    private static final int ROUND_NUMBER_RIGHT = 64;
     /** The widest low gate with its free columns. When the gate itself is narrower than the second number here it is {@link #narrow}. */
     static final int LOW_LARGEST = 98;
     static final int LOW_SMALLEST = 62;
@@ -63,9 +75,9 @@ final class GateLooks {
      * @param smallest the narrowest the shape can be
      * @param largest  the widest it gets
      */
-    static UiSize sizeFor(int room, int smallest, int largest) {
+    static UiSize sizeFor(int room, int smallest, int largest, int height) {
         if (room - GateFrame.BESIDE >= smallest) {
-            return new UiSize(Math.min(largest, room - GateFrame.BESIDE), GATE_HEIGHT);
+            return new UiSize(Math.min(largest, room - GateFrame.BESIDE), height);
         }
         return lowSizeFor(room);
     }
@@ -85,33 +97,67 @@ final class GateLooks {
     // =====================================================================
 
     static void drawRound(GuiGraphics graphics, UiSize size) {
-        if (size.height() == LOW_HEIGHT) {
+        if (size.height() != ROUND_HEIGHT) {
             drawLow(graphics, size);
             return;
         }
         EnergyStatus status = EnergyStatus.now();
-        GateArt.ROUND.draw(graphics, 0, 0);
-        GateFrame.left(graphics, status.growth(), 71, ROUND_LOWER_BEAM, 75, -1, 66, status.calm());
         int left = SIDE + 6;
-        int width = 56;
+        // As many columns are left out of the bar, the beams and the place of the plate.
+        int shorter = ROUND_WIDTH - size.width();
+        int beams = ROUND_BEAMS - shorter;
+        int width = 56 - shorter;
         int right = left + width;
-        energyBar(graphics, left, ROOF + 5, width, 7, status);
-        flames(graphics, left, width, status);
-        charm(graphics, left, ROOF + 5, width, status);
+        int top = ROOF + 5;
+        graphics.drawManaged(() -> {
+            graphics.fill(1, ROOF, beams + 2, ROUND_LOWER_BEAM + 2, GateArt.IRON_DARK);
+            graphics.fill(left, top, right, top + ROUND_BAR, GateArt.TRACK);
+            graphics.fill(right, top, right + 1, top + ROUND_BAR, GateFrame.METAL[0][0]);
+        });
+        GateFrame.left(graphics, status.growth(), beams, ROUND_LOWER_BEAM, beams, -1, 2, 38 - shorter, status.calm());
+        energyBar(graphics, left, top, width, ROUND_BAR, status);
+        graphics.drawManaged(() -> {
+            EnergyFire.burn(graphics::fill, left, top, width, ROUND_BAR, top, status.flow().level(), status.effort(), status.seconds(), status.calm());
+            damagePlate(graphics::fill, size.width(), status);
+        });
+        charm(graphics, left, top, width, status);
+        roundWindow(graphics, size.width() - SIDE - FocusRing.SIZE / 2, 1 + FocusRing.SIZE / 2, status);
+    }
 
-        Font font = Minecraft.getInstance().font;
-        graphics.drawManaged(() -> EffortFlame.draw(graphics::fill, left + 16, ROOF + 30, EffortFlame.TALLEST, EffortFlame.WIDEST, status));
-
-        int windowLeft = size.width() - SIDE - FocusRing.SIZE;
-        int windowTop = ROOF - 4;
-        if (status.isFull()) {
-            GateArt.ROUND_WINDOW_LIT.draw(graphics, windowLeft - 2, 0);
+    /** The metal under the bar with the damage in it. It ends behind the window and is as wide as the number needs. */
+    static void damagePlate(Canvas canvas, int lookWidth, EnergyStatus status) {
+        int number = MetalNumber.width(status.blows().damageText());
+        int middle = ROUND_NUMBER_RIGHT - (ROUND_WIDTH - lookWidth) - number / 2;
+        int left = middle - number / 2 - 5;
+        int behindWindow = lookWidth - SIDE - FocusRing.SIZE / 2 - 5;
+        for (int row = 0; row < ROUND_PLATE; row++) {
+            // The lower corner is cut off, so that the plate runs into the ring.
+            int from = left + Math.max(0, row - (ROUND_PLATE - 3)) * 2;
+            canvas.fill(from - 1, ROUND_LOWER_BEAM + row, behindWindow, ROUND_LOWER_BEAM + row + 1, GateArt.IRON_DARK);
+            if (row < ROUND_PLATE - 1) {
+                canvas.fill(from, ROUND_LOWER_BEAM + row, behindWindow, ROUND_LOWER_BEAM + row + 1, MetalNumber.metal(status, row, ROUND_PLATE - 1, false));
+                canvas.fill(from + 2, ROUND_LOWER_BEAM + row, behindWindow, ROUND_LOWER_BEAM + row + 1, MetalNumber.metal(status, row, ROUND_PLATE - 1, true));
+            }
         }
-        GateFrame.style(graphics, GateFrame.RING, status.growth(), windowLeft + FocusRing.SIZE / 2, windowTop + FocusRing.SIZE / 2, status.calm());
-        // Beside the eye, over the light of a full window: it lights up together with the eye.
-        DamageNiche.draw(graphics, font, right + 5 - DamageNiche.width(font, status.blows().damageText(), true), ROOF + 21, true, status);
-        graphics.drawManaged(() -> FocusRing.draw(graphics::fill, windowLeft, windowTop, status));
-        eye(graphics, windowLeft + FocusRing.SIZE / 2 - 1, windowTop + FocusRing.SIZE / 2, status);
+        MetalNumber.draw(canvas, middle, ROUND_LOWER_BEAM + 3, status);
+    }
+
+    /** The round window with the eye and the ring of the Focus, its middle at (x, y). */
+    private static void roundWindow(GuiGraphics graphics, int x, int y, EnergyStatus status) {
+        window(graphics, x, y, status);
+        GateFrame.style(graphics, GateFrame.RING, status.growth(), x, y, status.calm());
+        inWindow(graphics, x, y, status);
+    }
+
+    /** The window alone: its frame is the look's. */
+    static void window(GuiGraphics graphics, int x, int y, EnergyStatus status) {
+        GateArt window = status.isFull() ? GateArt.ROUND_WINDOW_LIT : GateArt.ROUND_WINDOW;
+        window.draw(graphics, x - window.width() / 2, y - window.height() / 2);
+    }
+
+    static void inWindow(GuiGraphics graphics, int x, int y, EnergyStatus status) {
+        graphics.drawManaged(() -> FocusRing.draw(graphics::fill, x - FocusRing.SIZE / 2, y - FocusRing.SIZE / 2, status));
+        eye(graphics, x - 1, y, status);
     }
 
     // =====================================================================
@@ -137,7 +183,7 @@ final class GateLooks {
         if (status.isFull()) {
             GateArt.WIDE_ARCH_LIT.draw(graphics, archLeft - 2, 0);
         }
-        GateFrame.left(graphics, status.growth(), archLeft + 2, WIDE_LOWER_BEAM, archLeft - 1, -1, archLeft - 4, status.calm());
+        GateFrame.left(graphics, status.growth(), archLeft + 2, WIDE_LOWER_BEAM, archLeft - 1, -1, 3, archLeft - 4, status.calm());
         GateFrame.style(graphics, GateFrame.ARCH, status.growth(), archLeft, 0, status.calm());
         int left = SIDE + 6;
         int width = 42 + longer;
@@ -169,7 +215,7 @@ final class GateLooks {
         GateArt.LOW_LEFT.draw(graphics, 0, ROOF - 3);
         GateArt.LOW_RIGHT.draw(graphics, gate - GateArt.LOW_RIGHT.width(), ROOF - 3);
 
-        GateFrame.left(graphics, status.growth(), gate - 2, LOW_LOWER_BEAM, gate - 3, gate - 1, gate - 6, status.calm());
+        GateFrame.left(graphics, status.growth(), gate - 2, LOW_LOWER_BEAM, gate - 3, gate - 1, 3, gate - 6, status.calm());
 
         int left = SIDE + 4;
         int width = gate - 2 * SIDE - 9;

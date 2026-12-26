@@ -68,9 +68,12 @@ public final class CeHud {
         display = UiBuilder.element("bars")
             .name("ui.epicfight_sorcery.bars")
             .look("gate_round", "ui.epicfight_sorcery.bars.look.gate_round",
-                screen -> GateLooks.sizeFor(room(screen), GateLooks.ROUND_WIDTH, GateLooks.ROUND_WIDTH), FocusSignsMark.over(GateLooks::drawRound))
+                screen -> GateLooks.sizeFor(room(screen), GateLooks.ROUND_SMALLEST, GateLooks.ROUND_WIDTH, GateLooks.ROUND_HEIGHT),
+                FocusSignsMark.over(GateLooks::drawRound))
+            .look("eye", "ui.epicfight_sorcery.bars.look.eye",
+                screen -> GateLooks.sizeFor(room(screen), EyeLook.WIDTH, EyeLook.WIDTH, EyeLook.HEIGHT), FocusSignsMark.over(EyeLook::draw))
             .look("gate_wide", "ui.epicfight_sorcery.bars.look.gate_wide",
-                screen -> GateLooks.sizeFor(room(screen), GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST), FocusSignsMark.over(GateLooks::drawWide))
+                screen -> GateLooks.sizeFor(room(screen), GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST, GateLooks.GATE_HEIGHT), FocusSignsMark.over(GateLooks::drawWide))
             .look("gate_low", "ui.epicfight_sorcery.bars.look.gate_low",
                 screen -> GateLooks.lowSizeFor(room(screen)), FocusSignsMark.over(GateLooks::drawLow))
             .look("ring_fire", "ui.epicfight_sorcery.bars.look.ring_fire", screen -> RoundLooks.RING, FocusSignsMark.over(RoundLooks::drawFire))

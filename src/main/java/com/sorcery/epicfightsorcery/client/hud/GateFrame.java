@@ -48,6 +48,8 @@ final class GateFrame {
     /** The ring of the round window with its ornaments, and the ornaments alone; drawn at the ring's middle. */
     static final Part RING = new Part(0, 24, 46, 57, -23, -31);
     static final Part RING_ORNAMENTS = new Part(184, 24, 46, 57, -23, -31);
+    /** Only those above the ring: for a look with something else under it. */
+    static final Part RING_TOP = new Part(184, 24, 46, 14, -23, -31);
     /** Drawn at the left upper corner of the arch and of the keystone. */
     static final Part ARCH = new Part(0, 84, 37, 54, -5, -6);
     static final Part KEYSTONE = new Part(270, 0, 31, 18, -2, -5);
@@ -95,24 +97,23 @@ final class GateFrame {
      * @param lowerBeam  the first row of the lower beam
      * @param lowerTo    where that one ends
      * @param rightPost  the outer column of a post on the right that grows too, or -1
+     * @param drops      how many drops hang from the lower beam, with the same room between them
      * @param dropsUntil the last column a drop may hang at
      */
-    static void left(GuiGraphics graphics, Growth growth, int beamTo, int lowerBeam, int lowerTo, int rightPost, int dropsUntil, boolean calm) {
+    static void left(GuiGraphics graphics, Growth growth, int beamTo, int lowerBeam, int lowerTo, int rightPost, int drops, int dropsUntil, boolean calm) {
         Growth.Rung step = growth.energy();
         graphics.drawManaged(() -> metal(graphics::fill, METAL[step.shown(calm)], beamTo, lowerBeam, lowerTo, rightPost));
         int lower = lowerBeam - CORNER_BEAM;
         part(graphics, CORNER_TOP, step, 0, 0, calm);
         part(graphics, CORNER_BOTTOM, step, 0, lower, calm);
-        // Three drops with the same room between them.
-        int apart = (dropsUntil - 2) / 3;
-        for (int number = 0; number < 3; number++) {
+        int apart = (dropsUntil - 2) / drops;
+        for (int number = 0; number < drops; number++) {
             part(graphics, DROP, step, apart / 2 + 3 + number * apart, lowerBeam, calm);
         }
         if (rightPost >= 0) {
             part(graphics, CORNER_TOP_RIGHT, step, rightPost, 0, calm);
             part(graphics, CORNER_BOTTOM_RIGHT, step, rightPost, lower, calm);
-        } else {
-            // Only the high gates have a post long enough.
+        } else if (lowerBeam >= POST.top() + POST.height()) {
             part(graphics, POST, step, 0, 0, calm);
         }
     }
@@ -167,7 +168,7 @@ final class GateFrame {
     // The change from one step to the next
     // =====================================================================
 
-    private static void part(GuiGraphics graphics, Part part, Growth.Rung step, int x, int y, boolean calm) {
+    static void part(GuiGraphics graphics, Part part, Growth.Rung step, int x, int y, boolean calm) {
         int shown = step.shown(calm);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();

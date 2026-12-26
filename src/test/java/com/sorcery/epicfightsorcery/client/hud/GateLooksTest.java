@@ -37,8 +37,9 @@ class GateLooksTest {
             for (boolean offhand : new boolean[] {false, true}) {
                 int room = CeHudLayout.room(gui, offhand);
                 for (UiSize size : List.of(GateLooks.lowSizeFor(room),
-                        GateLooks.sizeFor(room, GateLooks.ROUND_WIDTH, GateLooks.ROUND_WIDTH),
-                        GateLooks.sizeFor(room, GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST))) {
+                        GateLooks.sizeFor(room, GateLooks.ROUND_SMALLEST, GateLooks.ROUND_WIDTH, GateLooks.ROUND_HEIGHT),
+                        GateLooks.sizeFor(room, EyeLook.WIDTH, EyeLook.WIDTH, EyeLook.HEIGHT),
+                        GateLooks.sizeFor(room, GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST, GateLooks.GATE_HEIGHT))) {
                     assertTrue(size.width() == 0 || size.width() <= room, size + " in " + room);
                 }
             }
@@ -50,15 +51,30 @@ class GateLooksTest {
         // 1920x1080 at the interface size the game picks (4), and the small window the game starts in.
         for (int gui : new int[] {480, 427}) {
             int room = CeHudLayout.room(gui, false);
-            assertEquals(new UiSize(GateLooks.ROUND_WIDTH, GateLooks.GATE_HEIGHT),
-                GateLooks.sizeFor(room, GateLooks.ROUND_WIDTH, GateLooks.ROUND_WIDTH));
-            assertEquals(GateLooks.GATE_HEIGHT, GateLooks.sizeFor(room, GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST).height());
+            assertEquals(new UiSize(GateLooks.ROUND_WIDTH, GateLooks.ROUND_HEIGHT),
+                GateLooks.sizeFor(room, GateLooks.ROUND_SMALLEST, GateLooks.ROUND_WIDTH, GateLooks.ROUND_HEIGHT));
+            assertEquals(GateLooks.GATE_HEIGHT, GateLooks.sizeFor(room, GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST, GateLooks.GATE_HEIGHT).height());
         }
         // The narrowest screen of the game: the low gate stands in, and beside the offhand slot its narrowest form.
-        assertEquals(GateLooks.LOW_HEIGHT, GateLooks.sizeFor(CeHudLayout.room(320, false), 106, 106).height());
+        assertEquals(GateLooks.LOW_HEIGHT, GateLooks.sizeFor(CeHudLayout.room(320, false), 106, 106, GateLooks.ROUND_HEIGHT).height());
+        assertTrue(GateLooks.LOW_HEIGHT != GateLooks.ROUND_HEIGHT && GateLooks.LOW_HEIGHT != EyeLook.HEIGHT, "a gate knows by its height that the low one stands in");
         assertTrue(GateLooks.lowSizeFor(CeHudLayout.room(320, false)).width() >= GateLooks.LOW_SMALLEST + GateLooks.LOW_FREE);
         assertTrue(GateLooks.lowSizeFor(CeHudLayout.room(320, true)).width() > 0);
         assertEquals(0, GateLooks.lowSizeFor(10).width());
+    }
+
+    @Test
+    void theRoundGateGetsShorterBeforeTheScreenCutsItsOrnaments() {
+        for (int gui = 380; gui <= 430; gui++) {
+            int room = CeHudLayout.room(gui, false);
+            UiSize size = GateLooks.sizeFor(room, GateLooks.ROUND_SMALLEST, GateLooks.ROUND_WIDTH, GateLooks.ROUND_HEIGHT);
+            assertEquals(GateLooks.ROUND_HEIGHT, size.height(), "still the round gate at " + gui);
+            assertTrue(size.width() + GateFrame.BESIDE <= room, "its ornaments are on the screen at " + gui);
+        }
+        // The widest number still stands clear of the left post when the bar is shortest.
+        int[] first = {Integer.MAX_VALUE};
+        GateLooks.damagePlate((x0, y0, x1, y1, color) -> first[0] = Math.min(first[0], x0), GateLooks.ROUND_SMALLEST, still(0.8F, new FocusBlows(2, 0.5F, 1, HALF, 12.5F)));
+        assertTrue(first[0] > 8, "the plate begins at " + first[0]);
     }
 
     // ---------------------------------------------------------------
@@ -75,7 +91,7 @@ class GateLooksTest {
         assertEquals(GateArt.PICTURE_WIDTH, picture.getWidth());
         assertEquals(GateArt.PICTURE_HEIGHT, picture.getHeight());
 
-        everyDrawing(picture, 1, GateArt.WIDE, GateArt.WIDE_ARCH_LIT, GateArt.ROUND, GateArt.ROUND_WINDOW_LIT,
+        everyDrawing(picture, 1, GateArt.WIDE, GateArt.WIDE_ARCH_LIT, GateArt.ROUND_WINDOW, GateArt.ROUND_WINDOW_LIT,
             GateArt.LOW_LEFT, GateArt.LOW_RIGHT, GateArt.LOW_MIDDLE, GateArt.CHARM, GateArt.CHARM_SMALL, GateArt.ENERGY,
             GateArt.FOCUS_HIGH, GateArt.FOCUS_LOW);
         everyDrawing(picture, GateArt.EYE_FLASH + 1, GateArt.EYE);
@@ -148,7 +164,7 @@ class GateLooksTest {
         }
         for (int gui = 360; gui <= 1000; gui++) {
             int room = CeHudLayout.room(gui, false);
-            assertTrue(GateLooks.sizeFor(room, GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST).width() + GateFrame.BESIDE <= room, "at " + gui);
+            assertTrue(GateLooks.sizeFor(room, GateLooks.WIDE_SMALLEST, GateLooks.WIDE_LARGEST, GateLooks.GATE_HEIGHT).width() + GateFrame.BESIDE <= room, "at " + gui);
             assertTrue(GateLooks.lowSizeFor(room).width() + GateFrame.BESIDE <= room, "at " + gui);
         }
         assertTrue(GateFrame.BESIDE <= GateLooks.LOW_FREE + CeHudLayout.GAP, "the right post's ornaments stay beside the hotbar");

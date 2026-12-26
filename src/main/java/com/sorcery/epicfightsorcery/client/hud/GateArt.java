@@ -25,9 +25,9 @@ record GateArt(int u, int v, int width, int height) {
     /** The wide gate, and its arch once more in the light of a full Focus. */
     static final GateArt WIDE = new GateArt(0, 0, 118, 43);
     static final GateArt WIDE_ARCH_LIT = new GateArt(118, 0, 31, 43);
-    /** The gate with the round window, and the window once more in the light of a full Focus. */
-    static final GateArt ROUND = new GateArt(0, 44, 106, 43);
-    static final GateArt ROUND_WINDOW_LIT = new GateArt(107, 44, 42, 45);
+    /** The round window, and the same in the light of a full Focus. Their middles are their own. */
+    static final GateArt ROUND_WINDOW = new GateArt(65, 48, 40, 40);
+    static final GateArt ROUND_WINDOW_LIT = new GateArt(107, 47, 42, 42);
     /** The low gate in three pieces, so that it can be as wide as there is room: the middle one is repeated. */
     static final GateArt LOW_LEFT = new GateArt(150, 51, 10, 34);
     static final GateArt LOW_RIGHT = new GateArt(161, 51, 10, 34);
