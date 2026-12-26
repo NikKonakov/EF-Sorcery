@@ -101,8 +101,12 @@ public final class SideAfterDodge {
                 // Whoever goes round him has to come out behind him, from wherever that way is open to him.
                 float most = later.standOff() < 0.0F ? SorceryConfig.SPECIAL_ROUND_REACH.get().floatValue() - later.standOff()
                     : SorceryConfig.SPECIAL_AFTER_DODGE_STEP.get().floatValue();
-                double room = SpecialPaths.distanceToFirst(mover, line, patch.getYRot(), Math.max(0.5, most + after + later.standOff()),
-                    other -> SpecialPaths.isWorthAChase(patch, other)) - later.standOff() - after;
+                // Whoever is being gone round is beside him soon and then behind him, where nobody is looked for any more.
+                double toHim = (later.standOff() < 0.0F && !blends ? TurnRound.whereHeIs(mover, 1.0F) : Optional.<Vec3>empty())
+                    .map(place -> place.subtract(line).dot(ahead))
+                    .orElseGet(() -> SpecialPaths.distanceToFirst(mover, line, patch.getYRot(), Math.max(0.5, most + after + later.standOff()),
+                        other -> SpecialPaths.isWorthAChase(patch, other)));
+                double room = toHim - later.standOff() - after;
                 if (!Double.isInfinite(room)) {
                     blocks = (float) Mth.clamp(room, 0.0, most) * Math.min(1.0F, (to - from) / left);
                 }
