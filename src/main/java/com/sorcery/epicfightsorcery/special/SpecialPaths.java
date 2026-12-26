@@ -12,7 +12,9 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -520,6 +522,12 @@ public final class SpecialPaths {
     /** Whoever stands in front of him, near enough to be gone round. */
     static Optional<LivingEntity> whomHeGoesRound(LivingEntity mover, float yaw) {
         return Optional.ofNullable(first(mover, mover.position(), yaw, SorceryConfig.SPECIAL_ROUND_REACH.get(), LivingEntity::isAlive)).map(Ahead::who);
+    }
+
+    /** Could he stand there, so far away from where he is: nothing in the way, a floor under him at most a step lower, and no lava? */
+    public static boolean isSafe(LivingEntity mover, Vec3 away) {
+        BlockPos feet = BlockPos.containing(mover.position().add(away));
+        return hasRoomAndFloor(mover, away) && !mover.level().getFluidState(feet).is(FluidTags.LAVA) && !mover.level().getFluidState(feet.below()).is(FluidTags.LAVA);
     }
 
     private static boolean hasRoomAndFloor(LivingEntity mover, Vec3 away) {

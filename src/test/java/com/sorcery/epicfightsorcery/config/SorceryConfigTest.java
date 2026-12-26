@@ -330,6 +330,9 @@ class SorceryConfigTest {
         keys.put("guard.parry.pushBlocks", null);
         // The author's pick of Dec 24: a parry charges the Focus.
         keys.put("guard.parry.chargesFocus", true);
+        // The author, Dec 26: a shot from far is waved aside.
+        keys.put("guard.shots.wavedAside", true);
+        keys.put("guard.shots.parryDodges", true);
         // The author's word of Dec 25: what a Sorcerer may not use of Epic Fight's skills.
         keys.put("skills.forbidden", List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend"));
         keys.put("skills.weaponSkills", false);

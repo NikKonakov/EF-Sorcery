@@ -188,7 +188,10 @@ public final class CeGuardGameTests {
         helper.succeed();
     }
 
-    /** An arrow is turned aside inside the window. A plain block lets it through, as Epic Fight's Guard does. The archer feels nothing. */
+    /**
+     * An arrow whose damage reaches the guard is stopped inside the window. A plain block lets it through, as Epic Fight's Guard does. The
+     * archer feels nothing. In the game a shot at bare hands never gets that far: {@code DefenseGameTests.aShotFromFarIsStoppedInTheWayOfTheStyle}.
+     */
     @GameTest(template = "empty")
     public static void anArrowIsParriedButNotBlocked(GameTestHelper helper) {
         ServerPlayer player = testPlayer(helper, "sorcery_parry_arrow");

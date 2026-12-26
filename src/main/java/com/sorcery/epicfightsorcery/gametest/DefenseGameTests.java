@@ -42,15 +42,21 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
@@ -653,6 +659,173 @@ public final class DefenseGameTests {
         }
         zombie.discard();
         leave(patch);
+    }
+
+    /**
+     * A shot from the front, seen a few ticks before it hits: his clip begins and the shot does not hit him. In a block an arm waves it aside for
+     * stamina. A parry costs nothing: the plain style and Step-in make their dodge, Braced knocks it away. Folding always gets out of its line.
+     * What meets an arm goes off to the side, away from the shooter, and the rest flies on. The next shot is met on the other side.
+     */
+    @GameTest(template = "empty")
+    public static void aShotFromFarIsStoppedInTheWayOfTheStyle(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            for (boolean parry : new boolean[] {false, true}) {
+                ServerPlayerPatch patch = shotAt(helper, style, parry);
+                ServerPlayer player = patch.getOriginal();
+                boolean dodges = parry && (style == FightingStyle.DIVERGENT || style == FightingStyle.STEP_IN);
+                boolean passes = dodges || style == FightingStyle.FOLDING;
+                SorceryDefense.Clips clips = SorceryDefense.of(style);
+                Mob archer = toughZombie(helper, 6.0);
+                float stamina = patch.getStamina();
+
+                Projectile first = shot(helper, EntityType.ARROW, archer, player, 12.0);
+                looksOut(player);
+                boolean tooEarly = plays(patch, clips.wave(true)) || patch.getStamina() != stamina;
+                first.setPos(player.position().add(0.0, 1.2, 5.0));
+                Vec3 came = first.getDeltaMovement();
+                looksOut(player);
+                boolean clip = plays(patch, dodges ? clips.step(DefenseMove.LEFT)
+                    : parry && style == FightingStyle.BRACED ? clips.secondWave(true) : clips.wave(true));
+                String played = playing(patch);
+                float left = patch.getStamina();
+                boolean paid = left < stamina;
+                boolean guardUp = patch.isHoldingAny();
+                boolean stopped = impact(first, player);
+                Vec3 goes = first.getDeltaMovement();
+                // Yaw 0: his right is where x is smaller, and the shooter where z is greater.
+                boolean right = passes ? goes.equals(came) : goes.x < 0.0 && -goes.x > Math.abs(goes.z) && goes.length() < came.length();
+                boolean onlyOnce = impact(first, player) && first.getDeltaMovement().equals(goes) && patch.getStamina() == left;
+
+                boolean next = true;
+                if (!dodges) {
+                    // A parry fills the Focus, and the Focus would pay for the next block.
+                    SorceryPlayers.get(player).setFocus(0.0F);
+                    Projectile second = shot(helper, EntityType.SNOWBALL, archer, player, 5.0);
+                    looksOut(player);
+                    next = plays(patch, style == FightingStyle.FOLDING ? clips.secondWave(false) : clips.wave(false))
+                        && patch.getStamina() < left && impact(second, player) && second.isAlive();
+                    second.discard();
+                }
+                if (tooEarly || !clip || paid == parry || !guardUp && !dodges || !stopped || !right || !first.isAlive() || !onlyOnce || !next) {
+                    wrong.add(style.id() + (parry ? ", parry" : ", block") + ": too early " + tooEarly + ", clip " + clip + " (" + played + "), paid " + paid
+                        + ", guard up " + guardUp + ", stopped " + stopped + ", goes " + goes + ", only once " + onlyOnce + ", the next " + next + " with "
+                        + playing(patch));
+                }
+                first.discard();
+                archer.discard();
+                leave(patch);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Nobody is dodged over an edge or into lava: there he waves the shot aside. And a dodge out of a parry leaves the one of his own free. */
+    @GameTest(template = "empty")
+    public static void theDodgeOfAParryIsSafeAndFree(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (String place : List.of("floor", "edge", "lava")) {
+            ServerPlayerPatch patch = shotAt(helper, FightingStyle.STEP_IN, true);
+            ServerPlayer player = patch.getOriginal();
+            BlockPos beside = player.blockPosition().below();
+            for (int to = 1; to <= 3 && !place.equals("floor"); to++) {
+                // To his left, away from the first shot.
+                player.level().setBlockAndUpdate(beside.east(to), (place.equals("lava") ? Blocks.LAVA : Blocks.AIR).defaultBlockState());
+                player.level().setBlockAndUpdate(beside.east(to).below(), (place.equals("lava") ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+            }
+            Mob archer = toughZombie(helper, 6.0);
+            Projectile shot = shot(helper, EntityType.ARROW, archer, player, 5.0);
+            looksOut(player);
+            SorceryDefense.Clips clips = SorceryDefense.of(FightingStyle.STEP_IN);
+            boolean right = place.equals("floor") ? plays(patch, clips.step(DefenseMove.LEFT)) : plays(patch, clips.wave(true));
+            if (!right || StyleDodgeSkill.isResting(patch)) {
+                wrong.add(place + ": plays " + playing(patch) + ", has to rest " + StyleDodgeSkill.isResting(patch));
+            }
+            shot.discard();
+            archer.discard();
+            for (int to = 1; to <= 3; to++) {
+                player.level().setBlockAndUpdate(beside.east(to).below(), Blocks.AIR.defaultBlockState());
+            }
+            floor(player, true);
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** What the block does not stop: a shot from behind, a potion, one without a guard, one at a weapon in the hand, and any with the setting off. */
+    @GameTest(template = "empty")
+    public static void onlyAGuardOfBareHandsStopsAShotFromTheFront(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (String what : List.of("arrow", "large fireball", "trident", "behind", "potion", "no guard", "weapon", "off")) {
+            ServerPlayerPatch patch = shotAt(helper, FightingStyle.DIVERGENT, false);
+            ServerPlayer player = patch.getOriginal();
+            if (what.equals("weapon")) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+            }
+            if (what.equals("no guard")) {
+                patch.resetHolding();
+            }
+            Mob archer = toughZombie(helper, 6.0);
+            EntityType<? extends Projectile> type = switch (what) {
+                case "large fireball" -> EntityType.FIREBALL;
+                case "trident" -> EntityType.TRIDENT;
+                case "potion" -> EntityType.POTION;
+                default -> EntityType.ARROW;
+            };
+            Projectile shot = shot(helper, type, archer, player, what.equals("behind") ? -1.0 : 1.0);
+            boolean stopped;
+            SorceryConfig.GUARD_SHOTS_WAVED_ASIDE.set(!what.equals("off"));
+            try {
+                stopped = impact(shot, player);
+            } finally {
+                SorceryConfig.GUARD_SHOTS_WAVED_ASIDE.set(true);
+            }
+            if (stopped != List.of("arrow", "large fireball", "trident").contains(what)) {
+                wrong.add(what + ": stopped " + stopped);
+            }
+            shot.discard();
+            archer.discard();
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Somebody with his guard up, on a floor wide enough for a dodge. @param parry the next hit is parried, else it is a plain block */
+    private static ServerPlayerPatch shotAt(GameTestHelper helper, FightingStyle style, boolean parry) {
+        ServerPlayerPatch patch = fighter(helper, "sorcery_defense_shot", style);
+        ServerPlayer player = patch.getOriginal();
+        floor(player, true);
+        player.setDeltaMovement(Vec3.ZERO);
+        player.removeData(SorceryAttachments.PARRY_TIMER);
+        if (parry) {
+            CeGuardGameTests.raiseGuard(helper, player);
+        } else {
+            raiseGuardForAPlainBlock(helper, patch);
+        }
+        return patch;
+    }
+
+    /** @param ahead blocks in front of the player; it flies at him */
+    private static Projectile shot(GameTestHelper helper, EntityType<? extends Projectile> type, Mob shooter, ServerPlayer player, double ahead) {
+        Projectile shot = type.create(helper.getLevel());
+        shot.setOwner(shooter);
+        shot.setPos(player.position().add(0.0, 1.2, ahead));
+        shot.setDeltaMovement(0.0, 0.0, ahead > 0.0 ? -2.0 : 2.0);
+        helper.getLevel().addFreshEntity(shot);
+        return shot;
+    }
+
+    /** One tick of the player's, in which he looks for shots. */
+    private static void looksOut(ServerPlayer player) {
+        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+    }
+
+    /** The game's own question before a shot hits. @return true if it does not hit */
+    private static boolean impact(Projectile shot, ServerPlayer player) {
+        return EventHooks.onProjectileImpact(shot, new EntityHitResult(player));
     }
 
     /** The guard up for so long that a blow is a plain block and no parry. */

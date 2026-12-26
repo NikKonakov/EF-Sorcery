@@ -144,6 +144,9 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue GUARD_PARRY_STUN_SECONDS;
     public static final ModConfigSpec.DoubleValue GUARD_PARRY_PUSH_BLOCKS;
     public static final ModConfigSpec.BooleanValue GUARD_PARRY_CHARGES_FOCUS;
+    // Shots from far (the author's request of Dec 26).
+    public static final ModConfigSpec.BooleanValue GUARD_SHOTS_WAVED_ASIDE;
+    public static final ModConfigSpec.BooleanValue GUARD_SHOTS_PARRY_DODGES;
 
     // ---- What a Sorcerer may not use of Epic Fight's skills (the author's word of Dec 25) ----
     public static final ModConfigSpec.ConfigValue<List<? extends String>> SKILLS_FORBIDDEN;
@@ -602,6 +605,16 @@ public final class SorceryConfig {
             .comment("A parry of a real opponent's hit fills the Focus by the piece focus.gain.parry. It takes no cursed energy",
                 "and gives none. Until Dec 25 it moved cursed energy from the pool into the Focus. false = it fills nothing.")
             .define("chargesFocus", true));
+        builder.pop();
+        builder.push("shots");
+        GUARD_SHOTS_WAVED_ASIDE = track(builder
+            .comment("With bare hands a block stops arrows, tridents, fireballs and the like too, for stamina like a blow. They fly off to the side.",
+                "false = only a parry stops them, and they bounce back or break as in Epic Fight.")
+            .define("wavedAside", true));
+        GUARD_SHOTS_PARRY_DODGES = track(builder
+            .comment("Base and Brawler parry such a shot with a dodge aside of their own, for no stamina and without a rest.",
+                "false = they stay where they are and wave it aside.")
+            .define("parryDodges", true));
         builder.pop();
         builder.push("feat");
         GUARD_FEAT_HP_FRACTION = track(builder

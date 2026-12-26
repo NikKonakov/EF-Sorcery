@@ -40,10 +40,7 @@ import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
 import yesman.epicfight.client.events.engine.ControlEngine;
 import yesman.epicfight.client.gui.BattleModeGui;
 import yesman.epicfight.gameasset.Animations;
-import yesman.epicfight.particle.HitParticleType;
-import yesman.epicfight.registry.entries.EpicFightParticles;
 import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
-import yesman.epicfight.registry.entries.EpicFightSounds;
 import yesman.epicfight.skill.Skill;
 import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.guard.GuardSkill;
@@ -218,7 +215,8 @@ public final class CeGuardSkill extends ParryingSkill {
                 return;
             }
         }
-        plainBlock(container, item, patch, event, knockback, impact, advanced);
+        // A shot does not push him.
+        plainBlock(container, item, patch, event, ShotAside.isMet(offender) ? 0.0F : knockback, impact, advanced);
         // Epic Fight cancels the hit when it was blocked. A guard that broke stops it too, but then the
         // player staggers, and nobody is held for him.
         if (event.isCanceled() && offender instanceof LivingEntity attacker && !patch.getEntityState().hurt()) {
@@ -240,7 +238,10 @@ public final class CeGuardSkill extends ParryingSkill {
         BlockSound.during(patch.getOriginal(), guard, () -> data.getFocus() < before);
     }
 
-    /** The hit is stopped, the player pays nothing, and an attacker within reach staggers. */
+    /**
+     * The hit is stopped, the player pays nothing, and an attacker within reach staggers. What comes from far is stopped in the way of his style
+     * ({@link StyleDefense#stopsFromFar}).
+     */
     private void parry(SkillContainer container, CapabilityItem item, ServerPlayerPatch patch, TakeDamageEvent.Income event,
                        Entity offender) {
         ServerPlayer player = patch.getOriginal();
@@ -249,24 +250,19 @@ public final class CeGuardSkill extends ParryingSkill {
         // Each block in a row costs more stamina than the last. A parry starts that count again.
         container.getDataManager().setDataSync(EpicFightSkillDataKeys.PENALTY, 0.0F);
 
-        // Told apart from a block at once: the block's clash is higher here, Epic Fight's "perfect
-        // timing" sound of its Technician skill rings with it, and a ring of air bursts between
-        // the two. All three are Epic Fight's own, until the mod has its own. The sounds go through
-        // the level: the two pitch numbers of Epic Fight's own playSound only set how far the
-        // pitch may stray at random, never a higher or lower one.
-        player.serverLevel().playSound(null, player, EpicFightSounds.CLASH.get(), player.getSoundSource(), 1.0F, 1.35F);
-        player.serverLevel().playSound(null, player, EpicFightSounds.TECHNICIAN.get(), player.getSoundSource(), 1.0F, 1.0F);
-        EpicFightParticles.HIT_BLUNT.get().spawnParticleWithArgument(player.serverLevel(), HitParticleType.FRONT_OF_EYES,
-            HitParticleType.ZERO, player, offender);
-        EpicFightParticles.AIR_BURST.get().spawnParticleWithArgument(player.serverLevel(), player, offender);
-
         // For an arrow the offender is the arrow, so a shooter far away feels nothing.
         boolean punishes = StyleDefense.parryPunishes(patch, offender);
         if (offender instanceof LivingEntity attacker) {
             repel(attacker, player, punishes ? 0.0F : SorceryConfig.GUARD_PARRY_PUSH_BLOCKS.get().floatValue());
         }
 
-        AnimationAccessor<? extends StaticAnimation> clip = getGuardMotion(container, patch, item, BlockType.ADVANCED_GUARD);
+        AnimationAccessor<? extends StaticAnimation> clip = StyleDefense.stopsFromFar(patch, offender, true).orElse(null);
+        if (clip == null) {
+            clip = getGuardMotion(container, patch, item, BlockType.ADVANCED_GUARD);
+        }
+        if (!ShotAside.isMet(offender)) {
+            ParrySign.show(player, offender, patch.getYRot());
+        }
         if (clip != null) {
             patch.playAnimationSynchronized(clip, 0.0F);
         }
@@ -342,8 +338,14 @@ public final class CeGuardSkill extends ParryingSkill {
         return blockType != BlockType.ADVANCED_GUARD && super.isHoldingWeaponAvailable(patch, item, blockType);
     }
 
+    /** Epic Fight's plain guard lets shots through. Bare hands stop those that {@link ShotAside} sees coming. */
+    @Override
+    protected boolean isBlockableSource(DamageSource source, boolean advanced) {
+        return super.isBlockableSource(source, advanced || ShotAside.isMet(source.getDirectEntity()));
+    }
+
     /**
-     * The clip of a parry, or of a block for a weapon that has none for a parry. None for a block in the middle of a Punish: the blow is
+     * The clip of a parry, or of a block for a weapon that has none for a parry. A blocked shot is waved aside. None for a block in the middle of a Punish: the blow is
      * stopped and paid for, and the fist goes on.
      */
     @Nullable
@@ -352,6 +354,10 @@ public final class CeGuardSkill extends ParryingSkill {
                                                                          CapabilityItem item, BlockType blockType) {
         if (blockType == BlockType.GUARD && GuardPunish.playedBy(patch).isPresent()) {
             return null;
+        }
+        Optional<AnimationAccessor<? extends StaticAnimation>> wave = blockType == BlockType.GUARD ? ShotAside.blockedNow(patch) : Optional.empty();
+        if (wave.isPresent()) {
+            return wave.get();
         }
         AnimationAccessor<? extends StaticAnimation> clip = super.getGuardMotion(container, patch, item, blockType);
         return clip == null && blockType == BlockType.ADVANCED_GUARD

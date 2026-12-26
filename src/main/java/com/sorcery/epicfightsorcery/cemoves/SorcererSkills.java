@@ -92,8 +92,9 @@ public final class SorcererSkills {
         NeoForge.EVENT_BUS.addListener(SorcererSkills::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(SorcererSkills::onLogout);
         TestPanelSources.register(SorcererSkills::panelRows);
-        // The sounds that hung on the two classes this one replaced: a blow stopped with bare arms, and the dash.
+        // What hangs on the block and the dash: their sounds, and the shot that is waved aside.
         BlockSound.init();
+        ShotAside.init();
         DashSound.init();
     }
 

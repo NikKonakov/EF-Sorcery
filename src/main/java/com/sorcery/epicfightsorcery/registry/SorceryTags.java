@@ -37,6 +37,14 @@ public final class SorceryTags {
     public static final TagKey<EntityType<?>> FEAT_EXCLUDED = TagKey.create(
             Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "feat_excluded"));
 
+    /**
+     * Shots a parry with bare hands does not wave aside ({@code cemoves/ShotAside}):
+     * {@code data/epicfight_sorcery/tags/entity_type/not_waved_aside.json}. What breaks on whom it hits, what is thrown to land
+     * somewhere, and the shulker's bullet, which would turn round and come back.
+     */
+    public static final TagKey<EntityType<?>> NOT_WAVED_ASIDE = TagKey.create(
+            Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "not_waved_aside"));
+
     private SorceryTags() {
     }
 }

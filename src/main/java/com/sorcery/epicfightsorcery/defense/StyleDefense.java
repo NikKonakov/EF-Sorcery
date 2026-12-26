@@ -25,12 +25,14 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
@@ -100,6 +102,12 @@ public final class StyleDefense {
     private static final double PUSHES_OFF_RIGHT = 0.35;
     /** A Punish meets whoever stands less than about 70 degrees from where he looks, as cosine. */
     private static final double PUNISHES_AHEAD = 0.35;
+    /** A shot from further round than 30 degrees, as sine, comes from the side. */
+    private static final double AIMED_FROM_THE_SIDE = 0.5;
+    /** Blocks from his middle at which a shot from ahead counts as one on that side. */
+    private static final double BESIDE_HIS_MIDDLE = 0.1;
+    /** Blocks in a tick. Behind his guard he walks faster than that, and standing he does not move at all. */
+    private static final double WALKS_ASIDE = 0.02;
 
     /** Under this name travels with a press, how many ticks ago the key went down ({@code client/KeyDownTime}). Missing = just now. */
     public static final String TICKS_AGO = "sorcery_ticks_ago";
@@ -370,6 +378,106 @@ public final class StyleDefense {
             case SPECIAL -> patch.getSkill(SkillSlots.WEAPON_INNATE).requestCasting(patch, new CompoundTag());
             case NOTHING -> { }
         }
+    }
+
+    /**
+     * What it looks like when bare hands stop something from far (the author, Dec 26). In a block he waves it aside with one arm. Parried,
+     * each style has its own way: the plain one and Step-in dodge aside by themselves, Braced knocks it away and does not move. Folding always
+     * gets out of its line. Empty for whoever stands near, and with a weapon.
+     */
+    public static Optional<AnimationAccessor<? extends StaticAnimation>> stopsFromFar(ServerPlayerPatch patch, Entity offender, boolean parried) {
+        ServerPlayer player = patch.getOriginal();
+        Optional<FightingStyle> style = StyleDodgeSkill.styleOf(patch);
+        if (style.isEmpty() || offender instanceof LivingEntity enemy && canPunish(player, enemy)) {
+            return Optional.empty();
+        }
+        DefenseState state = stateOf(player);
+        SorceryDefense.Clips clips = SorceryDefense.of(style.get());
+        Optional<Boolean> lowOnTheRight = style.get() == FightingStyle.FOLDING ? isLow(patch, clips) : Optional.empty();
+        // Still down on one side he goes straight over to the other.
+        state.meetsAShot(lowOnTheRight.map(right -> right ? 1.0 : -1.0).orElseGet(() -> onHisRight(patch, offender)));
+        boolean onTheRight = state.isShotOnTheRight();
+        if (lowOnTheRight.isPresent()) {
+            return Optional.of(clips.secondWave(onTheRight));
+        }
+        if (!parried || style.get() == FightingStyle.FOLDING) {
+            return Optional.of(clips.wave(onTheRight));
+        }
+        if (style.get() == FightingStyle.BRACED) {
+            return Optional.of(clips.secondWave(onTheRight));
+        }
+        if (offender instanceof Projectile && dodgesShots(style.get()) && mayDodgeAside(patch, style.get(), onTheRight)) {
+            return Optional.of(clips.step(dodgesTo(patch, onTheRight)));
+        }
+        return Optional.of(clips.wave(onTheRight));
+    }
+
+    /** Does this style parry a shot with a dodge? */
+    public static boolean dodgesShots(FightingStyle style) {
+        return SorceryConfig.GUARD_SHOTS_PARRY_DODGES.get() && (style == FightingStyle.DIVERGENT || style == FightingStyle.STEP_IN);
+    }
+
+    /** Does he get out of the way of a shot, so that it flies on past him? Otherwise his arm meets it. */
+    public static boolean letsTheShotPass(ServerPlayerPatch patch) {
+        return StyleDodgeSkill.styleOf(patch).filter(FightingStyle.FOLDING::equals).isPresent() || stepOf(patch).isPresent();
+    }
+
+    /** How clearly it is on his right, from -1 to 1: where it comes from, and for a shot from ahead on which side of his middle it would hit. */
+    private static double onHisRight(ServerPlayerPatch patch, Entity offender) {
+        ServerPlayer player = patch.getOriginal();
+        Vec3 right = toTheRight(patch.getYRot());
+        // A shot may already be so close that its place says nothing.
+        Vec3 from = offender instanceof Projectile shot ? shot.getDeltaMovement().scale(-1.0) : offender.position().subtract(player.position());
+        double comesFrom = from.multiply(1.0, 0.0, 1.0).normalize().dot(right);
+        if (Math.abs(comesFrom) > AIMED_FROM_THE_SIDE || !(offender instanceof Projectile)) {
+            return comesFrom;
+        }
+        Vec3 way = offender.getDeltaMovement().multiply(1.0, 0.0, 1.0).normalize();
+        Vec3 to = player.position().subtract(offender.position()).multiply(1.0, 0.0, 1.0);
+        Vec3 nearest = way.scale(to.dot(way)).subtract(to);
+        return Math.clamp(nearest.dot(right) / BESIDE_HIS_MIDDLE / 2.0, -1.0, 1.0);
+    }
+
+    /** The way of his own dodge out of a shot: where he is walking to, else away from the shot. */
+    private static DefenseMove dodgesTo(ServerPlayerPatch patch, boolean shotOnTheRight) {
+        // The server does not hear of the keys, only how he moves.
+        double walks = patch.getOriginal().getKnownMovement().dot(toTheRight(patch.getYRot()));
+        boolean toTheRight = Math.abs(walks) > WALKS_ASIDE ? walks > 0.0 : !shotOnTheRight;
+        return toTheRight ? DefenseMove.RIGHT : DefenseMove.LEFT;
+    }
+
+    /** Nobody asked him whether he wants that dodge, so it never takes him against a wall, over an edge or into lava. */
+    private static boolean mayDodgeAside(ServerPlayerPatch patch, FightingStyle style, boolean shotOnTheRight) {
+        ServerPlayer player = patch.getOriginal();
+        DefenseMove move = dodgesTo(patch, shotOnTheRight);
+        double blocks = SorceryConfig.defense(style).blocks(move);
+        Vec3 way = toTheRight(patch.getYRot()).scale(move == DefenseMove.RIGHT ? blocks : -blocks);
+        return player.onGround() && !player.isPassenger() && SpecialPaths.isSafe(player, way.scale(0.5)) && SpecialPaths.isSafe(player, way);
+    }
+
+    /** Folding: is he down on one side out of the line of a shot, or on the way there? Then true if his other side, that of the next shot, is the right. */
+    private static Optional<Boolean> isLow(ServerPlayerPatch patch, SorceryDefense.Clips clips) {
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        if (playing.isEnd() || playing.getElapsedTime() > SorceryDefense.LOW_UNTIL) {
+            return Optional.empty();
+        }
+        ResourceLocation clip = playing.getRealAnimation().registryName();
+        for (boolean shotOnTheRight : new boolean[] {true, false}) {
+            if (clip.equals(clips.wave(shotOnTheRight).registryName()) || clip.equals(clips.secondWave(shotOnTheRight).registryName())) {
+                return Optional.of(!shotOnTheRight);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** One block to the right of somebody who faces this way. */
+    public static Vec3 toTheRight(float yaw) {
+        return SpecialPaths.ahead(yaw + 90.0F);
+    }
+
+    /** Was the last shot he has stopped on his right? */
+    public static boolean isShotOnTheRight(ServerPlayer player) {
+        return stateOf(player).isShotOnTheRight();
     }
 
     /** Whom he has parried and may punish for it, if that one is still there. */

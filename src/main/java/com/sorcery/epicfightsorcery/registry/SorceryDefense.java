@@ -40,8 +40,8 @@ import yesman.epicfight.skill.guard.GuardSkill.BlockType;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Block, parry, answer, dash and dodges of the four bare-hand fighting styles: eleven clips each, one more for Folding
- * (the author's pick of Dec 24). They took the place of the crossed forearms every style shared, of Epic Fight's sword
+ * Block, parry, answer, dash and dodges of the four bare-hand fighting styles: thirteen clips each, two more for
+ * Braced and three more for Folding (the author's pick of Dec 24). They took the place of the crossed forearms every style shared, of Epic Fight's sword
  * parries and, with bare hands, of its Step.
  * <p>
  * Registered here and not in {@code SorceryAnimations}, for the reason {@link SorceryStyleHits} gives: only times
@@ -57,6 +57,8 @@ public final class SorceryDefense {
      * @param guard   held while the block is up, a loop; drawn over the walk ({@code biped/skill/data/<name>.json})
      * @param recoil  a blocked blow
      * @param parries one for each arm, played in turn
+     * @param waves   what is done with a shot on his right, on his left: one arm waves it aside, or Folding gets out of its line to the other side
+     * @param secondWaves the same two, for Braced when he has parried it, for Folding when he is still down after the last one; else empty
      * @param answer  the counter after a blow that was parried or dodged
      * @param punish  the quick blow out of the raised guard
      * @param zone    the small sweep out of the raised guard after a blocked blow
@@ -65,6 +67,8 @@ public final class SorceryDefense {
     public record Clips(AnimationAccessor<StaticAnimation> guard,
                         AnimationAccessor<GuardAnimation> recoil,
                         List<AnimationAccessor<GuardAnimation>> parries,
+                        List<AnimationAccessor<GuardAnimation>> waves,
+                        List<AnimationAccessor<GuardAnimation>> secondWaves,
                         AnimationAccessor<ComboAttackAnimation> answer,
                         AnimationAccessor<GuardPunish> punish,
                         AnimationAccessor<GuardZone> zone,
@@ -72,6 +76,14 @@ public final class SorceryDefense {
 
         public AnimationAccessor<DefenseStep> step(DefenseMove move) {
             return this.steps.get(move);
+        }
+
+        public AnimationAccessor<GuardAnimation> wave(boolean shotOnTheRight) {
+            return this.waves.get(shotOnTheRight ? 0 : 1);
+        }
+
+        public AnimationAccessor<GuardAnimation> secondWave(boolean shotOnTheRight) {
+            return this.secondWaves.get(shotOnTheRight ? 0 : 1);
         }
     }
 
@@ -81,6 +93,8 @@ public final class SorceryDefense {
     private static final float PARRY_STANDS = 0.24F;
     /** The arm has met the blow. When a Punish follows, it begins here. */
     private static final float PARRY_GOES_OVER = 0.10F;
+    /** Folding out of the line of a shot: until then he is down on that side. */
+    public static final float LOW_UNTIL = 0.30F;
     /**
      * The Zone lands at the same moment for every style, 0.35 seconds after the key with the blend and in Epic Fight's ticks: he has to
      * be out of the block before the next blow of a crowd, half a second after the last one.
@@ -232,6 +246,13 @@ public final class SorceryDefense {
             builder.nextAccessor(name + "guard_hit", clip -> recoil(clip, style)),
             List.of(builder.nextAccessor(name + "parry_r", clip -> parry(clip)),
                 builder.nextAccessor(name + "parry_l", clip -> parry(clip))),
+            // Without the pause of a parry: the guard is up again before the next arrow.
+            List.of(builder.nextAccessor(name + "wave_r", clip -> stoppedBlow(clip)), builder.nextAccessor(name + "wave_l", clip -> stoppedBlow(clip))),
+            switch (style) {
+                case BRACED -> List.of(builder.nextAccessor(name + "knock_r", clip -> stoppedBlow(clip)), builder.nextAccessor(name + "knock_l", clip -> stoppedBlow(clip)));
+                case FOLDING -> List.of(builder.nextAccessor(name + "wave_over_r", clip -> stoppedBlow(clip)), builder.nextAccessor(name + "wave_over_l", clip -> stoppedBlow(clip)));
+                default -> List.of();
+            },
             answer, builder.nextAccessor(name + "punish", clip -> new GuardPunish(clip, style, punishLands)),
             builder.nextAccessor(name + "zone", clip -> SorceryStyleHits.zone(clip, style, ZONE_OPENS, ZONE_CLOSES, zoneStands, zoneLimb)), steps));
     }

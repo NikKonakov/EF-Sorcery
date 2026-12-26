@@ -38,6 +38,7 @@ public final class DefenseState {
     public enum Kept { NOTHING, ATTACK, SPECIAL }
 
     private static final int MOST_PING_TICKS = 4;
+    private static final double CLEARLY_ON_ONE_SIDE = 0.5;
 
     private long openedAt = Long.MIN_VALUE;
     private long answerUntil = Long.MIN_VALUE;
@@ -48,6 +49,7 @@ public final class DefenseState {
     /** The entity id of whoever was parried, for the Punish that follows by itself. */
     private OptionalInt parried = OptionalInt.empty();
     private boolean byItself;
+    private boolean shotOnTheRight;
     private int side;
     private long sideUntil = Long.MIN_VALUE;
     /** When the last dash or dodge began, and when every dodge that was used up is back. */
@@ -172,6 +174,21 @@ public final class DefenseState {
     /** -1 or 1 as long as that moment lasts. */
     public int sideJustDodgedTo(long now) {
         return now < this.sideUntil ? this.side : 0;
+    }
+
+    /**
+     * A shot is waved aside, or he gets out of its way: on the side it comes from, and when it comes straight at him on one side and the
+     * other in turn.
+     *
+     * @param onHisRight how clearly the shot is on his right: 1 = quite, 0 = straight at him, -1 = quite on his left
+     */
+    public void meetsAShot(double onHisRight) {
+        this.shotOnTheRight = Math.abs(onHisRight) > CLEARLY_ON_ONE_SIDE ? onHisRight > 0.0 : !this.shotOnTheRight;
+    }
+
+    /** On which side was the last shot? */
+    public boolean isShotOnTheRight() {
+        return this.shotOnTheRight;
     }
 
     /**
