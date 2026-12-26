@@ -5,6 +5,8 @@ import com.sorcery.epicfightsorcery.client.book.SorceryBookScreen;
 import com.sorcery.epicfightsorcery.client.charge.ChargeKey;
 import com.sorcery.epicfightsorcery.client.testui.TestUiClient;
 import com.sorcery.epicfightsorcery.client.ui.ArrangeScreen;
+import com.sorcery.epicfightsorcery.client.ui.HudPositions;
+import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiKeys;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -17,6 +19,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
@@ -28,6 +31,7 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import org.lwjgl.glfw.GLFW;
 import yesman.epicfight.api.client.input.action.EpicFightInputAction;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
@@ -56,6 +60,8 @@ final class ClientCheckStory {
 
     private static final KeyMapping ATTACK = EpicFightInputAction.ATTACK.keyMapping();
     private static final Minecraft GAME = Minecraft.getInstance();
+    /** In the corner, where it is over nothing that would tell something about itself. */
+    private static final double MOUSE_AWAY = 2.0;
 
     private final ClientCheck check;
     /** The health of the enemy when a blow began. */
@@ -72,6 +78,8 @@ final class ClientCheckStory {
         for (FightingStyle style : FightingStyle.values()) {
             story.fightsAs(style);
         }
+        story.timedHit();
+        story.placesOfTheCamera();
         story.blackFlash();
         story.moves();
         story.edgeOfTheScreen();
@@ -88,6 +96,10 @@ final class ClientCheckStory {
             GAME.options.renderDistance().set(4);
             GAME.options.guiScale().set(2);
             GAME.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            GAME.getTutorial().setStep(TutorialSteps.NONE);
+            // They would lie over the fight.
+            HudPositions.setHidden(HudSpots.PANEL, true);
+            HudPositions.setHidden(HudSpots.LOG, true);
             GAME.createWorldOpenFlows().createFreshLevel(WORLD,
                 new LevelSettings(WORLD, GameType.SURVIVAL, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                 new WorldOptions(0L, false, false),
@@ -95,7 +107,7 @@ final class ClientCheckStory {
                 GAME.screen);
         });
         check.until("the world", 120 * SECOND, () -> GAME.player != null && GAME.level != null && GAME.screen == null);
-        for (String rule : List.of("doMobSpawning", "doDaylightCycle", "doWeatherCycle")) {
+        for (String rule : List.of("sendCommandFeedback", "doMobSpawning", "doDaylightCycle", "doWeatherCycle")) {
             check.command("gamerule " + rule + " false");
         }
         check.command("time set noon");
@@ -105,6 +117,7 @@ final class ClientCheckStory {
         for (String endless : List.of("focus", "energy", "stamina", "cooldowns")) {
             check.command("sorcery test " + endless);
         }
+        check.command("sorcery test camera");
         check.pause(3 * SECOND);
     }
 
@@ -118,7 +131,7 @@ final class ClientCheckStory {
         check.pause(SECOND);
         check.tap(EpicFightInputAction.SWITCH_MODE.keyMapping());
         check.pause(SECOND);
-        check.picture("stance");
+        check.pictures("stance");
         check.until("battle mode", SECOND, () -> {
             LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();
             return patch != null && patch.isEpicFightMode();
@@ -130,22 +143,77 @@ final class ClientCheckStory {
         String name = style.commandWord();
         check.command("sorcery style " + name);
         meets();
-        check.picture(name + "-stands");
+        check.pictures(name + "-stands");
         check.hold(ChargeKey.CHARGE);
         check.pause(SECOND / 2);
-        check.picture(name + "-focus-in-the-fists");
-        check.run("remembers his health", this::remember);
-        check.tap(ATTACK);
-        check.until("the blow of " + name, 3 * SECOND, this::isStruck);
-        check.picture(name + "-blow");
-        check.pause(2 * SECOND);
+        check.pictures(name + "-focus-in-the-fists");
+        blow(name + "-blow-with-focus");
+        check.letGo(ChargeKey.CHARGE);
         meets();
+        blow(name + "-blow");
+        for (KeyMapping way : List.of(GAME.options.keyUp, GAME.options.keyLeft, GAME.options.keyShift)) {
+            meets();
+            check.hold(ChargeKey.CHARGE);
+            specialOnAWay(name + "-special-" + way.getName().replace("key.", ""), way);
+            check.letGo(ChargeKey.CHARGE);
+        }
+        meets();
+        check.hold(ChargeKey.CHARGE);
         special(name + "-special", 4 * SECOND);
         check.letGo(ChargeKey.CHARGE);
         check.pause(3 * SECOND);
-        if (style == FightingStyle.DIVERGENT) {
-            // From here on over the shoulder: from behind, the player hides most of what he does.
-            check.command("sorcery test camera");
+    }
+
+    private void blow(String name) {
+        check.run("remembers his health", this::remember);
+        check.tap(ATTACK);
+        check.until("the hit of " + name, 3 * SECOND, this::isStruck);
+        burst(name);
+        check.pause(SECOND);
+    }
+
+    /** Most effects are at their strongest between the first and the fifth tick. */
+    private void burst(String name) {
+        check.picture(name + "-0");
+        check.pause(1);
+        check.pictures(name + "-1");
+        check.pause(2);
+        check.picture(name + "-2");
+    }
+
+    /** With a key for the way the special is another one. Some of them go past the enemy who stands so near, so none has to hit. */
+    private void specialOnAWay(String name, KeyMapping way) {
+        check.run("remembers his health", this::remember);
+        check.hold(way);
+        check.pause(2);
+        check.hold(ATTACK);
+        check.pause(LONG_PRESS);
+        check.letGo(ATTACK);
+        check.letGo(way);
+        check.waits(2 * SECOND, this::isStruck);
+        burst(name);
+        check.pause(SECOND);
+    }
+
+    /** The energy key right after an ordinary blow has landed. */
+    private void timedHit() {
+        check.command("sorcery style " + FightingStyle.DIVERGENT.commandWord());
+        meets();
+        check.run("remembers his health", this::remember);
+        check.tap(ATTACK);
+        check.until("the hit of timed-hit", 3 * SECOND, this::isStruck);
+        check.tap(ChargeKey.CHARGE);
+        burst("timed-hit");
+        check.pause(2 * SECOND);
+    }
+
+    private void placesOfTheCamera() {
+        for (String place : List.of("close", "high", "shoulder")) {
+            check.command("sorcery test camera " + place);
+            meets();
+            check.hold(ChargeKey.CHARGE);
+            blow("camera-" + place);
+            check.letGo(ChargeKey.CHARGE);
         }
     }
 
@@ -156,9 +224,9 @@ final class ClientCheckStory {
         check.pause(LONG_PRESS);
         check.letGo(ATTACK);
         check.until("the hit of " + name, mostTicks, this::isStruck);
-        check.picture(name);
-        check.pause(3);
-        check.picture(name + "-a-moment-later");
+        burst(name);
+        check.pause(SECOND / 2);
+        check.pictures(name + "-later");
     }
 
     /** Both on their places, the enemy unhurt. */
@@ -197,7 +265,8 @@ final class ClientCheckStory {
         special("black-flash", 6 * SECOND);
         check.letGo(ChargeKey.CHARGE);
         check.until("the Zone", 3 * SECOND, () -> SorceryPlayers.view(GAME.player).inZone());
-        check.picture("zone");
+        check.pause(SECOND);
+        check.pictures("zone");
         check.command("sorcery test gauge");
         check.pause(3 * SECOND);
         check.command("sorcery test camera");
@@ -207,16 +276,16 @@ final class ClientCheckStory {
     private void moves() {
         check.hold(GAME.options.keyUp);
         check.pause(SECOND);
-        check.picture("walks");
+        check.pictures("walks");
         check.hold(GAME.options.keySprint);
         check.pause(2 * SECOND);
-        check.picture("runs");
+        check.pictures("runs");
         check.letGo(GAME.options.keySprint);
         check.letGo(GAME.options.keyUp);
         check.pause(SECOND);
         check.tap(EpicFightInputAction.DODGE.keyMapping());
         check.pause(3);
-        check.picture("dodges");
+        check.pictures("dodges");
         check.pause(2 * SECOND);
     }
 
@@ -226,7 +295,20 @@ final class ClientCheckStory {
             SpecialFx.newStep(player);
         }));
         check.pause(6);
-        check.picture("new-step");
+        check.pictures("new-step");
+        check.pause(2 * SECOND);
+        meets();
+        check.command("damage @s 2 minecraft:mob_attack by @e[type=epicfight_sorcery:cursed_husk,limit=1]");
+        check.pause(3);
+        check.picture("side-of-a-blow");
+        check.command("time set midnight");
+        check.pause(SECOND);
+        check.hold(ChargeKey.CHARGE);
+        check.pause(SECOND / 2);
+        check.pictures("night");
+        check.letGo(ChargeKey.CHARGE);
+        check.command("time set noon");
+        check.command("kill @e[type=epicfight_sorcery:cursed_husk]");
         check.pause(2 * SECOND);
         check.command("damage @s 17 minecraft:generic");
         check.until("low health", SECOND, () -> GAME.player.getHealth() < GAME.player.getMaxHealth() / 2.0F);
@@ -264,6 +346,8 @@ final class ClientCheckStory {
 
     private void opens(Class<? extends Screen> screen) {
         check.until("the screen " + screen.getSimpleName(), 2 * SECOND, () -> screen.isInstance(GAME.screen));
+        check.run("puts the mouse away", () -> GLFW.glfwSetCursorPos(GAME.getWindow().getWindow(), MOUSE_AWAY, MOUSE_AWAY));
+        check.pause(SECOND / 2);
     }
 
     private void closes() {

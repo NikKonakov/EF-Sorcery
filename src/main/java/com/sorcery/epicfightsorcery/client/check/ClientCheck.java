@@ -12,9 +12,15 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Marker;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
@@ -39,6 +45,11 @@ public final class ClientCheck {
     private static final Logger LOGGER = LogUtils.getLogger();
     /** In the folder of the game. */
     private static final String PICTURES = "pictures";
+    /** From the side: the camera looks at a place so many blocks before him and above his feet, turned by so many degrees from his view. */
+    private static final double SIDE_AHEAD = 0.8;
+    private static final double SIDE_HIGH = 1.0;
+    private static final float SIDE_TURNED = 80.0F;
+    private static final float SIDE_DOWN = 8.0F;
 
     /**
      * One thing to do or to wait for.
@@ -49,6 +60,12 @@ public final class ClientCheck {
      */
     private record Step(String what, int mostTicks, BooleanSupplier isDone) {}
 
+    /** @param fromTheSide with the player and whom he fights beside each other, and without the interface */
+    private record Picture(String name, boolean fromTheSide) {}
+
+    /** What the next frame shows again once the picture from the side is taken. */
+    private record View(Entity camera, CameraType type, boolean hidesInterface) {}
+
     private final Deque<Step> steps = new ArrayDeque<>();
     private final Set<KeyMapping> held = new HashSet<>();
     /** Ticks since the first step in the list began. */
@@ -56,14 +73,16 @@ public final class ClientCheck {
     private boolean begun;
     private int taken;
     private int problems;
-    /** Taken when the frame that is being drawn is complete. */
-    @Nullable private String wantedPicture;
+    /** One is taken with each frame. */
+    private final Deque<Picture> wanted = new ArrayDeque<>();
+    @Nullable private View usual;
 
     public ClientCheck() {
         if (FMLEnvironment.production || !Boolean.getBoolean(PROPERTY)) {
             return;
         }
         NeoForge.EVENT_BUS.addListener(this::beforeTick);
+        NeoForge.EVENT_BUS.addListener(this::beforeFrame);
         NeoForge.EVENT_BUS.addListener(this::afterFrame);
     }
 
@@ -86,6 +105,11 @@ public final class ClientCheck {
     /** Waits until this is so. When it does not happen, the check fails and goes on all the same: the rest may say why. */
     void until(String what, int mostTicks, BooleanSupplier isSo) {
         steps.add(new Step(what, mostTicks, isSo));
+    }
+
+    /** Waits until this is so, or so long. It may well not happen. */
+    void waits(int mostTicks, BooleanSupplier isSo) {
+        steps.add(new Step("what may happen", mostTicks + 1, () -> isSo.getAsBoolean() || waited >= mostTicks));
     }
 
     /** The key goes down and stays down. Every key with the same button goes with it, as in the game. */
@@ -117,10 +141,27 @@ public final class ClientCheck {
         run("/" + command, () -> Minecraft.getInstance().player.connection.sendCommand(command));
     }
 
-    /** A picture of the whole window. */
+    /** A picture of the whole window, as the player sees it. */
     void picture(String name) {
-        run("a picture: " + name, () -> wantedPicture = "%02d-%s".formatted(++taken, name));
-        until("the picture " + name, 100, () -> wantedPicture == null);
+        pictures(name, false);
+    }
+
+    /** The same, and one from the side in the next frame. */
+    void pictures(String name) {
+        pictures(name, true);
+    }
+
+    private void pictures(String name, boolean alsoFromTheSide) {
+        run("a picture: " + name, () -> {
+            // What the game itself announces would lie over the corner.
+            Minecraft.getInstance().getToasts().clear();
+            String numbered = "%03d-%s".formatted(++taken, name);
+            wanted.add(new Picture(numbered, false));
+            if (alsoFromTheSide) {
+                wanted.add(new Picture(numbered + "-side", true));
+            }
+        });
+        until("the picture " + name, 100, wanted::isEmpty);
     }
 
     void problem(String what) {
@@ -157,18 +198,46 @@ public final class ClientCheck {
         held.forEach(key -> key.setDown(true));
     }
 
-    private void afterFrame(RenderFrameEvent.Post event) {
-        if (wantedPicture == null) {
+    /** The camera of the game stands behind whatever it belongs to. For one frame that is a place between the two. */
+    private void beforeFrame(RenderFrameEvent.Pre event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (wanted.isEmpty() || !wanted.getFirst().fromTheSide() || minecraft.player == null || minecraft.level == null) {
             return;
         }
-        File file = new File(new File(Minecraft.getInstance().gameDirectory, PICTURES), wantedPicture + ".png");
+        usual = new View(minecraft.getCameraEntity(), minecraft.options.getCameraType(), minecraft.options.hideGui);
+        LivingEntity player = minecraft.player;
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        Vec3 middle = player.getPosition(partialTick).add(Vec3.directionFromRotation(0.0F, player.getYRot()).scale(SIDE_AHEAD));
+        Marker place = new Marker(EntityType.MARKER, minecraft.level);
+        place.moveTo(middle.x, middle.y + SIDE_HIGH - minecraft.player.getEyeHeight(), middle.z, player.getYRot() + SIDE_TURNED, SIDE_DOWN);
+        place.setOldPosAndRot();
+        minecraft.setCameraEntity(place);
+        minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        minecraft.options.hideGui = true;
+    }
+
+    private void afterFrame(RenderFrameEvent.Post event) {
+        if (wanted.isEmpty()) {
+            return;
+        }
+        Picture picture = wanted.removeFirst();
+        takes(picture.name());
+        if (usual != null) {
+            Minecraft.getInstance().setCameraEntity(usual.camera());
+            Minecraft.getInstance().options.setCameraType(usual.type());
+            Minecraft.getInstance().options.hideGui = usual.hidesInterface();
+            usual = null;
+        }
+    }
+
+    private void takes(String name) {
+        File file = new File(new File(Minecraft.getInstance().gameDirectory, PICTURES), name + ".png");
         file.getParentFile().mkdirs();
         try (NativeImage image = Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget())) {
             image.writeToFile(file);
         } catch (IOException exception) {
-            problem("could not save the picture " + wantedPicture + ": " + exception);
+            problem("could not save the picture " + name + ": " + exception);
         }
-        wantedPicture = null;
     }
 
     private void finish() {

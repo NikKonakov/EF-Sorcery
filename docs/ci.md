@@ -3,7 +3,7 @@
 As of: 2026-12-20
 
 1. [Start here](#1-start-here): what runs by itself, what is left for you
-2. [What each check catches](#2-what-each-check-catches): three checks, one line each
+2. [What each check catches](#2-what-each-check-catches): four checks, one line each
 3. [When a check is red](#3-when-a-check-is-red): where to look, what to tell the agent
 4. [What only you can check](#4-what-only-you-can-check): the in-game part
 5. [Make the checks required](#5-make-the-checks-required): one-time setup in GitHub
@@ -15,25 +15,38 @@ Related: [AGENTS.md](../AGENTS.md), [docs/checks.md](checks.md) (manual checks),
 
 ## 1. Start here
 
-**Every pull request and every merge into `main` runs three checks by itself. Green on all three means: it compiles, the unit tests pass, the files point at each other correctly, and a real server starts with the mod.**
+**Every pull request and every merge into `main` runs four checks by itself. Green on all four means: it compiles, the unit tests pass, the files point at each other correctly, a real server starts with the mod, and so does a real game window.**
 
-Default: do not merge while a check is red, and still run "Test on your PC" before you merge. The checks cannot see the screen.
+Default: do not merge while a check is red, and still run "Test on your PC" before you merge. The checks take pictures of the screen, but nobody but you knows how a fight feels.
 
-- [ ] Make the three checks required for `main` (section 5, about 5 minutes, once)
-- [ ] On each pull request: look at the three checks, then do the in-game test
+- [ ] Make the four checks required for `main` (section 5, about 5 minutes, once)
+- [ ] On each pull request: look at the four checks, then do the in-game test
 - [ ] When a check is red: paste its Summary into the agent's chat (section 3)
 
 ## 2. What each check catches
 
-**Three checks, from fastest to slowest. The whole run takes about 1 minute when the downloads are cached and about 4 minutes when they are not.**
+**Four checks, from fastest to slowest. The whole run takes about 7 minutes; `server-start` and `client-start` run side by side.**
 
 | Check | Takes | It is red when |
 |---|---|---|
 | `static-checks` | 10 s | A file points at something that does not exist, or the repository holds something it should not |
 | `build` | 30 s to 3 min | The Java code does not compile or a unit test fails |
 | `server-start` | 1 min | A dedicated server with the mod crashes, logs an error about the mod, or a GameTest fails |
+| `client-start` | 5 min | A game window with the mod crashes, logs an error about the mod, or a step of its little play does not happen |
 
-`server-start` waits for `build`. If `build` is red, `server-start` is skipped.
+`server-start` and `client-start` wait for `build`. If `build` is red, both are skipped.
+
+### The game that plays by itself
+
+**`client-start` starts the game on a screen that exists only in memory and drawn by the processor. It fights in every style, opens F7 and the book, and takes pictures.**
+
+| Question | Answer |
+|---|---|
+| What it does | `client/check/ClientCheckStory`, one line per step. A new effect or screen gets its lines there |
+| Where the pictures are | The `client-pictures` download at the bottom of the run's page, kept 14 days. Small copies stand as text (base64) in the log of the job, for an agent that can read only the log |
+| Two pictures of one moment | The plain one is what the player sees, over the shoulder. The one that ends in `-side` shows both fighters from the side, without the interface |
+| On your PC | `gradlew.bat runClientCheck`; the pictures are in `run/client-check/pictures` |
+| What it cannot tell | How it feels, what is heard, what another graphics card or another mod does, two real players |
 
 ### The 13 rules of `static-checks`
 
@@ -78,11 +91,12 @@ It needs Python 3.11 or newer. On Windows the command is `python tools\ci\check_
 | `static-checks` | A file or id the pull request forgot | The table on the Summary page, one row per rule |
 | `build` | A compile error or a failed unit test | "Unit tests" on the Summary page lists each failed test with its reason |
 | `server-start` | The mod crashes a dedicated server, or a data file is broken | "Server start" on the Summary page; the full log is the `server-log` download at the bottom |
-| `build` or `server-start` with "A download server refused 3 tries" | Not the code. A download server was busy | Press **Re-run failed jobs** |
+| `client-start` | The mod crashes the game, or a key, a move or a screen does nothing any more | "Client start" on the Summary page; pictures and log are the `client-pictures` download |
+| `build`, `server-start` or `client-start` with "A download server refused 3 tries" | Not the code. A download server was busy | Press **Re-run failed jobs** |
 
 ## 4. What only you can check
 
-**The game client never starts in CI. Everything a player sees or feels is checked by you, in game.**
+**`client-start` proves that the game starts, draws and does not crash. Whether it looks and feels right is checked by you, in game.**
 
 - How it looks: screens, the book, HUD icons, textures, particles.
 - How it feels: animation timing, hit windows, combat balance, sound.
@@ -107,16 +121,16 @@ Open **Settings > Rules > Rulesets > Default** and set:
 | Block force pushes | On (as it is) | Nobody rewrites `main` |
 | Require a pull request before merging | On, **Required approvals: 0** | Agents open pull requests under your account, and GitHub does not let an author approve their own pull request. With 1 you could merge nothing |
 | Require signed commits | **Off** | Commits from cloud agents are signed. Commits from your PC and from Codex are not, unless you set signing up, and one unsigned commit blocks the merge |
-| Require status checks to pass | **On**, then **Add checks**: `build`, `static-checks`, `server-start` | This is the rule that uses the checks |
+| Require status checks to pass | **On**, then **Add checks**: `build`, `static-checks`, `server-start`, `client-start` | This is the rule that uses the checks |
 | Require branches to be up to date before merging | Off | With it on, every merge forces every other open pull request to update first |
 
-Then press **Save changes**. Type each check name into the search box; a name shows up there once the check has run, and all three have run on `main`.
+Then press **Save changes**. Type each check name into the search box; a name shows up there once the check has run, and `client-start` runs on `main` only after the pull request that brought it.
 
 Three things change once the ruleset is active:
 
 - Nothing can be pushed straight to `main` any more, from your PC or from GitHub's web editor. A tick in the roadmap or a line in `docs/ai-notes.md` goes into the next pull request.
 - If a check cannot run at all, for example a download server is down for hours, set Enforcement status back to Disabled, merge, and set it to Active again.
-- Keep all three names in the list. `server-start` is skipped when `build` fails, and GitHub counts a skipped check as passed, so `server-start` alone would let a broken build through.
+- Keep all four names in the list. `server-start` and `client-start` are skipped when `build` fails, and GitHub counts a skipped check as passed, so they alone would let a broken build through.
 
 ## 6. Add a GameTest
 
@@ -283,7 +297,7 @@ What comes and goes with the path in Epic Fight's skill slots has `gametest/Skil
 - `theSkillOfAWeaponIsClosedToASorcerer`: with an iron sword in the hand the slot for its skill is empty and the key begins nothing; an orb of Death Harvest that arrives then does no harm; the skill is back as soon as he is Human, and stays with `skills.weaponSkills` on.
 - `thePathWaitsForARaisedGuard`: nothing changes while a skill is held.
 
-They do not see that the player's client is told or that its open skill screen follows (`mixin/client/SkillEditScreenMixin`; no check starts a client), and a stand-in player has no ticks, so that a slot is looked at in the tick after a change of path is not proved either.
+They do not see that the player's client is told or that its open skill screen follows (`mixin/client/SkillEditScreenMixin`; `client-start` does not look at it), and a stand-in player has no ticks, so that a slot is looked at in the tick after a change of path is not proved either.
 
 Block, dash and dodge of the four fighting styles have `gametest/DefenseGameTests.java`; the plain rules are in `DefenseRulesTest`:
 
@@ -431,16 +445,16 @@ The empty slot beside the hotbar has `gametest/EmptySlotGameTests.java`, with a 
 
 ## 7. AI review and other options
 
-**Quality here rests on three things: the three CI checks, a critic round by Claude in the project chat, and your test in game. The two free AI reviewers on this repository do not work and are ignored (the author's decision, 2026-12-20).**
+**Quality here rests on three things: the four CI checks, a critic round by Claude in the project chat, and your test in game. The two free AI reviewers on this repository do not work and are ignored (the author's decision, 2026-12-20).**
 
-Default: before a merge, look at the three checks, read the critics' report, run "Test on your PC". Do not wait for CodeRabbit or Copilot.
+Default: before a merge, look at the four checks, read the critics' report, run "Test on your PC". Do not wait for CodeRabbit or Copilot.
 
 | Reviewer | What it did on #18 and #21 | Why it is ignored |
 |---|---|---|
 | CodeRabbit | Skipped drafts, then posted that the repository gets no automatic reviews and reported "Review skipped: manual review required" | Free reviews are rationed and need a manual trigger each time |
 | GitHub Copilot code review | Answered both times that it could not review because the account has no quota left | No quota on the author's account |
 
-Neither is one of the three checks. Never add either as a required check: a pull request would then wait on a review that does not come.
+Neither is one of the four checks. Never add either as a required check: a pull request would then wait on a review that does not come.
 
 ### Remove them (optional, about 3 minutes)
 

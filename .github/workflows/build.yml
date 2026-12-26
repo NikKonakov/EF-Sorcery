@@ -159,10 +159,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends xvfb libgl1-mesa-dri libglx-mesa0 imagemagick
 
-      # New and not proven: until this check has been green once, a failure is only a warning.
       - name: Start the game and let it play
-        id: play
-        continue-on-error: true
         timeout-minutes: 14
         env:
           LIBGL_ALWAYS_SOFTWARE: "true"
@@ -172,7 +169,6 @@ jobs:
 
       - name: Read the log of the game
         if: always()
-        continue-on-error: true
         run: python3 tools/ci/check_server_log.py --client run/client-check/logs/latest.log
 
       # Only the log and the pictures, nothing of the game's own files.
