@@ -63,6 +63,11 @@ final class Brush {
         return place.subtract(eye).dot(ahead);
     }
 
+    /** How far a thing that stands upright has to be turned round y, in radians, so that its x runs to the right of the picture. */
+    double turnToTheView() {
+        return Math.atan2(-right.z, right.x);
+    }
+
     /** The same place, so much nearer to the camera: a flat picture would else stick half in the body it belongs to. */
     Vec3 nearer(Vec3 place, double blocks) {
         return place.subtract(ahead.scale(blocks));

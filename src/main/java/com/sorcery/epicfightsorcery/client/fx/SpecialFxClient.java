@@ -25,7 +25,8 @@ import yesman.epicfight.world.level.block.FractureBlockState;
 
 /**
  * Draws the moments the server tells about ({@code fx/SpecialFx}). The one place that decides what
- * they look like; until the author has picked real effects it uses vanilla particles.
+ * they look like. The energy and the new step are drawn by the mod ({@link DrawnEffect}); the sparks of a parry are still
+ * vanilla particles.
  * <p>
  * Everything here runs on the game's main client thread. {@code dist = Dist.CLIENT} makes NeoForge
  * load this class only on a game client.
@@ -56,6 +57,7 @@ public final class SpecialFxClient {
             case FOCUS_FILLED -> sparksOnTheForearms(level, payload);
             case FLOOR_CRACKED -> cracksUnderAFoot(level, payload);
             case ENERGY_GATHERED -> Aura.gathers(payload.playerId());
+            case NEW_STEP -> NewStepArrows.at(level.getEntity(payload.playerId()));
             case ENERGY_BREAKS_OUT -> EnergyBurst.at(level.getEntity(payload.playerId()));
         }
     }

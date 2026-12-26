@@ -52,6 +52,7 @@
   "ui.epicfight_sorcery.bars.look.plain": "Plain bars",
   "ui.epicfight_sorcery.combat_icon": "Combat icon",
   "ui.epicfight_sorcery.combat_frame": "Red edge of the screen",
+  "ui.epicfight_sorcery.screen_signs": "Signs at the edge of the screen",
   "ui.epicfight_sorcery.book": "Book icon",
   "ui.epicfight_sorcery.empty_slot": "Empty slot",
   "ui.epicfight_sorcery.panel": "Values",

@@ -73,6 +73,11 @@ public final class SpecialFx {
         ofTheBody(player, FxMoment.ENERGY_BREAKS_OUT);
     }
 
+    /** Server. This player has reached a new step. */
+    public static void newStep(ServerPlayer player) {
+        ofTheBody(player, FxMoment.NEW_STEP);
+    }
+
     /** A moment that needs no number: it happens at his own body, and where his fists are each client knows better. */
     private static void ofTheBody(ServerPlayer player, FxMoment moment) {
         if (!ChargeEffects.hidden(player)) {

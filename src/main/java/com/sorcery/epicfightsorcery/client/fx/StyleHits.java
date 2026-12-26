@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -38,6 +39,9 @@ public final class StyleHits {
      * @param feet where the target is seen standing: while the picture waits for the blow he is held in his place
      */
     public static void landed(HitStopPayload blow, @Nullable Entity attacker, Entity target, Vec3 feet, float partialTick) {
+        if (blow.heavy() && attacker != null && attacker == Minecraft.getInstance().player) {
+            ScreenSigns.heavyBlow();
+        }
         FightingStyle style = blow.look().style().orElse(null);
         boolean timed = blow.look().kind() == HitKind.TIMED && EffectSwitches.TIMED_HIT.isOn();
         if (!timed && !EffectSwitches.HITS.isOn() || style == null || attacker == null) {

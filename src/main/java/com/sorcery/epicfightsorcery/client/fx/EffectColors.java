@@ -19,7 +19,14 @@ enum EffectColors {
     /** The lock of a timed hit. */
     GOLD(0x5E3206, 0xB07A1E, 0xE59A1F, 0xF4C84E, 0xFFF6CC),
     /** A curse on a mob. */
-    CURSE(0x2A040C, 0x6A0E20, 0xC2243C, 0xF0564F, 0xFFC9B8);
+    CURSE(0x2A040C, 0x6A0E20, 0xC2243C, 0xF0564F, 0xFFC9B8),
+    /** The player's own body: his heart, and the side a blow came from. */
+    BLOOD(0x2A040C, 0x6A0E20, 0xC2243C, 0xF0564F, 0xFFC9B8),
+    /** What is left when the energy is gone. */
+    ASH(0x2A2733, 0x5B5668, 0x8C8799, 0xC3BFCC, 0xF1EFF5),
+    /** A new step. */
+    STEP_YELLOW(0x7A4E08, 0xD08A10, 0xF7C21E, 0xFFE45C, 0xFFFCD6),
+    STEP_GREEN(0x0F5A1E, 0x1E9A34, 0x4ED34A, 0xA6F56A, 0xF2FFD8);
 
     private final int[] fromDark;
 

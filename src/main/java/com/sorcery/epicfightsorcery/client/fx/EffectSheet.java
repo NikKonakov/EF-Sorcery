@@ -71,6 +71,7 @@ final class EffectSheet extends RenderType {
     private static final int BLADE_WIDTH = 48;
     private static final int BLADE_HEIGHT = 12;
     private static final int VIOLET_WAVES_LEFT = 112;
+    private static final int STEP_WAVES_LEFT = 176;
     private static final int CRACKS_TOP = 352;
     private static final int CRACKS_APART = 48;
     private static final int CRACKS_SIZE = 43;
@@ -101,6 +102,11 @@ final class EffectSheet extends RenderType {
     /** The same in the violet of cursed energy. */
     static Cell energyWave(int picture) {
         return Cell.of(VIOLET_WAVES_LEFT, COATS_TOP + picture * WAVE_HEIGHT, WAVE_WIDTH, WAVE_HEIGHT);
+    }
+
+    /** The rings of a new step. */
+    static Cell stepWave(boolean green, int picture) {
+        return Cell.of(STEP_WAVES_LEFT, COATS_TOP + ((green ? WAVE_PICTURES : 0) + picture) * WAVE_HEIGHT, WAVE_WIDTH, WAVE_HEIGHT);
     }
 
     /** A pane of glass, from whole to broken all over. Between its lines most pixels are empty: one looks through it. */

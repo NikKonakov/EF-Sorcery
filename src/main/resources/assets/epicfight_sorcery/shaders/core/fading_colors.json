@@ -1,0 +1,14 @@
+{
+    "vertex": "epicfight_sorcery:fading_colors",
+    "fragment": "epicfight_sorcery:fading_colors",
+    "attributes": [
+        "Position",
+        "UV0"
+    ],
+    "samplers": [
+        { "name": "Sampler0" }
+    ],
+    "uniforms": [
+        { "name": "Grey", "type": "float", "count": 1, "values": [ 0.0 ] }
+    ]
+}

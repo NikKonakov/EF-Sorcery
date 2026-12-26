@@ -128,8 +128,12 @@ final class TestTools {
                 ShoulderCamera::above, ShoulderCamera::above))
             .row("Shown", List.of(HIT_BOXES.button(), ZoneArrows.SHOWN.button(), FocusCueSign.SHOWN.button(), BALANCE.button()))
             .tab("effects", "Effects")
+            .row("All", List.of(
+                button("All on", "Every effect and sign of this page is drawn, as a player has it", EffectSwitches.HITS.button().problem(), () -> EffectSwitches.areAll(true), () -> EffectSwitches.switchAll(true)),
+                button("All off", "Nothing of this page is drawn: the fight without effects", EffectSwitches.HITS.button().problem(), () -> EffectSwitches.areAll(false), () -> EffectSwitches.switchAll(false))))
             .row("Blows", List.of(EffectSwitches.HITS.button(), EffectSwitches.FIRE.button(), EffectSwitches.TIMED_HIT.button()))
-            .row("Energy", List.of(EffectSwitches.AURA.button()))
+            .row("Energy", List.of(EffectSwitches.AURA.button(), EffectSwitches.ENERGY_EDGE.button(), EffectSwitches.NEW_STEP.button()))
+            .row("Yourself", List.of(EffectSwitches.HEART.button(), EffectSwitches.COLORS.button(), EffectSwitches.SIDE.button(), EffectSwitches.PUSH.button()))
             .row("Mobs", List.of(EffectSwitches.CURSED_MOBS.button()))
             .tab("more", "More")
             .row("Windows", List.of(

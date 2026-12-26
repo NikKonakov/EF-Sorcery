@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
+import java.util.List;
 
 /**
  * The switches of the effects on the tab "Effects" of the test menu, one for each group. They stand apart from the effects
@@ -14,4 +15,22 @@ public final class EffectSwitches {
     public static final ClientSwitch AURA = ClientSwitch.of("aura", "Aura", "What cursed energy does round the body: blocks lift off while he takes his stance and run into his fists");
     public static final ClientSwitch TIMED_HIT = ClientSwitch.of("glass", "Timed hit", "A lock closes round the fist and the glass in it breaks; off, a timed hit looks like another blow with Focus. Only the picture: the move itself is on the tab More");
     public static final ClientSwitch CURSED_MOBS = ClientSwitch.of("curse", "Cursed mobs", "Red blocks that rise from a Cursed mob, and the glow of its eyes");
+    public static final ClientSwitch HEART = ClientSwitch.of("heart", "Heartbeat", "At low health the edge of the picture closes in with every beat");
+    public static final ClientSwitch COLORS = ClientSwitch.of("fade", "Fading colours", "Near death the world loses its colours, the effects keep theirs");
+    public static final ClientSwitch SIDE = ClientSwitch.of("side", "Side of a blow", "A red bow at the side from which he was struck");
+    public static final ClientSwitch PUSH = ClientSwitch.of("push", "Push", "The picture goes a little way in with his own heavy blow");
+    public static final ClientSwitch ENERGY_EDGE = ClientSwitch.of("edges", "Energy at the edge", "Violet at the edge while cursed energy runs out, blue when the Focus is full");
+    public static final ClientSwitch NEW_STEP = ClientSwitch.of("newstep", "New step", "Yellow and green arrows that shoot up when a player reaches a new step");
+
+    /** Every one of them, for the two buttons that switch all at once. */
+    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, TIMED_HIT, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP);
+
+    /** Whether all of them are on, or all of them off. */
+    public static boolean areAll(boolean on) {
+        return ALL.stream().allMatch(effect -> effect.isOn() == on);
+    }
+
+    public static void switchAll(boolean on) {
+        ALL.stream().filter(effect -> effect.isOn() != on).forEach(ClientSwitch::flip);
+    }
 }

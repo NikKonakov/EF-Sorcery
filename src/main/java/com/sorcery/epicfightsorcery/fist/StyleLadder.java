@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.feat.FeatEarnedPayload;
 import com.sorcery.epicfightsorcery.feat.ProgressNotice;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -354,6 +355,7 @@ public final class StyleLadder {
         // The minutes fought at the new step earlier stay: each step has its own clock, and only the command clears one.
         enter(player, step, false);
         PacketDistributor.sendToPlayer(player, new FeatEarnedPayload(toastId(step)));
+        SpecialFx.newStep(player);
         // There is room for one short line, so of two gains the greater one stands there; the book has both.
         ProgressNotice.show(player, Component.translatable(NOTICE, Component.translatable(nameKey(step))),
             SorceryConfig.SPECIAL.energyFrom() == step ? Component.translatable(NOTICE + ".specials") : punchesOf(step));
