@@ -51,7 +51,6 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.gameasset.ColliderPreset;
 import yesman.epicfight.model.armature.HumanoidArmature;
-import yesman.epicfight.registry.entries.EpicFightParticles;
 import yesman.epicfight.registry.entries.EpicFightSounds;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.StunType;
@@ -487,7 +486,7 @@ public final class SorceryStyleHits {
     static GuardZone zone(AnimationAccessor<GuardZone> clip, FightingStyle style, float opens, float closes, float stands, Limb limb) {
         GuardZone zone = new GuardZone(clip, opens, closes, stands, limb.of(Armatures.BIPED.get()));
         struck(zone);
-        zone.addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST);
+        zone.addProperty(AttackPhaseProperty.PARTICLE, SorceryParticles.DRAWN_BLOW);
         Optional<SoundEvent> shock = BlowSounds.ofTheZone(style);
         zone.addProperty(AttackPhaseProperty.HIT_SOUND, BlowSounds.hit(style, shock.isPresent() ? HitKind.COMBO : HitKind.LAST));
         zone.addProperty(AttackPhaseProperty.SWING_SOUND, shock.orElseGet(() -> BlowSounds.swing(style, HitKind.LAST)));
@@ -609,7 +608,7 @@ public final class SorceryStyleHits {
      */
     private static Phase strike(float commits, float opens, float closes, float stands, float next, Limb limb) {
         return new Phase(0.0F, commits, opens, closes, BlowPauseRules.freeAt(stands, next), Float.MAX_VALUE, InteractionHand.MAIN_HAND, limb.of(Armatures.BIPED.get()))
-            .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
+            .addProperty(AttackPhaseProperty.PARTICLE, SorceryParticles.DRAWN_BLOW)
             .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get());
     }
 }

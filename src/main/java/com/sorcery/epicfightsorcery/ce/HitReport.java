@@ -118,11 +118,6 @@ public final class HitReport {
             charged != null ? charged.focusSpent() : 0.0F, charged != null ? charged.extraDamage() : 0.0F,
             ceBefore, ceAfter, player.level().getGameTime())));
 
-        if (charged != null) {
-            // Temporary stand-in for the hit effect the mod does not have yet.
-            ChargeEffects.chargedHit(target, charged.focusSpent());
-        }
-
         // Asked first: the clip's name is read from Epic Fight, which nobody else needs to pay for.
         if (FightLog.reaches(player)) {
             String clip = AttackClip.shortNameOf(player);

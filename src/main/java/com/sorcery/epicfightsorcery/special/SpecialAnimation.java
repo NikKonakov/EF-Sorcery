@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.fist.RunUp;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryParticles;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import java.util.List;
 import java.util.Optional;
@@ -45,7 +46,6 @@ import yesman.epicfight.api.utils.math.OpenMatrix4f;
 import yesman.epicfight.api.utils.math.ValueModifier;
 import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.gameasset.Armatures;
-import yesman.epicfight.registry.entries.EpicFightParticles;
 import yesman.epicfight.registry.entries.EpicFightSounds;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -114,7 +114,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         for (Phase phase : phases) {
             phase.addProperty(AttackPhaseProperty.STUN_TYPE, StunType.NONE)
                 .addProperty(AttackPhaseProperty.SOURCE_TAG, Set.of(EpicFightDamageTypeTags.FINISHER))
-                .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
+                .addProperty(AttackPhaseProperty.PARTICLE, SorceryParticles.DRAWN_BLOW)
                 .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT_HARD.get());
         }
         // Epic Fight allows skills again as soon as the hit window closes. Here the endlag comes first.

@@ -1,0 +1,158 @@
+package com.sorcery.epicfightsorcery.client.fx;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.sorcery.epicfightsorcery.client.fx.EffectSheet.Cell;
+import javax.annotation.Nullable;
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/**
+ * Puts the simple pieces of the effects into the world for one picture: a flat picture that looks at the camera, a small
+ * block, a shock wave. Everything glows, so it is as bright by night as by day.
+ * <p>
+ * Places are world coordinates and sizes are blocks. The game draws the world around the camera, so the camera's place is taken off here.
+ */
+final class Brush {
+
+    private static final int WHITE = 0xFFFFFF;
+    private static final Vec3 UP = new Vec3(0.0, 1.0, 0.0);
+    /** Below this a direction points at the camera or away from it, and says nothing about the picture's own turn. */
+    private static final double NO_DIRECTION = 0.05;
+    /** Straight pieces of the circle of a shock wave. */
+    private static final int WAVE_PIECES = 24;
+
+    /** The six sides of a block: where each looks, and its corners in halves of its size. */
+    private enum Side {
+        UP(new Vector3f(0, 1, 0), new Vector3f(-1, 1, -1), new Vector3f(-1, 1, 1), new Vector3f(1, 1, 1), new Vector3f(1, 1, -1)),
+        DOWN(new Vector3f(0, -1, 0), new Vector3f(-1, -1, -1), new Vector3f(1, -1, -1), new Vector3f(1, -1, 1), new Vector3f(-1, -1, 1)),
+        NORTH(new Vector3f(0, 0, -1), new Vector3f(-1, -1, -1), new Vector3f(-1, 1, -1), new Vector3f(1, 1, -1), new Vector3f(1, -1, -1)),
+        SOUTH(new Vector3f(0, 0, 1), new Vector3f(-1, -1, 1), new Vector3f(1, -1, 1), new Vector3f(1, 1, 1), new Vector3f(-1, 1, 1)),
+        WEST(new Vector3f(-1, 0, 0), new Vector3f(-1, -1, -1), new Vector3f(-1, -1, 1), new Vector3f(-1, 1, 1), new Vector3f(-1, 1, -1)),
+        EAST(new Vector3f(1, 0, 0), new Vector3f(1, -1, -1), new Vector3f(1, 1, -1), new Vector3f(1, 1, 1), new Vector3f(1, -1, 1));
+
+        private final Vector3f looks;
+        private final Vector3f[] corners;
+
+        Side(Vector3f looks, Vector3f... corners) {
+            this.looks = looks;
+            this.corners = corners;
+        }
+    }
+
+    private final VertexConsumer corners;
+    private final Vec3 eye;
+    private final Vec3 ahead;
+    private final Vec3 up;
+    private final Vec3 right;
+
+    Brush(VertexConsumer corners, Camera camera) {
+        this.corners = corners;
+        this.eye = camera.getPosition();
+        this.ahead = new Vec3(camera.getLookVector());
+        this.up = new Vec3(camera.getUpVector());
+        this.right = new Vec3(camera.getLeftVector()).reverse();
+    }
+
+    /** Blocks from the camera's plane to this place, below 0 behind it. */
+    double distanceTo(Vec3 place) {
+        return place.subtract(eye).dot(ahead);
+    }
+
+    /** The same place, so much nearer to the camera: a flat picture would else stick half in the body it belongs to. */
+    Vec3 nearer(Vec3 place, double blocks) {
+        return place.subtract(ahead.scale(blocks));
+    }
+
+    /** What is seen of a direction: its part across the view, shorter the more it points at the camera or away from it. */
+    Vec3 seenOf(Vec3 direction) {
+        return direction.subtract(ahead.scale(direction.dot(ahead)));
+    }
+
+    /**
+     * A picture that looks at the camera.
+     *
+     * @param along the way its right edge points, as far as that can be seen; null = to the right of the screen
+     * @param turn  turned by this much more, in radians, against the clock
+     */
+    void picture(Cell cell, Vec3 middle, double width, double height, @Nullable Vec3 along, double turn) {
+        Vec3 x = onTheScreen(along, right);
+        Vec3 y = x.cross(ahead);
+        Vec3 toTheRight = x.scale(Math.cos(turn)).add(y.scale(Math.sin(turn))).scale(width / 2.0);
+        Vec3 upwards = y.scale(Math.cos(turn)).subtract(x.scale(Math.sin(turn))).scale(height / 2.0);
+        flat(cell, middle, toTheRight, upwards);
+    }
+
+    /** A square picture that looks at the camera and whose top points this way, such as a tongue of fire. */
+    void standing(Cell cell, Vec3 middle, double size, Vec3 top) {
+        Vec3 upwards = onTheScreen(top, up).scale(size / 2.0);
+        flat(cell, middle, ahead.cross(upwards), upwards);
+    }
+
+    private void flat(Cell cell, Vec3 middle, Vec3 toTheRight, Vec3 upwards) {
+        corner(middle.subtract(toTheRight).add(upwards), cell.left(), cell.top(), WHITE);
+        corner(middle.subtract(toTheRight).subtract(upwards), cell.left(), cell.bottom(), WHITE);
+        corner(middle.add(toTheRight).subtract(upwards), cell.right(), cell.bottom(), WHITE);
+        corner(middle.add(toTheRight).add(upwards), cell.right(), cell.top(), WHITE);
+    }
+
+    /** What is seen of a direction, one block long. */
+    private Vec3 onTheScreen(@Nullable Vec3 direction, Vec3 otherwise) {
+        Vec3 seen = direction == null ? Vec3.ZERO : seenOf(direction);
+        return seen.length() < NO_DIRECTION ? otherwise : seen.normalize();
+    }
+
+    /** A small block of one colour. As with the game's blocks the top is the brightest side, and the sides differ. */
+    void block(Vec3 middle, double size, Quaternionf turned, EffectColors colors) {
+        Vector3f looks = new Vector3f();
+        Vector3f corner = new Vector3f();
+        for (Side side : Side.values()) {
+            turned.transform(side.looks, looks);
+            Vec3 face = middle.add(looks.x * size / 2.0, looks.y * size / 2.0, looks.z * size / 2.0);
+            if (eye.subtract(face).dot(new Vec3(looks)) <= 0.0) {
+                continue; // It looks away.
+            }
+            int color = colors.at(looks.y > 0.5F ? 4 : new Vec3(looks).dot(right) < 0.0 ? 3 : 2);
+            for (Vector3f half : side.corners) {
+                turned.transform(half, corner).mul((float) size / 2.0F);
+                corner(middle.add(corner.x, corner.y, corner.z), EffectSheet.WHITE.left(), EffectSheet.WHITE.top(), color);
+            }
+        }
+    }
+
+    /**
+     * A shock wave with depth: an open ring of blocks around the way of a blow, wider at its front.
+     *
+     * @param cell   its skin; the upper edge lies at the front
+     * @param front  the middle of its front
+     * @param way    where it runs, one block long
+     * @param radius of the front
+     * @param depth  from the front to the back
+     * @param flare  by how many blocks for each block of depth it is narrower at the back
+     */
+    void wave(Cell cell, Vec3 front, Vec3 way, double radius, double depth, double flare) {
+        Vec3 aside = way.cross(Math.abs(way.y) < 0.9 ? UP : new Vec3(1.0, 0.0, 0.0)).normalize();
+        Vec3 upwards = aside.cross(way);
+        Vec3 back = front.subtract(way.scale(depth));
+        double behind = Math.max(0.0, radius - depth * flare);
+        Vec3 before = aside;
+        for (int piece = 1; piece <= WAVE_PIECES; piece++) {
+            double angle = 2.0 * Math.PI * piece / WAVE_PIECES;
+            Vec3 now = aside.scale(Math.cos(angle)).add(upwards.scale(Math.sin(angle)));
+            float left = cell.left() + (cell.right() - cell.left()) * (piece - 1) / WAVE_PIECES;
+            float right = cell.left() + (cell.right() - cell.left()) * piece / WAVE_PIECES;
+            corner(front.add(before.scale(radius)), left, cell.top(), WHITE);
+            corner(front.add(now.scale(radius)), right, cell.top(), WHITE);
+            corner(back.add(now.scale(behind)), right, cell.bottom(), WHITE);
+            corner(back.add(before.scale(behind)), left, cell.bottom(), WHITE);
+            before = now;
+        }
+    }
+
+    private void corner(Vec3 place, float u, float v, int color) {
+        corners.addVertex((float) (place.x - eye.x), (float) (place.y - eye.y), (float) (place.z - eye.z))
+            .setUv(u, v).setColor(0xFF000000 | color).setLight(LightTexture.FULL_BRIGHT);
+    }
+}

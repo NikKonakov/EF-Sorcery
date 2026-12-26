@@ -28,6 +28,7 @@ import com.sorcery.epicfightsorcery.fx.FxShape;
 import com.sorcery.epicfightsorcery.flash.FlashLandedPayload;
 import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
+import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
 import com.sorcery.epicfightsorcery.hotbar.EmptySlotPayload;
 import com.sorcery.epicfightsorcery.special.ChasePayload;
@@ -78,7 +79,8 @@ class PayloadsTest {
         new Sent<>(new SorceryStatePayload(7, new SorceryData().toView()), SorceryStatePayload.STREAM_CODEC),
         new Sent<>(new FeatEarnedPayload(ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "ce_guard")),
             FeatEarnedPayload.STREAM_CODEC),
-        new Sent<>(new HitStopPayload(12, false, 34, 150, true, new HitStopPayload.From(56, 350)), HitStopPayload.STREAM_CODEC),
+        new Sent<>(new HitStopPayload(12, false, 34, 150, true, new HitStopPayload.From(56, 350),
+            new HitStopPayload.Look(Optional.of(FightingStyle.FOLDING), HitKind.LAST, true, false)), HitStopPayload.STREAM_CODEC),
         new Sent<>(new ChasePayload(Optional.empty(), 0, 8, 0, Optional.of("epicfight_sorcery:biped/skill/a_wheel"), FocusCue.NONE), ChasePayload.STREAM_CODEC),
         new Sent<>(new ChasePayload(Optional.of(new FollowUpChoice(FightingStyle.FOLDING, Optional.of(SpecialMove.CHASE_FORWARD),
             Optional.of(ChaseRules.Opening.COMBO), Optional.empty())), 0, 0, 0, Optional.empty(), FocusCue.TAKEN),

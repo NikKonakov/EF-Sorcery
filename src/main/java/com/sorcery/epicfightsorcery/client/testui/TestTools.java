@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.client.ShoulderCamera;
 import com.sorcery.epicfightsorcery.client.ShoulderView;
 import com.sorcery.epicfightsorcery.client.book.SorceryBookScreen;
 import com.sorcery.epicfightsorcery.client.dig.BattleDig;
+import com.sorcery.epicfightsorcery.client.fx.EffectSwitches;
 import com.sorcery.epicfightsorcery.client.hud.FocusCueSign;
 import com.sorcery.epicfightsorcery.client.hud.ZoneArrows;
 import com.sorcery.epicfightsorcery.client.ui.ButtonGrid;
@@ -126,6 +127,8 @@ final class TestTools {
                 new UiDial.Range(ShoulderView.ABOVE_MIN, ShoulderView.ABOVE_MAX, ShoulderView.ABOVE_STEP, ShoulderView.SHOULDER.above()),
                 ShoulderCamera::above, ShoulderCamera::above))
             .row("Shown", List.of(HIT_BOXES.button(), ZoneArrows.SHOWN.button(), FocusCueSign.SHOWN.button(), BALANCE.button()))
+            .tab("effects", "Effects")
+            .row("Blows", List.of(EffectSwitches.HITS.button()))
             .tab("more", "More")
             .row("Windows", List.of(
                 window("Values", "Every value the mod keeps about you", HudSpots.PANEL),

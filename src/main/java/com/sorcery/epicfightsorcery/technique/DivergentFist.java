@@ -35,7 +35,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -67,8 +66,8 @@ import yesman.epicfight.api.event.types.entity.DealDamageEvent;
  *       waiting list, one second ahead with the default config.</li>
  *   <li>{@link #strike}: the player tick finds the impact due and delivers it.</li>
  * </ol>
- * Everything runs on the server. What a player sees and hears are the stand-in effects
- * ({@link #standInEffects}), the sound and the hit-stop; the numbers are in the fight log.
+ * Everything runs on the server. What a player sees and hears are the sound and the hit-stop with the picture of
+ * the blow ({@code client/fx/StyleHits}); the numbers are in the fight log.
  */
 public final class DivergentFist {
     private DivergentFist() {}
@@ -627,7 +626,6 @@ public final class DivergentFist {
         // The timed hit gives the stun up for its damage: he hurts the enemy more and lets him strike back.
         boolean stunned = !timed && !targetHeld && DivergentFistRules.impactStuns(landed, killed, targetDown) && stun(target, tuning.stunSeconds());
         if (landed) {
-            standInEffects(player, target);
             // Through the level and not target.playSound: that one leaves out a player who is the target himself.
             target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlowSounds.secondImpact(focusSpent),
                 target.getSoundSource(), 1.0F, 1.0F);
@@ -694,16 +692,5 @@ public final class DivergentFist {
      */
     private static boolean stun(LivingEntity target, float seconds) {
         return Stuns.apply(target, seconds);
-    }
-
-    /**
-     * STAND-IN, to be replaced by the mod's own particles: vanilla's critical-hit sparks, so that
-     * the second impact can be seen at all until those are made. The rules for them are in
-     * {@code docs/agent-coordination.md}, section 4.
-     */
-    private static void standInEffects(ServerPlayer player, LivingEntity target) {
-        // count 12, spread 0.3 blocks in each direction, speed 0.2.
-        player.serverLevel().sendParticles(ParticleTypes.CRIT,
-            target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 12, 0.3, 0.3, 0.3, 0.2);
     }
 }

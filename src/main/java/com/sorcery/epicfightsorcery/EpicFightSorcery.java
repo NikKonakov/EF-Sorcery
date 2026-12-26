@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryItemPresets;
 import com.sorcery.epicfightsorcery.registry.SorceryLivingMotions;
 import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
+import com.sorcery.epicfightsorcery.registry.SorceryParticles;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.sound.CrowdSound;
 import com.sorcery.epicfightsorcery.sound.LaterSound;
@@ -66,6 +67,9 @@ public class EpicFightSorcery {
         // The test UI: debug mode and the panel with the mod's values.
         // It only reads; no rule of the mod depends on it.
         TestUi.init();
+
+        // What a blow asks Epic Fight to show. Before the clips, which name it.
+        SorceryParticles.REGISTRY.register(modEventBus);
 
         // The mod's own sounds. Before the clips, which name them.
         SorcerySounds.REGISTRY.register(modEventBus);

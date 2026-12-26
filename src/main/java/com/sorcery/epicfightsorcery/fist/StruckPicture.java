@@ -90,6 +90,11 @@ public final class StruckPicture {
         return opens + window;
     }
 
+    /** Blocks from a joint to the far end of its limb, along the limb: from the knee to the sole; a hand is its own end. */
+    public static float endOf(String joint) {
+        return joint.startsWith("Leg") ? SHIN : 0.0F;
+    }
+
     /** How far the furthest of the limbs that strike gets, in blocks: ahead or back from the middle of the body, up or down from the floor. */
     private float reach(Pose pose, JointColliderPair[] limbs, Armature body) {
         float middle = FeetOnTheFloor.bound(pose, body, "Root").getTranslation(new Vector3f()).z;
@@ -97,7 +102,7 @@ public final class StruckPicture {
         for (JointColliderPair limb : limbs) {
             String joint = limb.getFirst().getName();
             Vector3f end = FeetOnTheFloor.bound(pose, body, joint)
-                .transformPosition(new Vector3f(0.0F, joint.startsWith("Leg") ? SHIN : 0.0F, 0.0F));
+                .transformPosition(new Vector3f(0.0F, endOf(joint), 0.0F));
             furthest = Math.max(furthest, up * end.y + back * (end.z - middle));
         }
         return furthest;

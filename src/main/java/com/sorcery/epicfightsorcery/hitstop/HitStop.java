@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.fist.StruckPicture;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload.From;
+import com.sorcery.epicfightsorcery.hitstop.HitStopPayload.Look;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.BlackFlash;
@@ -47,7 +48,8 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
 /**
  * Hit-stop: when a hit lands, the picture of both fighters stands still for a moment, and the
  * heavier the hit, the longer it stands. This class is the
- * server's half: it sees the hit, asks {@link HitStopRules} how long, and tells the clients.
+ * server's half: it sees the hit, asks {@link HitStopRules} how long, and tells the clients. The same message tells them what
+ * the blow looks like ({@link HitStopPayload.Look}), so that its effect begins with the held picture.
  * <p>
  * <b>Only the picture stops.</b> The game itself runs on: the clips' own clocks, damage, stuns,
  * knockback, the second impact's delay and the moment the next punch can be pressed are what
@@ -117,7 +119,7 @@ public final class HitStop {
      * @param charged the hit spent Focus
      */
     public static void playerHitLanded(ServerPlayer player, LivingEntity target, float damage, boolean charged) {
-        if (!(damage > 0.0F) || SpecialBlows.hitOfBlow().filter(SpecialHit::holdsNoPicture).isPresent()) {
+        if (!(damage > 0.0F)) {
             return;
         }
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
@@ -157,15 +159,21 @@ public final class HitStop {
         // Not for Epic Fight's own clips: a sword cuts all the way through its swing.
         From from = clip.registryName().getNamespace().equals(EpicFightSorcery.MOD_ID)
             ? new From(attack.getId(), Math.round(StruckPicture.of(attack, strike, patch.getArmature()) * 1000.0F)) : From.AT_ONCE;
-        play(player, player, target, kind, charged, firstOfSwing, strengthOf(SorcererFist.styleOf(weapon), clip, kind), from);
+        Optional<FightingStyle> style = SorcererFist.styleOf(weapon);
+        if (SpecialBlows.hitOfBlow().filter(SpecialHit::holdsNoPicture).isPresent()) {
+            // It is drawn all the same.
+            tellClients(player, target, false, 0.0F, false, from, new Look(style, kind, charged, true));
+        } else {
+            play(player, player, target, new Look(style, kind, charged, false), firstOfSwing, strengthOf(style, clip, kind), from);
+        }
     }
 
     /** Called by {@code technique/DivergentFist} when a second impact has landed. */
     public static void secondImpactLanded(ServerPlayer player, LivingEntity target) {
         // The impact comes about a second after its punch. By then the player is in another punch
         // or walking, and holding them would look like a hitch, not like a blow.
-        play(player, player, target, HitKind.SECOND_IMPACT, false, false,
-            styleStrength(SorceryPlayers.fightingStyleInUse(player)), From.AT_ONCE);
+        Optional<FightingStyle> style = SorceryPlayers.fightingStyleInUse(player);
+        play(player, player, target, new Look(style, HitKind.SECOND_IMPACT, false, false), false, styleStrength(style), From.AT_ONCE);
     }
 
     /**
@@ -176,8 +184,8 @@ public final class HitStop {
      * @param stillInTheBlow he is still in the clip of the blow that was timed
      */
     public static void timedHitLanded(ServerPlayer player, LivingEntity target, boolean stillInTheBlow) {
-        play(player, player, target, HitKind.TIMED, false, stillInTheBlow,
-            styleStrength(SorceryPlayers.fightingStyleInUse(player)), From.AT_ONCE);
+        Optional<FightingStyle> style = SorceryPlayers.fightingStyleInUse(player);
+        play(player, player, target, new Look(style, HitKind.TIMED, false, false), stillInTheBlow, styleStrength(style), From.AT_ONCE);
     }
 
     /**
@@ -189,7 +197,7 @@ public final class HitStop {
         // Asked of the hand that swings: a style belongs to the bare hands, a sword has none.
         Optional<FightingStyle> style = patch == null ? Optional.empty()
             : SorcererFist.styleOf(patch.getHoldingItemCapability(patch.getPrimaryHand()));
-        play(player, player, target, kind, charged, true, styleStrength(style), From.AT_ONCE);
+        play(player, player, target, new Look(style, kind, charged, false), true, styleStrength(style), From.AT_ONCE);
     }
 
     /** Server. A player in battle mode was hurt: if a mob's own blow did it, both are held for a moment. */
@@ -202,7 +210,7 @@ public final class HitStop {
         // A blow: the mob itself touched the player. An arrow, a spell, thorns and an explosion are not.
         boolean blow = source.is(DamageTypes.MOB_ATTACK) || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO);
         if (blow && source.getDirectEntity() instanceof LivingEntity mob && source.getEntity() == mob) {
-            play(patch.getOriginal(), mob, patch.getOriginal(), HitKind.TAKEN, false, true, 1.0F, From.AT_ONCE);
+            play(patch.getOriginal(), mob, patch.getOriginal(), new Look(Optional.empty(), HitKind.TAKEN, false, false), true, 1.0F, From.AT_ONCE);
         }
     }
 
@@ -211,23 +219,31 @@ public final class HitStop {
     // =====================================================================
 
     /** @param reportTo the player whose test panel and fight log show this hit */
-    private static void play(ServerPlayer reportTo, LivingEntity attacker, LivingEntity target, HitKind kind, boolean charged,
+    private static void play(ServerPlayer reportTo, LivingEntity attacker, LivingEntity target, Look look,
                              boolean holdAttacker, float styleStrength, From from) {
+        HitKind kind = look.kind();
+        boolean charged = look.charged();
         float seconds = kind == HitKind.BLACK_FLASH ? BlackFlash.freezeSeconds()
             : HitStopRules.seconds(kind, charged, styleStrength, SorceryConfig.HIT_STOP.hitStopTuning());
         // The impact of a blow with weight is as long as the picture of its kind is held.
         boolean heavy = kind == HitKind.BLACK_FLASH || SpecialBlows.hitOfBlow().map(SpecialHit::impact).filter(kind::equals).isPresent();
         reportTo.setData(SorceryAttachments.LAST_HIT_STOP, Optional.of(
             new LastHitStop(kind, charged, holdAttacker, seconds, from, reportTo.level().getGameTime())));
-        if (!(seconds > 0.0F)) {
+        if (!(seconds > 0.0F) && look.style().isEmpty()) {
             return;
         }
+        tellClients(attacker, target, holdAttacker, seconds, heavy, from, look);
+        if (seconds > 0.0F) {
+            FightLog.note(reportTo, "Hit-stop " + twoDecimals(seconds) + " s: " + kind.words() + (charged ? ", charged" : "")
+                + (holdAttacker ? "." : ", only the target is held."));
+        }
+    }
+
+    private static void tellClients(LivingEntity attacker, LivingEntity target, boolean holdAttacker, float seconds, boolean heavy, From from, Look look) {
         // "Tracking" = the players whose client was told about the target, normally everyone who
         // can see it. "AndSelf" adds the target when the target is a player.
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(target, new HitStopPayload(
-            attacker.getId(), holdAttacker, target.getId(), Math.round(seconds * 1000.0F), heavy, from));
-        FightLog.note(reportTo, "Hit-stop " + twoDecimals(seconds) + " s: " + kind.words() + (charged ? ", charged" : "")
-            + (holdAttacker ? "." : ", only the target is held."));
+            attacker.getId(), holdAttacker, target.getId(), Math.round(seconds * 1000.0F), heavy, from, look));
     }
 
     /** Which kind of hit this clip is, by its place in the combo list of the weapon that swings. */

@@ -46,7 +46,7 @@ public final class SorceryPayloads {
      * when a packet is added or its layout changes, and when an enum that a packet sends gains,
      * loses or reorders a value (enums travel as their place in the list).
      */
-    private static final String PROTOCOL_VERSION = "35";
+    private static final String PROTOCOL_VERSION = "36";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -55,7 +55,7 @@ public final class SorceryPayloads {
         // From the server to a client (playToClient).
         registrar.playToClient(SorceryStatePayload.TYPE, SorceryStatePayload.STREAM_CODEC, SorceryPayloads::handleState);
         FeatNetwork.register(registrar);         // "you earned this feat", which shows the toast
-        HitStop.registerPayloads(registrar);     // hold the picture of these two fighters
+        HitStop.registerPayloads(registrar);     // a blow has landed: hold the picture of both, and how it is drawn
         Chasing.registerPayloads(registrar);     // what the special key gives now: after a hit, a parry or a block
         SpecialCooldowns.registerPayloads(registrar); // which specials of this player have to wait, and for how long
         PerfectDodges.registerPayloads(registrar); // this player's dodge was a perfect one: what came back

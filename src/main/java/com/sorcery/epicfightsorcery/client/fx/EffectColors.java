@@ -1,0 +1,38 @@
+package com.sorcery.epicfightsorcery.client.fx;
+
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+
+/**
+ * The colours of the effects, from the darkest edge to the bright middle, as they are in the effects' texture. The small blocks
+ * that fly about bring their colour from here.
+ * <p>
+ * A colour says which energy it is, the shape says who strikes: blue is the Focus, violet is cursed energy, and a blow
+ * without either is white with an edge in the colour of its style. Base has steel, so that nobody takes it for the Focus.
+ */
+enum EffectColors {
+    BASE(0x43536B, 0x8797AC, 0xB2C2D4, 0xE1E7EE, 0xFFFFFF),
+    BRAWLER(0xC4182F, 0xE8545C, 0xFF7A78, 0xFFCCCB, 0xFFFFFF),
+    POWERHOUSE(0xC87408, 0xEAA834, 0xFFC850, 0xFFEABC, 0xFFFFFF),
+    TRICKSTER(0x0B8E74, 0x4ECCAE, 0x78F2D2, 0xCBFAED, 0xFFFFFF),
+    FOCUS(0x0B2A78, 0x1D56C8, 0x2F7BEA, 0x74C2FF, 0xEAFBFF);
+
+    private final int[] fromDark;
+
+    EffectColors(int... fromDark) {
+        this.fromDark = fromDark;
+    }
+
+    static EffectColors of(FightingStyle style) {
+        return switch (style) {
+            case DIVERGENT -> BASE;
+            case STEP_IN -> BRAWLER;
+            case BRACED -> POWERHOUSE;
+            case FOLDING -> TRICKSTER;
+        };
+    }
+
+    /** @param brightness from 0, the edge, to 4, the middle; what is beyond is taken as the nearest one */
+    int at(int brightness) {
+        return fromDark[Math.clamp(brightness, 0, fromDark.length - 1)];
+    }
+}

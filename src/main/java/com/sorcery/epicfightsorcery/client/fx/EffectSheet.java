@@ -1,0 +1,96 @@
+package com.sorcery.epicfightsorcery.client.fx;
+
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * The one texture of all effects, {@code textures/effect/effects.png}, and where in it each picture is. One texture means
+ * that every effect of a frame is drawn in one go, however many there are.
+ * <p>
+ * It is pixel art without half transparent pixels: an effect goes away by getting smaller and by tearing into pixels, never by
+ * fading. So nothing has to be sorted by its distance, and it looks like a part of the game's world.
+ */
+final class EffectSheet extends RenderType {
+
+    private static final ResourceLocation FILE = ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "textures/effect/effects.png");
+    private static final float WIDTH = 256.0F;
+    private static final float HEIGHT = 512.0F;
+
+    /**
+     * How the sheet is drawn: with the shader of the game's particles, which shader packs know too, seen from both sides, and
+     * hidden by what stands before it.
+     */
+    static final RenderType RENDER_TYPE = create(EpicFightSorcery.MOD_ID + ":effects", DefaultVertexFormat.PARTICLE, VertexFormat.Mode.QUADS, 1536, false, false,
+        CompositeState.builder()
+            .setShaderState(new ShaderStateShard(GameRenderer::getParticleShader))
+            .setTextureState(new TextureStateShard(FILE, false, false))
+            .setTransparencyState(NO_TRANSPARENCY)
+            .setCullState(NO_CULL)
+            .setLightmapState(LIGHTMAP)
+            .createCompositeState(false));
+
+    /** A place in the sheet, in shares of its width and height. */
+    record Cell(float left, float top, float right, float bottom) {
+
+        private static Cell of(int x, int y, int width, int height) {
+            return new Cell(x / WIDTH, y / HEIGHT, (x + width) / WIDTH, (y + height) / HEIGHT);
+        }
+    }
+
+    /** Pictures of one hit, from the first moment to the last. */
+    static final int HIT_PICTURES = 6;
+    /** Pictures of a tongue of fire that dies. */
+    static final int LICK_PICTURES = 6;
+    /** Rows of blocks that a shock wave loses one after the other. */
+    static final int WAVE_PICTURES = 6;
+
+    /** A plain white pixel, for whatever brings its colour itself. */
+    static final Cell WHITE = Cell.of(244, 4, 1, 1);
+
+    private static final int HIT_SIZE = 32;
+    private static final int WAVE_LEFT = 192;
+    private static final int WAVE_WIDTH = 48;
+    private static final int WAVE_HEIGHT = 8;
+    private static final int FIRE_TOP = 256;
+    private static final int FIRE_SIZE = 16;
+    private static final int LICKS_LEFT = 128;
+
+    private EffectSheet(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean affectsCrumbling, boolean sortOnUpload, Runnable setUp, Runnable clear) {
+        super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setUp, clear);
+        throw new UnsupportedOperationException("Only its constants are used; it extends RenderType because its parts are protected");
+    }
+
+    /**
+     * The shape a style's blow leaves.
+     *
+     * @param focus in the blue of the Focus and not in the colour of the style
+     */
+    static Cell hit(FightingStyle style, boolean focus, int picture) {
+        return Cell.of(picture * HIT_SIZE, (row(style) + (focus ? FightingStyle.values().length : 0)) * HIT_SIZE, HIT_SIZE, HIT_SIZE);
+    }
+
+    /** The skin of a shock wave. Its upper edge is the rim that runs ahead. */
+    static Cell wave(FightingStyle style, boolean focus, int picture) {
+        return Cell.of(WAVE_LEFT, ((focus ? FightingStyle.values().length : row(style)) * WAVE_PICTURES + picture) * WAVE_HEIGHT, WAVE_WIDTH, WAVE_HEIGHT);
+    }
+
+    /** A small tongue of the Focus's fire. */
+    static Cell lick(int picture) {
+        return Cell.of(LICKS_LEFT + picture * FIRE_SIZE, FIRE_TOP, FIRE_SIZE, FIRE_SIZE);
+    }
+
+    /** The rows of the sheet, named here so that a new order of the styles moves no picture. */
+    private static int row(FightingStyle style) {
+        return switch (style) {
+            case DIVERGENT -> 0;
+            case STEP_IN -> 1;
+            case BRACED -> 2;
+            case FOLDING -> 3;
+        };
+    }
+}

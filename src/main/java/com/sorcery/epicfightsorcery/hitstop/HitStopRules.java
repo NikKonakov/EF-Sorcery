@@ -14,7 +14,7 @@ public final class HitStopRules {
     /** No hold is longer than this, whatever the config multiplies: a longer one would look like a frozen game. */
     public static final float MAX_SECONDS = 1.0F;
 
-    /** A hold shorter than this is less than one picture at 60 pictures a second. It is not sent at all. */
+    /** A hold shorter than this is less than one picture at 60 pictures a second, so nobody is held. */
     public static final float MIN_SECONDS = 0.015F;
 
     /**

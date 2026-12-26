@@ -124,7 +124,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── testui/                      # debug mode and the test panel's rows (server side)
 ├── fightlog/                    # the fight log: what a fight did, on the HUD and in a file, debug mode only
 ├── text/                        # one way to write a number in chat, the fight log and the test panel
-├── hitstop/                     # hit-stop: which hit holds the picture, and for how long
+├── hitstop/                     # hit-stop: which hit holds the picture, for how long, and what its effect is made of
 ├── sound/                       # the mod's own sounds: which blow sounds how, the feet in a dodge, and the step in a style's walk and run
 ├── hotbar/                      # the empty slot beside a Sorcerer's hotbar: bare hands whatever he picks up
 ├── mixin/                       # the few changes made inside Epic Fight's own classes and, for the empty slot, the game's (client/: only on a game client)
@@ -136,7 +136,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── hint/                        # hints at a later version: the line a dying Cursed mob sometimes says
 ├── client/                      # client-only code: book screen, mob renderers, HUD (hud/), test panel and
 │                                #   fight log (testui/), the held picture of the hit-stop (hitstop/), the
-│                                #   effects of moves with energy (fx/), the energy key (charge/), the notice of a
+│                                #   effects in the world, drawn by the mod (fx/), the energy key (charge/), the notice of a
 │                                #   new feat (feat/), the settings screen of /sorcery config
 │   ├── book/                    # the book's screen and pages; the moving backgrounds (backdrop/); the
 │   │                            #   window's frame, its living edges, the black lightning and its
@@ -145,7 +145,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 │   └── ui/                      # the interface: UiBuilder, its colors and buttons, windows with
 │                                #   a title bar, and the F7 screen on which all of it is used
 ├── gametest/                    # tests that run inside a dedicated server (./gradlew runGameTestServer)
-└── registry/                    # animations, movesets, item presets, skills, attachments, items, the creative tab, entities, tags
+└── registry/                    # animations, movesets, item presets, skills, attachments, items, the creative tab, entities, particles, tags
 src/test/java/                   # unit tests, run by ./gradlew build
 src/main/resources/
 ├── META-INF/neoforge.mods.toml  # mod metadata and dependencies

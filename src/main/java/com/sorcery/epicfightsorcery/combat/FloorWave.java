@@ -29,8 +29,6 @@ import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.api.utils.LevelUtil;
 import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.server.SPCreateTerrainFracture;
-import yesman.epicfight.particle.HitParticleType;
-import yesman.epicfight.registry.entries.EpicFightParticles;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
@@ -185,19 +183,13 @@ public final class FloorWave {
             .sorted(Comparator.comparingDouble(block -> block.getCenter().subtract(place).horizontalDistanceSqr())).toList();
     }
 
-    /** One hit on one target: the inner part of Epic Fight's {@code AttackAnimation.hurtCollidingEntities}. Nobody is hit twice by one swing. */
+    /** One hit on one target: the inner part of Epic Fight's {@code AttackAnimation.hurtCollidingEntities}. Nobody is hit twice by one swing. Its picture comes with the hit-stop. */
     public static void hit(ServerPlayerPatch patch, EpicFightDamageSource source, LivingEntity target, SoundEvent sound) {
-        hit(patch, source, target, sound, EpicFightParticles.AIR_BURST.get());
-    }
-
-    /** The same with another picture on the target. */
-    public static void hit(ServerPlayerPatch patch, EpicFightDamageSource source, LivingEntity target, SoundEvent sound, HitParticleType picture) {
-        hit(patch, source, target, sound, 1.0F, 1.0F, picture);
+        hit(patch, source, target, sound, 1.0F, 1.0F);
     }
 
     /** The same, heard with this volume and pitch. */
-    public static void hit(ServerPlayerPatch patch, EpicFightDamageSource source, LivingEntity target, SoundEvent sound, float volume, float pitch,
-                           HitParticleType picture) {
+    public static void hit(ServerPlayerPatch patch, EpicFightDamageSource source, LivingEntity target, SoundEvent sound, float volume, float pitch) {
         if (!target.isAlive() || patch.getCurrentlyAttackTriedEntities().contains(target) || patch.isTargetInvulnerable(target)) {
             return;
         }
@@ -208,7 +200,6 @@ public final class FloorWave {
         target.invulnerableTime = invulnerableBefore;
         if (result.resultType.dealtDamage()) {
             target.level().playSound(null, target.getX(), target.getY(), target.getZ(), sound, target.getSoundSource(), volume, pitch);
-            picture.spawnParticleWithArgument((ServerLevel) target.level(), target, patch.getOriginal());
         }
         patch.getCurrentlyAttackTriedEntities().add(target);
         if (result.resultType.shouldCount()) {

@@ -53,7 +53,6 @@ import yesman.epicfight.api.event.types.player.SkillCastEvent;
 import yesman.epicfight.api.event.types.player.SkillConsumeEvent;
 import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.registry.entries.EpicFightMobEffects;
-import yesman.epicfight.registry.entries.EpicFightParticles;
 import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
 import yesman.epicfight.registry.entries.EpicFightSkills;
 import yesman.epicfight.skill.Skill;
@@ -543,7 +542,7 @@ public final class StyleDefense {
             : FloorWave.inFrontOf(player, player.position(), patch.getYRot(), SorceryConfig.STYLE.punishReach.get(), PUNISHES_AHEAD).stream().findFirst();
         patch.removeHurtEntities();
         enemy.ifPresent(met ->
-            FloorWave.hit(patch, punish.blow(patch), met, BlowSounds.hit(punish.style(), HitKind.COMBO), EpicFightParticles.HIT_BLUNT.get()));
+            FloorWave.hit(patch, punish.blow(patch), met, BlowSounds.hit(punish.style(), HitKind.COMBO)));
         if (ofAParry) {
             noPunishIsComing(patch);
         }

@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client.hitstop;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.client.fx.StyleHits;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
 import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
@@ -50,6 +51,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * touches a body before the arm is stretched ({@code fist/StruckPicture}). Until then the target already gives way, but
  * stays in his place, so that the fist arrives in him and not behind him.
  * <p>
+ * The effect of the blow begins together with the hold ({@code client/fx/StyleHits}).
+ * <p>
  * After a heavy hit the target is held a moment later, folded over, and its held picture shudders.
  * <p>
  * Everything here runs on the game's main client thread. {@code dist = Dist.CLIENT} makes
@@ -86,9 +89,9 @@ public final class HitStopClient {
      */
     private record Waiting(HitStopPayload asked, @Nullable LivingEntity target, Vec3 position, double since) {
 
-        /** The impact of a heavy hit keeps him in his place in the game itself. */
+        /** The impact of a heavy hit keeps him in his place in the game itself, and a hold of 0 milliseconds holds nobody. */
         private boolean holdsInPlace(LivingEntity entity) {
-            return entity == target && !asked.heavy();
+            return entity == target && !asked.heavy() && asked.milliseconds() > 0;
         }
     }
 
@@ -166,9 +169,13 @@ public final class HitStopClient {
                 (float) ((now - waiting.since()) / TICKS_PER_SECOND));
             if (wait == HitStopRules.Wait.IS_OVER) {
                 begin(minecraft.level, payload, waiting.since(), now, partialTick);
-            } else if (wait == HitStopRules.Wait.BROKEN_OFF && waiting.target() != null && waiting.holdsInPlace(waiting.target())) {
-                // No hold, but he goes to where the game has him in a few pictures and not in one.
-                hold(waiting.target(), LETS_GO, partialTick, null);
+            } else if (wait == HitStopRules.Wait.BROKEN_OFF && waiting.target() != null) {
+                // It has landed all the same.
+                drawBlow(minecraft.level, payload, now, partialTick);
+                if (waiting.holdsInPlace(waiting.target())) {
+                    // No hold, but he goes to where the game has him in a few pictures and not in one.
+                    hold(waiting.target(), LETS_GO, partialTick, null);
+                }
             }
             return wait != HitStopRules.Wait.GOES_ON;
         });
@@ -185,6 +192,8 @@ public final class HitStopClient {
     private static void begin(Level level, HitStopPayload payload, double touched, double now, float partialTick) {
         Entity attacker = level.getEntity(payload.attackerId());
         Entity target = level.getEntity(payload.targetId());
+        // Before he is held: from then on he is drawn somewhere else.
+        drawBlow(level, payload, now, partialTick);
         if (payload.holdsHim()) {
             hold(attacker, payload.seconds(), partialTick, null);
         }
@@ -193,6 +202,15 @@ public final class HitStopClient {
             FOLDING.add(new Folding(payload.targetId(), payload.seconds() - (float) ((folded - now) / TICKS_PER_SECOND), folded, between(attacker, target)));
         } else {
             hold(target, payload.seconds(), partialTick, null);
+        }
+    }
+
+    /** The effect stands where the target is seen. In the game itself he may be on his way already. */
+    private static void drawBlow(Level level, HitStopPayload payload, double now, float partialTick) {
+        Entity target = level.getEntity(payload.targetId());
+        if (target != null) {
+            Vec3 shift = target instanceof LivingEntity living ? shift(living, now, partialTick) : Vec3.ZERO;
+            StyleHits.landed(payload, level.getEntity(payload.attackerId()), target, target.getPosition(partialTick).add(shift), partialTick);
         }
     }
 

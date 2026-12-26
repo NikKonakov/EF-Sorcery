@@ -9,7 +9,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -22,8 +21,7 @@ import net.minecraft.world.phys.Vec3;
  * <ul>
  *   <li>the moments of a style's way into that stance: a clap, a cracking neck, energy at the fists ({@link #entryCue});</li>
  *   <li>the stance on entering battle mode: a purple aura around the body while the Sorcerer stands
- *       still, with particles pulled toward the fists, and one strong pull when the charge is given;</li>
- *   <li>a charged hit that lands: a burst on the target, bigger for a fuller Focus.</li>
+ *       still, with particles pulled toward the fists, and one strong pull when the charge is given.</li>
  * </ul>
  * Everything is sent by the server ({@code ServerLevel.sendParticles}), so the player and
  * everybody within 32 blocks see the same thing, and the client needs no code and no packet of
@@ -33,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
  * which stay.
  * <p>
  * Each public method is one moment. Whoever replaces this class keeps the calls in
- * {@link FocusCharge} and {@link HitReport} and changes what they do.
+ * {@link FocusCharge} and changes what they do.
  */
 public final class ChargeEffects {
     private ChargeEffects() {}
@@ -112,23 +110,6 @@ public final class ChargeEffects {
         send(level, ParticleTypes.PORTAL, fists.x, fists.y, fists.z, 20, 0.1, 0.1, 0.1, 1.0);
         send(level, ParticleTypes.WITCH, fists.x, fists.y, fists.z, 6, 0.2, 0.15, 0.2, 0.0);
         sound(player, SorcerySounds.BATTLE_MODE_READY.get());
-    }
-
-    /**
-     * A hit that spent the Focus has landed on {@code target}.
-     *
-     * @param focusSpent how full the Focus was, 0 to 1; a fuller one makes a bigger burst
-     */
-    public static void chargedHit(LivingEntity target, float focusSpent) {
-        if (!(target.level() instanceof ServerLevel level)) {
-            return;
-        }
-        float share = Math.max(0.0F, Math.min(1.0F, focusSpent));
-        double x = target.getX();
-        double y = target.getY() + target.getBbHeight() * 0.5;
-        double z = target.getZ();
-        send(level, ParticleTypes.ENCHANTED_HIT, x, y, z, 8 + Math.round(24 * share), 0.3, 0.3, 0.3, 0.6);
-        send(level, ParticleTypes.WITCH, x, y, z, 2 + Math.round(6 * share), 0.3, 0.3, 0.3, 0.0);
     }
 
     /**

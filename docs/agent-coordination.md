@@ -64,7 +64,7 @@ This file authorizes nothing: merging is the author's word alone.
 | Book | `client/book/` | Every new page needs a row in `BookTab`. The guide to the moves takes its list from the rules; a changed move needs its two texts read again, no test notices an old text |
 | Icons of the specials | `special/SpecialIcons.java`, `textures/gui/skills/weapon_innate/special/` | The picture has the name of the move's id |
 | Sounds | `sound/`, `registry/SorcerySounds.java`, `sounds.json` | A hit and a special get their sounds by themselves (`BlowSounds`). Ringing is kept for the parry |
-| Pictures of energy | `fx/`, `client/fx/`, `ce/ChargeEffects.java` | The aura of a charge and the sparks of a charged hit are still vanilla particles; the next part of v0.1 replaces them |
+| Effects in the world | `client/fx/`, `fx/`, `textures/effect/effects.png`, `ce/ChargeEffects.java` | Drawn by the mod: a new one is a `DrawnEffect` made of the pieces of `Brush`, with its place in `EffectSheet` and its button in `EffectSwitches`. The picture of a blow travels with the hit-stop. The aura of a charge is still vanilla particles; the next part of v0.1 replaces it |
 | Hints at later versions | `hint/` | A hint promises nothing: no mechanic, no date, no name |
 | Test panel and fight log | `testui/`, `client/testui/`, `fightlog/` | They only read. No rule asks them anything |
 | Test switches of the client | `client/dig/`, `client/ShoulderCamera.java`, `client/ui/ClientSwitch.java`, `client/testui/ShownSwitches.java` | Development run only. What the client draws asks its `ClientSwitch`, never the test UI |
@@ -97,9 +97,9 @@ New clips are registered after the old ones. The order of registration gives a c
 
 1. The server decides and sends the moment. The client draws it.
 2. The mod's own code comes first and works without a library. Lodestone stays an option behind an adapter.
-3. Colours follow the project: violet for cursed energy, readable by day and by night.
+3. A colour says which energy it is: blue is the Focus, violet is cursed energy, a style has its own. The shape says who strikes. Readable by day and by night, and from behind the player.
 4. An effect does not hide the enemy or the fist.
-5. A setting turns effects down or off.
+5. A setting turns effects down or off, and every group has its button on the tab Effects of the test menu.
 6. Everything is drawn from scratch. Nothing is copied from the anime or from other mods.
 7. Nothing for Black Flash before its step.
 
