@@ -105,6 +105,7 @@ public final class BodySettles {
                 mix(pose, stance, joint + SIDES[side], part);
             }
         }
+        leanOn(pose, motion.lean(stood) * letsGo * moves);
         // The eyes stay on the enemy whatever the shoulders do, and so does the arm that struck, mostly.
         Quaternionf ahead = rotation(turned(FeetOnTheFloor.bound(stance, body, "Head")));
         turnTo(pose, body, "Head", looks.slerp(ahead, Math.max(0.0F, chest)).get(new Matrix3f()));
@@ -128,12 +129,15 @@ public final class BodySettles {
         for (Leg leg : legs) {
             leg.bend(pose, body);
         }
-        leanOn(pose, motion.lean(stood) * letsGo * moves);
     }
 
-    /** Leans the chest on, the way Epic Fight itself bends it when the player looks up or down, and on top of that. */
+    /**
+     * Leans the chest on, the way Epic Fight itself bends it when the player looks up or down, and on top of that.
+     *
+     * @param degrees above 0 forward, below 0 back. Epic Fight's own pitch of a blow counts the other way: above 0 is up
+     */
     public static void leanOn(Pose pose, float degrees) {
-        pose.orElseEmpty("Chest").frontResult(JointTransform.rotation(QuaternionUtils.XP.rotationDegrees(-degrees)),
+        pose.orElseEmpty("Chest").frontResult(JointTransform.rotation(QuaternionUtils.XP.rotationDegrees(degrees)),
             OpenMatrix4f::mulAsOriginInverse);
     }
 

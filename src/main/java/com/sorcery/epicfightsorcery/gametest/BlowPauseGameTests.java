@@ -47,6 +47,7 @@ import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.asset.JsonAssetLoader;
 import yesman.epicfight.api.model.Armature;
+import yesman.epicfight.api.utils.math.OpenMatrix4f;
 import yesman.epicfight.registry.entries.EpicFightSkills;
 import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.SkillSlots;
@@ -258,6 +259,38 @@ public final class BlowPauseGameTests {
         }
         helper.assertTrue(drawn > 0.5F && wrong.isEmpty(), "drawn " + drawn + "; " + String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /** The weight runs on into the blow: right after it the chest is further forward than drawn, and leaning on means forward. */
+    @GameTest(template = "empty")
+    public static void theChestLeansOnWithTheBlow(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(style).combo().getFirst();
+            Armature body = hit.get().getArmature().get();
+            Pose stance = wholePose(SorceryFightingStyles.living(style).idle(), 0.0F);
+            float stands = BlowPause.of(hit.get()).orElseThrow().standsAt();
+            float drawn = chestForward(wholePose(hit, stands), stance, body);
+            Pose on = wholePose(hit, stands);
+            BodySettles.leanOn(on, 5.0F);
+            Pose back = wholePose(hit, stands);
+            BodySettles.leanOn(back, -5.0F);
+            Pose settled = wholePose(hit, stands);
+            BodySettles.settle(settled, stance, body, BodySettles.struckArms(settled, body), PauseMotion.of(style), 0.1F, 1.0F);
+            if (!(chestForward(on, stance, body) > drawn && chestForward(back, stance, body) < drawn && chestForward(settled, stance, body) > drawn)) {
+                wrong.add(style + ": drawn " + drawn + ", leaning on " + chestForward(on, stance, body) + ", back " + chestForward(back, stance, body)
+                    + ", in the pause " + chestForward(settled, stance, body));
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** How far the chest leans to where he looks in his stance: 0 upright, 1 lying on his face. */
+    private static float chestForward(Pose pose, Pose stance, Armature body) {
+        OpenMatrix4f head = body.getBoundTransformFor(stance, body.searchJointByName("Head"));
+        OpenMatrix4f chest = body.getBoundTransformFor(pose, body.searchJointByName("Chest"));
+        return -(chest.m10 * head.m20 + chest.m12 * head.m22) / (float) Math.hypot(head.m20, head.m22);
     }
 
     /** A dodge starts at once out of the pause of every hit. */

@@ -58,8 +58,8 @@ class PauseMotionTest {
             }
             assertTrue(furthest < -0.03F && furthest > -0.2F, style + " goes on by " + furthest);
             assertTrue(lowest > 0.02F && lowest < 0.12F, style + " sinks by " + lowest);
-            // A part of the way, or the struck pose could not be read any more.
-            assertTrue(motion.chest(PAUSE + 0.1F, 1.0F) > 0.15F && motion.chest(PAUSE + 0.1F, 1.0F) < 0.4F, style.toString());
+            // A part of the way, or the struck pose could not be read any more. Braced gives hardly any ground.
+            assertTrue(motion.chest(PAUSE + 0.1F, 1.0F) > (style == FightingStyle.BRACED ? 0.05F : 0.15F) && motion.chest(PAUSE + 0.1F, 1.0F) < 0.4F, style.toString());
             assertTrue(motion.struckArm(PAUSE) < 0.1F, style + " pulls the fist back");
         }
     }

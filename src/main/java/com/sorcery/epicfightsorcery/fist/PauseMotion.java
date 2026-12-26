@@ -40,13 +40,13 @@ public record PauseMotion(float overshoots, float within, float gathers, float f
     private static final float LONGEST_BREATH = 1.8F;
 
     /** Itadori: a quick spring, and he is ready for the next step before anybody else. */
-    private static final PauseMotion STEP_IN = new PauseMotion(0.12F, 0.07F, 0.32F, 0.15F, 0.44F, 0.115F, 0.36F, 0.26F, 6.0F, 1.2F);
-    /** Todo: heavy. He sinks into the blow and rises slowly. */
-    private static final PauseMotion BRACED = new PauseMotion(0.12F, 0.15F, 0.20F, 0.24F, 0.52F, 0.105F, 0.95F, 0.60F, 8.0F, 2.5F);
+    private static final PauseMotion STEP_IN = new PauseMotion(0.12F, 0.07F, 0.32F, 0.15F, 0.44F, 0.115F, 0.36F, 0.26F, 3.0F, 1.2F);
+    /** Todo: resolve. He sinks deep into the blow and stays in it, as if the place were his; he hardly goes back. */
+    private static final PauseMotion BRACED = new PauseMotion(0.15F, 0.16F, 0.08F, 0.30F, 0.60F, 0.135F, 1.30F, 0.50F, 4.0F, 3.5F);
     /** The plain style: short and economical, the guard closes at once. */
-    private static final PauseMotion DIVERGENT = new PauseMotion(0.05F, 0.07F, 0.30F, 0.09F, 0.34F, 0.055F, 0.48F, 0.24F, 4.5F, 1.5F);
+    private static final PauseMotion DIVERGENT = new PauseMotion(0.05F, 0.07F, 0.30F, 0.09F, 0.34F, 0.055F, 0.48F, 0.24F, 2.5F, 1.5F);
     /** Mahito: the turn runs on and swings out loosely. */
-    private static final PauseMotion FOLDING = new PauseMotion(0.17F, 0.12F, 0.26F, 0.20F, 0.55F, 0.080F, 0.62F, 0.50F, 5.0F, 2.0F);
+    private static final PauseMotion FOLDING = new PauseMotion(0.17F, 0.12F, 0.26F, 0.20F, 0.55F, 0.080F, 0.62F, 0.50F, 3.0F, 2.0F);
 
     public static PauseMotion of(FightingStyle style) {
         return switch (style) {
@@ -133,7 +133,7 @@ public record PauseMotion(float overshoots, float within, float gathers, float f
         return ease(stood, 0.0F, KNEES_GIVE_WITHIN);
     }
 
-    /** Degrees the chest leans on. */
+    /** Degrees the chest leans on, forward. Breathing in raises it. */
     public float lean(float stood) {
         float breath = this.breathes * (float) Math.sin(2.0 * Math.PI * Math.max(0.0F, stood - this.within) / LONGEST_BREATH);
         return this.leans * ease(stood, 0.0F, this.within * 1.3F) * (1.0F - 0.6F * ease(stood, this.from, this.until)) - breath;
