@@ -17,7 +17,7 @@ final class StepHint {
             hint.add(Component.translatable(node.nameKey()), colorOf(node.state()), 0);
         }
         if (node.descriptionKey() != null) {
-            hint.add(Component.translatable(node.descriptionKey()), BookColors.TEXT, HintBox.GAP);
+            hint.tell(Component.translatable(node.descriptionKey()), HintBox.GAP);
         }
         switch (node.goalView()) {
             case NONE -> {

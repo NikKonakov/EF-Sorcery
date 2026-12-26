@@ -22,7 +22,7 @@ import net.minecraft.network.chat.Component;
  */
 final class KillsLeftView {
 
-    static final int WIDTH = StyleSign.PLATE_WIDTH;
+    static final int WIDTH = 66;
     /** The icons of the specials at half their size. */
     private static final float ICON_SCALE = 0.5F;
     private static final int ICON = (int) (StyleSign.SIZE * ICON_SCALE);
@@ -113,7 +113,7 @@ final class KillsLeftView {
     private HintBox hintOf(SpecialGoal special) {
         SpecialMove move = special.move();
         HintBox hint = MovesPage.of(this.style).stream().filter(line -> line.id().equals(move.id())).findFirst()
-                .map(line -> MovesView.hintOf(this.font, this.accent, this.style, line))
+                .map(line -> MovesView.hintWithMoment(this.font, this.accent, this.style, line))
                 .orElseGet(() -> new HintBox(this.font, this.accent).add(Component.translatable(BookMove.nameKey(move.id())), BookColors.GOLD, 0));
         Component count = Component.translatable("book.epicfight_sorcery.style.count", special.done(), special.goal());
         return hint.add(Component.translatable("book.epicfight_sorcery.style.goal_and_count",

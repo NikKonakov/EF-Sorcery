@@ -1,12 +1,9 @@
 package com.sorcery.epicfightsorcery.client.book;
 
 import com.sorcery.epicfightsorcery.book.BookText;
-import com.sorcery.epicfightsorcery.client.ui.UiAccent;
-import com.sorcery.epicfightsorcery.client.ui.UiTheme;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
@@ -19,22 +16,8 @@ final class StyleSign {
     /** The icons are 34 x 34 pixels ({@link SpecialIcons}). */
     static final int SIZE = 34;
 
-    /** The plate on the Style page that names the player's style. */
-    static final int PLATE_WIDTH = 66;
-    static final int PLATE_HEIGHT = 54;
-    private static final int SOLID = 0xFF000000;
-
     static void drawIcon(GuiGraphics graphics, FightingStyle style, int x, int y) {
         graphics.blit(SpecialIcons.of(moveOf(style)), x, y, 0.0F, 0.0F, SIZE, SIZE, SIZE, SIZE);
-    }
-
-    /** The plate with the icon and the name under it. */
-    static void drawPlate(GuiGraphics graphics, Font font, FightingStyle style, int x, int y) {
-        UiAccent accent = StyleLook.of(style).accent();
-        UiTheme.hint(graphics, x, y, PLATE_WIDTH, PLATE_HEIGHT, accent);
-        drawIcon(graphics, style, x + (PLATE_WIDTH - SIZE) / 2, y + 4);
-        Component name = nameOf(style);
-        graphics.drawString(font, name, x + (PLATE_WIDTH - font.width(name) + 1) / 2, y + PLATE_HEIGHT - 12, SOLID | accent.light(), false);
     }
 
     static Component nameOf(FightingStyle style) {

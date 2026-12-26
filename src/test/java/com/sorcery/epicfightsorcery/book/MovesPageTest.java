@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.FollowUps;
 import com.sorcery.epicfightsorcery.special.PutAside;
+import com.sorcery.epicfightsorcery.special.SpecialCooldown;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
@@ -71,17 +72,15 @@ class MovesPageTest {
         }
     }
 
-    /** A leap that no hit opens has no line: the leap before it names it. */
+    /** A leap that no hit opens has no line: the text of the first leap says how many come in a row. */
     @Test
-    void everyLeapIsListedOrNamedByTheOneBefore() {
+    void everyLeapThatAHitOpensHasOneLine() {
         List<BookMove> leaps = specials(FightingStyle.FOLDING);
         for (SpecialMove leap : SpecialMove.values()) {
             if (!leap.isLeap() || PutAside.is(leap)) {
                 continue;
             }
             assertEquals(MovesPage.needsALeap(leap) ? 0 : 1, leaps.stream().filter(line -> line.id().equals(leap.id())).count(), leap.id());
-            assertEquals(MovesPage.needsALeap(leap),
-                leaps.stream().anyMatch(line -> MovesPage.leapsBehind(line).contains(BookMove.nameKey(leap.id()))), leap.id());
         }
     }
 
@@ -100,6 +99,17 @@ class MovesPageTest {
         }
     }
 
+    /** The word on the page and the cooldown are one thing: what prolongs a combo has to rest. */
+    @Test
+    void theExtendersAreTheSpecialsWithACooldown() {
+        for (FightingStyle style : FightingStyle.values()) {
+            for (BookMove move : specials(style)) {
+                boolean rests = SpecialCooldown.MOVES.stream().anyMatch(special -> special.id().equals(move.id()));
+                assertEquals(rests && move.when().afterAHit(), move.group() == Group.EXTENDERS, style + ": " + move.id());
+            }
+        }
+    }
+
     /** An extender keeps the enemy near, so no leap that throws him away can be one. */
     @Test
     void noExtenderThrowsTheEnemyAway() {
@@ -109,18 +119,6 @@ class MovesPageTest {
             if (extenders.stream().anyMatch(line -> line.id().equals(leap.id()))) {
                 assertTrue(ChaseRules.leavesHimStanding(leap), leap.id());
             }
-        }
-    }
-
-    /** A leap may lead to the next one: the cursor names those before. */
-    @Test
-    void everyLeapIsNamedWhereItLeads() {
-        List<BookMove> leaps = specials(FightingStyle.FOLDING);
-        for (SpecialMove leap : SpecialMove.values()) {
-            String next = ChaseRules.after(leap).id();
-            boolean named = leaps.stream().filter(line -> line.id().equals(next))
-                .anyMatch(line -> MovesPage.leapsBefore(line).contains(BookMove.nameKey(leap.id())));
-            assertEquals(leap.isLeap() && ChaseRules.leavesHimStanding(leap) && !MovesPage.needsALeap(ChaseRules.after(leap)), named, leap + " leads to " + next);
         }
     }
 
@@ -144,7 +142,7 @@ class MovesPageTest {
             List<BookMove> moves = MovesPage.of(style);
             assertEquals(List.of(When.IN_A_ROW, When.RUNNING, When.IN_THE_AIR),
                 MovesPage.part(moves, Group.HITS).stream().map(BookMove::when).toList());
-            assertEquals(List.of("charge", "block", "parry", "dash"),
+            assertEquals(List.of("charge", "block", "dash"),
                 MovesPage.part(moves, Group.ENERGY).stream().map(BookMove::id).toList());
             assertEquals(moves.size(), new HashSet<>(moves).size(), style + " has a line twice");
         }

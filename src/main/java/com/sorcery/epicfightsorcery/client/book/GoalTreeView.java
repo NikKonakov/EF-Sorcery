@@ -131,9 +131,6 @@ final class GoalTreeView {
             if (this.texts[i] != null) {
                 this.drawText(graphics, this.texts[i], this.nodes.get(i).step());
             }
-            if (this.nodes.get(i).branchKey() != null) {
-                this.drawBranchName(graphics, i);
-            }
         }
     }
 
@@ -328,16 +325,6 @@ final class GoalTreeView {
             }
         }
         graphics.drawString(this.font, StepHint.countOf(step), x + pips, y, BookColors.GOLD, false);
-    }
-
-    private void drawBranchName(GuiGraphics graphics, int number) {
-        int tip = this.tree.tip()[number];
-        Component name = Component.translatable(this.nodes.get(number).branchKey());
-        int width = this.font.width(name);
-        int above = this.state(tip) == State.LOCKED ? SMALL_PANE + 3 : PANE + 3;
-        int x = this.x(tip) - width / 2;
-        int y = this.y(tip) - above - LINE_HEIGHT;
-        graphics.drawString(this.font, name, x, y, BookColors.TEXT_DIM, false);
     }
 
     // ------------------------------------------------------------------ The hint

@@ -13,15 +13,15 @@ package com.sorcery.epicfightsorcery.book;
 public record BookMove(String id, Group group, When when, Key key, Press press) {
 
     /**
-     * The parts of the page. The specials stand by what they do in a combo (the author, Dec 25). Every special has one of the
+     * What a move is. The specials stand by what they do in a combo (the author, Dec 25). Every special has one of the
      * four: it needs no hit before it, or it comes after one and the enemy stays near, or it waits for a blow, or it ends the series.
      */
     public enum Group {
-        HITS("hits", false),
-        STARTERS("starters", true),
-        EXTENDERS("extenders", true),
-        COUNTERS("counters", true),
-        ENDERS("enders", true),
+        HITS("hit", false),
+        STARTERS("starter", true),
+        EXTENDERS("extender", true),
+        COUNTERS("counter", true),
+        ENDERS("ender", true),
         ENERGY("energy", false);
 
         private final String id;
@@ -36,13 +36,9 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
             return this.special;
         }
 
-        /** A few words beside the name: what makes a special one of these. Only for the parts of the specials. */
-        public String ruleKey() {
-            return this.nameKey() + ".rule";
-        }
-
-        public String nameKey() {
-            return "book.epicfight_sorcery.moves." + this.id;
+        /** One word beside a special that follows a hit: what it does in a combo. A starter has none, the page's upper part is theirs. */
+        public String roleKey() {
+            return "book.epicfight_sorcery.moves.role." + this.id;
         }
     }
 
@@ -72,7 +68,7 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
         }
 
         /** Does the move come only after a hit that has landed? */
-        boolean afterAHit() {
+        public boolean afterAHit() {
             return switch (this) {
                 case AFTER_COMBO, COMBO_AND_SIDE, COMBO_AND_BACK, COMBO_AND_SNEAK, AFTER_LAST, AFTER_SPRINT_OR_AIR -> true;
                 default -> false;
@@ -83,40 +79,15 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
         public String nameKey() {
             return "book.epicfight_sorcery.moves.when." + this.id;
         }
-
-        /**
-         * The same as a sentence for the cursor. It may name the keys for left, right, back and sneak, in this order.
-         */
-        public String sentenceKey() {
-            return "book.epicfight_sorcery.moves.at." + this.id;
-        }
     }
 
-    public enum Key { ATTACK, SPECIAL, CHARGE, GUARD, DODGE }
+    public enum Key { ATTACK, SPECIAL, CHARGE, GUARD, DODGE, BATTLE_MODE }
 
     public enum Press {
-        TAP("tap"),
-        HOLD("hold"),
+        TAP,
+        HOLD,
         /** A tap does one thing and holding another; the description says which. */
-        EITHER("either"),
-        /** Just before a blow lands. */
-        IN_TIME("in_time");
-
-        private final String id;
-
-        Press(String id) {
-            this.id = id;
-        }
-
-        /** One or two words beside the key. A {@link #TAP} has none: there the key says enough. */
-        public String nameKey() {
-            return "book.epicfight_sorcery.moves.press." + this.id;
-        }
-
-        /** The same as a sentence with the key's name in it. */
-        public String sentenceKey() {
-            return "book.epicfight_sorcery.moves.how." + this.id;
-        }
+        EITHER
     }
 
     public String nameKey() {
@@ -127,6 +98,7 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
         return "book.epicfight_sorcery.move." + id;
     }
 
+    /** What is special about it, as a table ({@code client/book/HintTable}): a few words for a hit, a miss, a block. */
     public String descriptionKey() {
         return this.nameKey() + ".desc";
     }

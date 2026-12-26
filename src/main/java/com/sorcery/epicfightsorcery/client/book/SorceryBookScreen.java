@@ -18,7 +18,6 @@ import com.sorcery.epicfightsorcery.client.book.backdrop.EnergyFlame;
 import com.sorcery.epicfightsorcery.client.book.backdrop.PathAura;
 import com.sorcery.epicfightsorcery.client.book.backdrop.PathBackdrop;
 import com.sorcery.epicfightsorcery.client.book.backdrop.StyleBackdrop;
-import com.sorcery.epicfightsorcery.client.hud.CeHudLayout;
 import com.sorcery.epicfightsorcery.client.ui.UiButton;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.fist.StyleChoiceRules;
@@ -73,9 +72,6 @@ public class SorceryBookScreen extends Screen {
     static final int CORE = 40;
     static final int ARMS_X = 122;
     static final int ARMS_Y = 70;
-    /** The top of the two numbers of the Cursed Energy page. They stand in the middle, under the fire. */
-    static final int NUMBERS_Y = 143;
-
     /** How far the diagram of the Style page reaches from its first step. */
     static final int SPIRAL_X = 112;
     static final int SPIRAL_Y = 60;
@@ -85,9 +81,9 @@ public class SorceryBookScreen extends Screen {
     private static final int STYLE_VIEWS_Y = 5;
     /** The hint of the button that changes the style, with two lines of text, ends above it. */
     private static final int CHANGE_HINT_ROOM = 42;
-    /** The top of the plate with the player's style, and of the one with the kills. */
+    /** The top of the plate with the kills. */
     private static final int STYLE_PLATE_Y = 30;
-    /** The line at the foot of the Style page. */
+    /** The line at the foot of the Style page while a step calls. */
     private static final int STYLE_NOTE_Y = MovesView.BOTTOM + 4;
 
     /** The tab that was open last time, so the book reopens where the player left it. */
@@ -109,8 +105,6 @@ public class SorceryBookScreen extends Screen {
 
     /** What the Style page showed last. Kept like the tab. */
     private static StyleView lastStyleView = StyleView.STEPS;
-    /** Which of the two lists of moves was open last. */
-    private static MovesView.Shows lastMoves = MovesView.Shows.HITS;
 
     /** The chain on the button that changes the style. Kept like the tab, so that it moves when the player looks at it. */
     private static final StylesLock STYLES_LOCK = new StylesLock();
@@ -231,7 +225,7 @@ public class SorceryBookScreen extends Screen {
             this.initStyleTab();
         }
         this.moves = stylePage && lastStyleView == StyleView.MOVES
-                ? new MovesView(this.font, this.look().accent(), this.shown.fightingStyle(), lastMoves, this.left, this.top) : null;
+                ? new MovesView(this.font, this.look().accent(), this.shown.fightingStyle(), this.left, this.top) : null;
         this.diagram = this.shown.isSorcerer() && this.moves == null && this.styles == null ? this.createDiagram() : null;
         List<SpecialGoal> asked = this.shown.style().specials();
         this.killsLeft = stylePage && lastStyleView == StyleView.STEPS && !asked.isEmpty()
@@ -286,9 +280,8 @@ public class SorceryBookScreen extends Screen {
             STYLES_LOCK.isAbsent();
         }
         switch (lastStyleView) {
-            case STEPS -> {
+            case STEPS, MOVES -> {
             }
-            case MOVES -> this.initMovesTabs();
             case STYLES -> this.initStyles();
         }
     }
@@ -315,17 +308,6 @@ public class SorceryBookScreen extends Screen {
         }
     }
 
-    /** Over the moves: the hits and the guard, or the specials. */
-    private void initMovesTabs() {
-        int x = this.left + MovesView.TABS_X;
-        for (MovesView.Shows shows : MovesView.Shows.values()) {
-            Component name = Component.translatable(shows.nameKey());
-            this.addRenderableWidget(new StyleViewButton(this.font, x, this.top + MovesView.TABS_Y, name, lastMoves == shows, this.look().accent(),
-                    () -> this.showMoves(shows)));
-            x += StyleViewButton.widthOf(this.font, name);
-        }
-    }
-
     /** The colour of the open page and its frame. The Style page has the one of the player's style. */
     private PageLook look() {
         return this.tab == BookTab.STYLE ? StyleLook.of(this.shown).page() : this.tab.look();
@@ -343,11 +325,6 @@ public class SorceryBookScreen extends Screen {
 
     private void show(StyleView view) {
         lastStyleView = view;
-        this.needsRebuild = true;
-    }
-
-    private void showMoves(MovesView.Shows shows) {
-        lastMoves = shows;
         this.needsRebuild = true;
     }
 
@@ -532,8 +509,6 @@ public class SorceryBookScreen extends Screen {
             } else if (this.changeButton != null && this.changeButton.isHovered()) {
                 // Above the button: the padlock under it has to stay in sight.
                 this.changeHint().drawAt(graphics, this.left + StylesView.PLATE_X, this.changeButton.getY() - CHANGE_HINT_ROOM, this.width, this.height);
-            } else if (this.styles != null) {
-                this.styles.drawHint(graphics, this.width, this.height);
             } else if (this.diagram != null) {
                 this.diagram.drawHint(graphics, mouseX, mouseY, this.width, this.height);
             }
@@ -554,7 +529,7 @@ public class SorceryBookScreen extends Screen {
         BookStep step = StylePage.LADDER.get(StyleChoiceRules.FROM.place());
         return new HintBox(this.font, this.look().accent())
                 .add(Component.translatable(step.nameKey()), BookColors.GREEN, 0)
-                .add(Component.translatable(step.descriptionKey()), BookColors.TEXT, HintBox.GAP)
+                .tell(Component.translatable(step.descriptionKey()), HintBox.GAP)
                 .add(Component.translatable("book.epicfight_sorcery.styles.click"), BookColors.GOLD, HintBox.GAP);
     }
 
@@ -586,10 +561,8 @@ public class SorceryBookScreen extends Screen {
     private Component tabTitle() {
         Component title = Component.translatable(this.tab.titleKey());
         if (this.tab == BookTab.STYLE && this.shown.isSorcerer()) {
-            // "Style: Powerhouse" above the steps, "Moves: Powerhouse" above the moves. A Human has no style to name.
-            return Component.translatable("book.epicfight_sorcery.style.title",
-                    this.showsMoves() ? Component.translatable("book.epicfight_sorcery.style.view.moves") : title,
-                    Component.translatable(BookText.nameKey(this.shown.fightingStyle())));
+            // "Powerhouse": the buttons beside it say what the page shows. A Human has no style to name.
+            return Component.translatable(BookText.nameKey(this.shown.fightingStyle()));
         }
         if (this.trials != null && this.widgetsTab == this.tab) {
             return this.trials.title(title);
@@ -609,19 +582,11 @@ public class SorceryBookScreen extends Screen {
                     Math.min(1.0, this.sincePathLit() / (double) PathAura.BURST_LASTS), Util.getMillis()));
         }
 
-        Component hint;
-        if (!BookRules.canStillChoose(this.shown.path(), this.shown.pathChosen())) {
-            hint = Component.translatable("book.epicfight_sorcery.path.hint.chosen",
-                    Component.translatable(BookText.nameKey(this.shown.path())));
-        } else if (this.selected != null) {
-            hint = Component.translatable("book.epicfight_sorcery.path.hint.confirm");
-        } else {
-            hint = Component.translatable("book.epicfight_sorcery.path.hint.pick");
+        if (BookRules.canStillChoose(this.shown.path(), this.shown.pathChosen())) {
+            Component hint = Component.translatable("book.epicfight_sorcery.path.hint");
+            this.plate(graphics, this.left + MARGIN, this.top + BODY_Y + CARD_HEIGHT + 6, this.font.width(hint), 1);
+            graphics.drawString(this.font, hint, this.left + MARGIN, this.top + BODY_Y + CARD_HEIGHT + 6, BookColors.TEXT_DIM, false);
         }
-        this.plate(graphics, this.left + MARGIN, this.top + BODY_Y + CARD_HEIGHT + 6,
-                Math.min(CONTENT_WIDTH, this.font.width(hint)), this.linesOf(hint, CONTENT_WIDTH, 2));
-        this.drawWrapped(graphics, hint, this.left + MARGIN, this.top + BODY_Y + CARD_HEIGHT + 6,
-                CONTENT_WIDTH, BookColors.TEXT_DIM, 2);
     }
 
     // ------------------------------------------------------------------ CE tab
@@ -636,19 +601,6 @@ public class SorceryBookScreen extends Screen {
         ClientEnergy energy = ClientEnergy.now();
         graphics.drawManaged(() -> EnergyFlame.draw(graphics::fill, this.left + CORE_X, this.top + CORE_Y,
                 energy.fullness(), energy.focus(), Util.getMillis()));
-
-        // The same texts as on the two bars of the HUD.
-        Component held = Component.translatable("hud.epicfight_sorcery.cursed_energy",
-                CeHudLayout.wholeNumber(energy.held()), CeHudLayout.wholeNumber(energy.capacity()));
-        Component focus = Component.translatable("hud.epicfight_sorcery.focus", CeHudLayout.percent(energy.focus()));
-        int middle = this.left + CORE_X;
-        int y = this.top + NUMBERS_Y;
-        int heldWidth = this.font.width(held);
-        int focusWidth = this.font.width(focus);
-        int width = Math.max(heldWidth, focusWidth);
-        this.plate(graphics, middle - width / 2, y, width, 2);
-        graphics.drawString(this.font, held, middle - heldWidth / 2, y, BookColors.CURSED_ENERGY, false);
-        graphics.drawString(this.font, focus, middle - focusWidth / 2, y + this.font.lineHeight, BookColors.FOCUS, false);
     }
 
     // ------------------------------------------------------------------ Diagrams
@@ -694,20 +646,18 @@ public class SorceryBookScreen extends Screen {
                 this.brand.drawCircles(graphics);
             }
             this.drawDiagram(graphics, mouseX, mouseY);
-            if (this.shown.style().chosen()) {
-                StyleSign.drawPlate(graphics, this.font, this.shown.fightingStyle(), this.left + MARGIN, this.top + STYLE_PLATE_Y);
-            } else if (this.killsLeft != null) {
+            if (this.killsLeft != null) {
                 this.killsLeft.draw(graphics);
             }
+            if (this.brand != null) {
+                this.drawCall(graphics);
+            }
         }
-        this.drawStyleNote(graphics);
     }
 
     /** What lies under the medals. Before Rhythm the place of the button says when the choice comes. */
     private void drawStyles(GuiGraphics graphics) {
         this.styles.draw(graphics);
-        graphics.drawString(this.font, Component.translatable("book.epicfight_sorcery.styles.arrows"), this.left + MARGIN,
-                this.top + STYLE_NOTE_Y, BookColors.TEXT_DIM, false);
         if (!this.shown.style().chosen() && !this.shown.styleCalls()) {
             Component from = Component.translatable("book.epicfight_sorcery.style_step." + StyleChoiceRules.FROM.id());
             Component later = Component.translatable("book.epicfight_sorcery.styles.later", from);
@@ -716,18 +666,13 @@ public class SorceryBookScreen extends Screen {
         }
     }
 
-    /**
-     * The line at the foot of the Style page. Under the steps: they are the same for every style,
-     * though the title names one. While the step Rhythm calls, that is said. Under the moves: what a player needs before any of them comes.
-     */
-    private void drawStyleNote(GuiGraphics graphics) {
-        Component note = Component.translatable(this.showsMoves()
-                ? "book.epicfight_sorcery.style.moves_note"
-                : this.brand != null ? "book.epicfight_sorcery.styles.calls" : "book.epicfight_sorcery.style.steps_note");
-        int width = this.font.width(note);
+    /** The line at the foot of the Style page while the step Rhythm calls the player to choose a style. */
+    private void drawCall(GuiGraphics graphics) {
+        Component call = Component.translatable("book.epicfight_sorcery.styles.calls");
+        int width = this.font.width(call);
         int x = this.left + (PANEL_WIDTH - width) / 2;
         this.plate(graphics, x, this.top + STYLE_NOTE_Y, width, 1);
-        graphics.drawString(this.font, note, x, this.top + STYLE_NOTE_Y, BookColors.TEXT_DIM, false);
+        graphics.drawString(this.font, call, x, this.top + STYLE_NOTE_Y, BookColors.TEXT_DIM, false);
     }
 
     /** False for the one tick after a click on another tab, until init() has made that tab's page. */

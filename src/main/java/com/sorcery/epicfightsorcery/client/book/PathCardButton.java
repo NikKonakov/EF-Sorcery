@@ -92,15 +92,10 @@ final class PathCardButton extends AbstractButton {
             lineY += font.lineHeight;
         }
 
-        // Bottom line: what this card is right now. On a closed card the padlock says it.
-        Component status = switch (this.mark) {
-            case SELECTED -> Component.translatable("book.epicfight_sorcery.path.mark.selected");
-            case CURRENT -> Component.translatable("book.epicfight_sorcery.path.mark.current");
-            case NONE, CLOSED -> Component.empty();
-        };
-        if (!shut) {
-            graphics.drawString(font, status, centerX - font.width(status) / 2, bottom - font.lineHeight - 3,
-                    this.signColor(), false);
+        // The player's own path has its light and the others their padlocks. Only a card that waits for the confirm button says so.
+        if (this.mark == Mark.SELECTED) {
+            Component status = Component.translatable("book.epicfight_sorcery.path.mark.selected");
+            graphics.drawString(font, status, centerX - font.width(status) / 2, bottom - font.lineHeight - 3, BookColors.GOLD, false);
         }
         if (chain != null) {
             graphics.drawManaged(() -> ChainArt.draw(graphics::fill, x, y, this.getWidth(), this.getHeight(), chain));
@@ -116,15 +111,6 @@ final class PathCardButton extends AbstractButton {
             case SELECTED -> hovered ? BookPictures.Card.PICKED_HOVERED : BookPictures.Card.PICKED;
             case CURRENT -> BookPictures.Card.CHOSEN;
             case NONE, CLOSED -> hovered ? BookPictures.Card.HOVERED : BookPictures.Card.OPEN;
-        };
-    }
-
-    /** The colour of the bottom line: gold for a card that is picked, the path's own for your path. */
-    private int signColor() {
-        return switch (this.mark) {
-            case SELECTED -> BookColors.GOLD;
-            case CURRENT -> BookColors.of(this.path);
-            case NONE, CLOSED -> BookColors.BOX_BORDER;
         };
     }
 

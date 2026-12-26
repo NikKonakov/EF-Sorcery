@@ -24,6 +24,9 @@ final class HintBox {
     /** The space above a new paragraph. */
     static final int GAP = 3;
 
+    /** Between the labels of a table and its words. */
+    static final int COLUMN_GAP = 8;
+
     private static final int PADDING = 5;
     /** In front of the page and its buttons, where Minecraft puts its own tooltips. */
     private static final float DEPTH = 400.0F;
@@ -63,6 +66,41 @@ final class HintBox {
             gapAbove = 0; // only above the first line of a paragraph
         }
         return this;
+    }
+
+    /**
+     * What a move, a step or a goal is about: a text written as a {@link HintTable} comes as one, with the labels dim and the
+     * words in a column of their own, and a sentence as a paragraph.
+     */
+    HintBox tell(Component text, int gapAbove) {
+        if (!HintTable.isTable(text.getString())) {
+            return this.add(text, BookColors.TEXT, gapAbove);
+        }
+        List<HintTable.Row> table = HintTable.of(text.getString()).rows();
+        int column = table.stream().mapToInt(row -> this.font.width(row.label())).max().orElse(0) + COLUMN_GAP;
+        for (HintTable.Row row : table) {
+            this.add(new TableLine(this.font, row, column), gapAbove);
+            gapAbove = 0;
+        }
+        return this;
+    }
+
+    private record TableLine(Font font, HintTable.Row row, int column) implements Part {
+        @Override
+        public int width() {
+            return this.column + this.font.width(this.row.words());
+        }
+
+        @Override
+        public int height() {
+            return this.font.lineHeight + 1;
+        }
+
+        @Override
+        public void draw(GuiGraphics graphics, int x, int y) {
+            graphics.drawString(this.font, this.row.label(), x, y, BookColors.TEXT_DIM, false);
+            graphics.drawString(this.font, this.row.words(), x + this.column, y, BookColors.TEXT, false);
+        }
     }
 
     private record TextLine(Font font, FormattedCharSequence text, int color) implements Part {

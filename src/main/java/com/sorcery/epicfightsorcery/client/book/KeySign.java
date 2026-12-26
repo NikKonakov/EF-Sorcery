@@ -4,9 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.sorcery.epicfightsorcery.book.BookMove;
 import com.sorcery.epicfightsorcery.client.charge.ChargeKey;
 import com.sorcery.epicfightsorcery.client.ui.UiTheme;
-import java.util.stream.Stream;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -60,14 +58,8 @@ record KeySign(Component name, int mouse) {
             case GUARD -> EpicFightInputAction.GUARD.keyMapping();
             case DODGE -> EpicFightInputAction.DODGE.keyMapping();
             case CHARGE -> ChargeKey.CHARGE;
+            case BATTLE_MODE -> EpicFightInputAction.SWITCH_MODE.keyMapping();
         };
-    }
-
-    /** The names of the keys that choose a leap, in the order {@link BookMove.When#sentenceKey} asks for: left, right, back, sneak. */
-    static Object[] movementNames() {
-        Options options = Minecraft.getInstance().options;
-        return Stream.of(options.keyLeft, options.keyRight, options.keyDown, options.keyShift)
-                .map(KeyMapping::getTranslatedKeyMessage).toArray();
     }
 
     /**

@@ -28,7 +28,6 @@ import com.sorcery.epicfightsorcery.data.CeStep;
 public record TrialsPage(List<TreeNode> nodes, int done, int total, int nearest, double trunk, double fists,
                          double defense) {
 
-    private static final String BRANCH = "book.epicfight_sorcery.trials.branch.";
     private static final String STYLE_PAGE = "book.epicfight_sorcery.tab.style";
     private static final String ENERGY_PAGE = "book.epicfight_sorcery.tab.ce";
 
@@ -48,12 +47,12 @@ public record TrialsPage(List<TreeNode> nodes, int done, int total, int nearest,
         List<TreeNode> fists = fists(player, fork, nodes.size());
         nodes.addAll(fists);
         for (int i = 0; i < WORLD; i++) {
-            nodes.add(beyond(i == 0 ? fork : nodes.size() - 1, i == 0 ? BRANCH + "world" : null));
+            nodes.add(beyond(i == 0 ? fork : nodes.size() - 1));
         }
         List<TreeNode> defense = defense(player, fork, nodes.size());
         nodes.addAll(defense);
         // The branch goes on in a later version.
-        nodes.add(beyond(nodes.size() - 1, null));
+        nodes.add(beyond(nodes.size() - 1));
 
         return new TrialsPage(List.copyOf(nodes),
                 (int) nodes.stream().filter(node -> isDeed(node) && isDone(node)).count(),
@@ -89,7 +88,7 @@ public record TrialsPage(List<TreeNode> nodes, int done, int total, int nearest,
             BookStep step = StylePage.LADDER.get(i);
             if (step.hasGoal()) {
                 branch.add(deed(player, steps.get(i), branch.isEmpty() ? fork : place + branch.size() - 1,
-                        branch.isEmpty() ? BRANCH + "fists" : null, BookText.deedKey(step), step.nameKey(), STYLE_PAGE));
+                        BookText.deedKey(step), step.nameKey(), STYLE_PAGE));
             }
         }
         return branch;
@@ -102,7 +101,7 @@ public record TrialsPage(List<TreeNode> nodes, int done, int total, int nearest,
         for (int i = 1; i < EnergyPage.BUILT.size(); i++) {
             CeStep step = EnergyPage.BUILT.get(i);
             branch.add(deed(player, steps.get(i), branch.isEmpty() ? fork : place + branch.size() - 1,
-                    branch.isEmpty() ? BRANCH + "defense" : null, BookText.deedKey(step), BookText.nameKey(step), ENERGY_PAGE));
+                    BookText.deedKey(step), BookText.nameKey(step), ENERGY_PAGE));
         }
         return branch;
     }
@@ -110,8 +109,7 @@ public record TrialsPage(List<TreeNode> nodes, int done, int total, int nearest,
     // ------------------------------------------------------------------ Nodes
 
     /** The deed that opens a step of another page. It stands where the step stands, and has its count. */
-    private static TreeNode deed(BookState player, StepNode opens, int parent, String branch, String nameKey,
-                                 String opensName, String page) {
+    private static TreeNode deed(BookState player, StepNode opens, int parent, String nameKey, String opensName, String page) {
         // A Human has done none of them, and none is next: the awakening comes first.
         State state = player.isSorcerer() ? opens.state() : State.LOCKED;
         GoalView view = switch (state) {
@@ -123,7 +121,7 @@ public record TrialsPage(List<TreeNode> nodes, int done, int total, int nearest,
         boolean next = state == State.NEXT;
         StepNode step = new StepNode(parent, state, told ? nameKey : null, null, view, told ? nameKey + ".desc" : null,
                 next ? opens.count() : 0, next ? opens.goal() : 0, next ? opens.minutes() : 0, next ? opens.minutesGoal() : 0);
-        return new TreeNode(step, branch, told ? opensName : null, told ? page : null, false);
+        return new TreeNode(step, told ? opensName : null, told ? page : null, false);
     }
 
     /** A deed of the trunk. */
@@ -131,12 +129,12 @@ public record TrialsPage(List<TreeNode> nodes, int done, int total, int nearest,
         boolean told = view != GoalView.MARKS;
         String key = BookText.deedKey(id);
         return new TreeNode(new StepNode(parent, state, told ? key : null, null, view, told ? key + ".desc" : null,
-                0, 0, 0, 0), null, told ? opensName : null, told ? page : null, false);
+                0, 0, 0, 0), told ? opensName : null, told ? page : null, false);
     }
 
-    private static TreeNode beyond(int parent, String branch) {
+    private static TreeNode beyond(int parent) {
         return new TreeNode(new StepNode(parent, State.LOCKED, null, null, GoalView.MARKS, null, 0, 0, 0, 0),
-                branch, null, null, true);
+                null, null, true);
     }
 
     // ------------------------------------------------------------------ Counting

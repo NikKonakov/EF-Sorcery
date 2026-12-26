@@ -2,7 +2,6 @@ package com.sorcery.epicfightsorcery.client.book;
 
 import com.sorcery.epicfightsorcery.book.BookRules;
 import com.sorcery.epicfightsorcery.book.BookState;
-import com.sorcery.epicfightsorcery.book.StepNode;
 import com.sorcery.epicfightsorcery.book.TrialsPage;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
 import com.sorcery.epicfightsorcery.client.book.window.TrialsDawn;
@@ -14,13 +13,13 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
- * The Trials page: the tree of deeds and, at the foot, the one that is closest. What is on it was
+ * The Trials page: the tree of deeds, with the next ones told beside their panes. What is on it was
  * decided in {@code book/TrialsPage}.
  */
 final class TrialsView {
 
     private static final int MARGIN = 10;
-    /** Where the tree stands, and the line with the next deed under it. */
+    /** Where the tree stands, and a line under it. */
     static final int GROUND = 178;
     private static final int LINE_Y = Backdrop.HEIGHT - 12;
 
@@ -64,14 +63,16 @@ final class TrialsView {
         return DAWN.at(millis);
     }
 
-    /** "Trials: 3 of 6 done". */
+    /** "Trials: 3 of 6". */
     Component title(Component name) {
         return Component.translatable("book.epicfight_sorcery.trials.count", name, this.page.done(), this.page.total());
     }
 
     void draw(GuiGraphics graphics, int mouseX, int mouseY) {
         this.tree.draw(graphics, mouseX, mouseY);
-        this.drawLine(graphics, this.nextDeed(), this.left + MARGIN, BookColors.GOLD);
+        if (this.page.allDone()) {
+            this.drawLine(graphics, Component.translatable("book.epicfight_sorcery.trials.all_done"), this.left + MARGIN, BookColors.GOLD);
+        }
         if (this.canChoose) {
             Component or = Component.translatable("book.epicfight_sorcery.trials.or_choose");
             this.drawLine(graphics, or, this.left + Backdrop.WIDTH - MARGIN - this.font.width(or), BookColors.TEXT_DIM);
@@ -80,17 +81,6 @@ final class TrialsView {
 
     void drawHint(GuiGraphics graphics, int mouseX, int mouseY, int screenWidth, int screenHeight) {
         this.tree.drawHint(graphics, mouseX, mouseY, screenWidth, screenHeight);
-    }
-
-    private Component nextDeed() {
-        if (this.page.nearest() < 0) {
-            return Component.translatable("book.epicfight_sorcery.trials.all_done");
-        }
-        StepNode deed = this.page.nodes().get(this.page.nearest()).step();
-        Component name = Component.translatable(deed.nameKey());
-        return GoalTreeView.isCounted(deed)
-                ? Component.translatable("book.epicfight_sorcery.trials.next_counted", name, StepHint.countOf(deed))
-                : Component.translatable("book.epicfight_sorcery.trials.next", name);
     }
 
     private void drawLine(GuiGraphics graphics, Component text, int x, int color) {

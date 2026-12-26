@@ -2,78 +2,66 @@ package com.sorcery.epicfightsorcery.client.book;
 
 import com.sorcery.epicfightsorcery.book.BookMove;
 import com.sorcery.epicfightsorcery.book.BookMove.Group;
+import com.sorcery.epicfightsorcery.book.BookMove.When;
 import com.sorcery.epicfightsorcery.book.MovesPage;
 import com.sorcery.epicfightsorcery.client.EmptySlotClient;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
- * Draws the guide to the moves of one fighting style on the Style page, one of two lists at a time: the ordinary hits with what
- * every Sorcerer can do, or the specials by their part in a combo. Both look the same: parts with a title, and in
- * each line a move and when it comes. The list is {@link MovesPage}'s.
+ * Draws the guide to the moves of one fighting style on the Style page: one table (the author, Dec 26, in place of two lists).
+ * On the left stands when, beside it the hit and the special of that moment; under them what the special key gives after a hit,
+ * with its part in a combo, and at the foot the keys every Sorcerer has. The moves are {@link MovesPage}'s.
  * <p>
- * The words on the page are short. On the cursor stand whole sentences: when the move comes, what to
- * press, and what it does.
+ * The page says when and what. What is special about a move stands on the cursor, as a {@link HintTable}.
  */
 final class MovesView {
-
-    /** The two lists. */
-    enum Shows {
-        HITS("hits_and_guard"),
-        SPECIALS("specials");
-
-        private final String id;
-
-        Shows(String id) {
-            this.id = id;
-        }
-
-        String nameKey() {
-            return "book.epicfight_sorcery.moves.tab." + this.id;
-        }
-
-        private boolean holds(Group group) {
-            return group.special() == (this == SPECIALS);
-        }
-    }
 
     // The page below its title, in GUI pixels from the page's corner.
     private static final int LEFT = 10;
     static final int WIDTH = 280;
-    /** The buttons of the two lists. */
-    static final int TABS_X = LEFT;
-    static final int TABS_Y = 24;
-    private static final int TOP = 42;
-    /** Below it stands the line at the foot of the page, which the screen draws. */
+    private static final int TOP = 28;
     static final int BOTTOM = 178;
-    /** The line under the specials, at the bottom of the list. */
-    private static final int NOTE_ROOM = 12;
-    /** The height for the longest list ({@link MovesRoom}). */
-    static final int ROOM = BOTTOM - NOTE_ROOM - TOP;
-    private static final int NAMES_X = 6;
-    private static final int MOMENTS_X = 140;
+    /** The first column says when, the second has the hits, the third the specials. */
+    private static final int MOMENTS_X = 6;
+    private static final int HITS_X = 78;
+    private static final int SPECIALS_X = 178;
+    static final int MOMENT_WIDTH = HITS_X - MOMENTS_X - 2;
+    static final int HIT_WIDTH = SPECIALS_X - HITS_X - 4;
+    static final int SPECIAL_WIDTH = WIDTH - SPECIALS_X;
+    /** The keys at the foot, in two columns: a name and its key. */
+    private static final int KEYS_Y = BOTTOM - 25;
+    private static final int KEYS_X = SPECIALS_X - 22;
+    private static final int KEY_NAME_WIDTH = 72;
+    private static final int KEY_WIDTH = 60;
+    private static final int KEY_ROW = 13;
+
+    private static final int HEAD = 14;
+    private static final int PART_GAP = 4;
+    /** From a title to the thin line under it. */
+    private static final int RULE = 10;
     private static final int SPACE = 5;
-    /** From a part's title to the thin line under it. */
-    private static final int RULE = 9;
+    private static final int WIDEST_ROW = 13;
+    static final int CLOSEST_ROW = 10;
+    /** The height for the rows of both parts. */
+    static final int ROOM = KEYS_Y - TOP - 2 * HEAD - PART_GAP;
 
     private static final int SOLID = 0xFF000000;
-    private static final String LEAPS_BEFORE = "book.epicfight_sorcery.moves.at.leap";
-    private static final String LEAPS_BEHIND = "book.epicfight_sorcery.moves.leaps_behind";
-    private static final String AFTER_A_HIT_TOO = "book.epicfight_sorcery.moves.at.hit_too";
+    private static final String TEXT = "book.epicfight_sorcery.moves.";
 
-    /** One part of a list: its title and its moves. */
-    private record Part(Group group, List<BookMove> moves) {}
+    /** One moment that needs no hit before it, with what the two keys give then; the hit is null to the side. */
+    record Moment(When when, BookMove hit, BookMove special) {}
 
     /** Where a move stands on the screen, for the hint on the cursor. */
-    private record Row(BookMove move, int x, int y, int width, int height) {
+    private record Cell(BookMove move, int x, int y, int width, int height) {
         boolean holds(int pointX, int pointY) {
             return pointX >= this.x && pointX < this.x + this.width && pointY >= this.y && pointY < this.y + this.height;
         }
@@ -82,135 +70,166 @@ final class MovesView {
     private final Font font;
     private final UiAccent accent;
     private final FightingStyle style;
-    private final Shows shows;
-    private final List<Part> parts = new ArrayList<>();
-    private final MovesRoom room;
-    private final Component note;
+    private final List<Moment> moments;
+    private final List<BookMove> afterAHit;
+    private final List<BookMove> keys;
+    private final int row;
     private final int left;
     private final int top;
     /** Filled anew by every drawing. */
-    private final List<Row> rows = new ArrayList<>();
+    private final List<Cell> cells = new ArrayList<>();
 
     /** @param left the page's corner on the screen */
-    MovesView(Font font, UiAccent accent, FightingStyle style, Shows shows, int left, int top) {
+    MovesView(Font font, UiAccent accent, FightingStyle style, int left, int top) {
         this.font = font;
         this.accent = accent;
         this.style = style;
-        this.shows = shows;
         List<BookMove> moves = MovesPage.of(style);
-        for (Group group : Group.values()) {
-            List<BookMove> own = MovesPage.part(moves, group);
-            if (shows.holds(group) && !own.isEmpty()) {
-                this.parts.add(new Part(group, own));
-            }
-        }
-        this.room = MovesRoom.share(this.parts.size(), this.parts.stream().mapToInt(part -> part.moves().size()).sum(), ROOM);
-        this.note = noteOf(style);
+        this.moments = momentsOf(moves);
+        this.afterAHit = afterAHit(moves);
+        this.keys = MovesPage.part(moves, Group.ENERGY);
+        this.row = Math.min(WIDEST_ROW, ROOM / (this.moments.size() + this.afterAHit.size()));
         this.left = left;
         this.top = top;
     }
 
-    private static Component noteOf(FightingStyle style) {
-        Component energyFrom = Component.translatable("book.epicfight_sorcery.style_step." + SorceryConfig.specialEnergyFrom().id());
-        if (ChaseRules.chases(style)) {
-            ChaseRules.Limits limits = SorceryConfig.chaseLimits();
-            return Component.translatable(MovesPage.noteKey(style), limits.leaps(), Math.min(limits.leaps(), limits.leapsUncharged()), energyFrom);
-        }
-        return Component.translatable(MovesPage.noteKey(style), energyFrom);
+    /** The rows of the upper part. The series of hits begins from standing, so it shares the row of that special. */
+    static List<Moment> momentsOf(List<BookMove> moves) {
+        List<BookMove> hits = MovesPage.part(moves, Group.HITS);
+        return MovesPage.part(moves, Group.STARTERS).stream().map(special -> new Moment(special.when(),
+                hits.stream().filter(hit -> (hit.when() == When.IN_A_ROW ? When.STANDING : hit.when()) == special.when()).findFirst().orElse(null),
+                special)).toList();
     }
 
-    /** These names with a comma between them. */
-    private static String listOf(List<String> nameKeys) {
-        return nameKeys.stream().map(key -> Component.translatable(key).getString()).collect(Collectors.joining(", "));
+    static List<BookMove> afterAHit(List<BookMove> moves) {
+        return moves.stream().filter(move -> move.group().special() && move.group() != Group.STARTERS).toList();
     }
 
     void draw(GuiGraphics graphics) {
-        this.rows.clear();
+        this.cells.clear();
         int x = this.left + LEFT;
         int y = this.top + TOP;
         // One dark ground for all texts: stars and dust would make them hard to read.
-        graphics.fill(x - 4, this.top + TABS_Y + 1, x + WIDTH + 4, this.top + BOTTOM + 1, BookColors.PLATE);
-        for (Part part : this.parts) {
-            this.drawHead(graphics, part, x, y);
-            y += this.room.head();
-            for (BookMove move : part.moves()) {
-                this.drawMove(graphics, move, x, y);
-                y += this.room.row();
+        graphics.fill(x - 4, y - 3, x + WIDTH + 4, this.top + BOTTOM + 14, BookColors.PLATE);
+        this.drawHead(graphics, "starters", null, x, y);
+        this.drawColumnHead(graphics, "hit", this.moments.get(0).hit(), x + HITS_X, y);
+        this.drawColumnHead(graphics, "special", this.moments.get(0).special(), x + SPECIALS_X, y);
+        y += HEAD;
+        for (Moment moment : this.moments) {
+            this.drawWhen(graphics, moment.when(), x, y);
+            if (moment.hit() != null) {
+                this.drawMove(graphics, moment.hit(), x + HITS_X, y, HIT_WIDTH);
             }
-            y += MovesRoom.PART_GAP;
+            this.drawMove(graphics, moment.special(), x + SPECIALS_X, y, SPECIAL_WIDTH);
+            y += this.row;
         }
-        if (this.shows == Shows.SPECIALS) {
-            graphics.drawString(this.font, this.note, x + (WIDTH - this.font.width(this.note)) / 2, this.top + BOTTOM - RULE,
-                    BookColors.TEXT_DIM, false);
+        y += PART_GAP;
+        this.drawHead(graphics, "after", "rest", x, y); // their cooldown: how long shows the slot
+        y += HEAD;
+        for (BookMove move : this.afterAHit) {
+            this.drawWhen(graphics, move.when(), x, y);
+            graphics.drawString(this.font, Component.translatable(move.group().roleKey()), x + HITS_X, y, BookColors.TEXT_DIM, false);
+            this.drawMove(graphics, move, x + SPECIALS_X, y, SPECIAL_WIDTH);
+            y += this.row;
         }
+        this.drawKeys(graphics, x, this.top + KEYS_Y);
     }
 
-    /** The title of a part. On the right stands what makes a special one of these, or the key all hits share. */
-    private void drawHead(GuiGraphics graphics, Part part, int x, int y) {
-        graphics.drawString(this.font, Component.translatable(part.group().nameKey()), x, y, BookColors.GOLD, false);
-        if (part.group().special()) {
-            Component rule = Component.translatable(part.group().ruleKey());
-            graphics.drawString(this.font, rule, x + WIDTH - this.font.width(rule), y, BookColors.TEXT_DIM, false);
-        } else if (part.group() == Group.HITS) {
-            KeySign key = KeySign.of(part.moves().get(0).key());
-            int most = WIDTH - MOMENTS_X;
-            key.draw(graphics, this.font, x + WIDTH - key.width(this.font, most), y, most);
+    /** @param note a few words on the right, or null */
+    private void drawHead(GuiGraphics graphics, String id, String note, int x, int y) {
+        graphics.drawString(this.font, Component.translatable(TEXT + id), x, y, BookColors.GOLD, false);
+        if (note != null) {
+            Component words = Component.translatable(TEXT + note);
+            graphics.drawString(this.font, words, x + WIDTH - this.font.width(words), y, BookColors.TEXT_DIM, false);
         }
         graphics.fill(x, y + RULE, x + WIDTH, y + RULE + 1, SOLID | this.accent.dark());
     }
 
-    /** What every Sorcerer can do has a key of its own in each line; the others say when they come. */
-    private void drawMove(GuiGraphics graphics, BookMove move, int x, int y) {
-        graphics.drawString(this.font, Component.translatable(move.nameKey()), x + NAMES_X, y, BookColors.TEXT, false);
-        int second = x + MOMENTS_X;
-        if (move.group() == Group.ENERGY) {
-            Component press = move.press() == BookMove.Press.TAP ? Component.empty() : Component.translatable(move.press().nameKey());
-            int most = WIDTH - MOMENTS_X - SPACE - this.font.width(press);
-            KeySign key = KeySign.of(move.key());
-            key.draw(graphics, this.font, second, y, most);
-            graphics.drawString(this.font, press, second + key.width(this.font, most) + SPACE, y, BookColors.TEXT_DIM, false);
-        } else {
-            graphics.drawString(this.font, Component.translatable(move.when().nameKey()), second, y, SOLID | this.accent.light(), false);
+    /** "Special", its key, and "hold" while that key also gives the ordinary hit. */
+    private void drawColumnHead(GuiGraphics graphics, String id, BookMove move, int x, int y) {
+        Component name = Component.translatable(TEXT + id);
+        graphics.drawString(this.font, name, x, y, BookColors.GOLD, false);
+        KeySign key = KeySign.of(move.key());
+        int next = x + this.font.width(name) + SPACE;
+        int room = HIT_WIDTH - this.font.width(name) - SPACE;
+        key.draw(graphics, this.font, next, y, room);
+        if (KeySign.pressOf(move) == BookMove.Press.HOLD) {
+            graphics.drawString(this.font, Component.translatable(TEXT + "hold"), next + key.width(this.font, room) + SPACE, y, BookColors.TEXT_DIM, false);
         }
-        this.rows.add(new Row(move, x, y - 1, WIDTH, this.room.row()));
+    }
+
+    private void drawWhen(GuiGraphics graphics, When when, int x, int y) {
+        graphics.drawString(this.font, Component.translatable(when.nameKey()), x + MOMENTS_X, y, SOLID | this.accent.light(), false);
+    }
+
+    private void drawMove(GuiGraphics graphics, BookMove move, int x, int y, int width) {
+        graphics.drawString(this.font, Component.translatable(move.nameKey()), x, y, BookColors.TEXT, false);
+        this.cells.add(new Cell(move, x - 2, y - 2, width, this.row));
+    }
+
+    /** What every Sorcerer has a key for, and the mode of Epic Fight without which none of the moves comes. */
+    private void drawKeys(GuiGraphics graphics, int x, int y) {
+        this.drawHead(graphics, "keys", "bare", x, y);
+        y += HEAD + 1;
+        for (int i = 0; i <= this.keys.size(); i++) {
+            int left = x + (i % 2 == 0 ? MOMENTS_X : KEYS_X);
+            int top = y + i / 2 * KEY_ROW;
+            BookMove move = i < this.keys.size() ? this.keys.get(i) : null;
+            graphics.drawString(this.font, Component.translatable(move == null ? TEXT + "battle" : move.nameKey()), left, top, BookColors.TEXT, false);
+            KeySign.of(move == null ? BookMove.Key.BATTLE_MODE : move.key()).draw(graphics, this.font, left + KEY_NAME_WIDTH, top, KEY_WIDTH);
+            if (move != null) {
+                this.cells.add(new Cell(move, left - 2, top - 3, KEY_NAME_WIDTH + KEY_WIDTH, KEY_ROW));
+            }
+        }
     }
 
     /** Draws the hint of the move under the cursor. Call it last, after the page's buttons. */
     void drawHint(GuiGraphics graphics, int mouseX, int mouseY, int screenWidth, int screenHeight) {
-        for (Row row : this.rows) {
-            if (row.holds(mouseX, mouseY)) {
-                hintOf(this.font, this.accent, this.style, row.move()).draw(graphics, mouseX, mouseY, screenWidth, screenHeight);
+        for (Cell cell : this.cells) {
+            if (cell.holds(mouseX, mouseY)) {
+                hintOf(this.font, this.accent, this.style, cell.move()).draw(graphics, mouseX, mouseY, screenWidth, screenHeight);
                 return;
             }
         }
     }
 
-    /** What the hint of a move says, on every page that shows one. */
+    /** What the hint of a move says on this page, where the table says already when it comes. */
     static HintBox hintOf(Font font, UiAccent accent, FightingStyle style, BookMove move) {
-        // "Hold Right Button": here the key's whole name has room, also one that is cut on the page.
-        Component how = Component.translatable(KeySign.pressOf(move).sentenceKey(), KeySign.of(move.key()).name());
-        HintBox hint = new HintBox(font, accent).add(Component.translatable(move.nameKey()), BookColors.GOLD, 0);
-        int moment = SOLID | accent.light();
-        if (move.when() != BookMove.When.ALWAYS) {
-            hint.add(Component.translatable(move.when().sentenceKey(), KeySign.movementNames()), moment, HintBox.GAP);
+        return hintOf(font, accent, style, move, "");
+    }
+
+    /** The same for a page that does not say when the move comes. */
+    static HintBox hintWithMoment(Font font, UiAccent accent, FightingStyle style, BookMove move) {
+        Component when = Component.translatable(move.when().nameKey());
+        // "Last hit" says by itself that it comes after one.
+        Component whole = move.when().afterAHit() && move.when() != When.AFTER_LAST ? Component.translatable(TEXT + "after_a_hit", when) : when;
+        return hintOf(font, accent, style, move, row("when", whole));
+    }
+
+    private static HintBox hintOf(Font font, UiAccent accent, FightingStyle style, BookMove move, String first) {
+        StringBuilder table = new StringBuilder(first).append(Component.translatable(move.descriptionKey(), numbersOf(move)).getString());
+        if (move.when() == When.IN_A_ROW && EmptySlotClient.isReachable()) {
+            table.append(HintTable.ROW_END).append(Component.translatable(TEXT + "hands_full").getString()).append(HintTable.LABEL_END)
+                    .append(Component.translatable(TEXT + "empty_slot", EmptySlotClient.KEY.getTranslatedKeyMessage()).getString());
         }
-        if (MovesPage.alsoAfterAHit(style, move)) {
-            hint.add(Component.translatable(AFTER_A_HIT_TOO), moment, 0);
+        MovesPage.styleKey(style, move).ifPresent(own -> table.append(HintTable.ROW_END)
+                .append(Component.translatable(TEXT + "this_style").getString()).append(HintTable.LABEL_END).append(Component.translatable(own).getString()));
+        return new HintBox(font, accent).add(Component.translatable(move.nameKey()), BookColors.GOLD, 0).tell(Component.literal(table.toString()), HintBox.GAP);
+    }
+
+    private static String row(String label, Component words) {
+        return Component.translatable(TEXT + label).getString() + HintTable.LABEL_END + words.getString() + HintTable.ROW_END;
+    }
+
+    /** What the texts of two moves take from the settings: the step from which specials carry energy, and how many leaps come in a row. */
+    private static Object[] numbersOf(BookMove move) {
+        if (move.key() == BookMove.Key.CHARGE) {
+            return new Object[] {Component.translatable("book.epicfight_sorcery.style_step." + SorceryConfig.specialEnergyFrom().id())};
         }
-        List<String> before = MovesPage.leapsBefore(move);
-        if (!before.isEmpty()) {
-            hint.add(Component.translatable(LEAPS_BEFORE, listOf(before)), moment, 0);
+        if (move.id().equals(SpecialMove.CHASE_FORWARD.id())) {
+            ChaseRules.Limits limits = SorceryConfig.chaseLimits();
+            return new Object[] {Math.min(limits.leaps(), limits.leapsUncharged()), limits.leaps()};
         }
-        hint.add(how, BookColors.TEXT_DIM, HintBox.GAP).add(Component.translatable(move.descriptionKey()), BookColors.TEXT, HintBox.GAP);
-        List<String> behind = MovesPage.leapsBehind(move);
-        if (!behind.isEmpty()) {
-            hint.add(Component.translatable(LEAPS_BEHIND, listOf(behind)), BookColors.TEXT, HintBox.GAP);
-        }
-        if (move.when() == BookMove.When.IN_A_ROW && EmptySlotClient.isReachable()) {
-            hint.add(Component.translatable("book.epicfight_sorcery.moves.empty_slot", EmptySlotClient.KEY.getTranslatedKeyMessage()),
-                    BookColors.TEXT_DIM, HintBox.GAP);
-        }
-        MovesPage.styleKey(style, move).ifPresent(own -> hint.add(Component.translatable("book.epicfight_sorcery.style.this_style", Component.translatable(own)), BookColors.TEXT, HintBox.GAP));
-        return hint;
+        return new Object[0];
     }
 }

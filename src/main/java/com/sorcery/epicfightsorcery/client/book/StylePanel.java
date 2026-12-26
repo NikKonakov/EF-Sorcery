@@ -37,10 +37,16 @@ final class StylePanel {
     private static final int AGAINST_Y = 66;
     private static final int BARS_Y = 100;
     /** In {@link #drawToRead}. */
-    static final int READ_HEIGHT = 117;
-    private static final int WEAK_Y = AGAINST_Y + 10;
+    static final int READ_HEIGHT = 141;
+    /** How many lines each text there has room for. */
+    static final int READ_LINES = 2;
+    private static final int GOOD_Y = 45;
+    private static final int WEAK_Y = GOOD_Y + 10;
     private static final int SECOND_RULE_Y = WEAK_Y + 12;
-    private static final int KNOWN_FOR_Y = SECOND_RULE_Y + 5;
+    private static final int GUARDS_Y = SECOND_RULE_Y + 6;
+    private static final int GUARD_STEP = 32;
+    /** The keys every style has a way of its own with ({@code MovesPage}). */
+    static final List<String> GUARDS = List.of("block", "dash");
     private static final int BAR_STEP = 13;
     private static final int BAR_X = WIDTH - 45;
     private static final int PART_WIDTH = 6;
@@ -93,16 +99,19 @@ final class StylePanel {
         graphics.fill(x + PADDING, y, x + WIDTH - PADDING, y + 1, SOLID | accent.dark());
     }
 
-    /** The plate of {@link StylesView}: how the style fights, where it is good and where it is weak, and the special it is known by. */
+    /** The plate of {@link StylesView}: how the style fights, where it is good and where it is weak, and how it blocks and dashes. */
     static void drawToRead(GuiGraphics graphics, Font font, FightingStyle style, int x, int y) {
         drawHead(graphics, font, style, x, y, READ_HEIGHT);
         boolean corner = StyleTriangle.isCorner(style);
-        graphics.drawString(font, goodAgainst(style), x + PADDING, y + AGAINST_Y, corner ? BookColors.GREEN : BookColors.TEXT_DIM, false);
+        graphics.drawString(font, goodAgainst(style), x + PADDING, y + GOOD_Y, corner ? BookColors.GREEN : BookColors.TEXT_DIM, false);
         graphics.drawString(font, Component.translatable(BookText.weakKey(style)), x + PADDING, y + WEAK_Y, corner ? BookColors.WEAK : BookColors.TEXT_DIM, false);
         drawRule(graphics, StyleLook.of(style).accent(), x, y + SECOND_RULE_Y);
-        graphics.drawString(font, Component.translatable("book.epicfight_sorcery.styles.known_for"), x + PADDING, y + KNOWN_FOR_Y, BookColors.TEXT_DIM, false);
-        graphics.drawString(font, Component.translatable(BookMove.nameKey(StyleSign.moveOf(style).id())), x + PADDING, y + KNOWN_FOR_Y + font.lineHeight + 1,
-                BookColors.TEXT, false);
+        for (int i = 0; i < GUARDS.size(); i++) {
+            int row = y + GUARDS_Y + i * GUARD_STEP;
+            graphics.drawString(font, Component.translatable("book.epicfight_sorcery.styles.about." + GUARDS.get(i)), x + PADDING, row, BookColors.TEXT_DIM, false);
+            drawLines(graphics, font, Component.translatable(BookMove.nameKey(GUARDS.get(i)) + "." + style.id()), x + PADDING, row + font.lineHeight,
+                    TEXT_WIDTH, READ_LINES, BookColors.TEXT);
+        }
     }
 
     /** @param filledParts how many parts are filled; the last one may be filled in part */

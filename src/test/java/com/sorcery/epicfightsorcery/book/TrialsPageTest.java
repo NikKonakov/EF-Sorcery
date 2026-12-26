@@ -13,7 +13,6 @@ import com.sorcery.epicfightsorcery.feat.Feat;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -162,7 +161,6 @@ class TrialsPageTest {
                 int parent = nodes.get(i).step().parent();
                 assertTrue(i == 0 ? parent == -1 : parent >= 0 && parent < i, "node " + i + " grows from " + parent);
             }
-            assertEquals(3, nodes.stream().map(TreeNode::branchKey).filter(Objects::nonNull).count());
         }
     }
 

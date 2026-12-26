@@ -36,8 +36,12 @@ class StyleChoiceTextTest {
     void everyTextFitsThePlateOfTheBook() throws IOException {
         JsonObject lang = lang();
         for (FightingStyle style : FightingStyle.values()) {
-            for (String key : List.of(BookText.againstKey(style), BookText.weakKey(style), BookMove.nameKey(StyleSign.moveOf(style).id()))) {
+            assertFits(lang, BookText.descriptionKey(style), StylePanel.TEXT_WIDTH, StylePanel.READ_LINES);
+            for (String key : List.of(BookText.againstKey(style), BookText.weakKey(style))) {
                 assertFits(lang, key, StylePanel.TEXT_WIDTH, 1);
+            }
+            for (String guard : StylePanel.GUARDS) {
+                assertFits(lang, BookMove.nameKey(guard) + "." + style.id(), StylePanel.TEXT_WIDTH, StylePanel.READ_LINES);
             }
         }
     }
@@ -50,7 +54,7 @@ class StyleChoiceTextTest {
         }
     }
 
-    /** The hint names the one a style loses to by going round the circle. */
+    /** The arrows of the triangle: who beats whom. */
     @Test
     void theThreeAtTheCornersBeatEachOtherInACircle() {
         for (FightingStyle style : FightingStyle.values()) {
@@ -59,7 +63,7 @@ class StyleChoiceTextTest {
         }
     }
 
-    private static JsonObject lang() throws IOException {
+    static JsonObject lang() throws IOException {
         try (InputStream in = StyleChoiceTextTest.class.getResourceAsStream("/assets/epicfight_sorcery/lang/en_us.json")) {
             assertNotNull(in, "en_us.json is not on the test classpath");
             return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
@@ -76,7 +80,7 @@ class StyleChoiceTextTest {
         int lines = 1;
         int used = 0;
         for (String word : text.split(" ")) {
-            int width = word.chars().map(StyleChoiceTextTest::width).sum();
+            int width = width(word);
             assertTrue(width <= room, "'" + word + "' is wider than its place");
             int withSpace = used == 0 ? width : used + width(' ') + width;
             if (withSpace > room) {
@@ -87,6 +91,10 @@ class StyleChoiceTextTest {
             }
         }
         return lines;
+    }
+
+    static int width(String text) {
+        return text.chars().map(StyleChoiceTextTest::width).sum();
     }
 
     /** The widths of Minecraft's own font, the empty column after each letter included. */
