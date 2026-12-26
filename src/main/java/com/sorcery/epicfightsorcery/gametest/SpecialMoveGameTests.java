@@ -65,6 +65,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -142,8 +143,10 @@ public final class SpecialMoveGameTests {
         ChunkPos field = new ChunkPos(BlockPos.containing(FIELD));
         helper.getLevel().setChunkForced(field.x, field.z, true);
         helper.getLevel().getChunk(field.x, field.z);
-        // A test that fails leaves its mob here, and the next ones would fail over it.
-        helper.getLevel().getEntitiesOfClass(Mob.class, new AABB(FIELD, FIELD).inflate(7.0, 8.0, 15.0)).forEach(Mob::discard);
+        // A test that fails leaves its mob here, and the next ones would fail over it. Whoever dodges leaves something too: the thing by
+        // which Epic Fight sees that a blow would have met him. It is a living entity, stands there for six ticks and pushes others away.
+        helper.getLevel().getEntitiesOfClass(LivingEntity.class, new AABB(FIELD, FIELD).inflate(7.0, 8.0, 15.0), left -> !(left instanceof Player))
+            .forEach(LivingEntity::discard);
         return player;
     }
 
