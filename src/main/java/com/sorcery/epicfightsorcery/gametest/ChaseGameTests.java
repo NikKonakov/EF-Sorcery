@@ -1462,6 +1462,11 @@ public final class ChaseGameTests {
             ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_round");
             readyToPay(patch.getOriginal());
             Mob zombie = SpecialMoveGameTests.putBeforeTheSideKick(helper, EntityType.ZOMBIE, left);
+            // He looks away from the kick, as somebody does whom Mahito has gone round.
+            zombie.setYRot(180.0F);
+            zombie.setYBodyRot(180.0F);
+            LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
+            boolean arched = false;
             float before = zombie.getHealth();
             patch.preTick();
             SpecialMoves.start(patch, SpecialMove.CHASE_ROUND, left);
@@ -1472,6 +1477,7 @@ public final class ChaseGameTests {
                 Vec3 facedBefore = chestFaces(patch);
                 float yawBefore = patch.getYRot();
                 tick(patch);
+                arched |= plays(hurt, SorcerySpecials.KICKED_IN_THE_BACK);
                 if (plays(patch, clip) && Math.abs(Mth.wrapDegrees(patch.getYRot() - yawBefore)) > 90.0F) {
                     turned = true;
                     farthest = Math.toDegrees(Math.acos(Mth.clamp(facedBefore.dot(chestFaces(patch)), -1.0, 1.0)));
@@ -1479,9 +1485,9 @@ public final class ChaseGameTests {
             }
             // The drawing itself hardly moves the chest in that tick. Not turned back at all it would jump by 122 degrees,
             // turned back the wrong way by 116.
-            if (!turned || farthest > 45.0 || zombie.getHealth() >= before) {
+            if (!turned || farthest > 45.0 || zombie.getHealth() >= before || !arched) {
                 wrong.add(clip.registryName().getPath() + ": turned " + turned + ", the chest jumps by " + farthest
-                    + ", health " + before + " to " + zombie.getHealth());
+                    + ", the enemy arches his back " + arched + ", health " + before + " to " + zombie.getHealth());
             }
             zombie.discard();
             leave(patch);

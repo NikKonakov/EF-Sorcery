@@ -196,6 +196,11 @@ public final class Stuns {
         return staggers(target, seconds, SorcerySpecials.BENT_OVER);
     }
 
+    /** A blow into the back: the back arches over it, and he stumbles half a block on. Longer than a second he holds the place that hurts. As with {@link #stagger}. */
+    public static boolean archTheBack(LivingEntity target, float seconds) {
+        return staggers(target, seconds, seconds > 1.0F ? SorcerySpecials.KICKED_IN_THE_BACK_LONG : SorcerySpecials.KICKED_IN_THE_BACK);
+    }
+
     /**
      * Drives the target into the floor: he hits it with his back, comes up half a block, lands and gets up, all in about one
      * and a half seconds. To Epic Fight this is a stagger and no knockdown, so ordinary hits reach him all the time; the next

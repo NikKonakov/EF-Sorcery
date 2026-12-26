@@ -874,7 +874,7 @@ public final class SpecialMoves {
                 HoldStun.goesOn(now.player(), event.getTarget(), next);
             }
             if (staggers || falls) {
-                staysOnTheSpot(event.getTarget(), now.hit(), share);
+                staysOnTheSpot(event.getTarget(), now.hit(), share, now.player().position());
                 if (now.hit().drivesBackWhoeverBlocks()) {
                     push(event.getTarget(), SorceryConfig.SPECIAL_DROPKICK_BROKEN_PUSH.get().floatValue() / STAGGER_GLIDES, now.player().position());
                 }
@@ -1047,11 +1047,14 @@ public final class SpecialMoves {
      * for the GameTests, whose stand-in players cannot be hit.
      */
     public static void staysOnTheSpot(LivingEntity target, SpecialHit hit) {
-        staysOnTheSpot(target, hit, 1.0F);
+        staysOnTheSpot(target, hit, 1.0F, null);
     }
 
-    /** @param share of the time he staggers, see {@link #shareOf} */
-    private static void staysOnTheSpot(LivingEntity target, SpecialHit hit, float share) {
+    /**
+     * @param share of the time he staggers, see {@link #shareOf}
+     * @param from  where the blow comes from; null when nobody asks
+     */
+    private static void staysOnTheSpot(LivingEntity target, SpecialHit hit, float share, @Nullable Vec3 from) {
         target.stopUsingItem();
         if (target instanceof ServerPlayer player && EpicFightCapabilities.getServerPlayerPatch(player) instanceof ServerPlayerPatch patch
                 && patch.getHoldingSkill() instanceof GuardSkill guard) {
@@ -1066,10 +1069,17 @@ public final class SpecialMoves {
         if (patch != null && !Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
             if (hit.fellsWhoeverBlocks()) {
                 fallsOver(target, hit);
+            } else if (hit.meetsTheBack() && hasHisBackTo(target, from)) {
+                Stuns.archTheBack(target, SorceryConfig.brokenBlockSeconds(hit) * share);
             } else {
                 staggersFor(target, SorceryConfig.brokenBlockSeconds(hit) * share);
             }
         }
+    }
+
+    /** Does his chest look away from this place? */
+    private static boolean hasHisBackTo(LivingEntity target, @Nullable Vec3 place) {
+        return place != null && target.position().subtract(place).dot(SpecialPaths.ahead(target.yBodyRot)) > 0.0;
     }
 
     /** Thrown down again as soon as he is up, he would never get to strike: then he only staggers. */
@@ -1113,6 +1123,8 @@ public final class SpecialMoves {
                 fallsOver(target, hit);
             } else if (hit.bendsOver()) {
                 Stuns.bendOver(target, hit.stunSeconds());
+            } else if (hit.meetsTheBack() && hasHisBackTo(target, from)) {
+                Stuns.archTheBack(target, hit.stunSeconds());
             } else if (hit.bounces()) {
                 Stuns.bounce(target, BOUNCES_SECONDS);
             } else if (hit.stopsWhereThePushEnds() || (cast.flipsFar || hit.leadsOn()) && hit.staggers()) {

@@ -366,6 +366,11 @@ public enum SpecialHit {
         return this == RETURN_STRAIGHT;
     }
 
+    /** From behind: whoever has his back to it bends away from the blow ({@code combat/Stuns.archTheBack}), and not over it. */
+    public boolean meetsTheBack() {
+        return this == CHASE_ROUND;
+    }
+
     /** The push goes to the right of the player and a little back: he flies past on the left, and stands behind the enemy at the end. */
     public boolean throwsToTheRight() {
         return this == CHASE_RUSH;

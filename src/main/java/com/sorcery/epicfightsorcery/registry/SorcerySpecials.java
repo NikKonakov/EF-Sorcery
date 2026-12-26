@@ -241,6 +241,10 @@ public final class SorcerySpecials {
     /** Whoever Itadori's last hit or Return Blow's has met in the body: folds over the fist, holds his belly and gives half a block. */
     public static AnimationAccessor<LongHitAnimation> BENT_OVER;
 
+    /** Hit from behind: his belly goes first, the back arches, two steps catch him. The long one holds his back until a stagger of 1.3 s is over. */
+    public static AnimationAccessor<LongHitAnimation> KICKED_IN_THE_BACK;
+    public static AnimationAccessor<LongHitAnimation> KICKED_IN_THE_BACK_LONG;
+
     /** In {@link #CHASE_OFF_FAR}: {@link #CHASE_RUSH} begins with this picture. */
     public static final float RUSH_BEGINS = 0.830F;
     /** In {@link #CHASE_RUSH}: off the floor; the fist is at the enemy; and past him, where {@link #CHASE_RUSH_MISS} goes on. */
@@ -957,6 +961,9 @@ public final class SorcerySpecials {
         REELS_FROM_THE_KNEE = builder.nextAccessor(REELS_ID, clip -> HeavyImpact.throwsTheHeadBack(new WhipAnimation(clip, 0.0F).slowerInALongStun()
             .waitsFolded(OVER_THE_FIST, HitKind.SPECIAL)
             .setResourceLocation(Animations.BIPED_HIT_LONG.registryName().getNamespace(), Animations.BIPED_HIT_LONG.registryName().getPath())));
+        // --- Whoever is kicked in the back ---
+        KICKED_IN_THE_BACK = builder.nextAccessor("biped/skill/kicked_in_the_back", clip -> bounced(clip));
+        KICKED_IN_THE_BACK_LONG = builder.nextAccessor("biped/skill/kicked_in_the_back_long", clip -> bounced(clip));
     }
 
     /**
