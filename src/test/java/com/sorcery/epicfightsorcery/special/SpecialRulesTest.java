@@ -256,8 +256,8 @@ class SpecialRulesTest {
         assertWorth(braced, secondsOfAHit(SpecialPhases.SIDE_SWEEP), SpecialHit.SIDE_SWEEP);
         // He sets himself in 0.26, and the blow comes in the middle of the wait of 0.94.
         assertWorth(braced, 0.26 + 0.47 + secondsOfAHit(SpecialPhases.BRACE_ANSWER), SpecialHit.BRACE_ANSWER);
-        // With the jump onto the enemy first: about 2.25 seconds until the elbow is down, and that one is as hard as after four blocks.
-        double seconds = 2.25 + SpecialPhases.ELBOW_DROP.defaults().attack() + SpecialPhases.ELBOW_DROP.defaults().endlagHit();
+        // With the jump onto the enemy first: about 2.41 seconds until the elbow is down, and that one is as hard as after four blocks.
+        double seconds = 2.41 + SpecialPhases.ELBOW_DROP.defaults().attack() + SpecialPhases.ELBOW_DROP.defaults().endlagHit();
         double both = SpecialHit.ELBOW_STOMP.defaultDamage()
             + SpecialRules.elbowDamage((float) SpecialHit.ELBOW_DROP.defaultDamage(), AirDropRules.LONG_FALL, 0.25F, 4.0F);
         assertTrue(both >= braced * seconds && both <= braced * seconds * 4.0 / 3.0, "the jump and the elbow are worth " + both / (braced * seconds));

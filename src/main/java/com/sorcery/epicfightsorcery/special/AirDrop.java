@@ -56,7 +56,7 @@ public final class AirDrop {
      * Seconds the enemy is held under him: until the elbow lands, and a second more at the very most. When it lands on
      * nobody, or something stops Todo in the air, he has the enemy {@link #LETS_GO} seconds later.
      */
-    public static final float HOLDS = 2.65F;
+    public static final float HOLDS = 2.81F;
     private static final float LETS_GO = 0.3F;
 
     // =====================================================================
@@ -255,10 +255,14 @@ public final class AirDrop {
 
     private static final IndependentVariableKey<Optional<Seat>> SEAT = AnimationVariables.unsyncIndependent(animator -> Optional.empty(), true);
 
-    /** In {@link SorcerySpecials#ELBOW_STOMP}: his feet are on the head; he leaves it; and he is as high as he goes. */
+    /**
+     * In {@link SorcerySpecials#ELBOW_STOMP}: his feet are on the head; both go down under his weight, which the hit-stop shows;
+     * he leaves it; and he is as high as he goes.
+     */
     public static final float STANDS_ON_HIM = 0.360F;
-    private static final float LEAVES_HIM = 0.710F;
-    private static final float IS_UP = 1.370F;
+    public static final float SINKS_WITH_HIM = 0.420F;
+    private static final float LEAVES_HIM = 0.770F;
+    private static final float IS_UP = 1.460F;
     /** His feet sink into the hair, and stand so far in front of the middle of the head. */
     private static final double SINKS_IN = 0.03;
     private static final double IN_FRONT = 0.06;

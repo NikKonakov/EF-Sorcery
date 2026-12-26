@@ -374,8 +374,8 @@ public final class SorcerySpecials {
     public static final float ELBOW_DROP_ENDS = 0.685F;
     /** In {@link #ELBOW_STOMP}: he comes down on the head; he may go over into the drop without a somersault; and he has turned over. */
     public static final float ELBOW_STOMP_COMES_DOWN = 0.290F;
-    public static final float ELBOW_STOMP_WITHOUT_A_TURN = 1.080F;
-    public static final float ELBOW_STOMP_TURNED_OVER = 1.560F;
+    public static final float ELBOW_STOMP_WITHOUT_A_TURN = 1.100F;
+    public static final float ELBOW_STOMP_TURNED_OVER = 1.720F;
     /** In {@link #SHOULDER_SHOVE}: the shoulder has gone through; with nobody hit, {@link #SHOULDER_SHOVE_MISS} goes on from here. */
     private static final float SHOVE_THROUGH = 0.460F;
     /** In {@link #SIDE_SWEEP_RIGHT} and {@link #SIDE_SWEEP_LEFT}: the arm is behind him; with nobody hit, the ending goes on from here. */
@@ -829,8 +829,8 @@ public final class SorcerySpecials {
             elbowDrop(clip, 0.05F, 0.230F).setResourceLocation(EpicFightSorcery.MOD_ID, ELBOW_DROP_FILE));
         // Its last picture waits for the drop, which comes from the server.
         ELBOW_STOMP = builder.nextAccessor("biped/skill/planted_b_air_stomp", clip -> {
-            SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.ELBOW_DROP, 0.420F, 1.575F, 1.600F).down();
-            return struck(StruckPicture.at(AirDrop.STANDS_ON_HIM), new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.ELBOW_STOMP), AirDrop::stomps,
+            SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.ELBOW_DROP, AirDrop.SINKS_WITH_HIM, 1.735F, 1.760F).down();
+            return struck(StruckPicture.at(AirDrop.SINKS_WITH_HIM), new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.ELBOW_STOMP), AirDrop::stomps,
                 strike(timing, 0.0F, 0.0F, AirDrop.STANDS_ON_HIM, foot(body().legR), foot(body().legL))))
                 .movedBy((self, patch, sheet, before, now) -> AirDrop.jumpsOnHim(self, patch, before, now), timing.next() + 1.0F);
         });
