@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
@@ -14,11 +15,13 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -119,6 +122,59 @@ public final class CounterGameTests {
         leave(patch);
         helper.assertTrue(!hurt && answered, "the blow hit him: " + hurt + ", he answers: " + answered);
         helper.assertTrue(blows == BLOWS && fellAfter == BLOWS, blows + " blows landed, he fell after " + fellAfter);
+        helper.succeed();
+    }
+
+    /**
+     * The author, Dec 26: the small punches meet everybody right in front of him, and the last blow throws them all. The hook is for the one who struck. Two
+     * stand beside that one: the healthy one gets every punch for a share and falls with him, the weak one dies of the last blow and flies to his own side.
+     * Nobody touches the one behind him and the cow.
+     */
+    @GameTest(template = "empty")
+    public static void theAnswerMeetsEverybodyInFrontOfHim(GameTestHelper helper) {
+        ServerPlayerPatch patch = itadori(helper, "sorcery_test_counter_wide");
+        ServerPlayer player = patch.getOriginal();
+        Mob first = tough(helper, 1.2);
+        Mob healthy = tough(helper, 1.0);
+        healthy.setPos(healthy.position().add(0.9, 0.0, 0.0));
+        Mob weak = tough(helper, 1.0);
+        weak.setPos(weak.position().add(-0.9, 0.0, 0.0));
+        weak.setHealth(3.0F);
+        Mob behind = tough(helper, -1.2);
+        Mob cow = SpecialMoveGameTests.put(helper, EntityType.COW, 0.9);
+        cow.setPos(cow.position().add(-0.6, 0.0, 0.0));
+        float cowsHealth = cow.getHealth();
+        Vec3 stood = weak.position();
+        waits(patch, LISTENS);
+        hits(patch, first);
+        int blows = 0;
+        float ofTheHook = 0.0F;
+        float health = healthy.getHealth();
+        int weakDiedAfter = 0;
+        for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && answers(patch); tick++) {
+            tick(patch);
+            if (healthy.getHealth() < health) {
+                health = healthy.getHealth();
+                blows++;
+            }
+            if (blows == 0) {
+                ofTheHook = 200.0F - first.getHealth();
+            }
+            if (weakDiedAfter == 0 && !weak.isAlive()) {
+                weakDiedAfter = blows;
+            }
+        }
+        float share = (200.0F - health) / (200.0F - first.getHealth() - ofTheHook);
+        boolean fell = Stuns.isKnockedDown(healthy) && Stuns.isKnockedDown(first);
+        double flewAside = stood.x - player.getX();
+        double way = weak.getDeltaMovement().x * Math.signum(flewAside);
+        boolean spared = behind.getHealth() == 200.0F && cow.getHealth() == cowsHealth;
+        List.of(first, healthy, weak, behind, cow).forEach(Mob::discard);
+        leave(patch);
+        helper.assertTrue(ofTheHook > 0.0F && blows == BLOWS - 1 && Math.abs(share - SorceryConfig.crowdShare()) < 0.06F && fell,
+            "the one beside got " + blows + " blows, " + share + " of what the first one got, after a hook of " + ofTheHook + "; both fell: " + fell);
+        helper.assertTrue(weakDiedAfter == BLOWS - 1 && way > 0.0, "the weak one died after blow " + weakDiedAfter + " and flew " + way + " to his side");
+        helper.assertTrue(spared, "the one behind or the cow was hit");
         helper.succeed();
     }
 

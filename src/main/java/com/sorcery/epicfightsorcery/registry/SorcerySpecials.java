@@ -1160,7 +1160,8 @@ public final class SorcerySpecials {
 
     /**
      * His head leaves the line of the blow, and the left fist is there. Then he steps in and punches with both hands in turn, and after
-     * one breath the whole body goes through the right fist. All blows meet the same enemy, and he stays in front of him.
+     * one breath the whole body goes through the right fist. All blows meet whoever struck, and he stays in front of him; whoever stands beside that one
+     * gets the punches and the last blow too.
      */
     private static SpecialAnimation answer(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.COUNTER_ANSWER, 0.200F, 0.220F, ANSWER_CLOSES, 2.160F, 2.900F);
@@ -1180,7 +1181,7 @@ public final class SorcerySpecials {
         strikes.add(strike(timing, begins, begins, ANSWER_LAST - ANSWER_WINDOW, fist(body().toolR)));
         hits.add(SpecialHit.COUNTER_LAST);
         MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.goesAlongWith(ANSWER_PLACES, 0.100F, () -> ANSWER_CATCHES_UP, ANSWER_LAST);
-        return new SpecialAnimation(ANSWER_BLEND, clip, timing, List.copyOf(hits), SpecialAims::strikeTheSameAgain, strikes.toArray(Phase[]::new)).untouchable(Untouchable.ALL_OF_IT)
+        return new SpecialAnimation(ANSWER_BLEND, clip, timing, List.copyOf(hits), SpecialAims::answerEverybodyInFront, strikes.toArray(Phase[]::new)).untouchable(Untouchable.ALL_OF_IT)
             .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));

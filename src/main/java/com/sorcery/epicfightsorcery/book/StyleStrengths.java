@@ -78,7 +78,7 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
     static final double TOP_RADIUS = 1.4;
     static final double CLOSE_REACH = 1.5;
     static final double PUSH_REACH = 1.4;
-    /** What everybody but the first enemy gets of Mahito's moves for all around him: {@code special.crowdShare}. */
+    /** What everybody but the first enemy gets of Mahito's moves for all around him, and of Itadori's counter: {@code special.crowdShare}. */
     static final double CROWD_SHARE = 0.4;
     /** A body is 0.6 blocks wide. */
     private static final double HALF_A_BODY = 0.3;
@@ -293,10 +293,11 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
             case AXE_KICK, GROUND_BLOW, HAMMER, ELBOW_DROP, SIDE_SWEEP, CHASE_LOW -> CROWD;
             // The others get a share only (SpecialHit.weakensInACrowd).
             case CHASE_STOMP, CHASE_TOP -> 1.0 + (CROWD - 1) * CROWD_SHARE;
-            // Everybody but the one behind him.
+            // Everybody but the one behind him, and here too the others get a share.
+            case COUNTER_BARRAGE -> 1.0 + (CROWD - 2) * CROWD_SHARE;
             case TWO_HAND_PUSH -> CROWD - 1;
             case GUARD_CRASH -> 3.0;
-            case FLYING_KICK, RETURN_BLOW, BACK_KICK, FINAL_BLOW, SLIDE, LIVER_BLOW, KNEE_UP, CARTWHEEL_KICK, COUNTER_BARRAGE, RISING_UPPERCUT, AIR_KICK, DROPKICK, SHOULDER_SHOVE,
+            case FLYING_KICK, RETURN_BLOW, BACK_KICK, FINAL_BLOW, SLIDE, LIVER_BLOW, KNEE_UP, CARTWHEEL_KICK, RISING_UPPERCUT, AIR_KICK, DROPKICK, SHOULDER_SHOVE,
                  BRACE_ANSWER, CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_STORM, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_HEADBUTT -> 1.0;
         };
     }

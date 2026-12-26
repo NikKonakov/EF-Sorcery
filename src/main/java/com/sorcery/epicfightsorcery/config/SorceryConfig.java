@@ -1061,7 +1061,8 @@ public final class SorceryConfig {
             .defineInRange("returnCatchUpBlocks", 2.0, 0.0, 5.0));
         SPECIAL_CROWD_SHARE = track(builder
             .comment("What every enemy after the first one gets of the Trickster's stomp and spinning top: this part of the damage,",
-                "the stagger and the push, and he is not thrown. 1.0 = as much as the first one, the throw too. A crowd is the Powerhouse's work.")
+                "the stagger and the push, and he is not thrown. 1.0 = as much as the first one, the throw too. A crowd is the Powerhouse's work.",
+                "The same part of the damage gets whoever stands beside the enemy the Brawler's Counter Barrage answers; its last blow throws him all the same.")
             .defineInRange("crowdShare", 0.4, 0.0, 1.0));
         SPECIAL_UPPERCUT_HEIGHT = track(builder
             .comment("Blocks the Brawler leaps up in his Rising Uppercut, less under a ceiling. How high the enemy flies is uppercutFromBelow.liftBlocks.")
@@ -1570,7 +1571,7 @@ public final class SorceryConfig {
         return key == null ? (float) hit.defaultDamage() : damage(key);
     }
 
-    /** The part of a blow that weakens in a crowd which everybody after the first enemy gets ({@link SpecialHit#weakensInACrowd}). */
+    /** The part of a blow that weakens in a crowd which everybody after the first enemy gets ({@link SpecialHit#weakensInACrowd}, {@code SpecialAims.answerEverybodyInFront}). */
     public static float crowdShare() {
         return SPECIAL_CROWD_SHARE.get().floatValue();
     }

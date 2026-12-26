@@ -83,7 +83,7 @@ public final class SpecialAims {
     }
 
     /**
-     * Many quick blows, the storm of kicks and Itadori's punches: all of them meet the same enemy, whoever struck at him before, or else
+     * Many quick blows, the storm of kicks and Itadori's answer: all of them meet the same enemy, whoever struck at him before, or else
      * whoever stands first in front of him at the first one. The limb is not
      * asked: what the player's screen shows and where the server sees the two differ by more than a shoe with some lag, and
      * then every second blow would go past. When he falls, the next one in front gets the rest.
@@ -98,6 +98,29 @@ public final class SpecialAims {
         if (target != null) {
             SpecialHit hit = clip.hitOf(phase);
             SpecialMoves.during(patch, hit, SorceryConfig.specialDamage(hit), null, !hit.leadsOn(), () -> hit(patch, clip, phase, target));
+        }
+    }
+
+    /**
+     * The answer of Counter Barrage. The hook meets whoever struck at him; the quick punches and the last blow meet him in full and everybody else in
+     * front of him within reach of the fists too, for a share ({@code special.crowdShare}): he is the one for a duel. The last blow throws them all.
+     */
+    public static void answerEverybodyInFront(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        strikeTheSameAgain(patch, clip, phase);
+        SpecialHit hit = clip.hitOf(phase);
+        if (hit == SpecialHit.COUNTER_HOOK) {
+            return;
+        }
+        ServerPlayer player = patch.getOriginal();
+        SpecialCast cast = castOf(patch);
+        for (LivingEntity other : inFrontOf(player, player.position(), patch.getYRot(), SorceryConfig.SPECIAL_CLOSE_REACH.get())) {
+            if (other != cast.target && FloorWave.isEnemyOf(player, other)) {
+                if (!hit.leadsOn()) {
+                    // Whoever stands beside the first one flies away from the player, and not across him.
+                    cast.takenAlong.add(other);
+                }
+                SpecialMoves.during(patch, hit, SorceryConfig.crowdShare() * SorceryConfig.specialDamage(hit), null, false, () -> hit(patch, clip, phase, other));
+            }
         }
     }
 
