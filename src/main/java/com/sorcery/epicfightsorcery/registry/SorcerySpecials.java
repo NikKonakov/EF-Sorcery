@@ -794,7 +794,7 @@ public final class SorcerySpecials {
         CHASE_STORM = builder.nextAccessor("biped/skill/chase_b_storm", clip ->
             storm(clip, SpecialTiming.of(SpecialPhases.CHASE_STORM, 0.150F, 0.240F, 1.440F, 1.500F, 1.750F), 0.0F, 0.0F));
         CHASE_STORM_MISS = builder.nextAccessor("biped/skill/chase_b_storm_miss", clip ->
-            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_STORM, 0.800F, 0.820F).down().movingOn())
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_STORM, 0.860F, 0.900F).down().movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0)));
         BOUNCED = builder.nextAccessor("biped/skill/bounced_off_the_floor", clip -> staysAtTheFist(bounced(clip)));
         // --- Folding, off the enemy and back at him ---
@@ -859,7 +859,7 @@ public final class SorcerySpecials {
         CHASE_UP_MISS = builder.nextAccessor("biped/skill/chase_b_up_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_LEAP, 0.860F, 0.880F)));
         CHASE_DOWN_MISS = builder.nextAccessor("biped/skill/chase_b_down_miss", clip ->
-            staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_LEAP, 0.860F, 0.880F).down()));
+            staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_LEAP, 0.880F, 0.926F).down()));
         CHASE_ROUND_RIGHT_MISS = builder.nextAccessor("biped/skill/chase_b_side_kick_right_miss", clip -> isPulledRound(clip, true));
         CHASE_ROUND_LEFT_MISS = builder.nextAccessor("biped/skill/chase_b_side_kick_left_miss", clip -> isPulledRound(clip, false));
         CHASE_LOW_MISS = builder.nextAccessor("biped/skill/chase_b_low_circle_miss", clip ->
