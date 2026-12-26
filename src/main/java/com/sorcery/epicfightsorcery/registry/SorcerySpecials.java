@@ -541,10 +541,10 @@ public final class SorcerySpecials {
     private static final Collider FOOT = new MultiOBBCollider(3, 0.4D, 0.4D, 0.4D, 0.0D, 0.3D, 0.0D);
     /**
      * The leap out of a run carries all of him against the enemy: whoever is in front of his body is met too, down to the floor under him,
-     * where the foot alone passed over the lowest and beside the narrow ones. As {@code SorceryStyleHits.BEHIND_THE_KNEE}. He has his side to the
-     * enemy when the sole arrives, so the long edge of the box, from his belly to behind his back, lies across the way.
+     * where the foot alone passed over the lowest and beside the narrow ones. As {@code SorceryStyleHits.BEHIND_THE_KNEE}. At the root the
+     * box stands upright and faces where the player does, however the clip turns his body: 1.05 to each side, and its middle 0.55 ahead.
      */
-    private static final Collider BEHIND_THE_FOOT = new MultiOBBCollider(3, 0.6D, 1.0D, 1.1D, 0.0D, 0.30D, -0.15D);
+    private static final Collider BEHIND_THE_FOOT = new MultiOBBCollider(3, 1.05D, 1.0D, 0.75D, 0.0D, 0.30D, -0.55D);
     private static final double LEAP_MEETS_BESIDE = 1.2;
     /** The foot of the flying kick is at the height of a chest, and it meets a wolf too. */
     private static final Collider WIDE_FOOT = new MultiOBBCollider(3, 0.65D, 0.4D, 0.65D, 0.0D, 0.3D, 0.0D);
