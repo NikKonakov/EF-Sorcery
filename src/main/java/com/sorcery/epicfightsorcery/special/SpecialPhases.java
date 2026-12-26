@@ -26,8 +26,8 @@ public enum SpecialPhases {
     GUARD_CRASH("guardCharge", new Lengths(1.05F, 0.80F, 0.30F, 0.60F, 0.90F), 7.2F),
     /** Not "finalBlow" and "finalBlowLong": a file with the times of the shorter ones of before would play this too fast. */
     FINAL_BLOW("finalBlowWeight", new Lengths(2.00F, 0.20F, 0.40F, 0.40F, 1.10F)),
-    /** Not "slideGlide": a file with the times of the slow one of before would play this too slowly. Its blocks are those with the sole out. */
-    SLIDE("slideRush", new Lengths(0.95F, 0.60F, 0.25F, 0.80F, 1.10F), 7.2F),
+    /** Not "slideGlide" and "slideRush": a file with the times of the slower ones of before would play this too slowly. Its blocks are those with the sole out. */
+    SLIDE("slideStrides", new Lengths(0.85F, 0.60F, 0.25F, 0.80F, 1.10F), 7.2F),
     /** To the side: slip, wheel and kick in one. The landing is the same after a hit and a block. */
     CARTWHEEL_KICK("cartwheelKick", new Lengths(0.45F, 0.08F, 0.45F, 0.50F, 1.05F)),
     /**

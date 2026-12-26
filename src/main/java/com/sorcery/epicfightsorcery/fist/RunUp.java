@@ -40,22 +40,28 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * @param later        the later beginnings, the one for the nearest enemy first
  * @param staysAtHim   from the arrival on he goes no further than up to the first one in the way
  * @param keeps        what is left of his speed when he kicks somebody in the air, 0 to 1
+ * @param quickens     up to somebody he gets faster from step to step, in place of arriving at the speed of his run
  */
 public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float drawnBlocks, float standOff, float takesOff, float arrives,
-                    List<Later> later, boolean staysAtHim, float keeps) {
+                    List<Later> later, boolean staysAtHim, float keeps, boolean quickens) {
 
     public RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float drawnBlocks, float standOff, float takesOff, float arrives, List<Later> later) {
-        this(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, false, AFTER_A_KICK);
+        this(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, false, AFTER_A_KICK, false);
     }
 
     /** The same for a limb that stays at the first one it meets, wherever on the way that is: the sole of the slide. */
     public RunUp stayingAtHim() {
-        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, true, keeps);
+        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, true, keeps, quickens);
     }
 
     /** The same for a kick into which he puts all of himself: more of his speed is left. */
     public RunUp keeping(float share) {
-        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, staysAtHim, share);
+        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, staysAtHim, share, quickens);
+    }
+
+    /** The same for a clip of few long strides, each longer than the one before ({@link RunUpRules#quickens}). */
+    public RunUp quickening() {
+        return new RunUp(speed, attackBlocks, drawnBlocks, standOff, takesOff, arrives, later, staysAtHim, keeps, true);
     }
 
     /**
@@ -126,7 +132,8 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
             boolean isOut = !blends && to >= clip.phases[0].preDelay;
             if (somebody && !isOut) {
                 float air = takesOff < arrives ? clock.secondsBetween(Math.max(takesOff, blends ? enters : from), arrives) : 0.0F;
-                step = air > 0.0F ? RunUpRules.leaps(now, room, left - air, air, tick) : RunUpRules.next(now, room, left, tick);
+                step = air > 0.0F ? RunUpRules.leaps(now, room, left - air, air, tick)
+                    : quickens ? RunUpRules.quickens(now, room, left, tick) : RunUpRules.next(now, room, left, tick);
             } else if (somebody || beginsLater) {
                 step = new RunUpRules.Step(now * tick, now);
             } else {

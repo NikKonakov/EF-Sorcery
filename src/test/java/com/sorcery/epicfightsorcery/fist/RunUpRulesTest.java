@@ -43,6 +43,28 @@ class RunUpRulesTest {
         }
     }
 
+    /** The slide at 3, 3.5, 4.4, 5.7 and 7 blocks (the author, Dec 26): from the run on he only gets faster. */
+    @Test
+    void withLongStridesHeNeverBrakes() {
+        for (float[] way : new float[][] {{2.05F, 0.34F}, {2.55F, 0.34F}, {3.45F, 0.45F}, {4.75F, 0.62F}, {6.05F, 0.85F}}) {
+            float speed = SPRINT;
+            float gone = 0.0F;
+            float before = SPRINT;
+            for (float left = way[1]; left > 0.001F; left -= TICK) {
+                float tick = Math.min(TICK, left);
+                Step step = RunUpRules.quickens(speed, way[0] - gone, left, tick);
+                assertTrue(step.blocks() / tick > before - 0.05F && step.blocks() / tick < 13.1F,
+                    way[0] + " blocks: " + before + " and then " + step.blocks() / tick + " blocks per second");
+                before = step.blocks() / tick;
+                gone += step.blocks();
+                speed = step.speed();
+            }
+            assertEquals(way[0], gone, 0.001F, "he does not arrive");
+        }
+        assertEquals(0.0F, RunUpRules.quickens(SPRINT, 0.0F, 0.3F, TICK).blocks());
+        assertTrue(RunUpRules.quickens(SPRINT, 1.0F, 0.34F, TICK).blocks() > 0.0F);
+    }
+
     @Test
     void withoutRoomHeStaysWhereHeIs() {
         assertTrue(speeds(0.0F, 0.70F).stream().allMatch(speed -> speed == 0.0F));

@@ -329,7 +329,7 @@ public final class SorcerySpecials {
     /** So far in front of the enemy's middle he stands when both hands come down, as drawn. */
     private static final float HAMMER_STAND_OFF = 1.0F;
     /** In {@link #SLIDE}: he has slid as far as he goes, and with nobody touched {@link #SLIDE_MISS} goes on from this picture. */
-    private static final float SLIDE_MISSED = 1.500F;
+    private static final float SLIDE_MISSED = 1.400F;
     /** In {@link #GUARD_CRASH}: the forearms open and whoever they carried flies ahead. */
     public static final float CRASH_THROWS = 1.887F;
     /** In {@link #CHASE_FORWARD} and {@link #CHASE_START}: the kick is over; with nobody hit, {@link #CHASE_MISS} goes on from here. */
@@ -1033,24 +1033,26 @@ public final class SorcerySpecials {
     }
 
     /**
-     * One charge like the ram: he leans into his last steps, throws himself onto the hip and slides on it at twice the speed
-     * of a sprint. The sole stays at the shin of the first enemy it comes to, wherever on the way he stands, and the kick
+     * One charge: a long stride onto the left foot, a second one out of which he throws himself onto the hip, each longer than a step
+     * of his run (the author, Dec 26), and he slides on at twice the speed of a sprint. The sole stays at the shin of the first enemy it comes to, wherever on the way he stands, and the kick
      * follows. When he blocks, the slide ends there and he sits for the endlag. With nobody there he brakes and rolls
      * ({@link #SLIDE_MISS}).
      */
     private static SpecialAnimation slide(AnimationAccessor<SpecialAnimation> clip) {
-        float opens = 0.900F;
-        // The left foot, the last one on the floor, lets go at 0.69.
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.SLIDE, 0.690F, opens, SLIDE_MISSED, 1.650F, 1.800F).down();
+        float opens = 0.800F;
+        // The left foot, the last one on the floor, lets go here. In the air he can't turn.
+        float letsGo = 0.530F;
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.SLIDE, letsGo, opens, SLIDE_MISSED, 1.550F, 1.700F).down();
         SpecialAnimation slide = new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.SLIDE_TOUCH), SpecialAims::touchWhoeverStopsHim,
             // He can still aim while he runs on.
-            strike(timing, 0.0F, 0.600F, opens, foot(body().legR))) {
+            strike(timing, 0.0F, letsGo, opens, foot(body().legR))) {
             {
-                this.stateSpectrumBlueprint.newTimePair(timing.next(), 1.850F).addState(EntityState.MOVEMENT_LOCKED, true);
+                this.stateSpectrumBlueprint.newTimePair(timing.next(), 1.750F).addState(EntityState.MOVEMENT_LOCKED, true);
             }
         };
         slide.outOfASprint(charge(SpecialPhases.SLIDE, SpecialAims.SOLE_REACHES, opens, opens,
-            new RunUp.Later(3.9F, 0.470F, 0.580F), new RunUp.Later(5.6F, 0.270F, 0.770F)).stayingAtHim());
+            // The last push alone; with the left foot on the floor before it; out of the flight of the first stride.
+            new RunUp.Later(3.5F, 0.520F, 0.400F), new RunUp.Later(4.45F, 0.410F, 0.530F), new RunUp.Later(5.8F, 0.240F, 0.730F)).stayingAtHim().quickening());
         slide.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtABlock(SpecialPaths.stopsAtEdges(0.0F, 2.5)));
         return givesTheSprintBack(slide);
     }

@@ -290,7 +290,7 @@ public final class SlideGameTests {
         slide.play(tick -> {
             double stands = slide.player.getZ() - SpecialMoveGameTests.RUNWAY.z;
             float time = slide.patch.getAnimator().getPlayerFor(null).getPrevElapsedTime();
-            if (SpecialMoveGameTests.plays(slide.patch, SorcerySpecials.SLIDE) && time >= 0.9F) {
+            if (SpecialMoveGameTests.plays(slide.patch, SorcerySpecials.SLIDE) && time >= 0.8F) {
                 onTheHip.add(stands - stood[0]);
             }
             stood[0] = stands;

@@ -13,6 +13,8 @@ public final class RunUpRules {
 
     /** Blocks per second he hits with. */
     static final float HITS_WITH = 5.5F;
+    /** And so many when he gets faster all the way: hardly more than on his hip. */
+    private static final float FASTEST = 13.0F;
     /** With enough room he is never slower than this on the way. */
     private static final float SLOWEST = 1.3F;
     /** After a run-up that had no room at all he pushes off with this. */
@@ -53,6 +55,19 @@ public final class RunUpRules {
      * @param seconds the length of this piece
      */
     public static Step next(float speed, float room, float left, float seconds) {
+        return next(speed, room, left, seconds, HITS_WITH);
+    }
+
+    /**
+     * The same for a move of long strides (the author, Dec 26: he "should run faster and not slow down"): he ends as much faster than the
+     * even speed as he is slower than it now, so he gets evenly faster and never brakes, as long as there is room for that.
+     */
+    public static Step quickens(float speed, float room, float left, float seconds) {
+        float even = left > 0.0F ? Math.max(0.0F, room) / left : speed;
+        return next(speed, room, left, seconds, Math.clamp(2.0F * even - speed, HITS_WITH, FASTEST));
+    }
+
+    private static Step next(float speed, float room, float left, float seconds, float endsWith) {
         float space = Math.max(0.0F, room);
         if (!(left > 0.0F)) {
             return new Step(space, speed);
@@ -60,9 +75,9 @@ public final class RunUpRules {
         float even = space / left;
         // With little room he has to slow down in the middle. Then both ends are slower too, or he would have to go back.
         float most = Math.max(0.0F, (1.5F * even - SLOWEST) * 4.0F);
-        float share = Math.min(1.0F, most / (speed + HITS_WITH));
+        float share = Math.min(1.0F, most / (speed + endsWith));
         float first = speed * share;
-        float last = HITS_WITH * share;
+        float last = endsWith * share;
         if (seconds >= left) {
             return new Step(space, last);
         }
