@@ -93,7 +93,7 @@ class DefenseRulesTest {
 
     /** The author, Dec 26: "not within a second but within a quarter of a second", from when he hears the blow. */
     @Test
-    void aBlockIsAnsweredWithinAQuarterOfASecond() {
+    void aBlockIsAnsweredWithinTheTimeOfTheConfig() {
         DefenseState state = new DefenseState();
         state.open(100, DefenseState.ticksToAnswerABlock(0.25F, 0), Opening.BLOCK);
         state.pressed(105);
@@ -163,6 +163,82 @@ class DefenseRulesTest {
         assertTrue(state.mayZone(171));
         state.open(120, 6, Opening.BLOCK);
         assertTrue(state.isOpen(120), "a Punish can be had all the same");
+    }
+
+    /** No sign on his screen may outlast the key: a press in the last tick in which it stands there still counts, whatever the way there and back takes. */
+    @Test
+    void theSignOfTheZoneIsGoneBeforeTheKeyIs() {
+        for (int ping = 0; ping <= 1000; ping += 25) {
+            DefenseState server = new DefenseState();
+            server.openAfterABlock(100, 0.4F, ping);
+            int shown = server.zoneTicksLeft(100);
+            assertEquals(DefenseState.ticksToShowIt(0.4F, ping), shown);
+            if (shown > 0) {
+                // His client hears of the blow, he presses in the last tick, and the server counts the key one tick after it came.
+                server.pressed(100 + Math.round(ping / 50.0F) + shown - 1 + 1);
+                assertEquals(Optional.of(Opening.BLOCK), server.answeredByThePress(), "ping " + ping);
+            }
+        }
+        assertEquals(8, DefenseState.ticksToShowIt(0.4F, 0));
+        assertEquals(8, DefenseState.ticksToShowIt(0.4F, 200));
+        assertEquals(6, DefenseState.ticksToShowIt(0.4F, 300));
+        assertEquals(0, DefenseState.ticksToShowIt(0.4F, 900));
+    }
+
+    @Test
+    void theZoneIsShownAfterABlockAndNotWhileItRests() {
+        DefenseState state = new DefenseState();
+        assertEquals(0, state.zoneTicksLeft(100));
+        state.open(100, 20, Opening.PARRY);
+        assertEquals(0, state.zoneTicksLeft(100), "after a parry the key is the counter");
+        state.openAfterABlock(110, 0.4F, 0);
+        assertEquals(8, state.zoneTicksLeft(110));
+        assertEquals(1, state.zoneTicksLeft(117));
+        assertEquals(0, state.zoneTicksLeft(118));
+        state.openAfterABlock(120, 0.4F, 0);
+        state.punished();
+        assertEquals(0, state.zoneTicksLeft(121), "one answer for one blow");
+        state.openAfterABlock(130, 0.4F, 0);
+        state.zoneBegins(131, 60);
+        assertEquals(60, state.zoneRestLeft(131));
+        state.openAfterABlock(140, 0.4F, 0);
+        assertEquals(0, state.zoneTicksLeft(140), "it rests");
+        state.openAfterABlock(188, 0.4F, 0);
+        assertEquals(0, state.zoneTicksLeft(190));
+        assertEquals(5, state.zoneTicksLeft(191), "it has rested while the blow can still be answered");
+        assertTrue(state.zoneRestLeft(192) < 0);
+        assertTrue(new DefenseState().zoneRestLeft(5) < -100, "it has never been used");
+    }
+
+    @Test
+    void hisClientHearsWhatTheKeyIs() {
+        DefenseState client = new DefenseState();
+        client.hears(500, 0, 8, 0);
+        assertEquals(8, client.zoneTicksLeft(500));
+        assertEquals(0, client.counterTicksLeft(500));
+        client.clicksInTheBlock();
+        assertEquals(0, client.zoneTicksLeft(501), "his click is the Punish");
+        client.hears(510, 20, 0, 40);
+        assertEquals(20, client.counterTicksLeft(510));
+        assertEquals(40, client.zoneRestLeft(510));
+        client.clicksInTheBlock();
+        assertEquals(20, client.counterTicksLeft(510), "the counter stays: the click waits for the Punish of the parry");
+        client.hears(520, 0, 0, 0);
+        assertEquals(0, client.counterTicksLeft(520));
+        assertTrue(client.mayZone(520), "the server has ended the rest");
+    }
+
+    @Test
+    void theSignCountsFromTheBlowAndTheRestFromTheZone() {
+        ZoneReady atOnce = ZoneReady.of(8, 0.4F, -500, 3.0F, 0.0F);
+        assertTrue(atOnce.isThere() && !atOnce.rests());
+        assertEquals(0.0, atOnce.since(), 0.001);
+        ZoneReady later = ZoneReady.of(5, 0.4F, -500, 3.0F, 0.5F);
+        assertEquals(3.5, later.since(), 0.001);
+        ZoneReady rests = ZoneReady.of(0, 0.4F, 40, 3.0F, 0.5F);
+        assertTrue(rests.rests() && !rests.isThere());
+        assertEquals(20.5, rests.restSince(), 0.001);
+        assertEquals(39.5, rests.restLeft(), 0.001);
     }
 
     /** The special key is the counter after a parry and after nothing else. */

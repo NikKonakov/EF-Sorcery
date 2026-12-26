@@ -591,7 +591,7 @@
   "epicfight_sorcery.configuration.changeRelics": "Relics that a change of style uses up",
   "epicfight_sorcery.configuration.dodgeRestTimes": "Rest of every dash and dodge (times)",
   "epicfight_sorcery.configuration.answerSeconds": "Time for a counter (seconds)",
-  "epicfight_sorcery.configuration.blockAnswerSeconds": "Time for a Punish or a Zone (seconds)",
+  "epicfight_sorcery.configuration.answerAfterBlockSeconds": "Time for a Punish or a Zone (seconds)",
   "epicfight_sorcery.configuration.defense": "Block, dash and dodge",
   "epicfight_sorcery.configuration.blockCost": "Block: stamina (multiplier)",
   "epicfight_sorcery.configuration.guardWalk": "Block: walking speed (share)",

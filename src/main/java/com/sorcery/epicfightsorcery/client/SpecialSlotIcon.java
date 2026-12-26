@@ -3,9 +3,11 @@ package com.sorcery.epicfightsorcery.client;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.client.CooldownsShown.Cooling;
+import com.sorcery.epicfightsorcery.client.book.CooldownArt;
 import com.sorcery.epicfightsorcery.client.ui.HudBox;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
+import com.sorcery.epicfightsorcery.defense.ZoneReady;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -13,6 +15,7 @@ import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
@@ -28,6 +31,8 @@ import yesman.epicfight.skill.SkillContainer;
  * called, a newer Epic Fight that draws its icons differently changes nothing here.
  * <p>
  * A move on cooldown stands behind chains, with the seconds left ({@link SpecialCooldownView}).
+ * <p>
+ * While he blocks, the key is the Zone and no special, and so is the slot ({@link #drawZone}).
  */
 public final class SpecialSlotIcon {
     private SpecialSlotIcon() {}
@@ -45,6 +50,12 @@ public final class SpecialSlotIcon {
 
     /** A gray icon is also darker, so that it does not read as a white sign. */
     private static final float GRAY_LIGHT = 0.8F;
+
+    /** For how many ticks the slot flashes when the Zone is there, and how white the first moment is. */
+    private static final double FLASH = 2.0;
+    private static final double FLASH_WHITE = 0.6;
+    /** The frame of the window lies so far outside of the icon. */
+    private static final int FRAME_OVER = 3;
 
     /** The server has begun a special of the player on this screen. */
     public static void begun(SkillContainer slot) {
@@ -72,28 +83,54 @@ public final class SpecialSlotIcon {
 
     /** Called in every frame while the skill is in the slot. The slot's sliding in and out is in the pose already. */
     public static void draw(SkillContainer slot, GuiGraphics graphics, int x, int y, float partialTick) {
+        List<Cooling> cooling = cooling(slot.getExecutor().getOriginal(), partialTick);
+        Optional<ZoneReady> zone = slot.isDisabled() ? Optional.empty() : ZoneReady.of(slot.getExecutor(), partialTick);
+        FightingStyle style = SpecialMoves.styleInHand(slot.getExecutor()).orElse(FightingStyle.DEFAULT);
+        int since = slot.getExecutor().getOriginal().tickCount - begunAt;
+        if (zone.isPresent()) {
+            drawZone(graphics, style, zone.get(), since, x - SIGN_OVER, y - SIGN_OVER);
+            SpecialCooldownView.drawOthers(graphics, style, cooling, x - SIGN_OVER, y - SIGN_OVER);
+            return;
+        }
         // None for the moment between a weapon leaving the hand and the slot being emptied: the skill's own icon.
         Optional<SpecialMove> shown = SpecialMoves.moveShown(slot.getExecutor(), HeldKeys.now());
-        FightingStyle style = SpecialMoves.styleInHand(slot.getExecutor()).orElse(FightingStyle.DEFAULT);
         ResourceLocation icon = shown.map(SpecialIcons::of).orElseGet(slot.getSkill()::getSkillTexture);
-        List<Cooling> cooling = cooling(slot.getExecutor().getOriginal(), partialTick);
         Optional<Cooling> onSlot = cooling.stream().filter(one -> shown.filter(one.move()::equals).isPresent()).findFirst();
         boolean waits = onSlot.filter(Cooling::waits).isPresent();
         // In the block and after a parry the key is the Zone or the counter, and not this move.
         boolean works = !slot.isDisabled() && !StyleDefense.takesTheSpecialKey(slot.getExecutor()) && SpecialMoves.moveNow(slot.getExecutor(), HeldKeys.now()).isPresent();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        int since = slot.getExecutor().getOriginal().tickCount - begunAt;
-        SpecialWindow.draw(graphics, style, SpecialWindow.stateOf(since, works), x - SIGN_OVER, y - SIGN_OVER);
-        float light = waits ? SpecialCooldownView.BEHIND_CHAINS : works ? 1.0F : GRAY_LIGHT;
-        graphics.setColor(light, light, light, 1.0F);
-        ResourceLocation sign = works || waits ? icon : DerivedTexture.of(icon, "gray", SpecialSlotIcon::gray);
-        blit(graphics, sign, x - SIGN_OVER, y - SIGN_OVER, SIGN);
-        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-        RenderSystem.disableBlend();
-        onSlot.ifPresent(one -> SpecialCooldownView.drawOnSlot(graphics, one, x - SIGN_OVER, y - SIGN_OVER));
+        drawWindow(graphics, style, SpecialWindow.stateOf(since, works), icon, works, waits, x - SIGN_OVER, y - SIGN_OVER);
+        onSlot.ifPresent(one -> SpecialCooldownView.drawOnSlot(graphics, one.since(), one.left(), x - SIGN_OVER, y - SIGN_OVER));
         SpecialCooldownView.drawOthers(graphics, style, cooling.stream().filter(one -> !onSlot.filter(one::equals).isPresent()).toList(),
             x - SIGN_OVER, y - SIGN_OVER);
+    }
+
+    /** The window with a sign in it: in color while a press works, darker behind chains, else gray. */
+    private static void drawWindow(GuiGraphics graphics, FightingStyle style, SpecialWindow.State state, ResourceLocation icon, boolean works, boolean waits, int x, int y) {
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        SpecialWindow.draw(graphics, style, state, x, y);
+        float light = waits ? SpecialCooldownView.BEHIND_CHAINS : works ? 1.0F : GRAY_LIGHT;
+        graphics.setColor(light, light, light, 1.0F);
+        blit(graphics, works || waits ? icon : DerivedTexture.of(icon, "gray", SpecialSlotIcon::gray), x, y, SIGN);
+        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.disableBlend();
+    }
+
+    /**
+     * The Zone of the style (the author's yes of Dec 26): gray while he waits behind his guard for a blow, in color with a lit frame and a short
+     * flash while the key gives it, behind chains while it rests. {@code hud/ZoneArrows} says the same at the crosshair.
+     */
+    private static void drawZone(GuiGraphics graphics, FightingStyle style, ZoneReady zone, int sinceBegun, int x, int y) {
+        SpecialWindow.State state = zone.isThere() ? SpecialWindow.State.USED : SpecialWindow.stateOf(sinceBegun, false);
+        drawWindow(graphics, style, state, SpecialIcons.zone(style), zone.isThere(), zone.rests(), x, y);
+        if (zone.isThere() && zone.since() < FLASH && !Minecraft.getInstance().options.hideLightningFlash().get()) {
+            int white = (int) Math.round(255.0 * FLASH_WHITE * (1.0 - zone.since() / FLASH));
+            graphics.fill(x - FRAME_OVER, y - FRAME_OVER, x + SIGN + FRAME_OVER, y + SIGN + FRAME_OVER, white << 24 | 0xFFFFFF);
+        }
+        if (zone.restLeft() > -CooldownArt.OVER) {
+            SpecialCooldownView.drawOnSlot(graphics, zone.restSince(), zone.restLeft(), x, y);
+        }
     }
 
     /** The whole picture, whatever its size: from 0, 0 one whole of one whole. */

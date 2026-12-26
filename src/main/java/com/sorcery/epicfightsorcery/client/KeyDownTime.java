@@ -17,7 +17,7 @@ import yesman.epicfight.skill.guard.GuardSkill;
 /**
  * Tells the server with a press in the block, how long ago the key went down.
  * <p>
- * A blocked blow can be answered for a quarter of a second only ({@code defense/StyleDefense}). As Epic Fight comes, the special key is the
+ * A blocked blow can be answered for a moment only ({@code defense/StyleDefense}). As Epic Fight comes, the special key is the
  * attack key held a little longer: it sends a click when the key comes up again and the special a few ticks after it went down. That
  * would be most of the time he has, and it would count a key as an answer that was down before the blow.
  * <p>
@@ -48,5 +48,8 @@ public final class KeyDownTime {
             return;
         }
         event.getArguments().putInt(StyleDefense.TICKS_AGO, (slot == SkillSlots.COMBO_ATTACKS ? ATTACK : SPECIAL).ticksAgo());
+        if (slot == SkillSlots.COMBO_ATTACKS) {
+            StyleDefense.clicksInTheBlock(patch.getOriginal());
+        }
     }
 }

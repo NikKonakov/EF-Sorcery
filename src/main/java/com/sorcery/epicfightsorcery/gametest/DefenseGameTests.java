@@ -305,11 +305,11 @@ public final class DefenseGameTests {
                 // The world's clock stands still in a test, so the blow is made older instead.
                 long now = player.level().getGameTime();
                 int open = DefenseState.ticksToAnswerABlock(SorceryConfig.STYLE_BLOCK_ANSWER_SECONDS.get().floatValue(), 0);
-                player.getData(SorceryAttachments.DEFENSE_STATE).open(now - 7, open, DefenseState.Opening.BLOCK);
+                player.getData(SorceryAttachments.DEFENSE_STATE).open(now - open - 1, open, DefenseState.Opening.BLOCK);
                 press(patch, special, 0);
                 boolean late = plays(patch, answer);
                 boolean up = patch.isHoldingAny();
-                player.getData(SorceryAttachments.DEFENSE_STATE).open(now - 7, open, DefenseState.Opening.BLOCK);
+                player.getData(SorceryAttachments.DEFENSE_STATE).open(now - open - 1, open, DefenseState.Opening.BLOCK);
                 press(patch, special, 3); // Held that long before Epic Fight knew what it is.
                 boolean held = plays(patch, answer);
                 if (!stays || oldPress || late || !up || !held) {
@@ -340,6 +340,43 @@ public final class DefenseGameTests {
         CompoundTag arguments = new CompoundTag();
         arguments.putInt(StyleDefense.TICKS_AGO, ticksAgo);
         patch.getSkill(special ? SkillSlots.WEAPON_INNATE : SkillSlots.COMBO_ATTACKS).requestCasting(patch, arguments);
+    }
+
+    /**
+     * What his screen is told of the Zone: it is there after a blocked blow for as long as the config says, and not before one, after a
+     * Punish or while it rests. What the player's own client draws no test sees.
+     */
+    @GameTest(template = "empty")
+    public static void hisScreenOffersTheZoneOnlyWhenTheKeyGivesIt(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        int whole = Math.round(SorceryConfig.STYLE_BLOCK_ANSWER_SECONDS.get().floatValue() * 20.0F);
+        int rest = Math.round(SorceryConfig.STYLE_ZONE_REST_SECONDS.get().floatValue() * 20.0F);
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_defense_sign", style);
+            ServerPlayer player = patch.getOriginal();
+            Mob zombie = toughZombie(helper, 1.2);
+            raiseGuardForAPlainBlock(helper, patch);
+            int before = StyleDefense.zoneTicksLeft(player);
+            blow(patch, zombie);
+            int blocked = StyleDefense.zoneTicksLeft(player);
+            punch(patch);
+            int punished = StyleDefense.zoneTicksLeft(player);
+            ticks(patch, MORE_TICKS_THAN_ANY_CLIP);
+            patch.setStamina(patch.getMaxStamina());
+            blow(patch, zombie);
+            specialKey(patch);
+            boolean plays = plays(patch, SorceryDefense.of(style).zone());
+            int begun = StyleDefense.zoneTicksLeft(player);
+            int rests = StyleDefense.zoneRestLeft(player);
+            if (before != 0 || blocked != whole || punished != 0 || !plays || begun != 0 || rests != rest) {
+                wrong.add(style.id() + ": before the blow " + before + ", after it " + blocked + " of " + whole + ", after the Punish " + punished
+                    + ", the key gives it " + plays + ", then " + begun + " and it rests " + rests + " of " + rest);
+            }
+            zombie.discard();
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
     }
 
     /** One blow, one answer: after a Punish no Zone. After a Zone the next blow gives no Zone until it has rested, and the guard stays; a Punish it gives all the same. */

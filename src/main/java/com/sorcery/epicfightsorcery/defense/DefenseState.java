@@ -12,7 +12,7 @@ import javax.annotation.Nullable;
  * What the defence of one player remembers, on the server: until when a key is an answer and to what, whom a parry punishes by itself
  * and what he has pressed until then, when the Zone may come again, when he dodged last and whether a second dodge may follow, and whom
  * he has just shoved. His own client keeps one too, for the dodges, whose rest and price the stamina bar shows, and for how long the
- * special key is a counter. Plain Java; time is the level's game time in ticks. Kept in {@code SorceryAttachments.DEFENSE_STATE},
+ * special key is a counter or the Zone ({@link #hears}). Plain Java; time is the level's game time in ticks. Kept in {@code SorceryAttachments.DEFENSE_STATE},
  * unsaved and gone after a death.
  */
 public final class DefenseState {
@@ -41,6 +41,8 @@ public final class DefenseState {
 
     private static final int MOST_PING_TICKS = 4;
     private static final double CLEARLY_ON_ONE_SIDE = 0.5;
+    /** More ticks than anybody asks about after something is over. */
+    private static final int LONG_OVER = 1000;
 
     /**
      * The time in which a stopped blow can be answered.
@@ -62,6 +64,8 @@ public final class DefenseState {
     private long pressedAt = Long.MIN_VALUE;
     private Kept kept = Kept.NOTHING;
     private long zoneRestsUntil = Long.MIN_VALUE;
+    /** Until when his screen may say that the special key is the Zone. */
+    private long zoneShownUntil = Long.MIN_VALUE;
     /** The entity id of whoever was parried, for the Punish that follows by itself. */
     private OptionalInt parried = OptionalInt.empty();
     private boolean byItself;
@@ -85,6 +89,20 @@ public final class DefenseState {
      */
     public static int ticksToAnswerABlock(float seconds, int pingMillis) {
         return seconds <= 0.0F ? 0 : Math.round(seconds * 20.0F) + 1 + Math.clamp(Math.round(pingMillis / 50.0F), 0, MOST_PING_TICKS);
+    }
+
+    /**
+     * For how long his screen may say so, counted from when his client hears of the blow: the {@code seconds} alone. Less where the way there and
+     * back is longer than {@link #ticksToAnswerABlock} allows for, so that no sign ever stands there while the key does nothing.
+     */
+    public static int ticksToShowIt(float seconds, int pingMillis) {
+        return Math.max(0, Math.round(seconds * 20.0F) - Math.max(0, Math.round(pingMillis / 50.0F) - MOST_PING_TICKS));
+    }
+
+    /** A blow was blocked: for so long he can answer it, with one of two keys. */
+    public void openAfterABlock(long now, float seconds, int pingMillis) {
+        this.open(now, ticksToAnswerABlock(seconds, pingMillis), Opening.BLOCK);
+        this.zoneShownUntil = now + ticksToShowIt(seconds, pingMillis);
     }
 
     /** A blow was blocked, parried or dodged: for so long it can be answered. The next blow of the same kind prolongs the time. */
@@ -118,6 +136,42 @@ public final class DefenseState {
     /** How much longer the special key is the counter of the style: after a parry and nothing else. 0 = it is not. */
     public int counterTicksLeft(long now) {
         return this.last.by() == Opening.PARRY && this.isOpen(now) ? (int) (this.last.until() - now) : 0;
+    }
+
+    /** For how many more ticks his screen may say that the special key is the Zone: after a block, while it does not rest. 0 = it is not. */
+    public int zoneTicksLeft(long now) {
+        return this.last.by() == Opening.BLOCK && this.isOpen(now) && this.mayZone(now) ? (int) Math.max(0L, this.zoneShownUntil - now) : 0;
+    }
+
+    /** Ticks until the Zone has rested; below 0 it has been ready for so long. */
+    public int zoneRestLeft(long now) {
+        return (int) (Math.max(this.zoneRestsUntil, now - LONG_OVER) - now);
+    }
+
+    /**
+     * On the player's own client: what the server says of the two answers that the special key can be. It counts from now.
+     *
+     * @param counterTicks for how long it is the counter; 0 = it is not
+     * @param zoneTicks    the same for the Zone
+     * @param restTicks    for how long the Zone rests; 0 = it does not
+     */
+    public void hears(long now, int counterTicks, int zoneTicks, int restTicks) {
+        this.close();
+        this.open(now, counterTicks, Opening.PARRY);
+        if (zoneTicks > 0) {
+            this.open(now, zoneTicks, Opening.BLOCK);
+            this.zoneShownUntil = now + zoneTicks;
+        }
+        if (restTicks > 0 || !this.mayZone(now)) {
+            this.zoneRestsUntil = now + restTicks;
+        }
+    }
+
+    /** On the player's own client: he has clicked in the block, so the Punish is his answer, and nothing on his screen speaks of the Zone any more. */
+    public void clicksInTheBlock() {
+        if (this.last.by() == Opening.BLOCK) {
+            this.close();
+        }
     }
 
     /** The attack key or the special key went down at this time. It is not always now: Epic Fight tells a click from a held key only later. */

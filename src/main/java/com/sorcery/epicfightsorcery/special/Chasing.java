@@ -44,7 +44,7 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
  * too: what the key gives after them is a row of {@link FollowUps}. The leaps
  * themselves are special moves like all others and run in {@link SpecialMoves}.
  * <p>
- * After a parry the same key is the counter of the style ({@code defense/StyleDefense}). The client hears of both in one packet,
+ * After a parry the same key is the counter of the style, and after a block the Zone ({@code defense/StyleDefense}). The client hears of all of it in one packet,
  * {@link ChasePayload}, so that is sent from here ({@link #tellOfTheCounter}).
  */
 public final class Chasing {
@@ -63,7 +63,7 @@ public final class Chasing {
     /** Client. No client-only class is used, so a dedicated server may load this. */
     private static void onPayload(ChasePayload payload, IPayloadContext context) {
         context.player().setData(SorceryAttachments.CLIENT_CHASE_NEXT, payload.next());
-        StyleDefense.counterIsOpen(context.player(), payload.counterTicks());
+        StyleDefense.hears(context.player(), payload.counterTicks(), payload.zoneTicks(), payload.zoneRestTicks());
         context.player().setData(SorceryAttachments.CLIENT_SERIES_CLIP, payload.seriesClip());
     }
 
@@ -131,7 +131,7 @@ public final class Chasing {
     // A parry
     // =====================================================================
 
-    /** Server. The counter of the style has come onto the special key, or has left it: the player's own client has to know. */
+    /** Server. The counter of the style or the Zone has come onto the special key, or has left it: the player's own client has to know. */
     public static void tellOfTheCounter(ServerPlayer player) {
         tellClient(player, of(player));
     }
@@ -391,13 +391,26 @@ public final class Chasing {
 
     private static void tellClient(ServerPlayer player, ChaseState chase) {
         int counterTicks = StyleDefense.counterTicksLeft(player);
-        long counterUntil = counterTicks > 0 ? now(player) + counterTicks : 0L;
-        if (!Objects.equals(chase.sentNext, chase.choice()) || chase.sentCounterUntil != counterUntil || !Objects.equals(chase.sentSeriesClip, chase.seriesClip)) {
+        int zoneTicks = StyleDefense.zoneTicksLeft(player);
+        int zoneRestTicks = StyleDefense.zoneRestLeft(player);
+        long counterUntil = until(player, counterTicks);
+        long zoneUntil = until(player, zoneTicks);
+        long zoneRestUntil = until(player, zoneRestTicks);
+        if (!Objects.equals(chase.sentNext, chase.choice()) || chase.sentCounterUntil != counterUntil
+                || chase.sentZoneUntil != zoneUntil || chase.sentZoneRestUntil != zoneRestUntil || !Objects.equals(chase.sentSeriesClip, chase.seriesClip)) {
             chase.sentNext = chase.choice();
             chase.sentCounterUntil = counterUntil;
+            chase.sentZoneUntil = zoneUntil;
+            chase.sentZoneRestUntil = zoneRestUntil;
             chase.sentSeriesClip = chase.seriesClip;
-            PacketDistributor.sendToPlayer(player, new ChasePayload(Optional.ofNullable(chase.choice()), counterTicks, Optional.ofNullable(chase.seriesClip)));
+            PacketDistributor.sendToPlayer(player, new ChasePayload(Optional.ofNullable(chase.choice()), counterTicks, zoneTicks, zoneRestTicks,
+                Optional.ofNullable(chase.seriesClip)));
         }
+    }
+
+    /** The tick in which it is over; 0 = it is over already. So the same thing keeps its number from tick to tick. */
+    private static long until(Player player, int ticksLeft) {
+        return ticksLeft > 0 ? now(player) + ticksLeft : 0L;
     }
 
     private static long now(Player player) {

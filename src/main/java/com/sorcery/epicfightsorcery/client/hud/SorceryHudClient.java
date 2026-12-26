@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.hud;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 
 /**
@@ -12,8 +13,10 @@ import net.neoforged.fml.common.Mod;
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
 public final class SorceryHudClient {
 
-    public SorceryHudClient() {
+    public SorceryHudClient(IEventBus modEventBus) {
         CeHud.register();
         CombatIndicator.register();
+        // No part of the interface that can be moved: it belongs to the crosshair.
+        modEventBus.addListener(ZoneArrows::registerLayer);
     }
 }

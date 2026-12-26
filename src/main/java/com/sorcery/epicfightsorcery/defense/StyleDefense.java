@@ -68,7 +68,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *   <li><b>For every style:</b> what a block costs, and the <b>answer</b> to a blow that was stopped (the author, Dec 26). What
  *       a key gives then:
  *       <ul>
- *         <li>after a <b>block</b>, with the guard still up and only for a quarter of a second: the attack key the <b>Punish</b>, a quick
+ *         <li>after a <b>block</b>, with the guard still up and only for a moment ({@code style.answerAfterBlockSeconds}): the attack key the <b>Punish</b>, a quick
  *             light blow, and the guard stays ({@link GuardPunish}); the special key the <b>Zone</b>, a small sweep all round him
  *             ({@link GuardZone}). One of the two for one blow. Without a blow both keys do nothing and the guard stays: whoever wants
  *             out of it lets go of its key, and a click is the series as always;</li>
@@ -201,10 +201,11 @@ public final class StyleDefense {
 
     private static void open(ServerPlayerPatch patch, Opening by) {
         ServerPlayer player = patch.getOriginal();
-        int ticks = by == Opening.BLOCK
-            ? DefenseState.ticksToAnswerABlock(SorceryConfig.STYLE_BLOCK_ANSWER_SECONDS.get().floatValue(), player.connection.latency())
-            : Math.round(SorceryConfig.STYLE_ANSWER_SECONDS.get().floatValue() * 20.0F);
-        stateOf(player).open(now(player), ticks, by);
+        if (by == Opening.BLOCK) {
+            stateOf(player).openAfterABlock(now(player), SorceryConfig.STYLE_BLOCK_ANSWER_SECONDS.get().floatValue(), player.connection.latency());
+        } else {
+            stateOf(player).open(now(player), Math.round(SorceryConfig.STYLE_ANSWER_SECONDS.get().floatValue() * 20.0F), by);
+        }
         Chasing.tellOfTheCounter(player);
     }
 
@@ -219,11 +220,24 @@ public final class StyleDefense {
         return stateOf(player).counterTicksLeft(now(player));
     }
 
+    /** Server. For how many ticks from now on his screen may say that the special key is the Zone; 0 = it is not. */
+    public static int zoneTicksLeft(Player player) {
+        return stateOf(player).zoneTicksLeft(now(player));
+    }
+
+    /** Server. For how many ticks from now on the Zone rests; 0 = it does not. */
+    public static int zoneRestLeft(Player player) {
+        return Math.max(0, stateOf(player).zoneRestLeft(now(player)));
+    }
+
     /** The player's own client hears the same from the server ({@code special/ChasePayload}). */
-    public static void counterIsOpen(Player player, int ticks) {
-        DefenseState state = stateOf(player);
-        state.close();
-        state.open(now(player), ticks, Opening.PARRY);
+    public static void hears(Player player, int counterTicks, int zoneTicks, int zoneRestTicks) {
+        stateOf(player).hears(now(player), counterTicks, zoneTicks, zoneRestTicks);
+    }
+
+    /** The player's own client sends a click out of the raised guard ({@code client/KeyDownTime}). */
+    public static void clicksInTheBlock(Player player) {
+        stateOf(player).clicksInTheBlock();
     }
 
     /** Server. Epic Fight has a press in hand: remembers when the key went down, for the attack key and the special key. */
@@ -328,6 +342,8 @@ public final class StyleDefense {
             return;
         }
         state.punished();
+        // One answer for one blow: his screen must not offer the Zone any longer.
+        Chasing.tellOfTheCounter(patch.getOriginal());
         punish(patch, style, patch.getOriginal().getYRot());
         FightLog.note(patch.getOriginal(), "The punch is a Punish: the guard stays up.");
     }

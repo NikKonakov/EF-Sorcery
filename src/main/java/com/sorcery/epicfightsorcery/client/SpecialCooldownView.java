@@ -45,21 +45,26 @@ final class SpecialCooldownView {
     private static final int LARGE = 2;
     private static final int DIGIT_HEIGHT = 7;
 
-    /** Over the window and the icon of the slot. @param x the left edge of the icon; y its upper edge */
-    static void drawOnSlot(GuiGraphics graphics, Cooling cooling, int x, int y) {
-        int left = x - CHAINS_OVER;
-        int top = y - CHAINS_OVER;
-        graphics.drawManaged(() -> CooldownArt.drawChains(graphics::fill, Place.SLOT, left, top, cooling.since(), cooling.left()));
-        if (cooling.waits()) {
+    /**
+     * Over the window and the icon of the slot.
+     *
+     * @param since ticks since the cooldown began; left until it is over, below 0 after it
+     * @param x     the left edge of the icon; y its upper edge
+     */
+    static void drawOnSlot(GuiGraphics graphics, double since, double left, int x, int y) {
+        int chainsX = x - CHAINS_OVER;
+        int chainsY = y - CHAINS_OVER;
+        graphics.drawManaged(() -> CooldownArt.drawChains(graphics::fill, Place.SLOT, chainsX, chainsY, since, left));
+        if (left > 0.0) {
             Font font = Minecraft.getInstance().font;
-            String number = Integer.toString(CooldownArt.seconds(cooling.left()));
+            String number = Integer.toString(CooldownArt.seconds(left));
             // The game counts one empty column after the last digit.
             int width = (font.width(number) - 1) * LARGE;
-            graphics.drawManaged(() -> CooldownArt.drawPlate(graphics::fill, left, top, width));
+            graphics.drawManaged(() -> CooldownArt.drawPlate(graphics::fill, chainsX, chainsY, width));
             int middle = Place.SLOT.size / 2;
-            drawNumber(graphics, font, number, left + middle - width / 2, top + middle + CooldownArt.PLATE_BELOW - DIGIT_HEIGHT, LARGE);
+            drawNumber(graphics, font, number, chainsX + middle - width / 2, chainsY + middle + CooldownArt.PLATE_BELOW - DIGIT_HEIGHT, LARGE);
         }
-        graphics.drawManaged(() -> CooldownArt.drawLight(graphics::fill, Place.SLOT, left, top, cooling.left()));
+        graphics.drawManaged(() -> CooldownArt.drawLight(graphics::fill, Place.SLOT, chainsX, chainsY, left));
     }
 
     /**

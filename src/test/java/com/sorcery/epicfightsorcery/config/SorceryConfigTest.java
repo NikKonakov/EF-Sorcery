@@ -172,8 +172,8 @@ class SorceryConfigTest {
         // Block, dash and dodge of every style, and its counter (the author's pick of Dec 24). First guesses.
         keys.put("style.dodgeRestTimes", 1.0);
         keys.put("style.answerSeconds", null);
-        // The author, Dec 26: "not within a second but within a quarter of a second".
-        keys.put("style.blockAnswerSeconds", 0.25);
+        // The author, Dec 26: first "a quarter of a second"; with the sign of the Zone his yes to 0.4, because whoever waits for the sign came too late.
+        keys.put("style.answerAfterBlockSeconds", 0.4);
         // The Punish: the author, Dec 26. The numbers are first guesses.
         keys.put("style.punish.punishReach", null);
         keys.put("style.punish.punishFlinchSeconds", null);

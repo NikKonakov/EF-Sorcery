@@ -800,7 +800,7 @@ public final class SorceryConfig {
             .defineInRange("answerSeconds", 1.0, 0.0, 5.0));
         STYLE_BLOCK_ANSWER_SECONDS = track(builder.comment("How long after a blocked blow a key counts with the block key still held, in seconds: the attack key is the Punish, the special key the Zone.",
             "It counts from when the player hears the blow. A key pressed before it is worth nothing. 0 = neither of the two.")
-            .defineInRange("blockAnswerSeconds", 0.25, 0.0, 1.0));
+            .defineInRange("answerAfterBlockSeconds", 0.4, 0.0, 1.0));
         builder.comment("The Punish: the attack key with the block key still held, after a blocked blow. A quick light blow, and the guard stays up.",
             "The same for every style. Its damage stands with the other blows, 'punish'.").push("punish");
         STYLE_PUNISH_REACH = track(builder.comment("Blocks from him to the edge of the enemy's body. It meets one enemy, the nearest in front of him.")

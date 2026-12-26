@@ -50,13 +50,15 @@ public final class ChaseState {
     private OptionalInt struckBefore = OptionalInt.empty();
 
     // For Chasing only: whose blow has just been dodged, the clip in which the hit landed, and what the player's
-    // client knows, also until when the special key is the counter after a parry (in any style; it belongs to no chase).
+    // client knows, also until when the special key is the counter after a parry or the Zone after a block, and the Zone rests (in any style; they belong to no chase).
     OptionalInt strikerId = OptionalInt.empty();
     @Nullable String openInClip;
     /** The clip of a special that has gone on with the series: in it the series is still running. */
     @Nullable String seriesClip;
     @Nullable FollowUpChoice sentNext;
     long sentCounterUntil;
+    long sentZoneUntil;
+    long sentZoneRestUntil;
     @Nullable String sentSeriesClip;
 
     /**

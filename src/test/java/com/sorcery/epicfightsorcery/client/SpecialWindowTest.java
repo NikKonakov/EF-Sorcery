@@ -10,7 +10,6 @@ import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Map;
 import javax.imageio.ImageIO;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
@@ -46,10 +45,8 @@ class SpecialWindowTest {
     /** The windows are the same window in other colors, and two styles never share one. The thread of a window that is ready is its most colorful part. */
     @Test
     void theThreadHasTheColorOfTheStyle() throws IOException {
-        Map<FightingStyle, UiAccent> accents = Map.of(FightingStyle.DIVERGENT, UiAccent.BASE, FightingStyle.STEP_IN, UiAccent.STRIKE,
-            FightingStyle.BRACED, UiAccent.POWERHOUSE, FightingStyle.FOLDING, UiAccent.TRICKSTER);
         for (FightingStyle style : FightingStyle.values()) {
-            float wanted = hue(accents.get(style).base());
+            float wanted = hue(UiAccent.of(style).base());
             assertEquals(wanted, hue(mostColorful(read(SpecialWindow.picture(style)), SpecialWindow.SIZE)), HUE_OFF, style.shownName());
             assertEquals(wanted, hue(mostColorful(read(SpecialWindow.smallPicture(style)), SpecialCooldownView.SMALL)), HUE_OFF, style.shownName());
         }

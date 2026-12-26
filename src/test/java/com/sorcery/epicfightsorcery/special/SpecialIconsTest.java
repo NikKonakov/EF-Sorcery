@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -11,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -25,10 +27,13 @@ class SpecialIconsTest {
     private static final int SIZE = 34;
 
     private static BufferedImage picture(SpecialMove move) throws IOException {
-        ResourceLocation icon = SpecialIcons.of(move);
+        return read(SpecialIcons.of(move), move.id());
+    }
+
+    private static BufferedImage read(ResourceLocation icon, String of) throws IOException {
         String path = "/assets/" + icon.getNamespace() + "/" + icon.getPath();
         try (InputStream in = SpecialIconsTest.class.getResourceAsStream(path)) {
-            assertNotNull(in, move + " has no icon: " + path);
+            assertNotNull(in, of + " has no icon: " + path);
             return ImageIO.read(in);
         }
     }
@@ -46,6 +51,17 @@ class SpecialIconsTest {
             assertTrue(Arrays.stream(pixels).anyMatch(argb -> argb >>> 24 == 0), move + " has a background");
             SpecialMove twin = seen.put(Arrays.hashCode(pixels), move);
             assertTrue(twin == null, move + " looks like " + twin);
+        }
+    }
+
+    @Test
+    void everyStyleHasAnIconForItsZone() throws IOException {
+        Set<Integer> seen = new HashSet<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            BufferedImage icon = read(SpecialIcons.zone(style), "the Zone of " + style);
+            assertEquals(SIZE, icon.getWidth(), style.id());
+            assertEquals(SIZE, icon.getHeight(), style.id());
+            assertTrue(seen.add(Arrays.hashCode(icon.getRGB(0, 0, SIZE, SIZE, null, 0, SIZE))), style + " looks like another one");
         }
     }
 
