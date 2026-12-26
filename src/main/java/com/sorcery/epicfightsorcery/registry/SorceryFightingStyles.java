@@ -118,6 +118,16 @@ public final class SorceryFightingStyles {
         return false;
     }
 
+    /** Whether a clip is the walk or the run of one of the four styles. */
+    public static boolean isStyleGait(AssetAccessor<? extends StaticAnimation> clip) {
+        for (FightingStyle style : FightingStyle.values()) {
+            if (living(style).walk().equals(clip) || living(style).run().equals(clip)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * A character style's moveset: its own stance, walk and run ({@link #living}), its own block
      * ({@link SorceryDefense}) and its own hits.

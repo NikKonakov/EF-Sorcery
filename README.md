@@ -113,7 +113,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── fightlog/                    # the fight log: what a fight did, on the HUD and in a file, debug mode only
 ├── text/                        # one way to write a number in chat, the fight log and the test panel
 ├── hitstop/                     # hit-stop: which hit holds the picture, and for how long
-├── sound/                       # the mod's own sounds: which blow sounds how, and the feet in a dodge
+├── sound/                       # the mod's own sounds: which blow sounds how, the feet in a dodge, and the step in a style's walk and run
 ├── hotbar/                      # the empty slot beside a Sorcerer's hotbar: bare hands whatever he picks up
 ├── mixin/                       # the few changes made inside Epic Fight's own classes and, for the empty slot, the game's (client/: only on a game client)
 ├── book/                        # the Sorcery book: path choice rule, what the tabs show

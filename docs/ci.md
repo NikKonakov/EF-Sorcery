@@ -355,7 +355,10 @@ The mod's own sounds have `gametest/SoundGameTests.java`, which listens to NeoFo
 - `aBlowIntoACrowdGoesDownInTones`: seven enemies in one tick are one full hit and four quieter, lower ones, two ticks apart; the next blow cuts off what is left; another fight far away and the weight of a heavy special stay full.
 - `anArmThatSweepsAlongIsOneBlow`: Braced's arm meets one enemy after the other, and the second is already the lower tone; any other hit three ticks later is a new blow.
 - `theFloorCracksWithItsOwnSound`: a narrow and a wide crack, and nothing without a floor.
+- `theGamesStepIsSilentWhereTheClipTreads`: in battle mode with bare hands the server sends no step, in the ordinary mode and with a sword it does.
 - `theEnergyKeyIsHeardWhenItGoesOn`: once for a press and once for a held key; not for a press that is taken back, a second press in the middle of a blow, too little Focus or a Human.
+
+The step in a walk and run of the styles is played by the client. `FootfallsTest` counts one for each foot of a round, at four speeds, forward and backward, and reads the clips: whoever redraws one gets the new numbers from its message.
 
 The unit test `SoundFilesTest` reads the files: mono, a subtitle for every event, no file that nothing plays.
 

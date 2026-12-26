@@ -36,6 +36,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -455,6 +456,45 @@ public final class SoundGameTests {
         }
         helper.assertTrue(heard.equals(List.of(SorcerySounds.FLOOR_CRACK_SMALL.get(), SorcerySounds.FLOOR_CRACK_BIG.get())), "heard " + heard);
         helper.succeed();
+    }
+
+    /**
+     * In battle mode with bare hands the step belongs to the clip, and each client plays it: the server sends none. In the ordinary
+     * mode, and with a weapon, it sends the game's own.
+     */
+    @GameTest(template = "empty")
+    public static void theGamesStepIsSilentWhereTheClipTreads(GameTestHelper helper) {
+        ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_step");
+        SorceryPlayers.get(player).awaken();
+        ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        for (int x = 0; x <= 2; x++) {
+            helper.setBlock(new BlockPos(x, 1, 1), Blocks.STONE);
+        }
+        patch.toEpicFightMode(false);
+        // The style's clips reach Epic Fight with the hands it finds in a tick.
+        patch.modifyLivingMotionByCurrentItem(false);
+        SoundEvent step = Blocks.STONE.defaultBlockState().getSoundType(player.level(), BlockPos.ZERO, player).getStepSound();
+        List<SoundEvent> styleWalk = walk(helper, player);
+        helper.assertTrue(!styleWalk.contains(step), "in battle mode the server sends the game's own step too");
+        patch.toVanillaMode(false);
+        helper.assertTrue(walk(helper, player).contains(step), "in the ordinary mode nobody hears him walk");
+        patch.toEpicFightMode(false);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        patch.modifyLivingMotionByCurrentItem(false);
+        helper.assertTrue(walk(helper, player).contains(step), "with a sword nobody hears him walk");
+        helper.succeed();
+    }
+
+    /** Four blocks to and fro on the stone. The game treads once in one and two thirds of a block. */
+    private static List<SoundEvent> walk(GameTestHelper helper, ServerPlayer player) {
+        Vec3 begin = helper.absoluteVec(new Vec3(0.8, 2.0, 1.5));
+        player.moveTo(begin.x, begin.y, begin.z);
+        player.setOnGround(true);
+        return heard(() -> {
+            for (int stride = 0; stride < 20; stride++) {
+                player.move(MoverType.SELF, new Vec3(stride % 10 < 5 ? 0.2 : -0.2, -0.05, 0.0));
+            }
+        });
     }
 
     private static void playHit(GameTestHelper helper, Vec3 at, float pitch) {

@@ -47,6 +47,7 @@ In the previews the right side of the body is red and the left side is blue. The
 ![runs](animations/styles_b_run.png)
 
 - **Speed:** a walk clip fits 4.32 blocks per second, a run clip 5.61, the normal walk and sprint of the game. Epic Fight plays a clip faster or slower with the player, so the planted foot should stay put. Measured on the clip files against a floor that moves at those speeds, it slides by 0.03 to 0.22 blocks per second on average.
+- **The step is heard when the foot comes down** (the author, Dec 26: the sound did not fit the legs). The game plays a step for every 1.67 blocks of way. In these eight walks and runs it is silent and the client plays the block's step at the footfall of the clip (`stance/Footfalls`, `client/StyleStepSounds`). A redrawn walk or run needs new numbers there; `FootfallsTest` names them.
 - **Other speeds:** slower than normal, Epic Fight slows the clip in the same proportion. Faster than a normal sprint, for example with a speed effect, the clip gets no faster and the feet will slide. Walking backward plays the walk in reverse, walking sideways has no clip of its own.
 - **Changed on Dec 24, after the author's first look in game:**
   - **No jerks.** Step-in's stance no longer throws the front shoulder to the right in every loop, and Folding's stance and crouch no longer snap the head to the right.
