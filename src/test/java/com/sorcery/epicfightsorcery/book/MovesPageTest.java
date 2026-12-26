@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.book.BookMove.When;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.FollowUps;
+import com.sorcery.epicfightsorcery.special.PutAside;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
@@ -22,7 +23,7 @@ import org.junit.jupiter.api.Test;
 class MovesPageTest {
 
     private static List<BookMove> specials(FightingStyle style) {
-        return MovesPage.part(MovesPage.of(style), Group.SPECIALS);
+        return MovesPage.of(style).stream().filter(move -> move.group().special()).toList();
     }
 
     private static boolean lists(FightingStyle style, SpecialMove move, When when) {
@@ -52,7 +53,7 @@ class MovesPageTest {
         }
     }
 
-    /** Whatever a style without a chase may do after a hit has one line: at the last hit, unless it follows the ones before too. */
+    /** Whatever a style may do after a hit has a line, never two in one part of the page. The one after the last hit says so, unless it follows the ones before too. */
     @Test
     void whatFollowsAHitStandsInTheGuide() {
         for (FightingStyle style : FightingStyle.values()) {
@@ -60,7 +61,9 @@ class MovesPageTest {
                 if (!FollowUps.gives(style, move)) {
                     continue;
                 }
-                assertEquals(1, specials(style).stream().filter(line -> line.id().equals(move.id())).count(), style + ": " + move);
+                List<BookMove> lines = specials(style).stream().filter(line -> line.id().equals(move.id())).toList();
+                assertTrue(!lines.isEmpty(), style + ": " + move);
+                assertEquals(lines.size(), lines.stream().map(BookMove::group).distinct().count(), style + ": " + move);
             }
             FollowUps.of(style, ChaseRules.Opening.LAST, ChaseRules.Held.NONE).ifPresent(move ->
                 assertTrue(lists(style, move, FollowUps.of(style, ChaseRules.Opening.COMBO, ChaseRules.Held.NONE).filter(move::equals).isPresent()
@@ -68,14 +71,45 @@ class MovesPageTest {
         }
     }
 
-    /** A leap that no hit opens is listed all the same, with the leap it follows. */
+    /** A leap that no hit opens has no line: the leap before it names it. */
     @Test
-    void everyLeapOfTheChainIsListed() {
+    void everyLeapIsListedOrNamedByTheOneBefore() {
         List<BookMove> leaps = specials(FightingStyle.FOLDING);
-        for (SpecialMove leap : MovesPage.leapsInOrder()) {
-            assertEquals(1, leaps.stream().filter(line -> line.id().equals(leap.id())).count(), leap.id());
+        for (SpecialMove leap : SpecialMove.values()) {
+            if (!leap.isLeap() || PutAside.is(leap)) {
+                continue;
+            }
+            assertEquals(MovesPage.needsALeap(leap) ? 0 : 1, leaps.stream().filter(line -> line.id().equals(leap.id())).count(), leap.id());
+            assertEquals(MovesPage.needsALeap(leap),
+                leaps.stream().anyMatch(line -> MovesPage.leapsBehind(line).contains(BookMove.nameKey(leap.id()))), leap.id());
         }
-        assertTrue(leaps.stream().filter(line -> line.when() == When.AFTER_LEAP).noneMatch(line -> MovesPage.leapsBefore(line).isEmpty()));
+    }
+
+    /** A special before any hit is a starter; one that comes after a hit is not. The page shows them in the order of the parts. */
+    @Test
+    void everySpecialStandsInThePartItsMomentAllows() {
+        for (FightingStyle style : FightingStyle.values()) {
+            List<BookMove> specials = specials(style);
+            for (BookMove move : specials) {
+                if (move.group() != Group.COUNTERS) {
+                    assertEquals(move.when().afterAHit(), move.group() != Group.STARTERS, style + ": " + move.id());
+                }
+            }
+            List<Group> parts = specials.stream().map(BookMove::group).toList();
+            assertEquals(parts.stream().sorted().toList(), parts, style + " is out of order");
+        }
+    }
+
+    /** An extender keeps the enemy near, so no leap that throws him away can be one. */
+    @Test
+    void noExtenderThrowsTheEnemyAway() {
+        List<BookMove> extenders = MovesPage.part(MovesPage.of(FightingStyle.FOLDING), Group.EXTENDERS);
+        assertTrue(!extenders.isEmpty());
+        for (SpecialMove leap : SpecialMove.values()) {
+            if (extenders.stream().anyMatch(line -> line.id().equals(leap.id()))) {
+                assertTrue(ChaseRules.leavesHimStanding(leap), leap.id());
+            }
+        }
     }
 
     /** A leap may lead to the next one: the cursor names those before. */
@@ -86,19 +120,21 @@ class MovesPageTest {
             String next = ChaseRules.after(leap).id();
             boolean named = leaps.stream().filter(line -> line.id().equals(next))
                 .anyMatch(line -> MovesPage.leapsBefore(line).contains(BookMove.nameKey(leap.id())));
-            assertEquals(leap.isLeap() && ChaseRules.leavesHimStanding(leap), named, leap + " leads to " + next);
+            assertEquals(leap.isLeap() && ChaseRules.leavesHimStanding(leap) && !MovesPage.needsALeap(ChaseRules.after(leap)), named, leap + " leads to " + next);
         }
-        assertEquals(ChaseRules.after(ChaseRules.Opening.COMBO), MovesPage.leapsInOrder().getFirst());
     }
 
-    /** Standing, running, in the air, and for a chase: after the hits. That is the order of {@link When}. */
+    /** Standing, running, in the air, and after the hits: in each part that is the order of {@link When}. */
     @Test
     void everySpecialHasItsMomentAndTheyComeInOrder() {
         for (FightingStyle style : FightingStyle.values()) {
             List<When> moments = specials(style).stream().map(BookMove::when).toList();
             assertEquals(SpecialRules.hasSpecials(style), !moments.isEmpty());
             assertTrue(!moments.contains(When.ALWAYS), style + " has a special without a moment");
-            assertEquals(moments.stream().sorted().toList(), moments, style + " is out of order");
+            for (Group group : Group.values()) {
+                List<When> own = MovesPage.part(MovesPage.of(style), group).stream().map(BookMove::when).toList();
+                assertTrue(!group.special() || own.equals(own.stream().sorted().toList()), style + ", " + group + " is out of order");
+            }
         }
     }
 

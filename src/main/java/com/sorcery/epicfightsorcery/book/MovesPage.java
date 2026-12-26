@@ -7,13 +7,18 @@ import com.sorcery.epicfightsorcery.book.BookMove.When;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.FollowUps;
+import com.sorcery.epicfightsorcery.special.PutAside;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * The guide to the moves on the Style page (the author's request of Dec 24: "a guide for the
@@ -36,6 +41,12 @@ public final class MovesPage {
     /** Those of them that every style does in its own way ({@link #styleKey}). */
     private static final List<BookMove> OWN_IN_EVERY_STYLE = List.of(BLOCK, DASH);
 
+    /** Their stance waits for the enemy's blow. */
+    private static final Set<SpecialMove> WAIT_FOR_A_BLOW = EnumSet.of(SpecialMove.COUNTER_BARRAGE, SpecialMove.BRACE_ANSWER);
+    /** After these the enemy is still near and on his feet, or bounces up in front of the player: the series can go on. */
+    private static final Set<SpecialMove> KEEP_THE_ENEMY_NEAR =
+            EnumSet.of(SpecialMove.RETURN_BLOW, SpecialMove.CARTWHEEL_KICK, SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_ROUND, SpecialMove.CHASE_STORM);
+
     /** Every move of a style, in the order of the page. */
     public static List<BookMove> of(FightingStyle style) {
         List<BookMove> moves = new ArrayList<>();
@@ -48,8 +59,13 @@ public final class MovesPage {
     }
 
     /**
-     * The specials as the rules give them: first what the key gives standing, running and in the air, then the leaps out of a hit that landed, for a style that has them. {@code special/}
-     * is asked, so this list cannot say anything else than the game does.
+     * The specials as the rules give them: first what the key gives standing, running and in the air, then the
+     * leaps out of a hit that landed, for a style that has them. {@code special/}
+     * is asked, so this list cannot say anything else than the game does. At the end they are put by their part in a combo,
+     * and in each part this order stays.
+     * <p>
+     * A leap that only another leap opens has no line of its own: it needs energy, and the leap before it names it
+     * ({@link #leapsBehind}).
      */
     private static List<BookMove> specials(FightingStyle style) {
         List<BookMove> specials = new ArrayList<>();
@@ -68,24 +84,24 @@ public final class MovesPage {
                     addLeapsByKey(specials);
                 }
             }
-            for (SpecialMove leap : leapsInOrder()) {
-                if (specials.stream().noneMatch(other -> other.id().equals(leap.id()))) {
-                    specials.add(special(leap, When.AFTER_LEAP));
-                }
-            }
         } else {
             addFollowUps(style, specials);
         }
+        specials.sort(Comparator.comparing(BookMove::group));
         return specials;
     }
 
-    /** What the key gives after a hit in a style without a chase ({@link FollowUps}). */
+    /**
+     * What the key gives after a hit in a style without a chase ({@link FollowUps}). Left and right are one move, and one that
+     * follows more than one hit has its line at the first of them. A move that does something else in the combo after a hit than
+     * from standing has two lines, one in each part, each with its own moment.
+     */
     private static void addFollowUps(FightingStyle style, List<BookMove> specials) {
         for (ChaseRules.Opening landed : ChaseRules.Opening.values()) {
             for (ChaseRules.Held held : ChaseRules.Held.values()) {
-                // Left and right are one move, and one that follows more than one hit has its line at the first of them.
-                FollowUps.of(style, landed, held).filter(move -> specials.stream().noneMatch(other -> other.id().equals(move.id())))
-                    .map(move -> special(move, landed == ChaseRules.Opening.COMBO ? whenHeld(held) : whenAfter(landed))).ifPresent(specials::add);
+                FollowUps.of(style, landed, held).map(move -> special(move, landed == ChaseRules.Opening.COMBO ? whenHeld(held) : whenAfter(landed)))
+                    .filter(line -> specials.stream().noneMatch(other -> other.id().equals(line.id()) && other.group() == line.group()))
+                    .ifPresent(specials::add);
             }
         }
     }
@@ -112,15 +128,37 @@ public final class MovesPage {
                 .map(leap -> BookMove.nameKey(leap.id())).toList();
     }
 
-    /** The leaps in the order in which one leads to the next, from the leap after a combo hit on. */
-    static List<SpecialMove> leapsInOrder() {
-        List<SpecialMove> leaps = new ArrayList<>();
-        SpecialMove leap = ChaseRules.after(ChaseRules.Opening.COMBO);
-        while (!leaps.contains(leap)) {
-            leaps.add(leap);
-            leap = ChaseRules.after(leap);
-        }
-        return leaps;
+    /** The names of the leaps that can follow this one and have no line of their own on the page, in their order. */
+    public static List<String> leapsBehind(BookMove move) {
+        List<String> names = new ArrayList<>();
+        Arrays.stream(SpecialMove.values())
+                .filter(leap -> leap.isLeap() && ChaseRules.leavesHimStanding(leap) && leap.id().equals(move.id())).findFirst()
+                .ifPresent(leap -> {
+                    for (SpecialMove next = ChaseRules.after(leap); needsALeap(next); next = ChaseRules.after(next)) {
+                        names.add(BookMove.nameKey(next.id()));
+                    }
+                });
+        return names;
+    }
+
+    /** True for a leap that no hit and no other moment opens, only a leap before it. */
+    static boolean needsALeap(SpecialMove leap) {
+        FightingStyle style = FightingStyle.FOLDING;
+        return leap.isLeap() && !PutAside.is(leap) && !FollowUps.gives(style, leap)
+                && Arrays.stream(Situation.values()).noneMatch(situation -> SpecialRules.pick(style, situation).filter(leap::equals).isPresent());
+    }
+
+    /** The leaps that the page only names ({@link #leapsBehind}), for whoever counts every move of a style. */
+    static Stream<BookMove> leapsWithoutALine(FightingStyle style) {
+        return ChaseRules.chases(style)
+                ? Arrays.stream(SpecialMove.values()).filter(MovesPage::needsALeap).map(leap -> special(leap, When.AFTER_COMBO))
+                : Stream.empty();
+    }
+
+    /** Does this special, which needs no hit, come after a hit of the ground combo too? Only where the style has nothing of its own there. */
+    public static boolean alsoAfterAHit(FightingStyle style, BookMove move) {
+        return move.group() == Group.STARTERS && move.when() == When.STANDING
+                && FollowUps.of(style, ChaseRules.Opening.COMBO, ChaseRules.Held.NONE).isEmpty();
     }
 
     /**
@@ -158,6 +196,17 @@ public final class MovesPage {
         };
     }
 
+    /** What a special does in a combo. A move that nothing is said about above ends the series. */
+    private static Group partInACombo(SpecialMove move, When when) {
+        if (WAIT_FOR_A_BLOW.contains(move)) {
+            return Group.COUNTERS;
+        }
+        if (!when.afterAHit()) {
+            return Group.STARTERS;
+        }
+        return KEEP_THE_ENEMY_NEAR.contains(move) ? Group.EXTENDERS : Group.ENDERS;
+    }
+
     /** The moves of one part of the page. */
     public static List<BookMove> part(List<BookMove> moves, Group group) {
         return moves.stream().filter(move -> move.group() == group).toList();
@@ -176,7 +225,7 @@ public final class MovesPage {
     }
 
     private static BookMove special(SpecialMove move, When when) {
-        return new BookMove(move.id(), Group.SPECIALS, when, Key.SPECIAL, Press.HOLD);
+        return new BookMove(move.id(), partInACombo(move, when), when, Key.SPECIAL, Press.HOLD);
     }
 
     private MovesPage() {

@@ -3,7 +3,6 @@ package com.sorcery.epicfightsorcery.book;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.book.BookMove.Group;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
@@ -27,7 +26,7 @@ class StyleStrengthsTest {
     void everySpecialIsCountedWithItsOwnHitsAndSeconds() {
         for (FightingStyle style : FightingStyle.values()) {
             for (BookMove move : StyleStrengths.movesOf(style)) {
-                if (move.group() == Group.SPECIALS) {
+                if (move.group().special()) {
                     double share = StyleStrengths.punchesPerSecond(style, move) * StyleStrengths.secondsPerHit(style);
                     assertTrue(share >= 1.0 && share <= 4.0 / 3.0, move.id() + " " + move.when() + " is worth " + share + " of the punches");
                 }

@@ -92,6 +92,8 @@ public class SorceryBookScreen extends Screen {
 
     /** What the Style page shows: the guide to the moves, or the diagram of the steps. Kept like the tab. */
     private static boolean lastShowsMoves;
+    /** Which of the two lists of moves was open last. */
+    private static MovesView.Shows lastMoves = MovesView.Shows.HITS;
 
     /** The chain on the Styles button. Kept like the tab, so that it moves when the player looks at it. */
     private static final StylesLock STYLES_LOCK = new StylesLock();
@@ -207,7 +209,7 @@ public class SorceryBookScreen extends Screen {
             this.initStyleTab();
         }
         this.moves = stylePage && lastShowsMoves
-                ? new MovesView(this.font, this.look().accent(), this.shown.fightingStyle(), this.left, this.top) : null;
+                ? new MovesView(this.font, this.look().accent(), this.shown.fightingStyle(), lastMoves, this.left, this.top) : null;
         this.diagram = this.shown.isSorcerer() && this.moves == null ? this.createDiagram() : null;
         if (stylePage && this.diagram != null && this.shown.styleCalls()) {
             int step = StyleChoiceRules.FROM.place();
@@ -265,6 +267,20 @@ public class SorceryBookScreen extends Screen {
                 () -> this.showMoves(false)));
         this.addRenderableWidget(new StyleViewButton(this.font, movesX, this.top + STYLE_VIEWS_Y, moves, lastShowsMoves, this.look().accent(),
                 () -> this.showMoves(true)));
+        if (lastShowsMoves) {
+            this.initMovesTabs();
+        }
+    }
+
+    /** Over the moves: the hits and the guard, or the specials. */
+    private void initMovesTabs() {
+        int x = this.left + MovesView.TABS_X;
+        for (MovesView.Shows shows : MovesView.Shows.values()) {
+            Component name = Component.translatable(shows.nameKey());
+            this.addRenderableWidget(new StyleViewButton(this.font, x, this.top + MovesView.TABS_Y, name, lastMoves == shows, this.look().accent(),
+                    () -> this.showMoves(shows)));
+            x += StyleViewButton.widthOf(this.font, name);
+        }
     }
 
     /** The colour of the open page and its frame. The Style page has the one of the player's style. */
@@ -284,6 +300,11 @@ public class SorceryBookScreen extends Screen {
 
     private void showMoves(boolean show) {
         lastShowsMoves = show;
+        this.needsRebuild = true;
+    }
+
+    private void showMoves(MovesView.Shows shows) {
+        lastMoves = shows;
         this.needsRebuild = true;
     }
 

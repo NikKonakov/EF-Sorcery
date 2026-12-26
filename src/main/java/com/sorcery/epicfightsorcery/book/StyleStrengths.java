@@ -15,8 +15,10 @@ import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.OptionalDouble;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
@@ -85,7 +87,7 @@ public record StyleStrengths(double damage, double reach, double enemies) {
 
     public static StyleStrengths of(FightingStyle style) {
         return new StyleStrengths(
-                average(style, move -> move.group() == Group.SPECIALS || move.when() == When.IN_A_ROW, move -> damagePerSecond(style, move)),
+                average(style, move -> move.group().special() || move.when() == When.IN_A_ROW, move -> damagePerSecond(style, move)),
                 average(style, move -> move.when() != When.RUNNING && move.when() != When.IN_THE_AIR, move -> reach(style, move)),
                 average(style, move -> true, move -> enemies(style, move)));
     }
@@ -115,9 +117,11 @@ public record StyleStrengths(double damage, double reach, double enemies) {
         return movesOf(style).stream().filter(counts).mapToDouble(number).average().orElseThrow();
     }
 
-    /** The hits and the specials of the guide. */
+    /** The hits and the specials of the guide, each once, and the leaps it only names. */
     static List<BookMove> movesOf(FightingStyle style) {
-        return MovesPage.of(style).stream().filter(move -> move.group() != Group.ENERGY).toList();
+        Set<String> seen = new HashSet<>();
+        return Stream.concat(MovesPage.of(style).stream().filter(move -> move.group() != Group.ENERGY), MovesPage.leapsWithoutALine(style))
+                .filter(move -> seen.add(move.id())).toList();
     }
 
     // ------------------------------------------------------------------ Damage

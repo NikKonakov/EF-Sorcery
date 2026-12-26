@@ -104,6 +104,9 @@ class BookLangTest {
                 keys.add(move.descriptionKey());
                 MovesPage.styleKey(style, move).ifPresent(keys::add);
                 keys.add(move.group().nameKey());
+                if (move.group().special()) {
+                    keys.add(move.group().ruleKey());
+                }
                 keys.add(move.press().sentenceKey());
                 if (move.when() != BookMove.When.ALWAYS) {
                     keys.add(move.when().nameKey());
@@ -114,7 +117,9 @@ class BookLangTest {
                 }
             }
         }
-        keys.add("book.epicfight_sorcery.moves.at.leap"); // client/book/MovesView
+        for (String text : List.of("at.leap", "at.hit_too", "leaps_behind", "tab.hits_and_guard", "tab.specials")) {
+            keys.add("book.epicfight_sorcery.moves." + text); // client/book/MovesView
+        }
         // A special on a key of its own is pressed and not held (client/book/KeySign).
         keys.add(BookMove.Press.TAP.sentenceKey());
         keys.add("book.epicfight_sorcery.style.view.steps");

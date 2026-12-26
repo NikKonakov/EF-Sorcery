@@ -12,16 +12,33 @@ package com.sorcery.epicfightsorcery.book;
  */
 public record BookMove(String id, Group group, When when, Key key, Press press) {
 
-    /** The three parts of the page. */
+    /**
+     * The parts of the page. The specials stand by what they do in a combo (the author, Dec 25). Every special has one of the
+     * four: it needs no hit before it, or it comes after one and the enemy stays near, or it waits for a blow, or it ends the series.
+     */
     public enum Group {
-        HITS("hits"),
-        SPECIALS("specials"),
-        ENERGY("energy");
+        HITS("hits", false),
+        STARTERS("starters", true),
+        EXTENDERS("extenders", true),
+        COUNTERS("counters", true),
+        ENDERS("enders", true),
+        ENERGY("energy", false);
 
         private final String id;
+        private final boolean special;
 
-        Group(String id) {
+        Group(String id, boolean special) {
             this.id = id;
+            this.special = special;
+        }
+
+        public boolean special() {
+            return this.special;
+        }
+
+        /** A few words beside the name: what makes a special one of these. Only for the parts of the specials. */
+        public String ruleKey() {
+            return this.nameKey() + ".rule";
         }
 
         public String nameKey() {
@@ -45,8 +62,6 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
         AFTER_LAST("after_last"),
         /** Right after the hit out of a run or the one in the air has landed: both open the same leap. */
         AFTER_SPRINT_OR_AIR("after_sprint_or_air"),
-        /** Only right after another leap of the chase has landed ({@link MovesPage#leapsBefore}). */
-        AFTER_LEAP("after_leap"),
         /** Nothing has to be said about it. */
         ALWAYS("always");
 
@@ -56,14 +71,21 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
             this.id = id;
         }
 
+        /** Does the move come only after a hit that has landed? */
+        boolean afterAHit() {
+            return switch (this) {
+                case AFTER_COMBO, COMBO_AND_SIDE, COMBO_AND_BACK, COMBO_AND_SNEAK, AFTER_LAST, AFTER_SPRINT_OR_AIR -> true;
+                default -> false;
+            };
+        }
+
         /** A few words beside the move's name. */
         public String nameKey() {
             return "book.epicfight_sorcery.moves.when." + this.id;
         }
 
         /**
-         * The same as a sentence for the cursor. It may name the keys for left, right, back and sneak, in this order;
-         * {@link #AFTER_LEAP} names the leaps before instead.
+         * The same as a sentence for the cursor. It may name the keys for left, right, back and sneak, in this order.
          */
         public String sentenceKey() {
             return "book.epicfight_sorcery.moves.at." + this.id;
