@@ -23,7 +23,7 @@ public record FightVerdict(boolean counts, Limit limit) {
         NOT_A_MOB("not a mob", false),
         EXCLUDED("a mob on the exclusion tag", true),
         SPAWNER("from a spawner", true),
-        /** The mob never attacked, or that fight is over: 10 quiet seconds, or it was too far away. */
+        /** The mob is not after the player and never attacked, or that fight is over: 10 quiet seconds, or it was too far away. */
         NO_FIGHT("not a fight it began", true);
 
         private final String words;

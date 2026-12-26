@@ -94,7 +94,7 @@ public final class CombatTracker {
         AABB box = player.getBoundingBox().inflate(radius);
         return !player.serverLevel().getEntitiesOfClass(Mob.class, box, mob ->
             mob.isAlive()
-                && mob.getTarget() == player
+                && isAfter(mob, player)
                 && mob.distanceToSqr(player) <= radius * radius
                 && canBeOpponent(player, mob)).isEmpty();
     }
@@ -166,11 +166,17 @@ public final class CombatTracker {
 
     /**
      * Does a hit on, or the kill of, this mob count as part of a real fight of this player, and
-     * why (not)? The ladder and the feats ask this; see {@code feat/FeatGrants.counts}.
+     * why (not)? The ladder and the feats ask this; see {@code feat/FeatGrants.counts}. A mob that is
+     * after the player counts before its first blow, or whoever strikes first and well would earn nothing.
      */
     public static FightVerdict verdict(ServerPlayer player, Entity opponent) {
         return FightVerdict.of(debugLifts(player), limitOfPlayer(player), limitOfOpponent(opponent),
-            state(player).isRealFight(opponent.getUUID()) ? Limit.NONE : Limit.NO_FIGHT);
+            state(player).isRealFight(opponent.getUUID()) || isAfter(opponent, player) ? Limit.NONE : Limit.NO_FIGHT);
+    }
+
+    /** True for a mob that has this player as its target: it began the fight, although no blow of it has reached him yet. */
+    private static boolean isAfter(Entity entity, ServerPlayer player) {
+        return entity instanceof Mob mob && mob.getTarget() == player;
     }
 
     /** {@link #canFight} with the reason. */

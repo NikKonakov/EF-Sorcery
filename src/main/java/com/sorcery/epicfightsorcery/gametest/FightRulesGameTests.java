@@ -132,6 +132,33 @@ public final class FightRulesGameTests {
     }
 
     /**
+     * A mob that has the player as its target counts before its first blow has reached him; the same mob without
+     * a target does not, and one from a spawner never does. No blow is thrown, so no fight is open and the kill is
+     * no clean one: that still asks for an attack that reached the player.
+     */
+    @GameTest(template = "empty")
+    public static void aMobThatIsAfterThePlayerCountsBeforeItsFirstBlow(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-chased-test");
+        BlockPos middle = new BlockPos(1, 1, 1);
+        Silverfish mob = helper.spawnWithNoFreeWill(EntityType.SILVERFISH, middle);
+        helper.assertTrue(!CombatTracker.verdict(player, mob).counts(), "a mob that is after nobody counts");
+        mob.setTarget(player);
+        helper.assertTrue(CombatTracker.verdict(player, mob).counts(),
+            "a mob that is after the player does not count: " + CombatTracker.verdict(player, mob).limit().words());
+        helper.assertTrue(!CombatTracker.isCleanFight(player, mob), "a fight without a blow of the mob is a clean one");
+
+        Silverfish fromSpawner = helper.spawnWithNoFreeWill(EntityType.SILVERFISH, middle);
+        EventHooks.finalizeMobSpawn(fromSpawner, helper.getLevel(),
+            helper.getLevel().getCurrentDifficultyAt(helper.absolutePos(middle)), MobSpawnType.SPAWNER, null);
+        fromSpawner.setTarget(player);
+        helper.assertTrue(!CombatTracker.verdict(player, fromSpawner).counts(), "a mob from a spawner counts because it is after the player");
+
+        mob.discard();
+        fromSpawner.discard();
+        helper.succeed();
+    }
+
+    /**
      * A feat goes through the whole server-side grant (step 2.3): it is granted once, opens its
      * CE step, a Human cannot earn it, and the "feat earned" packet can be built and sent.
      * <p>
