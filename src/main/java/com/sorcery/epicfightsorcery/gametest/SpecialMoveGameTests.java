@@ -1147,7 +1147,7 @@ public final class SpecialMoveGameTests {
     }
 
     /** As fast as a zombie walks towards a player, in blocks per tick. */
-    private static final double ZOMBIE_WALKS = 0.115;
+    static final double ZOMBIE_WALKS = 0.115;
 
     /** Somebody who walks towards the player, who stands or runs before him on the runway, until he is near enough to strike or is hit. */
     static final class Walker {
@@ -2008,7 +2008,7 @@ public final class SpecialMoveGameTests {
             float lost = 200.0F - zombie.getHealth();
             boolean answered = blow[2] > 0.0;
             boolean right = answered ? answers[0] == 1 && lost >= 2.0F * shove - 0.01F
-                : answers[0] == 0 && lost == 0.0F && data.getFocus() == 0.5F && freeAfter[0] > 0 && freeAfter[0] <= 34;
+                : answers[0] == 0 && lost == 0.0F && data.getFocus() == 0.5F && freeAfter[0] > 0 && freeAfter[0] <= 40;
             if (!right || struck[1]) {
                 wrong.add("a blow at " + blow[0] + " s from " + blow[1] + ": " + answers[0] + " answers, " + lost + " damage against " + shove
                     + " of the shoulder, stopped " + struck[1] + ", free after " + freeAfter[0] + " ticks, Focus " + data.getFocus());

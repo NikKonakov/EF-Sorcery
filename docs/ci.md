@@ -312,6 +312,8 @@ The new rules of the Focus (Dec 25) have `gametest/FocusGainGameTests.java` (wha
 
 They do not see that the player's own client hears of the parry (`special/ChasePayload`), nor the sparks (`client/fx/SpecialFxClient`).
 
+The movement keys from standing have `gametest/NeutralKeyGameTests.java`: for every style and key the slot shows the move, the press begins it, and while it waits, has no stamina or nobody to go round, the same key gives the special without a key; the moves for the side are played at a zombie that walks towards him from four distances (when each hit stands in the log); and an empty wait of the Powerhouse is longer from neutral than in the series. `aCounterThatWaitsLeavesItsKey` in `SpecialCooldownGameTests` holds the rule for the series.
+
 The second part of a special, in which nothing gets at him, has `gametest/UntouchableGameTests.java`: five specials are played tick by tick, and he is safe exactly from the beginning of the second part to the last blow, with nobody there never, and a fall and the void always count. One test holds the whole table of clips: a new clip with several blows and no second part fails it.
 
 Whoever Epic Fight does not animate, a slime for example, has `gametest/HeldStillGameTests.java`: every blow of Return Blow, Counter Barrage, Brace and Answer, the storm of kicks and the spinning top meets a small and a middle slime that hops by itself; the hold stops every movement, always ends, and is given to no golem, zombie or player. `SlideGameTests.aSlimeWaitsForTheKickToo` plays the slide against slimes that stand, hop towards him and hop away.

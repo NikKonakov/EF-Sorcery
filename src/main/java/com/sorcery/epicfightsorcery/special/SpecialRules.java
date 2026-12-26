@@ -6,6 +6,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * The rules of the special moves as plain arithmetic, like {@code fist/FightingStyleRules}: which
@@ -75,14 +76,30 @@ public final class SpecialRules {
         return Optional.ofNullable(move).filter(given -> !PutAside.is(given));
     }
 
-    /**
-     * The same with a movement key held at the press. Itadori has one more move for the side, standing or walking; out of a
-     * run and in the air no key changes anything. What a key gives after a hit that landed is in {@link FollowUps}.
-     */
+    /** The same with a movement key held at the press, for whom nothing keeps from the move of that key. */
     public static Optional<SpecialMove> pick(FightingStyle style, Situation situation, ChaseRules.Held held) {
-        boolean toTheSide = held == ChaseRules.Held.LEFT || held == ChaseRules.Held.RIGHT;
-        return style == FightingStyle.STEP_IN && situation == Situation.STANDING && toTheSide ? Optional.of(SpecialMove.LIVER_BLOW)
-            : pick(style, situation);
+        return pick(style, situation, held, move -> true);
+    }
+
+    /**
+     * The same with a movement key held at the press. Out of a run and in the air no key changes anything. What a key gives after a hit
+     * that landed is in {@link FollowUps}.
+     *
+     * @param canBegin may the move of the key begin now: its cooldown is over, its stamina is there, its enemy is near? If not, the key gives
+     *                 the special without a key, because in a fight he walks to the side all the time
+     */
+    static Optional<SpecialMove> pick(FightingStyle style, Situation situation, ChaseRules.Held held, Predicate<SpecialMove> canBegin) {
+        Optional<SpecialMove> ofKey = situation == Situation.STANDING ? standingWithKey(style, held).filter(canBegin) : Optional.empty();
+        return ofKey.isPresent() ? ofKey : pick(style, situation);
+    }
+
+    /**
+     * What a movement key makes of the special from standing (the author, Dec 26): to the side and back it is the move that the same key gives in
+     * the series, so that a key always means one thing. Only the two styles that wait for a blow have one for "back".
+     */
+    private static Optional<SpecialMove> standingWithKey(FightingStyle style, ChaseRules.Held held) {
+        boolean waitsForABlow = held == ChaseRules.Held.BACK && (style == FightingStyle.STEP_IN || style == FightingStyle.BRACED);
+        return waitsForABlow || held == ChaseRules.Held.LEFT || held == ChaseRules.Held.RIGHT ? FollowUps.of(style, ChaseRules.Opening.COMBO, held) : Optional.empty();
     }
 
     /**

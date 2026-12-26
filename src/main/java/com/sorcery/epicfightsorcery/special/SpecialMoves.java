@@ -212,9 +212,19 @@ public final class SpecialMoves {
         // A hit has just landed: what follows it in this style. In the air only the leaps of the chase do.
         Optional<SpecialMove> followUp = situation == SpecialRules.Situation.NONE ? Optional.empty()
             : Chasing.next(patch, held).filter(move -> move.isLeap() || situation != SpecialRules.Situation.AIR);
-        return (followUp.isPresent() ? followUp : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation, held))
+        return (followUp.isPresent() ? followUp
+            : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation, held, move -> canBegin(patch, move, held)))
                 .filter(move -> !SpecialRules.onlyFromNeutral(move) || !Chasing.isInASeries(patch)))
-            .filter(move -> staminaFor(patch, move) <= 0.0F || patch.hasStamina(staminaFor(patch, move)));
+            .filter(move -> hasStaminaFor(patch, move));
+    }
+
+    /** From standing: may the move that belongs to this movement key begin, or does the key give the one without a key ({@link SpecialRules#pick})? */
+    private static boolean canBegin(PlayerPatch<?> patch, SpecialMove move, ChaseRules.Held held) {
+        return SpecialCooldowns.isReady(patch.getOriginal(), move) && hasStaminaFor(patch, move) && Chasing.hasTheWay(patch, move, held);
+    }
+
+    private static boolean hasStaminaFor(PlayerPatch<?> patch, SpecialMove move) {
+        return staminaFor(patch, move) <= 0.0F || patch.hasStamina(staminaFor(patch, move));
     }
 
     /** Both sides. Is this press gone, or does Epic Fight keep it for 8 ticks and try again? The rules are in {@link SpecialRules#isGone}. */
@@ -379,6 +389,7 @@ public final class SpecialMoves {
         // With energy the others throw him: that is the blow that ends a series.
         cast.extendsTheSeries = (!cast.withEnergy || move == SpecialMove.LIVER_BLOW || move == SpecialMove.KNEE_UP) && Chasing.of(player).mayExtend(move);
         cast.nextOfTheSeries = Chasing.nextOfTheSeries(patch);
+        boolean afterAHit = Chasing.of(player).followsAHit();
         if (!move.isLeap()) {
             Chasing.followUpBegins(player);
         }
@@ -401,8 +412,9 @@ public final class SpecialMoves {
             Counter.begins(player, cast);
         }
         player.setData(SorceryAttachments.SPECIAL_CAST, cast);
-        // Before the clip: the clock of both sides begins with "nobody hit yet".
-        tellOutcome(player, BlowOutcome.MISSED);
+        // Before the clip: the clock of both sides begins with "nobody hit yet". Whoever waits for a blow right after his own hit has hit already:
+        // when nobody strikes back he is free sooner than from neutral (BraceAnimation).
+        tellOutcome(player, move == SpecialMove.BRACE_ANSWER && afterAHit ? BlowOutcome.HIT : BlowOutcome.MISSED);
         cast.leavesOut = clipOf(cast).get() instanceof SpecialAnimation clip ? clip.leavesOut(patch) : 0.0F;
         // A negative time lets a clip begin later on its own timeline.
         patch.playAnimationSynchronized(clipOf(cast), -cast.leavesOut);
@@ -613,6 +625,7 @@ public final class SpecialMoves {
         ServerPlayer player = patch.getOriginal();
         SpecialAnimation answer = SorcerySpecials.BRACE_ANSWER_STRIKE.get();
         cast.next(SpecialCast.Part.ANSWER);
+        tellOutcome(player, cast.outcome());
         patch.playAnimationSynchronized(SorcerySpecials.BRACE_ANSWER_STRIKE, 0.0F);
         patch.setModelYRot(SpecialPaths.yawTo(player, attacker), true);
         patch.removeHurtEntities();

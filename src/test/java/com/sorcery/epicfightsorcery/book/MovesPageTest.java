@@ -15,6 +15,7 @@ import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -72,6 +73,21 @@ class MovesPageTest {
         }
     }
 
+    private static boolean isOfAKeyFromStanding(BookMove line) {
+        return line.when() == When.TO_THE_SIDE || line.when() == When.BACKWARDS;
+    }
+
+    /** What a movement key gives from standing is a line of its own beside the one after a hit. */
+    @Test
+    void whatAKeyGivesFromStandingStandsInTheGuide() {
+        for (FightingStyle style : FightingStyle.values()) {
+            Optional<SpecialMove> without = SpecialRules.pick(style, Situation.STANDING);
+            SpecialRules.pick(style, Situation.STANDING, ChaseRules.Held.RIGHT).ifPresent(move -> assertTrue(lists(style, move, When.TO_THE_SIDE), style + ": " + move));
+            SpecialRules.pick(style, Situation.STANDING, ChaseRules.Held.BACK).ifPresent(move ->
+                assertEquals(!without.equals(Optional.of(move)), lists(style, move, When.BACKWARDS), style + ": " + move));
+        }
+    }
+
     /** A leap that no hit opens has no line: the text of the first leap says how many come in a row. */
     @Test
     void everyLeapThatAHitOpensHasOneLine() {
@@ -80,7 +96,7 @@ class MovesPageTest {
             if (!leap.isLeap() || PutAside.is(leap)) {
                 continue;
             }
-            assertEquals(MovesPage.needsALeap(leap) ? 0 : 1, leaps.stream().filter(line -> line.id().equals(leap.id())).count(), leap.id());
+            assertEquals(MovesPage.needsALeap(leap) ? 0 : 1, leaps.stream().filter(line -> line.id().equals(leap.id()) && !isOfAKeyFromStanding(line)).count(), leap.id());
         }
     }
 
@@ -99,12 +115,12 @@ class MovesPageTest {
         }
     }
 
-    /** The word on the page and the cooldown are one thing: what prolongs a combo has to rest. */
+    /** The word on the page and the cooldown are one thing: what prolongs a combo has to rest. The two that wait for a blow rest too. */
     @Test
     void theExtendersAreTheSpecialsWithACooldown() {
         for (FightingStyle style : FightingStyle.values()) {
             for (BookMove move : specials(style)) {
-                boolean rests = SpecialCooldown.MOVES.stream().anyMatch(special -> special.id().equals(move.id()));
+                boolean rests = SpecialCooldown.MOVES.stream().anyMatch(special -> !SpecialCooldown.waitsForABlow(special) && special.id().equals(move.id()));
                 assertEquals(rests && move.when().afterAHit(), move.group() == Group.EXTENDERS, style + ": " + move.id());
             }
         }

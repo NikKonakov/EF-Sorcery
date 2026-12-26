@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.defense;
 
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.Keyframe;
@@ -16,8 +17,6 @@ public final class DefensePaths {
 
     /** In the drawing the enemy stands here, in blocks ahead of the first picture, and he ends up twice as far. */
     private static final float DRAWN_FOR = 1.45F;
-    /** The enemy may stand this near or far; as {@link SpecialPaths#mayGoRound} asks. */
-    private static final double REACH = 3.0;
     private static final float SHORTEST = 0.75F;
     private static final float LONGEST = 1.6F;
 
@@ -28,7 +27,7 @@ public final class DefensePaths {
             if (!self.isLinkAnimation()) {
                 Vec3 start = patch.getAnimator().getVariables().getOrDefault(ActionAnimation.BEGINNING_LOCATION, self.getRealAnimation());
                 float stretch = stretch(SpecialPaths.distanceToFirst(patch.getOriginal(),
-                    start == null ? patch.getOriginal().position() : start, patch.getYRot(), REACH, other -> true));
+                    start == null ? patch.getOriginal().position() : start, patch.getYRot(), SorceryConfig.SPECIAL_ROUND_REACH.get(), other -> true));
                 for (Keyframe key : path.getKeyframes()) {
                     key.transform().translation().z *= stretch;
                 }

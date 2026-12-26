@@ -122,6 +122,11 @@ public final class ChaseState {
             ? new FollowUpChoice(style, FollowUps.of(style, hit, ChaseRules.Held.NONE), Optional.of(hit), Optional.empty()) : null;
     }
 
+    /** Has a hit of a style without a chase opened something that has not begun yet? Asked before {@link #followUpBegins}. */
+    boolean followsAHit() {
+        return afterHit != null;
+    }
+
     /** Would this special, begun now, go on with the series? Asked before {@link #followUpBegins}. */
     boolean mayExtend(SpecialMove move) {
         return afterHit != null && afterHit.keys().filter(hit -> FollowUps.extendsTheSeries(move, hit)).isPresent();

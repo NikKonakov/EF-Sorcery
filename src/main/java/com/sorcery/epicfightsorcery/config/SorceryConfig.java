@@ -285,7 +285,7 @@ public final class SorceryConfig {
     private record PhaseKeys(ModConfigSpec.DoubleValue windUp, ModConfigSpec.DoubleValue attack,
                              ModConfigSpec.DoubleValue afterHit, @Nullable ModConfigSpec.DoubleValue afterBlock,
                              @Nullable ModConfigSpec.DoubleValue afterMiss, @Nullable ModConfigSpec.DoubleValue attackBlocks) {}
-    /** Seconds before a special that prolongs a combo may be used again. Read them through {@link #specialCooldownSeconds}. */
+    /** Seconds before a special that prolongs a combo or waits for a blow may be used again. Read them through {@link #specialCooldownSeconds}. */
     public static final Map<SpecialMove, ModConfigSpec.DoubleValue> SPECIAL_COOLDOWNS = new EnumMap<>(SpecialMove.class);
     /** Read it through {@link #specialEnergyFrom}. */
     private static final ModConfigSpec.EnumValue<StyleStep> SPECIAL_ENERGY_FROM;
@@ -320,6 +320,8 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_SHOVE_WALL_SECONDS;
     public static final ModConfigSpec.DoubleValue SPECIAL_SWEEP_REACH;
     public static final ModConfigSpec.DoubleValue SPECIAL_BRACE_WAIT_SECONDS;
+    public static final ModConfigSpec.DoubleValue SPECIAL_BRACE_OPEN_SECONDS;
+    public static final ModConfigSpec.DoubleValue SPECIAL_ROUND_REACH;
     public static final ModConfigSpec.DoubleValue SPECIAL_SHOVE_WALL_WITHIN_SECONDS;
     // A charged blow of Todo on the floor (special/SpecialCharge, special/GroundWave).
     public static final ModConfigSpec.DoubleValue SPECIAL_CHARGED_SPLASH_BLOCKS;
@@ -888,8 +890,9 @@ public final class SorceryConfig {
             builder.pop();
         }
         builder.pop();
-        builder.comment("Seconds before a special that prolongs a combo may be used again, for each of these moves its own. It starts when the move",
-            "begins, also when the move meets nobody, is blocked or is broken off. Until then the key gives nothing for this move.",
+        builder.comment("Seconds before a special that prolongs a combo or waits for a blow may be used again, for each of these moves its own. It starts",
+            "when the move begins, also when the move meets nobody, is blocked or is broken off. Until then the key gives nothing for a move that",
+            "prolongs a combo; from standing, and for one that waits for a blow, it gives the special without a direction.",
             "0 = no cooldown. A change counts at once, for a cooldown that is running too.").push("cooldown");
         for (SpecialMove move : SpecialCooldown.MOVES) {
             SPECIAL_COOLDOWNS.put(move, track(builder.defineInRange(cooldownKey(move), SpecialCooldown.DEFAULT_SECONDS, 0.0, 60.0)));
@@ -998,6 +1001,13 @@ public final class SorceryConfig {
             .comment("Seconds the Powerhouse stands braced and waits for a blow, after a quarter of a second in which he sets himself.",
                 "The first blow from the front that a guard could stop starts his answer. When none comes he is free again.")
             .defineInRange("braceWaitSeconds", 0.94, 0.1, 5.0));
+        SPECIAL_BRACE_OPEN_SECONDS = track(builder
+            .comment("Seconds he stands open after that wait when nobody struck and he had not hit anybody before it. Right after a hit it is a quarter of a second.")
+            .defineInRange("braceOpenSeconds", 0.5, 0.1, 5.0));
+        SPECIAL_ROUND_REACH = track(builder
+            .comment("Blocks within which an enemy has to stand in front of the Trickster, so that he can go round him: for the kick from behind and for his dash.",
+                "With nobody so near the key gives the special without a direction.")
+            .defineInRange("roundReachBlocks", 3.0, 1.0, 5.0));
         SPECIAL_SHOVE_WALL_WITHIN_SECONDS = track(builder
             .comment("For so many seconds after that blow a wall counts. 0 = never.")
             .defineInRange("shoveWallWithinSeconds", 0.6, 0.0, 5.0));
@@ -1488,7 +1498,7 @@ public final class SorceryConfig {
         return key.append("Seconds").toString();
     }
 
-    /** Seconds before this special may be used again; 0 for every one that does not prolong a combo. */
+    /** Seconds before this special may be used again; 0 for every one that has no cooldown ({@link SpecialCooldown#MOVES}). */
     public static double specialCooldownSeconds(SpecialMove move) {
         ModConfigSpec.DoubleValue seconds = SPECIAL_COOLDOWNS.get(move);
         return seconds == null ? 0.0 : seconds.get();

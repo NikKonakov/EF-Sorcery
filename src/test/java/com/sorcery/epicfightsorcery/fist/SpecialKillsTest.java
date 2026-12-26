@@ -29,9 +29,9 @@ class SpecialKillsTest {
 
     @Test
     void theListIsTheStylesOwnAndBaseHasItsFive() {
-        assertEquals(List.of(SpecialMove.TWO_HAND_PUSH, SpecialMove.FLYING_KICK, SpecialMove.AXE_KICK, SpecialMove.RETURN_BLOW,
-                SpecialMove.BACK_KICK), SpecialRules.all(FightingStyle.DIVERGENT),
-            "Base: the push from standing, the flying kick out of a run, the axe kick in the air, Return Blow after a hit, the back kick to a side");
+        assertEquals(List.of(SpecialMove.TWO_HAND_PUSH, SpecialMove.BACK_KICK, SpecialMove.FLYING_KICK, SpecialMove.AXE_KICK,
+                SpecialMove.RETURN_BLOW), SpecialRules.all(FightingStyle.DIVERGENT),
+            "Base: the push from standing, the back kick to a side, the flying kick out of a run, the axe kick in the air, Return Blow after a hit");
         for (FightingStyle style : FightingStyle.values()) {
             List<SpecialMove> all = SpecialRules.all(style);
             assertEquals(all.stream().distinct().toList(), all, style + ": a special is asked for twice");

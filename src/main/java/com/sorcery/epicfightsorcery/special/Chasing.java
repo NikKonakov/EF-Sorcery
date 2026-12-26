@@ -89,13 +89,17 @@ public final class Chasing {
         return choice(patch).flatMap(choice -> {
             Optional<SpecialMove> waits = choice.ofKey(held).filter(move -> !SpecialCooldowns.isReady(patch.getOriginal(), move));
             if (waits.isPresent()) {
-                return waits;
+                return waits.filter(SpecialCooldown::leavesItsKey).isPresent() ? choice.fits() : waits;
             }
             SpecialMove wanted = choice.with(held);
-            boolean blocked = wanted == SpecialMove.CHASE_ROUND
-                && !SpecialPaths.mayGoRound(patch.getOriginal(), patch.getOriginal().getYRot(), held == ChaseRules.Held.LEFT);
-            return blocked ? choice.fits() : Optional.ofNullable(wanted);
+            return wanted == null || hasTheWay(patch, wanted, held) ? Optional.ofNullable(wanted) : choice.fits();
         });
+    }
+
+    /** Both sides. Is there room for the way of this move, and the enemy it needs? Only the way round an enemy asks. */
+    static boolean hasTheWay(PlayerPatch<?> patch, SpecialMove move, ChaseRules.Held held) {
+        return move != SpecialMove.CHASE_ROUND
+            || SpecialPaths.mayGoRound(patch.getOriginal(), patch.getOriginal().getYRot(), held == ChaseRules.Held.LEFT);
     }
 
     /**
@@ -110,7 +114,9 @@ public final class Chasing {
         ChaseRules.Opening hit = openingOf(patch, clip);
         return hit != null && SpecialMoves.styleInHand(patch)
             .filter(style -> !ChaseRules.chases(style) || !SorceryPlayers.view(patch.getOriginal()).styleStep().isAtLeast(SorceryConfig.specialEnergyFrom()))
-            .flatMap(style -> FollowUps.of(style, hit, held).or(() -> FollowUps.of(style, hit, ChaseRules.Held.NONE)))
+            .flatMap(style -> FollowUps.of(style, hit, held)
+                .filter(move -> !SpecialCooldown.leavesItsKey(move) || SpecialCooldowns.isReady(patch.getOriginal(), move))
+                .or(() -> FollowUps.of(style, hit, ChaseRules.Held.NONE)))
             .filter(move -> !SpecialCooldowns.isReady(patch.getOriginal(), move)).isPresent();
     }
 

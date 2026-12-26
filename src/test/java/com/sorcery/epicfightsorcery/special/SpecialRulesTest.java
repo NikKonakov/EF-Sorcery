@@ -26,16 +26,29 @@ class SpecialRulesTest {
 
     private static final float CLOSE = 0.0001F;
 
-    /** A side key means something to Itadori alone, and only while he stands or walks. */
+    /** The author, Dec 26: a side key gives every style its move for the side, "back" gives two styles their counter, and only while he stands or walks. */
     @Test
-    void aSideKeyGivesItadoriTheLiverBlowAndNobodyElseAnything() {
+    void aKeyFromStandingGivesTheMoveItHasInTheSeries() {
         for (FightingStyle style : FightingStyle.values()) {
+            SpecialMove aside = switch (style) {
+                case DIVERGENT -> SpecialMove.BACK_KICK;
+                case STEP_IN -> SpecialMove.LIVER_BLOW;
+                case BRACED -> SpecialMove.SIDE_SWEEP;
+                case FOLDING -> SpecialMove.CHASE_ROUND;
+            };
+            Optional<SpecialMove> plain = SpecialRules.pick(style, Situation.STANDING);
+            Optional<SpecialMove> back = style == FightingStyle.STEP_IN ? Optional.of(SpecialMove.COUNTER_BARRAGE)
+                : style == FightingStyle.BRACED ? Optional.of(SpecialMove.BRACE_ANSWER) : plain;
             for (Situation situation : Situation.values()) {
                 for (ChaseRules.Held held : ChaseRules.Held.values()) {
-                    boolean aside = style == FightingStyle.STEP_IN && situation == Situation.STANDING
-                        && (held == ChaseRules.Held.LEFT || held == ChaseRules.Held.RIGHT);
-                    assertEquals(aside ? Optional.of(SpecialMove.LIVER_BLOW) : SpecialRules.pick(style, situation),
-                        SpecialRules.pick(style, situation, held), style + ", " + situation + ", " + held);
+                    Optional<SpecialMove> expected = situation != Situation.STANDING ? SpecialRules.pick(style, situation) : switch (held) {
+                        case LEFT, RIGHT -> Optional.of(aside);
+                        case BACK -> back;
+                        case NONE, SNEAK -> plain;
+                    };
+                    assertEquals(expected, SpecialRules.pick(style, situation, held), style + ", " + situation + ", " + held);
+                    // In a fight he walks to the side all the time: while that move cannot begin, the key is no dead key.
+                    assertEquals(SpecialRules.pick(style, situation), SpecialRules.pick(style, situation, held, move -> false), style + ", " + situation + ", " + held);
                 }
             }
         }
@@ -63,8 +76,8 @@ class SpecialRulesTest {
         Set<SpecialMove> given = EnumSet.noneOf(SpecialMove.class);
         for (FightingStyle style : FightingStyle.values()) {
             for (Situation situation : Situation.values()) {
-                // A key to the side can give another move than no key at all.
-                Stream.of(SpecialRules.pick(style, situation), SpecialRules.pick(style, situation, ChaseRules.Held.LEFT))
+                // A key to the side or back can give another move than no key at all.
+                Stream.of(ChaseRules.Held.NONE, ChaseRules.Held.LEFT, ChaseRules.Held.BACK).map(held -> SpecialRules.pick(style, situation, held))
                     .flatMap(Optional::stream).distinct().forEach(move -> assertTrue(given.add(move), move + " is given twice"));
             }
             assertEquals(Optional.empty(), SpecialRules.pick(style, Situation.NONE));
@@ -72,9 +85,8 @@ class SpecialRulesTest {
         }
         // What needs a hit first is not among them (FollowUps).
         assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN,
-            SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STORM,
-            SpecialMove.HAMMER, SpecialMove.SHOULDER_SHOVE, SpecialMove.SIDE_SWEEP, SpecialMove.BRACE_ANSWER,
-            SpecialMove.COUNTER_BARRAGE, SpecialMove.RISING_UPPERCUT, SpecialMove.RETURN_BLOW, SpecialMove.BACK_KICK, SpecialMove.GUARD_CRASH,
+            SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STORM,
+            SpecialMove.HAMMER, SpecialMove.SHOULDER_SHOVE, SpecialMove.RISING_UPPERCUT, SpecialMove.RETURN_BLOW, SpecialMove.GUARD_CRASH,
             SpecialMove.CARTWHEEL_KICK, SpecialMove.KNEE_UP)), given);
         // Every other one has a row of its own, or it could never be begun. The second and third leap follow a leap.
         for (SpecialMove move : EnumSet.complementOf(EnumSet.copyOf(given))) {

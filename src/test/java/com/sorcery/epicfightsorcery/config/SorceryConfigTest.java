@@ -206,7 +206,7 @@ class SorceryConfigTest {
         }
         // The phases of the specials: the proposal the author took as a start on Dec 24.
         keys.put("special.energyFrom", StyleStep.MASTERY);
-        // The author, Dec 26: a cooldown for every special that prolongs a combo, 12 seconds to begin with.
+        // The author, Dec 26: a cooldown for every special that prolongs a combo or waits for a blow, 12 seconds to begin with.
         for (String move : List.of("returnBlow", "liverBlow", "kneeUp", "sideSweep", "chaseForward", "chaseRound", "chaseStorm")) {
             keys.put("special.cooldown." + move + "Seconds", 12.0);
         }
@@ -256,6 +256,8 @@ class SorceryConfigTest {
         keys.put("special.shoveWallSeconds", null);
         keys.put("special.sweepReachBlocks", null);
         keys.put("special.braceWaitSeconds", null);
+        keys.put("special.braceOpenSeconds", null);
+        keys.put("special.roundReachBlocks", null);
         keys.put("special.shoveWallWithinSeconds", null);
         keys.put("special.elbowRiseBlocks", null);
         // Todo's charged blows (his picks of Dec 24): prepared, switched on only for the test.

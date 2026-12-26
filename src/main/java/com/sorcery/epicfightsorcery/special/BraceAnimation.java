@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.types.ActionAnimation;
@@ -8,8 +9,9 @@ import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.gameasset.Armatures;
 
 /**
- * Todo stands braced and waits for a blow. It is no attack and has no endlag: when nobody strikes he gets up and is free. What a
- * blow does to him meanwhile decides {@link SpecialMoves}; its answer is a clip of its own.
+ * Todo stands braced and waits for a blow. It is no attack: when nobody strikes he gets up and is free. How long he gets up depends on whether he
+ * has hit somebody before: from neutral he stands open longer (the author, Dec 26), and then {@code SPECIAL_OUTCOME} says "missed", as for every
+ * special that came to nothing. What a blow does to him meanwhile decides {@link SpecialMoves}; its answer is a clip of its own.
  */
 public class BraceAnimation extends ActionAnimation {
 
@@ -30,7 +32,9 @@ public class BraceAnimation extends ActionAnimation {
         this.stateSpectrumBlueprint.newTimePair(from, free).addState(EntityState.TURNING_LOCKED, true);
         addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) ->
             playing.isLinkAnimation() ? 1.0F
-                : SpecialRules.speedOfTheWait(now, from, until, SorceryConfig.SPECIAL_BRACE_WAIT_SECONDS.get().floatValue()));
+                : now < until ? SpecialRules.speedOfTheWait(now, from, until, SorceryConfig.SPECIAL_BRACE_WAIT_SECONDS.get().floatValue())
+                : SpecialTiming.outcomeOf(patch) == BlowOutcome.MISSED
+                    ? SpecialRules.speedOfTheWait(now, until, free, SorceryConfig.SPECIAL_BRACE_OPEN_SECONDS.get().floatValue()) : 1.0F);
     }
 
     /** Would a blow be answered at this moment of the clip? */

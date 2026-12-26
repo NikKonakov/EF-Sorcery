@@ -12,7 +12,9 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
+import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.FollowUps;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialCooldown;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
@@ -177,6 +179,36 @@ public final class SpecialCooldownGameTests {
             }
             leave(player);
             clock.setGameTime(now);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** The two that wait for a blow: while one of them has to wait itself, "back" gives in the series what no key gives. */
+    @GameTest(template = "empty")
+    public static void aCounterThatWaitsLeavesItsKey(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (Case one : List.of(
+                new Case(FightingStyle.STEP_IN, SorceryStyleHits.of(FightingStyle.STEP_IN).combo().getFirst(), Held.BACK, SpecialMove.COUNTER_BARRAGE),
+                new Case(FightingStyle.BRACED, SorceryStyleHits.of(FightingStyle.BRACED).combo().getFirst(), Held.BACK, SpecialMove.BRACE_ANSWER))) {
+            ServerPlayer player = sorcerer(helper, "sorcery_test_cooldown_counter", one.style);
+            ServerPlayerPatch patch = patchOf(helper, player);
+            player.setData(SorceryAttachments.CHASE, new ChaseState());
+            SpecialSlot.settle(player);
+            Vec3 place = player.position();
+            Seen first = hitsAndPresses(helper, patch, one, place);
+            for (int tick = 0; tick < TICKS; tick++) {
+                tick(patch);
+            }
+            Seen waiting = hitsAndPresses(helper, patch, one, place);
+            Optional<SpecialMove> other = FollowUps.of(one.style, ChaseRules.Opening.COMBO, Held.NONE);
+            if (!first.began.equals(Optional.of(one.move)) || SpecialCooldowns.isReady(player, one.move) || !waiting.shown.equals(other) || !waiting.began.equals(other)) {
+                wrong.add(one.move.id() + ": first " + first + ", waiting " + waiting);
+            }
+            for (int tick = 0; tick < TICKS; tick++) {
+                tick(patch);
+            }
+            leave(player);
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();

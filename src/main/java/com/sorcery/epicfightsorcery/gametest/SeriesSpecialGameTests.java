@@ -75,7 +75,7 @@ public final class SeriesSpecialGameTests {
         return cases;
     }
 
-    private static void floor(GameTestHelper helper, Block block) {
+    static void floor(GameTestHelper helper, Block block) {
         BlockPos under = BlockPos.containing(FIELD).below();
         BlockPos.betweenClosed(under.offset(-8, 0, -3), under.offset(8, 0, 6)).forEach(pos ->
             helper.getLevel().setBlockAndUpdate(pos, block.defaultBlockState()));

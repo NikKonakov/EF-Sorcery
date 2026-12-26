@@ -7,7 +7,8 @@ import java.util.List;
  * One special that has to wait before it may be used again: which one, since when, and for how long.
  * <p>
  * The author, Dec 26: the specials that prolong a combo get a cooldown, each its own, so that no combo goes on for ever. It takes
- * the place of the rules "once in a series" and "a new chase has to wait". It starts with the move, whatever becomes of the move.
+ * the place of the rules "once in a series" and "a new chase has to wait". The two that wait for a blow have one since they come from
+ * neutral too: nothing gets at him in their answer. It starts with the move, whatever becomes of the move.
  * {@link SpecialCooldowns} keeps them in the running game, on the server and on the player's own client.
  * <p>
  * Plain Java without a Minecraft import. Time is the level's game time in ticks, which both sides know.
@@ -23,9 +24,22 @@ public record SpecialCooldown(SpecialMove move, long begunAt, int ticks) {
     /** What each of them starts with (the author: "let us try 12", and he thinks 20 may be fairer). */
     public static final double DEFAULT_SECONDS = 12.0;
 
-    /** The specials that prolong a combo. All others come as often as the player finds the moment for them. */
+    /** The specials that prolong a combo, and the two that wait for a blow. All others come as often as the player finds the moment for them. */
     public static final List<SpecialMove> MOVES = List.of(SpecialMove.RETURN_BLOW, SpecialMove.LIVER_BLOW, SpecialMove.KNEE_UP, SpecialMove.SIDE_SWEEP,
-        SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_ROUND, SpecialMove.CHASE_STORM);
+        SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_ROUND, SpecialMove.CHASE_STORM, SpecialMove.COUNTER_BARRAGE, SpecialMove.BRACE_ANSWER);
+
+    /** Does it stand and wait for the enemy's blow? */
+    public static boolean waitsForABlow(SpecialMove move) {
+        return move == SpecialMove.COUNTER_BARRAGE || move == SpecialMove.BRACE_ANSWER;
+    }
+
+    /**
+     * While it waits, does its key give in the series what no key gives? Not one that prolongs the series: another special in its place would
+     * end the series against the player's will.
+     */
+    static boolean leavesItsKey(SpecialMove move) {
+        return waitsForABlow(move);
+    }
 
     static int ticksOf(double seconds) {
         return (int) Math.round(seconds * TICKS_PER_SECOND);

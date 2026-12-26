@@ -45,8 +45,9 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
     public enum When {
         IN_A_ROW("in_a_row"),
         STANDING("standing"),
-        /** The same with "left" or "right" held, and after a hit of the ground combo too. */
+        /** The same with "left" or "right" held, or with "back". */
         TO_THE_SIDE("to_the_side"),
+        BACKWARDS("backwards"),
         RUNNING("running"),
         IN_THE_AIR("in_the_air"),
         /** Right after a hit of the ground combo has landed; the next three with this movement key held. */

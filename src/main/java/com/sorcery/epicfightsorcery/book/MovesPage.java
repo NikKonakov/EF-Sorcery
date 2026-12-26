@@ -15,10 +15,8 @@ import com.sorcery.epicfightsorcery.special.SpecialRules.Situation;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -41,8 +39,6 @@ public final class MovesPage {
     /** Those of them that every style does in its own way ({@link #styleKey}). */
     private static final List<BookMove> OWN_IN_EVERY_STYLE = List.of(BLOCK, DASH);
 
-    /** Their stance waits for the enemy's blow. */
-    private static final Set<SpecialMove> WAIT_FOR_A_BLOW = EnumSet.of(SpecialMove.COUNTER_BARRAGE, SpecialMove.BRACE_ANSWER);
     /** Every move of a style, in the order of the page. */
     public static List<BookMove> of(FightingStyle style) {
         List<BookMove> moves = new ArrayList<>();
@@ -67,9 +63,8 @@ public final class MovesPage {
         List<BookMove> specials = new ArrayList<>();
         for (Situation situation : Situation.values()) {
             SpecialRules.pick(style, situation).map(move -> special(move, whenIn(situation))).ifPresent(specials::add);
-            // A move of its own for the side.
-            SpecialRules.pick(style, situation, ChaseRules.Held.RIGHT).filter(move -> SpecialRules.pick(style, situation).filter(move::equals).isEmpty())
-                .map(move -> special(move, When.TO_THE_SIDE)).ifPresent(specials::add);
+            addMoveOfTheKey(style, situation, ChaseRules.Held.RIGHT, When.TO_THE_SIDE, specials);
+            addMoveOfTheKey(style, situation, ChaseRules.Held.BACK, When.BACKWARDS, specials);
         }
         if (ChaseRules.chases(style)) {
             for (ChaseRules.Opening landed : ChaseRules.Opening.values()) {
@@ -85,6 +80,12 @@ public final class MovesPage {
         }
         specials.sort(Comparator.comparing(BookMove::group));
         return specials;
+    }
+
+    /** A move of its own that this movement key gives without a hit before it. */
+    private static void addMoveOfTheKey(FightingStyle style, Situation situation, ChaseRules.Held held, When when, List<BookMove> specials) {
+        SpecialRules.pick(style, situation, held).filter(move -> SpecialRules.pick(style, situation).filter(move::equals).isEmpty())
+            .map(move -> special(move, when)).ifPresent(specials::add);
     }
 
     /**
@@ -106,8 +107,8 @@ public final class MovesPage {
     private static void addLeapsByKey(List<BookMove> specials) {
         for (ChaseRules.Held held : ChaseRules.Held.values()) {
             SpecialMove move = ChaseRules.towards(held);
-            // Left and right are one move.
-            if (move != null && specials.stream().noneMatch(other -> other.id().equals(move.id()))) {
+            // Left and right are one move. The same one from standing has its own line, in the other part.
+            if (move != null && specials.stream().noneMatch(other -> other.id().equals(move.id()) && other.when().afterAHit())) {
                 specials.add(special(move, whenHeld(held)));
             }
         }
@@ -162,13 +163,13 @@ public final class MovesPage {
         };
     }
 
-    /** What a special does in a combo. The ones that prolong it are those with a cooldown; any other ends the series. */
+    /** What a special does in a combo. The ones that prolong it are those with a cooldown that wait for no blow; any other ends the series. */
     private static Group partInACombo(SpecialMove move, When when) {
-        if (WAIT_FOR_A_BLOW.contains(move)) {
-            return Group.COUNTERS;
-        }
         if (!when.afterAHit()) {
             return Group.STARTERS;
+        }
+        if (SpecialCooldown.waitsForABlow(move)) {
+            return Group.COUNTERS;
         }
         return SpecialCooldown.MOVES.contains(move) ? Group.EXTENDERS : Group.ENDERS;
     }

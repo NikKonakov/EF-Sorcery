@@ -58,8 +58,7 @@ public final class SpecialPaths {
     /** Round the enemy: where he is when the kick arrives, counted from the enemy's middle, behind and to the side. From the drawing. */
     public static final float BEHIND_THE_ENEMY = 0.54F;
     public static final double BESIDE_THE_ENEMY = 0.87;
-    /** Whom he can go round: how far away, how wide and how tall, in blocks. A spider is too wide, a baby zombie too small. */
-    private static final double ROUND_REACH = 3.0;
+    /** Whom he can go round: how wide and how tall, in blocks. A spider is too wide, a baby zombie too small. How far away says the config. */
     private static final float ROUND_WIDEST = 1.0F;
     private static final float ROUND_LOWEST = 1.2F;
 
@@ -504,7 +503,7 @@ public final class SpecialPaths {
      * @param left on the enemy's side that is the player's left
      */
     public static boolean mayGoRound(LivingEntity mover, float yaw, boolean left) {
-        Ahead enemy = first(mover, mover.position(), yaw, ROUND_REACH, LivingEntity::isAlive);
+        Ahead enemy = first(mover, mover.position(), yaw, SorceryConfig.SPECIAL_ROUND_REACH.get(), LivingEntity::isAlive);
         if (enemy == null || enemy.who().getBbWidth() > ROUND_WIDEST || enemy.who().getBbHeight() < ROUND_LOWEST) {
             return false;
         }
@@ -518,7 +517,7 @@ public final class SpecialPaths {
 
     /** Whoever stands in front of him, near enough to be gone round. */
     static Optional<LivingEntity> whomHeGoesRound(LivingEntity mover, float yaw) {
-        return Optional.ofNullable(first(mover, mover.position(), yaw, ROUND_REACH, LivingEntity::isAlive)).map(Ahead::who);
+        return Optional.ofNullable(first(mover, mover.position(), yaw, SorceryConfig.SPECIAL_ROUND_REACH.get(), LivingEntity::isAlive)).map(Ahead::who);
     }
 
     private static boolean hasRoomAndFloor(LivingEntity mover, Vec3 away) {
