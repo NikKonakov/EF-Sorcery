@@ -26,8 +26,8 @@ import java.util.stream.Stream;
  */
 public record GuideMove(List<BookMove> lines, SpecialMove special, MoveTrait moment, MoveTrait purpose, MoveTrait block, boolean crowd) {
 
-    /** Whoever meets as many as this at once is for a crowd. */
-    private static final double A_CROWD = 2.0;
+    /** Whoever meets as many as this at once is for a crowd. The others round Counter Barrage get a small share only: that one stays a move for a duel. */
+    private static final double A_CROWD = 2.5;
 
     /**
      * The moves of a style, the specials first.
