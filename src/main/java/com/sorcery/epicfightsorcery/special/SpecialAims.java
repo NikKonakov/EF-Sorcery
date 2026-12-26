@@ -38,7 +38,9 @@ public final class SpecialAims {
     private static final double RUSH_FINDS = 11.5;
     private static final double RUSH_REACH = 1.7;
     private static final double RUSH_REACH_WITH_LAG = 5.0;
-    /** The cartwheel and the push find whom they meet up to 60 degrees to each side of where he looks: this is the cosine. */
+    /** The cartwheel is put aside, so nobody can set its reach. */
+    private static final double WHEEL_REACH = 1.5;
+    /** The blows at one enemy and the push find whom they meet up to 60 degrees to each side of where he looks: this is the cosine. */
     private static final double IN_FRONT = 0.5;
     /**
      * Blocks to the side at which the drawing of the sweep ends, and how much further to that side the next hit of the series still
@@ -115,16 +117,16 @@ public final class SpecialAims {
     }
 
     /**
-     * The leg of the cartwheel: one enemy, the one he has turned to at the press, or whoever has come in front of that place
-     * since. It asks from where the wheel began, and not where the leg is: the server sees him wheel aside a little late.
+     * A blow out of a way to the side: one enemy, the one he has turned to at the press, or whoever has come in front of that place
+     * since. It asks from where the move began, and not where the limb is: the server sees him go aside a little late.
      */
-    public static void kickOver(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+    public static void strikeTheOneInFront(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         SpecialCast cast = castOf(patch);
         ServerPlayer player = patch.getOriginal();
         if (cast.hits > 0 || !cast.blockers.isEmpty()) {
             return;
         }
-        List<LivingEntity> there = kickedFrom(player, cast.tookOff == null ? player.position() : cast.tookOff, patch.getYRot());
+        List<LivingEntity> there = reachedFrom(player, cast.tookOff == null ? player.position() : cast.tookOff, patch.getYRot(), cast.move);
         if (!there.contains(cast.target)) {
             cast.target = there.isEmpty() ? null : there.getFirst();
         }
@@ -134,9 +136,14 @@ public final class SpecialAims {
         }
     }
 
-    /** Everybody the cartwheel can reach from this place. */
-    static List<LivingEntity> kickedFrom(ServerPlayer player, Vec3 place, float yaw) {
-        return inFrontOf(player, place, yaw, SorceryConfig.SPECIAL_CARTWHEEL_REACH.get());
+    /** Is it one of the moves that look for their enemy at the press ({@link #strikeTheOneInFront})? */
+    static boolean looksForOne(SpecialMove move) {
+        return move == SpecialMove.CARTWHEEL_KICK || move == SpecialMove.LIVER_BLOW;
+    }
+
+    /** Everybody such a move can reach from this place. */
+    static List<LivingEntity> reachedFrom(ServerPlayer player, Vec3 place, float yaw, SpecialMove move) {
+        return inFrontOf(player, place, yaw, move == SpecialMove.CARTWHEEL_KICK ? WHEEL_REACH : SorceryConfig.SPECIAL_CLOSE_REACH.get());
     }
 
     /**

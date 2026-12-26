@@ -69,10 +69,10 @@ public record StyleStrengths(double damage, double reach, double enemies) {
     /** Mahito's stomp and his spinning top go no further than this, and Itadori's uppercut not than that. */
     private static final double HEAVY_CATCHES_UP = 1.5;
     private static final double UPPERCUT_CATCHES_UP = 1.0;
-    /** Blocks to the edge of a body, the reach of a move without a hit box: {@code special.sweepReachBlocks}, {@code topRadius}, {@code cartwheelReach}, {@code pushReach}. */
+    /** Blocks to the edge of a body, the reach of a move without a hit box: {@code special.sweepReachBlocks}, {@code topRadius}, {@code closeReach}, {@code pushReach}. */
     static final double SWEEP_REACH = 2.1;
     static final double TOP_RADIUS = 1.4;
-    static final double CARTWHEEL_REACH = 1.5;
+    static final double CLOSE_REACH = 1.5;
     static final double PUSH_REACH = 1.4;
     /** What everybody but the first enemy gets of Mahito's moves for all around him: {@code special.crowdShare}. */
     static final double CROWD_SHARE = 0.4;
@@ -190,6 +190,7 @@ public record StyleStrengths(double damage, double reach, double enemies) {
             case GUARD_CRASH -> List.of(SpecialHit.CRASH_RAM);
             case FINAL_BLOW -> List.of(SpecialHit.FINAL_BLOW);
             case SLIDE -> List.of(SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
+            case LIVER_BLOW -> List.of(SpecialHit.LIVER_BLOW);
             case CARTWHEEL_KICK -> List.of(SpecialHit.CARTWHEEL_KICK);
             case COUNTER_BARRAGE -> quickOnesAndALast(List.of(SpecialHit.COUNTER_HOOK), 17, SpecialHit.COUNTER_PUNCH, SpecialHit.COUNTER_LAST);
             case RISING_UPPERCUT -> List.of(SpecialHit.RISING_UPPERCUT);
@@ -241,7 +242,7 @@ public record StyleStrengths(double damage, double reach, double enemies) {
             // The roll, and the leg behind him.
             case BACK_KICK -> 0.51 + BACK_KICK_ROLLS_FURTHER + 0.70;
             case FINAL_BLOW -> 1.6 + ARMS_LENGTH;
-            case CARTWHEEL_KICK -> CARTWHEEL_REACH + HALF_A_BODY;
+            case LIVER_BLOW, CARTWHEEL_KICK -> CLOSE_REACH + HALF_A_BODY;
             case COUNTER_BARRAGE -> CounterRules.REACH;
             case RISING_UPPERCUT -> 0.41 + UPPERCUT_CATCHES_UP + 0.78;
             case SHOULDER_SHOVE -> 1.02 + FOLLOWS_UP + 0.95;
@@ -280,7 +281,7 @@ public record StyleStrengths(double damage, double reach, double enemies) {
             // Everybody but the one behind him.
             case TWO_HAND_PUSH -> CROWD - 1;
             case GUARD_CRASH -> 3.0;
-            case FLYING_KICK, RETURN_BLOW, BACK_KICK, FINAL_BLOW, SLIDE, CARTWHEEL_KICK, COUNTER_BARRAGE, RISING_UPPERCUT, AIR_KICK, DROPKICK, SHOULDER_SHOVE,
+            case FLYING_KICK, RETURN_BLOW, BACK_KICK, FINAL_BLOW, SLIDE, LIVER_BLOW, CARTWHEEL_KICK, COUNTER_BARRAGE, RISING_UPPERCUT, AIR_KICK, DROPKICK, SHOULDER_SHOVE,
                  BRACE_ANSWER, CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_STORM, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_HEADBUTT -> 1.0;
         };
     }

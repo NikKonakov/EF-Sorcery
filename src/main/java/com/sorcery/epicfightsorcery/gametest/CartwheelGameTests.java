@@ -56,8 +56,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the two specials to a side (the author, Dec 25): Itadori slips aside, wheels over one hand and kicks the enemy over
- * the way he went; Base rolls aside and kicks backwards out of both hands. The player's way and the ticks of the enemy are played
+ * GameTests of the specials to a side (the author, Dec 25 and 26): Itadori slips the blow, and his hook goes under the ribs; Base rolls aside
+ * and kicks backwards out of both hands. Itadori's cartwheel, which had the key before, is put aside: here it is begun without one. The player's way and the ticks of the enemy are played
  * here one after the other, as in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -95,6 +95,7 @@ public final class CartwheelGameTests {
 
     /** Which of the two, with its style. */
     private enum Kick {
+        LIVER_BLOW(FightingStyle.STEP_IN, SpecialMove.LIVER_BLOW),
         CARTWHEEL(FightingStyle.STEP_IN, SpecialMove.CARTWHEEL_KICK),
         BACK_KICK(FightingStyle.DIVERGENT, SpecialMove.BACK_KICK);
 
@@ -107,7 +108,11 @@ public final class CartwheelGameTests {
         }
 
         private SorcerySpecials.ToOneSide clips(boolean toTheLeft) {
-            return this == CARTWHEEL ? SorcerySpecials.cartwheel(toTheLeft) : SorcerySpecials.backKick(toTheLeft);
+            return switch (this) {
+                case LIVER_BLOW -> SorcerySpecials.liverBlow(toTheLeft);
+                case CARTWHEEL -> SorcerySpecials.cartwheel(toTheLeft);
+                case BACK_KICK -> SorcerySpecials.backKick(toTheLeft);
+            };
         }
     }
 
@@ -126,6 +131,7 @@ public final class CartwheelGameTests {
         private int kicked = NEVER;
         private boolean missed;
         private boolean tippedOver;
+        private boolean folded;
         private boolean knockedDown;
         private double lowest = PLACE.y;
         private double widest;
@@ -178,8 +184,8 @@ public final class CartwheelGameTests {
 
         /** @param eachTick hears the number of the tick after the player's part of it */
         private Wheel play(Consumer<Integer> eachTick) {
-            // The way of the cartwheel is in a track that a dedicated server does not load; that of the back kick is in the body's own.
-            return kick == Kick.CARTWHEEL ? SpecialMoveGameTests.withItsWay(kick.clips(toTheLeft).kick(), () -> goThrough(eachTick))
+            // The way of Itadori's two is in a track that a dedicated server does not load; that of the back kick is in the body's own.
+            return kick != Kick.BACK_KICK ? SpecialMoveGameTests.withItsWay(kick.clips(toTheLeft).kick(), () -> goThrough(eachTick))
                 : goThrough(eachTick);
         }
 
@@ -279,6 +285,7 @@ public final class CartwheelGameTests {
             }
             // To the player's left it is his own right, because he looks at the player.
             tippedOver |= SpecialMoveGameTests.plays(hurt, toTheLeft ? SorcerySpecials.KICKED_OVER_RIGHT : SorcerySpecials.KICKED_OVER_LEFT);
+            folded |= SpecialMoveGameTests.plays(hurt, SorcerySpecials.FOLDED_OVER_THE_HOOK);
             knockedDown |= Stuns.isKnockedDown(enemy);
             EventHooks.fireEntityTickPre(enemy);
             enemy.tick();
@@ -316,9 +323,9 @@ public final class CartwheelGameTests {
         @Override
         public String toString() {
             return String.format(Locale.ROOT, "%s to the %s: went %.2f to the side, at most %.2f, and %.2f ahead, %d blows, kicked in tick %d, came to %s, miss clip %s, "
-                    + "enemy went %.2f to that side and %.2f ahead, tipped over %s, down %s, Focus %.2f",
+                    + "enemy went %.2f to that side and %.2f ahead, tipped over %s, folded %s, down %s, Focus %.2f",
                 kick, toTheLeft ? "left" : "right", went(), widest, player.getZ() - PLACE.z, blows, kicked, outcome(), missed,
-                enemy == null ? 0.0 : toHisSide(flew()), enemy == null ? 0.0 : flew().z, tippedOver, knockedDown, focus());
+                enemy == null ? 0.0 : toHisSide(flew()), enemy == null ? 0.0 : flew().z, tippedOver, folded, knockedDown, focus());
         }
     }
 
@@ -348,8 +355,8 @@ public final class CartwheelGameTests {
 
     /** Standing with "left" or "right" held; without one it is Final Blow, out of a run the slide, and in the air the air kick. */
     @GameTest(template = "empty")
-    public static void aSideKeyGivesTheCartwheelButNeverOutOfARun(GameTestHelper helper) {
-        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_cartwheel_key", FightingStyle.STEP_IN);
+    public static void aSideKeyGivesTheLiverBlowButNeverOutOfARun(GameTestHelper helper) {
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_side_key", FightingStyle.STEP_IN);
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
         for (Held held : Held.values()) {
@@ -358,7 +365,7 @@ public final class CartwheelGameTests {
             player.setOnGround(false);
             Optional<SpecialMove> inTheAir = SpecialMoves.moveNow(patch, held);
             player.setOnGround(true);
-            if (!standing.equals(Optional.of(side ? SpecialMove.CARTWHEEL_KICK : SpecialMove.FINAL_BLOW)) || !inTheAir.equals(Optional.of(SpecialMove.AIR_KICK))) {
+            if (!standing.equals(Optional.of(side ? SpecialMove.LIVER_BLOW : SpecialMove.FINAL_BLOW)) || !inTheAir.equals(Optional.of(SpecialMove.AIR_KICK))) {
                 wrong.add(held + " held: standing " + standing + ", in the air " + inTheAir);
             }
         }
@@ -379,10 +386,10 @@ public final class CartwheelGameTests {
         helper.succeed();
     }
 
-    /** After a hit of the ground combo, from the pause on, the press goes the way of a real one, and he wheels to the side of the key. */
+    /** After a hit of the ground combo, from the pause on, the press goes the way of a real one, and he slips to the side of the key. */
     @GameTest(template = "empty")
     public static void itFollowsAHitThatLandedToTheSideOfTheKey(GameTestHelper helper) {
-        followsAHit(helper, Kick.CARTWHEEL);
+        followsAHit(helper, Kick.LIVER_BLOW);
     }
 
     /** Base's roll too. It takes its stamina, and without any the key does nothing. */
@@ -428,55 +435,11 @@ public final class CartwheelGameTests {
         helper.succeed();
     }
 
-    /** A press of the special key without a movement key, the way of a real one. */
-    private static boolean press(Wheel wheel) {
-        return wheel.patch.getSkill(SkillSlots.WEAPON_INNATE).requestCasting(wheel.patch, new CompoundTag());
-    }
-
-    /**
-     * The author, Dec 26: the key without a direction gives the cartwheel after a hit that landed, to the freer side: away from a wall, a
-     * hole or a second enemy, else to the right.
-     */
-    @GameTest(template = "empty")
-    public static void withoutADirectionItTakesTheFreerSide(GameTestHelper helper) {
-        List<String> wrong = new ArrayList<>();
-        // He looks along +z, so his right is -x.
-        for (String there : List.of("nothing", "a wall", "a hole", "an enemy")) {
-            floor(helper, Blocks.STONE, WIDE);
-            if (there.equals("a wall")) {
-                wall(helper, Blocks.STONE, -2);
-            } else if (there.equals("a hole")) {
-                noFloorOnHisRight(helper);
-            }
-            Wheel wheel = new Wheel(helper, true, 1.2).inASeries(0);
-            SpecialSlot.settle(wheel.player);
-            Mob second = there.equals("an enemy") ? SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0) : null;
-            if (second != null) {
-                second.setPos(PLACE.add(-1.84, 0.0, 0.3));
-            }
-            boolean landed = wheel.hits(0);
-            boolean taken = press(wheel);
-            boolean left = SpecialMoveGameTests.plays(wheel.patch, SorcerySpecials.cartwheel(true).kick());
-            boolean right = SpecialMoveGameTests.plays(wheel.patch, SorcerySpecials.cartwheel(false).kick());
-            if (!landed || !taken || (there.equals("nothing") ? !right : !left)) {
-                wrong.add("to his right " + there + ": the hit landed " + landed + ", the press was taken " + taken + ", left " + left + ", right " + right);
-            }
-            if (second != null) {
-                second.discard();
-            }
-            wheel.leave();
-            wall(helper, Blocks.AIR, -2);
-        }
-        succeed(helper, wrong);
-    }
-
-    private static void noFloorOnHisRight(GameTestHelper helper) {
-        BlockPos middle = BlockPos.containing(PLACE).below();
-        for (int side = 1; side <= WIDE; side++) {
-            for (int ahead = -3; ahead <= LONG; ahead++) {
-                helper.getLevel().setBlockAndUpdate(middle.offset(-side, 0, ahead), Blocks.AIR.defaultBlockState());
-            }
-        }
+    /** A press of the special key, the way of a real one. */
+    private static boolean press(Wheel wheel, Held held) {
+        CompoundTag arguments = new CompoundTag();
+        arguments.putInt(StyleSpecialSkill.HELD, held.ordinal());
+        return wheel.patch.getSkill(SkillSlots.WEAPON_INNATE).requestCasting(wheel.patch, arguments);
     }
 
     /**
@@ -493,10 +456,10 @@ public final class CartwheelGameTests {
         boolean landed = wheel.hits(0);
         Optional<SpecialMove> inThePause = SpecialMoves.moveNow(wheel.patch);
         Optional<SpecialMove> toTheSide = SpecialMoves.moveNow(wheel.patch, Held.LEFT);
-        boolean taken = press(wheel);
+        boolean taken = press(wheel, Held.NONE);
         int next = wheel.patch.getSkill(SkillSlots.COMBO_ATTACKS).getDataManager().getDataValue(EpicFightSkillDataKeys.COMBO_COUNTER);
         boolean stands = SpecialMoveGameTests.plays(wheel.patch, hit);
-        if (landed || inThePause.isPresent() || !toTheSide.equals(Optional.of(SpecialMove.CARTWHEEL_KICK)) || taken || next != 1 || !stands) {
+        if (landed || inThePause.isPresent() || !toTheSide.equals(Optional.of(SpecialMove.LIVER_BLOW)) || taken || next != 1 || !stands) {
             wrong.add("in the pause: the hit landed " + landed + ", the key gives " + inThePause + ", with left " + toTheSide + ", the press was taken "
                 + taken + ", the next hit is " + next + ", he still stands in the hit " + stands);
         }
@@ -504,7 +467,7 @@ public final class CartwheelGameTests {
             wheel.oneTick(tick, none -> { });
         }
         Optional<SpecialMove> afterIt = SpecialMoves.moveNow(wheel.patch);
-        boolean begins = press(wheel) && SpecialMoveGameTests.plays(wheel.patch, SorcerySpecials.FINAL_BLOW);
+        boolean begins = press(wheel, Held.NONE) && SpecialMoveGameTests.plays(wheel.patch, SorcerySpecials.FINAL_BLOW);
         if (!begins) {
             wrong.add("after the pause the key gives " + afterIt + ", and it does not begin");
         }
@@ -513,15 +476,15 @@ public final class CartwheelGameTests {
     }
 
     /**
-     * Inside a series that a cartwheel has gone on with, the key without a direction gives nothing in the wheel's own pause, and after the next
-     * hit it waits for the cooldown of the cartwheel ({@code SpecialCooldownGameTests}).
+     * Inside a series that a liver blow has gone on with, the key gives nothing in the blow's own pause, and to a side it waits after the next hit
+     * for the cooldown ({@code SpecialCooldownGameTests}).
      */
     @GameTest(template = "empty")
     public static void theSecondPressInTheSeriesGivesNothing(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
         List<String> wrong = new ArrayList<>();
-        SpecialMoveGameTests.withItsWay(SorcerySpecials.cartwheel(false).kick(), () -> {
-            Wheel wheel = new Wheel(helper, false, 1.2).inASeries(0);
+        SpecialMoveGameTests.withItsWay(SorcerySpecials.liverBlow(false).kick(), () -> {
+            Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, false, 1.2).inASeries(0);
             SpecialSlot.settle(wheel.player);
             boolean first = wheel.hits(0);
             wheel.begin();
@@ -529,13 +492,13 @@ public final class CartwheelGameTests {
                 wheel.oneTick(tick, none -> { });
             }
             wheel.standsOnTheFloor();
-            Optional<SpecialMove> inTheWheel = SpecialMoves.moveNow(wheel.patch);
-            boolean taken = press(wheel);
+            Optional<SpecialMove> inTheBlow = SpecialMoves.moveNow(wheel.patch).or(() -> SpecialMoves.moveNow(wheel.patch, Held.RIGHT));
+            boolean taken = press(wheel, Held.NONE) || press(wheel, Held.RIGHT);
             boolean second = wheel.hits(1);
-            Optional<SpecialMove> afterTheSecond = SpecialMoves.moveNow(wheel.patch);
-            taken |= press(wheel);
-            if (!first || inTheWheel.isPresent() || !second || afterTheSecond.isPresent() || taken) {
-                wrong.add("the hits landed " + first + " and " + second + ", in the wheel the key gives " + inTheWheel + ", after the second hit "
+            Optional<SpecialMove> afterTheSecond = SpecialMoves.moveNow(wheel.patch, Held.RIGHT);
+            taken |= press(wheel, Held.RIGHT);
+            if (!first || inTheBlow.isPresent() || !second || afterTheSecond.isPresent() || taken) {
+                wrong.add("the hits landed " + first + " and " + second + ", in the liver blow the key gives " + inTheBlow + ", after the second hit "
                     + afterTheSecond + ", a press was taken " + taken);
             }
             wheel.leave();
@@ -545,7 +508,124 @@ public final class CartwheelGameTests {
     }
 
     // =====================================================================
-    // Without energy
+    // The liver blow
+    // =====================================================================
+
+    /**
+     * After an ordinary hit before the last (the author, Dec 26): the enemy doubles up right in front of him, and the next ordinary
+     * hit is the second of the series and finds him. So it is with a second liver blow in the same series: how often he may use it is the
+     * business of its cooldown alone, which this test goes round.
+     */
+    @GameTest(template = "empty")
+    public static void afterAHitTheSeriesGoesOn(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            SpecialMoveGameTests.withItsWay(SorcerySpecials.liverBlow(toTheLeft).kick(), () -> {
+                Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, 1.2).inASeries(0);
+                boolean first = wheel.hits(0);
+                wheel.begin();
+                boolean second = wheel.hits(1);
+                boolean inFront = wheel.standsInFrontOfHim();
+                String after = wheel.toString();
+                wheel.goThrough(tick -> { });
+                boolean onHisFeet = wheel.folded && !wheel.knockedDown;
+                if (!first || !second || !inFront || !onHisFeet || wheel.blows != 1) {
+                    wrong.add("the first hit landed " + first + ", the second after the liver blow " + second + ", the enemy in front " + inFront
+                        + ", on his feet after both " + onHisFeet + ", " + wheel.lastHit + " (" + after + "), the second liver blow: " + wheel);
+                }
+                wheel.leave();
+                return null;
+            });
+        }
+        succeed(helper, wrong);
+    }
+
+    /** Nobody hits him after that: he is stunned about as long as the player needs for the next hit, and then free by himself. */
+    @GameTest(template = "empty")
+    public static void theStaggerAfterThatEndsByItself(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        int impact = Math.round(SorceryConfig.impactSeconds(SpecialHit.LIVER_BLOW) * 20.0F);
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, 1.2).inASeries(0);
+            boolean first = wheel.hits(0);
+            int[] stunned = new int[1];
+            wheel.play(tick -> stunned[0] += wheel.kicked != NEVER && wheel.hurt.isStunned() ? 1 : 0);
+            boolean right = first && wheel.blows == 1 && wheel.folded && stunned[0] >= 10 + impact && stunned[0] <= 30 + impact && !wheel.hurt.isStunned()
+                && wheel.standsInFrontOfHim();
+            check(right, wheel, wrong);
+            if (!right) {
+                wrong.add("first hit " + first + ", stunned for " + stunned[0] + " ticks after the blow");
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /** After the last hit of the series, and with energy from Mastery on, it folds him too, and never throws. */
+    @GameTest(template = "empty")
+    public static void afterTheLastHitAndWithEnergyHeStaysOnHisFeetToo(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean last : new boolean[] {false, true}) {
+            int hit = last ? 3 : 0;
+            Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, false, last ? 0.9 : 1.2).inASeries(hit);
+            boolean landed = wheel.hits(hit);
+            if (last) {
+                // It knocks him a block back, and in the game the player goes after his fist; the stand-in has stayed where he was.
+                wheel.enemy.setPos(PLACE.add(0.0, 0.0, 1.2));
+            } else {
+                wheel.withEnergy(StyleStep.MASTERY);
+            }
+            wheel.play();
+            check(landed && wheel.blows == 1 && wheel.folded && !wheel.knockedDown, wheel, wrong);
+            if (!landed) {
+                wrong.add("hit " + (hit + 1) + " has not landed");
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /** Out of standing, to both sides: somebody right in front of him, a step away, and as far as he goes after him. He gives way by about half a block. */
+    @GameTest(template = "empty")
+    public static void theLiverBlowFoldsHimOnTheSpot(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            for (double away : new double[] {0.9, 1.3, 1.7}) {
+                Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, away).play();
+                Vec3 flew = wheel.flew();
+                check(wheel.blows == 1 && wheel.outcome() == BlowOutcome.HIT && wheel.folded && !wheel.knockedDown && !wheel.missed
+                    && flew.z > 0.2 && flew.horizontalDistance() < 1.0, wheel, wrong);
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /** A block stops it, and whoever is out of reach or behind him is not met; the Focus stays. He does not walk off an edge beside or before him. */
+    @GameTest(template = "empty")
+    public static void aBlockStopsTheLiverBlowAndNobodyThereIsAMiss(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (boolean toTheLeft : new boolean[] {false, true}) {
+            floor(helper, Blocks.STONE, WIDE);
+            Wheel blocked = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, 1.2).withEnergy(StyleStep.MASTERY);
+            SpecialMoveGameTests.blocksEverything(blocked.enemy);
+            blocked.play();
+            check(blocked.blows == 0 && blocked.outcome() == BlowOutcome.BLOCKED && !blocked.folded && !blocked.missed && blocked.focus() > 0.999F, blocked, wrong);
+            for (Double away : new Double[] {null, 3.5, -1.2}) {
+                Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, away).withEnergy(StyleStep.MASTERY).play();
+                check(wheel.blows == 0 && wheel.outcome() == BlowOutcome.MISSED && wheel.missed && wheel.focus() > 0.999F, wheel, wrong);
+            }
+            floor(helper, Blocks.AIR, WIDE);
+            helper.getLevel().setBlockAndUpdate(BlockPos.containing(PLACE).below(), Blocks.STONE.defaultBlockState());
+            Wheel onOneBlock = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, null).play();
+            check(onOneBlock.lowest > PLACE.y - 0.2, onOneBlock, wrong);
+        }
+        succeed(helper, wrong);
+    }
+
+    // =====================================================================
+    // The cartwheel, put aside
     // =====================================================================
 
     /** Both sides: he ends beside the place where he stood, and the enemy tips over and flies about three blocks, to that side and ahead. */
@@ -560,81 +640,6 @@ public final class CartwheelGameTests {
                 check(wheel.blows == 1 && wheel.outcome() == BlowOutcome.HIT && wheel.tippedOver && wheel.knockedDown && !wheel.missed
                     && wheel.went() > 1.3 && wheel.went() < 2.2 && wheel.toHisSide(flew) > flew.z && flew.z > 0.8
                     && Math.abs(flew.horizontalDistance() - 3.0) < 0.6, wheel, wrong);
-            }
-        }
-        succeed(helper, wrong);
-    }
-
-    /**
-     * After an ordinary hit before the last (the author, Dec 26): the enemy staggers right in front of him, and the next ordinary
-     * hit is the second of the series and finds him. So it is with a second cartwheel in the same series: how often he may use it is the
-     * business of its cooldown alone, which this test goes round.
-     */
-    @GameTest(template = "empty")
-    public static void afterAHitTheSeriesGoesOn(GameTestHelper helper) {
-        floor(helper, Blocks.STONE, WIDE);
-        List<String> wrong = new ArrayList<>();
-        for (boolean toTheLeft : new boolean[] {false, true}) {
-            SpecialMoveGameTests.withItsWay(SorcerySpecials.cartwheel(toTheLeft).kick(), () -> {
-                Wheel wheel = new Wheel(helper, toTheLeft, 1.2).inASeries(0);
-                boolean first = wheel.hits(0);
-                wheel.begin();
-                boolean second = wheel.hits(1);
-                boolean inFront = wheel.standsInFrontOfHim();
-                String after = wheel.toString();
-                wheel.goThrough(tick -> { });
-                boolean onHisFeet = !wheel.tippedOver && !wheel.knockedDown;
-                if (!first || !second || !inFront || !onHisFeet || wheel.blows != 1) {
-                    wrong.add("the first hit landed " + first + ", the second after the wheel " + second + ", the enemy in front " + inFront
-                        + ", on his feet after both wheels " + onHisFeet + ", " + wheel.lastHit + " (" + after + "), the second wheel: " + wheel);
-                }
-                wheel.leave();
-                return null;
-            });
-        }
-        succeed(helper, wrong);
-    }
-
-    /** Nobody hits him after that: he is stunned about as long as the player needs for the next hit, and then free by himself. */
-    @GameTest(template = "empty")
-    public static void theStaggerAfterThatEndsByItself(GameTestHelper helper) {
-        floor(helper, Blocks.STONE, WIDE);
-        List<String> wrong = new ArrayList<>();
-        int impact = Math.round(SorceryConfig.impactSeconds(SpecialHit.CARTWHEEL_KICK) * 20.0F);
-        for (boolean toTheLeft : new boolean[] {false, true}) {
-            Wheel wheel = new Wheel(helper, toTheLeft, 1.2).inASeries(0);
-            boolean first = wheel.hits(0);
-            int[] stunned = new int[1];
-            wheel.play(tick -> stunned[0] += wheel.kicked != NEVER && wheel.hurt.isStunned() ? 1 : 0);
-            boolean right = first && wheel.blows == 1 && !wheel.tippedOver && stunned[0] >= 10 + impact && stunned[0] <= 30 + impact && !wheel.hurt.isStunned()
-                && wheel.standsInFrontOfHim();
-            check(right, wheel, wrong);
-            if (!right) {
-                wrong.add("first hit " + first + ", stunned for " + stunned[0] + " ticks after the kick");
-            }
-        }
-        succeed(helper, wrong);
-    }
-
-    /** After the last hit of the series, and with energy from Mastery on, the kick throws as out of standing. */
-    @GameTest(template = "empty")
-    public static void afterTheLastHitAndWithEnergyItStillThrows(GameTestHelper helper) {
-        floor(helper, Blocks.STONE, WIDE);
-        List<String> wrong = new ArrayList<>();
-        for (boolean last : new boolean[] {false, true}) {
-            int hit = last ? 3 : 0;
-            Wheel wheel = new Wheel(helper, false, last ? 0.9 : 1.2).inASeries(hit);
-            boolean landed = wheel.hits(hit);
-            if (last) {
-                // It knocks him a block back, and in the game the player goes after his fist; the stand-in has stayed where he was.
-                wheel.enemy.setPos(PLACE.add(0.0, 0.0, 1.2));
-            } else {
-                wheel.withEnergy(StyleStep.MASTERY);
-            }
-            wheel.play();
-            check(landed && wheel.blows == 1 && wheel.tippedOver && wheel.knockedDown, wheel, wrong);
-            if (!landed) {
-                wrong.add("hit " + (hit + 1) + " has not landed");
             }
         }
         succeed(helper, wrong);
@@ -694,12 +699,21 @@ public final class CartwheelGameTests {
         succeed(helper, wrong);
     }
 
-    /** While he slips, no blow finds him: the first fifth of a second. Before the leg arrives he can be hit again. */
+    /** While he slips, no blow finds him: the first fifth of a second. Before the fist or the leg arrives he can be hit again. */
     @GameTest(template = "empty")
     public static void theBeginningSlipsABlow(GameTestHelper helper) {
+        slipsABlow(helper, Kick.CARTWHEEL);
+    }
+
+    @GameTest(template = "empty")
+    public static void onlyTheSlipOfTheLiverBlowSlipsABlow(GameTestHelper helper) {
+        slipsABlow(helper, Kick.LIVER_BLOW);
+    }
+
+    private static void slipsABlow(GameTestHelper helper, Kick kick) {
         floor(helper, Blocks.STONE, WIDE);
         List<Integer> safe = new ArrayList<>();
-        Wheel wheel = new Wheel(helper, false, 1.2);
+        Wheel wheel = new Wheel(helper, kick, false, 1.2);
         wheel.play(tick -> {
             if (wheel.patch.getEntityState().attackResult(wheel.player.damageSources().mobAttack(wheel.enemy)) != AttackResult.ResultType.SUCCESS) {
                 safe.add(tick);
@@ -776,16 +790,16 @@ public final class CartwheelGameTests {
     // With energy
     // =====================================================================
 
-    /** The same kick at every step. From Mastery on, with the key held, it carries the Focus, and one impact follows. */
+    /** The same blow at every step. From Mastery on, with the key held, it carries the Focus, and one impact follows. */
     @GameTest(template = "empty")
-    public static void fromMasteryOnTheKickCarriesTheFocus(GameTestHelper helper) {
+    public static void fromMasteryOnTheLiverBlowCarriesTheFocus(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
         List<String> wrong = new ArrayList<>();
         for (StyleStep step : StyleStep.values()) {
-            Wheel wheel = new Wheel(helper, false, 1.2).withEnergy(step).play();
+            Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, false, 1.2).withEnergy(step).play();
             int impacts = DivergentFist.waiting(wheel.player);
             boolean spent = step == StyleStep.MASTERY;
-            boolean right = wheel.blows == 1 && wheel.tippedOver && (spent ? wheel.focus() < 0.002F : wheel.focus() > 0.999F) && impacts == (spent ? 1 : 0);
+            boolean right = wheel.blows == 1 && wheel.folded && (spent ? wheel.focus() < 0.002F : wheel.focus() > 0.999F) && impacts == (spent ? 1 : 0);
             check(right, wheel, wrong);
             if (!right) {
                 wrong.add("at " + step + ", impacts on their way: " + impacts);

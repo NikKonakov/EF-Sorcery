@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.WhipAnimation;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
@@ -65,6 +66,7 @@ public final class HeavyImpact {
 
         private static Fall of(SpecialHit hit) {
             return hit == SpecialHit.RISING_UPPERCUT ? new Fall(SorcerySpecials.THROWN_UP, SorcerySpecials.DIES_THROWN_UP)
+                : hit.leavesHimStanding() ? new Fall(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_FOLDED)
                 : hit.impact() == HitKind.HEAVIEST ? new Fall(SorcerySpecials.THROWN_LAST, SorcerySpecials.DIES_THROWN_LAST)
                 : new Fall(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_THROWN);
         }
@@ -136,7 +138,7 @@ public final class HeavyImpact {
     private static void turnsTo(LivingEntity target, Vec3 place) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         if (patch != null && !(target instanceof Player) && Stream.of(SorcerySpecials.THROWN_AFTER, SorcerySpecials.DIES_THROWN, SorcerySpecials.THROWN_UP,
-                SorcerySpecials.DIES_THROWN_UP, SorcerySpecials.THROWN_LAST, SorcerySpecials.DIES_THROWN_LAST, SorcerySpecials.KICKED_OVER_RIGHT, SorcerySpecials.KICKED_OVER_LEFT)
+                SorcerySpecials.DIES_THROWN_UP, SorcerySpecials.DIES_FOLDED, SorcerySpecials.THROWN_LAST, SorcerySpecials.DIES_THROWN_LAST, SorcerySpecials.KICKED_OVER_RIGHT, SorcerySpecials.KICKED_OVER_LEFT)
                 .anyMatch(fall -> SpecialMoves.isPlaying(patch, fall.registryName().toString()))) {
             target.lookAt(EntityAnchorArgument.Anchor.FEET, place);
         }
@@ -196,6 +198,9 @@ public final class HeavyImpact {
             if (thrown == null || target.isRemoved() || target.level() != patch.getOriginal().level()) {
                 continue;
             }
+            if (struck.hit().leavesHimStanding() && target.isAlive()) {
+                continue; // His own clip gives half a block, and he stays in reach.
+            }
             if (cast.extendsTheSeries && target.isAlive()) {
                 pushesInFrontOfHim(patch, cast, target);
             } else {
@@ -205,15 +210,20 @@ public final class HeavyImpact {
         cast.struck.clear();
     }
 
-    /** The leg takes him along to that side, no further than right in front of the place where the wheel ends: there the next hit finds him. */
+    /** The leg takes him along to that side, no further than right in front of the place where the move ends: there the next hit finds him. */
     private static void pushesInFrontOfHim(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target) {
         ServerPlayer player = patch.getOriginal();
-        Vec3 way = SpecialPaths.whereTheWheelEnds(player, cast, patch.getYRot()).add(SpecialPaths.ahead(patch.getYRot()).scale(STANDS_IN_FRONT))
+        Vec3 way = SpecialPaths.whereItEnds(player, cast, patch.getYRot()).add(SpecialPaths.ahead(patch.getYRot()).scale(STANDS_IN_FRONT))
             .subtract(target.position()).multiply(1.0, 0.0, 1.0);
         double blocks = Math.min(way.length(), FURTHEST_IN_FRONT);
         if (blocks > 0.1) {
             SpecialMoves.push(target, (float) blocks, target.position().subtract(way));
         }
+    }
+
+    /** The picture of whoever this blow leaves standing ({@link SpecialHit#leavesHimStanding}): it waits out the impact by itself. */
+    static AnimationAccessor<WhipAnimation> standsAfter(SpecialHit hit) {
+        return SorcerySpecials.FOLDED_OVER_THE_HOOK;
     }
 
     /** How whoever this blow throws falls: after a heavy one only when its impact is over. */

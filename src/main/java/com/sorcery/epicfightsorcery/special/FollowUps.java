@@ -68,14 +68,12 @@ public final class FollowUps {
         // Out of a run and out of the air it is the same storm of kicks (the author, Dec 25).
         new Row(FightingStyle.FOLDING, Opening.SPRINT, Held.NONE, SpecialMove.CHASE_STORM),
         new Row(FightingStyle.FOLDING, Opening.AIR, Held.NONE, SpecialMove.CHASE_STORM),
-        // Itadori slips to that side and kicks. After a hit before the last the enemy only staggers, and the series goes on
-        // (extendsTheSeries); after the last one he is kicked over, as out of standing. Without a key he takes the freer side
-        // (the author, Dec 26: SpecialPaths.wheelsToTheLeft).
-        new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.NONE, SpecialMove.CARTWHEEL_KICK),
-        new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.LEFT, SpecialMove.CARTWHEEL_KICK),
-        new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.RIGHT, SpecialMove.CARTWHEEL_KICK),
-        new Row(FightingStyle.STEP_IN, Opening.LAST, Held.LEFT, SpecialMove.CARTWHEEL_KICK),
-        new Row(FightingStyle.STEP_IN, Opening.LAST, Held.RIGHT, SpecialMove.CARTWHEEL_KICK)).filter(row -> !PutAside.is(row.move())).toList();
+        // Itadori slips to that side, and the hook comes back. The enemy stays in reach, and before the last hit the series goes on
+        // (extendsTheSeries).
+        new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.LEFT, SpecialMove.LIVER_BLOW),
+        new Row(FightingStyle.STEP_IN, Opening.COMBO, Held.RIGHT, SpecialMove.LIVER_BLOW),
+        new Row(FightingStyle.STEP_IN, Opening.LAST, Held.LEFT, SpecialMove.LIVER_BLOW),
+        new Row(FightingStyle.STEP_IN, Opening.LAST, Held.RIGHT, SpecialMove.LIVER_BLOW)).filter(row -> !PutAside.is(row.move())).toList();
 
     /** The row for exactly this key. Empty when the style has none for it. */
     public static Optional<SpecialMove> of(FightingStyle style, Opening hit, Held held) {
@@ -93,7 +91,7 @@ public final class FollowUps {
      * left to go on with. How often: the cooldown of the move ({@link SpecialCooldown}).
      */
     static boolean extendsTheSeries(SpecialMove move, Opening hit) {
-        return (move == SpecialMove.CARTWHEEL_KICK || move == SpecialMove.SIDE_SWEEP) && hit == Opening.COMBO;
+        return (move == SpecialMove.LIVER_BLOW || move == SpecialMove.SIDE_SWEEP) && hit == Opening.COMBO;
     }
 
     /** Does the special key give anything new to this style after this hit, with whichever key? */

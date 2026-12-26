@@ -22,6 +22,11 @@ class PutAsideTest {
     }
 
     @Test
+    void itadorisCartwheelIsPutAside() {
+        assertTrue(PutAside.is(SpecialMove.CARTWHEEL_KICK) && PutAside.is(SpecialHit.CARTWHEEL_KICK) && PutAside.is(SpecialPhases.CARTWHEEL_KICK));
+    }
+
+    @Test
     void basesRamIsPutAside() {
         assertTrue(PutAside.is(SpecialMove.GUARD_CRASH) && PutAside.is(SpecialHit.CRASH_RAM) && PutAside.is(SpecialPhases.GUARD_CRASH));
     }

@@ -465,7 +465,7 @@ public final class DefenseGameTests {
     private static List<SpecialMove> specialsOf(FightingStyle style) {
         return switch (style) {
             case DIVERGENT -> List.of(SpecialMove.TWO_HAND_PUSH, SpecialMove.BACK_KICK);
-            case STEP_IN -> List.of(SpecialMove.CARTWHEEL_KICK, SpecialMove.RISING_UPPERCUT);
+            case STEP_IN -> List.of(SpecialMove.LIVER_BLOW, SpecialMove.RISING_UPPERCUT);
             case BRACED -> List.of(SpecialMove.GROUND_BLOW, SpecialMove.SIDE_SWEEP);
             case FOLDING -> List.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_HEADBUTT);
         };

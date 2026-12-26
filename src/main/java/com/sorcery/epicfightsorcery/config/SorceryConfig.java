@@ -305,7 +305,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue SPECIAL_CROWD_SHARE;
     public static final ModConfigSpec.DoubleValue SPECIAL_STOMP_HOP;
     public static final ModConfigSpec.DoubleValue SPECIAL_TOP_RADIUS;
-    public static final ModConfigSpec.DoubleValue SPECIAL_CARTWHEEL_REACH;
+    public static final ModConfigSpec.DoubleValue SPECIAL_CLOSE_REACH;
     public static final ModConfigSpec.DoubleValue SPECIAL_PUSH_REACH;
     public static final ModConfigSpec.DoubleValue SPECIAL_AXE_RADIUS;
     public static final ModConfigSpec.DoubleValue SPECIAL_AXE_MISS_HURTS;
@@ -913,10 +913,10 @@ public final class SorceryConfig {
         SPECIAL_TOP_RADIUS = track(builder
             .comment("Blocks from the Trickster to the edge of an enemy's body within which his spinning top reaches. Drawn, his feet go round at 1.0 to 1.2.")
             .defineInRange("topRadius", 1.4, 0.5, 8.0));
-        SPECIAL_CARTWHEEL_REACH = track(builder
-            .comment("Blocks from where the Brawler begins his cartwheel to the edge of an enemy's body in front of him within which its kick reaches.",
-                "Drawn, the foot comes 1.1 blocks ahead.")
-            .defineInRange("cartwheelReach", 1.5, 0.5, 6.0));
+        SPECIAL_CLOSE_REACH = track(builder
+            .comment("Blocks from where the Brawler begins his Liver Blow to the edge of an enemy's body in front of him within which it reaches.",
+                "Drawn, the fist comes 1.0 blocks ahead; he goes up to 0.7 further than drawn to be there.")
+            .defineInRange("closeReach", 1.5, 0.5, 6.0));
         SPECIAL_PUSH_REACH = track(builder
             .comment("Blocks from Base, when his push with both hands arrives, to the edge of a body in front of him that it still moves. Everybody there is pushed.",
                 "Drawn, the palms come 0.9 blocks ahead of him.")

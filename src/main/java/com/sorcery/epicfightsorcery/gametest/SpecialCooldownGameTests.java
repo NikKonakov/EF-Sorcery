@@ -64,8 +64,7 @@ public final class SpecialCooldownGameTests {
     private static List<Case> cases() {
         return List.of(
             new Case(FightingStyle.DIVERGENT, SorceryStyleHits.of(FightingStyle.DIVERGENT).combo().getFirst(), Held.NONE, SpecialMove.RETURN_BLOW),
-            new Case(FightingStyle.STEP_IN, SorceryStyleHits.of(FightingStyle.STEP_IN).combo().getFirst(), Held.NONE, SpecialMove.CARTWHEEL_KICK),
-            new Case(FightingStyle.STEP_IN, SorceryStyleHits.of(FightingStyle.STEP_IN).combo().getFirst(), Held.RIGHT, SpecialMove.CARTWHEEL_KICK),
+            new Case(FightingStyle.STEP_IN, SorceryStyleHits.of(FightingStyle.STEP_IN).combo().getFirst(), Held.RIGHT, SpecialMove.LIVER_BLOW),
             new Case(FightingStyle.BRACED, SorceryStyleHits.of(FightingStyle.BRACED).combo().getFirst(), Held.LEFT, SpecialMove.SIDE_SWEEP),
             new Case(FightingStyle.FOLDING, SorceryStyleHits.of(FightingStyle.FOLDING).combo().getFirst(), Held.NONE, SpecialMove.CHASE_FORWARD),
             new Case(FightingStyle.FOLDING, SorceryStyleHits.of(FightingStyle.FOLDING).combo().getFirst(), Held.RIGHT, SpecialMove.CHASE_ROUND),
@@ -209,11 +208,11 @@ public final class SpecialCooldownGameTests {
             data.setFightingStyle(FightingStyle.STEP_IN);
             SpecialCooldowns.tick(player);
             expect(wrong, "the style is another one", player);
-            SpecialMoves.start(patch, SpecialMove.CARTWHEEL_KICK);
-            expect(wrong, "the other style's was used", player, SpecialMove.CARTWHEEL_KICK);
+            SpecialMoves.start(patch, SpecialMove.LIVER_BLOW);
+            expect(wrong, "the other style's was used", player, SpecialMove.LIVER_BLOW);
             SpecialCooldowns.clear(player);
             expect(wrong, "the test tools have cleared it", player);
-            SpecialMoves.start(patch, SpecialMove.CARTWHEEL_KICK);
+            SpecialMoves.start(patch, SpecialMove.LIVER_BLOW);
             data.reset();
             SpecialCooldowns.tick(player);
             expect(wrong, "he is a Human again", player);

@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.WhipAnimation;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.RunUp;
@@ -195,6 +196,13 @@ public final class SorcerySpecials {
     /** Itadori to his right and to his left: slips the blow, wheels over one hand, and the leg comes over the enemy's shoulder. */
     private static ToOneSide cartwheelRight;
     private static ToOneSide cartwheelLeft;
+    /** Itadori to his right and to his left: the head goes under the blow, and the hook of that side comes back out of the crouch. */
+    private static ToOneSide liverRight;
+    private static ToOneSide liverLeft;
+    /** Whoever that hook has met: hangs over the fist as long as the impact lasts, then he holds his belly and gives half a block. */
+    public static AnimationAccessor<WhipAnimation> FOLDED_OVER_THE_HOOK;
+    /** {@link #DIES_THROWN} for a blow that is held as long as a special. */
+    public static AnimationAccessor<LongHitAnimation> DIES_FOLDED;
     /** Base to his right and to his left: rolls out of the line, falls on both hands with his back to the enemy, and the heel goes back and up. */
     private static ToOneSide backKickRight;
     private static ToOneSide backKickLeft;
@@ -242,6 +250,16 @@ public final class SorcerySpecials {
     private static final float WHEEL_SLIPS_FROM = 0.030F;
     private static final float WHEEL_SLIPS_UNTIL = 0.240F;
     private static final float WHEEL_KICKED = 0.450F;
+    /** In {@link #liverBlow}: his head is out of the line; the fist is in, deepest; and its attack is over. No longer than that: the hook itself can be stopped. */
+    private static final float SLIPS_FROM = 0.050F;
+    private static final float SLIPS_UNTIL = 0.250F;
+    private static final float HOOK_DEEPEST = 0.345F;
+    private static final float HOOKED = 0.350F;
+    /** Blocks up to which he goes after somebody whom the hit before has pushed away. Only while the feet are on their way. */
+    private static final float HOOK_FURTHER = 0.70F;
+    /** In the clip of whoever it meets: the pictures over the fist, and he steps back until then. */
+    private static final float OVER_THE_FIST = 0.050F;
+    private static final float GIVES_WAY_UNTIL = 0.340F;
     /** In {@link #backKick}: from here to there he rolls and no blow finds him; and the kick is over, where the miss goes on. */
     private static final float ROLLS_FROM = 0.050F;
     private static final float ROLLS_UNTIL = 0.360F;
@@ -402,6 +420,9 @@ public final class SorcerySpecials {
     private static final String STAGGERED_ID = "biped/skill/staggered";
     private static final String STAGGERED_NEAR_ID = "biped/skill/staggered_near";
     private static final String THROWN_AFTER_ID = "biped/skill/thrown_after_an_impact";
+    private static final String FOLDED_ID = "biped/skill/folded_over_the_hook";
+    private static final String BENT_OVER_FILE = "biped/skill/bent_over";
+    private static final String DIES_FOLDED_ID = "biped/skill/dies_folded";
     private static final String DIES_THROWN_ID = "biped/skill/dies_thrown";
     private static final String THROWN_UP_ID = "biped/skill/thrown_up_after_an_impact";
     private static final String DIES_THROWN_UP_ID = "biped/skill/dies_thrown_up";
@@ -444,6 +465,7 @@ public final class SorcerySpecials {
             case GUARD_CRASH -> GUARD_CRASH;
             case FINAL_BLOW -> FINAL_BLOW;
             case SLIDE -> SLIDE;
+            case LIVER_BLOW -> liverRight.kick();
             case CARTWHEEL_KICK -> cartwheelRight.kick();
             case BACK_KICK -> backKickRight.kick();
             case COUNTER_BARRAGE -> COUNTER_STANCES.getFirst();
@@ -475,6 +497,7 @@ public final class SorcerySpecials {
         return Optional.ofNullable(switch (move) {
             case CHASE_ROUND -> CHASE_ROUND_LEFT;
             case SIDE_SWEEP -> SIDE_SWEEP_LEFT;
+            case LIVER_BLOW -> liverLeft.kick();
             case CARTWHEEL_KICK -> cartwheelLeft.kick();
             case BACK_KICK -> backKickLeft.kick();
             default -> null;
@@ -489,12 +512,16 @@ public final class SorcerySpecials {
     public record Miss(AnimationAccessor<MissAnimation> clip, float from) {}
 
     /**
-     * The clips of a kick to one side. The two sides are drawn apart, because he begins and ends in his own stance.
+     * The clips of a blow to one side. The two sides are drawn apart, because he begins and ends in his own stance.
      */
     public record ToOneSide(AnimationAccessor<SpecialAnimation> kick, Miss miss) {}
 
     public static ToOneSide cartwheel(boolean toTheLeft) {
         return toTheLeft ? cartwheelLeft : cartwheelRight;
+    }
+
+    public static ToOneSide liverBlow(boolean toTheLeft) {
+        return toTheLeft ? liverLeft : liverRight;
     }
 
     public static ToOneSide backKick(boolean toTheLeft) {
@@ -866,7 +893,7 @@ public final class SorcerySpecials {
                 SpecialPaths.waitsForTheFloor(AIR_KICK_WAITS - AIR_KICKED, 0.790F - AIR_KICKED))
                 .addProperty(ActionAnimationProperty.MOVE_VERTICAL, false)
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 4.0)));
-        BENT_OVER = builder.nextAccessor("biped/skill/bent_over", clip -> bounced(clip));
+        BENT_OVER = builder.nextAccessor(BENT_OVER_FILE, clip -> bounced(clip));
         // --- Plain style, once more ---
         // Two long steps from 0.34 on, the second one a stamp at 0.80. With one step he is down at 0.47.
         TWO_HAND_PUSH = builder.nextAccessor("biped/skill/divergent_fist_b_push", clip ->
@@ -891,6 +918,12 @@ public final class SorcerySpecials {
             HeavyImpact.throwsTheHeadBack(HeavyImpact.foldsAndWaits(staysAtTheFist(diesThrown(clip)), HitKind.SPECIAL)));
         THROWN_LAST = builder.nextAccessor(THROWN_LAST_ID, clip -> HeavyImpact.foldsAndWaits(staysAtTheFist(thrown(clip)), HitKind.HEAVIEST));
         DIES_THROWN_LAST = builder.nextAccessor(DIES_THROWN_LAST_ID, clip -> HeavyImpact.foldsAndWaits(staysAtTheFist(diesThrown(clip)), HitKind.HEAVIEST));
+        // --- Step-in, to the side ---
+        liverRight = liverBlow(builder, "biped/skill/compact_b_liver_right", false);
+        liverLeft = liverBlow(builder, "biped/skill/compact_b_liver_left", true);
+        FOLDED_OVER_THE_HOOK = builder.nextAccessor(FOLDED_ID, clip -> new WhipAnimation(clip, GIVES_WAY_UNTIL).slowerInALongStun()
+            .waitsFolded(OVER_THE_FIST, HitKind.SPECIAL).setResourceLocation(EpicFightSorcery.MOD_ID, BENT_OVER_FILE));
+        DIES_FOLDED = builder.nextAccessor(DIES_FOLDED_ID, clip -> HeavyImpact.foldsAndWaits(staysAtTheFist(diesThrown(clip)), HitKind.SPECIAL));
     }
 
     /**
@@ -1343,7 +1376,7 @@ public final class SorcerySpecials {
     private static ToOneSide cartwheel(AnimationBuilder builder, String file, boolean toTheLeft) {
         AnimationAccessor<SpecialAnimation> kick = builder.nextAccessor(file, clip -> {
             SpecialTiming timing = SpecialTiming.of(SpecialPhases.CARTWHEEL_KICK, 0.170F, 0.367F, WHEEL_KICKED, 0.900F, 0.940F);
-            return stopsAtEdges(new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.CARTWHEEL_KICK), SpecialAims::kickOver,
+            return stopsAtEdges(new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.CARTWHEEL_KICK), SpecialAims::strikeTheOneInFront,
                 strike(timing, 0.0F, 0.0F, timing.strikes(), foot(toTheLeft ? body().legR : body().legL))).slipsBlows(WHEEL_SLIPS_FROM, WHEEL_SLIPS_UNTIL),
                 MoveCoordFunctions.RAW_COORD);
         });
@@ -1351,6 +1384,25 @@ public final class SorcerySpecials {
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CARTWHEEL_KICK, 0.990F, 1.050F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
         return new ToOneSide(kick, new Miss(miss, WHEEL_KICKED));
+    }
+
+    /**
+     * The two clips of the liver blow to one side. The two sides are drawn apart: to the left the front foot goes out and the lead hand
+     * strikes, to the right the rear ones do. After a miss the fist pulls him round, and the other foot has to step across to catch him.
+     *
+     * @param file of the hook; the name of the other one begins with it
+     */
+    private static ToOneSide liverBlow(AnimationBuilder builder, String file, boolean toTheLeft) {
+        AnimationAccessor<SpecialAnimation> hook = builder.nextAccessor(file, clip -> {
+            SpecialTiming timing = SpecialTiming.of(SpecialPhases.LIVER_BLOW, 0.115F, 0.300F, HOOKED, 0.600F, 0.860F);
+            return stopsAtEdges(struck(StruckPicture.at(HOOK_DEEPEST), new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.LIVER_BLOW), SpecialAims::strikeTheOneInFront,
+                strike(timing, 0.0F, 0.0F, timing.strikes(), fist(toTheLeft ? body().toolL : body().toolR))).slipsBlows(SLIPS_FROM, SLIPS_UNTIL)),
+                SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.020F, 0.165F), HOOK_DEEPEST, 0.92F, () -> HOOK_FURTHER));
+        });
+        AnimationAccessor<MissAnimation> miss = builder.nextAccessor(file + "_miss", clip ->
+            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.LIVER_BLOW, 0.800F, 0.860F).movingOn())
+                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
+        return new ToOneSide(hook, new Miss(miss, HOOKED));
     }
 
     /**

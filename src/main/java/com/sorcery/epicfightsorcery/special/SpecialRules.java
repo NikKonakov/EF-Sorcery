@@ -81,7 +81,7 @@ public final class SpecialRules {
      */
     public static Optional<SpecialMove> pick(FightingStyle style, Situation situation, ChaseRules.Held held) {
         boolean toTheSide = held == ChaseRules.Held.LEFT || held == ChaseRules.Held.RIGHT;
-        return style == FightingStyle.STEP_IN && situation == Situation.STANDING && toTheSide && !PutAside.is(SpecialMove.CARTWHEEL_KICK) ? Optional.of(SpecialMove.CARTWHEEL_KICK)
+        return style == FightingStyle.STEP_IN && situation == Situation.STANDING && toTheSide ? Optional.of(SpecialMove.LIVER_BLOW)
             : pick(style, situation);
     }
 

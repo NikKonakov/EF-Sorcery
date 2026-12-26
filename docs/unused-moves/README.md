@@ -2,7 +2,7 @@
 
 As of: December 26, 2026.
 
-**Fourteen moves and sets were drawn, or even played, and are not in the game now. Nothing is lost: each one has a page that says what it was, why it went and how it comes back.** The author asked for this folder on December 25: "Put all the moves we do not use into a folder of their own with documentation. Say what it is, what it was, and what its point was."
+**Fifteen moves and sets were drawn, or even played, and are not in the game now. Nothing is lost: each one has a page that says what it was, why it went and how it comes back.** The author asked for this folder on December 25: "Put all the moves we do not use into a folder of their own with documentation. Say what it is, what it was, and what its point was."
 
 1. [Hidden in the build](#hidden-in-the-build): one line brings them back
 2. [Taken out of the game](#taken-out-of-the-game): the clip is here, in `clips/`
@@ -18,10 +18,11 @@ As of: December 26, 2026.
 | [Low Sweep](low-sweep.md) | Mahito | Too many specials; the Spinning Top goes round already |
 | [Slow Leap from standing](slow-leap.md) | Mahito | The Spinning Top took its key. Out of a run it stays |
 | [Guard Crash](guard-crash.md) | Base | The author's flying kick took its key |
+| [Cartwheel Kick](itadori-cartwheel.md) | Itadori | The author did not like it as it was. The Liver Blow took its key |
 
 ## Taken out of the game
 
-**27 clips, in [clips](clips) under the folders they had in the game.** Commit `33da0bc` is the last one with them and their code in the mod; for Round Them it is `3c5b2b3`.
+**27 clips, in [clips](clips) under the folders they had in the game;** the four `compact_b_wheel` ones beside them are a newer drawing of the [Cartwheel Kick](itadori-cartwheel.md) and never were in it. Commit `33da0bc` is the last one with them and their code in the mod; for Round Them it is `3c5b2b3`.
 
 | Move | Whose | Why it went |
 |---|---|---|

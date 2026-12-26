@@ -14,7 +14,7 @@ public record StunPace(float speed, float stays) {
 
     private static final float TICK = 0.05F;
     /** A blend of one tick lasts two: Epic Fight moves on in the first tick past its end. */
-    private static final int BLEND_TICKS = 2;
+    static final int BLEND_TICKS = 2;
     /** What {@link #secondsAfterTheBlend} gives for one tick. Nothing is over sooner. */
     private static final float SHORTEST = 0.5F * TICK;
     /** The last tick of the clip is the picture he stays in. */

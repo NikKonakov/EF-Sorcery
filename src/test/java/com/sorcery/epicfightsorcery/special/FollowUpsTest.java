@@ -149,26 +149,26 @@ class FollowUpsTest {
         }
     }
 
-    /** The cartwheel and the side sweep after a hit before the last go on with the series; nothing else does (the author, Dec 26). How often is asked of their cooldowns. */
+    /** The liver blow and the side sweep after a hit before the last go on with the series; nothing else does (the author, Dec 26). How often is asked of their cooldowns. */
     @Test
-    void onlyTheCartwheelAndTheSweepGoOnWithASeries() {
+    void onlyTheLiverBlowAndTheSweepGoOnWithASeries() {
         for (FollowUps.Row row : FollowUps.TABLE) {
             boolean toASide = row.held() == Held.LEFT || row.held() == Held.RIGHT;
             boolean extended = row.hit() == Opening.COMBO
-                && (row.style() == FightingStyle.STEP_IN && row.held() != Held.BACK || row.style() == FightingStyle.BRACED && toASide);
+                && (row.style() == FightingStyle.STEP_IN || row.style() == FightingStyle.BRACED) && toASide;
             assertEquals(extended, FollowUps.extendsTheSeries(row.move(), row.hit()), row.toString());
         }
         ChaseState state = new ChaseState();
-        assertFalse(state.mayExtend(SpecialMove.CARTWHEEL_KICK), "out of standing");
+        assertFalse(state.mayExtend(SpecialMove.LIVER_BLOW), "out of standing");
         state.hitOpens(FightingStyle.STEP_IN, Opening.LAST);
-        assertFalse(state.mayExtend(SpecialMove.CARTWHEEL_KICK), "after the last hit");
+        assertFalse(state.mayExtend(SpecialMove.LIVER_BLOW), "after the last hit");
         for (int hit = 0; hit < 2; hit++) {
             state.hitOpens(FightingStyle.STEP_IN, Opening.COMBO);
-            assertTrue(state.mayExtend(SpecialMove.CARTWHEEL_KICK));
+            assertTrue(state.mayExtend(SpecialMove.LIVER_BLOW));
             assertFalse(state.mayExtend(SpecialMove.FINAL_BLOW));
-            assertEquals(SpecialMove.CARTWHEEL_KICK, state.choice().with(Held.NONE), "without a movement key too");
+            assertEquals(SpecialMove.LIVER_BLOW, state.choice().with(Held.LEFT));
             state.followUpBegins();
-            assertFalse(state.mayExtend(SpecialMove.CARTWHEEL_KICK), "one hit opens one");
+            assertFalse(state.mayExtend(SpecialMove.LIVER_BLOW), "one hit opens one");
         }
     }
 

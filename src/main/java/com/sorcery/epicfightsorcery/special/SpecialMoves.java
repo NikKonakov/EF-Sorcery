@@ -322,8 +322,7 @@ public final class SpecialMoves {
 
     /** Server. Begins the move that fits. Nothing happens when there is none. */
     static void start(ServerPlayerPatch patch, ChaseRules.Held held) {
-        moveNow(patch, held).filter(move -> paysFor(patch, move)).ifPresent(move -> start(patch, move, held == ChaseRules.Held.LEFT
-            || move == SpecialMove.CARTWHEEL_KICK && held != ChaseRules.Held.RIGHT && SpecialPaths.wheelsToTheLeft(patch.getOriginal(), patch.getYRot())));
+        moveNow(patch, held).filter(move -> paysFor(patch, move)).ifPresent(move -> start(patch, move, held == ChaseRules.Held.LEFT));
     }
 
     /** Server. Takes the stamina through Epic Fight, so that what others say about the price of a skill counts here too. */
@@ -356,16 +355,16 @@ public final class SpecialMoves {
             joinsTheChase(player, cast);
             cast.flipsFar = Chasing.rushFollows(player, move, cast.withEnergy, cast.laysDown);
         }
-        // With energy it throws him: that is the blow that ends a series.
-        cast.extendsTheSeries = !cast.withEnergy && Chasing.of(player).mayExtend(move);
+        // With energy the others throw him: that is the blow that ends a series.
+        cast.extendsTheSeries = (!cast.withEnergy || move == SpecialMove.LIVER_BLOW) && Chasing.of(player).mayExtend(move);
         cast.nextOfTheSeries = Chasing.nextOfTheSeries(patch);
         if (!move.isLeap()) {
             Chasing.followUpBegins(player);
         }
         cast.toTheLeft = toTheLeft && SorcerySpecials.leftOf(move).isPresent();
-        if (move == SpecialMove.CARTWHEEL_KICK) {
+        if (SpecialAims.looksForOne(move)) {
             cast.tookOff = player.position();
-            cast.target = SpecialAims.kickedFrom(player, cast.tookOff, patch.getYRot()).stream().findFirst().orElse(null);
+            cast.target = SpecialAims.reachedFrom(player, cast.tookOff, patch.getYRot(), move).stream().findFirst().orElse(null);
         }
         if (move == SpecialMove.SIDE_SWEEP && cast.extendsTheSeries) {
             cast.tookOff = player.position();
@@ -387,8 +386,8 @@ public final class SpecialMoves {
         // A negative time lets a clip begin later on its own timeline.
         patch.playAnimationSynchronized(clipOf(cast), -cast.leavesOut);
         striker.or(() -> Optional.ofNullable(cast.turnsTo)).ifPresent(enemy -> patch.setModelYRot(SpecialPaths.yawTo(player, enemy), true));
-        if (move == SpecialMove.CARTWHEEL_KICK && cast.target != null) {
-            // The wheel goes to the side of whom he kicks, so he looks at him first.
+        if (SpecialAims.looksForOne(move) && cast.target != null) {
+            // The way goes to the side of whom he strikes, so he looks at him first.
             patch.setModelYRot(SpecialPaths.yawTo(player, cast.target), true);
         }
         // Whatever opened the counter of the style: this move is the answer now.
@@ -615,6 +614,7 @@ public final class SpecialMoves {
     /** The clip that goes on when this part of the move has met nobody. */
     private static Optional<SorcerySpecials.Miss> missOf(SpecialCast cast) {
         return cast.move == SpecialMove.CARTWHEEL_KICK ? Optional.of(SorcerySpecials.cartwheel(cast.toTheLeft).miss())
+            : cast.move == SpecialMove.LIVER_BLOW ? Optional.of(SorcerySpecials.liverBlow(cast.toTheLeft).miss())
             : cast.move == SpecialMove.BACK_KICK ? Optional.of(SorcerySpecials.backKick(cast.toTheLeft).miss())
             : cast.ran ? Optional.of(SorcerySpecials.missOfTheChase())
             : cast.flipsFar ? Optional.of(SorcerySpecials.missOfTheRush()).filter(miss -> cast.part != SpecialCast.Part.MOVE)
@@ -1052,6 +1052,8 @@ public final class SpecialMoves {
         } else if (!Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
             if (hit == SpecialHit.ELBOW_STOMP) {
                 AirDrop.pressesDown(cast, target);
+            } else if (hit.leavesHimStanding()) {
+                Stuns.whip(target, SorceryConfig.impactSeconds(hit) + hit.stunSeconds(), HeavyImpact.standsAfter(hit));
             } else if (hit.stunsLonger()) {
                 // To the player's left it is his own right, because he looks at the player.
                 Stuns.whip(target, SorceryConfig.SPECIAL_POWERHOUSE_STUN_SECONDS.get().floatValue(),

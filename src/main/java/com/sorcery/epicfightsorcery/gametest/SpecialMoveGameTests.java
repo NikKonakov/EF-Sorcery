@@ -340,6 +340,7 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_RUSH, SorcerySpecials.CHASE_TOP,
             SorcerySpecials.COUNTER_ANSWER));
         for (boolean toTheLeft : new boolean[] {false, true}) {
+            clips.add(SorcerySpecials.liverBlow(toTheLeft).kick());
             clips.add(SorcerySpecials.cartwheel(toTheLeft).kick());
             clips.add(SorcerySpecials.backKick(toTheLeft).kick());
         }
@@ -2158,7 +2159,7 @@ public final class SpecialMoveGameTests {
         // Only an ending in which he loses his balance has no pose: it moves all the time.
         boolean staggersOn = expected == BlowOutcome.MISSED && (move == SpecialMove.GUARD_CRASH || move == SpecialMove.DROPKICK
             || move == SpecialMove.SLIDE || move == SpecialMove.HAMMER || move.isLeap() && move != SpecialMove.CHASE_OFF
-            || move == SpecialMove.SHOULDER_SHOVE || move == SpecialMove.SIDE_SWEEP || move == SpecialMove.BRACE_ANSWER || move == SpecialMove.CARTWHEEL_KICK
+            || move == SpecialMove.SHOULDER_SHOVE || move == SpecialMove.SIDE_SWEEP || move == SpecialMove.BRACE_ANSWER || move == SpecialMove.CARTWHEEL_KICK || move == SpecialMove.LIVER_BLOW
             || move == SpecialMove.RISING_UPPERCUT || move == SpecialMove.AIR_KICK || move == SpecialMove.TWO_HAND_PUSH || move == SpecialMove.FLYING_KICK
             || move == SpecialMove.AXE_KICK || move == SpecialMove.BACK_KICK);
         if (staggersOn ? stood[0] > 0 : stood[0] * TICK < SHORTEST_POSE - 0.001F) {
@@ -2268,7 +2269,7 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.ELBOW_DROP, SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.BRACE_ANSWER_STRIKE,
             SorcerySpecials.CHASE_FORWARD,
             SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_TOP, SorcerySpecials.cartwheel(false).kick(),
-            SorcerySpecials.backKick(false).kick());
+            SorcerySpecials.liverBlow(false).kick(), SorcerySpecials.backKick(false).kick());
         AnimationAccessor<ComboAttackAnimation> punch = SorceryStyleHits.of(FightingStyle.STEP_IN).combo().get(0);
         float punched = punch.get().getEpicFightDamageSource(striker, blocker, punch.get().phases[0]).calculateImpact();
         for (AnimationAccessor<SpecialAnimation> accessor : clips) {

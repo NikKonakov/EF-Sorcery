@@ -55,6 +55,8 @@ public enum SpecialHit {
      * five and a half blocks. Not "slideKick": that was the lighter kick of before.
      */
     SLIDE_KICK("slideKip", 6.2, 2.8, SpecialHit.KNOCKDOWN),
+    /** A short hook under the ribs: he folds over the fist and stays in reach ({@link #leavesHimStanding}). A block stops it. The push counts for whoever it kills. */
+    LIVER_BLOW("liverBlow", 2.8, 0.5, 0.8F),
     /**
      * The leg of the cartwheel at the side of the head: he tips over sideways and flies about three blocks the way Itadori went
      * ({@link #throwsToHisSide}). A block stops it, because he comes at it out of a dodge.
@@ -174,7 +176,7 @@ public enum SpecialHit {
     public FightingStyle style() {
         return switch (this) {
             case TWO_HAND_PUSH, FLYING_KICK, AXE_KICK, AXE_SPLASH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_STRAIGHT, BACK_KICK, CRASH_RAM -> FightingStyle.DIVERGENT;
-            case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_HOOK, COUNTER_PUNCH, COUNTER_LAST,
+            case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, LIVER_BLOW, CARTWHEEL_KICK, COUNTER_HOOK, COUNTER_PUNCH, COUNTER_LAST,
                  RISING_UPPERCUT, AIR_KICK -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_STOMP, ELBOW_DROP, ELBOW_SPLASH, SHOULDER_SHOVE,
                  SIDE_SWEEP, BRACE_ANSWER -> FightingStyle.BRACED;
@@ -247,8 +249,8 @@ public enum SpecialHit {
         return switch (this) {
             case FINAL_BLOW -> HitKind.HEAVIEST;
             case FLYING_KICK, BACK_KICK, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_LAST, AIR_KICK, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> HitKind.HEAVY;
-            // As long as a special without weight: he has to follow the enemy up.
-            case RISING_UPPERCUT -> HitKind.SPECIAL;
+            // As long as a special without weight: after the uppercut he has to follow the enemy up, and after the other the series goes on.
+            case RISING_UPPERCUT, LIVER_BLOW -> HitKind.SPECIAL;
             default -> null;
         };
     }
@@ -307,6 +309,14 @@ public enum SpecialHit {
      */
     public boolean bounces() {
         return this == CHASE_STORM_HEEL;
+    }
+
+    /**
+     * It never throws, with energy too: he waits out the impact in a picture of his own ({@link HeavyImpact#standsAfter}) and is there
+     * for the next hit, so the blow makes a series longer and does not end it.
+     */
+    public boolean leavesHimStanding() {
+        return this == LIVER_BLOW;
     }
 
     /** The push goes ahead and to the side Itadori wheels to; the target tips over that way, in a fall drawn for it. */

@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.combat;
 
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import javax.annotation.Nullable;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
@@ -36,6 +38,9 @@ public final class WhipAnimation extends LongHitAnimation {
     private static final SharedVariableKey<StunPace> PACE = AnimationVariables.unsynchShared(animator -> new StunPace(1.0F, 0.0F), true);
 
     private boolean stretches;
+    /** Seconds of the clip in which he is folded over the fist, and the kind of blow whose impact they last; null = the clip goes on at once. */
+    private float folded;
+    @Nullable private HitKind waitsFor;
 
     /**
      * @param moves seconds in the clip until which the drawing itself moves him; 0 = only a push does. Never both: after a
@@ -49,7 +54,28 @@ public final class WhipAnimation extends LongHitAnimation {
         this.addProperty(ActionAnimationProperty.MOVE_TIME, moves > 0.0F ? TimePairList.create(0.0F, moves) : TimePairList.create());
         this.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) ->
             // The blend into it runs in real time. While Epic Fight works that blend out it asks with two different times.
-            playing.isLinkAnimation() || before != now ? speed : pace(patch).inOneTick(before, this.getTotalTime()) / TICK);
+            playing.isLinkAnimation() || before != now ? speed : before < this.folded ? this.folded / waits()
+                : pace(patch).inOneTick(before, this.getTotalTime()) / TICK);
+    }
+
+    /**
+     * For a blow with an impact of its own ({@code special/HeavyImpact}): he hangs over it in the first pictures as long as the attacker's
+     * clip waits, and the seconds that this clip was given count from the touch on.
+     */
+    public WhipAnimation waitsFolded(float seconds, HitKind kind) {
+        this.folded = seconds;
+        this.waitsFor = kind;
+        return this;
+    }
+
+    /** Real seconds of that wait after the blend. */
+    private float waits() {
+        return this.waitsFor == null ? 0.0F : Math.max(TICK, SorceryConfig.impactSeconds(this.waitsFor) - StunPace.BLEND_TICKS * TICK);
+    }
+
+    private float secondsLeftAt(StunPace pace, float time) {
+        return time < this.folded ? (this.folded - time) / this.folded * waits() + pace.secondsLeft(this.folded, this.getTotalTime())
+            : pace.secondsLeft(time, this.getTotalTime());
     }
 
     /** This one plays slower in a long stun, in place of staying in its last picture: {@link StunPace#stretched}. */
@@ -75,17 +101,18 @@ public final class WhipAnimation extends LongHitAnimation {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         boolean goesOn = seconds < 0.0F && playing.getAnimation().get() == this;
         float enters = goesOn ? Math.min(playing.getElapsedTime(), this.getTotalTime() - TICK) : 0.0F;
-        float left = this.getTotalTime() - enters;
-        patch.getAnimator().getVariables().putSharedVariable(PACE,
-            this.stretches ? StunPace.stretched(left, Math.abs(seconds)) : StunPace.filling(left, Math.abs(seconds)));
+        boolean waits = enters < this.folded;
+        float left = this.getTotalTime() - Math.max(enters, this.folded);
+        float lasts = Math.abs(seconds) - (waits ? (this.folded - enters) / this.folded * waits() : 0.0F);
+        patch.getAnimator().getVariables().putSharedVariable(PACE, this.stretches ? StunPace.stretched(left, lasts) : StunPace.filling(left, lasts));
         super.setLinkAnimation(from, startPose, isOnSameLayer, -enters, patch, link);
     }
 
     /** Real seconds until this clip is over, the blend into it included. */
     float secondsLeft(LivingEntityPatch<?> patch, AnimationPlayer playing) {
         if (playing.getAnimation().get() instanceof LinkAnimation link) {
-            return link.getTotalTime() - playing.getElapsedTime() + pace(patch).secondsLeft(link.getNextStartTime(), this.getTotalTime());
+            return link.getTotalTime() - playing.getElapsedTime() + secondsLeftAt(pace(patch), link.getNextStartTime());
         }
-        return pace(patch).secondsLeft(playing.getElapsedTime(), this.getTotalTime());
+        return secondsLeftAt(pace(patch), playing.getElapsedTime());
     }
 }

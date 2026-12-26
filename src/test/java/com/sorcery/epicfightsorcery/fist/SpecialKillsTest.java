@@ -63,7 +63,7 @@ class SpecialKillsTest {
     @Test
     void aFifthSpecialIsAskedForFromTheDayItComes() {
         List<SpecialMove> five = List.of(SpecialMove.TWO_HAND_PUSH, SpecialMove.FLYING_KICK, SpecialMove.AXE_KICK, SpecialMove.RETURN_BLOW,
-            SpecialMove.CARTWHEEL_KICK);
+            SpecialMove.LIVER_BLOW);
         List<SpecialKills.Row> rows = SpecialKills.rows(five, kills(3, 3, 3, 3), 3);
 
         assertEquals(12, SpecialKills.done(rows), "nobody loses a kill");

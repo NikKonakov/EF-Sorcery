@@ -13,15 +13,15 @@ class SpecialCooldownTest {
 
     @Test
     void itEndsWhenItsTimeIsUp() {
-        SpecialCooldown wheel = new SpecialCooldown(SpecialMove.CARTWHEEL_KICK, 1000L, SpecialCooldown.ticksOf(12.0));
-        assertEquals(12.0F, wheel.seconds());
-        assertEquals(12.0F, wheel.secondsLeft(1000L, 0.0F));
-        assertEquals(11.975F, wheel.secondsLeft(1000L, 0.5F), 0.0001F);
-        assertEquals(0.05F, wheel.secondsLeft(1239L, 0.0F), 0.0001F);
-        assertFalse(wheel.isOver(1239L));
-        assertTrue(wheel.isOver(1240L));
-        assertEquals(0.0F, wheel.secondsLeft(5000L, 0.0F));
-        assertTrue(wheel.isOver(999L), "the clock was set back");
+        SpecialCooldown blow = new SpecialCooldown(SpecialMove.LIVER_BLOW, 1000L, SpecialCooldown.ticksOf(12.0));
+        assertEquals(12.0F, blow.seconds());
+        assertEquals(12.0F, blow.secondsLeft(1000L, 0.0F));
+        assertEquals(11.975F, blow.secondsLeft(1000L, 0.5F), 0.0001F);
+        assertEquals(0.05F, blow.secondsLeft(1239L, 0.0F), 0.0001F);
+        assertFalse(blow.isOver(1239L));
+        assertTrue(blow.isOver(1240L));
+        assertEquals(0.0F, blow.secondsLeft(5000L, 0.0F));
+        assertTrue(blow.isOver(999L), "the clock was set back");
     }
 
     /** The author changes the number while he plays, and it counts at once. */

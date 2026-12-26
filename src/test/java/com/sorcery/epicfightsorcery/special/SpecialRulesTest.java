@@ -28,13 +28,13 @@ class SpecialRulesTest {
 
     /** A side key means something to Itadori alone, and only while he stands or walks. */
     @Test
-    void aSideKeyGivesItadoriTheCartwheelAndNobodyElseAnything() {
+    void aSideKeyGivesItadoriTheLiverBlowAndNobodyElseAnything() {
         for (FightingStyle style : FightingStyle.values()) {
             for (Situation situation : Situation.values()) {
                 for (ChaseRules.Held held : ChaseRules.Held.values()) {
                     boolean aside = style == FightingStyle.STEP_IN && situation == Situation.STANDING
                         && (held == ChaseRules.Held.LEFT || held == ChaseRules.Held.RIGHT);
-                    assertEquals(aside ? Optional.of(SpecialMove.CARTWHEEL_KICK) : SpecialRules.pick(style, situation),
+                    assertEquals(aside ? Optional.of(SpecialMove.LIVER_BLOW) : SpecialRules.pick(style, situation),
                         SpecialRules.pick(style, situation, held), style + ", " + situation + ", " + held);
                 }
             }
@@ -74,7 +74,8 @@ class SpecialRulesTest {
         assertEquals(EnumSet.complementOf(EnumSet.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN,
             SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF, SpecialMove.CHASE_LOW, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STORM,
             SpecialMove.HAMMER, SpecialMove.SHOULDER_SHOVE, SpecialMove.SIDE_SWEEP, SpecialMove.BRACE_ANSWER,
-            SpecialMove.COUNTER_BARRAGE, SpecialMove.RISING_UPPERCUT, SpecialMove.RETURN_BLOW, SpecialMove.BACK_KICK, SpecialMove.GUARD_CRASH)), given);
+            SpecialMove.COUNTER_BARRAGE, SpecialMove.RISING_UPPERCUT, SpecialMove.RETURN_BLOW, SpecialMove.BACK_KICK, SpecialMove.GUARD_CRASH,
+            SpecialMove.CARTWHEEL_KICK)), given);
         // Every other one has a row of its own, or it could never be begun. The second and third leap follow a leap.
         for (SpecialMove move : EnumSet.complementOf(EnumSet.copyOf(given))) {
             assertTrue(Arrays.stream(FightingStyle.values()).anyMatch(style -> FollowUps.gives(style, move))
@@ -237,6 +238,7 @@ class SpecialRulesTest {
         // The slide touches as soon as its window opens. The kick needs 0.44 more, the landing 0.39, and its impact is shorter.
         assertWorth(stepIn, SpecialPhases.SLIDE.defaults().windUp() + 0.44 + 0.39 + impact(SpecialHit.SLIDE_KICK),
             SpecialHit.SLIDE_TOUCH, SpecialHit.SLIDE_KICK);
+        assertWorth(stepIn, secondsOfAHit(SpecialPhases.LIVER_BLOW) + impact(SpecialHit.LIVER_BLOW), SpecialHit.LIVER_BLOW);
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.CARTWHEEL_KICK) + impact(SpecialHit.CARTWHEEL_KICK), SpecialHit.CARTWHEEL_KICK);
         // From the enemy's blow on. The wait before it is the risk of this one.
         SpecialHit[] answer = new SpecialHit[19];
@@ -333,6 +335,7 @@ double share = damage / (punchesPerSecond * seconds);
         }
         assertTrue(SpecialHit.COUNTER_LAST.carriesFocus() && SpecialHit.COUNTER_LAST.knocksDown() && SpecialHit.COUNTER_LAST.isHeavy());
         assertTrue(SpecialHit.CHASE_STORM_KICK.leadsOn() && !SpecialHit.CHASE_STORM_KICK.carriesFocus());
+        assertTrue(SpecialHit.LIVER_BLOW.leavesHimStanding() && !SpecialHit.LIVER_BLOW.knocksDown() && SpecialHit.LIVER_BLOW.carriesFocus());
         assertTrue(SpecialHit.CARTWHEEL_KICK.throwsToHisSide() && SpecialHit.CARTWHEEL_KICK.knocksDown() && SpecialHit.CARTWHEEL_KICK.carriesFocus());
         // Pushed away by a quick kick nobody would be there for the last one.
         assertTrue(SpecialHit.CHASE_TOP_KICK.leadsOn() && !SpecialHit.CHASE_TOP_KICK.carriesFocus() && SpecialHit.CHASE_TOP_KICK.defaultPush() == 0.0);

@@ -26,6 +26,8 @@ public final class PutAside {
     private static final List<Aside> ALL = List.of(
         // Nine specials are too many, and the spinning top goes round already.
         new Aside(SpecialMove.CHASE_LOW, List.of(SpecialHit.CHASE_LOW), SpecialPhases.CHASE_LOW),
+        // The author did not like it as it is; the liver blow took its key. It is to come back (docs/unused-moves/itadori-cartwheel.md).
+        new Aside(SpecialMove.CARTWHEEL_KICK, List.of(SpecialHit.CARTWHEEL_KICK), SpecialPhases.CARTWHEEL_KICK),
         // Base's flying kick took its key. It waits for a key of its own (docs/unused-moves/guard-crash.md).
         new Aside(SpecialMove.GUARD_CRASH, List.of(SpecialHit.CRASH_RAM), SpecialPhases.GUARD_CRASH),
         // The leap from standing: the spinning top took its key. Out of a run the leap stays, with phases of its own.

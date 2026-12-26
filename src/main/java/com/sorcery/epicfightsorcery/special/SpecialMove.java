@@ -29,7 +29,12 @@ public enum SpecialMove {
     /** Step-in, running: a slide. Whoever the sole touches gets a kick with both feet. */
     SLIDE("slide", 0.0F, 0.0F),
     /**
-     * Step-in, standing or after a combo hit, with "left" or "right" held, never out of a run: slips aside, and a cartwheel kicks
+     * Step-in, standing or after a combo hit, with "left" or "right" held, never out of a run: his head slips out of the line, and out of
+     * the crouch comes a short hook under the ribs. The enemy folds over it and stays where he is.
+     */
+    LIVER_BLOW("liver_blow", 0.0F, 0.0F),
+    /**
+     * Put aside ({@link PutAside}). Step-in, standing or after a combo hit, with "left" or "right" held: slips aside, and a cartwheel kicks
      * the enemy over that way.
      */
     CARTWHEEL_KICK("cartwheel_kick", 0.0F, 0.0F),

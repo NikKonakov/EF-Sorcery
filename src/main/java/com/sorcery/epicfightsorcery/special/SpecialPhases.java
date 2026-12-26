@@ -28,6 +28,8 @@ public enum SpecialPhases {
     FINAL_BLOW("finalBlowWeight", new Lengths(2.00F, 0.20F, 0.40F, 0.40F, 1.10F)),
     /** Not "slideGlide" and "slideRush": a file with the times of the slower ones of before would play this too slowly. Its blocks are those with the sole out. */
     SLIDE("slideStrides", new Lengths(0.85F, 0.60F, 0.25F, 0.80F, 1.10F), 7.2F),
+    /** To the side: the slip is all of its wind-up. */
+    LIVER_BLOW("liverBlow", new Lengths(0.32F, 0.05F, 0.25F, 0.60F, 0.95F)),
     /** To the side: slip, wheel and kick in one. The landing is the same after a hit and a block. */
     CARTWHEEL_KICK("cartwheelKick", new Lengths(0.45F, 0.08F, 0.45F, 0.50F, 1.05F)),
     /**
@@ -135,6 +137,7 @@ public enum SpecialPhases {
             case GUARD_CRASH -> GUARD_CRASH;
             case FINAL_BLOW -> FINAL_BLOW;
             case SLIDE -> SLIDE;
+            case LIVER_BLOW -> LIVER_BLOW;
             case CARTWHEEL_KICK -> CARTWHEEL_KICK;
             case COUNTER_BARRAGE -> COUNTER_STANCE;
             case RISING_UPPERCUT -> RISING_UPPERCUT;
