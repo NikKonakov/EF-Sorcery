@@ -132,7 +132,7 @@ One of them is a second version, `_follow` in the name: hips and chest now go in
 
 ### Block, dash and dodge
 
-**Thirty-seven clips: every fighting style defends itself in its own way. The author played them on Dec 26; the dash of all four, all dodges back and the dodges aside of Step-in and Braced were drawn anew after that, and nobody has seen these thirteen in the game yet.**
+**Thirty-seven clips: every fighting style defends itself in its own way. The author played them on Dec 26; the dash of all four, all dodges back and the dodges aside of Step-in and Braced were drawn anew after that, and the arms and heads of Folding's cartwheels. Nobody has seen these fifteen in the game yet.**
 
 Drawn in December 2026; the author picked the four ideas on Dec 24. The numbers are in `registry/SorceryDefense.java`, what the moves do is in `defense/StyleDefense.java`, the settings are `style.<name>.defense`. All under `biped/skill/`, with the style's prefix: `divergent_fist_b_`, `compact_b_`, `planted_b_`, `loose_b_`.
 
@@ -152,7 +152,7 @@ Drawn in December 2026; the author picked the four ideas on Dec 24. The numbers 
 - **The floor cracks under Step-in** where his rear foot pushes him off into the dash (the author, Dec 26): two blocks (`style.itadori.dashCrackBlocks`), without a sound, hurting nobody. Epic Fight's own cracks are never smaller than four or five blocks, which are Braced's sign, so these are drawn one by one (`combat/FloorWave.crackUnderAFoot`, `client/fx/SpecialFxClient`).
 - **A dodge back gives no distance,** one block for every style (the author, Dec 26): it slips the blow, that is all. Plain leans back by 3 degrees instead of 20. Folding had a back handspring of 2.8 blocks; his ways out of a crowd are the cartwheels aside and Push Off.
 - **Braced holds the arms in,** opens them for balance and lets them hang again, in all his dodges.
-- **Folding is late in every joint:** hips first, then chest, shoulders, arms and head, each 0.01 to 0.04 s after the one before. In his dash, his dash round and his dodge back no part changes its speed at once (the author found the first try jerky).
+- **Folding is late in every joint:** hips first, then chest, shoulders, arms and head, each 0.01 to 0.04 s after the one before. In his dash, his dash round and his dodge back no part changes its speed at once (the author found the first try jerky). In his cartwheels aside the hands now go straight to the floor and come up in one arc; before, the first one swung out and was torn back within three pictures. Legs, hips and way of the cartwheels are the same.
 - **He is free again** when the way is done, before the clip is over: the rest of the drawing plays only when the player does nothing.
 - **A parry stands** in its struck pose for the pause of half a second, like a punch.
 - **Protection** is a number of its own and ends before the clip does.
