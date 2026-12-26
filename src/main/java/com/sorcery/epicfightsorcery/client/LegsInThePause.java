@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import net.minecraft.client.player.Input;
 import net.neoforged.api.distmarker.Dist;
@@ -12,7 +13,8 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 
 /**
  * In {@link BlowPause the pause} after a blow the player's legs wait although a movement key is held, so that
- * the struck pose is seen (the author's rule of 2026-12-24).
+ * the struck pose is seen (the author's rule of 2026-12-24). So they do for a moment after a dodge of the plain
+ * style, in which he gathers himself ({@link StyleDefense#holdsTheLegs}).
  * <p>
  * Epic Fight has a lock for walking, but it locks jumping, crouching and eating too, and those have to end
  * the pause at once. So only the two numbers of the walk are set to zero here. The keys themselves stay as
@@ -34,7 +36,7 @@ public final class LegsInThePause {
         LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();
         // A jump goes where the keys say, from its first moment.
         if (patch == null || patch.getOriginal() != event.getEntity() || input.jumping || input.shiftKeyDown
-                || event.getEntity().isPassenger() || !BlowPause.holdsTheLegs(patch)) {
+                || event.getEntity().isPassenger() || !BlowPause.holdsTheLegs(patch) && !StyleDefense.holdsTheLegs(patch)) {
             return;
         }
         input.leftImpulse = 0.0F;

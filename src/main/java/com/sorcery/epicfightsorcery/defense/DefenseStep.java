@@ -59,6 +59,14 @@ public final class DefenseStep extends DodgeAnimation {
         return this.free;
     }
 
+    /**
+     * He is free, and still gathers himself: do his legs wait at this moment of the clip although a movement key is held? Only in a dodge of
+     * the plain style. A walk would cut the drawing off as soon as he is free, and he would stand upright at once (the author, Dec 26).
+     */
+    public boolean holdsTheLegsAt(float time) {
+        return this.style == FightingStyle.DIVERGENT && this.move.isDodge() && time >= this.free && time < SorceryConfig.STYLE_DIVERGENT_DODGE_WALKS_FROM.get();
+    }
+
     /** Do blows still miss him at this moment of the clip? Asked on both sides. */
     public boolean protectsAt(LivingEntityPatch<?> patch, float time) {
         return time < SorceryConfig.defense(this.style).protectedSeconds(this.move) && time >= StyleDefense.protectedFrom(patch);

@@ -1136,6 +1136,49 @@ public final class DefenseGameTests {
     }
 
     /**
+     * After a dodge of the plain style the legs wait until he has gathered himself (the author, Dec 26), and only the legs: he is free all that
+     * time. No dash and no other style waits, and 0 in the config switches it off.
+     */
+    @GameTest(template = "empty")
+    public static void afterADodgeOfThePlainStyleOnlyTheLegsWait(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        double before = SorceryConfig.STYLE_DIVERGENT_DODGE_WALKS_FROM.get();
+        for (double walksFrom : new double[] {before, 0.0}) {
+            SorceryConfig.STYLE_DIVERGENT_DODGE_WALKS_FROM.set(walksFrom);
+            try {
+                for (FightingStyle style : FightingStyle.values()) {
+                    for (DefenseMove move : DefenseMove.values()) {
+                        ServerPlayerPatch patch = fighter(helper, "sorcery_defense_legs", style);
+                        smallFloor(patch.getOriginal(), true);
+                        AnimationAccessor<DefenseStep> clip = SorceryDefense.of(style).step(move);
+                        dodgeKey(patch, move);
+                        int waits = 0;
+                        boolean free = true;
+                        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, clip); tick++) {
+                            if (StyleDefense.holdsTheLegs(patch)) {
+                                waits++;
+                                var state = patch.getEntityState();
+                                free &= state.canBasicAttack() && state.canUseSkill() && !state.inaction() && !state.movementLocked();
+                            }
+                            patch.preTick();
+                        }
+                        double meant = style == FightingStyle.DIVERGENT && move.isDodge() ? Math.max(0.0, walksFrom - clip.get().free()) / TICK : 0.0;
+                        if (Math.abs(waits - meant) > 1.0 || meant == 0.0 && waits > 0 || !free) {
+                            wrong.add(style.id() + " " + move + " with " + walksFrom + ": the legs wait " + waits + " ticks and not " + meant + ", free all the time: " + free);
+                        }
+                        smallFloor(patch.getOriginal(), false);
+                        leave(patch);
+                    }
+                }
+            } finally {
+                SorceryConfig.STYLE_DIVERGENT_DODGE_WALKS_FROM.set(before);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
      * Forward and aside with an enemy ahead (the author, Dec 26): past his shoulder on that side, and at the end the body faces him, wherever he stands
      * by then. The special of that side may follow. With a wall, a hole or somebody in that way it is the dodge aside, and a second dodge of
      * Folding on the slant is his cartwheel.

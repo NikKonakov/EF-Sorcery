@@ -623,6 +623,12 @@ public final class StyleDefense {
             ? SorceryConfig.STYLE_MAHITO_SECOND_OPEN.get().floatValue() : 0.0F;
     }
 
+    /** Do his legs wait after a dodge although a movement key is held ({@link DefenseStep#holdsTheLegsAt})? For {@code client/LegsInThePause}. */
+    public static boolean holdsTheLegs(LivingEntityPatch<?> patch) {
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        return !playing.getAnimation().get().isLinkAnimation() && stepOf(patch).filter(step -> step.holdsTheLegsAt(playing.getElapsedTime())).isPresent();
+    }
+
     /** The dash or dodge this player is in, or blends into. */
     private static Optional<DefenseStep> stepOf(LivingEntityPatch<?> patch) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);

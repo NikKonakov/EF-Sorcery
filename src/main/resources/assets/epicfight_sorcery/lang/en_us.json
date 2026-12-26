@@ -607,6 +607,7 @@
   "epicfight_sorcery.configuration.dodgeBackBlocks": "Dodge back: how far (blocks)",
   "epicfight_sorcery.configuration.shoveBlocks": "Block: shove (blocks)",
   "epicfight_sorcery.configuration.shoveRestSeconds": "Block: until the same enemy is shoved again (seconds)",
+  "epicfight_sorcery.configuration.dodgeWalksFromSeconds": "Dodge: he can walk on from (seconds)",
   "epicfight_sorcery.configuration.sideDodges": "Dodges: how many",
   "epicfight_sorcery.configuration.dashCrackBlocks": "Dash: broken floor under the foot (blocks)",
   "epicfight_sorcery.configuration.bargeBlocks": "Dash: push aside (blocks)",

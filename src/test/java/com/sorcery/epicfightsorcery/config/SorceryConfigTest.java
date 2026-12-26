@@ -147,6 +147,7 @@ class SorceryConfigTest {
         keys.put("style.itadori.hitStopStrength", null);
         // The author's wish of Dec 26: "one or a few blocks" break under him in the dash.
         keys.put("style.itadori.dashCrackBlocks", 6);
+        keys.put("style.divergent.dodgeWalksFromSeconds", 0.56);
         keys.put("style.itadori.sideDodges", 2);
         keys.put("style.todo.hitStopStrength", null);
         keys.put("style.todo.seriesHitStop", null);

@@ -238,6 +238,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_SPRINT_NEXT_HIT_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_FINISHER_KNOCKBACK;
+    public static final ModConfigSpec.DoubleValue STYLE_DIVERGENT_DODGE_WALKS_FROM;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_ATTACK_SPEED;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_FINISHER_STUN;
     public static final ModConfigSpec.DoubleValue STYLE_ITADORI_FINISHER_KNOCKBACK;
@@ -836,6 +837,9 @@ public final class SorceryConfig {
         builder.comment("Base, the default style: holds its ground. A middling stun, and a side kick that pushes the enemy out of reach.").push("divergent");
         STYLE_DIVERGENT_FINISHER_STUN = track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.6, 0.0, 5.0));
         STYLE_DIVERGENT_FINISHER_KNOCKBACK = track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 2.5, 0.0, 10.0));
+        STYLE_DIVERGENT_DODGE_WALKS_FROM = track(builder.comment("Seconds from the start of a dodge until a held movement key moves him again: until then he gathers himself, and that is seen.",
+                "A hit, a special, a block, a jump and another dodge do not wait for it. 0 = he walks on as soon as he is free, after about 0.36.")
+            .defineInRange("dodgeWalksFromSeconds", 0.56, 0.0, 1.0));
         sprint(builder, FightingStyle.DIVERGENT, 0.65, 4.05);
         defense(builder, FightingStyle.DIVERGENT);
         builder.pop();
