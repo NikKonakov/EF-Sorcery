@@ -4,12 +4,15 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.awakening.Reinforcement;
 import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
+import com.sorcery.epicfightsorcery.book.network.ChooseStylePayload;
 import com.sorcery.epicfightsorcery.ce.ChargeKeyPayload;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.ce.FocusGain;
 import com.sorcery.epicfightsorcery.ce.FocusSignsPayload;
 import com.sorcery.epicfightsorcery.cemoves.GuardPressPayload;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.command.MenuAnswerPayload;
+import com.sorcery.epicfightsorcery.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -604,12 +607,13 @@ public final class RealEventGameTests {
      */
     @GameTest(template = "empty", batch = BATCH)
     public static void thePacketsAreRegisteredAndReachTheirHandlers(GameTestHelper helper) {
-        // CLIENTBOUND: a client receives it. SERVERBOUND: the server receives it.
+        // CLIENTBOUND: a client receives it. SERVERBOUND: the server receives it. PayloadsTest fails when a packet is in neither list.
         List.of(SorceryStatePayload.TYPE, FeatEarnedPayload.TYPE, HitStopPayload.TYPE, ChasePayload.TYPE, OutcomePayload.TYPE,
             SprintStartPayload.TYPE, FocusSignsPayload.TYPE, SpecialCooldownsPayload.TYPE,
-            SpecialFxPayload.TYPE, TestPanelPayload.TYPE, FightLogPayload.TYPE, EmptySlotPayload.TYPE)
+            SpecialFxPayload.TYPE, TestPanelPayload.TYPE, FightLogPayload.TYPE, MenuAnswerPayload.TYPE, EmptySlotPayload.TYPE)
             .forEach(type -> assertRegistered(helper, type, PacketFlow.CLIENTBOUND));
-        List.of(ChargeKeyPayload.TYPE, GuardPressPayload.TYPE, FeintPayload.TYPE, ChoosePathPayload.TYPE, BookOpenedPayload.TYPE, EmptySlotPayload.TYPE)
+        List.of(ChargeKeyPayload.TYPE, GuardPressPayload.TYPE, FeintPayload.TYPE, ChoosePathPayload.TYPE, ChooseStylePayload.TYPE, BookOpenedPayload.TYPE,
+            MenuCommandPayload.TYPE, EmptySlotPayload.TYPE)
             .forEach(type -> assertRegistered(helper, type, PacketFlow.SERVERBOUND));
 
         ServerPlayer player = TestPlayers.join(helper);

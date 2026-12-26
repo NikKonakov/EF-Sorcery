@@ -46,6 +46,45 @@ final class WindowStack {
     }
 
     /**
+     * The part a press at this point takes hold of, or null. A window lies over everything that is none, so what the player sees
+     * there is the window: a bar under it is reached when the window is dragged away. Beside the windows it is what is shown
+     * before what is hidden, and the smallest, so a small part that lies on a large one can always be reached; also a hidden one,
+     * when it lies wholly on one that is shown.
+     */
+    UiElement partAt(double pointX, double pointY, List<UiElement> parts, UiSize screen) {
+        return partAt(this.at(pointX, pointY, screen), pointX, pointY, parts, screen);
+    }
+
+    /** The same without a game window, for the tests. @param window the one the player sees at this point, or null */
+    static UiElement partAt(UiElement window, double pointX, double pointY, List<UiElement> parts, UiSize screen) {
+        if (window != null) {
+            return window;
+        }
+        UiElement best = null;
+        HudBox bestBox = null;
+        for (UiElement part : parts) {
+            HudBox box = part.isWindow() ? null : part.box(screen);
+            if (box != null && box.contains(pointX, pointY) && (best == null || goesFirst(part, box, best, bestBox))) {
+                best = part;
+                bestBox = box;
+            }
+        }
+        return best;
+    }
+
+    private static boolean goesFirst(UiElement part, HudBox box, UiElement other, HudBox otherBox) {
+        if (part.isHidden() == other.isHidden()) {
+            return box.width() * box.height() < otherBox.width() * otherBox.height();
+        }
+        return part.isHidden() ? isUnder(box, otherBox) : !isUnder(otherBox, box);
+    }
+
+    /** A hidden part nobody could point at, because all of its place is under one that is shown. */
+    private static boolean isUnder(HudBox hidden, HudBox shown) {
+        return !shown.equals(hidden) && shown.equals(shown.around(hidden));
+    }
+
+    /**
      * Draws them with buttons that can be clicked. It leaves the drawing a step nearer to the
      * player than the last window, so what comes next lies over all of them.
      *

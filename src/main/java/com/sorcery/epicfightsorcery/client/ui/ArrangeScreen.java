@@ -140,51 +140,13 @@ public final class ArrangeScreen extends Screen {
             this.pointedAtAny = true;
             return;
         }
-        UiElement now = this.partAt(mouseX, mouseY);
+        UiElement now = this.windows.partAt(mouseX, mouseY, this.parts, this.screen());
         if (now != null) {
             this.pointedAtAny = true;
         }
         if (this.pointedAtAny) {
             this.active = now;
         }
-    }
-
-    /**
-     * The part a press at this point takes hold of, or null. A title bar comes first, because it is
-     * the handle of its window. Otherwise it is what is shown before what is hidden, and the
-     * smallest, so a small part that lies on a large one can always be reached; also a hidden one,
-     * when it lies wholly on a part that is no window. Of two windows only the one on top counts.
-     */
-    private UiElement partAt(double mouseX, double mouseY) {
-        UiElement window = this.windows.at(mouseX, mouseY, this.screen());
-        if (window != null && window.window(this.screen()).bar().contains(mouseX, mouseY)) {
-            return window;
-        }
-        UiElement best = null;
-        HudBox bestBox = null;
-        for (UiElement part : this.parts) {
-            HudBox box = part.box(this.screen());
-            if (box == null || !box.contains(mouseX, mouseY) || part.isWindow() && part != window) {
-                continue;
-            }
-            if (best == null || goesFirst(part, box, best, bestBox)) {
-                best = part;
-                bestBox = box;
-            }
-        }
-        return best;
-    }
-
-    private static boolean goesFirst(UiElement part, HudBox box, UiElement other, HudBox otherBox) {
-        if (part.isHidden() == other.isHidden()) {
-            return box.width() * box.height() < otherBox.width() * otherBox.height();
-        }
-        return part.isHidden() ? isUnder(box, other, otherBox) : !isUnder(otherBox, part, box);
-    }
-
-    /** A hidden part nobody could point at, because all of its place is under one that is shown. A window can be dragged away. */
-    private static boolean isUnder(HudBox hidden, UiElement shown, HudBox shownBox) {
-        return !shown.isWindow() && !shownBox.equals(hidden) && shownBox.equals(shownBox.around(hidden));
     }
 
     /** Where a hint stands that must not hide what is beside the mouse: under it, or over it at the bottom of the screen. */

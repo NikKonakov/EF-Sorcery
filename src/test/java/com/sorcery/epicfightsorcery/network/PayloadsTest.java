@@ -41,6 +41,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.network.FriendlyByteBuf;
@@ -109,6 +110,14 @@ class PayloadsTest {
         assertEquals(sourcesWith("implements CustomPacketPayload"), tested);
         // Two packets must not share a name on the wire either.
         assertEquals(tested.size(), ALL.stream().map(sent -> sent.payload().type().id()).distinct().count());
+    }
+
+    /** Only a running server knows whether a packet is registered, and in which direction. That GameTest has its own lists. */
+    @Test
+    void theGameTestAsksForEveryPacketToo() throws IOException {
+        String test = read(Path.of("src/main/java/com/sorcery/epicfightsorcery/gametest/RealEventGameTests.java"));
+        Set<String> asked = Pattern.compile("(\\w+Payload)\\.TYPE").matcher(test).results().map(found -> found.group(1)).collect(Collectors.toSet());
+        assertEquals(sourcesWith("implements CustomPacketPayload"), asked);
     }
 
     @Test
