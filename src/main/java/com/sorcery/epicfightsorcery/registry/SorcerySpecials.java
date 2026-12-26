@@ -452,7 +452,7 @@ public final class SorcerySpecials {
     private static final SpecialPaths.OffTheFloor ROUND_STEP = new SpecialPaths.OffTheFloor(0.290F, 0.500F);
     /** Out of a dodge he begins with that step. */
     private static final SideAfterDodge.Later ROUND_AFTER_A_DODGE =
-        new SideAfterDodge.Later(0.120F, 0.640F, ROUND_KICK_ARRIVES, -SpecialPaths.BEHIND_THE_ENEMY);
+        new SideAfterDodge.Later(0.120F, 0.640F, ROUND_KICK_ARRIVES, 0.325F, -SpecialPaths.BEHIND_THE_ENEMY);
     /** How far he has turned at their end, in degrees: then he looks back at the enemy. */
     public static final float ROUND_TURNS = 180.0F;
     /** In {@link #GROUND_BLOW}: he is still down on his fists, and all its endings begin in this picture. */
@@ -1420,7 +1420,7 @@ public final class SorcerySpecials {
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, null)
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         TurnRound.addTo(sweep, turnsWithTheSweep(toTheLeft));
-        return sweep.mayFollowADodge(new SideAfterDodge.Later(0.340F, 0.440F, 0.660F, 1.00F));
+        return sweep.mayFollowADodge(new SideAfterDodge.Later(0.340F, 0.440F, 0.660F, 0.389F, 1.00F));
     }
 
     /** On the right of the enemy he turns to his left. The blow sends them off to the side, so neither body nor view goes after one of them. */
@@ -1532,7 +1532,7 @@ public final class SorcerySpecials {
                 SpecialPaths.jumpsAfter(HOOK_LEAP, HOOK_DEEPEST, 0.0F, () -> HOOK_FURTHER));
             TurnRound.addTo(blow, turn);
             TurnRound.maySetOutAt(blow, HOOK_LEAP.from() + 0.02F);
-            return blow.mayFollowADodge(new SideAfterDodge.Later(HOOK_LEAP.from(), 0.335F, HOOK_DEEPEST, 0.0F));
+            return blow.mayFollowADodge(new SideAfterDodge.Later(HOOK_LEAP.from(), 0.335F, HOOK_DEEPEST, 0.215F, 0.0F));
         });
         AnimationAccessor<MissAnimation> miss = builder.nextAccessor(file + "_miss", clip ->
             endsTurned(new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.LIVER_BLOW, 0.920F, 0.980F).movingOn()), turn.seenFrom(HOOKED)));
@@ -1556,7 +1556,7 @@ public final class SorcerySpecials {
             TurnRound.addTo(blow, new TurnRound.Turn(1.110F, turns, 0.100F, 0.700F));
             TurnRound.maySetOutAt(blow, 0.375F);
             // He turns his back and drops onto his hands, and the leg comes.
-            return blow.mayFollowADodge(new SideAfterDodge.Later(0.355F, 0.455F, BACK_KICK_ARRIVES, BACK_KICKS_FROM));
+            return blow.mayFollowADodge(new SideAfterDodge.Later(0.355F, 0.455F, BACK_KICK_ARRIVES, 1.066F, BACK_KICKS_FROM));
         });
         AnimationAccessor<MissAnimation> miss = builder.nextAccessor(file + "_miss", clip ->
             // He falls first and turns on the floor.

@@ -481,8 +481,8 @@ public final class BlowPauseGameTests {
     /**
      * The two ways out of the pause (the author's rule of Dec 24): go on with the series, or end it with a
      * special. The special really begins, out of every hit of every style, already at the first step. Before
-     * the hit window has closed nothing may follow. Itadori's slow special comes from neutral only, so out of his series he asks for the
-     * liver blow with its own key.
+     * the hit window has closed nothing may follow. Itadori's slow special comes from neutral only, so out of his series he asks for his
+     * counter with "back": it needs nobody, and the blow to the side goes round somebody.
      */
     @GameTest(template = "empty")
     public static void aSpecialEndsTheSeriesOutOfEveryPauseAtEveryStep(GameTestHelper helper) {
@@ -495,9 +495,9 @@ public final class BlowPauseGameTests {
                 data.setStyleStep(step);
                 for (AnimationAccessor<? extends AttackAnimation> hit : SorceryStyleHits.of(style).inEpicFightsOrder()) {
                     SkillContainer key = patch.getSkill(SkillSlots.WEAPON_INNATE);
-                    boolean toTheSide = style == FightingStyle.STEP_IN && SorceryStyleHits.of(style).combo().contains(hit);
+                    boolean withBack = style == FightingStyle.STEP_IN && SorceryStyleHits.of(style).combo().contains(hit);
                     CompoundTag held = new CompoundTag();
-                    held.putInt(StyleSpecialSkill.HELD, (toTheSide ? ChaseRules.Held.RIGHT : ChaseRules.Held.NONE).ordinal());
+                    held.putInt(StyleSpecialSkill.HELD, (withBack ? ChaseRules.Held.BACK : ChaseRules.Held.NONE).ordinal());
                     // The cooldown of the special is not asked here (SpecialCooldownGameTests).
                     SpecialCooldowns.clear(patch.getOriginal());
                     patch.playAnimationInstantly(hit);

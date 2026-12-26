@@ -1373,8 +1373,8 @@ public final class SpecialMoveGameTests {
         }
         int opens = (int) Math.ceil(clock.secondsUntil(running.clip.get().phases[0].preDelay) * 20.0 - 0.001) - 1;
         for (double ahead : new double[] {1.5, 2.0, 3.0, 4.0, 5.0, 6.5, 8.0}) {
-            if (PutAside.is(running.move) && ahead < 3.0) {
-                continue; // No key gives it, so nobody has drawn it for somebody so near.
+            if (PutAside.is(running.move) && (ahead < 3.0 || ahead > 6.5)) {
+                continue; // No key gives it, so nobody has drawn it for somebody so near, and its run-up ends short of somebody so far.
             }
             Mob zombie = put(helper, EntityType.ZOMBIE, 0.0);
             zombie.setPos(RUNWAY.x, RUNWAY.y, RUNWAY.z + ahead);

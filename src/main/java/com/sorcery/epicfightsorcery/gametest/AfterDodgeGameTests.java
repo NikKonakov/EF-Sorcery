@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
@@ -41,6 +42,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
@@ -151,7 +153,19 @@ public final class AfterDodgeGameTests {
             }
         }
         clock.setGameTime(before);
+        // The back kick sends him flying, and Base turns to where he is then.
+        boolean flies = move.equals(Optional.of(SpecialMove.BACK_KICK));
+        if (flies) {
+            enemy.goalSelector.removeAllGoals(goal -> true);
+            enemy.targetSelector.removeAllGoals(goal -> true);
+            enemy.setNoAi(false);
+        }
         for (int tick = 0; tick < TICKS && hit != NEVER && !TurnRound.hasTurned(patch); tick++) {
+            if (flies) {
+                EventHooks.fireEntityTickPre(enemy);
+                enemy.tick();
+                EventHooks.fireEntityTickPost(enemy);
+            }
             patch.preTick();
             if (patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof ActionAnimation clip) {
                 traveller.go(patch, clip);
@@ -185,12 +199,14 @@ public final class AfterDodgeGameTests {
                 boolean goesRound = expected.equals(Optional.of(SpecialMove.CHASE_ROUND)) || expected.equals(Optional.of(SpecialMove.LIVER_BLOW));
                 double most = 1.0 + (goesRound ? SorceryConfig.SPECIAL_ROUND_REACH : SorceryConfig.SPECIAL_AFTER_DODGE_STEP).get();
                 for (double ahead : AHEAD) {
-                    Seen seen = dodgeAndPress(helper, style, left, ahead, 0, Held.NONE, patch -> { });
+                    // The Brawler's way is in a track that a dedicated server does not load.
+                    Seen seen = SpecialMoveGameTests.withItsWay(SorcerySpecials.liverBlow(left).kick(),
+                        () -> dodgeAndPress(helper, style, left, ahead, 0, Held.NONE, patch -> { }));
                     LOGGER.info("{} dodges to the {}, a zombie {} blocks ahead: {}", style.id(), left ? "left" : "right", ahead, seen);
                     // With the blend into the dodge and the tick in which the state is worked out.
                     boolean atOnce = seen.waited != NEVER && seen.waited <= Math.ceil(free * 20.0F) + 3;
-                    // The sweep sends him off to the side, so its turn is the drawing's.
-                    boolean isThere = seen.isWhereItEnds() && seen.looksPast < (style == FightingStyle.BRACED ? 30.0 : 10.0);
+                    // The sweep sends him off to the side, so its turn is the drawing's; and whoever the back kick throws flies a little aside.
+                    boolean isThere = seen.isWhereItEnds() && seen.looksPast < (style == FightingStyle.BRACED ? 30.0 : style == FightingStyle.DIVERGENT ? 15.0 : 10.0);
                     if (!seen.move.equals(expected) || !isThere || !atOnce || seen.hit == NEVER || seen.isSafe || seen.stepped > most) {
                         wrong.add(style.id() + " to the " + (left ? "left" : "right") + ", " + ahead + " ahead, expected " + expected + ": " + seen);
                     }

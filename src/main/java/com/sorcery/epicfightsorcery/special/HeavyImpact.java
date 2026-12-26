@@ -100,7 +100,7 @@ public final class HeavyImpact {
     }
 
     /**
-     * Ahead of the player; away from him for a blow that goes round and for whoever dies of it at his side ({@link LastBlowKills}); between ahead and his side for the cartwheel. Somebody
+     * The way the player will face ({@link TurnRound}); away from him for a blow that goes round and for whoever dies of it at his side ({@link LastBlowKills}); between ahead and his side for the cartwheel. Somebody
      * right inside him has no way of his own, so he goes ahead too.
      */
     static Vec3 wayOf(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, SpecialHit hit) {
@@ -108,7 +108,7 @@ public final class HeavyImpact {
             return SpecialPaths.ahead(patch.getYRot() + (cast.toTheLeft ? -TO_THE_SIDE : TO_THE_SIDE));
         }
         Vec3 away = target.position().subtract(patch.getOriginal().position()).multiply(1.0, 0.0, 1.0).normalize();
-        return (hit.goesRound() || cast.takenAlong.contains(target)) && away.lengthSqr() > 0.0 ? away : SpecialPaths.ahead(patch.getYRot());
+        return (hit.goesRound() || cast.takenAlong.contains(target)) && away.lengthSqr() > 0.0 ? away : SpecialPaths.ahead(TurnRound.facesThen(patch));
     }
 
     /**
@@ -117,9 +117,9 @@ public final class HeavyImpact {
      * somebody who looks against the way the player faces, wherever the wheel has taken him meanwhile.
      */
     static void turns(ServerPlayerPatch player, SpecialCast cast, LivingEntity target, SpecialHit hit) {
-        if (cast.extendsTheSeries && !(target instanceof Player)) {
-            // He will stand in front of him, who has not turned.
-            target.lookAt(EntityAnchorArgument.Anchor.FEET, target.position().subtract(SpecialPaths.ahead(player.getYRot())));
+        if ((cast.extendsTheSeries || hit.leavesHimStanding()) && !(target instanceof Player)) {
+            // He will stand in front of him, and his own clip takes him back along that line.
+            target.lookAt(EntityAnchorArgument.Anchor.FEET, target.position().subtract(SpecialPaths.ahead(TurnRound.facesThen(player))));
             return;
         }
         turnsTo(target, hit.throwsToHisSide() ? target.position().subtract(SpecialPaths.ahead(player.getYRot())) : player.getOriginal().position());

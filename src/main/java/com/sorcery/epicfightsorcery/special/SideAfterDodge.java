@@ -37,9 +37,10 @@ public final class SideAfterDodge {
      * @param skips    seconds left out at the beginning
      * @param planted  his feet or hands are down for the blow: until here he may go to the enemy
      * @param arrives  the blow is there
+     * @param aside    blocks the drawing has gone to its side when it begins there. A dedicated server cannot read them in every clip
      * @param standOff blocks between him and the enemy's middle at that moment, along the way he faces; 0 is beside the enemy, less than 0 behind him
      */
-    public record Later(float skips, float planted, float arrives, float standOff) {}
+    public record Later(float skips, float planted, float arrives, float aside, float standOff) {}
 
     /** What the key gives. @param yaw the way he turns to, so that the enemy stands where the drawing has him */
     record Aim(SpecialMove move, boolean toTheLeft, float yaw, @Nullable LivingEntity enemy) {}
@@ -72,7 +73,7 @@ public final class SideAfterDodge {
         }
         double away = Math.max(0.01, enemy.position().subtract(player.position()).horizontalDistance());
         // At its own beginning the enemy stood in front of him, and the way aside has put him beside that line.
-        float beside = clip.getCoord().getInterpolatedTranslation(clip.later().skips()).x;
+        float beside = toTheLeft ? -clip.later().aside() : clip.later().aside();
         return new Aim(move, toTheLeft, SpecialPaths.yawTo(player, enemy) + (float) Math.toDegrees(Math.asin(Mth.clamp(beside / away, -1.0, 1.0))), enemy);
     }
 
