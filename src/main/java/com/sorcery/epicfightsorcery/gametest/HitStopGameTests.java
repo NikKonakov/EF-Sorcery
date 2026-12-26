@@ -238,6 +238,7 @@ public final class HitStopGameTests {
         for (FightingStyle style : FightingStyle.values()) {
             clips.addAll(List.of(SorceryStyleHits.of(style).inEpicFightsOrder()));
             clips.add(SorceryDefense.of(style).answer());
+            clips.add(SorceryDefense.of(style).zone());
         }
         for (SpecialMove move : SpecialMove.values()) {
             clips.add(SorcerySpecials.of(move));

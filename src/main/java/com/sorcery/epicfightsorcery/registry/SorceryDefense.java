@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.defense.DefensePaths;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.defense.GuardPunish;
+import com.sorcery.epicfightsorcery.defense.GuardZone;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.OrdinaryHit;
@@ -38,7 +39,7 @@ import yesman.epicfight.skill.guard.GuardSkill.BlockType;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Block, parry, answer, dash and dodges of the four bare-hand fighting styles: ten clips each, one more for Folding
+ * Block, parry, answer, dash and dodges of the four bare-hand fighting styles: eleven clips each, one more for Folding
  * (the author's pick of Dec 24). They took the place of the crossed forearms every style shared, of Epic Fight's sword
  * parries and, with bare hands, of its Step.
  * <p>
@@ -55,8 +56,9 @@ public final class SorceryDefense {
      * @param guard   held while the block is up, a loop; drawn over the walk ({@code biped/skill/data/<name>.json})
      * @param recoil  a blocked blow
      * @param parries one for each arm, played in turn
-     * @param answer  the counter after a blow that was stopped or dodged
+     * @param answer  the counter after a blow that was parried or dodged
      * @param punish  the quick blow out of the raised guard
+     * @param zone    the small sweep when he lets go of the guard after a blocked blow
      * @param steps   the dash and the three dodges
      */
     public record Clips(AnimationAccessor<StaticAnimation> guard,
@@ -64,6 +66,7 @@ public final class SorceryDefense {
                         List<AnimationAccessor<GuardAnimation>> parries,
                         AnimationAccessor<ComboAttackAnimation> answer,
                         AnimationAccessor<GuardPunish> punish,
+                        AnimationAccessor<GuardZone> zone,
                         Map<DefenseMove, AnimationAccessor<DefenseStep>> steps) {
 
         public AnimationAccessor<DefenseStep> step(DefenseMove move) {
@@ -77,6 +80,12 @@ public final class SorceryDefense {
     private static final float PARRY_STANDS = 0.24F;
     /** The arm has met the blow. When a Punish follows, it begins here. */
     private static final float PARRY_GOES_OVER = 0.10F;
+    /**
+     * The Zone lands at the same moment for every style, 0.35 seconds after the key with the blend and in Epic Fight's ticks: he has to
+     * be out of the block before the next blow of a crowd, half a second after the last one.
+     */
+    private static final float ZONE_OPENS = 0.29F;
+    private static final float ZONE_CLOSES = 0.37F;
 
     /**
      * Braced pushes his arms out in the recoil at this moment: before the next blow of a crowd can land (half a
@@ -104,19 +113,30 @@ public final class SorceryDefense {
         return dashRound;
     }
 
-    /** Is this the name of the answer of one of the styles? Null, "no clip", is none. */
+    /** Does this clip take the place of a hit of the series, which goes on after it: the counter or the Zone? Null, "no clip", does not. */
     public static boolean isAnswer(@Nullable ResourceLocation clip) {
-        return CLIPS.values().stream().anyMatch(clips -> clips.answer().registryName().equals(clip));
+        return blowOf(clip).filter(blow -> blow != OrdinaryHit.PUNISH).isPresent();
     }
 
     /** Which of the blows that stand in no list of a moveset this clip is; empty for every other clip, and for null, "no clip". */
     public static Optional<OrdinaryHit> blowOf(@Nullable ResourceLocation clip) {
-        return isAnswer(clip) ? Optional.of(OrdinaryHit.COUNTER) : isPunish(clip) ? Optional.of(OrdinaryHit.PUNISH) : Optional.empty();
+        for (Clips clips : CLIPS.values()) {
+            if (clips.answer().registryName().equals(clip)) {
+                return Optional.of(OrdinaryHit.COUNTER);
+            }
+            if (clips.punish().registryName().equals(clip)) {
+                return Optional.of(OrdinaryHit.PUNISH);
+            }
+            if (clips.zone().registryName().equals(clip)) {
+                return Optional.of(OrdinaryHit.ZONE);
+            }
+        }
+        return Optional.empty();
     }
 
     /** Is this the name of the Punish of one of the styles? Null, "no clip", is none. */
     public static boolean isPunish(@Nullable ResourceLocation clip) {
-        return CLIPS.values().stream().anyMatch(clips -> clips.punish().registryName().equals(clip));
+        return blowOf(clip).filter(OrdinaryHit.PUNISH::equals).isPresent();
     }
 
     /** Adds the block of a style to its moveset. The clip for a broken guard stays Epic Fight's ({@code cemoves/BareHandGuard}). */
@@ -134,22 +154,22 @@ public final class SorceryDefense {
         put(builder, FightingStyle.DIVERGENT,
             builder.nextAccessor("biped/skill/divergent_fist_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.DIVERGENT, 0.500F, 0.600F, 0.660F, SorceryStyleHits.LEFT_FIST)),
-            0.095F, new Times(0.34F, 0.36F, 0.30F), new Times(0.25F, 0.14F, 0.11F), SpecialPaths.stopsInFront(1.1F));
+            0.095F, 0.640F, SorceryStyleHits.RIGHT_FOOT, new Times(0.34F, 0.36F, 0.30F), new Times(0.25F, 0.14F, 0.11F), SpecialPaths.stopsInFront(1.1F));
         // Always at the enemy: the longest dash; the dodge aside is a wide step that goes forward too, and no dodge breaks the series.
         put(builder, FightingStyle.STEP_IN,
             builder.nextAccessor("biped/skill/compact_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.STEP_IN, 0.460F, 0.560F, 0.620F, SorceryStyleHits.RIGHT_FIST)),
-            0.085F, new Times(0.40F, 0.30F, 0.26F), new Times(0.35F, 0.15F, 0.11F), SpecialPaths.stopsInFront(1.0F));
+            0.085F, 0.420F, SorceryStyleHits.RIGHT_FIST, new Times(0.40F, 0.30F, 0.26F), new Times(0.35F, 0.15F, 0.11F), SpecialPaths.stopsInFront(1.0F));
         // The rock: a shoulder that goes through a crowd from the first step on.
         put(builder, FightingStyle.BRACED,
             builder.nextAccessor("biped/skill/planted_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.BRACED, 0.535F, 0.640F, 0.700F, 0.700F, SorceryStyleHits.BRACED_RIGHT)),
-            0.110F, new Times(0.48F, 0.36F, 0.34F), new Times(0.40F, 0.17F, 0.15F), null);
+            0.110F, 0.450F, SorceryStyleHits.BRACED_RIGHT, new Times(0.48F, 0.36F, 0.34F), new Times(0.40F, 0.17F, 0.15F), null);
         // Out of reach: cartwheels aside, and back a hop in which he nearly falls.
         put(builder, FightingStyle.FOLDING,
             builder.nextAccessor("biped/skill/loose_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.FOLDING, 0.520F, 0.620F, 0.660F, SorceryStyleHits.RIGHT_FIST)),
-            0.095F, new Times(0.44F, 0.70F, 0.40F), new Times(0.38F, 0.50F, 0.13F), SpecialPaths.stopsInFront(1.1F));
+            0.095F, 0.640F, SorceryStyleHits.RIGHT_FIST, new Times(0.44F, 0.70F, 0.40F), new Times(0.38F, 0.50F, 0.13F), SpecialPaths.stopsInFront(1.1F));
         dashRound = builder.nextAccessor("biped/skill/loose_b_burst_round", clip -> {
             DefenseStep step = new DefenseStep(clip, FightingStyle.FOLDING, DefenseMove.DASH, 0.48F);
             MoveCoordSetter way = DefensePaths.roundTheFirst();
@@ -173,12 +193,14 @@ public final class SorceryDefense {
 
     /**
      * @param punishLands when the fist of the Punish is there
+     * @param zoneStands  when he stops after the Zone, on both feet
+     * @param zoneLimb    what is drawn to hit in it
      * @param free        from when on he is free again
      * @param lands       the foot that carries him comes down after the way, and that is heard; the other follows
      * @param dashWay     how the dash is fitted to somebody in the way; null = it goes on through
      */
     private static void put(AnimationBuilder builder, FightingStyle style, AnimationAccessor<ComboAttackAnimation> answer, float punishLands,
-                            Times free, Times lands, MoveCoordSetter dashWay) {
+                            float zoneStands, SorceryStyleHits.Limb zoneLimb, Times free, Times lands, MoveCoordSetter dashWay) {
         String name = "biped/skill/" + SorceryStandardMotions.filePrefix(style) + "_b_";
         Map<DefenseMove, AnimationAccessor<DefenseStep>> steps = new EnumMap<>(DefenseMove.class);
         for (DefenseMove move : DefenseMove.values()) {
@@ -215,7 +237,8 @@ public final class SorceryDefense {
             builder.nextAccessor(name + "guard_hit", clip -> recoil(clip, style)),
             List.of(builder.nextAccessor(name + "parry_r", clip -> parry(clip)),
                 builder.nextAccessor(name + "parry_l", clip -> parry(clip))),
-            answer, builder.nextAccessor(name + "punish", clip -> new GuardPunish(clip, style, punishLands)), steps));
+            answer, builder.nextAccessor(name + "punish", clip -> new GuardPunish(clip, style, punishLands)),
+            builder.nextAccessor(name + "zone", clip -> SorceryStyleHits.zone(clip, style, ZONE_OPENS, ZONE_CLOSES, zoneStands, zoneLimb)), steps));
     }
 
     private static String fileOf(DefenseMove move) {

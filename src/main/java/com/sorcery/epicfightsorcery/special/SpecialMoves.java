@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.defense.GuardZone;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
@@ -991,12 +992,17 @@ public final class SpecialMoves {
 
     /**
      * Does a blow that reaches this one now only hurt him? He neither staggers nor flies, and what he does goes on: a clip with
-     * {@link SpecialAnimation#withHyperArmor hyper armor} until its blow has landed, and Todo when the blow he was braced for has come. In the
-     * second part of a special it does not even hurt him ({@link #isUntouchable}).
+     * {@link SpecialAnimation#withHyperArmor hyper armor} until its blow has landed, the Zone out of a block until then too, and Todo when
+     * the blow he was braced for has come. In the second part of a special it does not even hurt him ({@link #isUntouchable}).
      * Everything that stuns or pushes asks here ({@code combat/Stuns}, {@link #push}, Epic Fight's own events).
      */
     public static boolean cannotBeBrokenOff(LivingEntity target) {
-        return target instanceof ServerPlayer player && player.isAlive() && (hasHyperArmor(player) || standsFirm(player) || isUntouchable(player));
+        return target instanceof ServerPlayer player && player.isAlive() && (hasHyperArmor(player) || standsFirm(player) || isUntouchable(player) || isInAZone(player));
+    }
+
+    private static boolean isInAZone(ServerPlayer player) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        return patch != null && GuardZone.isOnItsWay(patch);
     }
 
     private static boolean hasHyperArmor(ServerPlayer player) {

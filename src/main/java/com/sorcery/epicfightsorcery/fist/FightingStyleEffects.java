@@ -72,7 +72,7 @@ import yesman.epicfight.world.damagesource.StunType;
  *       numbers ({@link FightingStyleRules.Finisher}). Before the hit deals its damage, Epic
  *       Fight's own stun for that hit is switched off; after the damage is known, the style's
  *       stun and push are applied, if the hit took health. See {@link #finish}. The counter after a
- *       block, a parry or a dodge goes the same way with numbers of its own ({@code defense/DefenseNumbers}).</li>
+ *       parry or a dodge goes the same way with numbers of its own ({@code defense/DefenseNumbers}).</li>
  * </ol>
  * The default style starts with multipliers of 1, so its damage and speed are what they were before styles existed.
  */
@@ -217,7 +217,8 @@ public final class FightingStyleEffects {
             source.attachDamageModifier(ValueModifier.multiplier(modifiers.fistDamage()));
         }
 
-        boolean isAnswer = source.getAnimation() != null && SorceryDefense.isAnswer(source.getAnimation().registryName());
+        Optional<OrdinaryHit> outsideTheSeries = source.getAnimation() == null ? Optional.empty() : SorceryDefense.blowOf(source.getAnimation().registryName());
+        boolean isCounter = outsideTheSeries.filter(OrdinaryHit.COUNTER::equals).isPresent();
         if (SorceryStyleHits.isLateRam(source.getAnimation()) && source.getAnimation().get() instanceof SprintHit drag) {
             source.attachDamageModifier(ValueModifier.multiplier(SorceryConfig.damage(DamageKey.RAM_LATE)));
             // He keeps him no longer than he is busy himself, or to come late would be the better choice.
@@ -230,13 +231,12 @@ public final class FightingStyleEffects {
         }
         // A splash comes with the clip of the last hit and has a number of its own. A special is in no list: SpecialAnimation has its number.
         if (!HitSplash.isStriking()) {
-            Optional<OrdinaryHit> hit = source.getAnimation() == null ? Optional.empty()
-                : SorceryDefense.blowOf(source.getAnimation().registryName()).or(() -> ordinaryHit(patch, source.getAnimation()));
+            Optional<OrdinaryHit> hit = outsideTheSeries.or(() -> ordinaryHit(patch, source.getAnimation()));
             hit.map(which -> SorceryConfig.damage(DamageKey.of(style.get(), which))).filter(damage -> damage != 1.0F)
                 .ifPresent(damage -> source.attachDamageModifier(ValueModifier.multiplier(damage)));
         }
-        FightingStyleRules.Finisher finisher = isAnswer ? SorceryConfig.defense(style.get()).answer() : SorceryConfig.styleFinisher(style.get());
-        if (finisher.isNone() || HitSplash.isStriking() || !isAnswer && !isLastGroundHit(patch, source.getAnimation())) {
+        FightingStyleRules.Finisher finisher = isCounter ? SorceryConfig.defense(style.get()).answer() : SorceryConfig.styleFinisher(style.get());
+        if (finisher.isNone() || HitSplash.isStriking() || !isCounter && !isLastGroundHit(patch, source.getAnimation())) {
             return;
         }
         if (finisher.stuns()) {
@@ -245,7 +245,7 @@ public final class FightingStyleEffects {
             source.setStunType(StunType.NONE);
         }
         pending = new Pending(player, event.getTarget(), style.get(), finisher,
-            isAnswer ? Stuns::apply : reactionTo(style.get(), source.getAnimation()), isAnswer ? Kind.COUNTER : Kind.LAST_HIT, player.level().getGameTime());
+            isCounter ? Stuns::apply : reactionTo(style.get(), source.getAnimation()), isCounter ? Kind.COUNTER : Kind.LAST_HIT, player.level().getGameTime());
     }
 
     private static Reaction reactionTo(FightingStyle style, @Nullable AnimationAccessor<? extends StaticAnimation> lastHit) {

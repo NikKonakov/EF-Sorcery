@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.WhipAnimation;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.defense.GuardZone;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
@@ -215,7 +216,7 @@ public final class SorceryStyleHits {
     /** The side kick goes straight ahead. The box on the knee meets who stands so close that the foot is past him. */
     private static final Limb SIDE_KICK = body -> strikers(
         JointColliderPair.of(body.legL, FOOT), JointColliderPair.of(body.legL, ColliderPreset.FIST));
-    private static final Limb RIGHT_FOOT = body -> strikers(JointColliderPair.of(body.legR, FOOT));
+    static final Limb RIGHT_FOOT = body -> strikers(JointColliderPair.of(body.legR, FOOT));
     private static final Limb BOTH_FEET = body -> strikers(JointColliderPair.of(body.legR, FOOT), JointColliderPair.of(body.legL, FOOT));
     /**
      * He throws all of himself behind the knee, so whoever is in front of his body is met too, from the floor up to the chest: the knee
@@ -451,6 +452,19 @@ public final class SorceryStyleHits {
         answer.addProperty(AttackPhaseProperty.HIT_SOUND, BlowSounds.hit(style, HitKind.LAST));
         answer.addProperty(AttackPhaseProperty.SWING_SOUND, BlowSounds.swing(style, HitKind.LAST));
         return answer;
+    }
+
+    /**
+     * The Zone out of a block ({@link SorceryDefense}). It strikes, sounds and stands like {@link #answer}, only that it meets everybody
+     * around him ({@link GuardZone}).
+     */
+    static GuardZone zone(AnimationAccessor<GuardZone> clip, FightingStyle style, float opens, float closes, float stands, Limb limb) {
+        GuardZone zone = new GuardZone(clip, opens, closes, stands, limb.of(Armatures.BIPED.get()));
+        struck(zone);
+        zone.addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST);
+        zone.addProperty(AttackPhaseProperty.HIT_SOUND, BlowSounds.hit(style, HitKind.LAST));
+        zone.addProperty(AttackPhaseProperty.SWING_SOUND, BlowSounds.swing(style, HitKind.LAST));
+        return pause(zone, closes, stands, closes);
     }
 
     /** The pause after the blow. The same length for every hit of every style. */

@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
+import com.sorcery.epicfightsorcery.combat.HeldStill;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -77,6 +78,8 @@ public final class DefenseGameTests {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int MORE_TICKS_THAN_ANY_CLIP = 60;
     private static final float TICK = 0.05F;
+    /** Health of a mob that is to live through everything. */
+    private static final float TOUGH = 200.0F;
     /** A crowd: Epic Fight lets nothing hit him for so long after a blocked blow. */
     private static final int TICKS_BETWEEN_BLOWS = 10;
 
@@ -162,8 +165,9 @@ public final class DefenseGameTests {
     // =====================================================================
 
     /**
-     * In every style: a blocked blow plays the style's recoil, a parried one its parry, and the next punch is the
-     * style's answer. The punch after that is the first of the series, which the answer has not used up.
+     * In every style: a blocked blow plays the style's recoil, a parried one its parry, and with the guard let go the
+     * next punch is the style's Zone after a block and its counter after a parry. The punch after that is the first of the series,
+     * which neither has used up.
      */
     @GameTest(template = "empty")
     public static void everyStyleBlocksParriesAndAnswersItsOwnWay(GameTestHelper helper) {
@@ -187,7 +191,7 @@ public final class DefenseGameTests {
                     wrong.add(what + ": stopped " + stopped + ", plays " + playing(patch) + ", answer open " + isOpen(player));
                 }
                 patch.resetHolding();
-                boolean answers = punchAsSoonAsItMay(patch) && plays(patch, own.answer());
+                boolean answers = punchAsSoonAsItMay(patch) && plays(patch, parry ? own.answer() : own.zone());
                 String first = playing(patch);
                 boolean closed = !isOpen(player);
                 patch.preTick();
@@ -242,11 +246,10 @@ public final class DefenseGameTests {
 
     /**
      * Three of them around him, a blow every half second, each a plain block. After the last one he lets go of the key and clicks
-     * at once: the counter begins in that very tick, in the middle of the recoil. Whether it lands before the fourth blow does stands
-     * in the log; nothing protects him in it.
+     * at once: the Zone begins in that very tick, in the middle of the recoil, and lands before the fourth blow would.
      */
     @GameTest(template = "empty")
-    public static void outOfABlockInACrowdTheCounterBeginsAtOnce(GameTestHelper helper) {
+    public static void outOfABlockInACrowdTheZoneComesFirst(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
             ServerPlayerPatch patch = fighter(helper, "sorcery_defense_crowd", style);
@@ -261,14 +264,66 @@ public final class DefenseGameTests {
             }
             patch.getSkill(SkillSlots.GUARD).requestCancel(patch, null);
             boolean lowered = !patch.isHoldingAny();
-            boolean begins = punch(patch) && plays(patch, SorceryDefense.of(style).answer());
+            boolean begins = punch(patch) && plays(patch, SorceryDefense.of(style).zone());
             float health = totalHealth(crowd);
             ticks(patch, TICKS_BETWEEN_BLOWS);
-            LOGGER.info("Counter out of a crowd, {}: has landed when the next blow comes {}", style.id(), totalHealth(crowd) < health);
-            if (!stopped || !lowered || !begins) {
-                wrong.add(style.id() + ": all three blocked " + stopped + ", guard down " + lowered + ", counter begins at once " + begins + ", plays " + playing(patch));
+            boolean landed = totalHealth(crowd) < health;
+            if (!stopped || !lowered || !begins || !landed) {
+                wrong.add(style.id() + ": all three blocked " + stopped + ", guard down " + lowered + ", Zone begins at once " + begins
+                    + ", has landed when the next blow comes " + landed + ", plays " + playing(patch));
             }
             crowd.forEach(Mob::discard);
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * The Zone hurts everybody in front of him and at both sides once and stuns them, a slime too, and nobody behind him. Until it lands
+     * a blow costs him health and stuns him not; after it he can be stunned again. The series begins with its first hit after it.
+     */
+    @GameTest(template = "empty")
+    public static void theZoneMeetsEverybodyAroundHimAndIsNotBrokenOff(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_defense_zone", style);
+            Mob ahead = toughMob(helper, EntityType.ZOMBIE, 0.0, 1.4);
+            Mob left = toughMob(helper, EntityType.ZOMBIE, 1.4, 0.1);
+            Mob right = toughMob(helper, EntityType.ZOMBIE, -1.4, 0.1);
+            Mob slime = toughMob(helper, EntityType.SLIME, 1.0, 1.0);
+            Mob behind = toughMob(helper, EntityType.ZOMBIE, 0.0, -1.4);
+            Mob far = toughMob(helper, EntityType.ZOMBIE, 0.0, 3.5);
+            List<Mob> everybody = List.of(ahead, left, right, slime, behind, far);
+            AnimationAccessor<? extends StaticAnimation> zone = SorceryDefense.of(style).zone();
+            raiseGuardForAPlainBlock(helper, patch);
+            blow(patch, ahead);
+            patch.resetHolding();
+            boolean begins = punch(patch) && plays(patch, zone);
+
+            boolean firm = true;
+            boolean hurts = false;
+            int landsAfter = 0;
+            while (landsAfter < MORE_TICKS_THAN_ANY_CLIP && ahead.getHealth() == TOUGH) {
+                firm &= !SpecialMoveGameTests.stunsHim(patch);
+                hurts |= blow(patch, behind).dealtDamage();
+                patch.preTick();
+                landsAfter++;
+            }
+            List<Boolean> stunned = everybody.stream().map(mob -> TrainingDummy.isStunned(mob) || HeldStill.isHeld(mob)).toList();
+            List<Float> once = everybody.stream().map(mob -> TOUGH - mob.getHealth()).toList();
+            ticks(patch, TICKS_BETWEEN_BLOWS);
+            boolean soft = SpecialMoveGameTests.stunsHim(patch);
+            List<Float> lost = everybody.stream().map(mob -> TOUGH - mob.getHealth()).toList();
+            boolean met = lost.equals(once) && lost.subList(0, 4).stream().allMatch(health -> health > 0.0F)
+                && lost.subList(4, 6).stream().allMatch(health -> health == 0.0F);
+            boolean series = punchAsSoonAsItMay(patch) && plays(patch, SorceryStyleHits.of(style).combo().get(0));
+            if (!begins || landsAfter > 8 || !firm || !hurts || !soft || !met || !stunned.equals(List.of(true, true, true, true, false, false)) || !series) {
+                wrong.add(style.id() + ": begins " + begins + ", lands after " + landsAfter + " ticks, not broken off before " + firm + ", but hurt " + hurts
+                    + ", can be stunned after it " + soft + "; ahead, left, right, slime, behind, far lost " + lost + ", stunned " + stunned
+                    + "; the series begins with its first hit " + series + " and plays " + playing(patch));
+            }
+            everybody.forEach(Mob::discard);
             leave(patch);
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
@@ -476,11 +531,16 @@ public final class DefenseGameTests {
     }
 
     private static Mob toughZombie(GameTestHelper helper, double ahead) {
-        Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, ahead);
-        zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
-        zombie.setHealth(200.0F);
-        zombie.setDeltaMovement(Vec3.ZERO);
-        return zombie;
+        return toughMob(helper, EntityType.ZOMBIE, 0.0, ahead);
+    }
+
+    private static Mob toughMob(GameTestHelper helper, EntityType<? extends Mob> type, double toTheLeft, double ahead) {
+        Mob mob = SpecialMoveGameTests.put(helper, type, ahead);
+        mob.setPos(mob.position().add(toTheLeft, 0.0, 0.0));
+        mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(TOUGH);
+        mob.setHealth(TOUGH);
+        mob.setDeltaMovement(Vec3.ZERO);
+        return mob;
     }
 
     // =====================================================================

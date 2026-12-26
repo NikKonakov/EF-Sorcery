@@ -101,7 +101,7 @@ public final class DamageConfigGameTests {
         helper.succeed();
     }
 
-    /** The series, the sprint, the air, the counter and the Punish behind them: the order of {@link OrdinaryHit}. */
+    /** The series, the sprint, the air, the counter, the Punish and the Zone behind them: the order of {@link OrdinaryHit}. */
     private static List<StaticAnimation> ordinaryClips(FightingStyle style) {
         List<StaticAnimation> clips = new ArrayList<>();
         for (var clip : SorceryStyleHits.of(style).inEpicFightsOrder()) {
@@ -109,6 +109,7 @@ public final class DamageConfigGameTests {
         }
         clips.add(SorceryDefense.of(style).answer().get());
         clips.add(SorceryDefense.of(style).punish().get());
+        clips.add(SorceryDefense.of(style).zone().get());
         return clips;
     }
 

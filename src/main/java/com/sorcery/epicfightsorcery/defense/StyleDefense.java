@@ -55,10 +55,11 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * and 7). The clips are in {@code registry/SorceryDefense}, the numbers in {@link DefenseNumbers}, the key in
  * {@link StyleDodgeSkill}. What is here:
  * <ul>
- *   <li><b>For every style:</b> what a block costs, and the <b>answer</b>: after a blow that was blocked, parried or
+ *   <li><b>For every style:</b> what a block costs, and the <b>answer</b>: after a blow that was parried or
  *       dodged the next punch is a counter of the style's own. It takes the place of one punch of the series, which
- *       goes on after it where it was. Out of the raised guard, after a block, it is the <b>Punish</b>: a quick light
- *       blow, and the guard stays. After a parry the Punish comes by itself ({@link GuardPunish}).</li>
+ *       goes on after it where it was. After a block there are two others (the author, Dec 26): with the guard still
+ *       up the <b>Punish</b>, a quick light blow, and the guard stays ({@link GuardPunish}); with the guard let go the
+ *       <b>Zone</b>, a small sweep around him ({@link GuardZone}). After a parry the Punish comes by itself.</li>
  *   <li><b>Plain, shield and answer:</b> his guard stays up during the dash.</li>
  *   <li><b>Step-in, always at the enemy:</b> all in numbers and clips: he walks on behind the guard, his dodge aside
  *       is a wide step that takes him forward too, and no dodge breaks the series. Under the foot that pushes him off
@@ -170,7 +171,7 @@ public final class StyleDefense {
         stateOf(player).open(now(player), Math.round(SorceryConfig.STYLE_ANSWER_SECONDS.get().floatValue() * 20.0F), by);
     }
 
-    /** Epic Fight is about to choose the next punch. While the answer is open, the counter is played in its place. */
+    /** Epic Fight is about to choose the next punch. While the answer is open, the counter or the Zone is played in its place. */
     private static void beforePunch(ComboAttackEvent event) {
         ServerPlayerPatch patch = event.getPlayerPatch();
         ServerPlayer player = patch.getOriginal();
@@ -192,12 +193,14 @@ public final class StyleDefense {
         }
         state.close();
         event.cancel();
-        patch.playAnimationSynchronized(SorceryDefense.of(style.get()).answer(), 0.0F);
+        boolean outOfABlock = opening.get() == Opening.BLOCK || opening.get() == Opening.DASH_BLOCK;
+        SorceryDefense.Clips clips = SorceryDefense.of(style.get());
+        patch.playAnimationSynchronized(outOfABlock ? clips.zone() : clips.answer(), 0.0F);
         // As after Epic Fight's own punch out of a run: the next one starts from standing.
         player.setSprinting(false);
         patch.resetSprintTickCount();
         patch.updateEntityState();
-        FightLog.note(player, "The punch is the answer to " + opening.get().words() + ".");
+        FightLog.note(player, "The punch is the " + (outOfABlock ? "Zone after " : "counter after ") + opening.get().words() + ".");
     }
 
     // =====================================================================

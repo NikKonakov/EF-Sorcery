@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.GuardPunish;
+import com.sorcery.epicfightsorcery.defense.GuardZone;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
@@ -177,7 +178,7 @@ public final class HoldStun {
      * A punch is about to deal its damage. Epic Fight stuns for it by itself right after this. That stun gets
      * the length of the hold, see {@link #lengthOfPunch}; in the enemy's turn it is switched off, a stagger only in
      * the turn after the limit. The hit out of a sprint holds for a time of its own, a setting of its style
-     * ({@code style.<name>.sprint.sprintStunSeconds}), a Punish for a shorter one, and never whom Epic Fight protects from stuns.
+     * ({@code style.<name>.sprint.sprintStunSeconds}), a Punish and a Zone for theirs, and never whom Epic Fight protects from stuns.
      */
     private static void beforePunch(DealDamageEvent.Pre event) {
         punch = null;
@@ -190,6 +191,14 @@ public final class HoldStun {
         }
         // Null for a hit without a clip.
         boolean outOfASprint = source.getAnimation() != null && source.getAnimation().get() instanceof SprintHit;
+        boolean zone = source.getAnimation() != null && source.getAnimation().get() instanceof GuardZone;
+        if (zone && HeldStill.fits(target)) {
+            // A punch holds nobody Epic Fight does not animate, but this one has to get him out of a crowd of slimes too.
+            int granted = rulesOf(target).contact(now(target), player.getUUID(), ticks(SorceryConfig.STYLE_ZONE_STUN_SECONDS), limits());
+            standsStill(target, granted);
+            remember(player, target, "the Zone met him", granted);
+            return;
+        }
         if (holdable(target) == null) {
             // Epic Fight gives the stun of a hold to everybody. Whoever it protects from stuns keeps his feet in front of a run too.
             if (outOfASprint && !(target instanceof Player) && !Stuns.canBeStunned(target)) {
@@ -203,7 +212,7 @@ public final class HoldStun {
         boolean punish = source.getAnimation() != null && source.getAnimation().get() instanceof GuardPunish;
         // A light blow, but never shorter than what holds him already: after a parry that is the longer one.
         int ticks = punish ? Math.max(ticks(SorceryConfig.STYLE_PUNISH_FLINCH_SECONDS), ticksLeft(target))
-            : ticks(outOfASprint ? SorceryConfig.sprintOf(style).stun() : SorceryConfig.HOLD_AFTER_HIT_SECONDS);
+            : ticks(zone ? SorceryConfig.STYLE_ZONE_STUN_SECONDS : outOfASprint ? SorceryConfig.sprintOf(style).stun() : SorceryConfig.HOLD_AFTER_HIT_SECONDS);
         if (outOfASprint && ticks <= 0) {
             source.setStunType(StunType.NONE);
         }

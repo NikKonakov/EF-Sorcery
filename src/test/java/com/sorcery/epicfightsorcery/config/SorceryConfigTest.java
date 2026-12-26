@@ -174,6 +174,10 @@ class SorceryConfigTest {
         keys.put("style.punish.punishFlinchSeconds", null);
         keys.put("style.punish.punishStamina", 0.0);
         keys.put("style.punish.punishAfterParry", true);
+        // The Zone, the same day: small, and the same for every style.
+        keys.put("style.guardZone.zoneReach", 2.0);
+        keys.put("style.guardZone.zoneDegrees", 180.0);
+        keys.put("style.guardZone.zoneStunSeconds", 0.5);
         for (String style : List.of("divergent", "itadori", "todo", "mahito")) {
             for (String key : List.of("blockCost", "guardWalk", "dashStamina", "dodgeStamina", "dashProtectedSeconds",
                 "dodgeProtectedSeconds", "dodgeRestSeconds", "answerStunSeconds", "answerPushBlocks")) {
