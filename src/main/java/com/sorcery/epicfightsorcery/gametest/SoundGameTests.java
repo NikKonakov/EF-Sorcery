@@ -19,7 +19,6 @@ import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
-import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.sound.CrowdSound;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -41,6 +40,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
@@ -479,6 +479,47 @@ public final class SoundGameTests {
         helper.succeed();
     }
 
+    /** The kicks and Final Blow have hits of their own, so that what hurts more also sounds stronger (the author, Dec 26). */
+    @GameTest(template = "empty")
+    public static void heavyKicksAndFinalBlowHaveTheirOwnHits(GameTestHelper helper) {
+        ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_kicks");
+        ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        SorceryPlayers.get(player).awaken();
+        for (SpecialMove move : List.of(SpecialMove.FLYING_KICK, SpecialMove.BACK_KICK, SpecialMove.DROPKICK)) {
+            assertLandsWith(helper, patch, (SpecialAnimation) SorcerySpecials.of(move).get(), SorcerySounds.HIT_MASSIVE_KICK);
+        }
+        for (SpecialMove move : List.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN, SpecialMove.CHASE_ROUND, SpecialMove.CHASE_OFF)) {
+            assertLandsWith(helper, patch, (SpecialAnimation) SorcerySpecials.of(move).get(), SorcerySounds.HIT_QUICK_KICK);
+        }
+        assertLandsWith(helper, patch, SorcerySpecials.FINAL_BLOW.get(), SorcerySounds.HIT_FINAL);
+        SorceryPlayers.get(player).reset();
+        helper.succeed();
+    }
+
+    /** A heavy special has a depth under its hit and a gust when the enemy flies, each once. Final Blow has the depth in its own hit, a short hook neither. */
+    @GameTest(template = "empty")
+    public static void aHeavySpecialIsHeardToWeighAndToThrow(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (SpecialMove move : List.of(SpecialMove.BACK_KICK, SpecialMove.FINAL_BLOW, SpecialMove.LIVER_BLOW)) {
+            ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_sound_weight",
+                move == SpecialMove.BACK_KICK ? FightingStyle.DIVERGENT : FightingStyle.STEP_IN);
+            ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+            Zombie zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
+            zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+            zombie.setHealth(200.0F);
+            List<SoundEvent> sounds = heard(() -> SpecialMoveGameTests.play(patch, move, time -> {}));
+            long weights = sounds.stream().filter(sound -> sound == SorcerySounds.IMPACT_WEIGHT.get()).count();
+            long gusts = sounds.stream().filter(sound -> sound == SorcerySounds.IMPACT_THROWN.get()).count();
+            if (zombie.getHealth() == 200.0F || weights != (move == SpecialMove.BACK_KICK ? 1 : 0) || gusts != (move == SpecialMove.LIVER_BLOW ? 0 : 1)) {
+                wrong.add(move.id() + ": the zombie lost " + (200.0F - zombie.getHealth()) + ", weight " + weights + " times, gust " + gusts + " times");
+            }
+            zombie.discard();
+            SorceryPlayers.get(player).reset();
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
     private static void assertLandsWith(GameTestHelper helper, ServerPlayerPatch patch, SpecialAnimation special, Supplier<SoundEvent> wanted) {
         SoundEvent sound = special.getHitSound(patch, special.phases[0]);
         helper.assertTrue(sound == wanted.get(), special.getAccessor().registryName() + " lands with " + sound.getLocation());
@@ -496,8 +537,8 @@ public final class SoundGameTests {
             playHit(helper, here.add(enemy, 0.0, 0.0), 1.0F);
         }
         playHit(helper, elsewhere, 1.0F);
-        playHit(helper, elsewhere, BlowSounds.WEIGHT_PITCH);
-        helper.assertTrue(other.equals(List.of(heard(0, 1.0F, 1.0F), heard(0, 1.0F, BlowSounds.WEIGHT_PITCH))),
+        play(helper, SorcerySounds.IMPACT_WEIGHT, elsewhere, 1.0F);
+        helper.assertTrue(other.equals(List.of(heard(0, 1.0F, 1.0F), heard(0, 1.0F, 1.0F))),
             "another fight and the weight are heard as " + other);
         List<String> whole = new ArrayList<>();
         for (int enemy = 0; enemy < CrowdSound.heardAtMost(); enemy++) {

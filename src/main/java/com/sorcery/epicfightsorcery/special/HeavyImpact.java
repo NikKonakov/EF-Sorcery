@@ -5,7 +5,6 @@ import com.sorcery.epicfightsorcery.combat.WhipAnimation;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
-import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -77,8 +76,6 @@ public final class HeavyImpact {
     private static final float CHEST_FALLS = 0.25F;
     private static final float HEAD_FALLS = 0.35F;
 
-    /** Every blow but the heaviest sounds higher by this. */
-    private static final float LIGHTER = 0.75F;
     /** The falls that wait folded over, each with the kind of blow whose impact it waits for: a clip knows only itself, not the blow. */
     private static final Map<StaticAnimation, HitKind> WAIT_FOR = new IdentityHashMap<>();
 
@@ -92,16 +89,11 @@ public final class HeavyImpact {
     private static final double FURTHEST_IN_FRONT = 3.0;
 
     /**
-     * Server. The blow has taken health. The sound of the weight comes once, however many it meets.
+     * Server. The blow has taken health.
      *
      * @param flies false = his block broke and he stays where he is
      */
     static void lands(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, SpecialHit hit, boolean flies) {
-        if (!cast.weightHeard) {
-            cast.weightHeard = true;
-            target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlowSounds.weight(), target.getSoundSource(),
-                1.0F, hit.impact() == HitKind.HEAVIEST ? BlowSounds.WEIGHT_PITCH : BlowSounds.WEIGHT_PITCH / LIGHTER);
-        }
         if (flies) {
             cast.struck.add(new Struck(target, hit, wayOf(patch, cast, target, hit)));
         }
@@ -192,6 +184,7 @@ public final class HeavyImpact {
                 continue;
             }
             if (target.isDeadOrDying()) {
+                LandingSound.tearsOff(cast, target, 0.0F);
                 KillingBlow.throwDead(patch.getOriginal(), target, struck.pushedFrom(), SorceryConfig.specialPush(struck.hit()), SorceryConfig.specialLift(struck.hit()),
                     struck.hit().whenItKills());
                 continue;
@@ -202,6 +195,7 @@ public final class HeavyImpact {
             if (cast.extendsTheSeries) {
                 pushesInFrontOfHim(patch, cast, target);
             } else {
+                LandingSound.tearsOff(cast, target, 0.0F);
                 SpecialMoves.throwAway(target, thrown, struck.hit(), struck.pushedFrom(), false);
             }
         }

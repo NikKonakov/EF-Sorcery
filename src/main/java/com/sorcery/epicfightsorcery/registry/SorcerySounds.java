@@ -30,6 +30,16 @@ public final class SorcerySounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_BODY = sound("hit.massive_body");
     /** One special only: Braced's whole arm goes across the chest of everyone at his side. */
     public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_SWEEP = sound("hit.massive_sweep");
+    /** A heavy kick, whatever the style: the sole, and the body behind it. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_KICK = sound("hit.massive_kick");
+    /** A shin that whips in: the leaps of Folding's chase. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_QUICK_KICK = sound("hit.quick_kick");
+    /** Final Blow alone: a crack, the shock and a second of depth. Nothing else is as long. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_FINAL = sound("hit.final");
+    /** Under the hit of a heavy special: depth in two pushes, and no hit in it. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> IMPACT_WEIGHT = sound("impact.weight");
+    /** Whoever a heavy special throws tears off: a soft gust. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> IMPACT_THROWN = sound("impact.thrown");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWING_QUICK_LIGHT = sound("swing.quick_light");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWING_QUICK_HEAVY = sound("swing.quick_heavy");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWING_MASSIVE_LIGHT = sound("swing.massive_light");

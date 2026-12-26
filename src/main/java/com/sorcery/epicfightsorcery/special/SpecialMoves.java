@@ -914,6 +914,7 @@ public final class SpecialMoves {
             Chasing.leapLanded(now.player(), clipOf(cast).registryName(),
                 staggers || ChaseRules.leavesHimStanding(cast.move) && cast.part != SpecialCast.Part.RUSH);
         }
+        LandingSound.lands(cast, event.getTarget(), now.hit());
         if (now.hit().isHeavy()) {
             HeavyImpact.lands(patch, cast, event.getTarget(), now.hit(), !staggers && !falls && share == 1.0F);
         }
@@ -922,6 +923,10 @@ public final class SpecialMoves {
                 share * SorceryConfig.specialPush(now.hit()), SorceryConfig.specialLift(now.hit()), now.hit().whenItKills());
         }
         boolean goesOnWithHim = cast.extendsTheSeries && (cast.staysInReach == null || cast.staysInReach == event.getTarget());
+        if (cast.move != null && now.hit().throwsLoudly() && !staggers && !falls && !goesOnWithHim && share == 1.0F
+                && clipOf(cast).get() instanceof SpecialAnimation clip) {
+            LandingSound.tearsOff(cast, event.getTarget(), clip.pictureSeconds(patch));
+        }
         if (goesOnWithHim) {
             Chasing.seriesGoesOn(patch, cast.nextOfTheSeries);
         }

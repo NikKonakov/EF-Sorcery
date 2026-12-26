@@ -23,8 +23,8 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  * after the other by itself, so for its sound the blow lasts longer than one tick.
  * <p>
  * {@code PlayLevelSoundEvent} is NeoForge's event for every sound the server is about to send. Only the mod's own hits
- * are looked at, and only at their own pitch: the weight under a heavy special ({@link BlowSounds#weight}) is the same
- * sound played lower, and is meant to come on top. For the same reason the tones played from here are not caught again.
+ * are looked at (every event named {@code hit.*}; what sounds once for a whole blow has another name), and only at their own
+ * pitch, so that the tones played from here are not caught again.
  */
 public final class CrowdSound {
     private CrowdSound() {}

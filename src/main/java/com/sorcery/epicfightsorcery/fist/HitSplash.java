@@ -77,20 +77,26 @@ public final class HitSplash {
      * @param radius       blocks; 0 = nothing cracks. See {@link FloorWave#crack}
      */
     public static <A extends AttackAnimation> A cracksTheFloor(A hit, float fistsAreDown, double ahead, DoubleSupplier radius) {
+        return cracksTheFloor(hit, fistsAreDown, ahead, radius, 0);
+    }
+
+    /** The same under a blow that would cover the stone. @param soundLater ticks after which the stone is heard */
+    public static <A extends AttackAnimation> A cracksTheFloor(A hit, float fistsAreDown, double ahead, DoubleSupplier radius, int soundLater) {
         AnimationEvent.E0 comesDown = (patch, clip, params) -> {
             if (patch instanceof ServerPlayerPatch player && player.getOriginal().onGround()) {
-                crackOnce(player, clip, ahead, radius.getAsDouble());
+                crackOnce(player, clip, ahead, radius.getAsDouble(), soundLater);
             }
         };
         hit.addEvents(AnimationEvent.InPeriodEvent.create(fistsAreDown, Float.MAX_VALUE, comesDown, AnimationEvent.Side.SERVER));
         return hit;
     }
 
-    private static void crackOnce(ServerPlayerPatch patch, AssetAccessor<? extends StaticAnimation> clip, double ahead, double radius) {
+    private static void crackOnce(ServerPlayerPatch patch, AssetAccessor<? extends StaticAnimation> clip, double ahead, double radius,
+                                  int soundLater) {
         AnimationVariables ofTheClip = patch.getAnimator().getVariables();
         if (radius > 0.0 && !ofTheClip.getOrDefault(CAME_DOWN, clip)) {
             ofTheClip.put(CAME_DOWN, clip, true);
-            FloorWave.crack(patch.getOriginal(), aheadOf(patch, ahead), radius);
+            FloorWave.crack(patch.getOriginal(), aheadOf(patch, ahead), radius, soundLater);
         }
     }
 

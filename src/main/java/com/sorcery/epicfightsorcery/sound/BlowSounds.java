@@ -52,13 +52,35 @@ public final class BlowSounds {
         return SorcerySounds.HIT_MASSIVE_SWEEP.get();
     }
 
-    /** What sounds under the hit of a heavy special, whatever the style: the weight. Play it at {@link #WEIGHT_PITCH}. */
-    public static SoundEvent weight() {
-        return SorcerySounds.HIT_MASSIVE_SPECIAL.get();
+    /** The hit of the heavy kicks, of any style. */
+    public static SoundEvent soleWithTheBodyBehindIt() {
+        return SorcerySounds.HIT_MASSIVE_KICK.get();
     }
 
-    /** A little lower than the sound was made, so that it does not cover the style's own. */
-    public static final float WEIGHT_PITCH = 0.85F;
+    /** The hit of Folding's leaps. */
+    public static SoundEvent shinThatWhipsIn() {
+        return SorcerySounds.HIT_QUICK_KICK.get();
+    }
+
+    /** The hit of Final Blow. It has its weight in it already. */
+    public static SoundEvent ofAllHisPower() {
+        return SorcerySounds.HIT_FINAL.get();
+    }
+
+    /** What sounds under the hit of a heavy special, whatever the style: the weight. It has no hit of its own, so it does not cover the style's. */
+    public static SoundEvent weight() {
+        return SorcerySounds.IMPACT_WEIGHT.get();
+    }
+
+    /** Whoever the blow throws tears off. */
+    public static SoundEvent gustOfTheThrown() {
+        return SorcerySounds.IMPACT_THROWN.get();
+    }
+
+    /** A heel drives an enemy into the floor. */
+    public static SoundEvent stoneUnderAHeel() {
+        return SorcerySounds.FLOOR_CRACK_SMALL.get();
+    }
 
     /** The limb goes through the air. Epic Fight plays it when the hit window opens, whether the blow lands or not. */
     public static SoundEvent swing(FightingStyle style, HitKind kind) {

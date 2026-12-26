@@ -21,6 +21,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.sound.CrowdSound;
+import com.sorcery.epicfightsorcery.sound.LaterSound;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.testui.TestUi;
@@ -96,6 +97,7 @@ public class EpicFightSorcery {
         HitStop.init();
         // A blow that meets several enemies is heard once in full (the author's yes of Dec 26).
         CrowdSound.init();
+        LaterSound.init();
 
         // Milestone M5: Cursed Relic, Cursed mobs and the awakening.
         SorceryWorld.init(modEventBus);

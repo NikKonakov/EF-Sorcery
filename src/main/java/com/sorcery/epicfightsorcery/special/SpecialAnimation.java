@@ -141,7 +141,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     }
 
     /** Real seconds the picture is held when the (last) blow of this clip hits. */
-    private float pictureSeconds(LivingEntityPatch<?> patch) {
+    float pictureSeconds(LivingEntityPatch<?> patch) {
         return SorceryConfig.hitStopSeconds(kindOf(hits.getLast()), styleOf(patch).map(SorceryConfig::styleHitStopStrength).orElse(1.0F));
     }
 
@@ -358,6 +358,22 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         return hits.get(hits.size() - 1);
     }
 
+    /** Where this phase stands among those with the same blow: 0 for the first of them, 1 for the last. */
+    float placeInItsRow(Phase phase) {
+        SpecialHit hit = hitOf(phase);
+        int before = 0;
+        int all = 0;
+        boolean met = false;
+        for (int index = 0; index < phases.length; index++) {
+            met |= phases[index] == phase;
+            if (hits.get(index) == hit) {
+                all++;
+                before += met ? 0 : 1;
+            }
+        }
+        return all > 1 ? before / (all - 1.0F) : 0.0F;
+    }
+
     /** Real seconds from this time in the clip until its next blow has landed at the latest; 0 when no other one comes. */
     float untilNextBlow(LivingEntityPatch<?> patch, float time) {
         int next = getPhaseOrderByTime(time) + 1;
@@ -392,16 +408,8 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         SpecialHit hit = SpecialMoves.hitOfBlow().orElse(hitOf(phase));
         HitKind kind = hit.isSplash() ? HitKind.COMBO : kindOf(hit);
         return styleOf(patch)
-            .map(style -> ownSound(hit).orElseGet(() -> BlowSounds.hit(style, kind)))
+            .map(style -> LandingSound.own(hit).orElseGet(() -> BlowSounds.hit(style, kind)))
             .orElseGet(() -> super.getHitSound(patch, phase));
-    }
-
-    private static Optional<SoundEvent> ownSound(SpecialHit hit) {
-        return switch (hit) {
-            case BRACE_ANSWER -> Optional.of(BlowSounds.intoTheBelly());
-            case SIDE_SWEEP -> Optional.of(BlowSounds.acrossTheChest());
-            default -> Optional.empty();
-        };
     }
 
     /**
@@ -427,7 +435,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     SoundEvent soundOfTheBlow() {
         SpecialHit first = hits.getFirst();
         return phases[0].getProperty(AttackPhaseProperty.SWING_SOUND)
-            .orElseGet(() -> BlowSounds.begins(first.isHeavy() && !first.leavesHimStanding()));
+            .orElseGet(() -> BlowSounds.begins(first.soundsHeavy()));
     }
 
     /** Seconds in the clip at which the attack begins. */

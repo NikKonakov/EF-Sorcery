@@ -64,8 +64,9 @@ public final class SpecialCast {
     final Set<LivingEntity> spared = new HashSet<>();
     /** What is heard of the wind-up and the beginning of the blow in the clip that plays; null before its first tick. */
     @Nullable WindUpSound sound;
-    /** The sound of that impact has been played. */
+    /** The sound of that impact has been played, and that of the first one it threw. */
     boolean weightHeard;
+    boolean gustHeard;
     /** The blow against the floor has happened. */
     boolean struckFloor;
     /** The blow on the floor was charged ({@link SpecialCharge}): its energy goes into the wave. */

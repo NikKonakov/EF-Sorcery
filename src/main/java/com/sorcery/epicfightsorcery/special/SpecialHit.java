@@ -252,6 +252,16 @@ public enum SpecialHit {
         return impact() != null;
     }
 
+    /** Is it as strong as the heavy ones, and is a depth heard under it ({@link LandingSound})? Not under the two short blows inside a series. */
+    boolean soundsHeavy() {
+        return isHeavy() && !leavesHimStanding() || this == DROPKICK || this == CHASE_RUSH;
+    }
+
+    /** Is it heard when somebody flies off from it? The heavy ones, whose fall waits for their impact, have their own place for that. */
+    boolean throwsLoudly() {
+        return this == DROPKICK || this == BRACE_ANSWER || this == SHOULDER_SHOVE || this == CHASE_RUSH;
+    }
+
     /** This blow's impact lasts as long as the picture is held after this kind of hit; null for a blow that is not heavy. */
     @Nullable
     public HitKind impact() {

@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.combat;
 
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
+import com.sorcery.epicfightsorcery.sound.LaterSound;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -131,6 +132,11 @@ public final class FloorWave {
      * @return false, and nothing is shown, when there is no solid block under the middle
      */
     public static boolean crack(ServerPlayer player, Vec3 middle, double radius) {
+        return crack(player, middle, radius, 0);
+    }
+
+    /** The same under a blow that would cover the stone. @param soundLater ticks after which the stone is heard */
+    public static boolean crack(ServerPlayer player, Vec3 middle, double radius, int soundLater) {
         ServerLevel level = player.serverLevel();
         // The point has to lie inside the block that cracks, so a little below the floor.
         Vec3 inTheFloor = middle.subtract(0.0, 0.5, 0.0);
@@ -141,7 +147,7 @@ public final class FloorWave {
         EpicFightNetworkManager.sendToAllPlayerTrackingThisChunkWithSelf(
             new SPCreateTerrainFracture(inTheFloor, Math.max(1.0, radius), true, false), level, new ChunkPos(block));
         SoundEvent stone = (radius < BIG ? SorcerySounds.FLOOR_CRACK_SMALL : SorcerySounds.FLOOR_CRACK_BIG).get();
-        level.playSound(null, middle.x, middle.y, middle.z, stone, SoundSource.BLOCKS, 1.0F, 1.0F);
+        LaterSound.play(level, middle, stone, SoundSource.BLOCKS, soundLater);
         return true;
     }
 
@@ -186,6 +192,12 @@ public final class FloorWave {
 
     /** The same with another picture on the target. */
     public static void hit(ServerPlayerPatch patch, EpicFightDamageSource source, LivingEntity target, SoundEvent sound, HitParticleType picture) {
+        hit(patch, source, target, sound, 1.0F, 1.0F, picture);
+    }
+
+    /** The same, heard with this volume and pitch. */
+    public static void hit(ServerPlayerPatch patch, EpicFightDamageSource source, LivingEntity target, SoundEvent sound, float volume, float pitch,
+                           HitParticleType picture) {
         if (!target.isAlive() || patch.getCurrentlyAttackTriedEntities().contains(target) || patch.isTargetInvulnerable(target)) {
             return;
         }
@@ -195,7 +207,7 @@ public final class FloorWave {
         AttackResult result = patch.attack(source, target, InteractionHand.MAIN_HAND);
         target.invulnerableTime = invulnerableBefore;
         if (result.resultType.dealtDamage()) {
-            target.level().playSound(null, target.getX(), target.getY(), target.getZ(), sound, target.getSoundSource(), 1.0F, 1.0F);
+            target.level().playSound(null, target.getX(), target.getY(), target.getZ(), sound, target.getSoundSource(), volume, pitch);
             picture.spawnParticleWithArgument((ServerLevel) target.level(), target, patch.getOriginal());
         }
         patch.getCurrentlyAttackTriedEntities().add(target);

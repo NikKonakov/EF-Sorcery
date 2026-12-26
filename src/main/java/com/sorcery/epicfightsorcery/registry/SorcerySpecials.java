@@ -54,7 +54,6 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.gameasset.ColliderPreset;
 import yesman.epicfight.model.armature.HumanoidArmature;
-import yesman.epicfight.registry.entries.EpicFightSounds;
 
 /**
  * The clips of the special moves (build plan, block 3; package {@code special/} runs them): the
@@ -255,6 +254,8 @@ public final class SorcerySpecials {
     public static final float RUSH_BEGINS = 0.830F;
     /** In {@link #CHASE_RUSH}: off the floor; the fist is at the enemy; and past him, where {@link #CHASE_RUSH_MISS} goes on. */
     public static final float RUSH_TAKES_OFF = 0.620F;
+    /** The air is heard while his weight is still going forward, or half of it would be over when he arrives. */
+    private static final float RUSH_IS_HEARD = 0.420F;
     private static final float RUSH_ARRIVES = 0.880F;
     private static final float RUSH_PAST_HIM = 0.960F;
     /** In {@link #CHASE_RUSH}: he is in the pose he hits with, and the fist can meet somebody. */
@@ -395,6 +396,9 @@ public final class SorcerySpecials {
     private static final float LOW_SWEPT = 0.540F;
     /** In {@link #CHASE_HEADBUTT}: the head has swung through; with nobody hit, {@link #CHASE_HEADBUTT_MISS} goes on from here. */
     private static final float HEADBUTT_SWUNG = 0.620F;
+    /** Ticks after which the stone under a blow is heard: in the same tick the blow covers it. The foot of the headbutt stamps a moment before. */
+    private static final int STONE_FOLLOWS = 2;
+    private static final int STONE_FOLLOWS_THE_HEAD = 3;
     /** In {@link #CHASE_STOMP}: feet and fists meet the floor; and what he does next begins in the second picture. */
     private static final float STOMP_LANDS = StompPath.LANDS;
     private static final float STOMP_LANDED = 0.790F;
@@ -686,7 +690,7 @@ public final class SorcerySpecials {
                 .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.stepsBackAndEndsInFront(timing.stands(), 1.20F))
                 .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.stepsBackAndEndsInFront(timing.stands(), 1.20F))
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
-            return HitSplash.cracksTheFloor(blow.withHyperArmor().givesWayToTheGuard(), 2.100F, 0.45, () -> 1.0);
+            return HitSplash.cracksTheFloor(blow.withHyperArmor().givesWayToTheGuard(), 2.100F, 0.45, () -> 1.0, STONE_FOLLOWS);
         });
         // The fist leaves the hip empty, the rear foot catches him in half a step, and he straightens into his stance.
         FINAL_BLOW_FEINT = builder.nextAccessor("biped/skill/compact_b_final_blow_feint", clip -> new FeintAnimation(LEAP_BLEND, 0.300F, clip));
@@ -802,7 +806,7 @@ public final class SorcerySpecials {
             leap(clip, SpecialHit.CHASE_HEADBUTT, SpecialTiming.of(SpecialPhases.CHASE_HEADBUTT, 0.240F, 0.530F, HEADBUTT_SWUNG, 0.950F, 1.030F), 0.24F, 0.530F,
                 SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.285F, 0.455F), 0.560F, 0.87F, SorceryConfig::chaseCatchUp),
                 JointColliderPair.of(body().head, HEAD)),
-            0.460F, 0.2, SorceryConfig.SPECIAL_HEADBUTT_CRACK::get));
+            0.460F, 0.2, SorceryConfig.SPECIAL_HEADBUTT_CRACK::get, STONE_FOLLOWS_THE_HEAD));
         CHASE_HEADBUTT_MISS = builder.nextAccessor("biped/skill/chase_b_headbutt_miss", clip ->
             new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.CHASE_HEADBUTT, 0.980F, 1.000F).movingOn())
                 .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5)));
@@ -1323,8 +1327,8 @@ public final class SorcerySpecials {
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.jumpsAfter(
                 new SpecialPaths.OffTheFloor(RUSH_TAKES_OFF, RUSH_ARRIVES), RUSH_ARRIVES, 0.93F, SorceryConfig::chaseCatchUp))
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
-        rush.addEvents(AnimationEvent.InTimeEvent.create(RUSH_TAKES_OFF, Animations.ReusableSources.PLAY_SOUND, AnimationEvent.Side.SERVER)
-            .params(EpicFightSounds.ROCKET_JUMP.get()));
+        rush.addEvents(AnimationEvent.InTimeEvent.create(RUSH_IS_HEARD, Animations.ReusableSources.PLAY_SOUND, AnimationEvent.Side.SERVER)
+            .params(SorcerySounds.SWING_RUSH.get()));
         return HitSplash.cracksTheFloor(rush, RUSH_TAKES_OFF, -0.3, () -> 1.6);
     }
 

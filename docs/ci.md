@@ -360,6 +360,8 @@ The mod's own sounds have `gametest/SoundGameTests.java`, which listens to NeoFo
 - `twoOfBracedsSpecialsHaveTheirOwnSound`: Braced's answer after a blow he took and his arm to the side, and beside them a special with the shared sound.
 - `theBrawlersShortSpecialsSoundLikeSpecials`: Liver Blow and Rising Knee, which leave the enemy standing, land like a special and not like a punch.
 - `aSpecialIsHeardToWindUpAndThenToStrike`: one special of every style, played whole and broken off: the wind-up only while he can be broken off, the blow in the tick in which he can't any more, no other swing.
+- `heavyKicksAndFinalBlowHaveTheirOwnHits`: three heavy kicks, five leaps of the Trickster, Final Blow.
+- `aHeavySpecialIsHeardToWeighAndToThrow`: the depth under a heavy kick and the gust when the enemy flies, once each; no second depth under Final Blow; neither with a short hook.
 - `aBlowIntoACrowdGoesDownInTones`: seven enemies in one tick are one full hit and four quieter, lower ones, two ticks apart; the next blow cuts off what is left; another fight far away and the weight of a heavy special stay full.
 - `anArmThatSweepsAlongIsOneBlow`: Braced's arm meets one enemy after the other, and the second is already the lower tone; any other hit three ticks later is a new blow.
 - `theFloorCracksWithItsOwnSound`: a narrow and a wide crack, and nothing without a floor.

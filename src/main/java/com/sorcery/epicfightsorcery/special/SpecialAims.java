@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
+import yesman.epicfight.registry.entries.EpicFightParticles;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -27,6 +28,8 @@ public final class SpecialAims {
 
     /** The slide has just touched him; further away than this he is gone. */
     private static final double KICK_REACH = 3.5;
+    /** Ticks after which the stone under the stomp is heard. */
+    private static final int STONE_FOLLOWS = 2;
     /** Blocks from the middle of the slide to the middle of whom its sole touches, and how much further he may be. */
     public static final float SOLE_REACHES = 0.95F;
     private static final double NEARLY_THERE = 0.35;
@@ -350,7 +353,8 @@ public final class SpecialAims {
                 SpecialMoves.during(patch, splash, SorceryConfig.specialDamage(splash), middle, false, () -> hit(patch, clip, phase, other));
             }
         }
-        FloorWave.crack(player, middle, radius);
+        // Todo's fists on the floor are one sound with the stone; the feet of the stomp land on somebody, and would cover it.
+        FloorWave.crack(player, middle, radius, clip.hitOf(phase) == SpecialHit.CHASE_STOMP ? STONE_FOLLOWS : 0);
         if (cast.charged) {
             cast.held = new GroundWave(player, middle, plainRadius + waveBlocks * energy * strength, SorceryPlayers.get(player).getStyleStep(),
                 energy, cast.target);
@@ -362,6 +366,9 @@ public final class SpecialAims {
     }
 
     private static void hit(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase, LivingEntity target) {
-        FloorWave.hit(patch, clip.getEpicFightDamageSource(patch, target, phase), target, clip.getHitSound(patch, phase));
+        SpecialHit hit = clip.hitOf(phase);
+        float place = clip.placeInItsRow(phase);
+        FloorWave.hit(patch, clip.getEpicFightDamageSource(patch, target, phase), target, clip.getHitSound(patch, phase),
+            LandingSound.volume(hit, place), LandingSound.pitch(hit, place), EpicFightParticles.AIR_BURST.get());
     }
 }

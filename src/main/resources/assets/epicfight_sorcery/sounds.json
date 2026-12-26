@@ -154,6 +154,39 @@
       "epicfight_sorcery:swing/blow_heavy_2"
     ]
   },
+  "hit.massive_kick": {
+    "subtitle": "subtitles.epicfight_sorcery.hit.kick",
+    "sounds": [
+      "epicfight_sorcery:hit/massive_kick_1",
+      "epicfight_sorcery:hit/massive_kick_2"
+    ]
+  },
+  "hit.quick_kick": {
+    "subtitle": "subtitles.epicfight_sorcery.hit.kick",
+    "sounds": [
+      "epicfight_sorcery:hit/quick_kick_1",
+      "epicfight_sorcery:hit/quick_kick_2"
+    ]
+  },
+  "hit.final": {
+    "subtitle": "subtitles.epicfight_sorcery.hit",
+    "sounds": [
+      "epicfight_sorcery:hit/final"
+    ]
+  },
+  "impact.weight": {
+    "subtitle": "subtitles.epicfight_sorcery.impact.weight",
+    "sounds": [
+      "epicfight_sorcery:impact/weight"
+    ]
+  },
+  "impact.thrown": {
+    "subtitle": "subtitles.epicfight_sorcery.impact.thrown",
+    "sounds": [
+      "epicfight_sorcery:impact/thrown_1",
+      "epicfight_sorcery:impact/thrown_2"
+    ]
+  },
   "second_impact.half": {
     "subtitle": "subtitles.epicfight_sorcery.second_impact",
     "sounds": [
