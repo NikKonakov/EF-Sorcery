@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.fist;
 
 import com.mojang.datafixers.util.Pair;
+import com.sorcery.epicfightsorcery.combat.Airborne;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import java.util.Optional;
@@ -195,8 +196,9 @@ public final class BlowPause {
         if (!patch.isLogicalClient()) {
             return false;
         }
-        // A jump. Epic Fight's own jump clip has replaced this one, but not after a kick that is about to land.
-        if (inTheAir && patch.getOriginal().getY() > patch.getYOld()) {
+        // A jump. Epic Fight's own jump clip has replaced this one, but not after a kick that is about to land. A blow that throws
+        // him up is none.
+        if (inTheAir && patch.getOriginal().getY() > patch.getYOld() && !(patch.getOriginal() instanceof Player thrown && thrown.isLocalPlayer() && Airborne.isThrown(thrown))) {
             return true;
         }
         // Epic Fight has mostly changed the clip itself by now. Not under the game rule that lets a player walk

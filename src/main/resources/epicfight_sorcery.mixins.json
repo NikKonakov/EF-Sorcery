@@ -4,6 +4,7 @@
   "package": "com.sorcery.epicfightsorcery.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "ComboAttacksMixin",
     "DeathHarvestOrbMixin",
     "InventoryMixin",
     "LivingEntityMixin",

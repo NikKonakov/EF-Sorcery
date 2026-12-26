@@ -289,6 +289,13 @@ Block, dash and dodge of the four fighting styles have `gametest/DefenseGameTest
 
 They do not see how far he really goes or how fast he walks behind the guard: the player's own client does both.
 
+Who was thrown off the floor by a blow has `gametest/ThrownGameTests.java`. A stand-in cannot be hurt, so he learns of a blow the way a client does (`handleDamageEvent`); the last test hurts a real player:
+
+- `whoeverABlowThrewStrikesFromTheGround`: thrown by a mob, by an explosion, in the middle of a run and over an edge, for all four styles: a click gives the first hit of the series, and the special key the special from standing.
+- `whoeverLeftTheFloorByHimselfStrikesOutOfTheAir`: a jump, a jump in which he is struck, a step over an edge, a jump while he burns and the jump after a throw has ended give the attack and the special of the air.
+- `theHitInTheFlightCountsInTheSeries`: the click after it gives the second hit.
+- `aRealBlowThrowsARealPlayer`: a husk strikes a player who has joined; the server knows him to be thrown until he lands.
+
 What a parry opens has `gametest/ParryFollowUpGameTests.java`, with the same stand-in player:
 
 - `aParryFillsTheFocusByItsPiece`: a parry gives the Focus its piece of the bar (roadmap question 170), takes no cursed energy and never empties what was there; the same with a sword in the hand.

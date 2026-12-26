@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.ce.FocusGain;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
+import com.sorcery.epicfightsorcery.combat.Airborne;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.fist.MountedLanding;
@@ -21,6 +22,8 @@ final class SorceryFightSetup {
     static void init() {
         // Step 2.2: who is in a real fight, and combat time per step of the style ladder.
         CombatTracker.register(NeoForge.EVENT_BUS);
+        // Who was thrown off the floor by a blow, and has not jumped.
+        Airborne.register(NeoForge.EVENT_BUS);
         // Step 2.4: cursed energy from hits, and its slow regeneration out of combat.
         CursedEnergy.register(NeoForge.EVENT_BUS);
         // Step 2.6: charging the Focus, its leak, and the charged hit.

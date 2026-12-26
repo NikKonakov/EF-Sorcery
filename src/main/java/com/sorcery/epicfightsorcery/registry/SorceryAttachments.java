@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.ce.HitReport;
 import com.sorcery.epicfightsorcery.ce.StanceWindup;
 import com.sorcery.epicfightsorcery.cemoves.GuardDebug;
 import com.sorcery.epicfightsorcery.cemoves.ParryTimer;
+import com.sorcery.epicfightsorcery.combat.AirborneState;
 import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.combat.HoldRules;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
@@ -263,6 +264,13 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> CLIENT_SPRINT_TICKS =
         REGISTRY.register("client_sprint_ticks", () -> AttachmentType.builder(() -> 0).build());
+
+    /**
+     * {@code epicfight_sorcery:airborne}: on the server and on a client for its own player, whether a blow has thrown him off the
+     * floor or he has left it by himself ({@code combat/Airborne}). Unsaved; a new player entity starts anew.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<AirborneState>> AIRBORNE =
+        REGISTRY.register("airborne", () -> AttachmentType.builder(() -> new AirborneState()).build());
 
     /**
      * {@code epicfight_sorcery:client_parry_clip}: on a client, the recoil clip of the last parry

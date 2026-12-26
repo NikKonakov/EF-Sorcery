@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.combat.Airborne;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.ForearmBlock;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
@@ -279,9 +280,11 @@ public final class SpecialMoves {
         boolean canAct = player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.isFallFlying()
             && !player.getAbilities().flying && !player.isSwimming() && !player.isInLava() && !player.onClimbable()
             && (player.onGround() || !player.isInWater());
-        boolean floorNear = player.onGround()
+        // Thrown off the floor by a blow he has not jumped, and he does not run either.
+        boolean thrown = Airborne.isThrown(player);
+        boolean floorNear = player.onGround() || thrown
             || !player.level().noCollision(player, player.getBoundingBox().move(0.0, -SpecialRules.AIR_FROM_BLOCKS, 0.0));
-        return SpecialRules.situation(canAct, floorNear, player.isSprinting() ? sprintTicks(patch) : 0);
+        return SpecialRules.situation(canAct, floorNear, player.isSprinting() && !thrown ? sprintTicks(patch) : 0);
     }
 
     /**
