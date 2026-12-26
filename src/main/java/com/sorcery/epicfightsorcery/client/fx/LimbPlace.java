@@ -7,7 +7,6 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.types.AttackAnimation.JointColliderPair;
 import yesman.epicfight.api.model.Armature;
@@ -37,10 +36,7 @@ final class LimbPlace {
         // The same way as Epic Fight's own trails: a model looks to the north, and half a turn makes it look where its owner does.
         OpenMatrix4f model = OpenMatrix4f.createTranslation(0.0F, 0.0F, 0.0F).rotateDeg(180.0F, Vec3f.Y_AXIS).mulBack(patch.getModelMatrix(partialTick));
         Vec3 fromHisFeet = OpenMatrix4f.transform(body.getBoundTransformFor(pose, body.searchJointByName(joint)).mulFront(model), place);
-        // Half a turn around y changes nothing about a size, so the size other mods give him can come last. Epic Fight's own scale()
-        // goes through one buffer that both sides of a single-player game share.
-        Vector3f size = patch.getDrawnScale();
-        return entity.getPosition(partialTick).add(fromHisFeet.x * size.x(), fromHisFeet.y * size.y(), fromHisFeet.z * size.z());
+        return entity.getPosition(partialTick).add(fromHisFeet);
     }
 
     /**
