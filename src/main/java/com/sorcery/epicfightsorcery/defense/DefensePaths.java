@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.defense;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.Keyframe;
 import yesman.epicfight.api.animation.TransformSheet;
@@ -22,6 +23,16 @@ public final class DefensePaths {
     private static final float SHORTEST = 0.75F;
     private static final float LONGEST = 1.6F;
 
+    /** Folding's dash: whoever is small he runs down, and is not stopped by him ({@link StyleDefense#runsDown}). Both sides ask. */
+    public static boolean isInTheWay(LivingEntity other) {
+        return SorceryConfig.STYLE_MAHITO_RUN_DOWN_SECONDS.get() <= 0.0 || !SpecialPaths.isSmall(other);
+    }
+
+    /** That dash: no further than {@code standOff} blocks before the first one who is in the way. */
+    public static MoveCoordSetter throughTheSmall(MoveCoordSetter whole, float standOff) {
+        return SpecialPaths.stopsInFront(whole, standOff, DefensePaths::isInTheWay);
+    }
+
     /** Stretches the way forward so that he passes beside the enemy and ends behind him. How far he swings out stays as drawn. */
     public static MoveCoordSetter roundTheFirst() {
         return (self, patch, sheet) -> {
@@ -29,7 +40,7 @@ public final class DefensePaths {
             if (!self.isLinkAnimation()) {
                 Vec3 start = patch.getAnimator().getVariables().getOrDefault(ActionAnimation.BEGINNING_LOCATION, self.getRealAnimation());
                 float stretch = stretch(SpecialPaths.distanceToFirst(patch.getOriginal(),
-                    start == null ? patch.getOriginal().position() : start, patch.getYRot(), SorceryConfig.SPECIAL_ROUND_REACH.get(), other -> true));
+                    start == null ? patch.getOriginal().position() : start, patch.getYRot(), SorceryConfig.SPECIAL_ROUND_REACH.get(), DefensePaths::isInTheWay));
                 for (Keyframe key : path.getKeyframes()) {
                     key.transform().translation().z *= stretch;
                 }

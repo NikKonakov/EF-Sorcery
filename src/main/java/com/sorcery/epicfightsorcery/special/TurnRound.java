@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -108,9 +109,9 @@ public final class TurnRound {
     private static final float SETS_OUT = 0.02F;
 
     /** Whoever stood in front of him before he went aside is the one. */
-    private static void setsOut(LivingEntityPatch<?> patch, ActionAnimation clip, float seconds) {
+    private static void setsOut(LivingEntityPatch<?> patch, ActionAnimation clip, float seconds, Predicate<LivingEntity> counts) {
         LivingEntity mover = patch.getOriginal();
-        LivingEntity enemy = SpecialPaths.whomHeGoesRound(mover, SpecialPaths.onHisLine(mover, patch.getYRot(), clip, seconds), patch.getYRot()).orElse(null);
+        LivingEntity enemy = SpecialPaths.whomHeGoesRound(mover, SpecialPaths.onHisLine(mover, patch.getYRot(), clip, seconds), patch.getYRot(), counts).orElse(null);
         ROUNDS.put(mover, new Round(new WeakReference<>(enemy), enemy == null ? null : enemy.position(), null));
     }
 
@@ -118,7 +119,7 @@ public final class TurnRound {
     public static void maySetOutAt(ActionAnimation clip, float seconds) {
         clip.addEvents(AnimationEvent.InTimeEvent.create(seconds, (AnimationEvent.E0) (patch, self, params) -> {
             if (!ROUNDS.containsKey(patch.getOriginal())) {
-                setsOut(patch, clip, seconds);
+                setsOut(patch, clip, seconds, other -> true);
             }
         }, AnimationEvent.Side.BOTH));
     }
@@ -179,6 +180,11 @@ public final class TurnRound {
 
     /** Adds the turn to a clip whose drawing ends the other way round. */
     public static void addTo(ActionAnimation clip, Turn turn) {
+        addTo(clip, turn, other -> true);
+    }
+
+    /** @param counts whom he may go round; he runs past everybody else */
+    public static void addTo(ActionAnimation clip, Turn turn, Predicate<LivingEntity> counts) {
         clip.addProperty(OF_CLIP, turn);
         // The pause of the clip works on the turned picture: there he faces the way his stance does.
         PoseModifier pause = clip.getProperty(StaticAnimationProperty.POSE_MODIFIER).orElse(null);
@@ -197,7 +203,7 @@ public final class TurnRound {
                 (AnimationEvent.E0) (patch, self, params) -> ROUNDS.remove(patch.getOriginal()), AnimationEvent.Side.BOTH));
             if (turn.toHim()) {
                 clip.addEvents(AnimationEvent.InTimeEvent.create(SETS_OUT,
-                    (AnimationEvent.E0) (patch, self, params) -> setsOut(patch, clip, SETS_OUT), AnimationEvent.Side.BOTH));
+                    (AnimationEvent.E0) (patch, self, params) -> setsOut(patch, clip, SETS_OUT, counts), AnimationEvent.Side.BOTH));
             }
         }
         clip.addEvents(AnimationEvent.InTimeEvent.create(turn.bodyAt(), (AnimationEvent.E0) (patch, self, params) -> {

@@ -116,6 +116,9 @@ public final class SorceryDefense {
     /** Step-in's dash begins in the push-off, with the rear foot still on the floor. In the first tick, not at the key: only then he faces the way he goes. */
     private static final float PUSHES_OFF = 0.02F;
 
+    /** Folding knocks small enemies over from here on. In the first tick, not at the key, for the same reason. */
+    private static final float RUNS_FROM = 0.02F;
+
     /** Folding's dashes end so many blocks before the first one in the way. */
     private static final float STOPS_BEFORE_THE_ENEMY = 1.1F;
 
@@ -203,7 +206,8 @@ public final class SorceryDefense {
             MoveCoordSetter way = DefensePaths.roundTheFirst();
             step.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
             step.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
-            TurnRound.addTo(step, ROUND);
+            TurnRound.addTo(step, ROUND, DefensePaths::isInTheWay);
+            runsDown(step, ROUND.bodyAt());
             return step;
         });
         // The second one of a pair: with the other shoulder ahead, a cartwheel aside, and back over the hands.
@@ -273,7 +277,8 @@ public final class SorceryDefense {
         step.addEvents(InTimeEvent.create(lands, Animations.ReusableSources.PLAY_SOUND, AnimationEvent.Side.SERVER)
             .params(FootSounds.land(style)));
         MoveCoordSetter asLong = DefensePaths.asLongAs(blocks);
-        MoveCoordSetter way = move == DefenseMove.DASH && standOff > 0.0F ? SpecialPaths.stopsInFront(asLong, standOff) : asLong;
+        MoveCoordSetter way = move != DefenseMove.DASH || standOff <= 0.0F ? asLong
+            : style == FightingStyle.FOLDING ? DefensePaths.throughTheSmall(asLong, standOff) : SpecialPaths.stopsInFront(asLong, standOff, other -> true);
         step.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
         step.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
         if (move == DefenseMove.DASH && style == FightingStyle.BRACED) {
@@ -282,6 +287,9 @@ public final class SorceryDefense {
                     StyleDefense.barge(player);
                 }
             }, AnimationEvent.Side.SERVER));
+        }
+        if (move == DefenseMove.DASH && style == FightingStyle.FOLDING) {
+            runsDown(step, free);
         }
         if (move == DefenseMove.DASH && style == FightingStyle.STEP_IN) {
             step.addEvents(InTimeEvent.create(PUSHES_OFF, (AnimationEvent.E0) (patch, self, params) -> {
@@ -294,6 +302,15 @@ public final class SorceryDefense {
             step.addProperty(ActionAnimationProperty.RESET_PLAYER_COMBO_COUNTER, false);
         }
         return step;
+    }
+
+    /** Folding's dashes: in every tick of the way. */
+    private static void runsDown(DefenseStep dash, float until) {
+        dash.addEvents(InPeriodEvent.create(RUNS_FROM, until, (AnimationEvent.E0) (patch, self, params) -> {
+            if (patch instanceof ServerPlayerPatch player) {
+                StyleDefense.runsDown(player, dash);
+            }
+        }, AnimationEvent.Side.SERVER));
     }
 
     private static String fileOf(DefenseMove move) {

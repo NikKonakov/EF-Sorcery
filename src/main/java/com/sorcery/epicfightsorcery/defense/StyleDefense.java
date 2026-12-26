@@ -24,9 +24,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalInt;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -97,6 +99,11 @@ public final class StyleDefense {
     /** Braced, as drawn: how far from him the arms push somebody after a block, and the shoulder in the dash. */
     private static final double SHOVE_REACH = 2.6;
     private static final double BARGE_REACH = 1.6;
+    /** Folding's dash: so far from his middle he brushes somebody, half a block beside his body; and so far he comes in a tick. */
+    private static final double BRUSHES = 0.8;
+    private static final double RUNS_AHEAD = 0.7;
+    /** So many blocks whoever he knocked over slides out of his way, a zombie's weight. */
+    private static final float SLIDES_ASIDE = 0.6F;
     /** Step-in, as drawn: where his rear foot stands when the dash begins, in blocks from his middle. */
     private static final double PUSHES_OFF_BEHIND = 0.45;
     private static final double PUSHES_OFF_RIGHT = 0.35;
@@ -523,7 +530,7 @@ public final class StyleDefense {
      */
     static AnimationAccessor<DefenseStep> clipOf(ServerPlayerPatch patch, FightingStyle style, DefenseMove move, boolean second, float yaw) {
         boolean goesRound = second && move == DefenseMove.DASH
-            && SpecialPaths.mayGoRound(patch.getOriginal(), yaw, false);
+            && SpecialPaths.mayGoRound(patch.getOriginal(), yaw, false, DefensePaths::isInTheWay);
         return goesRound ? SorceryDefense.dashRound() : second ? SorceryDefense.second(move) : SorceryDefense.of(style).step(move);
     }
 
@@ -645,6 +652,32 @@ public final class StyleDefense {
                 Vec3 aside = right.scale(to.dot(right) < 0.0 ? -1.0 : 1.0);
                 SpecialMoves.push(enemy, SorceryConfig.STYLE_TODO_BARGE_BLOCKS.get().floatValue(), enemy.position().subtract(aside));
                 FightLog.note(player, "The dash pushed " + enemy.getName().getString() + " aside.");
+            }
+        }
+    }
+
+    /**
+     * Folding runs through a crowd: every small enemy he brushes is off his feet for a moment and slides out of the way, without damage
+     * and once in a dash (the author, Dec 26). Called by the clip, every tick of the way.
+     */
+    public static void runsDown(ServerPlayerPatch patch, DefenseStep dash) {
+        float seconds = SorceryConfig.STYLE_MAHITO_RUN_DOWN_SECONDS.get().floatValue();
+        if (seconds <= 0.0F) {
+            return;
+        }
+        ServerPlayer player = patch.getOriginal();
+        Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
+        Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
+        for (LivingEntity enemy : opponentsWithin(player, RUNS_AHEAD + BRUSHES)) {
+            Vec3 to = enemy.position().subtract(player.position()).multiply(1.0, 0.0, 1.0);
+            // From where he is to where he will be a tick later.
+            Vec3 nearest = ahead.scale(Mth.clamp(to.dot(ahead), 0.0, RUNS_AHEAD));
+            if (SpecialPaths.isSmall(enemy) && to.distanceTo(nearest) <= BRUSHES + enemy.getBbWidth() / 2.0
+                    && stateOf(player).mayShove(enemy.getId(), now(player), Math.round(dash.free() * 20.0F))) {
+                HoldStun.offHisFeet(player, enemy, seconds);
+                SpecialMoves.push(enemy, SLIDES_ASIDE, enemy.position().subtract(right.scale(to.dot(right) < 0.0 ? -1.0 : 1.0)));
+                player.serverLevel().sendParticles(ParticleTypes.POOF, enemy.getX(), enemy.getY() + 0.1, enemy.getZ(), 4, 0.2, 0.05, 0.2, 0.02);
+                FightLog.note(player, "The dash knocked " + enemy.getName().getString() + " over.");
             }
         }
     }

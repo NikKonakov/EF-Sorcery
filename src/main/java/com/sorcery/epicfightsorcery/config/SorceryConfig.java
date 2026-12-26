@@ -264,6 +264,7 @@ public final class SorceryConfig {
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_HIT_STOP;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_GIVE_WAY_BLOCKS;
     /** The double dodge: how long the second one may follow, its price, when it begins to protect, and the rest after it. */
+    public static final ModConfigSpec.DoubleValue STYLE_MAHITO_RUN_DOWN_SECONDS;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_SECOND_WINDOW;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_SECOND_STAMINA;
     public static final ModConfigSpec.DoubleValue STYLE_MAHITO_SECOND_OPEN;
@@ -889,6 +890,9 @@ public final class SorceryConfig {
         STYLE_MAHITO_HIT_STOP = track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 1.0, 0.0, 5.0));
         STYLE_MAHITO_GIVE_WAY_BLOCKS = track(builder.comment("How many blocks a blocked blow takes him back. 0 = he stands.")
             .defineInRange("giveWayBlocks", 0.9, 0.0, 10.0));
+        STYLE_MAHITO_RUN_DOWN_SECONDS = track(builder.comment("His dash forward runs through enemies no higher than the belt, like slimes that are not big: for so many seconds they can do nothing.",
+                "No damage. 0 = they stop him like anybody else.")
+            .defineInRange("runDownSeconds", 0.8, 0.0, 5.0));
         builder.comment("The dodge key again, with a direction held, right after a dash or dodge: a second dash, a cartwheel aside,",
             "or back over the hands.").push("secondDodge");
         STYLE_MAHITO_SECOND_WINDOW = track(builder.comment("Seconds after he is free again in which the next dash or dodge is the second of a pair. 0 = there is none.")

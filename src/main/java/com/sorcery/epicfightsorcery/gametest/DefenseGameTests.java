@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.combat.HeldStill;
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -46,6 +47,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
@@ -1552,6 +1554,105 @@ public final class DefenseGameTests {
         helper.assertTrue(Math.abs(turnedTo + 90.0F) < 1.0F, "the leap back goes to " + turnedTo + " and not to -90, where the zombie stands");
         helper.assertTrue(next == SpecialMove.CHASE_FORWARD, "after a blow that missed the special key gives " + next);
         helper.succeed();
+    }
+
+    /**
+     * Folding's dash forward runs through small enemies (the author, Dec 26: "against slimes"). Five slimes in a row are off their feet, unhurt
+     * and out of the way, and their touch does not hurt him; they shorten neither dash. A zombie stops the first one as before, also with slimes
+     * around him, and a big slime does. The second one goes round the zombie although a slime stands before him. A dodge knocks nobody over.
+     */
+    @GameTest(template = "empty")
+    public static void foldingRunsThroughSmallEnemies(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        ServerPlayerPatch patch = fighter(helper, "sorcery_defense_crowd", FightingStyle.FOLDING);
+        ServerPlayer player = patch.getOriginal();
+        Vec3 start = player.position();
+        floor(player, true);
+        AnimationAccessor<DefenseStep> dash = SorceryDefense.of(FightingStyle.FOLDING).step(DefenseMove.DASH);
+        AnimationAccessor<DefenseStep> again = SorceryDefense.second(DefenseMove.DASH);
+        float whole = wayOf(patch, dash);
+        float wholeAgain = wayOf(patch, again);
+
+        List<Slime> row = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            row.add(slime(helper, i % 2 == 0 ? 2 : 1, i % 2 == 0 ? 0.2 : -0.2, 0.8 + 0.6 * i));
+        }
+        if (wayOf(patch, dash) != whole || wayOf(patch, again) != wholeAgain) {
+            wrong.add("slimes shorten the dash to " + wayOf(patch, dash) + " and the second one to " + wayOf(patch, again));
+        }
+        boolean begins = dodgeKey(patch, DefenseMove.DASH);
+        // A stand-in is not moved by his clips.
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, dash); tick++) {
+            patch.preTick();
+            player.setPos(start.add(0.0, 0.0, Math.min(whole, tick * 0.5)));
+        }
+        for (Slime slime : row) {
+            boolean aside = slime.getDeltaMovement().x * (slime.getX() - start.x) > 0.0;
+            if (!HeldStill.isHeld(slime) || slime.getHealth() != slime.getMaxHealth() || !aside) {
+                wrong.add("slime " + row.indexOf(slime) + ": held " + HeldStill.isHeld(slime) + ", health " + slime.getHealth() + ", slides " + slime.getDeltaMovement());
+            }
+        }
+        float health = player.getHealth();
+        Slime last = row.get(4);
+        player.setPos(last.position());
+        patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+        patch.preTick();
+        last.playerTouch(player);
+        if (!begins || player.getHealth() != health) {
+            wrong.add("begins " + begins + ", a slime he knocked over hurt him by " + (health - player.getHealth()));
+        }
+        row.forEach(Slime::discard);
+        player.setPos(start);
+        leave(patch);
+
+        patch = fighter(helper, "sorcery_defense_crowd", FightingStyle.FOLDING);
+        Slime before = slime(helper, 1, 0.0, 0.7);
+        Slime beside = slime(helper, 2, 1.0, 1.4);
+        Mob zombie = toughZombie(helper, 1.4);
+        float toTheZombie = wayOf(patch, dash);
+        dodgeKey(patch, DefenseMove.LEFT);
+        for (int tick = 0; tick < 3; tick++) {
+            patch.preTick();
+        }
+        boolean byADodge = HeldStill.isHeld(before) || HeldStill.isHeld(beside);
+        patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+        patch.preTick();
+        boolean round = dodgeKey(patch, DefenseMove.DASH) && plays(patch, SorceryDefense.dashRound());
+        String played = playing(patch);
+        for (int tick = 0; tick < 4; tick++) {
+            patch.preTick();
+        }
+        if (Math.abs(toTheZombie - 0.3F) > 0.05F || byADodge || !round || !HeldStill.isHeld(before)) {
+            wrong.add("with a zombie among slimes: the first dash goes " + toTheZombie + ", a dodge knocks over " + byADodge + ", the second dash plays "
+                + played + ", the slime before him is held " + HeldStill.isHeld(before));
+        }
+        if (HoldStun.stunLeft(zombie) > 0) {
+            wrong.add("the dash stunned the zombie");
+        }
+        List.of(before, beside, zombie).forEach(Mob::discard);
+        leave(patch);
+
+        Slime big = slime(helper, 4, 0.0, 2.5);
+        float toTheBigOne = wayOf(patch, dash);
+        big.discard();
+        floor(player, false);
+        if (Math.abs(toTheBigOne - 1.4F) > 0.05F) {
+            wrong.add("a big slime stops him after " + toTheBigOne);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static float wayOf(ServerPlayerPatch patch, AnimationAccessor<DefenseStep> dash) {
+        return -SpecialMoveGameTests.placeOf(patch, dash, dash.get().getTotalTime()).z;
+    }
+
+    private static Slime slime(GameTestHelper helper, int size, double toTheLeft, double ahead) {
+        Slime slime = SpecialMoveGameTests.put(helper, EntityType.SLIME, ahead);
+        slime.setSize(size, true);
+        slime.setPos(slime.position().add(toTheLeft, 0.0, 0.0));
+        slime.setDeltaMovement(Vec3.ZERO);
+        return slime;
     }
 
     private static void floor(ServerPlayer player, boolean floor) {

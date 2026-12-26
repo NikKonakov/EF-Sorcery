@@ -582,6 +582,7 @@
   "epicfight_sorcery.configuration.latePushBlocks": "Late hit: push (blocks)",
   "epicfight_sorcery.configuration.ramMissSeconds": "Hit out of a sprint: rolling after a miss (seconds)",
   "epicfight_sorcery.configuration.giveWayBlocks": "Block: slides back (blocks)",
+  "epicfight_sorcery.configuration.runDownSeconds": "Dash: small enemies off their feet (seconds)",
   "epicfight_sorcery.configuration.secondDodge": "Double dodge",
   "epicfight_sorcery.configuration.secondWindowSeconds": "Time for the second one (seconds)",
   "epicfight_sorcery.configuration.secondStamina": "Second one: stamina (multiplier)",

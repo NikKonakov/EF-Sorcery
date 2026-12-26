@@ -120,11 +120,21 @@ public final class HoldStun {
     public static void afterParry(ServerPlayer player, LivingEntity attacker, float seconds) {
         rulesOf(attacker).acted(now(attacker));
         if (HeldStill.fits(attacker)) {
-            standsStill(attacker, rulesOf(attacker).byDefence(now(attacker), player.getUUID(), Math.round(seconds * 20.0F), limits()));
+            offHisFeet(player, attacker, seconds);
         } else if (holdable(attacker) == null) {
             Stuns.apply(attacker, seconds);
         } else {
             hold(player, attacker, Math.round(seconds * 20.0F), "his blow was parried");
+        }
+    }
+
+    /** Somebody was run down, without a blow: for so long he can do nothing. In his turn he only gives way. */
+    public static void offHisFeet(ServerPlayer player, LivingEntity enemy, float seconds) {
+        int ticks = Math.round(seconds * 20.0F);
+        if (HeldStill.fits(enemy)) {
+            standsStill(enemy, rulesOf(enemy).byDefence(now(enemy), player.getUUID(), ticks, limits()));
+        } else if (holdable(enemy) != null) {
+            hold(player, enemy, ticks, "he was run down");
         }
     }
 

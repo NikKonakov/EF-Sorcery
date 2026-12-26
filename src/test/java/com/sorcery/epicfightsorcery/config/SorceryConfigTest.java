@@ -193,7 +193,7 @@ class SorceryConfigTest {
             }
         }
         for (String key : List.of("todo.shoveBlocks", "todo.shoveRestSeconds", "todo.bargeBlocks", "todo.ramMissSeconds", "todo.ram.blockDamage",
-                "todo.ram.lateBlockDamage", "todo.ram.latePushBlocks", "mahito.giveWayBlocks",
+                "todo.ram.lateBlockDamage", "todo.ram.latePushBlocks", "mahito.giveWayBlocks", "mahito.runDownSeconds",
                 "mahito.secondDodge.secondWindowSeconds", "mahito.secondDodge.secondStamina", "mahito.secondDodge.secondOpenSeconds",
                 "mahito.secondDodge.pairRestSeconds", "mahito.secondDodge.secondDashBlocks", "mahito.secondDodge.secondAsideBlocks",
                 "mahito.secondDodge.secondBackBlocks")) {

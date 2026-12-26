@@ -77,21 +77,26 @@ public final class SpecialPaths {
     /** Itadori's ends straight beside him. An iron golem or a spider is just not too wide for it. */
     private static final WayRound TO_HIS_SIDE = new WayRound(1.4F, 0.0F, List.of(new Vec3(1.05, 0.0, -0.1)));
 
+    /** Nobody of this height or more is small, and what a zombie takes up, seen from the front, in square blocks. */
+    private static final float UP_TO_THE_BELT = 1.2F;
+    private static final float ZOMBIE_FROM_THE_FRONT = 1.17F;
+
     /**
      * A dash that begins at full speed: he goes as fast as drawn until he is in front of the first one in the way, and
      * no further. {@link #endsInFront} slows the whole way down instead, so that a blow arrives when he does; without a blow
      * that only looks like creeping.
      *
-     * @param whole the way with nobody there
+     * @param whole  the way with nobody there
+     * @param counts who is in the way; everybody else he goes through
      */
-    public static MoveCoordSetter stopsInFront(MoveCoordSetter whole, float standOff) {
+    public static MoveCoordSetter stopsInFront(MoveCoordSetter whole, float standOff, Predicate<LivingEntity> counts) {
         return (self, patch, sheet) -> {
             whole.set(self, patch, sheet);
             if (!self.isLinkAnimation()) {
                 float way = -sheet.getInterpolatedTranslation(self.getTotalTime()).z;
                 Vec3 start = patch.getAnimator().getVariables().getOrDefault(ActionAnimation.BEGINNING_LOCATION, self.getRealAnimation());
                 double distance = distanceToFirst(patch.getOriginal(), start == null ? patch.getOriginal().position() : start,
-                    patch.getYRot(), way + standOff, other -> true);
+                    patch.getYRot(), way + standOff, counts);
                 float most = way * SpecialRules.shareOfTheWay((float) distance, way, standOff);
                 for (Keyframe key : sheet.getKeyframes()) {
                     // In a loaded clip "forward" is minus z.
@@ -519,7 +524,12 @@ public final class SpecialPaths {
      * @param left on the enemy's side that is the player's left
      */
     public static boolean mayGoRound(LivingEntity mover, float yaw, boolean left) {
-        return isFree(ALL_ROUND, first(mover, mover.position(), yaw, SorceryConfig.SPECIAL_ROUND_REACH.get(), LivingEntity::isAlive), mover, yaw, left);
+        return mayGoRound(mover, yaw, left, other -> true);
+    }
+
+    /** The same for somebody who takes no notice of whoever does not count. */
+    public static boolean mayGoRound(LivingEntity mover, float yaw, boolean left, Predicate<LivingEntity> counts) {
+        return isFree(ALL_ROUND, first(mover, mover.position(), yaw, SorceryConfig.SPECIAL_ROUND_REACH.get(), counts.and(LivingEntity::isAlive)), mover, yaw, left);
     }
 
     /**
@@ -551,14 +561,23 @@ public final class SpecialPaths {
     }
 
     /** Whoever stands in front of this place, near enough to be gone round. */
-    static Optional<LivingEntity> whomHeGoesRound(LivingEntity mover, Vec3 start, float yaw) {
-        return Optional.ofNullable(first(mover, start, yaw, SorceryConfig.SPECIAL_ROUND_REACH.get(), LivingEntity::isAlive)).map(Ahead::who);
+    static Optional<LivingEntity> whomHeGoesRound(LivingEntity mover, Vec3 start, float yaw, Predicate<LivingEntity> counts) {
+        return Optional.ofNullable(first(mover, start, yaw, SorceryConfig.SPECIAL_ROUND_REACH.get(), counts.and(LivingEntity::isAlive))).map(Ahead::who);
     }
 
     /** The place on the line he looked along at the beginning of a clip that has taken him aside from it since, as drawn up to this moment. */
     static Vec3 onHisLine(LivingEntity mover, float yaw, ActionAnimation clip, float seconds) {
         Vec3 ahead = ahead(yaw);
         return mover.position().subtract(new Vec3(-ahead.z, 0.0, ahead.x).scale(clip.getCoord().getInterpolatedTranslation(seconds).x));
+    }
+
+    /**
+     * Is this one so small that somebody who runs knocks him over: no higher than the belt and slighter than a zombie? Small and middle slimes,
+     * silverfish, cave spiders and baby zombies are; a spider and a big slime are not. By size and not by Epic Fight's weight, which it counts
+     * from the health for whomever it does not animate. The same on both sides.
+     */
+    public static boolean isSmall(LivingEntity other) {
+        return other.getBbHeight() < UP_TO_THE_BELT && other.getBbHeight() * other.getBbWidth() < ZOMBIE_FROM_THE_FRONT && !other.canBeCollidedWith();
     }
 
     /** Could he stand there, so far away from where he is: nothing in the way, a floor under him at most a step lower, and no lava? */

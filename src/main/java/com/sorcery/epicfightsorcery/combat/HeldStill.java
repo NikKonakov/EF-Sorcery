@@ -5,6 +5,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import yesman.epicfight.registry.entries.EpicFightMobEffects;
@@ -17,7 +18,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * phase stuns him, so that he can't move, and the second phase hits him").
  * <p>
  * Such a one stands where he is: he neither walks nor jumps nor thinks ({@code mixin/LivingEntityMixin} gives the game's own
- * answer "he cannot move"), nothing knocks him back, and in the air he falls straight down. It ends by itself after its ticks. They
+ * answer "he cannot move"), nothing knocks him back, his touch does not hurt, and in the air he falls straight down. It ends by itself after its ticks. They
  * are counted in his own ticks, and nothing is saved: after a reload he is free.
  * <p>
  * {@link HoldStun} alone decides when and how long. Players and bosses are never held here. Server thread only.
@@ -28,6 +29,7 @@ public final class HeldStill {
     /** Called once by {@link HoldStun#init}. */
     static void init() {
         NeoForge.EVENT_BUS.addListener(HeldStill::afterHisTick);
+        NeoForge.EVENT_BUS.addListener(HeldStill::beforeHeHurts);
         NeoForge.EVENT_BUS.addListener(HeldStill::beforeHeIsPushed);
     }
 
@@ -72,6 +74,13 @@ public final class HeldStill {
             event.getEntity().setData(SorceryAttachments.HELD_STILL, left);
         } else {
             event.getEntity().removeData(SorceryAttachments.HELD_STILL);
+        }
+    }
+
+    /** A slime hurts whoever touches it, also while it can do nothing. */
+    private static void beforeHeHurts(LivingIncomingDamageEvent event) {
+        if (event.getSource().getDirectEntity() instanceof LivingEntity by && isHeld(by)) {
+            event.setCanceled(true);
         }
     }
 
