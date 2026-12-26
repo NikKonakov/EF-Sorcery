@@ -74,7 +74,7 @@ final class StylePanel {
         }
 
         StyleStrengths strengths = STRENGTHS.get(style);
-        drawBar(graphics, font, "damage", strengths.damage(), x, y + BARS_Y, accent);
+        drawBar(graphics, font, "hit", strengths.hit(), x, y + BARS_Y, accent);
         drawBar(graphics, font, "reach", strengths.reach(), x, y + BARS_Y + BAR_STEP, accent);
         drawBar(graphics, font, "crowds", strengths.enemies(), x, y + BARS_Y + 2 * BAR_STEP, accent);
     }

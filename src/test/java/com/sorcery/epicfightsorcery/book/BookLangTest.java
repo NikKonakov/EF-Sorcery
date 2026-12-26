@@ -133,7 +133,7 @@ class BookLangTest {
         for (String line : List.of("arrows", "beats", "known_for", "about", "about.block", "about.dash", "choose", "change", "later")) {
             keys.add("book.epicfight_sorcery.styles." + line); // client/book/StylesView and SorceryBookScreen
         }
-        for (String text : List.of("title", "title.change", "calls", "click", "bar.damage", "bar.reach", "bar.crowds", "back", "yes", "first", "free",
+        for (String text : List.of("title", "title.change", "calls", "click", "bar.hit", "bar.reach", "bar.crowds", "back", "yes", "first", "free",
                 "cost", "closed", "price.none", "price.one", "price.many", "ask.keep", "ask.take", "ask.cost")) {
             keys.add("book.epicfight_sorcery.styles." + text);
         }

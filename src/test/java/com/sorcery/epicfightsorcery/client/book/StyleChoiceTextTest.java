@@ -27,7 +27,7 @@ class StyleChoiceTextTest {
             assertFits(lang, BookText.descriptionKey(style), StylePanel.TEXT_WIDTH, StylePanel.LINES);
             assertFits(lang, BookText.againstKey(style), StylePanel.AGAINST_WIDTH, StylePanel.AGAINST_LINES);
         }
-        for (String bar : List.of("damage", "reach", "crowds")) {
+        for (String bar : List.of("hit", "reach", "crowds")) {
             assertFits(lang, "book.epicfight_sorcery.styles.bar." + bar, StylePanel.BAR_NAME_WIDTH, 1);
         }
     }

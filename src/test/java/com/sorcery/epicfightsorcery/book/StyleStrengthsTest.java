@@ -79,6 +79,12 @@ class StyleStrengthsTest {
                 .mapToDouble(value -> ((Number) value.getDefault()).doubleValue()).findFirst().orElseThrow();
     }
 
+    /** The author, Dec 26: Powerhouse is the strongest of the four. Slow as he is, no other hits as hard. */
+    @Test
+    void thePowerhouseHitsHardest() {
+        assertEquals(StyleStrengths.MOST, StyleStrengths.of(FightingStyle.BRACED).inParts().hit());
+    }
+
     @Test
     void theWeakestHasTwoPartsAndTheStrongestFour() {
         List<StyleStrengths> bars = Arrays.stream(FightingStyle.values()).map(style -> StyleStrengths.of(style).inParts()).toList();
@@ -88,7 +94,10 @@ class StyleStrengthsTest {
         }
     }
 
-    /** The author, Dec 25: every value of the Base is exactly in the middle of the other three. A tenth of a part cannot be seen. */
+    /**
+     * The author, Dec 25: every value of the Base is exactly in the middle of the other three. A tenth of a part cannot be seen. The single
+     * hit, a bar since Dec 26, is a little below the middle; the numbers of the damage come in a phase of their own.
+     */
     @Test
     void theBaseIsInTheMiddle() {
         for (ToDoubleFunction<StyleStrengths> number : NUMBERS) {

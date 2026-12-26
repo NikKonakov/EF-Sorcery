@@ -26,7 +26,8 @@ import java.util.stream.DoubleStream;
 import java.util.stream.Stream;
 
 /**
- * What a fighting style is good at, in three numbers for the bars of the window where it is chosen. They are averages
+ * What a fighting style is good at. Three of the numbers are the bars of the window where it is chosen: the hit, the reach and
+ * the enemies. The damage per second has no bar; the styles are balanced by it. They are averages
  * over the moves of the guide ({@link MovesPage}), so a new move counts as soon as it is there.
  * <p>
  * The damage and the lengths of the specials are the start values of the code itself. Written by hand is only what the
@@ -36,6 +37,7 @@ import java.util.stream.Stream;
  * <p>
  * Plain Java without a Minecraft import.
  *
+ * @param hit     damage of one ordinary hit of the series, before armor: how hard the style strikes, however slowly
  * @param damage  per second to one enemy, before armor: the series and the specials. Not the hits out of a sprint and in the
  *                air, which are there to come close, and not the second impact, which hangs on the Focus
  * @param reach   blocks to the middle of the furthest enemy a move still meets, its own way included. Only moves in the middle of
@@ -43,7 +45,7 @@ import java.util.stream.Stream;
  *                a blow on the floor is no reach, it counts in the enemies
  * @param enemies how many of a crowd of {@link #CROWD} around him one move meets
  */
-public record StyleStrengths(double damage, double reach, double enemies) {
+public record StyleStrengths(double hit, double damage, double reach, double enemies) {
 
     /** A blow that spreads meets this many. */
     static final int CROWD = 5;
@@ -87,6 +89,7 @@ public record StyleStrengths(double damage, double reach, double enemies) {
 
     public static StyleStrengths of(FightingStyle style) {
         return new StyleStrengths(
+                punch(style) * averageOfTheSeries(style),
                 average(style, move -> move.group().special() || move.when() == When.IN_A_ROW, move -> damagePerSecond(style, move)),
                 average(style, move -> move.when() != When.RUNNING && move.when() != When.IN_THE_AIR, move -> reach(style, move)),
                 average(style, move -> true, move -> enemies(style, move)));
@@ -98,7 +101,7 @@ public record StyleStrengths(double damage, double reach, double enemies) {
      * a bar with one part would call a style weak that is only a little behind.
      */
     public StyleStrengths inParts() {
-        return new StyleStrengths(part(this.damage, WEAKEST.damage, STRONGEST.damage), part(this.reach, WEAKEST.reach, STRONGEST.reach),
+        return new StyleStrengths(part(this.hit, WEAKEST.hit, STRONGEST.hit), part(this.damage, WEAKEST.damage, STRONGEST.damage), part(this.reach, WEAKEST.reach, STRONGEST.reach),
                 part(this.enemies, WEAKEST.enemies, STRONGEST.enemies));
     }
 
@@ -108,7 +111,8 @@ public record StyleStrengths(double damage, double reach, double enemies) {
 
     private static StyleStrengths ofAll(Function<DoubleStream, OptionalDouble> pick) {
         List<StyleStrengths> all = Arrays.stream(FightingStyle.values()).map(StyleStrengths::of).toList();
-        return new StyleStrengths(pick.apply(all.stream().mapToDouble(StyleStrengths::damage)).orElseThrow(),
+        return new StyleStrengths(pick.apply(all.stream().mapToDouble(StyleStrengths::hit)).orElseThrow(),
+                pick.apply(all.stream().mapToDouble(StyleStrengths::damage)).orElseThrow(),
                 pick.apply(all.stream().mapToDouble(StyleStrengths::reach)).orElseThrow(),
                 pick.apply(all.stream().mapToDouble(StyleStrengths::enemies)).orElseThrow());
     }
@@ -127,15 +131,24 @@ public record StyleStrengths(double damage, double reach, double enemies) {
     // ------------------------------------------------------------------ Damage
 
     static double damagePerSecond(FightingStyle style, BookMove move) {
-        double punch = (1.0 + DamageKey.FIST_BONUS.usual()) * DamageKey.FIST_MULTIPLIER.usual() * DamageKey.everyBlow(style).usual();
-        return punch * punchesPerSecond(style, move);
+        return punch(style) * punchesPerSecond(style, move);
+    }
+
+    /** The damage of one plain punch of the style. */
+    private static double punch(FightingStyle style) {
+        return (1.0 + DamageKey.FIST_BONUS.usual()) * DamageKey.FIST_MULTIPLIER.usual() * DamageKey.everyBlow(style).usual();
+    }
+
+    /** Counted in plain punches. */
+    private static double averageOfTheSeries(FightingStyle style) {
+        return Arrays.stream(OrdinaryHit.values()).limit(FightingStyleRules.GROUND_COMBO_HITS)
+                .mapToDouble(hit -> DamageKey.of(style, hit).usual()).average().orElseThrow();
     }
 
     /** Counted in plain punches of the style. */
     static double punchesPerSecond(FightingStyle style, BookMove move) {
         if (move.group() == Group.HITS) {
-            return Arrays.stream(OrdinaryHit.values()).limit(FightingStyleRules.GROUND_COMBO_HITS)
-                    .mapToDouble(hit -> DamageKey.of(style, hit).usual()).average().orElseThrow() / secondsPerHit(style);
+            return averageOfTheSeries(style) / secondsPerHit(style);
         }
         SpecialMove special = specialOf(move);
         List<SpecialHit> hits = hitsOf(special);
