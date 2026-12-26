@@ -315,10 +315,7 @@ public final class SorceryStyleHits {
     private static <A extends AttackAnimation> A sounding(AnimationAccessor<A> clip, A hit) {
         HITS.forEach((style, hits) -> hits.kindOf(clip).ifPresent(kind -> {
             hit.addProperty(AttackPhaseProperty.HIT_SOUND, BlowSounds.hit(style, kind));
-            // The hit out of a sprint keeps the rush it had.
-            if (kind != HitKind.SPRINT) {
-                hit.addProperty(AttackPhaseProperty.SWING_SOUND, BlowSounds.swing(style, kind));
-            }
+            hit.addProperty(AttackPhaseProperty.SWING_SOUND, BlowSounds.swing(style, kind));
         }));
         return hit;
     }
@@ -387,8 +384,7 @@ public final class SorceryStyleHits {
     private static SprintHit sprintAsDrawn(AnimationAccessor<DashAttackAnimation> clip, Supplier<Float> windUp, float opens, float closes,
                                            float stands, float next, Limb limb) {
         SprintHit hit = new SprintHit(SPRINT_BLEND, clip, stands, next, windUp, strike(SPRINT_COMMITS, opens, closes, stands, stands + PhasedClip.A_MOMENT, limb)
-            .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.KNOCKDOWN)
-            .addProperty(AttackPhaseProperty.SWING_SOUND, EpicFightSounds.ROCKET_JUMP.get()));
+            .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.KNOCKDOWN));
         damageFromTheProfile(hit);
         sounding(clip, hit);
         return hit;

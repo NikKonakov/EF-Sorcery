@@ -1,4 +1,10 @@
 {
+  "hit.massive_body": {
+    "subtitle": "subtitles.epicfight_sorcery.hit",
+    "sounds": [
+      "epicfight_sorcery:hit/massive_body"
+    ]
+  },
   "hit.massive_heavy": {
     "subtitle": "subtitles.epicfight_sorcery.hit",
     "sounds": [
@@ -69,6 +75,13 @@
       "epicfight_sorcery:swing/quick_light_1",
       "epicfight_sorcery:swing/quick_light_2",
       "epicfight_sorcery:swing/quick_light_3"
+    ]
+  },
+  "swing.rush": {
+    "subtitle": "subtitles.epicfight_sorcery.swing.rush",
+    "sounds": [
+      "epicfight_sorcery:swing/rush_1",
+      "epicfight_sorcery:swing/rush_2"
     ]
   },
   "second_impact.half": {

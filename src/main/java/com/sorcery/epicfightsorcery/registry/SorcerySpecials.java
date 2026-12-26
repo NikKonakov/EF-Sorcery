@@ -1101,7 +1101,7 @@ public final class SorcerySpecials {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.DROPKICK, 0.940F, 0.940F, DROPKICK_MISSED, 2.360F, 2.620F).down();
         SpecialAnimation kick = new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.DROPKICK), null,
             strike(timing, 0.0F, timing.strikes(), opens, foot(body().legR), foot(body().legL))
-                .addProperty(AttackPhaseProperty.SWING_SOUND, EpicFightSounds.ROCKET_JUMP.get()));
+                .addProperty(AttackPhaseProperty.SWING_SOUND, SorcerySounds.SWING_RUSH.get()));
         kick.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
         // The nearer the enemy, the fewer steps before the jump. The jump itself is never cut.
         kick.outOfASprint(charge(SpecialPhases.DROPKICK, 1.05F, 0.955F, opens, new RunUp.Later(3.6F, 0.860F, 0.140F),

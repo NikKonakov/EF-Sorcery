@@ -26,10 +26,14 @@ public final class SorcerySounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_LIGHT = sound("hit.massive_light");
     public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_HEAVY = sound("hit.massive_heavy");
     public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_SPECIAL = sound("hit.massive_special");
+    /** One special only: Braced has taken a blow and answers with his fist into the belly. Dense, and the weight sinks in after it. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_BODY = sound("hit.massive_body");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWING_QUICK_LIGHT = sound("swing.quick_light");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWING_QUICK_HEAVY = sound("swing.quick_heavy");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWING_MASSIVE_LIGHT = sound("swing.massive_light");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWING_MASSIVE_HEAVY = sound("swing.massive_heavy");
+    /** He runs up for an attack out of a run, whatever the style: low air and cloth, over when the blow lands. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING_RUSH = sound("swing.rush");
 
     /** The second impact of a whole Focus: one drum with a long tail. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SECOND_IMPACT_WHOLE = sound("second_impact.whole");

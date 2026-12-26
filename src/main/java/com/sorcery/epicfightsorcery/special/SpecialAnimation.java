@@ -287,14 +287,16 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     }
 
     /**
-     * The sound of the player's fighting style. Asked for the blow that is landing: the splash of a blow on the
+     * The sound of the player's fighting style, or of this one blow. Asked for the blow that is landing: the splash of a blow on the
      * floor can reach many at once, so for each of them it sounds like a light one.
      */
     @Override
     public SoundEvent getHitSound(LivingEntityPatch<?> patch, Phase phase) {
         SpecialHit hit = SpecialMoves.hitOfBlow().orElse(hitOf(phase));
         HitKind kind = hit.isSplash() ? HitKind.COMBO : kindOf(hit);
-        return styleOf(patch).map(style -> BlowSounds.hit(style, kind)).orElseGet(() -> super.getHitSound(patch, phase));
+        return styleOf(patch)
+            .map(style -> hit == SpecialHit.BRACE_ANSWER ? BlowSounds.intoTheBelly() : BlowSounds.hit(style, kind))
+            .orElseGet(() -> super.getHitSound(patch, phase));
     }
 
     /** The same for the swing, where the clip does not name one of its own. */

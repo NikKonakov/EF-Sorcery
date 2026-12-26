@@ -42,6 +42,11 @@ public final class BlowSounds {
         }).get();
     }
 
+    /** The one special with a sound of its own: Braced's answer into the belly (the author's wish of Dec 26: "stronger and more serious"). */
+    public static SoundEvent intoTheBelly() {
+        return SorcerySounds.HIT_MASSIVE_BODY.get();
+    }
+
     /** What sounds under the hit of a heavy special, whatever the style: the weight. Play it at {@link #WEIGHT_PITCH}. */
     public static SoundEvent weight() {
         return SorcerySounds.HIT_MASSIVE_SPECIAL.get();

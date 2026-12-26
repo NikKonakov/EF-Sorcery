@@ -15,7 +15,11 @@ import com.sorcery.epicfightsorcery.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.sound.BlowSounds;
+import com.sorcery.epicfightsorcery.sound.CrowdSound;
+import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,11 +30,13 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
@@ -107,7 +113,7 @@ public final class SoundGameTests {
                 assertHit(helper, hits.combo().get(hit), hit == last ? heavy : light, hit == last ? heavySwing : lightSwing);
             }
             assertHit(helper, hits.air(), heavy, heavySwing);
-            assertHit(helper, hits.sprint(), heavy, EpicFightSounds.ROCKET_JUMP);
+            assertHit(helper, hits.sprint(), heavy, heavySwing);
         }
         helper.succeed();
     }
@@ -279,5 +285,76 @@ public final class SoundGameTests {
         data.reset();
         SorcererSkills.settle(player);
         helper.succeed();
+    }
+
+    /** An attack out of a run is heard when he sets off. */
+    @GameTest(template = "empty")
+    public static void anAttackOutOfARunIsHeardFromItsBeginning(GameTestHelper helper) {
+        ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_rush");
+        ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        SorceryPlayers.get(player).awaken();
+        for (FightingStyle style : FightingStyle.values()) {
+            SorceryPlayers.get(player).setFightingStyle(style);
+            assertHeard(helper, heard(() -> patch.playAnimationSynchronized(SorceryStyleHits.of(style).sprint(), 0.0F)),
+                SorcerySounds.SWING_RUSH, "the attack out of a run of " + style.id());
+        }
+        patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+        SorceryPlayers.get(player).reset();
+        helper.succeed();
+    }
+
+    /** Braced's fist into the belly has a sound of its own; his other specials share theirs. */
+    @GameTest(template = "empty")
+    public static void theAnswerIntoTheBellyHasItsOwnSound(GameTestHelper helper) {
+        ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_belly");
+        ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        SorceryPlayers.get(player).awaken();
+        SorceryPlayers.get(player).setFightingStyle(FightingStyle.BRACED);
+        assertLandsWith(helper, patch, SorcerySpecials.BRACE_ANSWER_STRIKE.get(), SorcerySounds.HIT_MASSIVE_BODY);
+        assertLandsWith(helper, patch, SorcerySpecials.SHOULDER_SHOVE.get(), SorcerySounds.HIT_MASSIVE_SPECIAL);
+        SorceryPlayers.get(player).reset();
+        helper.succeed();
+    }
+
+    private static void assertLandsWith(GameTestHelper helper, ServerPlayerPatch patch, SpecialAnimation special, Supplier<SoundEvent> wanted) {
+        SoundEvent sound = special.getHitSound(patch, special.phases[0]);
+        helper.assertTrue(sound == wanted.get(), special.getAccessor().registryName() + " lands with " + sound.getLocation());
+    }
+
+    /** Five enemies and one blow: one full hit and the others under it. Another fight and the weight of a heavy special stay full. */
+    @GameTest(template = "empty")
+    public static void aBlowIntoACrowdIsHeardOnceInFull(GameTestHelper helper) {
+        // Far from every test, so that no blow of another one falls into the same tick here.
+        Vec3 here = new Vec3(20000.5, 100.0, 20000.5);
+        List<Float> crowd = volumes(() -> {
+            for (int enemy = 0; enemy < 5; enemy++) {
+                playHit(helper, here.add(enemy, 0.0, 0.0), 1.0F);
+            }
+        });
+        helper.assertTrue(crowd.equals(List.of(1.0F, CrowdSound.OTHERS, CrowdSound.OTHERS, CrowdSound.OTHERS, CrowdSound.OTHERS)),
+            "five enemies are heard as " + crowd);
+        List<Float> others = volumes(() -> {
+            playHit(helper, here.add(100.0, 0.0, 0.0), 1.0F);
+            playHit(helper, here, BlowSounds.WEIGHT_PITCH);
+        });
+        helper.assertTrue(others.equals(List.of(1.0F, 1.0F)), "another fight and the weight are heard as " + others);
+        helper.succeed();
+    }
+
+    private static void playHit(GameTestHelper helper, Vec3 at, float pitch) {
+        helper.getLevel().playSound(null, at.x, at.y, at.z, SorcerySounds.HIT_MASSIVE_SPECIAL.get(), SoundSource.HOSTILE, 1.0F, pitch);
+    }
+
+    /** How loud each sound is sent while {@code moment} runs. */
+    private static List<Float> volumes(Runnable moment) {
+        List<Float> volumes = new ArrayList<>();
+        Consumer<PlayLevelSoundEvent.AtPosition> ear = event -> volumes.add(event.getNewVolume());
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, PlayLevelSoundEvent.AtPosition.class, ear);
+        try {
+            moment.run();
+        } finally {
+            NeoForge.EVENT_BUS.unregister(ear);
+        }
+        return volumes;
     }
 }

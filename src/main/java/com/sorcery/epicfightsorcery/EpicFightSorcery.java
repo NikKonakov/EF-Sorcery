@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryLivingMotions;
 import com.sorcery.epicfightsorcery.registry.SorceryMovesets;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
+import com.sorcery.epicfightsorcery.sound.CrowdSound;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.testui.TestUi;
@@ -93,6 +94,8 @@ public class EpicFightSorcery {
         // Hit-stop (the author's request of Dec 23): a hit holds the picture of both fighters for a
         // moment, longer for a heavier hit. It changes only what is seen, no rule of a fight.
         HitStop.init();
+        // A blow that meets several enemies is heard once in full (the author's yes of Dec 26).
+        CrowdSound.init();
 
         // Milestone M5: Cursed Relic, Cursed mobs and the awakening.
         SorceryWorld.init(modEventBus);

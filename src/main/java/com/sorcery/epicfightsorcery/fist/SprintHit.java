@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Moments;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Start;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -104,6 +105,10 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
             patch.getAnimator().getVariables().put(RunUp.LEFT_OUT, getAccessor(), leftOut);
         }
         super.begin(patch);
+        // Heard when he sets off and not when the fist is already there, as Epic Fight's rush was: it warns the enemy.
+        if (patch instanceof ServerPlayerPatch player) {
+            player.playSound(SorcerySounds.SWING_RUSH.get(), 0.0F, 0.0F);
+        }
     }
 
     /** Epic Fight writes "begin later" as a negative blend. */

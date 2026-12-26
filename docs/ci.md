@@ -313,6 +313,9 @@ The mod's own sounds have `gametest/SoundGameTests.java`, which listens to NeoFo
 - `aSecondImpactSoundsLikeItsEnergy`: a whole Focus, half of it, a smaller part.
 - `theStanceHasItsDrum`: the drum at the start, "ready" only when the stance is complete.
 - `aSorcerersDashIsHeard`: Epic Fight's Step, by a Sorcerer and by a Human.
+- `anAttackOutOfARunIsHeardFromItsBeginning`: the rush of all four styles, when he sets off.
+- `theAnswerIntoTheBellyHasItsOwnSound`: Braced's answer after a blow he took, and beside it a special with the shared sound.
+- `aBlowIntoACrowdIsHeardOnceInFull`: five enemies in one tick are one full hit and four quiet ones; another fight far away and the weight of a heavy special stay full.
 - `theEnergyKeyIsHeardWhenItGoesOn`: once for a press and once for a held key; not for a press that is taken back, a second press in the middle of a blow, too little Focus or a Human.
 
 The unit test `SoundFilesTest` reads the files: mono, a subtitle for every event, no file that nothing plays.
