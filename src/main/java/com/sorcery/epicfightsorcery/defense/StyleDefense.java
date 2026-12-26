@@ -516,12 +516,13 @@ public final class StyleDefense {
     // =====================================================================
 
     /**
-     * The clip of a move. Folding goes round an enemy who stands in this way and is not too big; with nobody there, straight on.
+     * The clip of a move. The first dash always goes straight and ends in front of whoever stands in the way. Folding's second one goes round
+     * him, if he is not too big and there is room behind him (the author, Dec 26); with nobody there, straight on.
      *
      * @param second it is the second of a pair
      */
     static AnimationAccessor<DefenseStep> clipOf(ServerPlayerPatch patch, FightingStyle style, DefenseMove move, boolean second, float yaw) {
-        boolean goesRound = style == FightingStyle.FOLDING && move == DefenseMove.DASH
+        boolean goesRound = second && move == DefenseMove.DASH
             && SpecialPaths.mayGoRound(patch.getOriginal(), yaw, false);
         return goesRound ? SorceryDefense.dashRound() : second ? SorceryDefense.second(move) : SorceryDefense.of(style).step(move);
     }

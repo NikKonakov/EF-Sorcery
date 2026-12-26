@@ -131,12 +131,12 @@ public final class SorceryDefense {
         return CLIPS.get(style);
     }
 
-    /** Folding's dash when an enemy stands in the way: past him and round, so that it ends behind him, face to him. */
+    /** Folding's second dash of a pair when an enemy stands in the way: past him and round, so that it ends behind him, face to him. */
     public static AnimationAccessor<DefenseStep> dashRound() {
         return dashRound;
     }
 
-    /** What Folding does when he dashes or dodges again right after a dash or a dodge. */
+    /** What Folding does when he dashes or dodges again right after a dash or a dodge, and does not go {@link #dashRound round} anybody. */
     public static AnimationAccessor<DefenseStep> second(DefenseMove move) {
         return SECOND.get(move);
     }

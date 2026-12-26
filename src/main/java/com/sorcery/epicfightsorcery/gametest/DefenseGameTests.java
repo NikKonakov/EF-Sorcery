@@ -1462,8 +1462,9 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Folding: with an enemy in the way and a floor behind him the dash goes round him, and the body turns
-     * by half a circle, to where the enemy is by then: this one steps half a block aside. A blow that misses in a dodge opens the leap back at the enemy.
+     * Folding: the first dash goes straight at the enemy and does not turn him (the author, Dec 26). The second one right after a dash or a
+     * dodge goes round the enemy, when there is a floor behind him, and the body turns by half a circle, to where the enemy is by then: this
+     * one steps half a block aside. It counts as every second one: it costs more and no third one follows. A blow that misses in a dodge opens the leap back at the enemy.
      */
     @GameTest(template = "empty")
     public static void foldingGoesRoundAndComesBack(GameTestHelper helper) {
@@ -1472,7 +1473,20 @@ public final class DefenseGameTests {
         floor(player, true);
         Mob zombie = toughZombie(helper, 1.4);
         float yaw = patch.getYRot();
+        AnimationAccessor<DefenseStep> plain = SorceryDefense.of(FightingStyle.FOLDING).step(DefenseMove.DASH);
+        boolean straightFirst = dodgeKey(patch, DefenseMove.DASH) && plays(patch, plain);
+        float turnedByTheFirst = 0.0F;
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, plain); tick++) {
+            patch.preTick();
+            turnedByTheFirst = Math.max(turnedByTheFirst, Math.abs(Mth.wrapDegrees(patch.getYRot() - yaw)));
+        }
+        float before = patch.getStamina();
         boolean round = dodgeKey(patch, DefenseMove.DASH) && plays(patch, SorceryDefense.dashRound());
+        float paid = before - patch.getStamina();
+        float price = patch.getModifiedStaminaConsume(SorceryConfig.STYLE_MAHITO_SECOND_STAMINA.get().floatValue()
+            * SorceryConfig.defense(FightingStyle.FOLDING).stamina(DefenseMove.DASH));
+        boolean openAtFirst = !SorceryDefense.dashRound().get().protectsAt(patch, 0.05F) && SorceryDefense.dashRound().get().protectsAt(patch, 0.2F);
+        int leftAfterIt = leftOf(patch);
         String played = playing(patch);
         // A stand-in is not moved by his clips: he is put where the way ends.
         Vec3 behind = zombie.position().scale(2.0).subtract(player.position());
@@ -1494,10 +1508,24 @@ public final class DefenseGameTests {
         zombie.discard();
         leave(patch);
 
-        // Forward and right: nobody stands that way, so he goes straight on. The one ahead of his eyes does not count.
+        // After a dodge the dash is a second one too.
+        patch = fighter(helper, "sorcery_defense_round", FightingStyle.FOLDING);
+        Mob afterADodge = toughZombie(helper, 1.4);
+        dodgeKey(patch, DefenseMove.LEFT);
+        patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+        patch.preTick();
+        boolean roundAfterADodge = dodgeKey(patch, DefenseMove.DASH) && plays(patch, SorceryDefense.dashRound());
+        String afterADodgePlayed = playing(patch);
+        afterADodge.discard();
+        leave(patch);
+
+        // Forward and right: nobody stands that way, so the second one goes straight on. The one ahead of his eyes does not count.
         patch = fighter(helper, "sorcery_defense_round", FightingStyle.FOLDING);
         Mob besideTheWay = toughZombie(helper, 1.6);
-        boolean straight = dodgeKey(patch, false, 45.0F) && plays(patch, SorceryDefense.of(FightingStyle.FOLDING).step(DefenseMove.DASH));
+        dodgeKey(patch, DefenseMove.DASH);
+        patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+        patch.preTick();
+        boolean straight = dodgeKey(patch, false, 45.0F) && plays(patch, SorceryDefense.second(DefenseMove.DASH));
         besideTheWay.discard();
         floor(player, false);
         leave(patch);
@@ -1513,7 +1541,11 @@ public final class DefenseGameTests {
         float turnedTo = Mth.wrapDegrees(patch.getYRot());
         striker.discard();
         leave(patch);
-        helper.assertTrue(round, "with a zombie ahead the dash plays " + played);
+        helper.assertTrue(straightFirst && turnedByTheFirst < 1.0F, "the first dash at a zombie goes straight: " + straightFirst + ", and turns him by " + turnedByTheFirst);
+        helper.assertTrue(round, "with a zombie ahead the second dash plays " + played);
+        helper.assertTrue(Math.abs(paid - price) < 0.01F && openAtFirst && leftAfterIt == 0,
+            "the dash round him costs " + paid + " and not " + price + ", leaves him open at first " + openAtFirst + ", and " + leftAfterIt + " more");
+        helper.assertTrue(roundAfterADodge, "with a zombie ahead the dash after a dodge plays " + afterADodgePlayed);
         helper.assertTrue(turned > 150.0F, "in the dash round him the body turns by " + turned);
         helper.assertTrue(looksPast < 5.0F, "after the dash round him the body looks past him by " + looksPast);
         helper.assertTrue(straight, "the slanting dash went round somebody who was not in its way");
