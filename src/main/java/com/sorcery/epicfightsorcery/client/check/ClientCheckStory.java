@@ -27,7 +27,9 @@ import com.sorcery.epicfightsorcery.entity.RubbleStone;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
+import com.sorcery.epicfightsorcery.special.ZoneGlideRules;
 import com.sorcery.epicfightsorcery.weapon.WeaponKind;
 import java.util.List;
 import java.util.Locale;
@@ -52,6 +54,7 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.api.client.camera.EpicFightCameraAPI;
 import yesman.epicfight.api.client.input.action.EpicFightInputAction;
@@ -93,6 +96,8 @@ final class ClientCheckStory {
     private static final String CLEAR = "kill @e[type=!minecraft:player]";
     /** The attack key held for so long is the special. */
     private static final int LONG_PRESS = 14;
+    /** Seconds in the clip of the three blows after the knee at which one of them has just landed. */
+    private static final List<Float> KNEE_BLOWS_AT = List.of(0.22F, 0.52F, 0.80F);
     private static final int BOOK_TABS = 4;
     /** Counted among the buttons of the book: after the tabs come the views of the Style page. */
     private static final int STYLE_TAB = 2;
@@ -119,6 +124,7 @@ final class ClientCheckStory {
             story.fightsAs(style);
         }
         story.timedHit();
+        story.kneeAndThreeBlows();
         story.answerStance();
         story.vanishes();
         story.guards();
@@ -282,6 +288,26 @@ final class ClientCheckStory {
         check.until("the hit of timed-hit", 3 * SECOND, this::isStruck);
         check.tap(ChargeKey.CHARGE);
         burst("timed-hit");
+        check.pause(2 * SECOND);
+    }
+
+    /** Out of the Brawler's series: the knee with Focus, and the three blows that follow it at the same enemy. */
+    private void kneeAndThreeBlows() {
+        check.command("sorcery style " + FightingStyle.STEP_IN.commandWord());
+        meets();
+        check.run("remembers his health", this::remember);
+        check.tap(ATTACK);
+        check.until("the first hit of the series", 3 * SECOND, this::isStruck);
+        check.hold(ChargeKey.CHARGE);
+        check.hold(ATTACK);
+        check.pause(LONG_PRESS);
+        check.letGo(ATTACK);
+        for (int blow = 1; blow <= KNEE_BLOWS_AT.size(); blow++) {
+            float at = KNEE_BLOWS_AT.get(blow - 1);
+            check.until("blow " + blow + " after the knee", 2 * SECOND, () -> isAt(SorcerySpecials.KNEE_BLOWS, at));
+            check.pictures("knee-blow-" + blow);
+        }
+        check.letGo(ChargeKey.CHARGE);
         check.pause(2 * SECOND);
     }
 
@@ -661,6 +687,7 @@ final class ClientCheckStory {
         check.command("attribute @e[type=epicfight_sorcery:cursed_husk,limit=1] minecraft:generic.knockback_resistance base set 1");
         blackFlashAtOneWhoStays("black-flash-stays-in");
         blackFlashAtAShooter();
+        zoneGlide();
         check.command("sorcery test gauge");
         // In the Zone the next Black Flash is ready by itself after a rest: then the list of the moves that would be one stands over the special's icon.
         check.until("the next Black Flash is ready in the Zone", 6 * SECOND, () -> SorceryPlayers.view(GAME.player).flash().isLocked(GAME.level.getGameTime()));
@@ -732,6 +759,31 @@ final class ClientCheckStory {
         check.command(HIS_ARROW);
         check.until("the hit of black-flash-at-a-shooter", 3 * SECOND, this::isStruck);
         burst("black-flash-at-a-shooter");
+        check.letGo(ChargeKey.CHARGE);
+        check.pause(3 * SECOND);
+    }
+
+    /** In a new Zone the Brawler's special out of a run: he stands and charges, bursts forward and glides, and his fist is the Black Flash. */
+    private void zoneGlide() {
+        check.command("sorcery test zone");
+        check.command("sorcery test zone");
+        meets(A_RUN_AWAY);
+        check.run("remembers his health", this::remember);
+        check.hold(ChargeKey.CHARGE);
+        check.hold(GAME.options.keyUp);
+        check.hold(GAME.options.keySprint);
+        check.pause(6);
+        check.letGo(GAME.options.keySprint);
+        check.hold(ATTACK);
+        check.pause(LONG_PRESS);
+        check.letGo(ATTACK);
+        check.until("the stance before the glide", 2 * SECOND, () -> isAt(SorcerySpecials.ZONE_GLIDE, ZoneGlideRules.STANDS_FROM));
+        check.letGo(GAME.options.keyUp);
+        check.pictures("zone-glide-stands");
+        check.until("the glide", 3 * SECOND, () -> isAt(SorcerySpecials.ZONE_GLIDE, ZoneGlideRules.BURSTS + 0.1F));
+        check.pictures("zone-glide-glides");
+        check.until("the hit of zone-glide", 3 * SECOND, this::isStruck);
+        burst("zone-glide-strikes");
         check.letGo(ChargeKey.CHARGE);
         check.pause(3 * SECOND);
     }
@@ -903,6 +955,11 @@ final class ClientCheckStory {
 
     private static boolean isInAQuick(DefenseMove move) {
         return stepNow() instanceof DefenseStep step && step.isQuick() && step.move() == move;
+    }
+
+    /** Does he play this clip, and has it come so far? */
+    private static boolean isAt(AnimationAccessor<?> clip, float seconds) {
+        return stepNow() == clip.get() && EpicFightCapabilities.getCachedLocalPlayerPatch().getAnimator().getPlayerFor(null).getElapsedTime() >= seconds;
     }
 
     private static DynamicAnimation stepNow() {
