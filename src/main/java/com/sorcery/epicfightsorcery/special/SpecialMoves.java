@@ -251,7 +251,7 @@ public final class SpecialMoves {
         // With energy the others throw him: that is the blow that ends a series.
         cast.mayExtend = Chasing.of(player).mayExtend(move);
         cast.extendsTheSeries = (!cast.withEnergy || move == SpecialMove.LIVER_BLOW || move == SpecialMove.KNEE_UP || Strengthened.keepsThemNear(cast)) && cast.mayExtend;
-        cast.nextOfTheSeries = Chasing.nextOfTheSeries(patch);
+        cast.nextOfTheSeries = SeriesAnew.hitAfter(player, Chasing.nextOfTheSeries(patch));
         boolean afterAHit = Chasing.of(player).followsAHit();
         if (!move.isLeap()) {
             Chasing.followUpBegins(player);

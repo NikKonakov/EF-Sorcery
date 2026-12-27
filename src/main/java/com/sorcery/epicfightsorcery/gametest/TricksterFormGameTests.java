@@ -29,6 +29,7 @@ import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.StompPath;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
+import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
@@ -520,12 +521,22 @@ public final class TricksterFormGameTests {
         return SpecialMoves.moveRunning(fight.player).orElse(null);
     }
 
-    /** Out of the middle of a series he goes on with the same series behind his back. */
+    /** Out of the middle of a series he goes on behind his back, and the series begins again with its first hit; with the switch off with the one that is next. */
     @GameTest(template = "empty")
     public static void behindHisBackTheSeriesGoesOn(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
+        for (boolean anew : new boolean[] {true, false}) {
+            behindHisBack(helper, anew, wrong);
+        }
+        FormFight.done(helper, wrong);
+    }
+
+    private static void behindHisBack(GameTestHelper helper, boolean anew, List<String> wrong) {
         AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.FOLDING).combo().getFirst();
         FormFight fight = fight(helper);
+        if (!anew) {
+            TestSwitch.SERIES_ANEW.flip(fight.player);
+        }
         Mob enemy = fight.with(EntityType.HUSK, NEAR, 0.0);
         TestPlayers.letTheEnergyKeyGo(fight.player);
         SkillContainer punches = fight.patch.getSkill(SkillSlots.COMBO_ATTACKS);
@@ -547,9 +558,11 @@ public final class TricksterFormGameTests {
         boolean[] goesOn = {false};
         fight.goesOn(TICKS, tick -> goesOn[0] |= !fight.losses.getFirst().isEmpty() && Chasing.isInASpecialOfTheSeries(fight.patch));
         int next = punches.getDataManager().getDataValue(EpicFightSkillDataKeys.COMBO_COUNTER);
-        fight.isOver("the hit landed " + landed + ", leaps " + leaps + ", the series goes on " + goesOn[0] + " with hit " + next, landed && leaps && goesOn[0] && next == 1
+        fight.isOver("the hit landed " + landed + ", leaps " + leaps + ", the series goes on " + goesOn[0] + " with hit " + next, landed && leaps && goesOn[0] && next == (anew ? 0 : 1)
             && paysForOneLeap(fight, 0), wrong);
-        FormFight.done(helper, wrong);
+        if (!anew) {
+            TestSwitch.SERIES_ANEW.flip(fight.player);
+        }
     }
 
     // =====================================================================

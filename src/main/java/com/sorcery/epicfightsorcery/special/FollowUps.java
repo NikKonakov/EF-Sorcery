@@ -92,7 +92,7 @@ public final class FollowUps {
 
     /**
      * Does this move, after this hit, go on with the series in place of ending it? Then the enemy staggers beside the player and is
-     * not thrown, and the next ordinary hit is the one that would have come without the move. After the last hit there is nothing
+     * not thrown, and the series begins again with its first hit ({@link SeriesAnew}). After the last hit there is nothing
      * left to go on with. How often: the cooldown of the move ({@link SpecialCooldown}).
      */
     public static boolean extendsTheSeries(SpecialMove move, Opening hit) {

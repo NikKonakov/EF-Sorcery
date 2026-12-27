@@ -27,6 +27,7 @@ import com.sorcery.epicfightsorcery.special.KneeBlows;
 import com.sorcery.epicfightsorcery.special.LatePress;
 import com.sorcery.epicfightsorcery.special.LeapsGoOn;
 import com.sorcery.epicfightsorcery.special.RunEndings;
+import com.sorcery.epicfightsorcery.special.SeriesAnew;
 import com.sorcery.epicfightsorcery.special.Strengthened;
 import com.sorcery.epicfightsorcery.special.WhenFocusCounts;
 import com.sorcery.epicfightsorcery.special.ZoneGlide;
@@ -153,7 +154,9 @@ public enum TestSwitch {
     JUMP_AT_ENEMY("jumpatenemy", "Jump at an enemy", "With an enemy above you at the crosshair the cursed jump takes you to him, and you strike once. Off: it only takes you up",
         JumpAtEnemy::isOn, JumpAtEnemy::turnForTest, JumpAtEnemy::isTurnedForTest),
     STANCE_IN_FIGHT("fightstance", "Stance in a fight", "He gets into his stance each time you enter battle mode, also in the middle of a fight, where it gives and costs nothing. Off: in a fight only when it has Focus to give",
-        player -> !FocusCharge.isStanceHiddenInAFightForTest(player), FocusCharge::toggleStanceInAFightForTest, FocusCharge::isStanceHiddenInAFightForTest);
+        player -> !FocusCharge.isStanceHiddenInAFightForTest(player), FocusCharge::toggleStanceInAFightForTest, FocusCharge::isStanceHiddenInAFightForTest),
+    SERIES_ANEW("seriesanew", "Series from the start", "After a special that goes on with your series the series begins again with its first hit. Off: the hit comes that would have come without it",
+        player -> !SeriesAnew.isOffForTest(player), SeriesAnew::toggleForTest, SeriesAnew::isOffForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

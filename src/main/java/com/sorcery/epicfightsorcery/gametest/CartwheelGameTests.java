@@ -561,7 +561,7 @@ public final class CartwheelGameTests {
             wheel.standsOnTheFloor();
             Optional<SpecialMove> inTheBlow = SpecialPress.moveNow(wheel.patch).or(() -> SpecialPress.moveNow(wheel.patch, Held.RIGHT));
             boolean taken = press(wheel, Held.NONE) || press(wheel, Held.RIGHT);
-            boolean second = wheel.hits(1);
+            boolean second = wheel.hits(0);
             Optional<SpecialMove> afterTheSecond = SpecialPress.moveNow(wheel.patch, Held.RIGHT);
             taken |= press(wheel, Held.RIGHT);
             if (!first || inTheBlow.isPresent() || !second || afterTheSecond.isPresent() || taken) {
@@ -580,7 +580,7 @@ public final class CartwheelGameTests {
 
     /**
      * After an ordinary hit before the last: the enemy doubles up right in front of him, and the next ordinary
-     * hit is the second of the series and finds him. So it is with a second liver blow in the same series: how often he may use it is the
+     * hit is the first of the series once more ({@code special/SeriesAnew}) and finds him. So it is with a second liver blow in the same series: how often he may use it is the
      * business of its cooldown alone, which this test goes round.
      */
     @GameTest(template = "empty")
@@ -592,7 +592,7 @@ public final class CartwheelGameTests {
                 Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, 1.2).inASeries(0);
                 boolean first = wheel.hits(0);
                 wheel.begin();
-                boolean second = wheel.hits(1);
+                boolean second = wheel.hits(0);
                 boolean inFront = wheel.standsInFrontOfHim();
                 String after = wheel.toString();
                 wheel.goThrough(tick -> { });
@@ -878,7 +878,7 @@ public final class CartwheelGameTests {
         succeed(helper, wrong);
     }
 
-    /** His shield goes down or his head flies back, he keeps his feet, and the next ordinary hit is the second of the series and finds him. */
+    /** His shield goes down or his head flies back, he keeps his feet, and the next ordinary hit is the first of the series once more and finds him. */
     @GameTest(template = "empty")
     public static void theKneeOpensAGuardAndTheSeriesGoesOn(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
@@ -892,7 +892,7 @@ public final class CartwheelGameTests {
                 boolean first = wheel.hits(0);
                 float before = wheel.enemy.getHealth();
                 wheel.begin();
-                boolean second = wheel.hits(1);
+                boolean second = wheel.hits(0);
                 boolean right = first != blocks && second && before > wheel.enemy.getHealth() && wheel.outcome() == BlowOutcome.HIT && !wheel.enemy.isBlocking()
                     && wheel.folded != blocks && !wheel.knockedDown && wheel.standsInFrontOfHim();
                 check(right, wheel, wrong);
@@ -1258,7 +1258,7 @@ public final class CartwheelGameTests {
                 boolean first = wheel.hits(0);
                 wheel.withEnergy(StyleStep.MASTERY);
                 wheel.begin();
-                boolean second = wheel.hits(1);
+                boolean second = wheel.hits(0);
                 boolean stands = wheel.standsInFrontOfHim();
                 boolean steady = SpecialProtection.isSteady(wheel.player);
                 int impacts = DivergentFist.waiting(wheel.player);
@@ -1307,7 +1307,7 @@ public final class CartwheelGameTests {
             wheel.withEnergy(StyleStep.MASTERY);
             KneeBlows.toggleForTest(wheel.player);
             wheel.begin();
-            boolean second = wheel.hits(1);
+            boolean second = wheel.hits(0);
             boolean steady = SpecialProtection.isSteady(wheel.player) && !SpecialMoveGameTests.stunsHim(wheel.patch);
             boolean thrown = SpecialMoveGameTests.stunsHim(wheel.patch, StunType.KNOCKDOWN);
             // He does nothing more, and the series is over with the pause of that hit.
