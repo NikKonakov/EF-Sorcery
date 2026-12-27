@@ -54,6 +54,8 @@ final class ClientCheckStory {
     /** He walks while he holds the key for the special, and would stand in the enemy otherwise. */
     private static final double A_WALK_AWAY = 4.9;
     private static final double A_RUN_AWAY = 9.5;
+    /** The last enemy, and the slimes that a flat world is made with: they come after him and have killed him once. */
+    private static final String CLEAR = "kill @e[type=!minecraft:player]";
     /** The attack key held for so long is the special. */
     private static final int LONG_PRESS = 14;
     private static final int BOOK_TABS = 4;
@@ -265,7 +267,8 @@ final class ClientCheckStory {
 
     /** Both on their places, the enemy unhurt. @param where he stands in front of him */
     private void meets(double where) {
-        check.command("kill @e[type=epicfight_sorcery:cursed_husk]");
+        check.command(CLEAR);
+        check.command("effect give @s minecraft:instant_health 1 5");
         check.pause(2 * SECOND);
         check.command("tp @s " + FEET + " 0 5");
         check.command(ENEMY.formatted(where));
@@ -304,7 +307,7 @@ final class ClientCheckStory {
         check.command("sorcery test gauge");
         check.pause(3 * SECOND);
         check.command("sorcery test camera");
-        check.command("kill @e[type=epicfight_sorcery:cursed_husk]");
+        check.command(CLEAR);
     }
 
     private void moves() {
@@ -344,7 +347,7 @@ final class ClientCheckStory {
         check.pictures("night");
         check.letGo(ChargeKey.CHARGE);
         check.command("time set noon");
-        check.command("kill @e[type=epicfight_sorcery:cursed_husk]");
+        check.command(CLEAR);
         check.pause(2 * SECOND);
         check.command("sorcery test energy");
         check.command("sorcery energy 0");
