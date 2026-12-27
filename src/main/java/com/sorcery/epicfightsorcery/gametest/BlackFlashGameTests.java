@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
 import com.sorcery.epicfightsorcery.flash.FlashImpact;
@@ -461,6 +462,10 @@ public final class BlackFlashGameTests {
                     if (late) {
                         heard[0] = heard[0] == null && time > closes + MISSES_THE_IMPACT ? new FlashImpact(there.seconds(), (float) time) : heard[0];
                         player.setData(SorceryAttachments.SPECIAL_FLASH_IMPACT, heard[0] == null ? FlashImpact.NONE : heard[0]);
+                        if (heard[0] == null) {
+                            // A client hears of the hit itself in the same packet. Until then its clip goes on as after a miss, without the wait of a heavy blow.
+                            player.setData(SorceryAttachments.SPECIAL_OUTCOME, BlowOutcome.MISSED);
+                        }
                     }
                     if (time < closes) {
                         return;

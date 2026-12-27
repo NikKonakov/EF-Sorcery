@@ -393,7 +393,7 @@ public final class StrengthenedGameTests {
 
     /**
      * With a full gauge the last blow of a move that delivers it is the Black Flash. The energy key is held all the time, and still nothing is taken from
-     * the Focus: neither echoes nor a late impact come. With the switch off the Focus goes as before.
+     * the Focus: neither echoes nor a late impact come. With the switch off it is the same: its own energy is the one strong blow after the fist.
      */
     @GameTest(template = "empty")
     public static void withAFullGaugeTheBlackFlashComesAndTheFocusStays(GameTestHelper helper) {
@@ -440,7 +440,7 @@ public final class StrengthenedGameTests {
                 FlashGauge.forget(player);
                 leave(player, husk);
                 int last = move == SpecialMove.RETURN_BLOW ? 3 : 1;
-                if (!marked || flashAt[0] != last || (off ? impacts[0] != 1 || focus[0] > CLOSE : impacts[0] != 0 || focus[0] < 1.0F - CLOSE)) {
+                if (!marked || flashAt[0] != last || impacts[0] != 0 || focus[0] < 1.0F - CLOSE) {
                     wrong.add(move.id() + ", switched off " + off + ": a Black Flash " + marked + " at blow " + flashAt[0] + " of " + blows[0] + ", " + impacts[0]
                         + " impacts wait, Focus left " + focus[0]);
                 }
