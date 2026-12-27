@@ -13,6 +13,7 @@ import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
@@ -26,6 +27,7 @@ import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.LivingMotions;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.ComboAttackAnimation;
+import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.registry.entries.EpicFightItems;
 import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
@@ -87,6 +89,17 @@ public final class WeaponSeriesGameTests {
             && own.stance().equals(weapon.getLivingMotionModifier(patch, InteractionHand.MAIN_HAND).get(LivingMotions.IDLE));
     }
 
+    /** Is all that Epic Fight would play with this weapon its own? */
+    private static boolean fightsAsEpicFightHasIt(ServerPlayerPatch patch) {
+        CapabilityItem weapon = patch.getHoldingItemCapability(InteractionHand.MAIN_HAND);
+        AssetAccessor<?> idle = weapon.getLivingMotionModifier(patch, InteractionHand.MAIN_HAND).get(LivingMotions.IDLE);
+        return weapon.getAutoAttackMotion(patch).stream().noneMatch(hit -> isOurs(hit.registryName())) && (idle == null || !isOurs(idle.registryName()));
+    }
+
+    private static boolean isOurs(ResourceLocation clip) {
+        return clip.getNamespace().equals(EpicFightSorcery.MOD_ID);
+    }
+
     /** Every weapon in the hand of every style, and of a Human. */
     @GameTest(template = "empty")
     public static void aStyleHasItsSeriesOnlyWithAWeaponItKnows(GameTestHelper helper) {
@@ -102,21 +115,21 @@ public final class WeaponSeriesGameTests {
                 data.setFightingStyle(style);
                 // The Brawler's single dagger is his, but has no series yet.
                 boolean wanted = OwnWeapons.isOwn(style, held.kind()) && held.kind() != WeaponKind.DAGGER;
-                if (fightsInHisSeries(patch, style, held.kind()) != wanted) {
+                if (!(wanted ? fightsInHisSeries(patch, style, held.kind()) : fightsAsEpicFightHasIt(patch))) {
                     wrong.add(style.id() + " with " + held + ": his own series should be " + wanted);
                 }
             }
         }
         data.reset();
         takes(patch, Items.IRON_AXE, Items.AIR);
-        if (fightsInHisSeries(patch, FightingStyle.BRACED, WeaponKind.AXE)) {
+        if (!fightsAsEpicFightHasIt(patch)) {
             wrong.add("a Human fights in the series of a style");
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 
-    /** His axe and his mace need the left hand; a greatsword hides what is in it. */
+    /** His axe and his mace need the left hand, and so does the Brawler's sword; a greatsword hides what is in it. */
     @GameTest(template = "empty")
     public static void withAShieldOrATorchHisAxeIsAForeignWeapon(GameTestHelper helper) {
         ServerPlayerPatch patch = sorcerer(helper, "sorcery_test_left_hand");
@@ -125,13 +138,27 @@ public final class WeaponSeriesGameTests {
         for (Item left : List.of(Items.SHIELD, Items.TORCH)) {
             for (Item right : List.of(Items.IRON_AXE, Items.MACE)) {
                 takes(patch, right, left);
-                helper.assertTrue(HeldKind.of(patch).isEmpty() && patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).getAutoAttackMotion(patch) != null,
+                helper.assertTrue(HeldKind.of(patch).isEmpty() && fightsAsEpicFightHasIt(patch),
                     right + " with " + left + " in the left hand counts as " + HeldKind.of(patch));
             }
             takes(patch, EpicFightItems.IRON_GREATSWORD.get(), left);
             helper.assertTrue(fightsInHisSeries(patch, FightingStyle.BRACED, WeaponKind.GREATSWORD), "a greatsword with " + left + " is no greatsword any more");
         }
+        data.setFightingStyle(FightingStyle.STEP_IN);
+        takes(patch, Items.IRON_SWORD, Items.IRON_SWORD);
+        helper.assertTrue(HeldKind.of(patch).isEmpty() && fightsAsEpicFightHasIt(patch), "two swords count as " + HeldKind.of(patch));
         data.reset();
+        helper.succeed();
+    }
+
+    /** He comes out with his back to where the player looks: the blow must not follow the view and go past the enemy. */
+    @GameTest(template = "empty")
+    public static void theBlowBehindTheEnemyDoesNotFollowTheView(GameTestHelper helper) {
+        ServerPlayerPatch patch = sorcerer(helper, "sorcery_test_blow_behind");
+        AttackAnimation blow = SorceryWeaponHits.DAGGERS_BEHIND.get();
+        for (float second = 0.0F; second < blow.phases[0].contact; second += 0.05F) {
+            helper.assertTrue(blow.getState(patch, second).turningLocked(), "at " + second + " s the body turns to where he looks");
+        }
         helper.succeed();
     }
 
@@ -178,11 +205,13 @@ public final class WeaponSeriesGameTests {
         }
         List<AnimationAccessor<ComboAttackAnimation>> combo = SorceryWeaponHits.of(FightingStyle.FOLDING, WeaponKind.TWO_DAGGERS).orElseThrow().combo();
         Husk husk = EntityType.HUSK.create(helper.getLevel());
+        husk.moveTo(player.position());
         for (boolean landed : List.of(false, true)) {
             patch.toEpicFightMode(false);
             patch.playAnimationInstantly(Animations.BIPED_IDLE);
             patch.preTick();
             patch.removeHurtEntities();
+            patch.setLastAttackSuccess(landed);
             if (landed) {
                 patch.getCurrentlyActuallyHitEntities().add(husk);
             }

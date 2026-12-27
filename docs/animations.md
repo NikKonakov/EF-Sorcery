@@ -190,6 +190,20 @@ One of them is a second version, `_follow` in the name: hips and chest now go in
 - **Folding's sprint and air hits** make the enemy stagger longer (Epic Fight's long stun), because the leap that follows takes a moment. See the special moves below.
 - **Size:** 60 to 136 KB a clip.
 
+### The series with a weapon
+
+A style fights in a series of its own with its own weapons. Drawn by script, each hit from the pose in which the one before stands; after that pose each clip leads calmly back into the stance (`biped/living/<name>_idle`, 3.2 s). Windows and moments stand in `registry/SorceryWeaponHits`.
+
+| Clips `biped/combat/…` | Who, with what | The hits |
+|---|---|---|
+| `compact_b_sword_…` | Brawler, sword | left straight; cut in reverse grip; kick out of the same turn |
+| `planted_b_great_…` | Powerhouse, greatsword | down from the shoulder into the floor; dragged out and through the enemy |
+| `planted_b_axe_…` | Powerhouse, axe | one arm, upper right to lower left; level with both hands; up under the chin |
+| `planted_b_mace_…` | Powerhouse, mace | level with both hands; short poke with the butt end; down from above |
+| `loose_b_spear_…` | Trickster, spear and trident | thrust; cut from the side; deep thrust; cut from above |
+| `loose_b_long_…` | Trickster, long blade | up from below; step to the left and down; thrust, pull out, kick |
+| `loose_b_dual_dagger_…` | Trickster, two daggers | right; left; kick off the blades; `_rush`, `_gone`, `_behind`: rush, gone, both into the back |
+
 ### Block, dash and dodge
 
 **Seventy-seven clips: every fighting style defends itself in its own way. The author played thirty-seven of them on Dec 26 and picked the drawings of the four Punishes and the four Zones the same day (nobody has seen those in the game yet); he picked the twelve for shots from far the same day too, in the third drawing, and the eight dodges on the slant in films; the dash of all four and all dodges were drawn anew after that, and the arms and heads of Folding's cartwheels. Nobody has seen these in the game yet either.**

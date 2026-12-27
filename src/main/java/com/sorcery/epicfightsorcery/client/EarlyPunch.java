@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.fist.KeptClick;
+import com.sorcery.epicfightsorcery.fist.SeriesEnd;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.Chasing;
@@ -63,15 +64,15 @@ public final class EarlyPunch {
         if (key != SkillSlots.COMBO_ATTACKS) {
             return epicFightsTicks;
         }
+        // The last hit of a series costs him time, and a click in it must not begin a new series by itself when that is over.
+        if (playing.getRealAnimation().get() instanceof SeriesEnd && SorceryConfig.STYLE.seriesEndlagSeconds.get() > 0.0) {
+            return 0;
+        }
         // "Real animation": while Epic Fight blends into a clip, this is the clip it blends into.
         if (!(playing.getRealAnimation().get() instanceof AttackAnimation hit)
                 || !SorceryStyleHits.isGroundHit(playing.getRealAnimation())
                     && !SorceryDefense.isAnswer(playing.getRealAnimation().registryName())) {
             return epicFightsTicks;
-        }
-        // The last hit of a series costs him time, and a click in it must not begin a new series by itself when that is over.
-        if (SorceryStyleHits.endsASeries(playing.getRealAnimation()) && SorceryConfig.STYLE.seriesEndlagSeconds.get() > 0.0) {
-            return 0;
         }
         DynamicAnimation running = playing.getAnimation().get();
         float next = hit.phases[0].recovery;

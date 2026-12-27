@@ -113,7 +113,7 @@ public final class Stuns {
     }
 
     /** The stun he is in becomes longer: from now on so many seconds. Whoever is in the middle of a whip goes on in it. */
-    static boolean prolong(LivingEntity target, float seconds) {
+    public static boolean prolong(LivingEntity target, float seconds) {
         return apply(target, seconds, null, true);
     }
 

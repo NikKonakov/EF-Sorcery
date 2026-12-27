@@ -31,7 +31,7 @@ public final class HeldKind {
                 return Optional.of(WeaponKind.TWO_DAGGERS);
             }
         }
-        return kind.filter(found -> isLeftHandFree(patch, weapon));
+        return kind.filter(found -> isLeftHandFree(patch));
     }
 
     private static Optional<WeaponKind> kindOf(ItemStack stack, CapabilityItem weapon) {
@@ -57,7 +57,7 @@ public final class HeldKind {
     }
 
     /** A weapon that Epic Fight holds in both hands hides what is in the left one, and then that hand is free as well. */
-    private static boolean isLeftHandFree(LivingEntityPatch<?> patch, CapabilityItem weapon) {
-        return patch.getOriginal().getOffhandItem().isEmpty() || !weapon.getStyle(patch).canUseOffhand();
+    private static boolean isLeftHandFree(LivingEntityPatch<?> patch) {
+        return patch.getOriginal().getOffhandItem().isEmpty() || !patch.isOffhandItemValid();
     }
 }

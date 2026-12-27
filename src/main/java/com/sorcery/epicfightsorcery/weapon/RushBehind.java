@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.weapon;
 
+import com.sorcery.epicfightsorcery.combat.HoldStun;
+import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.Vanishing;
@@ -8,6 +10,7 @@ import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.types.ActionAnimation;
@@ -31,6 +34,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * strikes with both. It comes only when that kick has landed; after a kick into the air the series begins anew.
  * <p>
  * Whom he kicked is Epic Fight's own list of the last strike. It is emptied when the next strike begins, and that is the one behind him.
+ * It also holds whoever blocked the kick or was gone before it hurt him.
  * The place behind an enemy and what the player's view does are those of the Brawler ({@link Vanishing}).
  */
 public final class RushBehind {
@@ -42,6 +46,8 @@ public final class RushBehind {
     private static final double COMES_OUT = 1.7;
     /** Seconds of the rush, the moment he is gone and the wind-up behind the enemy: an enemy held for the next hit is held until then. */
     private static final float UNTIL_HE_STRIKES = 0.60F;
+    /** Blocks between the two at most. The kick throws him less far; an enderman or a player with a pearl may be anywhere. */
+    private static final double REACHES = 6.0;
     private static final float ROUNDING = 0.001F;
 
     /** Called once from the mod constructor. */
@@ -55,15 +61,21 @@ public final class RushBehind {
         SkillDataManager series = patch.getSkill(SkillSlots.COMBO_ATTACKS).getDataManager();
         int next = series.getDataValue(EpicFightSkillDataKeys.COMBO_COUNTER);
         List<AnimationAccessor<? extends AttackAnimation>> hits = patch.getPrimaryItemCapability().getAutoAttackMotion(patch);
-        if (hits != null && next > 0 && next < hits.size() && hits.get(next).registryName().equals(SorceryWeaponHits.DAGGERS_RUSH.registryName())
-                && whomHeKicked(patch).isEmpty()) {
+        if (hits == null || next <= 0) {
+            return;
+        }
+        // With another weapon in the hand, or in another style, the list is another one: past its series stand the hits out of a run and the air.
+        boolean isOver = next >= hits.size() - 2;
+        if (isOver || hits.get(next).registryName().equals(SorceryWeaponHits.DAGGERS_RUSH.registryName())
+                && !(patch.isLastAttackSuccess() && whomHeKicked(patch).isPresent())) {
             series.setData(EpicFightSkillDataKeys.COMBO_COUNTER, 0);
         }
     }
 
     private static Optional<LivingEntity> whomHeKicked(ServerPlayerPatch patch) {
+        ServerPlayer player = patch.getOriginal();
         return patch.getCurrentlyActuallyHitEntities().stream()
-            .filter(enemy -> enemy.isAlive() && enemy.level() == patch.getOriginal().level()).findFirst();
+            .filter(enemy -> enemy.isAlive() && enemy.level() == player.level() && enemy.distanceToSqr(player) <= REACHES * REACHES).findFirst();
     }
 
     private static float secondsIn(LivingEntityPatch<?> patch, AnimationAccessor<? extends DynamicAnimation> clip) {
@@ -81,6 +93,18 @@ public final class RushBehind {
         }
 
         @Override
+        public void begin(LivingEntityPatch<?> patch) {
+            super.begin(patch);
+            if (patch instanceof ServerPlayerPatch player) {
+                // He must not walk away while the other comes at him.
+                whomHeKicked(player).ifPresent(enemy -> {
+                    HoldStun.halfABlow(player.getOriginal(), enemy, UNTIL_HE_STRIKES);
+                    Stuns.prolong(enemy, UNTIL_HE_STRIKES);
+                });
+            }
+        }
+
+        @Override
         public void tick(LivingEntityPatch<?> patch) {
             super.tick(patch);
             if (patch instanceof ServerPlayerPatch player && secondsIn(player, getAccessor()) >= GOES - ROUNDING) {
@@ -92,11 +116,12 @@ public final class RushBehind {
         private static void goes(ServerPlayerPatch patch) {
             ServerPlayer player = patch.getOriginal();
             LivingEntity enemy = whomHeKicked(patch).orElse(null);
-            boolean vanishes = enemy != null && Vanishing.placeAt(player, enemy, SpecialPaths.yawTo(player, enemy), COMES_OUT).map(place -> {
+            Vec3 place = enemy == null ? null : Vanishing.placeAt(player, enemy, SpecialPaths.yawTo(player, enemy), COMES_OUT).orElse(null);
+            // First the clip: whoever sees him jump must know already that he is gone.
+            patch.playAnimationInstantly(place != null ? SorceryWeaponHits.DAGGERS_GONE : SorceryWeaponHits.DAGGERS_BEHIND);
+            if (place != null) {
                 Vanishing.takesHimTo(player, enemy, place);
-                return true;
-            }).orElse(false);
-            patch.playAnimationInstantly(vanishes ? SorceryWeaponHits.DAGGERS_GONE : SorceryWeaponHits.DAGGERS_BEHIND);
+            }
         }
     }
 

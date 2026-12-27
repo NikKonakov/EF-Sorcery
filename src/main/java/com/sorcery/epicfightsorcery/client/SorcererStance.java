@@ -25,9 +25,9 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * Focus gets a small charge (milestone M2, {@code ce/FocusCharge.beginStance}; the author's
  * request). With bare hands nothing has to be done here: {@link EntryIntoStance} shows
  * how he gets ready, and under it lie the stance and the walk of the player's fighting style.
- * With a weapon in the main hand Epic Fight would show its idle for that weapon, so while the
- * wind-up lasts this class shows the plain style's stance instead,
- * {@code biped/living/divergent_fist_b_idle}. When the wind-up ends or is cancelled the player is
+ * A weapon that belongs to the player's style has a stance of its own ({@code weapon/StyleWithWeapon}), and it stays. With any
+ * other one Epic Fight would show its idle for that weapon, so while the wind-up lasts this class shows the plain style's
+ * stance instead, {@code biped/living/divergent_fist_b_idle}. When the wind-up ends or is cancelled the player is
  * back in Epic Fight's clips.
  * <p>
  * The server knows who is winding up and says so in the synced state of the player

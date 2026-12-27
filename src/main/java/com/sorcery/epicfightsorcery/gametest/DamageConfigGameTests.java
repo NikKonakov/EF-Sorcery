@@ -19,6 +19,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
 import com.sorcery.epicfightsorcery.special.PutAside;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialBlows;
@@ -100,6 +101,8 @@ public final class DamageConfigGameTests {
         }
         // The second half of the ram has DamageKey.RAM_LATE.
         known.add(SorceryStyleHits.RAM_DRAG.registryName());
+        // A hit with a weapon has the weapon's damage.
+        SorceryWeaponHits.all().forEach(clip -> known.add(clip.registryName()));
         List<String> without = new ArrayList<>();
         AnimationManager.getInstance().getAnimations(clip -> clip.registryName().getNamespace().equals(EpicFightSorcery.MOD_ID)
                 && clip.get() instanceof AttackAnimation && !(clip.get() instanceof SpecialAnimation))

@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.GuardPunish;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
+import com.sorcery.epicfightsorcery.fist.SeriesEnd;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.fist.StruckPicture;
@@ -296,6 +297,10 @@ public final class HitStop {
         }
         if (clip.get() instanceof SpecialAnimation special) {
             return special.hitStopKind();
+        }
+        if (clip.get() instanceof SeriesEnd) {
+            // The Trickster's two daggers behind the enemy: in the list stands the rush that takes him there.
+            return HitKind.LAST;
         }
         if (clip.get() instanceof SprintHit) {
             // In no list: the second half of the Powerhouse's ram, which meets somebody late and weakly.

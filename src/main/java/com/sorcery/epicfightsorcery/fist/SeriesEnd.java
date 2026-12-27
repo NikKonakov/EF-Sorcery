@@ -58,9 +58,18 @@ public final class SeriesEnd extends ComboAttackAnimation {
         return BlowPause.hold(this, this.lastContact, this.stands, next, chosen, this.endlag, true);
     }
 
+    /**
+     * The same for a blow he begins with his back to where he looks: the body keeps the way it has.
+     *
+     * @param turnsUntil seconds in the clip from which he cannot turn any more, 0 for the whole blow
+     */
+    public SeriesEnd pausesWithWeapon(float turnsUntil, float next, DoubleSupplier chosen) {
+        return BlowPause.hold(this, turnsUntil, this.stands, next, chosen, this.endlag, false);
+    }
+
     /** The same with a weapon in his hands ({@link BlowPause#holdWithWeapon}). */
     public SeriesEnd pausesWithWeapon(float next, DoubleSupplier chosen) {
-        return BlowPause.hold(this, this.lastContact, this.stands, next, chosen, this.endlag, false);
+        return pausesWithWeapon(this.lastContact, next, chosen);
     }
 
     private boolean isBusy(float time) {

@@ -46,6 +46,7 @@ This file authorizes nothing: merging is the author's word alone.
 | Area | Where | What has to stay true |
 |---|---|---|
 | Fighting styles, the step ladder, ordinary hits | `fist/`, `registry/SorceryFightingStyles.java`, `registry/SorceryStyleHits.java` | Every hit follows attack speed. The pause after a hit is `BlowPause`, also for counters and specials |
+| A style with its own weapon | `weapon/`, `registry/SorceryWeaponHits.java`, `mixin/WeaponCapabilityMixin.java` | Which weapon belongs to which style is `OwnWeapons` alone. The weapon keeps Epic Fight's damage, reach, guard, sprint and air hits: only the ground combo and the stance are replaced. A new hit begins in the pose in which the one before ends (`WeaponSeriesClipsTest`) |
 | Divergent Fist, the second impact | `technique/` | It is no technique, and a step is no stage (`AGENTS.md`) |
 | Timed hit of Mastery | `technique/TimedHit.java`, `TimedHitRules.java`, `ce/EnergyKey.java` | One key means two things: a tap at the touch times the blow, a key that stays down gives energy to what follows. While a special runs the key is the special's |
 | Skills of cursed energy | `energy/`, `client/SkillKeyClient.java` | They ask `SkillKey.isOn`, never the energy key. The price goes through `CursedEnergy.spend`; whether a Sorcerer has a skill, through `EnergySkill.has` |

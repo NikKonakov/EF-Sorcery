@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -79,6 +80,11 @@ public final class SorceryWeaponHits {
         return Optional.ofNullable(SERIES.getOrDefault(style, Map.of()).get(kind));
     }
 
+    /** Every hit of every series, and the one behind the enemy, which stands in no series. */
+    public static Stream<AnimationAccessor<ComboAttackAnimation>> all() {
+        return Stream.concat(SERIES.values().stream().flatMap(weapons -> weapons.values().stream()).flatMap(series -> series.combo().stream()), Stream.of(DAGGERS_BEHIND));
+    }
+
     /** Is this standing clip the stance of a style with a weapon? */
     public static boolean isStance(AssetAccessor<? extends StaticAnimation> idle) {
         return SERIES.values().stream().flatMap(weapons -> weapons.values().stream()).anyMatch(series -> series.stance().equals(idle));
@@ -112,8 +118,8 @@ public final class SorceryWeaponHits {
         DAGGERS_RUSH = hit(builder, "biped/combat/loose_b_dual_dagger_rush", clip -> new RushBehind.Rush(BLEND, clip)
             .addProperty(AttackAnimationProperty.BASIS_ATTACK_SPEED, DAGGER_SPEED));
         DAGGERS_GONE = builder.nextAccessor("biped/combat/loose_b_dual_dagger_gone", RushBehind.Gone::new);
-        // He turns round in the crouch and drives both in.
-        DAGGERS_BEHIND = hit(builder, "biped/combat/loose_b_dual_dagger_behind", clip -> last(clip, DAGGER_SPEED, 0.0F, 0.700F,
+        // He drives both in out of the crouch. His view still points away from the enemy, so the body does not follow it before the blow is over.
+        DAGGERS_BEHIND = hit(builder, "biped/combat/loose_b_dual_dagger_behind", clip -> last(clip, DAGGER_SPEED, 0.0F, 0.0F, 0.700F,
             strike(0.0F, 0.220F, 0.340F, 0.700F, Float.MAX_VALUE, InteractionHand.MAIN_HAND, held(false), held(true))
                 .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.LONG)));
         SERIES.put(FightingStyle.FOLDING, Map.of(
@@ -163,13 +169,14 @@ public final class SorceryWeaponHits {
 
     /** The last hit costs him a moment, as with bare hands ({@link SeriesEnd}). */
     private static ComboAttackAnimation last(AnimationAccessor<ComboAttackAnimation> clip, float speed, float stands, Phase... strikes) {
-        return last(clip, speed, blend(speed), stands, strikes);
+        return last(clip, speed, blend(speed), strikes[strikes.length - 1].contact, stands, strikes);
     }
 
-    private static ComboAttackAnimation last(AnimationAccessor<ComboAttackAnimation> clip, float speed, float blend, float stands, Phase... strikes) {
+    private static ComboAttackAnimation last(AnimationAccessor<ComboAttackAnimation> clip, float speed, float blend, float turnsUntil, float stands,
+                                             Phase... strikes) {
         SeriesEnd hit = new SeriesEnd(blend, clip, stands, SorceryConfig.STYLE.seriesEndlagSeconds::get, strikes);
         hit.addProperty(AttackAnimationProperty.BASIS_ATTACK_SPEED, speed);
-        return hit.pausesWithWeapon(stands, SorceryConfig.STYLE.hitPauseSeconds::get);
+        return hit.pausesWithWeapon(turnsUntil, stands, SorceryConfig.STYLE.hitPauseSeconds::get);
     }
 
     private static float blend(float speed) {
