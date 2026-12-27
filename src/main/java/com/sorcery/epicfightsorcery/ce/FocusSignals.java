@@ -80,9 +80,9 @@ public final class FocusSignals {
         }
     }
 
-    /** A special of this player is running that began without energy: nothing of the key reaches it any more. */
+    /** A special of this player is running that has no energy, and none is on its way: nothing of the key reaches it any more. */
     private static boolean isInOrdinarySpecial(ServerPlayer player) {
-        return SpecialMoves.moveRunning(player).isPresent() && !SpecialBlows.beganWithEnergy(player);
+        return SpecialMoves.moveRunning(player).isPresent() && !SpecialBlows.beganWithEnergy(player) && !SpecialBlows.isTheFocusComing(player);
     }
 
     /** What his own game is told about the key ({@link FocusSigns#showsKeyOn}). */
@@ -100,8 +100,10 @@ public final class FocusSignals {
             return EnergyShown.NONE;
         }
         if (SpecialMoves.moveRunning(player).isPresent()) {
-            // An ordinary special shows none, although the blow after it may have some. When a press counts already for what follows it, everybody sees it.
-            return !isInOrdinarySpecial(player) ? EnergyShown.SPECIAL : Chasing.keyCountsInTheSpecial(player) ? EnergyShown.NEXT_BLOW : EnergyShown.NONE;
+            // An ordinary special shows none, although the blow after it may have some. While the Focus is on its way to it, or a press counts already for what
+            // follows it, it is the Focus that is seen.
+            return SpecialBlows.isTheFocusComing(player) || isInOrdinarySpecial(player) && Chasing.keyCountsInTheSpecial(player) ? EnergyShown.NEXT_BLOW
+                : isInOrdinarySpecial(player) ? EnergyShown.NONE : EnergyShown.SPECIAL;
         }
         return FocusCharge.asksEnergy(player) && FocusCharge.nextBlowTakes(player) ? EnergyShown.NEXT_BLOW : EnergyShown.NONE;
     }

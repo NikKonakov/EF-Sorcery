@@ -21,6 +21,9 @@ import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
  */
 public final class SpecialCast {
 
+    /** For {@link #focusComesIn}. */
+    static final int NOT_CALLED = -1;
+
     /** Which clip of the move is playing. */
     enum Part {
         /** The move's own clip. */
@@ -98,6 +101,8 @@ public final class SpecialCast {
      * Letting the key go later changes nothing.
      */
     boolean withEnergy;
+    /** The key was pressed, and the Focus is there for this move in so many ticks ({@link Strengthened#tick}); {@link #NOT_CALLED} when nothing is on its way. */
+    int focusComesIn = NOT_CALLED;
     /** What this move becomes with Focus ({@link Strengthened}); null for one that has no such form. */
     @Nullable StrengthenedForm form;
     boolean focusSpent;
@@ -156,6 +161,8 @@ public final class SpecialCast {
     @Nullable AnimationAccessor<SpecialAnimation> near;
     /** The cartwheel in the middle of a series: the enemy staggers beside him, and this ordinary hit comes next ({@link FollowUps#extendsTheSeries}). */
     boolean extendsTheSeries;
+    /** It began where a special may go on with the series. */
+    boolean mayExtend;
     int nextOfTheSeries;
     /** Whom the sweep in the middle of a series leaves within reach of that hit; everybody else flies off. Null for every other move. */
     @Nullable LivingEntity staysInReach;

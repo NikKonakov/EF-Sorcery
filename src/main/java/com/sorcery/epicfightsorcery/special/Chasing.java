@@ -304,6 +304,12 @@ public final class Chasing {
         return SpecialCharge.aLeapCarriesEnergy(player);
     }
 
+    /** Server. Would a leap that begins now belong to his chase only because it is paid: one after the plain ones, or the one to the next enemy after a kill? */
+    static boolean isThereOnlyWithFocus(ServerPlayer player) {
+        ChaseState chase = of(player);
+        return chase.nextEnemy().isPresent() || chase.isPastThePlainOnes(now(player), SorceryConfig.SPECIAL.chaseLimits());
+    }
+
     /** Server. Does the long rush follow the leap that has just begun, going by the Focus he has now? */
     static boolean rushFollows(ServerPlayer player, SpecialMove leap, boolean paid, boolean isLast) {
         return ChaseRules.rushFollows(leap, paid, isLast, SorceryPlayers.get(player).getFocus(), SorceryConfig.SPECIAL.chaseLimits());
@@ -418,7 +424,7 @@ public final class Chasing {
             }
         }
         if (chase.nextEnemy().isPresent()) {
-            if (chase.isTooLateForTheNext(now(player)) && !SpecialMoves.isPlaying(patch, chase.openInClip)) {
+            if (chase.isTooLateForTheNext(now(player)) && !WaitsForTheFocus.is(player) && !SpecialMoves.isPlaying(patch, chase.openInClip)) {
                 chase.nextEnemyIs(OptionalInt.empty());
             } else if (!(player.level().getEntity(chase.nextEnemy().getAsInt()) instanceof LivingEntity enemy) || !canLeapTo(player, enemy)) {
                 chase.nextEnemyIs(nextOneFrom(player).map(other -> OptionalInt.of(other.getId())).orElse(OptionalInt.empty()));
@@ -444,6 +450,7 @@ public final class Chasing {
         // answer his own hit in the same tick, so no leap could ever follow one.
         if (event.getEntityPatch() instanceof ServerPlayerPatch patch && event.getDamage() > 0.0F
                 && event.getDamageSource().getEntity() != null && !event.getDamageSource().is(DamageTypes.THORNS)) {
+            WaitsForTheFocus.ends(patch.getOriginal());
             end(patch.getOriginal(), "The chase is over: " + event.getDamageSource().getEntity().getName().getString() + " hit you.");
         }
     }

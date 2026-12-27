@@ -45,6 +45,52 @@ class EnergyKeyTest {
         assertFalse(key.isOn(110L, LASTS, HOLD), "the second blow after one press");
     }
 
+    /** For a special the Focus takes a moment to come. Every press begins anew, a timed hit too, and whoever holds the key has it. */
+    @Test
+    void theFocusOfAPressIsThereAMomentLater() {
+        int windUp = 5;
+        EnergyKey key = new EnergyKey();
+        assertEquals(0, key.ticksUntilItIsThere(100L, windUp), "a key nobody touched has nothing on its way");
+        key.down(100L, LASTS, IDLE, HOLD);
+        assertEquals(5, key.ticksUntilItIsThere(100L, windUp));
+        assertEquals(1, key.ticksUntilItIsThere(104L, windUp));
+        assertEquals(0, key.ticksUntilItIsThere(105L, windUp));
+        assertEquals(0, key.ticksUntilItIsThere(100L, 0), "without a wind-up it is there at once");
+        assertTrue(key.isOn(100L, LASTS, HOLD), "a blow does not wait for it");
+        key.itIsThere();
+        assertEquals(0, key.ticksUntilItIsThere(101L, windUp), "a special has counted the ticks itself");
+        key.up();
+        key.down(120L, LASTS, BUSY, HOLD);
+        assertEquals(0, key.ticksUntilItIsThere(120L, windUp), "a second press while the first one still waits takes nothing back");
+        key.up();
+        key.down(200L, LASTS, BUSY, HOLD);
+        assertEquals(5, key.ticksUntilItIsThere(200L, windUp), "the next press begins anew");
+        key.downForATimedHit(300L);
+        assertEquals(3, key.ticksUntilItIsThere(302L, windUp), "held on after a timed hit");
+        assertEquals(0, key.ticksUntilItIsThere(50L, windUp), "a clock that was set back holds nothing up");
+    }
+
+    /** With the switch the energy stays on through a press in the middle of a blow and through a timed hit, so nothing begins anew. */
+    @Test
+    void theSwitchThatIsOnCallsNothingAnew() {
+        int windUp = 5;
+        EnergyKey key = new EnergyKey();
+        key.down(100L, LASTS, IDLE, SWITCH);
+        key.up();
+        assertEquals(2, key.ticksUntilItIsThere(103L, windUp));
+        key.downForATimedHit(140L);
+        assertEquals(0, key.ticksUntilItIsThere(140L, windUp), "a timed hit with the switch on");
+        key.up();
+        key.down(160L, LASTS, BUSY, SWITCH);
+        key.turnedOutATimedHit();
+        assertEquals(0, key.ticksUntilItIsThere(160L, windUp), "a press that turned out a timed hit");
+        key.up();
+        key.down(200L, LASTS, IDLE, SWITCH);
+        key.up();
+        key.down(220L, LASTS, IDLE, SWITCH);
+        assertEquals(5, key.ticksUntilItIsThere(220L, windUp), "off and on again");
+    }
+
     /** A miss never calls "used": the press is still there for the hit that follows. */
     @Test
     void aMissLeavesThePressWaiting() {

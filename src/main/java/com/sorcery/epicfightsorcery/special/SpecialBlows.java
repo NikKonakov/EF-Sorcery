@@ -158,6 +158,11 @@ public final class SpecialBlows {
         return SpecialMoves.castOf(player).withEnergy;
     }
 
+    /** Has the key called the Focus for the special he is in, and it is not there yet? {@code FocusSignals} asks. */
+    public static boolean isTheFocusComing(ServerPlayer player) {
+        return SpecialMoves.castOf(player).focusComesIn != SpecialCast.NOT_CALLED;
+    }
+
     /**
      * May the blow of this special that is landing fill the Focus? A plain special fills like one blow, so only
      * its first blow that asks; one that carries energy fills nothing, because it was paid from the same bar.

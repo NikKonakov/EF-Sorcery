@@ -46,6 +46,8 @@ public enum TestDial {
         Unit.SECONDS, () -> List.of(SorceryConfig.ENERGY_SKILLS.cursedRunSeconds), 0.5, 10.0, 0.5),
     RUN_REST("runrest", "Cursed run rest", "How long after a cursed run until the next one",
         Unit.SECONDS, () -> List.of(SorceryConfig.ENERGY_SKILLS.cursedRunRestSeconds), 0.0, 20.0, 1.0),
+    FOCUS_COMES("focuscomes", "Focus wind-up", "How long after the press of the energy key a special becomes the strengthened one. A blue aura shows it. 0 = at once. The timed hit does not wait",
+        Unit.SECONDS, () -> List.of(SorceryConfig.STRENGTHENED.focusComesSeconds), 0.0, 1.0, 0.05),
     TIMED_HIT("timed", "Timed hit time", "How long after the fist touches a tap of the energy key still makes a timed hit. Step Mastery only",
         Unit.SECONDS, () -> List.of(SorceryConfig.TIMED_HIT.tapSeconds), 0.0, 0.5, 0.05),
     ZONE_SIZE("zone", "Zone size", "How far round you the Zone reaches",

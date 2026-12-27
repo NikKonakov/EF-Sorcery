@@ -182,8 +182,15 @@ public final class SpecialMoves {
     static void start(ServerPlayerPatch patch, ChaseRules.Held pressed) {
         ChaseRules.Held held = AnswerStance.keyThatCounts(patch.getOriginal(), pressed);
         SideAfterDodge.Aim aim = SideAfterDodge.of(patch, held).orElse(null);
-        SpecialPress.moveNow(patch, held).filter(move -> paysFor(patch, move))
+        SpecialPress.moveNow(patch, held).filter(move -> !WaitsForTheFocus.begins(patch, move, held)).filter(move -> paysFor(patch, move))
             .ifPresent(move -> start(patch, move, aim == null ? held == ChaseRules.Held.LEFT : aim.toTheLeft(), aim));
+    }
+
+    /** Server. The move that has waited for the Focus begins, whatever the key would give by now. */
+    static void startAfterTheWait(ServerPlayerPatch patch, SpecialMove move, ChaseRules.Held held) {
+        if (paysFor(patch, move)) {
+            start(patch, move, held == ChaseRules.Held.LEFT);
+        }
     }
 
     /** Server. Takes the stamina through Epic Fight, so that what others say about the price of a skill counts here too. */
@@ -215,7 +222,7 @@ public final class SpecialMoves {
         cast.hopsUp = move == SpecialMove.CHASE_STORM && player.onGround();
         cast.near = nearClip(patch, cast).orElse(null);
         // A special asks for energy when it begins: its picture has to be true from the start.
-        cast.withEnergy = SpecialCharge.carriesEnergy(player, move);
+        asksForTheFocus(player, cast);
         if (move == SpecialMove.ELBOW_DROP) {
             AirDrop.begins(player, cast);
         }
@@ -226,7 +233,8 @@ public final class SpecialMoves {
             cast.flipsFar = Chasing.rushFollows(player, move, cast.withEnergy, cast.laysDown);
         }
         // With energy the others throw him: that is the blow that ends a series.
-        cast.extendsTheSeries = (!cast.withEnergy || move == SpecialMove.LIVER_BLOW || move == SpecialMove.KNEE_UP || Strengthened.keepsThemNear(cast)) && Chasing.of(player).mayExtend(move);
+        cast.mayExtend = Chasing.of(player).mayExtend(move);
+        cast.extendsTheSeries = (!cast.withEnergy || move == SpecialMove.LIVER_BLOW || move == SpecialMove.KNEE_UP || Strengthened.keepsThemNear(cast)) && cast.mayExtend;
         cast.nextOfTheSeries = Chasing.nextOfTheSeries(patch);
         boolean afterAHit = Chasing.of(player).followsAHit();
         if (!move.isLeap()) {
@@ -284,7 +292,9 @@ public final class SpecialMoves {
         // The list still holds whom the last punch hit until this clip's own first strike begins.
         patch.removeHurtEntities();
         FightLog.note(player, "Special move: " + move.id() + (cast.withEnergy ? ", with energy." : "."));
-        if (!cast.withEnergy && FocusCharge.asksEnergy(player)) {
+        if (cast.focusComesIn != SpecialCast.NOT_CALLED) {
+            FightLog.note(player, "The Focus is on its way.");
+        } else if (!cast.withEnergy && FocusCharge.asksEnergy(player)) {
             FightLog.note(player, SpecialCharge.whyPlain(player));
             // With a full gauge it is a Black Flash, whatever the Focus holds.
             cast.saidTooLittle = !Strengthened.leavesItToTheBlackFlash(player, cast) && SpecialCharge.tellsOfTooLittle(player, SpecialCharge.needed(player, move), 0.0F);
@@ -328,10 +338,22 @@ public final class SpecialMoves {
         cast.near = clip;
         cast.leavesOut = clip.get().leavesOut();
         // The energy key counts from before the stance, and from while he waited.
-        cast.withEnergy = before.withEnergy && SpecialCharge.couldCarryEnergy(player, move, 0.0F) || SpecialCharge.carriesEnergy(player, move);
+        cast.withEnergy = before.withEnergy && SpecialCharge.couldCarryEnergy(player, move, 0.0F);
+        if (!cast.withEnergy) {
+            asksForTheFocus(player, cast);
+        }
         Strengthened.begins(patch, cast);
         cast.somebodyThere = SpecialPaths.whoIsAhead(player, SpecialPaths.yawTo(player, attacker), SOMEBODY_IS_NEAR).isPresent();
         follows(patch, before, cast, attacker);
+    }
+
+    /** The energy key is on, he has the step for it and the Focus holds the price: it is there for this move, or on its way to it. */
+    private static void asksForTheFocus(ServerPlayer player, SpecialCast cast) {
+        boolean called = SpecialCharge.carriesEnergy(player, cast.move);
+        int comesIn = FocusCharge.ticksUntilTheFocusComes(player);
+        cast.withEnergy = called && comesIn == 0;
+        // Its first tick counts already.
+        cast.focusComesIn = called && comesIn > 0 ? comesIn - 1 : SpecialCast.NOT_CALLED;
     }
 
     /** What a move that follows by itself takes over from the one before. */
@@ -380,7 +402,7 @@ public final class SpecialMoves {
             return;
         }
         SpecialCooldowns.tick(player);
-        if (isUnderWay(player) || Chasing.isOpen(player)) {
+        if (isUnderWay(player) || Chasing.isOpen(player) || WaitsForTheFocus.is(player)) {
             ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
             if (patch != null) {
                 tick(patch);
@@ -397,6 +419,7 @@ public final class SpecialMoves {
      */
     public static void tick(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
+        WaitsForTheFocus.tick(patch);
         SpecialCast cast = castOf(player);
         Chasing.tick(patch);
         LastBlowKills.takesTheOthers(patch, cast);
@@ -452,6 +475,7 @@ public final class SpecialMoves {
             return;
         }
         if (cast.move == SpecialMove.ANSWER_STANCE) {
+            Strengthened.tick(patch, cast, time);
             AnswerStance.tick(patch, cast, time);
             return;
         }

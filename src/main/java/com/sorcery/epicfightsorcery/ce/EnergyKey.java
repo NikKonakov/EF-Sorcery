@@ -48,6 +48,12 @@ public final class EnergyKey {
     private long downAt;
     /** The key has gone down at least once since this object was made, so {@link #downAt} is a real time. */
     private boolean wasDown;
+    /** When the energy last went on, and whether it has come for a special since ({@link #ticksUntilItIsThere}). A press while it is on calls nothing anew. */
+    private long calledAt;
+    private boolean isThere;
+    /** Only with the switch: the same before the key last went down. */
+    private long calledBeforeDown;
+    private boolean wasThereBeforeDown;
     /** The press that last went down was a timed hit and is used up: it times no second blow. */
     private boolean timedABlow;
     /** Only with the switch: what it was before the key last went down, for a press that turns out to be a timed hit. */
@@ -72,6 +78,8 @@ public final class EnergyKey {
     public Press down(long now, int lastsTicks, boolean busy, boolean toggle) {
         boolean waited = isWaiting(now, lastsTicks);
         rememberThePressBefore();
+        // On all the time, with the switch or a press that waits: then the one before counts on.
+        callsAnew(now, !(busy && (toggle ? latched : waited)));
         held = true;
         takingBack = false;
         downAt = now;
@@ -111,6 +119,7 @@ public final class EnergyKey {
      */
     public void downForATimedHit(long now) {
         rememberThePressBefore();
+        callsAnew(now, !latched);
         held = true;
         waits = false;
         takingBack = false;
@@ -130,6 +139,19 @@ public final class EnergyKey {
         takingBack = false;
         timedABlow = true;
         latched = latchedBeforeDown;
+        if (latched) {
+            calledAt = calledBeforeDown;
+            isThere = wasThereBeforeDown;
+        }
+    }
+
+    private void callsAnew(long now, boolean anew) {
+        calledBeforeDown = calledAt;
+        wasThereBeforeDown = isThere;
+        if (anew) {
+            calledAt = now;
+            isThere = false;
+        }
     }
 
     private void rememberThePressBefore() {
@@ -153,6 +175,21 @@ public final class EnergyKey {
      */
     public long ticksSinceDown(long now) {
         return wasDown && !timedABlow && now >= downAt ? now - downAt : -1L;
+    }
+
+    /**
+     * Ticks until the Focus this press has called is there for a special; 0 = it is there. Only a new press begins anew, so whoever holds the key has it.
+     * A blow and the timed hit do not ask.
+     *
+     * @param windUpTicks how long it takes from the press on
+     */
+    public int ticksUntilItIsThere(long now, int windUpTicks) {
+        return isThere || !wasDown || now < calledAt ? 0 : (int) Math.max(0L, windUpTicks - (now - calledAt));
+    }
+
+    /** Whoever has counted those ticks himself says so. */
+    public void itIsThere() {
+        isThere = true;
     }
 
     /** The key came up. A press that has not been used goes on waiting until its time is over. */

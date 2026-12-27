@@ -359,6 +359,12 @@ final class PowerhouseForms {
             return carriesTheEnergy();
         }
 
+        /** Whoever he rakes together is in front of him then, also when nobody was as he began. */
+        @Override
+        void isPressedLate(ServerPlayerPatch patch, SpecialCast cast) {
+            cast.extendsTheSeries = cast.mayExtend;
+        }
+
         @Override
         void meets(ServerPlayer player, SpecialCast cast, List<LivingEntity> there, Vec3 middle, double radius) {
             if (asked || there.isEmpty()) {

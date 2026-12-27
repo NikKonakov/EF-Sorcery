@@ -7,7 +7,7 @@ package com.sorcery.epicfightsorcery.data;
 public enum EnergyShown {
     /** Nothing: his next blow is a plain one. Also an invisible player and a spectator. */
     NONE,
-    /** The key is on and the Focus is enough: the next blow carries energy. */
+    /** The key is on and the Focus is enough: the next blow carries energy. Also while the Focus is on its way to the special he is in. */
     NEXT_BLOW,
     /** The special that runs began with energy. */
     SPECIAL

@@ -206,6 +206,12 @@ public final class ChaseState {
         return now > nextEnemyUntil;
     }
 
+    /** Has he had the leaps of this chase that need no Focus? A chase that is over counts for nothing. */
+    boolean isPastThePlainOnes(long now, ChaseRules.Limits limits) {
+        settle(now, limits);
+        return !over && !ChaseRules.goesOn(leaps, false, limits);
+    }
+
     /** Was it a hit in the middle of the series that has opened the way, landed or stopped by a guard? Asked before {@link #leapBegins}. */
     boolean isInTheSeries() {
         FollowUpChoice open = anew != null ? anew : next;

@@ -97,6 +97,10 @@ final class TestPlayers {
         player.setData(SorceryAttachments.ENERGY_KEY, key);
         // The clock of the world stands still within a test, so what the test before has used would wait for ever.
         SpecialCooldowns.clear(player);
+        // Whatever is pressed counts at once. How long the Focus takes to come has tests of its own (FocusComesGameTests).
+        if (SorceryConfig.STRENGTHENED.focusComesSeconds.get() > 0.0) {
+            SorceryConfig.STRENGTHENED.focusComesSeconds.set(0.0);
+        }
         // The key is down in nearly every test, and each leap of a chase is asked for here.
         LeapsGoOn.switchForTest(player, false);
     }

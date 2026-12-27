@@ -278,7 +278,7 @@ final class MovesView {
             graphics.drawString(this.font, shown, x + TEXT_X, y, isFaint ? UiTheme.TEXT_OFF : BookColors.TEXT, false);
         }
         if (move.flash()) {
-            this.drawFlash(graphics, move, x + TEXT_X + this.font.width(shown) + FLASH_GAP, y - 1);
+            this.drawFlash(graphics, move, x + TEXT_X + this.font.width(shown) + FLASH_GAP, y - 2);
         }
         Component below = isWithFocus && name != null ? Component.translatable(move.line().focusShortKey()) : this.whenOf(move);
         graphics.drawString(this.font, below, x + TEXT_X, y + this.font.lineHeight,

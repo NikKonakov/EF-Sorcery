@@ -159,6 +159,16 @@ public final class FocusCharge {
             SorceryConfig.ENERGY.energyKeyPressTicks(), SorceryConfig.ENERGY.keyToggle.get());
     }
 
+    /** Ticks until the Focus that his key has called is there for a special, 0 = now: {@code strengthened.focusComesSeconds} after the press. */
+    public static int ticksUntilTheFocusComes(ServerPlayer player) {
+        return key(player).ticksUntilItIsThere(player.level().getGameTime(), SorceryConfig.STRENGTHENED.focusComesTicks());
+    }
+
+    /** Those ticks have gone by. The clock of the level can say something else: a special counts its own. */
+    public static void theFocusHasCome(ServerPlayer player) {
+        key(player).itIsThere();
+    }
+
     /**
      * Game ticks since the player's energy key last went down, whether it is still down or not; -1 for a key
      * nobody has pressed yet. For the timed hit, which asks whether a tap came a moment before the fist touched.

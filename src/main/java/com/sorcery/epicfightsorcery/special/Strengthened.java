@@ -39,8 +39,24 @@ public final class Strengthened {
 
     /** Another move in place of this one, from the first picture on: with Focus, and when it can do its work here. */
     static SpecialMove becomes(ServerPlayer player, SpecialMove move) {
-        return move == SpecialMove.AIR_LARIAT && !isOffForTest(player) && SpecialCharge.carriesEnergy(player, move) && PowerhouseForms.jumpsOntoAHead(player)
+        return move == SpecialMove.AIR_LARIAT && !isOffForTest(player) && FocusCharge.ticksUntilTheFocusComes(player) == 0
+            && SpecialCharge.carriesEnergy(player, move) && PowerhouseForms.jumpsOntoAHead(player)
             ? SpecialMove.ELBOW_DROP : move;
+    }
+
+    /**
+     * Is this one with Focus another move from its first picture on, for what is there right now? Then it cannot turn on the way, and begins only when
+     * the Focus is there ({@link WaitsForTheFocus}).
+     */
+    static boolean isAnotherFromTheStart(ServerPlayerPatch patch, SpecialMove move) {
+        ServerPlayer player = patch.getOriginal();
+        return move.isLeap() && Chasing.isThereOnlyWithFocus(player) || !isOffForTest(player) && switch (move) {
+            case AIR_LARIAT -> PowerhouseForms.jumpsOntoAHead(player);
+            case SLIDE -> VanishingForms.SprintsThrough.isSomebodyAhead(patch);
+            case CHASE_START -> SpecialPress.situation(patch) == SpecialRules.Situation.RUNNING && LongLeap.whom(patch).isPresent();
+            case CHASE_STOMP -> StompPath.placeHeLooksAt(patch).isPresent();
+            default -> false;
+        };
     }
 
     /** For the book: does this special become something else with Focus? Every other one keeps the late second impact. Any side may ask. */
@@ -172,12 +188,17 @@ public final class Strengthened {
         }
     }
 
-    /** Every tick of the special, once it is known what its blows of this tick have come to: a late press, then the part that comes by itself. */
+    /** Every tick of the special, once it is known what its blows of this tick have come to: a late press, the Focus that comes, then the part that comes by itself. */
     static void tick(ServerPlayerPatch patch, SpecialCast cast, float time) {
+        ServerPlayer player = patch.getOriginal();
         if (cast.form == null) {
+            // Only the late impact goes with it, so until its blow it makes no difference when the Focus comes. A stance hands it on to its answer.
+            if (hasTheFocusCome(player, cast) && (cast.move == SpecialMove.ANSWER_STANCE || isBeforeItsBlow(cast, time)) && SpecialCharge.carriesEnergy(player, cast.move)) {
+                cast.withEnergy = true;
+                FightLog.note(player, "The Focus is there: the special has energy.");
+            }
             return;
         }
-        ServerPlayer player = patch.getOriginal();
         boolean keyOn = FocusCharge.asksEnergy(player);
         long downFor = FocusCharge.ticksSinceKeyDown(player);
         boolean pressed = keyOn && (!cast.form.keyWasOn || downFor >= 0L && StrengthenedForm.now(player) - downFor > cast.form.beganAt);
@@ -189,17 +210,45 @@ public final class Strengthened {
                 cast.form.refusedPress = StrengthenedForm.now(player) - downFor;
                 SpecialCharge.tellsOfTooLittle(player, cast.form.needs(player, cast), cast.focusGained);
             }
-        } else if (counts) {
+        } else if (counts && cast.focusComesIn == SpecialCast.NOT_CALLED) {
+            cast.focusComesIn = FocusCharge.ticksUntilTheFocusComes(player);
+            FightLog.note(player, "Focus was pressed in the middle of the special.");
+        }
+        boolean comes = hasTheFocusCome(player, cast) && keyOn;
+        if (comes && !(takesAPressNow(patch, cast, time) && SpecialCharge.couldStillCarryEnergy(player, cast))) {
+            // Too late for the new part, or the Focus is too low for it. As with a form that would do nothing here, the late impact goes with the blow.
+            if (isBeforeItsBlow(cast, time) && SpecialCharge.carriesEnergy(player, cast.move)) {
+                cast.form.on = true;
+                cast.form.stepsBack = true;
+                cast.withEnergy = true;
+                FightLog.note(player, "The Focus is there: the special has energy, and no new part.");
+                SpecialCharge.tellsOfTooLittle(player, cast.form.needs(player, cast), cast.focusGained);
+            }
+        } else if (comes) {
             cast.form.on = true;
             cast.form.pressedLate = true;
             cast.withEnergy = true;
-            FightLog.note(player, "Focus was pressed in the middle of the special, and it still counts.");
+            FightLog.note(player, "The Focus is there, and it still counts.");
             cast.form.isPressedLate(patch, cast);
         }
         cast.form.tick(patch, cast, time);
     }
 
-    /** Would Focus, pressed now, still make the special that runs a strengthened one? */
+    /** One tick less until the Focus is there. @return true in the tick in which it is */
+    private static boolean hasTheFocusCome(ServerPlayer player, SpecialCast cast) {
+        if (cast.focusComesIn > 0) {
+            cast.focusComesIn--;
+            return false;
+        }
+        if (cast.focusComesIn == SpecialCast.NOT_CALLED) {
+            return false;
+        }
+        cast.focusComesIn = SpecialCast.NOT_CALLED;
+        FocusCharge.theFocusHasCome(player);
+        return true;
+    }
+
+    /** Could the Focus, if it were there now, still make the special that runs a strengthened one? */
     static boolean takesAPressNow(ServerPlayerPatch patch, SpecialCast cast, float time) {
         return cast.form != null && !cast.form.on && isInTime(patch, cast, time);
     }
@@ -235,12 +284,21 @@ public final class Strengthened {
                 || !isInTime(patch, cast, SpecialMoves.timeIn(patch, SpecialMoves.clipOf(cast)))) {
             return FocusCue.NONE;
         }
-        return FocusCue.of(true, cast.form.on, SpecialCharge.couldStillCarryEnergy(player, cast));
+        return FocusCue.of(true, cast.form.on || cast.focusComesIn != SpecialCast.NOT_CALLED, SpecialCharge.couldStillCarryEnergy(player, cast));
+    }
+
+    /** The same for the answer out of a stance, too. */
+    private static boolean isBeforeItsBlow(SpecialCast cast, float time) {
+        return isBeforeTheLastBlow(cast, time) || cast.part == SpecialCast.Part.ANSWER && !cast.lastBlowDone && isBeforeTheEndOf(cast, time);
     }
 
     private static boolean isBeforeTheLastBlow(SpecialCast cast, float time) {
-        return cast.part == SpecialCast.Part.MOVE && !cast.lastBlowDone && SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip
-            && time < clip.phases[clip.phases.length - 1].contact;
+        return cast.part == SpecialCast.Part.MOVE && !cast.lastBlowDone && isBeforeTheEndOf(cast, time);
+    }
+
+    /** Has the clip that plays not come to its last blow yet? */
+    private static boolean isBeforeTheEndOf(SpecialCast cast, float time) {
+        return SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip && time < clip.phases[clip.phases.length - 1].contact;
     }
 
     private static void panelRows(ServerPlayer player, TestPanel.Builder panel) {

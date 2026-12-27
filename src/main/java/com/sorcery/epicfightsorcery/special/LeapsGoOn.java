@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import java.util.HashSet;
@@ -65,7 +66,7 @@ public final class LeapsGoOn {
         if (enemy != null && !cast.saidTooLittle && Chasing.of(player).leapWaitingForEnergy().filter(leap -> SpecialCooldowns.isReady(player, leap)).isPresent()) {
             cast.saidTooLittle = SpecialCharge.tellsOfTooLittle(player, SpecialCharge.needed(player, cast.move), 0.0F);
         }
-        Optional<SpecialMove> next = enemy == null || !SpecialCharge.aLeapCarriesEnergy(player) || !mayLeap(patch) ? Optional.empty()
+        Optional<SpecialMove> next = enemy == null || !SpecialCharge.aLeapCarriesEnergy(player) || FocusCharge.ticksUntilTheFocusComes(player) > 0 || !mayLeap(patch) ? Optional.empty()
             : Chasing.nextLeap(patch, ChaseRules.Held.NONE);
         if (next.isEmpty()) {
             cast.couldGoOnFor = 0;

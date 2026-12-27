@@ -56,12 +56,18 @@ final class VanishingForms {
                 return;
             }
             ServerPlayer player = patch.getOriginal();
-            double blocks = RUNS + SorceryConfig.STRENGTHENED.vanishBlocks.get();
-            stepsBack = !player.onGround() || comesOutAt(player, Vanishing.lookAhead(player, patch.getYRot(), blocks).enemy(), patch.getYRot()).isEmpty();
+            stepsBack = !player.onGround() || !isSomebodyAhead(patch);
             if (!stepsBack) {
                 clip = SorcerySpecials.SPRINT_START;
                 cast.part = SpecialCast.Part.NEW;
             }
+        }
+
+        /** Somebody he could come out behind and strike up. */
+        static boolean isSomebodyAhead(ServerPlayerPatch patch) {
+            ServerPlayer player = patch.getOriginal();
+            double blocks = RUNS + SorceryConfig.STRENGTHENED.vanishBlocks.get();
+            return comesOutAt(player, Vanishing.lookAhead(player, patch.getYRot(), blocks).enemy(), patch.getYRot()).isPresent();
         }
 
         /** Behind this one, when he can be held there and has room over him for what follows. */
