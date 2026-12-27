@@ -18,6 +18,7 @@ public final class GuardConfig {
     // Shots from far.
     public final ModConfigSpec.BooleanValue shotsWavedAside;
     public final ModConfigSpec.BooleanValue shotsParryDodges;
+    public final ModConfigSpec.DoubleValue shotsParryWindowSeconds;
 
     // ---- What a Sorcerer may not use of Epic Fight's skills ----
     public final ModConfigSpec.ConfigValue<List<? extends String>> skillsForbidden;
@@ -66,6 +67,10 @@ public final class GuardConfig {
             .comment("Base and Brawler parry such a shot with a dodge aside of their own, for no stamina and without a rest.",
                 "false = they stay where they are and wave it aside.")
             .define("parryDodges", true));
+        shotsParryWindowSeconds = file.track(builder
+            .comment("Seconds after the guard goes up in which a shot that arrives is parried. Shorter than guard.parry.windowSeconds, because an arrow is seen coming.",
+                "A shot that the Ricochet sends back has the window of a blow. 0 = shots are only blocked. Playtest value: first guess.")
+            .defineInRange("parryWindowSeconds", 0.2, 0.0, 5.0));
         builder.pop();
         builder.push("feat");
         featHpFraction = file.track(builder

@@ -627,6 +627,7 @@
   "epicfight_sorcery.configuration.shots": "Shots from far",
   "epicfight_sorcery.configuration.wavedAside": "Bare hands wave shots aside",
   "epicfight_sorcery.configuration.parryDodges": "Base and Brawler dodge a parried shot",
+  "epicfight_sorcery.configuration.parryWindowSeconds": "Window for shots (seconds)",
   "epicfight_sorcery.configuration.restSeconds": "Wait before the next parry (seconds)",
   "epicfight_sorcery.configuration.rhythmKillSeconds": "Rhythm: a death this soon after a special is its kill (seconds)",
   "epicfight_sorcery.configuration.rhythmKillsPerSpecial": "Rhythm: kills with each special",

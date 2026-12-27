@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.cemoves.ParryTimer;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -10,18 +11,23 @@ import com.sorcery.epicfightsorcery.energy.SkillKey;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeSet;
 import javax.annotation.Nullable;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -37,6 +43,8 @@ public final class RicochetGameTests {
     private static final float CLOSE = 0.01F;
     /** More ticks than an arrow needs for six blocks. */
     private static final int FLIES_FOR = 20;
+    /** Ticks an arrow needs from {@link DefenseGameTests#shot} five blocks ahead, where he sees it, to his body. */
+    private static final int SEEN_BEFORE = 3;
 
     /** What one parried shot led to. */
     private record Seen(String clip, boolean held, float paid, float focus, float archerLost, float otherLost, boolean his, boolean shown) {
@@ -183,6 +191,85 @@ public final class RicochetGameTests {
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /**
+     * How long before a blow or an arrow the guard may go up: the arrow has the shorter window, seen from far or not and with a sword too, and it is counted
+     * until the arrow is there. One that the Ricochet sends back has the window of the blow. Other numbers in the settings count at once.
+     */
+    @GameTest(template = "empty", batch = RealEventGameTests.BATCH)
+    public static void anArrowHasAShorterParryThanABlow(GameTestHelper helper) {
+        double blow = SorceryConfig.GUARD.parryWindowSeconds.get();
+        double shot = SorceryConfig.GUARD.shotsParryWindowSeconds.get();
+        List<String> wrong = new ArrayList<>();
+        try {
+            for (double[] windows : new double[][] {{blow, shot}, {0.5, 0.3}, {0.3, 0.0}}) {
+                SorceryConfig.GUARD.parryWindowSeconds.set(windows[0]);
+                SorceryConfig.GUARD.shotsParryWindowSeconds.set(windows[1]);
+                int longer = (int) Math.round(windows[0] * 20.0);
+                int shorter = (int) Math.round(windows[1] * 20.0);
+                for (String what : List.of("a blow", "an arrow", "an arrow from near", "an arrow at a sword", "an arrow with the key")) {
+                    int window = what.equals("a blow") || what.endsWith("key") ? longer : shorter;
+                    TreeSet<Integer> parried = new TreeSet<>();
+                    for (int ticks = 0; ticks <= longer + 1; ticks++) {
+                        if (isParried(helper, what, ticks)) {
+                            parried.add(ticks);
+                        }
+                    }
+                    TreeSet<Integer> expected = new TreeSet<>();
+                    // An arrow from far needs three ticks from the place where it is seen: the guard was up before that, or goes up now.
+                    for (int ticks = isFromFar(what) ? SEEN_BEFORE : 0; ticks < window; ticks++) {
+                        expected.add(ticks);
+                    }
+                    if (!parried.equals(expected)) {
+                        wrong.add(what + " with " + windows[0] + " s and " + windows[1] + " s: parried with the guard up for " + parried + " ticks and not " + expected);
+                    }
+                }
+            }
+        } finally {
+            SorceryConfig.GUARD.parryWindowSeconds.set(blow);
+            SorceryConfig.GUARD.shotsParryWindowSeconds.set(shot);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static boolean isFromFar(String what) {
+        return what.equals("an arrow") || what.endsWith("key");
+    }
+
+    /** @param ticks so long the guard is up when it is there */
+    private static boolean isParried(GameTestHelper helper, String what, int ticks) {
+        int still = isFromFar(what) ? SEEN_BEFORE : 0;
+        if (ticks < still) {
+            return false;
+        }
+        Shot fight = new Shot(helper, FightingStyle.BRACED, true);
+        fight.player.removeData(SorceryAttachments.LAST_PARRY_CHECK);
+        SkillKey.setHeld(fight.player, what.endsWith("key"));
+        if (what.endsWith("sword")) {
+            fight.player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        }
+        fight.player.getData(SorceryAttachments.PARRY_TIMER).raised(fight.player.level().getGameTime() - (ticks - still), 0, true);
+        Projectile shot = what.equals("a blow") ? null : DefenseGameTests.shot(helper, EntityType.ARROW, fight.archer, fight.player, still > 0 ? 5.0 : 1.0);
+        if (shot == null) {
+            fight.patch.tryHurt(fight.player.damageSources().mobAttack(fight.archer), 3.0F);
+        } else if (what.endsWith("sword")) {
+            // A weapon has no arm that waves it aside: the arrow's damage comes to the guard.
+            fight.patch.tryHurt(fight.player.damageSources().arrow((AbstractArrow) shot, fight.archer), 3.0F);
+        } else if (still > 0) {
+            DefenseGameTests.looksOut(fight.player);
+        } else {
+            DefenseGameTests.impact(shot, fight.player);
+        }
+        boolean parried = CeGuardGameTests.lastVerdict(fight.player) == ParryTimer.Verdict.PARRIED;
+        if (shot != null) {
+            shot.discard();
+        }
+        fight.archer.discard();
+        SkillKey.setHeld(fight.player, false);
+        DefenseGameTests.leave(fight.patch);
+        return parried;
     }
 
     /** A skeleton's arrow stays one that nobody can pick up, and somebody else's trident is his own again when it has hit. */

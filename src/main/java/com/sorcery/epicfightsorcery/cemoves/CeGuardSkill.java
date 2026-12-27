@@ -190,7 +190,9 @@ public final class CeGuardSkill extends ParryingSkill {
         if (offender != null && isBlockableSource(source, true)) {
             ServerPlayer player = patch.getOriginal();
             long now = player.level().getGameTime();
-            ParryTimer.Result result = player.getData(SorceryAttachments.PARRY_TIMER).hit(now, windowTicks());
+            ParryTimer timer = player.getData(SorceryAttachments.PARRY_TIMER);
+            ParryTimer.Result result = ShotAside.isMet(offender) ? ShotAside.hitsTheGuard(timer, now)
+                : timer.hit(now, offender instanceof Projectile ? shotWindowTicks() : windowTicks());
             GuardDebug.parryChecked(player, result, now);
             if (result.parried()) {
                 parry(container, item, patch, event, offender);
@@ -312,6 +314,11 @@ public final class CeGuardSkill extends ParryingSkill {
 
     static int windowTicks() {
         return ticks(SorceryConfig.GUARD.parryWindowSeconds);
+    }
+
+    /** The window for what comes from far. One that the Ricochet sends back has {@link #windowTicks}. */
+    static int shotWindowTicks() {
+        return ticks(SorceryConfig.GUARD.shotsParryWindowSeconds);
     }
 
     static int restTicks() {

@@ -477,6 +477,7 @@ class SorceryConfigTest {
         // A shot from far is waved aside.
         keys.put("guard.shots.wavedAside", true);
         keys.put("guard.shots.parryDodges", true);
+        keys.put("guard.shots.parryWindowSeconds", null);
         // The author's word: what a Sorcerer may not use of Epic Fight's skills.
         keys.put("skills.forbidden", List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend", "epicfight:emergency_escape"));
         keys.put("skills.weaponSkills", false);

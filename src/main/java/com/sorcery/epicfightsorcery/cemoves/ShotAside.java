@@ -42,7 +42,8 @@ import yesman.epicfight.world.entity.DodgeLocationIndicator;
  * parry is free and fills the Focus, a block costs stamina, and without stamina the guard breaks. From the side and from behind he is hit
  * as before. With a weapon in hand, and for the kinds of shot in {@link SorceryTags#NOT_WAVED_ASIDE}, all is as it was.
  * <p>
- * With the skill key on, a parried shot flies into the nearest enemy instead ({@link Ricochet}).
+ * The window of a parry is shorter for a shot than for a blow, and it is counted until the shot is there, not until it is seen. With the
+ * skill key on, a parried shot flies into the nearest enemy instead ({@link Ricochet}), and then the window is that of a blow.
  * <p>
  * It happens in two steps. A few ticks before the shot would hit it goes through the guard and his movement begins ({@link #lookOut}): the
  * clips need that time to get the arm up or him out of the line. When it is there it does not hit him ({@link #beforeItHits}), and if his arm
@@ -83,13 +84,29 @@ final class ShotAside {
      */
     private record Stopped(UUID by, boolean parried, boolean passes) {}
 
+    /**
+     * A shot and the guard.
+     *
+     * @param ticksLeft  until it is there
+     * @param windowTicks how long after the guard went up it is parried
+     */
+    private record Met(Projectile shot, int ticksLeft, int windowTicks) {
+        private static Met of(ServerPlayer player, Projectile shot, double ticksLeft) {
+            return new Met(shot, (int) Math.ceil(ticksLeft), Ricochet.comes(player, shot) ? CeGuardSkill.windowTicks() : CeGuardSkill.shotWindowTicks());
+        }
+
+        private boolean isParried(ServerPlayer player) {
+            return player.getData(SorceryAttachments.PARRY_TIMER).look(player.level().getGameTime() + ticksLeft, windowTicks).parried();
+        }
+    }
+
     /** Server thread only. A shot that is gone leaves it by itself. */
     private static final Map<Projectile, Stopped> STOPPED = new WeakHashMap<>();
     /** Those of them that his arm has sent off already. */
     private static final Map<Projectile, Boolean> SENT_OFF = new WeakHashMap<>();
     /** The one that runs through the guard at this moment. Server thread only, and only while {@link #meets} runs. */
     @Nullable
-    private static Projectile met;
+    private static Met met;
 
     /** Called once from the mod constructor, through {@link SorcererSkills#init}. */
     static void init() {
@@ -100,12 +117,17 @@ final class ShotAside {
 
     /** Is this the shot that goes through his guard now? */
     static boolean isMet(@Nullable Entity shot) {
-        return shot != null && shot == met;
+        return met != null && shot == met.shot();
+    }
+
+    /** The shot he meets now against the clock of his parry. */
+    static ParryTimer.Result hitsTheGuard(ParryTimer timer, long now) {
+        return timer.hit(now + met.ticksLeft(), met.windowTicks());
     }
 
     /** What the block of the shot he meets now looks like; empty when it is a blow. */
     static Optional<AnimationAccessor<? extends StaticAnimation>> blockedNow(PlayerPatch<?> patch) {
-        return met != null && patch instanceof ServerPlayerPatch blocking ? StyleDefense.stopsFromFar(blocking, met, false) : Optional.empty();
+        return met != null && patch instanceof ServerPlayerPatch blocking ? StyleDefense.stopsFromFar(blocking, met.shot(), false) : Optional.empty();
     }
 
     // =====================================================================
@@ -121,19 +143,19 @@ final class ShotAside {
             return;
         }
         for (Projectile shot : player.level().getEntitiesOfClass(Projectile.class, player.getBoundingBox().inflate(SEES))) {
-            if (!STOPPED.containsKey(shot) && isGuardedFrom(patch, shot) && isThereIn(shot, player) <= readyIn(patch, shot)) {
-                meets(patch, shot);
+            double ticksLeft = isThereIn(shot, player);
+            if (ticksLeft <= DODGES_IN && !STOPPED.containsKey(shot) && isGuardedFrom(patch, shot)) {
+                Met next = Met.of(player, shot, ticksLeft);
+                if (ticksLeft <= readyIn(patch, next)) {
+                    meets(patch, next);
+                }
             }
         }
     }
 
-    private static int readyIn(ServerPlayerPatch patch, Projectile shot) {
+    private static int readyIn(ServerPlayerPatch patch, Met next) {
         boolean dodges = StyleDodgeSkill.styleOf(patch).filter(StyleDefense::dodgesShots).isPresent();
-        return dodges && isParriedNow(patch.getOriginal()) && !Ricochet.comes(patch.getOriginal(), shot) ? DODGES_IN : READY_IN;
-    }
-
-    private static boolean isParriedNow(ServerPlayer player) {
-        return player.getData(SorceryAttachments.PARRY_TIMER).look(player.level().getGameTime(), CeGuardSkill.windowTicks()).parried();
+        return dodges && next.isParried(patch.getOriginal()) && !Ricochet.comes(patch.getOriginal(), next.shot()) ? DODGES_IN : READY_IN;
     }
 
     /** Ticks until it hits him if both go on like this; infinite when it misses him or a block is in the way. */
@@ -170,11 +192,12 @@ final class ShotAside {
     }
 
     /** It goes through the guard. */
-    private static void meets(ServerPlayerPatch patch, Projectile shot) {
+    private static void meets(ServerPlayerPatch patch, Met next) {
         ServerPlayer player = patch.getOriginal();
+        Projectile shot = next.shot();
         LivingEntity shooter = shot.getOwner() instanceof LivingEntity living ? living : null;
-        boolean parried = isParriedNow(player);
-        met = shot;
+        boolean parried = next.isParried(player);
+        met = next;
         try {
             if (patch.tryHurt(player.damageSources().mobProjectile(shot, shooter), ANY_DAMAGE).resultType.dealtDamage()) {
                 return;
@@ -201,7 +224,7 @@ final class ShotAside {
         ServerPlayer player = patch.getOriginal();
         Projectile shot = event.getProjectile();
         if (!STOPPED.containsKey(shot) && isGuardedFrom(patch, shot)) {
-            meets(patch, shot);
+            meets(patch, Met.of(player, shot, 0.0));
         }
         Stopped stopped = STOPPED.get(shot);
         if (stopped == null || !stopped.by().equals(player.getUUID())) {
