@@ -464,6 +464,7 @@ public final class SpecialMoves {
                 AirDrop.letsGo(cast);
                 AirDrop.paysForTheFall(player, cast);
             }
+            Strengthened.isOver(player, cast);
             cast.part = SpecialCast.Part.OVER;
             LeapsGoOn.isOver(player, cast);
             WindUpSound.stop(player, cast);

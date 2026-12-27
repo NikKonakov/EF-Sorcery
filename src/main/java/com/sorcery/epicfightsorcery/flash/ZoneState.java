@@ -123,6 +123,21 @@ public final class ZoneState {
         waitsTicks = Math.max(1, afterTicks);
     }
 
+    /** The clock stands for so many ticks: he winds up for a move that may lengthen the Zone. {@link #goesOn} ends that sooner. */
+    public void waits(int ticks) {
+        if (isIn()) {
+            standsTicks = Math.max(standsTicks, ticks);
+        }
+    }
+
+    /** The clock runs again. @param gone ticks it has stood for nothing: they are taken off now, and the Zone ends in the next tick when it had no more */
+    public void goesOn(int gone) {
+        standsTicks = 0;
+        if (isIn()) {
+            ticksLeft = Math.max(1, ticksLeft - Math.max(0, gone));
+        }
+    }
+
     /** @return true when this blow has taken time from the Zone */
     public boolean blowTaken(ZoneTuning tuning) {
         if (!isIn()) {

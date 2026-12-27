@@ -38,6 +38,11 @@ public enum FlashMove {
     COUNTER_SHOT(SpecialHit.COUNTER_SHOT, Situation.DEFENCE, Type.ENDER),
     /** Brawler: two seconds of wind-up, all his weight in one fist. */
     FINAL_BLOW(SpecialHit.FINAL_BLOW, Situation.SIGNATURE, Type.ENDER),
+    /**
+     * Brawler, out of a run, only in the Zone and only while the next Black Flash is ready (the author, Dec 27): a stance, a burst, a glide of ten blocks and
+     * this fist. It closes the gap that the one before has opened, so it keeps the enemy near. Without all that the key gives the slide, which is none.
+     */
+    ZONE_GLIDE(SpecialHit.ZONE_GLIDE, Situation.SIGNATURE, Type.EXTENDER),
     /** Powerhouse, the end of his slow series. */
     HAMMER(SpecialHit.HAMMER, Situation.SERIES, Type.ENDER),
     /** Powerhouse: he takes one blow without moving and answers. */

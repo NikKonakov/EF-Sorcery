@@ -395,6 +395,11 @@ public final class SpecialConfig {
             ConfigFile.number(keys.afterBlock(), afterHit), ConfigFile.number(keys.afterMiss(), afterHit));
     }
 
+    /** The setting for the wind-up of a special, for {@code testui/TestDial}. */
+    public ModConfigSpec.DoubleValue windUp(SpecialPhases phases) {
+        return phaseKeys.get(phases).windUp();
+    }
+
     /** Seconds after a hit of this special from which what goes on with the fight may follow already ({@link SpecialPhases#goesOnSeconds}). */
     public float goesOnSeconds(SpecialPhases phases) {
         PhaseKeys keys = phaseKeys.get(phases);

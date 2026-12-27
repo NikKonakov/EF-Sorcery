@@ -165,6 +165,8 @@ final class TestTools {
                 forSorcerers(serverSwitch("Zone", TestSwitch.ZONE)),
                 forSorcerers(serverSwitch("Zone rest", TestSwitch.ZONE_REST)),
                 forSorcerers(serverSwitch("New moves", TestSwitch.ZONE_MOVES)),
+                forSorcerers(serverSwitch("Zone glide", TestSwitch.ZONE_GLIDE)),
+                forSorcerers(serverSwitch("Zone waits", TestSwitch.ZONE_WAITS)),
                 forSorcerers(serverSwitch("Flash check", TestSwitch.FLASH_CHECK)),
                 ZoneMusic.SWITCH.button()))
             .tab("config", "Config")

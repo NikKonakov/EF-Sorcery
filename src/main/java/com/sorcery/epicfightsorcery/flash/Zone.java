@@ -78,6 +78,24 @@ public final class Zone {
         return zone.isIn() ? zone.flashes() : 0;
     }
 
+    /** Does his Zone last for so many ticks more, when nothing happens to it? */
+    public static boolean lastsFor(ServerPlayer player, int ticks) {
+        ZoneState zone = stateOf(player);
+        return zone.isIn() && zone.ticksUntilItEnds() > ticks;
+    }
+
+    /** Its clock stands from now on, for so many ticks at most ({@code special/ZoneGlide}). Blows he takes still cost him time. */
+    public static void waits(ServerPlayer player, int ticks) {
+        stateOf(player).waits(ticks);
+    }
+
+    /** Its clock runs again. @param gone ticks that it has stood for nothing */
+    public static void goesOn(ServerPlayer player, int gone) {
+        ZoneState zone = stateOf(player);
+        zone.goesOn(gone);
+        saves(player, zone);
+    }
+
     /** What the gauge has to know before it takes anything. */
     static void tells(ServerPlayer player, FlashState gauge) {
         ZoneState zone = stateOf(player);

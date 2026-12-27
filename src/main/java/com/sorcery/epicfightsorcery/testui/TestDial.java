@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.testui;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
+import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.text.NumberText;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,6 +57,10 @@ public enum TestDial {
         Unit.SECONDS, () -> List.of(SorceryConfig.ENERGY_SKILLS.borrowedTimeSameEnemySeconds), 0.0, 3.0, 0.25),
     FOCUS_COMES("focuscomes", "Focus wind-up", "How long after the press of the energy key a special becomes the strengthened one. A blue aura shows it. 0 = at once. The timed hit does not wait",
         Unit.SECONDS, () -> List.of(SorceryConfig.STRENGTHENED.focusWindUpSeconds), 0.0, 1.0, 0.05),
+    GLIDE_WIND_UP("glidewindup", "Zone glide, wind-up", "The Brawler's special out of a run in the Zone, with the next Black Flash ready: how long from the press until he bursts forward. Only the stance gets longer or shorter",
+        Unit.SECONDS, () -> List.of(SorceryConfig.SPECIAL.windUp(SpecialPhases.ZONE_GLIDE)), 0.9, 2.0, 0.1),
+    GLIDE_TURNS("glideturns", "Zone glide, turning", "How fast he turns to where you look while he glides, in degrees a tick. 4 = a quarter circle in a bit more than a second. 0 = straight ahead",
+        Unit.DEGREES, () -> List.of(SorceryConfig.STRENGTHENED.glideTurnsDegrees), 0.0, 20.0, 1.0),
     LATE_COSTS("latecosts", "Late Focus costs", "What Focus costs when it is pressed after the blow, for what follows it. x1 = twice the usual price, x0.5 = the usual one. So far only the Trickster's leaps feel it",
         Unit.TIMES, () -> List.of(SorceryConfig.STRENGTHENED.lateCostsTimes), 0.5, 1.5, 0.25),
     SLOW_FROM("slowfrom", "Slow special from", "A special that is wound up for so long takes Focus only at its start. Shorter ones, and all in the middle of a series, take it until the blow lands",
@@ -92,7 +97,7 @@ public enum TestDial {
 
     /** What the number counts. */
     private enum Unit {
-        SECONDS(" s"), BLOCKS(" blocks"),
+        SECONDS(" s"), BLOCKS(" blocks"), DEGREES(" degrees"),
         /** How many times the usual number, for settings that differ from each other. */
         TIMES("");
 

@@ -21,6 +21,7 @@ import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.RunUp;
 import com.sorcery.epicfightsorcery.fist.StruckPicture;
 import com.sorcery.epicfightsorcery.special.HeavyImpact;
+import com.sorcery.epicfightsorcery.special.GlideAnimation;
 import com.sorcery.epicfightsorcery.special.GoesOn;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
 import com.sorcery.epicfightsorcery.special.SideAfterDodge;
@@ -139,6 +140,9 @@ public final class StepInSpecials {
     public static final float LUNGE_STANDS_OFF = 1.2F;
     /** In {@link SorcerySpecials#SPRINT_START}: the rear leg pushes him off. */
     public static final float SPRINT_PUSHES_OFF = 0.620F;
+    /** In {@link SorcerySpecials#ZONE_GLIDE}: blocks to the enemy's middle at which he glides no further. In {@link SorcerySpecials#ZONE_BLOW}: the fist arrives. */
+    private static final float GLIDE_STANDS_OFF = 1.55F;
+    private static final float GLIDE_BLOW_ARRIVES = 0.160F;
     /** In every stance: it answers up to here, and from here it can be played once more without anything to see of it. */
     public static final float STANCE_CLOSES = 1.250F;
     public static final float STANCE_AGAIN = 0.300F;
@@ -284,6 +288,26 @@ public final class StepInSpecials {
             .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+    }
+
+    /**
+     * In the Zone in place of the slide: he brakes over the left foot, stamps with the right one in front, turns the trunk away and charges the right fist at the left
+     * hip. Then the right leg drives him off, the trunk turns through, and he glides low over the floor with the fist far behind him.
+     */
+    static GlideAnimation zoneGlide(AnimationAccessor<GlideAnimation> clip) {
+        GlideAnimation glide = new GlideAnimation(RUNNING_BLEND, clip);
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.glidesUpTo(GLIDE_STANDS_OFF);
+        glide.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        return glide;
+    }
+
+    /** Its blow, out of the last pictures of the glide: the hips go round, and the fist comes over them into whoever stands there. With nobody there he stands in that pose. */
+    static SpecialAnimation zoneBlow(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.ZONE_GLIDE, 0.200F, 0.620F, 1.060F);
+        return stopsAtEdges(new SpecialAnimation(0.05F, clip, timing, List.of(SpecialHit.ZONE_GLIDE), SpecialAims::strikeInTheRush,
+            strike(timing, 0.0F, 0.0F, GLIDE_BLOW_ARRIVES - 0.030F, fist(body().toolR))), SpecialPaths.endsInFront(GLIDE_BLOW_ARRIVES, 1.20F));
     }
 
     /** Nobody to come out behind: he brakes, slides and stands. */

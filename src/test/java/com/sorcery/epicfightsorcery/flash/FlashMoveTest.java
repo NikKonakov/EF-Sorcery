@@ -25,9 +25,9 @@ class FlashMoveTest {
     void threeStylesHaveAMoveForEachSituation() {
         for (FightingStyle style : List.of(FightingStyle.STEP_IN, FightingStyle.BRACED, FightingStyle.FOLDING)) {
             List<FlashMove> moves = FlashMove.of(style);
-            // The Brawler's stance has two answers, one to a blow and one to a shot.
+            // The Brawler's stance has two answers, one to a blow and one to a shot, and in the Zone he has the glide.
             assertEquals(List.of(Situation.SERIES, Situation.DEFENCE, Situation.SIGNATURE), moves.stream().map(FlashMove::situation).distinct().toList(), style.name());
-            assertEquals(style == FightingStyle.STEP_IN ? 4 : 3, moves.size(), style.name());
+            assertEquals(style == FightingStyle.STEP_IN ? 5 : 3, moves.size(), style.name());
         }
     }
 
@@ -37,11 +37,11 @@ class FlashMoveTest {
     }
 
     @Test
-    void theBrawlerHasLiverBlowBothAnswersOfHisStanceAndFinalBlow() {
-        assertEquals(List.of(FlashMove.LIVER_BLOW, FlashMove.COUNTER_BARRAGE, FlashMove.COUNTER_SHOT, FlashMove.FINAL_BLOW), FlashMove.of(FightingStyle.STEP_IN));
+    void theBrawlerHasLiverBlowBothAnswersOfHisStanceFinalBlowAndTheGlide() {
+        assertEquals(List.of(FlashMove.LIVER_BLOW, FlashMove.COUNTER_BARRAGE, FlashMove.COUNTER_SHOT, FlashMove.FINAL_BLOW, FlashMove.ZONE_GLIDE), FlashMove.of(FightingStyle.STEP_IN));
     }
 
-    /** The guide in the book marks them: every one of the twelve has a line there. The answer stance strikes the blows of Return Blow, and the answer to a shot shares the line of Counter Barrage. */
+    /** The guide in the book marks them: every one of the twelve has a line there. The answer stance strikes the blows of Return Blow, the answer to a shot shares the line of Counter Barrage, and the glide is the Slide everywhere but in the Zone. */
     @Test
     void everyOneOfThemStandsMarkedInTheGuide() {
         for (FightingStyle style : FightingStyle.values()) {
@@ -51,7 +51,7 @@ class FlashMoveTest {
                 deliver.add(SpecialMove.CHASE_OFF);
             }
             assertEquals(deliver, marked, style.id());
-            assertEquals(FlashMove.of(style).stream().filter(move -> move != FlashMove.COUNTER_SHOT).count(), marked.stream().map(SpecialMove::strikesAs).distinct().count(), style.id());
+            assertEquals(FlashMove.of(style).stream().filter(move -> move != FlashMove.COUNTER_SHOT && move != FlashMove.ZONE_GLIDE).count(), marked.stream().map(SpecialMove::strikesAs).distinct().count(), style.id());
         }
     }
 
@@ -96,6 +96,7 @@ class FlashMoveTest {
         assertEquals(Type.STARTER, FlashMove.COUNTER_BARRAGE.type());
         assertEquals(Type.ENDER, FlashMove.COUNTER_SHOT.type());
         assertEquals(Type.ENDER, FlashMove.FINAL_BLOW.type());
+        assertEquals(Type.EXTENDER, FlashMove.ZONE_GLIDE.type());
         assertEquals(Type.ENDER, FlashMove.HAMMER.type());
         assertEquals(Type.STARTER, FlashMove.BRACE_ANSWER.type());
         assertEquals(Type.STARTER, FlashMove.DROPKICK.type());

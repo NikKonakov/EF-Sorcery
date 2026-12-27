@@ -51,6 +51,38 @@ class ZoneStateTest {
         assertEquals(Turn.BEGINS, zone.tick(T));
     }
 
+    /** The stance before the Brawler's glide: its time counts only when the burst comes. */
+    @Test
+    void itWaitsForAStanceAndTakesTheTimeBackFromOneThatWasBrokenOff() {
+        ZoneState burst = begun(Optional.empty());
+        ZoneState brokenOff = begun(Optional.empty());
+        for (ZoneState zone : new ZoneState[] {burst, brokenOff}) {
+            zone.waits(60);
+            for (int tick = 0; tick < 30; tick++) {
+                assertEquals(Turn.NOTHING, zone.tick(T));
+            }
+            assertEquals(140, zone.ticksLeft());
+        }
+        burst.goesOn(0);
+        brokenOff.goesOn(30);
+        assertEquals(140, ticksUntil(burst, Turn.ENDS));
+        assertEquals(110, ticksUntil(brokenOff, Turn.ENDS));
+    }
+
+    @Test
+    void aStanceThatWasBrokenOffAtItsEndLetsItEndAndOpensNone() {
+        ZoneState zone = begun(Optional.empty());
+        zone.waits(60);
+        zone.goesOn(500);
+        assertTrue(zone.isIn());
+        assertEquals(Turn.ENDS, zone.tick(T));
+
+        ZoneState none = new ZoneState();
+        none.waits(60);
+        none.goesOn(0);
+        assertTrue(none.isAtRest() && none.standsTicks() == 0);
+    }
+
     @Test
     void theGaugeSleepsAsLongAsTheZoneHasLasted() {
         ZoneState zone = begun(Optional.empty());

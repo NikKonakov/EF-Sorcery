@@ -41,6 +41,11 @@ public enum SpecialPhases {
     SLIDE("slideLands", new Lengths(0.85F, 0.60F, 0.61F, 0.80F, 1.38F), 7.2F, 0.39F),
     /** The slide with Focus: into the sprinter's start, the run up to where he is gone, and the stop when nobody is there any more. */
     VANISHING_SPRINT("vanishingSprint", new Lengths(0.62F, 0.30F, 0.92F, 0.92F, 0.92F)),
+    /**
+     * The slide in the Zone, with the next Black Flash ready ({@link ZoneGlide}). From the press to the burst, of which only the stance is made longer or shorter;
+     * the glide up to the blow; and the endlags of the blow.
+     */
+    ZONE_GLIDE("zoneGlide", new Lengths(1.60F, 0.80F, 0.44F, 0.80F, 1.30F)),
     /** To the side: the slip and the leap round him are all of its wind-up. */
     LIVER_BLOW("liverBlowAside", new Lengths(0.46F, 0.05F, 0.25F, 0.60F, 0.95F)),
     /** The leg goes up out of the step, and he stands on the other one until it is down again. */

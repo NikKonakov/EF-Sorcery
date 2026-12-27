@@ -54,7 +54,7 @@ public final class Strengthened {
         ServerPlayer player = patch.getOriginal();
         return move.isLeap() && Chasing.isThereOnlyWithFocus(player) || !isOffForTest(player) && switch (move) {
             case AIR_LARIAT -> PowerhouseForms.jumpsOntoAHead(player);
-            case SLIDE -> VanishingForms.SprintsThrough.isSomebodyAhead(patch);
+            case SLIDE -> ZoneGlide.comes(patch) || VanishingForms.SprintsThrough.isSomebodyAhead(patch);
             case CHASE_START -> SpecialPress.situation(patch) == SpecialRules.Situation.RUNNING && LongLeap.whom(patch).isPresent();
             case CHASE_STOMP -> StompPath.placeHeLooksAt(patch).isPresent();
             default -> false;
@@ -79,7 +79,7 @@ public final class Strengthened {
         LatePress.begins(player, cast);
         cast.everyLatePressCostsMore = WhenFocusCounts.isOffForTest(player);
         cast.form = cast.move == null || isOffForTest(player) ? null
-            : BaseForms.of(cast.move).or(() -> BrawlerForms.of(player, cast.move)).or(() -> PowerhouseForms.of(cast)).or(() -> TricksterForms.of(player, cast.move)).orElse(null);
+            : ZoneGlide.of(patch, cast).or(() -> BaseForms.of(cast.move)).or(() -> BrawlerForms.of(player, cast.move)).or(() -> PowerhouseForms.of(cast)).or(() -> TricksterForms.of(player, cast.move)).orElse(null);
         if (cast.form != null) {
             cast.form.on = cast.withEnergy;
             cast.form.takesOver(patch, cast);
@@ -250,6 +250,13 @@ public final class Strengthened {
         }
         if (cast.form != null) {
             cast.form.tick(patch, cast, time);
+        }
+    }
+
+    /** See {@link StrengthenedForm#isOver}. */
+    static void isOver(ServerPlayer player, SpecialCast cast) {
+        if (cast.form != null) {
+            cast.form.isOver(player, cast);
         }
     }
 

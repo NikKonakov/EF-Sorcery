@@ -23,6 +23,7 @@ public final class StrengthenedConfig {
     public final ModConfigSpec.DoubleValue lungeBlocks;
     public final ModConfigSpec.DoubleValue vanishBlocks;
     public final ModConfigSpec.BooleanValue vanishTurnsView;
+    public final ModConfigSpec.DoubleValue glideTurnsDegrees;
     public final ModConfigSpec.DoubleValue shotBlocks;
     public final ModConfigSpec.DoubleValue stanceWaitsSeconds;
 
@@ -94,6 +95,10 @@ public final class StrengthenedConfig {
         vanishTurnsView = file.track(builder
             .comment("When the Brawler comes out behind an enemy, the player's view turns to that enemy in a quarter of a second. Off: it stays where it was.")
             .define("vanishTurnsView", true));
+        glideTurnsDegrees = file.track(builder
+            .comment("In the Zone, with the next Black Flash ready, that special is a stance and a glide. While he glides he turns to where the player looks by at most",
+                "so many degrees in a tick, and there are twenty ticks in a second. 0 = straight ahead.")
+            .defineInRange("glideTurnsDegrees", 4.0, 0.0, 45.0));
         shotBlocks = file.track(builder
             .comment("The Brawler's Counter Barrage: he goes to whoever has shot at him in the stance when that one is no further away than this.",
                 "Further away he only lets the shot go past, and nothing is taken.")

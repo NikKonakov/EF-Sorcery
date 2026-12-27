@@ -152,6 +152,9 @@ abstract class StrengthenedForm {
     /** Every tick of the clip, after the blows of this tick. */
     void tick(ServerPlayerPatch patch, SpecialCast cast, float time) {}
 
+    /** No clip of it plays any more: it is over, or something has broken it off. */
+    void isOver(ServerPlayer player, SpecialCast cast) {}
+
     /** Has its new part nothing to do with the blow of this move that could be a Black Flash? Then it comes with a full gauge too. */
     boolean comesBesideABlackFlash() {
         return false;

@@ -25,6 +25,7 @@ import com.sorcery.epicfightsorcery.special.LatePress;
 import com.sorcery.epicfightsorcery.special.LeapsGoOn;
 import com.sorcery.epicfightsorcery.special.Strengthened;
 import com.sorcery.epicfightsorcery.special.WhenFocusCounts;
+import com.sorcery.epicfightsorcery.special.ZoneGlide;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
 import com.sorcery.epicfightsorcery.weapon.StyleWithWeapon;
 import java.util.List;
@@ -134,7 +135,11 @@ public enum TestSwitch {
     KNEE_BLOWS("knee", "Knee and three blows", "With Focus three quick blows follow the Brawler's knee and keep the enemy there. Off: light blows do not break him off until the series is over",
         player -> !KneeBlows.isOffForTest(player), KneeBlows::toggleForTest, KneeBlows::isOffForTest),
     SOFT_LANDING("softlanding", "Soft landing", "The height of your own cursed jump does not hurt when you come down. A fall to a lower place still does. Off: it hurts as any fall",
-        CursedJumpFall::isOn, CursedJumpFall::turnForTest, CursedJumpFall::isTurnedForTest);
+        CursedJumpFall::isOn, CursedJumpFall::turnForTest, CursedJumpFall::isTurnedForTest),
+    ZONE_GLIDE("glide", "Zone glide", "In the Zone, with the next Black Flash ready and Focus, the Brawler's special out of a run is a stance and a long glide, and its blow is the Black Flash. Off: the slide or the vanishing sprint, as outside the Zone",
+        player -> !ZoneGlide.isOffForTest(player), ZoneGlide::toggleForTest, ZoneGlide::isOffForTest),
+    ZONE_WAITS("glidezone", "Zone waits in the stance", "While the Brawler charges for that glide the Zone loses no time. A stance that is broken off gives nothing. Off: the time runs",
+        player -> !ZoneGlide.doesTheClockRunForTest(player), ZoneGlide::toggleClockForTest, ZoneGlide::doesTheClockRunForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

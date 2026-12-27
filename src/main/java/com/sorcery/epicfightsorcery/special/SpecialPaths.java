@@ -352,6 +352,29 @@ public final class SpecialPaths {
         });
     }
 
+    /**
+     * The way of a glide the player steers: as fast as drawn, and up to the first one ahead of where he faces now, wherever that one has gone meanwhile. There he
+     * waits for the blow. He glides through nobody.
+     *
+     * @param standOff blocks between him and that one's middle then
+     */
+    public static MoveCoordSetter glidesUpTo(float standOff) {
+        MoveCoordSetter ticks = tickByTick((clip, patch, from, to) -> {
+            LivingEntity mover = patch.getOriginal();
+            float blocks = drawn(clip, from, to);
+            double room = distanceToFirst(mover, mover.position(), patch.getYRot(), Math.max(0.0F, blocks) + standOff + 1.0, other -> true) - standOff;
+            return (float) Math.min(blocks, Math.max(0.0, room));
+        });
+        return (self, patch, sheet) -> {
+            if (self.isLinkAnimation()) {
+                // Out of the run into the first picture he moves on as drawn.
+                sheet.readFrom(self.getCoord().copyAll());
+            } else {
+                ticks.set(self, patch, sheet);
+            }
+        };
+    }
+
     /** So wide is one look at the floor on the way to somebody. */
     private static final double LOOKS_EVERY = 0.5;
 

@@ -459,6 +459,7 @@ class SorceryConfigTest {
         keys.put("strengthened.lungeBlocks", 7.0);
         keys.put("strengthened.vanishBlocks", 10.0);
         keys.put("strengthened.vanishTurnsView", true);
+        keys.put("strengthened.glideTurnsDegrees", 4.0);
         keys.put("strengthened.shotBlocks", 12.0);
         keys.put("strengthened.stanceWaitsSeconds", 1.5);
         keys.put("strengthened.throwUpBlocks", 2.2);

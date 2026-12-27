@@ -19,6 +19,7 @@ import com.sorcery.epicfightsorcery.special.Lariat;
 import com.sorcery.epicfightsorcery.special.BraceAnimation;
 import com.sorcery.epicfightsorcery.special.DrivenDown;
 import com.sorcery.epicfightsorcery.special.FeintAnimation;
+import com.sorcery.epicfightsorcery.special.GlideAnimation;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
@@ -247,6 +248,9 @@ public final class SorcerySpecials {
     public static AnimationAccessor<ActionAnimation> SPRINT_GONE;
     public static AnimationAccessor<ActionAnimation> SPRINT_BEHIND;
     public static AnimationAccessor<MissAnimation> SPRINT_STOP;
+    /** In the Zone with the next Black Flash ready ({@code special/ZoneGlide}): the stance and the glide, and its blow. */
+    public static AnimationAccessor<GlideAnimation> ZONE_GLIDE;
+    public static AnimationAccessor<SpecialAnimation> ZONE_BLOW;
     /** Somebody has shot at him in the stance of Counter Barrage, and he has Focus: he drops under the shot, is gone, and lunges out of nowhere from behind. */
     public static AnimationAccessor<ActionAnimation> COUNTER_SLIPS_A_SHOT;
     public static AnimationAccessor<SpecialAnimation> COUNTER_LUNGE;
@@ -604,6 +608,10 @@ public final class SorcerySpecials {
         ANSWER_CATCH = builder.nextAccessor("biped/skill/divergent_fist_b_answer_catch", PlainSpecials::answerCatch);
         RETURN_BLOW_AFTER_THE_CATCH = builder.nextAccessor(RETURN_BLOW_AFTER_ID, clip ->
             PlainSpecials.returnBlowAfterTheCatch(clip).setResourceLocation(EpicFightSorcery.MOD_ID, RETURN_BLOW_FILE));
+
+        // --- Step-in, out of a run in the Zone ---
+        ZONE_GLIDE = builder.nextAccessor("biped/skill/compact_b_zone_glide", StepInSpecials::zoneGlide);
+        ZONE_BLOW = builder.nextAccessor("biped/skill/compact_b_zone_blow", StepInSpecials::zoneBlow);
     }
 
     /** Called once, after every other clip of the mod, for the same reason. */

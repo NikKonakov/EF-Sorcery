@@ -59,6 +59,11 @@ public enum SpecialHit {
      * five and a half blocks. Not "slideKick": that was the lighter kick of before.
      */
     SLIDE_KICK("slideKip", 6.2, 2.8, SpecialHit.KNOCKDOWN),
+    /**
+     * The right fist at the end of the glide in the Zone ({@link ZoneGlide}). He staggers and stays near, because a Black Flash of it lets the fight go on; a block
+     * stops it, because it comes from ten blocks away.
+     */
+    ZONE_GLIDE("zoneGlide", 5.8, 0.8, SpecialHit.STAGGER_SECONDS),
     /** A short hook under the ribs: he folds over the fist and stays in reach ({@link #leavesHimStanding}). A block stops it. The push counts for whoever it kills. */
     LIVER_BLOW("liverBlow", 2.8, 0.5, 0.8F),
     /**
@@ -200,7 +205,7 @@ public enum SpecialHit {
         return switch (this) {
             case TWO_HAND_PUSH, FLYING_KICK, AXE_KICK, AXE_SPLASH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_STRAIGHT, BACK_KICK, CRASH_RAM -> FightingStyle.DIVERGENT;
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, LIVER_BLOW, KNEE_UP, KNEE_HOOK, KNEE_FIST_DOWN, KNEE_CHIN, CARTWHEEL_KICK, COUNTER_HOOK, COUNTER_PUNCH, COUNTER_LAST,
-                 COUNTER_SHOT, RISING_UPPERCUT, AIR_KICK, AIR_KICK_FISTS -> FightingStyle.STEP_IN;
+                 COUNTER_SHOT, RISING_UPPERCUT, AIR_KICK, AIR_KICK_FISTS, ZONE_GLIDE -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_STOMP, ELBOW_DROP, ELBOW_SPLASH, AIR_LARIAT, SHOULDER_SHOVE,
                  SIDE_SWEEP, BRACE_ANSWER -> FightingStyle.BRACED;
             case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_RUSH, CHASE_LOW, CHASE_START, CHASE_HEADBUTT,
