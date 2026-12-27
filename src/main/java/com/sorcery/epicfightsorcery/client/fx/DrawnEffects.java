@@ -73,6 +73,7 @@ public final class DrawnEffects {
         Brush brush = new Brush(corners, event.getCamera());
         RUNNING.removeIf(running -> !running.effect().draw(brush, Math.max(0.0F, (float) (ticks + partialTick - running.from()) / TICKS_PER_SECOND), partialTick));
         buffers.endBatch(EffectSheet.RENDER_TYPE);
+        brush.finish(buffers);
     }
 
     /** Leaving a world: the places of its effects mean nothing in the next one. */

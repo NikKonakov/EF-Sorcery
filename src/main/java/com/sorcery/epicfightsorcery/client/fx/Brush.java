@@ -1,14 +1,20 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sorcery.epicfightsorcery.client.fx.EffectSheet.Cell;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntUnaryOperator;
 import java.util.function.ToIntFunction;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -46,7 +52,12 @@ final class Brush {
         }
     }
 
+    /** One of the game's own blocks, smaller. */
+    private record Small(BlockState state, Level level, Vec3 middle, double size, Quaternionf turned, int light) {}
+
     private final VertexConsumer corners;
+    /** They have another picture than everything else here, so they are drawn together at the end. */
+    private final List<Small> gameBlocks = new ArrayList<>();
     private final Vec3 eye;
     private final Vec3 ahead;
     private final Vec3 up;
@@ -171,6 +182,29 @@ final class Brush {
     void block(Vec3 middle, double size, double height, Quaternionf turned, IntUnaryOperator colors, int light) {
         box(middle, new Vector3f((float) size, (float) height, (float) size), turned,
             looks -> colors.applyAsInt(looks.y > 0.5F ? 4 : new Vec3(looks).dot(right) < 0.0 ? 3 : 2), light, false);
+    }
+
+    /** A block of the game with its own picture, such as a piece of the stone that breaks. @param light of the place it is in, as the game packs it */
+    void gameBlock(BlockState state, Level level, Vec3 middle, double size, Quaternionf turned, int light) {
+        gameBlocks.add(new Small(state, level, middle, size, turned, light));
+    }
+
+    /** Draws the blocks of the game. Call it once, after everything else of this picture was handed to the game. */
+    void finish(MultiBufferSource.BufferSource buffers) {
+        if (gameBlocks.isEmpty()) {
+            return;
+        }
+        PoseStack pose = new PoseStack();
+        for (Small block : gameBlocks) {
+            pose.pushPose();
+            pose.translate(block.middle().x - eye.x, block.middle().y - eye.y, block.middle().z - eye.z);
+            pose.mulPose(block.turned());
+            pose.scale((float) block.size(), (float) block.size(), (float) block.size());
+            pose.translate(-0.5F, -0.5F, -0.5F);
+            GameBlock.draw(block.state(), block.level(), BlockPos.containing(block.middle()), pose, buffers, block.light());
+            pose.popPose();
+        }
+        buffers.endBatch();
     }
 
     /** A thin plate that lies in a body. Only its underside is darker: a plate that turns must not blink. @param size along its own x, y and z */

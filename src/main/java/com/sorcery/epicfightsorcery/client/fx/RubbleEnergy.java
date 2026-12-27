@@ -70,7 +70,7 @@ final class RubbleEnergy implements DrawnEffect {
     private record Lost(Vec3 from, FlyingPiece piece, float born) {}
 
     /** @param floor how high the ground is where it comes down */
-    private record Piece(Vec3 from, FlyingPiece piece, double size, double floor, int color) {}
+    private record Piece(Vec3 from, FlyingPiece piece, double size, double floor, BlockState block) {}
 
     private static final Map<RubbleStone, RubbleEnergy> SEEN = new HashMap<>();
 
@@ -347,8 +347,7 @@ final class RubbleEnergy implements DrawnEffect {
         BlockPos place = BlockPos.containing(middle);
         light = LevelRenderer.getLightColor(stone.level(), place);
         BlockState ground = stone.ground();
-        int top = GroundColor.of(stone.level(), place, ground);
-        int under = ground.is(BlockTags.DIRT) ? GroundColor.of(stone.level(), place, Blocks.DIRT.defaultBlockState()) : top;
+        BlockState under = ground.is(BlockTags.DIRT) ? Blocks.DIRT.defaultBlockState() : ground;
         boolean flew = stage == RubbleStone.Stage.FLYING;
         if (stage != RubbleStone.Stage.TORN) {
             thrown = Scatter.of(middle, floorUnder(middle), flew ? way.reverse().add(0.0, 0.8, 0.0).normalize() : UP, isChunk ? 34 : 20, flew ? 5.0 : 2.0, 0.11, 0.7, EffectColors.CURSED_ENERGY, random);
@@ -374,7 +373,7 @@ final class RubbleEnergy implements DrawnEffect {
             }
             double floor = floorUnder(lands);
             from = new Vec3(from.x, Math.max(from.y, floor + size / 2.0), from.z);
-            pieces.add(new Piece(from, new FlyingPiece(aside.add(0.0, up, 0.0), (float) (PIECES_LIE * between(0.8, 1.2)), random.nextFloat() * 6.0F), size, floor, i % 2 == 0 ? top : under));
+            pieces.add(new Piece(from, new FlyingPiece(aside.add(0.0, up, 0.0), (float) (PIECES_LIE * between(0.8, 1.2)), random.nextFloat() * 6.0F), size, floor, i % 2 == 0 ? ground : under));
         }
     }
 
@@ -403,7 +402,7 @@ final class RubbleEnergy implements DrawnEffect {
         Vec3 aside = piece.piece().at(piece.from(), falls, 0.8, PIECES_FALL);
         boolean lies = place.y <= rests || falls < after;
         Quaternionf turned = lies ? new Quaternionf().rotationY(piece.piece().turn()) : new Quaternionf().rotationXYZ(piece.piece().turn() + (float) after * 6.0F, piece.piece().turn(), 0.0F);
-        brush.block(new Vec3(aside.x, lies ? rests : place.y, aside.z), size, size, turned, brightness -> WeightlessAura.shaded(piece.color(), brightness), light);
+        brush.gameBlock(piece.block(), stone.level(), new Vec3(aside.x, lies ? rests : place.y, aside.z), size, turned, light);
         return true;
     }
 }

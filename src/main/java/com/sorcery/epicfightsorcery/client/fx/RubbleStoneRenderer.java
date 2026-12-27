@@ -8,17 +8,14 @@ import com.sorcery.epicfightsorcery.entity.RubbleStone;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import java.util.List;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.model.data.ModelData;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.utils.math.OpenMatrix4f;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
@@ -48,11 +45,8 @@ final class RubbleStoneRenderer extends EntityRenderer<RubbleStone> {
         earth(0.30F, -0.55F, -0.56F, 0.26F, 8.0F), earth(-0.84F, -0.59F, 0.30F, 0.28F, -5.0F), earth(0.86F, -0.64F, 0.02F, 0.28F, -18.0F),
         earth(-0.86F, -0.53F, -0.24F, 0.30F, 19.0F));
 
-    private final BlockRenderDispatcher blocks;
-
     RubbleStoneRenderer(EntityRendererProvider.Context context) {
         super(context);
-        this.blocks = context.getBlockRenderDispatcher();
     }
 
     private static Cube stone(float right, float back) {
@@ -128,7 +122,7 @@ final class RubbleStoneRenderer extends EntityRenderer<RubbleStone> {
             pose.mulPose(Axis.YP.rotationDegrees(cube.turned()));
             pose.scale(cube.edge(), cube.edge(), cube.edge());
             pose.translate(-0.5F, -0.5F, -0.5F);
-            blocks.renderSingleBlock(cube.isEarth() ? earth : ground, pose, buffers, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+            GameBlock.draw(cube.isEarth() ? earth : ground, stone.level(), stone.blockPosition(), pose, buffers, light);
             pose.popPose();
         }
     }
