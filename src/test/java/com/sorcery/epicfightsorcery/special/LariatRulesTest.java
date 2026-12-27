@@ -40,8 +40,8 @@ class LariatRulesTest {
     /** His clip goes on with a step after the landing, and code has no say in his height then. */
     @Test
     void onceHeIsDownTheGameHoldsHimThere() {
-        assertEquals(0.0, LariatRules.sinks(0.0, LariatRules.LANDS, 0.500F, 0.1));
-        assertEquals(0.0, LariatRules.sinks(0.3, 0.600F, 0.650F, 0.1));
+        assertEquals(0.0, LariatRules.sinks(0.0, LariatRules.LANDS, 0.650F, 0.1));
+        assertEquals(0.0, LariatRules.sinks(0.3, 0.650F, 0.700F, 0.1));
     }
 
     /** Out of the first tick of a jump he still gets high enough for the arm to come round at a neck. */
@@ -57,11 +57,28 @@ class LariatRulesTest {
 
     @Test
     void somebodyNearShortensTheFlight() {
-        assertEquals(1.0, LariatRules.shareOfTheFlight(Double.POSITIVE_INFINITY, 0.0), CLOSE);
-        assertEquals(1.0, LariatRules.shareOfTheFlight(2.4, 1.95), CLOSE);
-        assertEquals(0.5, LariatRules.shareOfTheFlight(1.2, 1.95), CLOSE);
-        assertEquals(0.5, LariatRules.shareOfTheFlight(1.4, 0.6), CLOSE);
-        assertEquals(0.4, LariatRules.shareOfTheFlight(0.5, 1.95), CLOSE);
+        double drawn = LariatRules.WAY;
+        assertEquals(1.0, LariatRules.shareOfTheFlight(Double.POSITIVE_INFINITY, 0.0, 0.0F, drawn), CLOSE);
+        assertEquals(1.0, LariatRules.shareOfTheFlight(3.7, 1.95, 0.0F, drawn), CLOSE);
+        assertEquals(0.5, LariatRules.shareOfTheFlight(1.85, 1.95, 0.0F, drawn), CLOSE);
+        assertEquals(0.5, LariatRules.shareOfTheFlight(2.05, 0.6, 0.0F, drawn), CLOSE);
+        assertEquals(0.25, LariatRules.shareOfTheFlight(0.5, 1.95, 0.0F, drawn), CLOSE);
+    }
+
+    /** The wind-up carries him already, so the same enemy is nearer at its end, and the share stays the same. */
+    @Test
+    void whatHeHasGoneInTheWindUpIsBehindHim() {
+        double share = LariatRules.shareOfTheFlight(2.0, 1.95, 0.0F, LariatRules.WAY);
+        assertEquals(share, LariatRules.shareOfTheFlight(2.0 - 1.09 * share, 1.95, LariatRules.THROWS, LariatRules.WAY), CLOSE);
+    }
+
+    /** The setting: with nobody there he goes so far, and somebody near is met all the same. */
+    @Test
+    void theFlightCanBeSet() {
+        assertEquals(2.3 / 3.6, LariatRules.shareOfTheFlight(Double.POSITIVE_INFINITY, 0.0, 0.0F, 2.3), CLOSE);
+        assertEquals(0.5, LariatRules.shareOfTheFlight(1.85, 1.95, 0.0F, 2.3), CLOSE);
+        assertEquals(4.5 / 3.6, LariatRules.shareOfTheFlight(9.0, 1.95, 0.0F, 4.5), CLOSE);
+        assertTrue(LariatRules.looks(4.5) > LariatRules.looks(3.6) && LariatRules.looks(2.3) == LariatRules.looks(3.6));
     }
 
     private static boolean meets(double ahead, double right, double tall, float time) {
@@ -70,17 +87,17 @@ class LariatRulesTest {
 
     @Test
     void theArmMeetsWhoeverStandsBeforeIt() {
-        assertTrue(meets(0.8, 0.36, 1.95, 0.368F), "straight ahead");
-        assertTrue(meets(0.8, 1.36, 1.95, 0.368F), "a block to his right");
-        assertTrue(meets(0.8, -0.14, 1.95, 0.368F), "half a block to his left");
-        assertTrue(meets(0.8, -0.8, 1.95, 0.368F), "a block left of where he aims");
-        assertFalse(meets(0.8, -1.0, 1.95, 0.368F), "further to his left");
-        assertTrue(meets(0.8, 1.6, 1.95, 0.368F), "as far to his right");
-        assertFalse(meets(0.8, 1.8, 1.95, 0.368F), "further to his right");
-        assertTrue(meets(1.5, 0.36, 1.95, 0.368F), "a little beyond the fist");
-        assertFalse(meets(1.7, 0.36, 1.95, 0.368F), "out of reach");
-        assertTrue(meets(-0.5, 0.36, 1.95, 0.368F), "under him");
-        assertFalse(meets(-0.7, 0.36, 1.95, 0.368F), "behind him");
+        assertTrue(meets(0.8, 0.36, 1.95, 0.505F), "straight ahead");
+        assertTrue(meets(0.8, 1.36, 1.95, 0.505F), "a block to his right");
+        assertTrue(meets(0.8, -0.14, 1.95, 0.505F), "half a block to his left");
+        assertTrue(meets(0.8, -0.8, 1.95, 0.505F), "a block left of where he aims");
+        assertFalse(meets(0.8, -1.0, 1.95, 0.505F), "further to his left");
+        assertTrue(meets(0.8, 1.6, 1.95, 0.505F), "as far to his right");
+        assertFalse(meets(0.8, 1.8, 1.95, 0.505F), "further to his right");
+        assertTrue(meets(1.5, 0.36, 1.95, 0.505F), "a little beyond the fist");
+        assertFalse(meets(1.7, 0.36, 1.95, 0.505F), "out of reach");
+        assertTrue(meets(-0.5, 0.36, 1.95, 0.505F), "under him");
+        assertFalse(meets(-0.7, 0.36, 1.95, 0.505F), "behind him");
     }
 
     /** The size the author sets while he plays: ahead and to the sides, and never behind him. */
@@ -89,22 +106,23 @@ class LariatRulesTest {
         for (double times : new double[] {0.75, 1.0, 1.5}) {
             for (double off : new double[] {-0.01, 0.01}) {
                 boolean inside = off < 0.0;
-                assertEquals(inside, LariatRules.meets(1.3 * times + off, 3.0, 0.0, 0.6, 0.0, 1.95, 0.368F, times), "ahead, " + times);
-                assertEquals(inside, LariatRules.meets(0.5, 1.1, 1.4 * times + off, 3.0, 0.0, 1.95, 0.368F, times), "right, " + times);
-                assertEquals(inside, LariatRules.meets(0.5, 1.1, -3.0, -0.6 * times - off, 0.0, 1.95, 0.368F, times), "left, " + times);
+                assertEquals(inside, LariatRules.meets(1.3 * times + off, 3.0, 0.0, 0.6, 0.0, 1.95, 0.505F, times), "ahead, " + times);
+                assertEquals(inside, LariatRules.meets(0.5, 1.1, 1.4 * times + off, 3.0, 0.0, 1.95, 0.505F, times), "right, " + times);
+                assertEquals(inside, LariatRules.meets(0.5, 1.1, -3.0, -0.6 * times - off, 0.0, 1.95, 0.505F, times), "left, " + times);
             }
-            assertFalse(LariatRules.meets(-1.0, -0.31, 0.0, 0.6, 0.0, 1.95, 0.368F, times), "behind him, " + times);
+            assertFalse(LariatRules.meets(-1.0, -0.31, 0.0, 0.6, 0.0, 1.95, 0.505F, times), "behind him, " + times);
         }
     }
 
     /** The server sees him behind his own screen, and in the last tick the whole way counts all the same, never more than that. */
     @Test
     void theEndOfTheWayCountsWithADelayToo() {
-        assertEquals(0.9, LariatRules.stillToGo(1.4, 0.55), CLOSE, "two ticks behind");
-        assertEquals(1.5, LariatRules.stillToGo(0.8, 0.5), CLOSE, "three ticks behind");
-        assertEquals(0.0, LariatRules.stillToGo(2.3, 0.3), CLOSE, "he is there");
-        assertEquals(0.0, LariatRules.stillToGo(2.6, 0.3), CLOSE, "he has jumped with a run-up");
-        assertEquals(0.0, LariatRules.stillToGo(0.8, 0.0), CLOSE, "a wall has stopped him");
+        assertEquals(0.9, LariatRules.stillToGo(2.7, 0.55, 3.6), CLOSE, "two ticks behind");
+        assertEquals(1.5, LariatRules.stillToGo(2.1, 0.5, 3.6), CLOSE, "three ticks behind");
+        assertEquals(0.0, LariatRules.stillToGo(3.6, 0.3, 3.6), CLOSE, "he is there");
+        assertEquals(0.0, LariatRules.stillToGo(3.9, 0.3, 3.6), CLOSE, "he has jumped with a run-up");
+        assertEquals(0.0, LariatRules.stillToGo(2.1, 0.0, 3.6), CLOSE, "a wall has stopped him");
+        assertEquals(0.2, LariatRules.stillToGo(2.1, 0.5, 2.3), CLOSE, "a shorter flight was set");
     }
 
     /** Whoever the arm would meet is among those who are asked at all, a wide body too. */
@@ -119,8 +137,8 @@ class LariatRulesTest {
     /** The arm goes over a low one at first, and meets him when it has come down. */
     @Test
     void itComesDownToALowOne() {
-        assertFalse(meets(0.8, 0.36, 0.7, 0.340F));
+        assertFalse(meets(0.8, 0.36, 0.7, 0.470F));
         assertTrue(LariatRules.meets(0.5, 1.1, 0.0, 0.6, 0.0, 0.3, LariatRules.LANDS, 1.0), "a silverfish");
-        assertTrue(LariatRules.armHeight(0.330F) > LariatRules.armHeight(0.400F));
+        assertTrue(LariatRules.armHeight(0.460F) > LariatRules.armHeight(0.530F));
     }
 }

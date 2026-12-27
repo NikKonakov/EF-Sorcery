@@ -59,7 +59,7 @@ public final class BracedSpecials {
     /** So far in front of the enemy's middle he stands when both hands come down, as drawn. */
     private static final float HAMMER_STAND_OFF = 1.0F;
     /** In {@link SorcerySpecials#AIR_LARIAT}: the arm is at the neck of whoever stands where the clip expects him. */
-    private static final float NECK_ON_THE_ARM = 0.368F;
+    private static final float NECK_ON_THE_ARM = 0.505F;
     /** In {@link SorcerySpecials#GROUND_BLOW}: he is still down on his fists, and all its endings begin in this picture. */
     public static final float GROUND_BLOW_ENDS = 1.200F;
     /** In {@link SorcerySpecials#ELBOW_DROP}: the whole body lies flat; both its endings begin in this picture. */
@@ -150,7 +150,7 @@ public final class BracedSpecials {
      * code ({@link Lariat#flies}); until he throws himself forward he can still aim.
      */
     static SpecialAnimation lariat(AnimationAccessor<SpecialAnimation> clip) {
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.AIR_LARIAT, LariatRules.THROWS, LariatRules.STRIKES, LariatRules.LANDS, 0.700F, 0.850F);
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.AIR_LARIAT, LariatRules.THROWS, LariatRules.STRIKES, LariatRules.LANDS, 0.830F, 0.980F);
         SpecialAnimation lariat = struck(StruckPicture.at(NECK_ON_THE_ARM), new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.AIR_LARIAT),
             Lariat::takesThemByTheNeck, Lariat.WAITS, strike(timing, 0.0F, timing.loads(), timing.strikes(), fist(body().toolR))
                 .addProperty(AttackPhaseProperty.SWING_SOUND, SorcerySounds.SWING_MASSIVE_SWEEP.get())))

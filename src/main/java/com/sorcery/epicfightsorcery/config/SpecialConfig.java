@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.config;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
+import com.sorcery.epicfightsorcery.special.LariatRules;
 import com.sorcery.epicfightsorcery.special.PutAside;
 import com.sorcery.epicfightsorcery.special.SpecialCooldown;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
@@ -56,6 +57,7 @@ public final class SpecialConfig {
     public final ModConfigSpec.DoubleValue lastBlowReach;
     public final ModConfigSpec.DoubleValue closeReach;
     public final ModConfigSpec.DoubleValue pushReach;
+    public final ModConfigSpec.DoubleValue lariatBlocks;
     public final ModConfigSpec.DoubleValue axeRadius;
     public final ModConfigSpec.DoubleValue axeMissHurts;
     public final ModConfigSpec.DoubleValue backKickStamina;
@@ -189,6 +191,10 @@ public final class SpecialConfig {
             .comment("Blocks from Base, when his push with both hands arrives, to the edge of a body in front of him that it still moves. Everybody there is pushed,",
                 "and whoever stands right beside him up to four fifths of that away. Drawn, the palms come 0.9 blocks ahead of him.")
             .defineInRange("twoHandPushReach", 1.8, 0.5, 6.0));
+        lariatBlocks = file.track(builder
+            .comment("Blocks the Powerhouse flies in his Lariat, from the press until his foot is on the floor. Somebody nearer makes it shorter. Until Dec 27 it was 2.3,",
+                "with a wind-up of 0.38 seconds (phases.lariatFar.windUpSeconds).")
+            .defineInRange("lariatBlocks", LariatRules.WAY, 1.0, 5.0));
         axeRadius = file.track(builder
             .comment("Blocks round the place where the heel of Base's kick in the air comes down within which the floor hurts other enemies.")
             .defineInRange("axeKickRadius", 2.0, 0.0, 16.0));

@@ -28,8 +28,6 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 public final class Lariat {
     private Lariat() {}
 
-    /** Nobody further away than this shortens his flight. */
-    private static final double LOOKS = 3.0;
     private static final float ONE_TICK = 0.05F;
 
     /** The picture with the arm back waits until he has come down to the height from which the rest is drawn. */
@@ -64,8 +62,11 @@ public final class Lariat {
     private static double shareOfTheFlight(DynamicAnimation self, LivingEntityPatch<?> patch, float before) {
         AnimationVariables variables = patch.getAnimator().getVariables();
         if (before <= LariatRules.THROWS) {
-            variables.put(SHARE, self.getRealAnimation(), SpecialPaths.whoIsAhead(patch.getOriginal(), patch.getYRot(), LOOKS)
-                .map(there -> LariatRules.shareOfTheFlight(there.blocks(), there.who().getBbHeight())));
+            double flight = SorceryConfig.SPECIAL.lariatBlocks.get();
+            Optional<SpecialPaths.Ahead> there = SpecialPaths.whoIsAheadOrBeside(patch.getOriginal(), patch.getYRot(), LariatRules.looks(flight),
+                LariatRules.BESIDE);
+            variables.put(SHARE, self.getRealAnimation(), Optional.of(LariatRules.shareOfTheFlight(there.map(SpecialPaths.Ahead::blocks).orElse(Double.POSITIVE_INFINITY),
+                there.map(ahead -> ahead.who().getBbHeight()).orElse(0.0F), before, flight)));
         }
         return variables.getOrDefault(SHARE, self.getRealAnimation()).orElse(1.0);
     }
@@ -85,7 +86,8 @@ public final class Lariat {
         Vec3 right = new Vec3(-ahead.z, 0.0, ahead.x);
         double times = SorceryConfig.STYLE.hitBoxTimes.get();
         double toGo = lands && cast.tookOff != null && cast.lastPlace != null
-            ? LariatRules.stillToGo(player.position().subtract(cast.tookOff).dot(ahead), player.position().subtract(cast.lastPlace).dot(ahead)) : 0.0;
+            ? LariatRules.stillToGo(player.position().subtract(cast.tookOff).dot(ahead), player.position().subtract(cast.lastPlace).dot(ahead),
+                SorceryConfig.SPECIAL.lariatBlocks.get()) : 0.0;
         List<LivingEntity> near = FloorWave.inFrontOf(player, player.position(), patch.getYRot(), LariatRules.furthest(toGo, times), -1.0);
         for (LivingEntity other : near) {
             Vec3 to = other.position().subtract(player.getX(), feet, player.getZ());

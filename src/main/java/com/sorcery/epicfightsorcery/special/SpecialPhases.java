@@ -78,7 +78,8 @@ public enum SpecialPhases {
      */
     ELBOW_DROP("elbowCrash", new Lengths(0.60F, 0.10F, 0.55F, 0.60F, 0.85F)),
     /** Its wind-up is that of a jump. From higher up he waits with the arm back until the floor is near. The endlag after a miss is counted from the landing. */
-    AIR_LARIAT("airLariat", new Lengths(0.38F, 0.17F, 0.38F, 0.60F, 0.98F)),
+    /** Not "airLariat": a file with the times of the shorter wind-up of before, 0.38 seconds, would play this one too fast. */
+    AIR_LARIAT("lariatFar", new Lengths(0.51F, 0.17F, 0.38F, 0.60F, 0.98F)),
     /** The end of the Powerhouse's series. It begins in the pose the last hit leaves him in. */
     HAMMER("hammer", new Lengths(0.53F, 0.10F, 0.30F, 0.50F, 0.90F)),
     SHOULDER_SHOVE("shoulderShove", new Lengths(0.40F, 0.12F, 0.35F, 0.55F, 0.95F)),

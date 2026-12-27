@@ -50,7 +50,7 @@ public final class LariatGameTests {
     private static final int TICKS = 60;
     private static final float HEALTH = 400.0F;
     /** Blocks he goes when nobody shortens his flight, and with the step that catches him, a little less than drawn. */
-    private static final double WAY_IN_THE_AIR = 2.3;
+    private static final double WAY_IN_THE_AIR = 3.6;
     private static final double STEP_AFTER_IT = 0.5;
 
     /**
@@ -185,10 +185,10 @@ public final class LariatGameTests {
         runway(helper, Blocks.STONE, LENGTH, null);
         List<String> wrong = new ArrayList<>();
         for (double height : new double[] {0.4, 1.2, 2.5, 3.8}) {
-            for (double ahead : new double[] {0.8, 1.6, 2.4, 3.0}) {
+            for (double ahead : new double[] {0.8, 1.6, 2.4, 3.6, 4.3}) {
                 Seen seen = play(helper, height, new Husk(ahead, 0.0));
                 expect(wrong, "from " + height + ", a husk " + ahead + " ahead", seen, seen.hits.getFirst() == 1 && seen.fell.getFirst() && !seen.missed
-                    && seen.down > 0 && seen.down >= seen.struck && seen.down <= 28 && seen.went > 0.4 * WAY_IN_THE_AIR + STEP_AFTER_IT && seen.slid.getFirst() > 0.7 && seen.slid.getFirst() < 2.5);
+                    && seen.down > 0 && seen.down >= seen.struck && seen.down <= 31 && seen.went > 0.25 * WAY_IN_THE_AIR + STEP_AFTER_IT && seen.slid.getFirst() > 0.7 && seen.slid.getFirst() < 2.5);
             }
         }
         done(helper, wrong);
@@ -203,11 +203,11 @@ public final class LariatGameTests {
         runway(helper, Blocks.STONE, LENGTH, null);
         List<String> wrong = new ArrayList<>();
         for (int behind : new int[] {1, 2}) {
-            for (Husk met : List.of(new Husk(2.3, -1.0), new Husk(2.3, 1.1), new Husk(1.0, -1.0), new Husk(1.0, 1.0), new Husk(3.5, 0.0), new Husk(3.4, -0.7), new Husk(3.4, 0.7))) {
+            for (Husk met : List.of(new Husk(3.6, -1.0), new Husk(3.6, 1.1), new Husk(1.0, -1.0), new Husk(1.0, 1.0), new Husk(4.8, 0.0), new Husk(4.7, -0.7), new Husk(4.7, 0.7))) {
                 Seen seen = play(helper, 1.2, behind, met);
                 expect(wrong, behind + " ticks behind, " + met, seen, seen.hits.getFirst() == 1 && !seen.missed);
             }
-            for (Husk passed : List.of(new Husk(2.3, -1.6), new Husk(2.3, 1.7), new Husk(4.3, 0.0), new Husk(-0.8, 0.0))) {
+            for (Husk passed : List.of(new Husk(3.6, -1.7), new Husk(3.6, 1.7), new Husk(5.6, 0.0), new Husk(-0.8, 0.0))) {
                 Seen seen = play(helper, 1.2, behind, passed);
                 expect(wrong, behind + " ticks behind, outside, " + passed, seen, seen.hits.getFirst() == 0 && seen.missed);
             }
@@ -220,18 +220,18 @@ public final class LariatGameTests {
     public static void everybodyInFrontOfHimGoesDown(GameTestHelper helper) {
         runway(helper, Blocks.STONE, LENGTH, null);
         List<String> wrong = new ArrayList<>();
-        Seen seen = play(helper, 1.2, new Husk(2.3, 0.0), new Husk(2.4, 0.8), new Husk(2.3, -1.4), new Husk(-1.0, 0.0));
+        Seen seen = play(helper, 1.2, new Husk(3.6, 0.0), new Husk(3.7, 0.8), new Husk(3.6, -1.5), new Husk(-1.0, 0.0));
         expect(wrong, "two in front, one far to his left, one behind", seen, seen.hits.equals(List.of(1, 1, 0, 0)) && seen.fell.equals(List.of(true, true, false, false)));
         done(helper, wrong);
     }
 
-    /** With nobody there he flies three blocks and goes down on one knee; and whoever it kills turns over the arm too. */
+    /** With nobody there he flies four blocks and goes down on one knee; and whoever it kills turns over the arm too. */
     @GameTest(template = "empty")
     public static void aMissTakesHimToHisKneeAndADeadOneTurnsOverToo(GameTestHelper helper) {
         runway(helper, Blocks.STONE, LENGTH, null);
         List<String> wrong = new ArrayList<>();
         Seen alone = play(helper, 1.2);
-        expect(wrong, "nobody there", alone, alone.missed && alone.went > 2.6 && alone.went < 3.6 && alone.down > 0);
+        expect(wrong, "nobody there", alone, alone.missed && alone.went > 3.9 && alone.went < 4.9 && alone.down > 0);
         Seen killed = play(helper, 1.2, new Husk(2.0, 0.0, 1.0F));
         expect(wrong, "a weak husk", killed, killed.died && killed.fell.getFirst() && !killed.missed);
         done(helper, wrong);

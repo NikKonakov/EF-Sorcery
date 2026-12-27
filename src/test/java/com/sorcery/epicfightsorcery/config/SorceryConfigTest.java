@@ -366,6 +366,7 @@ class SorceryConfigTest {
         keys.put("special.lastBlowTakesOthersBlocks", 3.5);
         keys.put("special.closeReach", null);
         keys.put("special.twoHandPushReach", null);
+        keys.put("special.lariatBlocks", null);
         // A miss of the kick in the air costs Base a little.
         keys.put("special.axeKickRadius", null);
         keys.put("special.axeKickMissHurts", 1.0);
