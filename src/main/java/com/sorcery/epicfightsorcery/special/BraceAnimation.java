@@ -8,6 +8,8 @@ import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.EntityState;
+import yesman.epicfight.api.animation.types.EntityState.StateFactor;
+import yesman.epicfight.api.animation.types.LinkAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
@@ -54,6 +56,16 @@ public class BraceAnimation extends ActionAnimation implements StandsStill {
     public Pose getPoseByTime(LivingEntityPatch<?> patch, float time, float partialTicks) {
         Pose before = StanceEntry.asBefore(this, shortEntry, patch, time, partialTicks);
         return before != null ? before : super.getPoseByTime(patch, time, partialTicks);
+    }
+
+    /**
+     * While he blends into the stand he may do what its first picture lets him. Epic Fight asks for the last tick of a blend with the time of the clip
+     * already and counts it twice: a round that begins late in the clip ({@link PowerhouseForms}, his longer wait) was free for that tick.
+     */
+    @Override
+    public Object getModifiedLinkState(StateFactor<?> factor, Object value, LivingEntityPatch<?> patch, float time) {
+        return patch.getAnimator().getPlayerFor(null).getAnimation().get() instanceof LinkAnimation link && link.getRealAnimation().get() == this
+            ? getState(factor, patch, link.getNextStartTime()) : value;
     }
 
     /** Would a blow be answered at this moment of the clip? */
