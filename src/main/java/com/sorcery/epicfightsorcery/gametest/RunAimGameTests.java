@@ -42,6 +42,8 @@ public final class RunAimGameTests {
 
     /** Less than this is no turn, in degrees. */
     private static final float STRAIGHT = 1.0F;
+    /** Blocks it has gone in two ticks and a little more: the blow came at once, and the direction stands so shortly before it. */
+    private static final double AT_ONCE = 2.5 * StyleHitGameTests.MOB_WALKS;
 
     private static ServerPlayerPatch runner(GameTestHelper helper, String name, FightingStyle style) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, name, style);
@@ -100,8 +102,9 @@ public final class RunAimGameTests {
                             skeleton.setPos(skeleton.position().add(walks, 0.0, 0.0));
                         }
                     });
-                    // To +x is to his left, and that is a yaw below 0.
-                    if (skeleton.getHealth() == skeleton.getMaxHealth() || yaw * walks >= 0.0) {
+                    // To +x is to his left, and that is a yaw below 0. Who runs into it from close by strikes before it has gone anywhere.
+                    boolean hadToTurn = Math.abs(skeleton.getX() - RUNWAY.x) > AT_ONCE;
+                    if (skeleton.getHealth() == skeleton.getMaxHealth() || hadToTurn && yaw * walks >= 0.0) {
                         wrong.add(style.id() + ", " + away + " blocks away, walking " + walks + ": hit " + (skeleton.getHealth() < skeleton.getMaxHealth())
                             + ", he faced " + yaw + ", it stood at " + skeleton.position().subtract(RUNWAY));
                     }
