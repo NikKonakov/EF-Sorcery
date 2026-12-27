@@ -36,8 +36,10 @@ public final class RunEndings {
 
     /** Both sides. A client knows it of its own player only: everybody else ends in the new way there. */
     private static boolean areAsBefore(LivingEntityPatch<?> patch) {
-        return patch.getOriginal() instanceof ServerPlayer player ? areAsBeforeForTest(player)
-            : patch.getOriginal() instanceof Player player && TestSwitch.RUN_ENDINGS.isChangedIn(player.getData(SorceryAttachments.CLIENT_TEST_PANEL));
+        if (patch.getOriginal() instanceof ServerPlayer player) {
+            return areAsBeforeForTest(player);
+        }
+        return patch.getOriginal() instanceof Player own && TestSwitch.RUN_ENDINGS.isChangedIn(own.getData(SorceryAttachments.CLIENT_TEST_PANEL));
     }
 
     /**
