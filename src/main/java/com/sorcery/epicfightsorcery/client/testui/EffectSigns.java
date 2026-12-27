@@ -614,6 +614,160 @@ final class EffectSigns {
         "........ww..",
         "........ww..");
 
+    static final UiSign BODY_FIRE = sign(
+        "..v..www..v.",
+        ".v...w.w....",
+        "..v..www.v..",
+        ".v..wwwww.v.",
+        "v..w.w.w.w..",
+        ".v.w.w.w.wv.",
+        "..v..w.w..v.",
+        ".v...www.v..",
+        "..v..w.w..v.",
+        ".v...w.w.v..",
+        "..v.ww.ww.v.",
+        ".vv.......vv");
+
+    static final UiSign FOCUS_FLARE = sign(
+        "....BBBBB...",
+        "...B.www.B..",
+        "..b..w.w..b.",
+        "..B..www..B.",
+        ".b..wwwww..b",
+        ".B.w.w.w.w.B",
+        ".b.w.w.w.w.b",
+        ".B...w.w...B",
+        "..b..www..b.",
+        "..B..w.w..B.",
+        "...b.w.w.b..",
+        "....ww.ww...");
+
+    static final UiSign AFTERIMAGE = sign(
+        "...VVV......",
+        "...V.V....V.",
+        "...VVV..V...",
+        "..VVVVV...V.",
+        ".V.V.V.V....",
+        ".V.V.V..V.V.",
+        "...V.V......",
+        "...VVV.V..V.",
+        "...V.V......",
+        "...V...V.V..",
+        "..VV.V......",
+        "........V.V.");
+
+    static final UiSign FLASH_SPARKS = sign(
+        "..w.........",
+        ".wyw....w...",
+        "..w....wyw..",
+        "........w...",
+        "....w.......",
+        "...wyw......",
+        "....w....w..",
+        "........wyw.",
+        ".w.......w..",
+        "wyw.........",
+        ".w....w.....",
+        ".....wyw....");
+
+    static final UiSign FLASH_SIDES = sign(
+        "gggggggggggg",
+        "g..........g",
+        "gr........rg",
+        "g.r......r.g",
+        "g..rr..rr..g",
+        "g.r......r.g",
+        "gr........rg",
+        "g.r......r.g",
+        "g..r....r..g",
+        "g..........g",
+        "g..........g",
+        "gggggggggggg");
+
+    static final UiSign FLASH_HIT = sign(
+        ".....rrrr...",
+        "....rkkr....",
+        "...rkkr.....",
+        "..rkkrrr....",
+        ".rkkkkkr....",
+        ".rrrkkr.....",
+        "...rkkr..www",
+        "..rkkr...w.w",
+        ".rkkr....w..",
+        ".rrr.....w..",
+        "........ww..",
+        "........ww..");
+
+    static final UiSign CATCH_SOUND = sign(
+        ".gggggg.....",
+        ".gwwwwg.....",
+        ".gwyywg.....",
+        ".gwyywg.....",
+        ".gwwwwg.....",
+        ".gwwwwg.....",
+        "..gwwg...www",
+        "..gwwg...w.w",
+        "...gg....w..",
+        ".........w..",
+        ".SS.SS..ww..",
+        "........ww..");
+
+    static final UiSign PARRY_SLIP = sign(
+        "............",
+        ".wwwwww.....",
+        ".......w....",
+        "..BBBBBB....",
+        "........B...",
+        ".wwwww......",
+        "......w..www",
+        "..BBBB...w.w",
+        "......B..w..",
+        ".........w..",
+        "........ww..",
+        "........ww..");
+
+    static final UiSign PLAIN_BLOCK = sign(
+        ".SS......ss.",
+        ".Ss.....sS..",
+        "....kkkk....",
+        "...kcccck...",
+        "...kcccck.ss",
+        "ss.kcccck.sS",
+        "sS.kcccck...",
+        "...kcccck...",
+        "...kcccck...",
+        ".ss.kkkk....",
+        ".sS......ss.",
+        ".........Ss.");
+
+    static final UiSign PLAIN_PARRY = sign(
+        ".....y......",
+        ".....y......",
+        "....yyy.....",
+        ".yyyywyyyy..",
+        "....yyy.....",
+        ".....y......",
+        ".....y...y..",
+        "........yy..",
+        "......yyy...",
+        "...yyyy.....",
+        ".yyy........",
+        "............");
+
+    static final UiSign BURNING_NAMES = sign(
+        "....v.......",
+        "...vv..v....",
+        "..vVv.vv....",
+        "..vVVvvVv...",
+        ".vVVVVVVv...",
+        ".wwwwwwwww..",
+        "............",
+        ".ggggggg....",
+        "............",
+        ".ggggg......",
+        "............",
+        "............");
+
     private static final Map<String, UiSign> ON_EFFECTS = onEffects();
     private static final Map<String, UiSign> ON_MORE = onMore();
 
@@ -673,6 +827,17 @@ final class EffectSigns {
         signs.put(EffectSwitches.HEAVY_HITS.shownName(), HEAVY_HITS);
         signs.put(EffectSwitches.REFUSED.shownName(), REFUSED);
         signs.put(EffectSwitches.FLASH_READY.shownName(), FLASH_READY);
+        signs.put(EffectSwitches.BODY_FIRE.shownName(), BODY_FIRE);
+        signs.put(EffectSwitches.FOCUS_FLARE.shownName(), FOCUS_FLARE);
+        signs.put(EffectSwitches.AFTERIMAGE.shownName(), AFTERIMAGE);
+        signs.put(EffectSwitches.FLASH_SPARKS.shownName(), FLASH_SPARKS);
+        signs.put(EffectSwitches.FLASH_SIDES.shownName(), FLASH_SIDES);
+        signs.put(EffectSwitches.FLASH_HIT.shownName(), FLASH_HIT);
+        signs.put(EffectSwitches.CATCH_SOUND.shownName(), CATCH_SOUND);
+        signs.put(EffectSwitches.PARRY_SLIP.shownName(), PARRY_SLIP);
+        signs.put(EffectSwitches.PLAIN_BLOCK.shownName(), PLAIN_BLOCK);
+        signs.put(EffectSwitches.PLAIN_PARRY.shownName(), PLAIN_PARRY);
+        signs.put(EffectSwitches.BURNING_NAMES.shownName(), BURNING_NAMES);
         return signs;
     }
 
