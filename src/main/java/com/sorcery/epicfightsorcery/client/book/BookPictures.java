@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.book;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.book.StepNode;
+import com.sorcery.epicfightsorcery.client.BrawlerColour;
 import com.sorcery.epicfightsorcery.client.book.window.FrameShape;
 import com.sorcery.epicfightsorcery.client.book.window.WindowArea;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -72,7 +73,7 @@ final class BookPictures {
      * @param page the open page: all frames are in its colour, so there is a row for each on the sheet
      */
     static void tab(GuiGraphics graphics, int x, int y, PageLook page, Tab look) {
-        graphics.blit(TABS, x - TAB_X, y - TAB_Y, look.ordinal() * (float) TAB_WIDTH, page.row() * (float) TAB_HEIGHT,
+        graphics.blit(page.sheet(TABS), x - TAB_X, y - TAB_Y, look.ordinal() * (float) TAB_WIDTH, page.row() * (float) TAB_HEIGHT,
                 TAB_WIDTH, TAB_HEIGHT, Tab.values().length * TAB_WIDTH, PageLook.ROWS * TAB_HEIGHT);
     }
 
@@ -92,7 +93,7 @@ final class BookPictures {
 
     /** The arrow from a style to the one it beats, with two swords on it. Base has none, here and below. */
     static void styleArrow(GuiGraphics graphics, int x, int y, FightingStyle style, boolean lit) {
-        triangle(graphics, x, y, lit ? ARROW_WIDTH : 0, cornerOf(style) * ARROW_HEIGHT, ARROW_WIDTH, ARROW_HEIGHT);
+        triangle(graphics, BrawlerColour.of(TRIANGLE, style), x, y, lit ? ARROW_WIDTH : 0, cornerOf(style) * ARROW_HEIGHT, ARROW_WIDTH, ARROW_HEIGHT);
     }
 
     /** How a medal looks. The order is the one on the sheet. */
@@ -100,21 +101,21 @@ final class BookPictures {
 
     /** @param x the middle of the medal */
     static void styleMedal(GuiGraphics graphics, int x, int y, FightingStyle style, Medal look) {
-        triangle(graphics, x - MEDAL / 2, y - MEDAL / 2, look.ordinal() * MEDAL, MEDALS_Y + style.ordinal() * MEDAL, MEDAL, MEDAL);
+        triangle(graphics, BrawlerColour.of(TRIANGLE, style), x - MEDAL / 2, y - MEDAL / 2, look.ordinal() * MEDAL, MEDALS_Y + style.ordinal() * MEDAL, MEDAL, MEDAL);
     }
 
     /** The paper charm with the kind of enemy a style is good against, on its cord. */
     static void styleSign(GuiGraphics graphics, int x, int y, FightingStyle style, boolean lit) {
-        triangle(graphics, x, y, SIGNS_X + (lit ? SIGN_WIDTH : 0), MEDALS_Y + cornerOf(style) * SIGN_HEIGHT, SIGN_WIDTH, SIGN_HEIGHT);
+        triangle(graphics, TRIANGLE, x, y, SIGNS_X + (lit ? SIGN_WIDTH : 0), MEDALS_Y + cornerOf(style) * SIGN_HEIGHT, SIGN_WIDTH, SIGN_HEIGHT);
     }
 
     /** The same without its cord. */
     static void looseStyleSign(GuiGraphics graphics, int x, int y, FightingStyle style) {
-        triangle(graphics, x, y, SIGNS_X, LOOSE_SIGNS_Y + cornerOf(style) * LOOSE_SIGN, LOOSE_SIGN, LOOSE_SIGN);
+        triangle(graphics, TRIANGLE, x, y, SIGNS_X, LOOSE_SIGNS_Y + cornerOf(style) * LOOSE_SIGN, LOOSE_SIGN, LOOSE_SIGN);
     }
 
-    private static void triangle(GuiGraphics graphics, int x, int y, int fromX, int fromY, int width, int height) {
-        graphics.blit(TRIANGLE, x, y, fromX, fromY, width, height, TRIANGLE_WIDTH, TRIANGLE_HEIGHT);
+    private static void triangle(GuiGraphics graphics, ResourceLocation sheet, int x, int y, int fromX, int fromY, int width, int height) {
+        graphics.blit(sheet, x, y, fromX, fromY, width, height, TRIANGLE_WIDTH, TRIANGLE_HEIGHT);
     }
 
     /** The row of a style that stands at a corner. */

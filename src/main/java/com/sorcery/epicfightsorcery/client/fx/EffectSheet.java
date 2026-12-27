@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.client.BrawlerColour;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderType;
@@ -85,6 +86,10 @@ final class EffectSheet extends RenderType {
     private static final int BLACK_CRACKS_TOP = 448;
     private static final int BLACK_CRACKS_APART = 64;
     private static final int BLACK_CRACKS_SIZE = 60;
+    private static final int RASPBERRY_HITS_LEFT = 128;
+    private static final int RASPBERRY_HITS_TOP = 448;
+    private static final int RASPBERRY_HITS_A_ROW = 4;
+    private static final int RASPBERRY_WAVES_TOP = 392;
     private static final int GLASS_TOP = 400;
     private static final int GLASS_APART = 48;
     private static final int GLASS_SIZE = 44;
@@ -101,11 +106,17 @@ final class EffectSheet extends RenderType {
      * @param focus in the blue of the Focus and not in the colour of the style
      */
     static Cell hit(FightingStyle style, boolean focus, int picture) {
+        if (isRaspberry(style, focus)) {
+            return Cell.of(RASPBERRY_HITS_LEFT + picture % RASPBERRY_HITS_A_ROW * HIT_SIZE, RASPBERRY_HITS_TOP + picture / RASPBERRY_HITS_A_ROW * HIT_SIZE, HIT_SIZE, HIT_SIZE);
+        }
         return Cell.of(picture * HIT_SIZE, (row(style) + (focus ? FightingStyle.values().length : 0)) * HIT_SIZE, HIT_SIZE, HIT_SIZE);
     }
 
     /** The skin of a shock wave. Its upper edge is the rim that runs ahead. */
     static Cell wave(FightingStyle style, boolean focus, int picture) {
+        if (isRaspberry(style, focus)) {
+            return Cell.of(WAVE_LEFT, RASPBERRY_WAVES_TOP + picture * WAVE_HEIGHT, WAVE_WIDTH, WAVE_HEIGHT);
+        }
         return Cell.of(WAVE_LEFT, ((focus ? FightingStyle.values().length : row(style)) * WAVE_PICTURES + picture) * WAVE_HEIGHT, WAVE_WIDTH, WAVE_HEIGHT);
     }
 
@@ -159,6 +170,11 @@ final class EffectSheet extends RenderType {
     /** The blade of light behind a limb that strikes; its left end is the newest. */
     static Cell blade() {
         return Cell.of(BLADES_LEFT, COATS_TOP, BLADE_WIDTH, BLADE_HEIGHT);
+    }
+
+    /** The Brawler's own colour lies apart; in his row the red of before is left for {@link BrawlerColour#RED}. */
+    private static boolean isRaspberry(FightingStyle style, boolean focus) {
+        return style == FightingStyle.STEP_IN && !focus && !BrawlerColour.RED.isOn();
     }
 
     /** The rows of the sheet, named here so that a new order of the styles moves no picture. */

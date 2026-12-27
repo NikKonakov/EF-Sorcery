@@ -47,9 +47,25 @@ class SpecialWindowTest {
     void theThreadHasTheColorOfTheStyle() throws IOException {
         for (FightingStyle style : FightingStyle.values()) {
             float wanted = hue(UiAccent.of(style).base());
-            assertEquals(wanted, hue(mostColorful(read(SpecialWindow.picture(style)), SpecialWindow.SIZE)), HUE_OFF, style.shownName());
-            assertEquals(wanted, hue(mostColorful(read(SpecialWindow.smallPicture(style)), SpecialCooldownView.SMALL)), HUE_OFF, style.shownName());
+            assertEquals(wanted, hue(mostColorful(drawn(SpecialWindow.picture(style), style), SpecialWindow.SIZE)), HUE_OFF, style.shownName());
+            assertEquals(wanted, hue(mostColorful(drawn(SpecialWindow.smallPicture(style), style), SpecialCooldownView.SMALL)), HUE_OFF, style.shownName());
         }
+    }
+
+    /** As it is seen: the Brawler's file is red and is turned as it is loaded ({@link BrawlerColour}). */
+    private static BufferedImage drawn(ResourceLocation picture, FightingStyle style) throws IOException {
+        BufferedImage image = read(picture);
+        for (int i = 0; style == FightingStyle.STEP_IN && i < image.getWidth() * image.getHeight(); i++) {
+            int x = i % image.getWidth();
+            int y = i / image.getWidth();
+            image.setRGB(x, y, redAndBlueChanged(IconLook.raspberry(redAndBlueChanged(image.getRGB(x, y)))));
+        }
+        return image;
+    }
+
+    /** Minecraft keeps the two the other way round. */
+    private static int redAndBlueChanged(int color) {
+        return color & 0xFF00FF00 | color >> 16 & 0xFF | (color & 0xFF) << 16;
     }
 
     private static int mostColorful(BufferedImage picture, int width) {

@@ -135,7 +135,7 @@ public final class SpecialSlotIcon {
         SpecialWindow.draw(graphics, style, state, x, y);
         float light = waits ? SpecialCooldownView.BEHIND_CHAINS : works ? 1.0F : GRAY_LIGHT;
         graphics.setColor(light, light, light, 1.0F);
-        blit(graphics, works || waits ? icon : DerivedTexture.of(icon, "gray", SpecialSlotIcon::gray), x, y, SIGN);
+        blit(graphics, works || waits ? BrawlerColour.ofIcon(icon) : DerivedTexture.of(icon, "gray", SpecialSlotIcon::gray), x, y, SIGN);
         graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.disableBlend();
     }

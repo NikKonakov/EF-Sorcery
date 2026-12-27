@@ -17,6 +17,7 @@ public record StarTrail(int inner, int near, int far, int outer, int core, doubl
     public static final StarTrail VIOLET = new StarTrail(0x9A5CFF, 0x6D3BE0, 0x4A56D8, 0x3A7AD0, 0x4B22A8, 1.0);
     public static final StarTrail BLUE = new StarTrail(0xE4EAFF, 0xBAC8F2, 0x8A9CD8, 0x4C5C9C, 0x303C70, 1.25);
     public static final StarTrail RED = new StarTrail(0xFFC2B8, 0xFF7A78, 0xEA2F45, 0xA01C34, 0x7A1024, 1.5);
+    public static final StarTrail RASPBERRY = new StarTrail(0xFFC8E0, 0xFF86C0, 0xE03A92, 0x9A1C68, 0x741050, 1.5);
     public static final StarTrail AMBER = new StarTrail(0xFFF2B0, 0xFFD060, 0xF0A01C, 0xB06C10, 0x6E4406, 1.25);
     public static final StarTrail MINT = new StarTrail(0xC9FFEF, 0x78F2D2, 0x22CFA8, 0x168E7C, 0x0C5A4C, 1.25);
 

@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client.book;
 
 import com.sorcery.epicfightsorcery.book.BookState;
+import com.sorcery.epicfightsorcery.client.BrawlerColour;
 import com.sorcery.epicfightsorcery.client.book.backdrop.StarTrail;
 import com.sorcery.epicfightsorcery.client.book.window.StrikeEdge;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
@@ -15,8 +16,10 @@ enum StyleLook {
     /** Before the first choice: dark red with a violet galaxy. */
     UNCHOSEN(BookTab.STYLE.look(), StarTrail.VIOLET),
     BASE(page(UiAccent.BASE, 0, "base"), StarTrail.BLUE),
-    /** Red is the Brawler's colour, and the frame already has it. */
-    BRAWLER(BookTab.STYLE.look(), StarTrail.RED),
+    /** The frame of the tab in the Brawler's colour. */
+    BRAWLER(PageLook.raspberry(BookTab.STYLE.ordinal(), "textures/gui/book/window_style.png", shape -> new StrikeEdge(UiAccent.BRAWLER, shape.get())), StarTrail.RASPBERRY),
+    /** As it was before, for {@link BrawlerColour#RED}. */
+    RED_BRAWLER(BookTab.STYLE.look(), StarTrail.RED),
     POWERHOUSE(page(UiAccent.POWERHOUSE, 1, "powerhouse"), StarTrail.AMBER),
     TRICKSTER(page(UiAccent.TRICKSTER, 2, "trickster"), StarTrail.MINT);
 
@@ -48,7 +51,7 @@ enum StyleLook {
     static StyleLook of(FightingStyle style) {
         return switch (style) {
             case DIVERGENT -> BASE;
-            case STEP_IN -> BRAWLER;
+            case STEP_IN -> BrawlerColour.RED.isOn() ? RED_BRAWLER : BRAWLER;
             case BRACED -> POWERHOUSE;
             case FOLDING -> TRICKSTER;
         };

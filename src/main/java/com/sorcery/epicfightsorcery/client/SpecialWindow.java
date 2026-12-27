@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceLocation;
  * Thread and wood have the color of the fighting style, a muted
  * shade of the style's {@link com.sorcery.epicfightsorcery.client.ui.UiAccent}, in which its page
  * of the book is. The pictures are painted in it, one for each style: a new color needs new pictures.
+ * The Brawler's is painted red and drawn in his own colour ({@link BrawlerColour}).
  */
 public final class SpecialWindow {
     private SpecialWindow() {}
@@ -63,6 +64,6 @@ public final class SpecialWindow {
 
     /** @param x the left edge of the icon, not of the window; y its upper edge */
     public static void draw(GuiGraphics graphics, FightingStyle style, State state, int x, int y) {
-        graphics.blit(picture(style), x - ICON, y - ICON, state.ordinal() * SIZE, 0.0F, SIZE, SIZE, State.values().length * SIZE, SIZE);
+        graphics.blit(BrawlerColour.of(picture(style), style), x - ICON, y - ICON, state.ordinal() * SIZE, 0.0F, SIZE, SIZE, State.values().length * SIZE, SIZE);
     }
 }

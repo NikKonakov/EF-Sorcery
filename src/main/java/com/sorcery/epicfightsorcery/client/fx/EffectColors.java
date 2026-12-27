@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
+import com.sorcery.epicfightsorcery.client.BrawlerColour;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 
 /**
@@ -11,7 +12,10 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
  */
 enum EffectColors {
     BASE(0x43536B, 0x8797AC, 0xB2C2D4, 0xE1E7EE, 0xFFFFFF),
-    BRAWLER(0xC4182F, 0xE8545C, 0xFF7A78, 0xFFCCCB, 0xFFFFFF),
+    /** Raspberry and not red, which is the Black Flash; its light steps are nearly white, so that nobody takes it for the violet of cursed energy. */
+    BRAWLER(0xB8146A, 0xE0489A, 0xFF86C0, 0xFFD0E6, 0xFFFFFF),
+    /** The red of before, for {@link BrawlerColour#RED}. */
+    RED_BRAWLER(0xC4182F, 0xE8545C, 0xFF7A78, 0xFFCCCB, 0xFFFFFF),
     POWERHOUSE(0xC87408, 0xEAA834, 0xFFC850, 0xFFEABC, 0xFFFFFF),
     TRICKSTER(0x0B8E74, 0x4ECCAE, 0x78F2D2, 0xCBFAED, 0xFFFFFF),
     FOCUS(0x0B2A78, 0x1D56C8, 0x2F7BEA, 0x74C2FF, 0xEAFBFF),
@@ -41,7 +45,7 @@ enum EffectColors {
     static EffectColors of(FightingStyle style) {
         return switch (style) {
             case DIVERGENT -> BASE;
-            case STEP_IN -> BRAWLER;
+            case STEP_IN -> BrawlerColour.RED.isOn() ? RED_BRAWLER : BRAWLER;
             case BRACED -> POWERHOUSE;
             case FOLDING -> TRICKSTER;
         };

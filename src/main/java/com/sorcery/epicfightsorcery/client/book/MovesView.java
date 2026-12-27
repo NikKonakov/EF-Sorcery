@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.book.MoveOrder.Section;
 import com.sorcery.epicfightsorcery.book.MoveTrait;
 import com.sorcery.epicfightsorcery.book.MovesPage;
 import com.sorcery.epicfightsorcery.book.StylePage;
+import com.sorcery.epicfightsorcery.client.BrawlerColour;
 import com.sorcery.epicfightsorcery.client.EmptySlotClient;
 import com.sorcery.epicfightsorcery.client.FistsInBattle;
 import com.sorcery.epicfightsorcery.client.charge.ChargeKey;
@@ -269,7 +270,7 @@ final class MovesView {
         graphics.pose().pushPose();
         graphics.pose().translate(x, y, 0.0F);
         graphics.pose().scale(ICON_SCALE, ICON_SCALE, 1.0F);
-        graphics.blit(isWithFocus ? SpecialIcons.withFocus(move.special()) : SpecialIcons.of(move.special()),
+        graphics.blit(BrawlerColour.ofIcon(isWithFocus ? SpecialIcons.withFocus(move.special()) : SpecialIcons.of(move.special())),
             0, 0, 0.0F, 0.0F, StyleSign.SIZE, StyleSign.SIZE, StyleSign.SIZE, StyleSign.SIZE);
         graphics.pose().popPose();
         graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);

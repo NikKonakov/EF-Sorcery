@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.book;
 import com.sorcery.epicfightsorcery.book.BookMove;
 import com.sorcery.epicfightsorcery.book.MovesPage;
 import com.sorcery.epicfightsorcery.book.StyleProgress.SpecialGoal;
+import com.sorcery.epicfightsorcery.client.BrawlerColour;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 import com.sorcery.epicfightsorcery.client.ui.UiTheme;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -76,7 +77,7 @@ final class KillsLeftView {
         graphics.pose().pushPose();
         graphics.pose().translate(x, y, 0.0F);
         graphics.pose().scale(ICON_SCALE, ICON_SCALE, 1.0F);
-        graphics.blit(SpecialIcons.of(special.move()), 0, 0, 0.0F, 0.0F, StyleSign.SIZE, StyleSign.SIZE, StyleSign.SIZE, StyleSign.SIZE);
+        graphics.blit(BrawlerColour.ofIcon(SpecialIcons.of(special.move())), 0, 0, 0.0F, 0.0F, StyleSign.SIZE, StyleSign.SIZE, StyleSign.SIZE, StyleSign.SIZE);
         graphics.pose().popPose();
         int next = x + ICON + GAP;
         if (done) {

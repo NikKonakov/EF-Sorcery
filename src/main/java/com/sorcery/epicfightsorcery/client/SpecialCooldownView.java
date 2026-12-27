@@ -76,7 +76,7 @@ final class SpecialCooldownView {
      * @param x      the left edge of the slot's icon; y its upper edge
      */
     static void drawOthers(GuiGraphics graphics, FightingStyle style, List<Cooling> others, int x, int y) {
-        ResourceLocation window = SpecialWindow.smallPicture(style);
+        ResourceLocation window = BrawlerColour.of(SpecialWindow.smallPicture(style), style);
         int right = x + ICON + CHAINS_OVER;
         int over = y - SpecialWindow.ICON - GAP_TO_SLOT - SMALL;
         int row = over >= 0 ? over : y - SpecialWindow.ICON + SpecialWindow.SIZE + GAP_TO_SLOT;
@@ -93,7 +93,7 @@ final class SpecialCooldownView {
         graphics.setColor(light, light, light, 1.0F);
         graphics.pose().pushPose();
         graphics.pose().translate(x + SMALL_ICON_AT, y + SMALL_ICON_AT, 0.0F);
-        graphics.blit(SpecialIcons.of(cooling.move()), 0, 0, SMALL_ICON, SMALL_ICON, 0.0F, 0.0F, 1, 1, 1, 1);
+        graphics.blit(BrawlerColour.ofIcon(SpecialIcons.of(cooling.move())), 0, 0, SMALL_ICON, SMALL_ICON, 0.0F, 0.0F, 1, 1, 1, 1);
         graphics.pose().popPose();
         graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.disableBlend();

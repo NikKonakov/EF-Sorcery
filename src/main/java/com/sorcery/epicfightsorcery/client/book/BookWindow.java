@@ -8,6 +8,7 @@ import java.util.function.Supplier;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
+import com.sorcery.epicfightsorcery.client.BrawlerColour;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
 import com.sorcery.epicfightsorcery.client.book.window.FrameShape;
 import com.sorcery.epicfightsorcery.client.book.window.LivingEdge;
@@ -56,6 +57,7 @@ final class BookWindow {
     private final ResourceLocation frame;
     private final ResourceLocation light;
     private final int row;
+    private final boolean raspberry;
     private final Function<Supplier<FrameShape>, LivingEdge> makeEdge;
     /** Both made when they are first asked for, and kept until the game is closed. */
     private LivingEdge edge;
@@ -64,13 +66,15 @@ final class BookWindow {
     /**
      * @param file the frame's picture; the light's lies beside it with "_light" at the end of its name
      * @param row  the row of its colour on the sheets ({@link PageLook})
+     * @param raspberry the red of the pictures is drawn in the Brawler's colour
      * @param edge makes what moves on the frame. It asks for the frame's shape only if it needs it: that reads two pictures
      */
-    BookWindow(String file, int row, Function<Supplier<FrameShape>, LivingEdge> edge) {
+    BookWindow(String file, int row, Function<Supplier<FrameShape>, LivingEdge> edge, boolean raspberry) {
         this.frame = BookPictures.picture(file);
         this.light = BookPictures.picture(file.replace(".png", "_light.png"));
         this.row = row;
         this.makeEdge = edge;
+        this.raspberry = raspberry;
     }
 
     /** Flames and sparks around the window. Before the page. {@code left} and {@code top} are the page's corner. */
@@ -83,7 +87,7 @@ final class BookWindow {
     void drawFrame(GuiGraphics graphics, int left, int top) {
         long now = Util.getMillis();
         this.atWindow(graphics, left, top, () -> {
-            graphics.blit(this.frame, 0, 0, 0.0F, 0.0F, WindowArea.WIDTH, WindowArea.HEIGHT, WindowArea.WIDTH, WindowArea.HEIGHT);
+            graphics.blit(this.drawn(this.frame), 0, 0, 0.0F, 0.0F, WindowArea.WIDTH, WindowArea.HEIGHT, WindowArea.WIDTH, WindowArea.HEIGHT);
             this.drawStreamers(graphics, now);
             this.drawBlink(graphics, now);
             this.drawLight(graphics, now);
@@ -103,6 +107,10 @@ final class BookWindow {
         graphics.pose().popPose();
     }
 
+    private ResourceLocation drawn(ResourceLocation picture) {
+        return this.raspberry ? BrawlerColour.raspberry(picture) : picture;
+    }
+
     private void drawStreamers(GuiGraphics graphics, long now) {
         for (int i = 0; i < STREAMER_X.length; i++) {
             double swing = Backdrop.breathe(now, SWING_MILLIS, i * 0.3);
@@ -116,7 +124,7 @@ final class BookWindow {
     private void drawBlink(GuiGraphics graphics, long now) {
         int step = (int) (Math.floorMod(now, (long) BLINK_EVERY) / BLINK_STEP);
         if (step < BLINK.length) {
-            graphics.blit(PARTS, EYE_X, EYE_Y, BLINK[step] * (float) EYE_WIDTH, this.row * (float) EYE_HEIGHT,
+            graphics.blit(this.drawn(PARTS), EYE_X, EYE_Y, BLINK[step] * (float) EYE_WIDTH, this.row * (float) EYE_HEIGHT,
                     EYE_WIDTH, EYE_HEIGHT, PARTS_WIDTH, PARTS_HEIGHT);
         }
     }
@@ -126,7 +134,7 @@ final class BookWindow {
         RenderSystem.enableBlend();
         this.edge().shine((x0, y0, x1, y1, strength) -> {
             graphics.setColor(1.0F, 1.0F, 1.0F, (float) strength);
-            graphics.blit(this.light, x0, y0, x0, y0, x1 - x0, y1 - y0, WindowArea.WIDTH, WindowArea.HEIGHT);
+            graphics.blit(this.drawn(this.light), x0, y0, x0, y0, x1 - x0, y1 - y0, WindowArea.WIDTH, WindowArea.HEIGHT);
         }, now);
         graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.disableBlend();
