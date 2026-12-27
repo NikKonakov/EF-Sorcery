@@ -20,14 +20,20 @@ class MovesViewTest {
         return order.sections(GuideMove.of(style, SpecialHit::breaksBlockByDefault));
     }
 
+    /** Every move with the heading it stands under, in the order of the page. */
+    private static List<String> moves(List<Section> sections) {
+        return sections.stream().flatMap(section -> section.moves().stream().map(move -> section.head() + ": " + move.line().id())).toList();
+    }
+
     @Test
     void everyOrderFitsThePage() {
         for (FightingStyle style : FightingStyle.values()) {
             for (MoveOrder order : MoveOrder.values()) {
                 List<List<Section>> columns = MovesView.columnsOf(sections(style, order));
-                assertEquals(sections(style, order), columns.stream().flatMap(List::stream).toList(), style + ", " + order);
+                assertEquals(moves(sections(style, order)), moves(columns.stream().flatMap(List::stream).toList()), style + ", " + order);
                 for (List<Section> column : columns) {
-                    int height = column.stream().mapToInt(MovesView::heightOf).sum();
+                    assertTrue(column.stream().noneMatch(section -> section.moves().isEmpty()), style + ", " + order + ": a heading without a move");
+                    int height = MovesView.heightOf(column);
                     assertTrue(height <= MovesView.ROOM, style + ", " + order + " is " + (height - MovesView.ROOM) + " pixels too high");
                 }
             }

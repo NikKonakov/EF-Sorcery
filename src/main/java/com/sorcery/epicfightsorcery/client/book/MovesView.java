@@ -102,15 +102,34 @@ final class MovesView {
         this.top = top;
     }
 
-    /** A heading stays with its moves: what does not fit under the ones before it begins the second column. */
+    /**
+     * A heading stays with its moves: what does not fit under the ones before it begins the second column. Only when the rest is too long for that
+     * column too, the moves of that heading go on in it under the same heading again.
+     */
     static List<List<Section>> columnsOf(List<Section> sections) {
-        int inTheFirst = 0;
-        int used = 0;
-        while (inTheFirst < sections.size() && used + heightOf(sections.get(inTheFirst)) <= ROOM) {
-            used += heightOf(sections.get(inTheFirst));
-            inTheFirst++;
+        List<Section> first = new ArrayList<>();
+        List<Section> second = new ArrayList<>(sections);
+        while (!second.isEmpty() && heightOf(first) + heightOf(second.getFirst()) <= ROOM) {
+            first.add(second.removeFirst());
         }
-        return List.of(sections.subList(0, inTheFirst), sections.subList(inTheFirst, sections.size()));
+        if (heightOf(second) > ROOM) {
+            Section cut = second.getFirst();
+            int height = heightOf(first) + HEAD;
+            int fits = 0;
+            while (height + heightOf(cut.moves().get(fits)) <= ROOM) {
+                height += heightOf(cut.moves().get(fits));
+                fits++;
+            }
+            if (fits > 0) {
+                first.add(new Section(cut.head(), cut.moves().subList(0, fits)));
+                second.set(0, new Section(cut.head(), cut.moves().subList(fits, cut.moves().size())));
+            }
+        }
+        return List.of(first, second);
+    }
+
+    static int heightOf(List<Section> column) {
+        return column.stream().mapToInt(MovesView::heightOf).sum();
     }
 
     static int heightOf(Section section) {
@@ -139,7 +158,7 @@ final class MovesView {
     }
 
     private void drawColumn(GuiGraphics graphics, List<Section> column, int x, int y) {
-        int free = ROOM - column.stream().mapToInt(MovesView::heightOf).sum();
+        int free = ROOM - heightOf(column);
         int gap = Math.clamp(free / Math.max(1, column.size() - 1), 0, WIDEST_GAP);
         for (Section section : column) {
             this.drawHead(graphics, section.head(), x, y);
