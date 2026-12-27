@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.testui;
 import com.sorcery.epicfightsorcery.cemoves.CeGuard;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.PerfectDodges;
+import com.sorcery.epicfightsorcery.energy.CursedRun;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.energy.Rubble;
 import com.sorcery.epicfightsorcery.fist.RunAim;
@@ -68,6 +69,8 @@ public enum TestSwitch {
     THORNS("thorns", EnergySkill.THORNS, "With the skill key a blow you block or parry gives a part of itself back to whoever struck"),
     BREAK_FREE("free", EnergySkill.BREAK_FREE, "The dodge key in a stun or on the floor puts you back into the fight, for cursed energy"),
     QUICK_LEGS("legs", EnergySkill.QUICK_LEGS, "With the skill key a dash goes farther and is over sooner"),
+    CURSED_RUN("run", "Cursed run", "Run and hold the skill key: you are faster for two seconds. It comes in the place of the quick dash. Off: the quick dash",
+        CursedRun::isChosen, CursedRun::turnForTest, CursedRun::isTurnedForTest),
     REDIRECT("redirect", EnergySkill.REDIRECT, "With the skill key a parry leads the blow into the enemy beside the attacker. An idea that is kept, off in the game"),
     TIMED_HIT("timed", "Timed hit", "On the step Mastery a tap of the energy key as the fist lands puts the energy in at once",
         player -> !TimedHit.isOffForTest(player), TimedHit::toggleForTest, TimedHit::isOffForTest),

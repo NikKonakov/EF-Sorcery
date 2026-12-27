@@ -39,7 +39,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * <p>
  * The share is of the blow's final damage, so a blow with Focus in it scratches more and costs more. One swing pierces once,
  * through the first enemy it hurts, and whoever the swing hits himself is not scratched on top. Specials, the two blows out of the block
- * (there the key feeds the block), a splash on the floor and the second impact of Divergent Fist do not pierce.
+ * (there the key feeds the block), a splash on the floor, the second impact of Divergent Fist
+ * and a blow out of the cursed run, which this press of the key was for, do not pierce.
  */
 public final class Pierce {
     private Pierce() {}
@@ -78,7 +79,7 @@ public final class Pierce {
     }
 
     private static boolean asks(ServerPlayer player) {
-        return EnergySkill.PIERCE.has(player) && SkillKey.isOn(player);
+        return EnergySkill.PIERCE.has(player) && SkillKey.isOn(player) && !CursedRun.isBlowOutOfIt(player);
     }
 
     private static void afterServerTick(ServerTickEvent.Post event) {

@@ -22,7 +22,7 @@ public enum EnergySkill {
     THORNS("Thorns", SorceryConfig.ENERGY_SKILLS.thornsOn, SorceryConfig.ENERGY_SKILLS.thornsPrice),
     /** The dodge key in a stun or on the floor puts him back into the fight, and then it rests ({@link BreakFree}). */
     BREAK_FREE("Breaking free", SorceryConfig.ENERGY_SKILLS.breakFreeOn, SorceryConfig.ENERGY_SKILLS.breakFreePrice),
-    /** The dash with energy: farther and over sooner ({@link QuickLegs}). */
+    /** The dash with energy: farther and over sooner ({@link QuickLegs}). Or, in its place, a faster run ({@link CursedRun}). */
     QUICK_LEGS("Quick legs", SorceryConfig.ENERGY_SKILLS.quickLegsOn, SorceryConfig.ENERGY_SKILLS.quickLegsPrice),
     /** Kept as an idea, off in the game: a parry with energy leads the blow into the enemy beside the attacker ({@link Redirect}). */
     REDIRECT("Redirect", SorceryConfig.ENERGY_SKILLS.redirectOn, SorceryConfig.ENERGY_SKILLS.redirectPrice),

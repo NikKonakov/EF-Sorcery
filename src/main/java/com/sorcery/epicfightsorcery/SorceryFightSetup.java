@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.combat.Airborne;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.energy.BorrowedTime;
+import com.sorcery.epicfightsorcery.energy.CursedRun;
 import com.sorcery.epicfightsorcery.energy.EnergyPanel;
 import com.sorcery.epicfightsorcery.energy.Pierce;
 import com.sorcery.epicfightsorcery.energy.Rebound;
@@ -65,6 +66,7 @@ final class SorceryFightSetup {
         Thorns.register();
         Ricochet.register();
         Pierce.register();
+        CursedRun.register();
         Rubble.register();
         Redirect.register();
         Rebound.register();

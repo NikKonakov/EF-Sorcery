@@ -1,0 +1,177 @@
+package com.sorcery.epicfightsorcery.energy;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.CeTuning;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.flash.Zone;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.sound.EnergyVoice;
+import com.sorcery.epicfightsorcery.text.NumberText;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.WeakHashMap;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * The cursed run, the other form of Quick legs (the author: "you can do either the cursed dash or the cursed run"): whoever runs
+ * and holds the skill key is faster for a moment. It takes the price of Quick legs once, at the start, and the quick dash does not
+ * come then: one skill, one of its two forms ({@link #isChosen}).
+ * <p>
+ * It is a way over open ground and no way out of a fight: the first blow that hurts him ends it, so does everything he does himself, and it does not begin
+ * right after a blow. It protects from nothing. A blow out of it is not a Pierce, although the key is down: one press, one skill. In the Zone it does not come.
+ * <p>
+ * The speed is an attribute modifier, so every client hears of it from the game and nothing has to be sent; {@link #isRunning} reads it on both sides.
+ */
+public final class CursedRun {
+    private CursedRun() {}
+
+    private static final ResourceLocation FASTER = ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "cursed_run");
+
+    /** Testers with the other form than the server's. By their ids, so that a death does not change it. */
+    private static final Set<UUID> TURNED_FOR_TEST = new HashSet<>();
+
+    /** The clip with which he broke his run off, as long as it plays. Server thread only; whoever is gone is forgotten. */
+    private static final Map<ServerPlayer, Object> BLOW_OUT_OF_IT = new WeakHashMap<>();
+
+    /** Call once from the mod's set-up. */
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                tick(player);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post event) -> {
+            if (event.getEntity() instanceof ServerPlayer player && event.getNewDamage() > 0.0F && event.getSource().getEntity() instanceof LivingEntity) {
+                aBlowHurtHim(player);
+            }
+        });
+    }
+
+    /** Server. Is the run the form of Quick legs this player has, and not the quick dash? */
+    public static boolean isChosen(ServerPlayer player) {
+        return SorceryConfig.ENERGY_SKILLS.quickLegsRun.get() != isTurnedForTest(player);
+    }
+
+    /** For {@code testui/TestSwitch}. */
+    public static boolean isTurnedForTest(ServerPlayer player) {
+        return TURNED_FOR_TEST.contains(player.getUUID());
+    }
+
+    public static void turnForTest(ServerPlayer player) {
+        if (!TURNED_FOR_TEST.remove(player.getUUID())) {
+            TURNED_FOR_TEST.add(player.getUUID());
+        }
+    }
+
+    /** Both sides. */
+    public static boolean isRunning(LivingEntity player) {
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        return speed != null && speed.hasModifier(FASTER);
+    }
+
+    /** Server. Is the clip he plays the one he broke his run off with? Public for the GameTests. */
+    public static boolean isBlowOutOfIt(ServerPlayer player) {
+        return BLOW_OUT_OF_IT.containsKey(player) && Objects.equals(BLOW_OUT_OF_IT.get(player), clipOf(EpicFightCapabilities.getServerPlayerPatch(player)));
+    }
+
+    /** One tick of one player. Public for the GameTests, whose stand-ins do not tick. */
+    public static void tick(ServerPlayer player) {
+        boolean running = isRunning(player);
+        boolean keyOn = SkillKey.isOn(player);
+        // Most players in most ticks: nothing runs, nothing rests and no key is down.
+        if (!running && !keyOn && !player.hasData(SorceryAttachments.CURSED_RUN)) {
+            return;
+        }
+        CursedRunState state = player.getData(SorceryAttachments.CURSED_RUN);
+        state.tick(keyOn);
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        boolean busy = patch != null && (patch.getEntityState().inaction() || patch.isHoldingAny());
+        boolean runs = player.isSprinting() && player.isAlive() && !player.isInWater() && !player.isPassenger() && !player.isFallFlying();
+        boolean may = isChosen(player) && EnergySkill.QUICK_LEGS.has(player) && !Zone.isIn(player);
+        if (running) {
+            String why = busy ? "he did something else" : !runs ? "he stopped" : !keyOn ? "the key came up" : !may ? "it does not come now" : !state.hasTimeLeft() ? "its time was over" : null;
+            if (why != null) {
+                if (busy) {
+                    BLOW_OUT_OF_IT.put(player, clipOf(patch));
+                }
+                end(player, why);
+            }
+            return;
+        }
+        if (may && runs && keyOn && !busy && player.onGround() && state.mayBegin() && EnergySkill.QUICK_LEGS.pay(player)) {
+            BLOW_OUT_OF_IT.remove(player);
+            state.begin(ticks(SorceryConfig.ENERGY_SKILLS.cursedRunSeconds.get()));
+            setFaster(player, true);
+            SpecialFx.quickLegs(player);
+            EnergyVoice.flaresUp(player);
+        }
+    }
+
+    private static void aBlowHurtHim(ServerPlayer player) {
+        if (isRunning(player)) {
+            end(player, "a blow hurt him");
+        }
+        if (SorceryPlayers.isSorcerer(player)) {
+            player.getData(SorceryAttachments.CURSED_RUN).blowTaken(ticks(SorceryConfig.ENERGY_SKILLS.cursedRunCalmSeconds.get()));
+        }
+    }
+
+    private static void end(ServerPlayer player, String why) {
+        setFaster(player, false);
+        player.getData(SorceryAttachments.CURSED_RUN).end(ticks(SorceryConfig.ENERGY_SKILLS.cursedRunRestSeconds.get()));
+        FightLog.note(player, "Cursed run: over, " + why + ".");
+    }
+
+    private static void setFaster(ServerPlayer player, boolean faster) {
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) {
+            return;
+        }
+        // Taken off first in every case: adding a modifier that is already there is an error.
+        speed.removeModifier(FASTER);
+        if (faster) {
+            // Transient: the game does not save it, so nobody comes back faster after a relog.
+            speed.addTransientModifier(new AttributeModifier(FASTER, timesAsFast(SorceryPlayers.get(player).getFightingStyle()) - 1.0,
+                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+    }
+
+    /** The Powerhouse stays the slowest. */
+    public static double timesAsFast(FightingStyle style) {
+        return (style == FightingStyle.BRACED ? SorceryConfig.ENERGY_SKILLS.cursedRunSpeedBraced : SorceryConfig.ENERGY_SKILLS.cursedRunSpeed).get();
+    }
+
+    private static int ticks(double seconds) {
+        return (int) Math.round(seconds * CeTuning.TICKS_PER_SECOND);
+    }
+
+    private static Object clipOf(ServerPlayerPatch patch) {
+        return patch == null ? null : patch.getAnimator().getPlayerFor(null).getRealAnimation();
+    }
+
+    /** For the test panel: how it stands with this form of the skill. */
+    static String panelWords(ServerPlayer player) {
+        int rest = player.getData(SorceryAttachments.CURSED_RUN).restLeft();
+        return isRunning(player) ? "he runs"
+            : rest > 0 ? "rests for " + NumberText.oneDecimal((float) rest / CeTuning.TICKS_PER_SECOND) + " s"
+            : Zone.isIn(player) ? "does not come in the Zone"
+            : !EnergySkill.QUICK_LEGS.canPay(player) ? "too little energy" : "ready; run and hold the skill key";
+    }
+}

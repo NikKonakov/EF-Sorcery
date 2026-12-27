@@ -18,6 +18,7 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.defense.DefenseState;
 import com.sorcery.epicfightsorcery.defense.PerfectDodgeLimit;
+import com.sorcery.epicfightsorcery.energy.CursedRunState;
 import com.sorcery.epicfightsorcery.energy.Debt;
 import com.sorcery.epicfightsorcery.energy.EnergyRules;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
@@ -132,6 +133,10 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<SkillKeyState>> SKILL_KEY =
         REGISTRY.register("skill_key", () -> AttachmentType.builder(() -> new SkillKeyState()).build());
+
+    /** {@code epicfight_sorcery:cursed_run}: on the server, how long this player's cursed run goes on and when the next may begin ({@code energy/CursedRun}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CursedRunState>> CURSED_RUN =
+        REGISTRY.register("cursed_run", () -> AttachmentType.builder(() -> new CursedRunState()).build());
 
     /**
      * {@code epicfight_sorcery:skill_trials}: on the server, which skills of cursed energy this player tries though the server

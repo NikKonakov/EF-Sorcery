@@ -23,7 +23,8 @@ public final class QuickLegs {
      * Server. A dash begins now: is it the quick one? Takes the price if it is.
      */
     public static boolean takes(ServerPlayer player) {
-        boolean takes = EnergySkill.QUICK_LEGS.takesWithTheKey(player);
+        // Whoever has the other form of the skill, the run, keeps his plain dash.
+        boolean takes = !CursedRun.isChosen(player) && EnergySkill.QUICK_LEGS.takesWithTheKey(player);
         if (takes) {
             SpecialFx.quickLegs(player);
             EnergyVoice.flaresUp(player);
@@ -49,6 +50,9 @@ public final class QuickLegs {
 
     /** For the test panel ({@link EnergyPanel}): how it stands with this skill. */
     static String panelWords(ServerPlayer player) {
+        if (CursedRun.isChosen(player)) {
+            return "cursed run: " + CursedRun.panelWords(player);
+        }
         return !EnergySkill.QUICK_LEGS.canPay(player) ? "too little energy: the plain dash comes"
             : SkillKey.isOn(player) ? "the next dash is quick" : "ready; needs the skill key";
     }

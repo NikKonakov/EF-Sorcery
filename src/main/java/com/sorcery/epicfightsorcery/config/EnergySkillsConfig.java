@@ -34,6 +34,12 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue quickLegsPrice;
     public final ModConfigSpec.DoubleValue quickLegsBlocks;
     public final ModConfigSpec.DoubleValue quickLegsSpeed;
+    public final ModConfigSpec.BooleanValue quickLegsRun;
+    public final ModConfigSpec.DoubleValue cursedRunSpeed;
+    public final ModConfigSpec.DoubleValue cursedRunSpeedBraced;
+    public final ModConfigSpec.DoubleValue cursedRunSeconds;
+    public final ModConfigSpec.DoubleValue cursedRunRestSeconds;
+    public final ModConfigSpec.DoubleValue cursedRunCalmSeconds;
 
     public final ModConfigSpec.BooleanValue redirectOn;
     public final ModConfigSpec.DoubleValue redirectPrice;
@@ -154,7 +160,7 @@ public final class EnergySkillsConfig {
             .comment("false = Sorcerers do not have this skill.")
             .define("quickLegsOn", true));
         quickLegsPrice = file.track(builder
-            .comment("Its price for one dash, as a share of the full bar.")
+            .comment("Its price for one dash or one run, as a share of the full bar.")
             .defineInRange("quickLegsPrice", 0.15, 0.0, 1.0));
         quickLegsBlocks = file.track(builder
             .comment("How many times as far as the style's plain dash it goes: 1.6 = a dash of 4 blocks becomes one of 6.4.")
@@ -162,6 +168,25 @@ public final class EnergySkillsConfig {
         quickLegsSpeed = file.track(builder
             .comment("How many times as fast as the plain dash it plays: 1.4 = a dash of 0.4 seconds is over in under 0.3.")
             .defineInRange("quickLegsSpeed", 1.4, 1.0, 4.0));
+        quickLegsRun = file.track(builder
+            .comment("Which form of the skill everybody has: false = the quick dash, true = the cursed run. The run: whoever runs and holds the skill key is faster for a moment.",
+                "It ends at a blow that hurts him, at whatever he does himself, when the key comes up or he stops. It does not come in the Zone after a Black Flash.")
+            .define("quickLegsRun", false));
+        cursedRunSpeed = file.track(builder
+            .comment("The cursed run: how many times as fast as the plain run.")
+            .defineInRange("cursedRunSpeed", 1.4, 1.0, 4.0));
+        cursedRunSpeedBraced = file.track(builder
+            .comment("The same for the style Powerhouse, which stays the slowest.")
+            .defineInRange("cursedRunSpeedBraced", 1.25, 1.0, 4.0));
+        cursedRunSeconds = file.track(builder
+            .comment("Seconds one cursed run lasts at most.")
+            .defineInRange("cursedRunSeconds", 2.0, 0.1, 60.0));
+        cursedRunRestSeconds = file.track(builder
+            .comment("Seconds from the end of one cursed run to the next.")
+            .defineInRange("cursedRunRestSeconds", 8.0, 0.0, 600.0));
+        cursedRunCalmSeconds = file.track(builder
+            .comment("Seconds after a blow that hurt him in which no cursed run begins.")
+            .defineInRange("cursedRunCalmSeconds", 1.0, 0.0, 60.0));
         builder.pop();
 
         builder.comment("Redirect: a parry with the skill key on leads the blow into the enemy beside the attacker. The two then fight each other for a while.",

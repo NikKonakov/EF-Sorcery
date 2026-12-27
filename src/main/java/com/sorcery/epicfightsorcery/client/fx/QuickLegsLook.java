@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.client.VanishView;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
+import com.sorcery.epicfightsorcery.energy.CursedRun;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import java.util.ArrayList;
@@ -19,10 +20,10 @@ import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
-/** Quick legs: his legs are violet, blocks stay hanging behind both ankles and his hips, and every step leaves a print that burns out and is heard. */
+/** Quick legs, the dash or the cursed run: his legs are violet, blocks stay hanging behind both ankles and his hips, and every step leaves a print that burns out and is heard. */
 final class QuickLegsLook implements DrawnEffect {
 
-    /** The message may come before the clip: so long it is waited for the dash. */
+    /** The message may come before the clip or the speed: so long it is waited for them. */
     private static final float WAITS = 0.25F;
     private static final double COAT_COMES = 0.08;
     private static final double COAT_GOES = 0.30;
@@ -31,6 +32,8 @@ final class QuickLegsLook implements DrawnEffect {
     private static final double CRACKS_WIDE = 0.93;
     /** Blocks from one print to the next, and how long one is seen. */
     private static final double STRIDE = 1.15;
+    /** The cursed run is long: with a print every second step it does not crackle. */
+    private static final double RUN_STRIDE = 2.3;
     private static final double PRINT_LASTS = 0.5;
     private static final double PRINT = 0.14;
     /** Where the hips are, in blocks over his feet. */
@@ -51,6 +54,8 @@ final class QuickLegsLook implements DrawnEffect {
     /** When his dash was over, or no time as yet. */
     private float over = Float.MAX_VALUE;
     private int steps;
+    private Vec3 lastPrint;
+    private double stride = STRIDE;
 
     static void at(@Nullable Entity player, int seed) {
         LivingEntityPatch<?> patch = player == null || !EffectSwitches.QUICK_LEGS.isOn() ? null : EpicFightCapabilities.getEntityPatch(player, LivingEntityPatch.class);
@@ -64,6 +69,7 @@ final class QuickLegsLook implements DrawnEffect {
         this.patch = patch;
         this.random = random;
         this.from = player.position().add(0.0, 0.02, 0.0);
+        this.lastPrint = from;
         Vec3 back = Vec3.directionFromRotation(0.0F, player.getYRot() + 180.0F);
         this.pushedOff = Scatter.of(from.add(0.0, 0.1, 0.0), from.y, back.add(0.0, 0.8, 0.0).normalize(), 14, 5.0, 0.10, 0.6, EffectColors.CURSED_ENERGY, random);
     }
@@ -74,6 +80,10 @@ final class QuickLegsLook implements DrawnEffect {
             return false;
         }
         boolean inADash = patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof DefenseStep step && step == SorceryDefense.quickDash(step.style()).get();
+        if (CursedRun.isRunning(player)) {
+            inADash = true;
+            stride = RUN_STRIDE;
+        }
         dashes |= inADash;
         if (over == Float.MAX_VALUE && (dashes ? !inADash : seconds > WAITS)) {
             over = seconds;
@@ -109,10 +119,12 @@ final class QuickLegsLook implements DrawnEffect {
         right.goesOn(LimbPlace.end(patch, pose, Limb.RIGHT_LEG.lower(), partialTick), seconds);
         left.goesOn(LimbPlace.end(patch, pose, Limb.LEFT_LEG.lower(), partialTick), seconds);
         hips.goesOn(feet.add(0.0, HIPS, 0.0), seconds);
-        double gone = feet.subtract(from).horizontalDistance();
-        if (gone >= STRIDE * (steps + 1) && player.onGround()) {
-            steps = (int) (gone / STRIDE);
-            Vec3 way = feet.subtract(from).multiply(1.0, 0.0, 1.0).normalize();
+        // From print to print, so that a run may turn.
+        Vec3 gone = feet.subtract(lastPrint).multiply(1.0, 0.0, 1.0);
+        if (gone.length() >= stride && player.onGround()) {
+            steps++;
+            lastPrint = feet;
+            Vec3 way = gone.normalize();
             Vec3 place = feet.add(way.cross(new Vec3(0.0, 1.0, 0.0)).scale(steps % 2 == 0 ? 0.12 : -0.12)).add(0.0, 0.02, 0.0);
             // Each print is heard: a short breath of the energy's voice, at the foot. Its switch is asked by SwitchedSounds.
             player.level().playLocalSound(place.x, place.y, place.z, SorcerySounds.ENERGY_VOICE_PUFF.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
