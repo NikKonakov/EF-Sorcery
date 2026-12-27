@@ -2,6 +2,8 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
+import com.sorcery.epicfightsorcery.combat.HoldRules;
+import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
@@ -34,6 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -860,6 +863,26 @@ public final class CartwheelGameTests {
         }
         silverfish.discard();
         low.leave();
+        succeed(helper, wrong);
+    }
+
+    /**
+     * Whoever has been held for as long as anybody may be gets no stun, and with it nothing takes the game's own push of a hit away. After the knee and the
+     * hook the series goes on, so he stays in reach all the same.
+     */
+    @GameTest(template = "empty")
+    public static void whoeverCannotBeStunnedStaysInReachToo(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        int most = (int) Math.round(SorceryConfig.DIVERGENT.holdMostInARowSeconds.get() * 20.0);
+        List<String> wrong = new ArrayList<>();
+        for (Kick kick : List.of(Kick.LIVER_BLOW, Kick.KNEE_UP)) {
+            Wheel wheel = new Wheel(helper, kick, false, 1.0);
+            long now = helper.getLevel().getGameTime();
+            wheel.enemy.getData(SorceryAttachments.HOLD_RULES).contact(now - most, new UUID(0L, 1L), most, new HoldRules.Limits(most, 200));
+            boolean hisTurn = HoldStun.mustGetHisTurn(wheel.enemy);
+            wheel.play();
+            check(hisTurn && wheel.blows == 1 && !wheel.folded && !wheel.knockedDown && wheel.flew().length() < 0.5, wheel, wrong);
+        }
         succeed(helper, wrong);
     }
 

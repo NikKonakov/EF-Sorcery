@@ -113,7 +113,10 @@ public final class SpecialProtection {
     }
 
     static void beforeHeIsPushed(LivingKnockBackEvent event) {
-        if (cannotBeBrokenOff(event.getEntity()) || isSteady(event.getEntity()) && !Stuns.isKnockedDown(event.getEntity())) {
+        // A stun takes the game's own push of the same hit away. Whoever has been held up to the limit gets none, and a blow that leaves him in reach
+        // would send him three blocks off.
+        boolean hasToStay = SpecialBlows.hitOfBlow().filter(SpecialHit::leavesHimStanding).isPresent();
+        if (hasToStay || cannotBeBrokenOff(event.getEntity()) || isSteady(event.getEntity()) && !Stuns.isKnockedDown(event.getEntity())) {
             event.setCanceled(true);
         }
     }
