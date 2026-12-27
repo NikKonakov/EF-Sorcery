@@ -753,17 +753,20 @@ public final class ChaseGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aSlowChaseHoldsHimFromTheFirstKickToTheLast(GameTestHelper helper) {
-        slowly(helper, "sorcery_test_chase_slow", OWN_FIELD, 2, List.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN));
+        slowly(helper, "sorcery_test_chase_slow", OWN_FIELD, 2, List.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_DOWN), true);
     }
 
-    /** The last hit opens the headbutt instead of a leap. He is held through its wind-up as well, and it ends the chase. */
+    /** The last hit opens the headbutt instead of a leap. He is held through its wind-up as well, and it ends the chase. Without energy: with it he is not thrown. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aLateHeadbuttFindsHimStillHeld(GameTestHelper helper) {
-        slowly(helper, "sorcery_test_headbutt_slow", FIELD_OF_THE_HEADBUTT, 3, List.of(SpecialMove.CHASE_HEADBUTT));
+        slowly(helper, "sorcery_test_headbutt_slow", FIELD_OF_THE_HEADBUTT, 3, List.of(SpecialMove.CHASE_HEADBUTT), false);
     }
 
-    /** @param opener the hit of the series that opens the chase, counted from 0 */
-    private static void slowly(GameTestHelper helper, String name, Vec3 place, int opener, List<SpecialMove> leaps) {
+    /**
+     * @param opener the hit of the series that opens the chase, counted from 0
+     * @param pays   he holds the energy key from there on
+     */
+    private static void slowly(GameTestHelper helper, String name, Vec3 place, int opener, List<SpecialMove> leaps, boolean pays) {
         ServerPlayerPatch patch = mahito(helper, name);
         ServerPlayer player = patch.getOriginal();
         readyToPay(player);
@@ -838,7 +841,7 @@ public final class ChaseGameTests {
                 tick(patch);
                 // Whoever is thrown is out of reach: nothing opens, and the chase is forgotten a little later.
                 if (mayLand && (chase.next() != null || chase.isOver() || Stuns.isKnockedDown(husk))) {
-                    if (landed[0] == 0) {
+                    if (landed[0] == 0 && pays) {
                         // From the punch that landed on he holds the energy key: each leap asks for itself.
                         // A moment after the punch, not at its touch: that would be the timed hit (TimedHitGameTests).
                         TimedHit.letTheWindowPass(player);
@@ -997,7 +1000,7 @@ public final class ChaseGameTests {
                 ServerPlayerPatch patch = mahito(helper, "sorcery_test_heavy_special");
                 ServerPlayer player = patch.getOriginal();
                 readyToPay(player);
-                FocusCharge.setKeyHeld(player, true);
+                TestPlayers.letTheEnergyKeyGo(player);
                 Mob zombie = blocks ? zombieBehindAShield(helper) : toughZombie(helper);
                 LivingEntityPatch<?> hurt = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
                 boolean staysUp = blocks && blow != SpecialMove.CHASE_HEADBUTT;
@@ -1015,6 +1018,8 @@ public final class ChaseGameTests {
                     blows += zombie.getHealth() < last ? 1 : 0;
                     last = zombie.getHealth();
                 }
+                // The leap after it has to be paid. The key before the blow would make another move of it.
+                FocusCharge.setKeyHeld(player, true);
                 // Until the impact is over: only then does he fly.
                 for (int tick = 0; tick < Math.round(SorceryConfig.HIT_STOP.impactSeconds(SpecialHit.CHASE_HEADBUTT) * 20.0F) + 5; tick++) {
                     tick(patch);
@@ -1474,7 +1479,7 @@ public final class ChaseGameTests {
         List<String> wrong = new ArrayList<>();
         for (boolean left : new boolean[] {false, true}) {
             ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_round");
-            readyToPay(patch.getOriginal());
+            TestPlayers.letTheEnergyKeyGo(patch.getOriginal());
             Mob zombie = SpecialMoveGameTests.putBeforeTheSideKick(helper, EntityType.ZOMBIE);
             // He looks away from the kick, as somebody does whom the Trickster has gone round.
             zombie.setYRot(180.0F);
@@ -1738,6 +1743,7 @@ public final class ChaseGameTests {
             for (boolean blocks : new boolean[] {false, true}) {
                 ServerPlayerPatch patch = mahito(helper, "sorcery_test_side_kick");
                 readyToPay(patch.getOriginal());
+                TestPlayers.letTheEnergyKeyGo(patch.getOriginal());
                 Mob zombie = blocks ? zombieBehindAShield(helper) : toughZombie(helper);
                 Mob place = SpecialMoveGameTests.putBeforeTheSideKick(helper, EntityType.ZOMBIE);
                 Vec3 stood = place.position();
@@ -1754,6 +1760,9 @@ public final class ChaseGameTests {
                 for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && zombie.getHealth() == before; tick++) {
                     tick(patch);
                 }
+                // The leap after it has to be paid.
+                TimedHit.letTheWindowPass(patch.getOriginal());
+                FocusCharge.setKeyHeld(patch.getOriginal(), true);
                 tick(patch);
                 boolean staggers = plays(hurt, SorcerySpecials.STAGGERED);
                 Vec3 speed = zombie.getDeltaMovement();

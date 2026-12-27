@@ -38,6 +38,8 @@ public final class SpecialAims {
     private static final double RUSH_FINDS = 11.5;
     private static final double RUSH_REACH = 1.7;
     private static final double RUSH_REACH_WITH_LAG = 5.0;
+    /** At the end of a leap: the server sees him a little behind his own screen. */
+    private static final double LEAP_REACH = 2.4;
     /** The cartwheel is put aside, so nobody can set its reach. */
     private static final double WHEEL_REACH = 1.5;
     /** The blows at one enemy and the push find whom they meet up to 60 degrees to each side of where he looks: this is the cosine. */
@@ -88,15 +90,55 @@ public final class SpecialAims {
      * then every second blow would go past. When he falls, the next one in front gets the rest, except of a move that has come after him by itself.
      */
     public static void strikeTheSameAgain(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        LivingEntity target = staysWithHim(patch);
+        if (target != null) {
+            SpecialHit hit = clip.hitOf(phase);
+            SpecialBlows.during(patch, hit, SorceryConfig.BALANCE.damage(hit), null, !hit.leadsOn(), () -> hit(patch, clip, phase, target));
+        }
+    }
+
+    /** Whom these blows are for now. */
+    @Nullable
+    private static LivingEntity staysWithHim(ServerPlayerPatch patch) {
         SpecialCast cast = castOf(patch);
         ServerPlayer player = patch.getOriginal();
         if (cast.target == null || !cast.target.isAlive() || cast.target.level() != player.level() || cast.target.distanceTo(player) > (cast.isForHimAlone ? COMES_AFTER_HIM : STORM_REACH)) {
             cast.target = cast.isForHimAlone ? null : SpecialPaths.whoIsAhead(player, patch.getYRot(), STORM_FINDS).map(SpecialPaths.Ahead::who).filter(player::hasLineOfSight).orElse(null);
         }
-        LivingEntity target = cast.target;
+        return cast.target;
+    }
+
+    /**
+     * The storm of kicks: all of it for one enemy, as above. With Focus every kick and the heel meet everybody else in front of him too, for a part
+     * ({@link StrengthenedForm#shareOfTheOthers}).
+     */
+    public static void kickInAStorm(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        LivingEntity target = staysWithHim(patch);
+        ServerPlayer player = patch.getOriginal();
+        SpecialCast cast = castOf(patch);
+        List<LivingEntity> others = List.of();
         if (target != null) {
-            SpecialHit hit = clip.hitOf(phase);
-            SpecialBlows.during(patch, hit, SorceryConfig.BALANCE.damage(hit), null, !hit.leadsOn(), () -> hit(patch, clip, phase, target));
+            // He hangs in the air, and they stand on the floor of the one he kicks.
+            Vec3 place = new Vec3(player.getX(), target.getY(), player.getZ());
+            others = inFrontOf(player, place, patch.getYRot(), SorceryConfig.SPECIAL.closeReach.get()).stream()
+                .filter(other -> other != target && FloorWave.isEnemyOf(player, other)).toList();
+            Strengthened.meets(player, cast, others, place, SorceryConfig.SPECIAL.closeReach.get());
+        }
+        strikeTheSameAgain(patch, clip, phase);
+        float share = Strengthened.shareOfTheOthers(player, cast);
+        SpecialHit hit = clip.hitOf(phase);
+        for (LivingEntity other : share > 0.0F ? others : List.<LivingEntity>of()) {
+            SpecialBlows.during(patch, hit, share * SorceryConfig.BALANCE.damage(hit), null, false, () -> hit(patch, clip, phase, other));
+        }
+    }
+
+    /** The leap at one enemy who was chosen before it ({@link LongLeap}, {@link ChaseState#nextEnemy}): it meets him and flies past everybody else. */
+    public static void kickOnlyHim(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        ServerPlayer player = patch.getOriginal();
+        LivingEntity target = castOf(patch).target;
+        if (target != null && target.isAlive() && target.level() == player.level() && target.position().subtract(player.position()).horizontalDistance() <= LEAP_REACH
+                && player.hasLineOfSight(target)) {
+            SpecialBlows.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target));
         }
     }
 

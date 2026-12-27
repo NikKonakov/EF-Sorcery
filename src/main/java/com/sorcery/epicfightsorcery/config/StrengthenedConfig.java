@@ -28,6 +28,14 @@ public final class StrengthenedConfig {
     public final ModConfigSpec.DoubleValue craterBlocks;
     public final ModConfigSpec.IntValue craterSlowness;
 
+    public final ModConfigSpec.DoubleValue topFindsBlocks;
+    public final ModConfigSpec.DoubleValue longLeapBlocks;
+    public final ModConfigSpec.DoubleValue farStompBlocks;
+    public final ModConfigSpec.DoubleValue farStompHopBlocks;
+    public final ModConfigSpec.DoubleValue nextEnemyBlocks;
+    public final ModConfigSpec.DoubleValue nextEnemySeconds;
+    public final ModConfigSpec.IntValue nextEnemyLeaps;
+
     StrengthenedConfig(ConfigFile file) {
         ModConfigSpec.Builder builder = file.builder();
         builder.comment("Specials with Focus: the same move, and a new part. All of these are first guesses; nobody has played them yet.").push("strengthened");
@@ -50,7 +58,7 @@ public final class StrengthenedConfig {
             .defineInRange("burstWideBlocks", 4.0, 1.0, 12.0));
         roomAboveBlocks = file.track(builder
             .comment("A part high in the air needs so many free blocks above: the kick after the Brawler's Rising Uppercut above both of them,",
-                "the Powerhouse's jump onto a head, in place of his lariat, above that head.",
+                "the Powerhouse's jump onto a head, in place of his lariat, above that head, and the Trickster's long leap above himself.",
                 "With less room the ordinary special comes, with the late second impact.")
             .defineInRange("roomAboveBlocks", 3.0, 0.0, 6.0));
         lungeBlocks = file.track(builder
@@ -90,6 +98,29 @@ public final class StrengthenedConfig {
         craterSlowness = file.track(builder
             .comment("The level of the slowness in it. Each one takes 15 % of the speed.")
             .defineInRange("craterSlowness", 3, 1, 6));
+        topFindsBlocks = file.track(builder
+            .comment("The Trickster's Spinning Top: it travels when an enemy is no further ahead of him than this. With nobody there it spins on the spot,",
+                "with the late second impact.")
+            .defineInRange("topFindsBlocks", 6.0, 1.0, 12.0));
+        longLeapBlocks = file.track(builder
+            .comment("The Trickster's leap out of a run: over the first ones onto the enemy he looks at, who is no further away than this.",
+                "Whom the ordinary leap reaches as well gets the ordinary one.")
+            .defineInRange("longLeapBlocks", 12.0, 4.0, 20.0));
+        farStompBlocks = file.track(builder
+            .comment("The Trickster's Ground Stomp: he comes down where he looks, no further away than this.")
+            .defineInRange("farStompBlocks", 6.0, 2.0, 12.0));
+        farStompHopBlocks = file.track(builder
+            .comment("How high he hops for that. A fall from there does not hurt him.")
+            .defineInRange("farStompHopBlocks", 2.5, 0.5, 6.0));
+        nextEnemyBlocks = file.track(builder
+            .comment("When the Trickster has killed an enemy, his leap goes on to the nearest other one, no further away than this.")
+            .defineInRange("nextEnemyBlocks", 6.0, 1.0, 12.0));
+        nextEnemySeconds = file.track(builder
+            .comment("For so long after the kill, or until the blow that killed is over, whichever is later.")
+            .defineInRange("nextEnemySeconds", 0.6, 0.1, 3.0));
+        nextEnemyLeaps = file.track(builder
+            .comment("Leaps in one chase, however many enemies die in it. 0 = he never goes on to the next one.")
+            .defineInRange("nextEnemyLeaps", 5, 0, 20));
         builder.pop();
     }
 }

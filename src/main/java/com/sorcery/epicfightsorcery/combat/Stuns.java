@@ -248,6 +248,30 @@ public final class Stuns {
         return staggers(target, seconds, SorcerySpecials.BOUNCED);
     }
 
+    /** In the clip of {@link #bounce}: his back is on the floor, and from here on he comes up. */
+    private static final float LIES = 0.067F;
+
+    /** The same for one whose back is on the floor already. */
+    public static boolean bouncesUp(LivingEntity target, float seconds) {
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+        if (patch == null || !hasAHumansBody(target)) {
+            return bounce(target, seconds);
+        }
+        if (!apply(target, seconds)) {
+            return false;
+        }
+        patch.playAnimationSynchronized(SorcerySpecials.BOUNCED, -LIES);
+        return true;
+    }
+
+    /**
+     * The head drives him down: he hangs at the brow as long as the impact lasts, and goes over backwards into the floor with whoever holds him there. As with
+     * {@link #bounce}, which takes over when he has hit it. Ask {@link #hasAHumansBody} first.
+     */
+    public static boolean driveDown(LivingEntity target, float seconds) {
+        return staggers(target, seconds, SorcerySpecials.DRIVEN_DOWN_ALIVE);
+    }
+
     /**
      * Kicked off his feet by somebody who comes after him: he folds over to his right, flies, hits the floor, turns up in the air and comes down on his feet.
      * To Epic Fight a stagger like {@link #bounce}, so the next blow finds him all the time. In flight already he flies on. Ask {@link #hasAHumansBody} first.

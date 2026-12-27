@@ -62,6 +62,8 @@ public final class DamageKey {
     public static final DamageKey HEEL_OTHERS_SHARE;
     /** The burst out of the back of whom the Brawler's Final Blow with Focus has met, for those behind him. */
     public static final DamageKey BURST_OTHERS_SHARE;
+    /** The Trickster's Kick Storm with Focus, for everybody beside the one it is meant for. */
+    public static final DamageKey STORM_OTHERS_SHARE;
 
     static {
         for (FightingStyle style : FightingStyle.values()) {
@@ -98,6 +100,9 @@ public final class DamageKey {
         BURST_OTHERS_SHARE = new DamageKey(FightingStyle.STEP_IN, "burstOthersShare", 0.5, 0.0, 1.0,
             "The Final Blow with Focus: the part of the energy damage of the burst each enemy gets who stands behind the one the fist has met.",
             "All of them together get one whole at most. When that one is gone by then the nearest one gets the whole, and the others this part.");
+        STORM_OTHERS_SHARE = new DamageKey(FightingStyle.FOLDING, "stormOthersShare", 0.25, 0.0, 1.0,
+            "The Kick Storm with Focus: the part of each kick, of the heel and of the energy damage that everybody else in front of him gets.",
+            "Of the energy all of them together get one whole at most.");
     }
 
     @Nullable

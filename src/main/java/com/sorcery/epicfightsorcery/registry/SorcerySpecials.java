@@ -26,6 +26,7 @@ import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.SpecialTiming;
 import com.sorcery.epicfightsorcery.special.StanceAnimation;
+import com.sorcery.epicfightsorcery.special.StompPath;
 import java.util.List;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
@@ -178,6 +179,16 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> CHASE_TOP;
     /** Nobody was near: the hand gives way, he slides round on his back and has to get up. */
     public static AnimationAccessor<MissAnimation> CHASE_TOP_MISS;
+    /** With Focus the top travels: from hand to hand through the crowd, and the same last turn at its end. */
+    public static AnimationAccessor<SpecialAnimation> CHASE_TOP_TRAVELS;
+    /** With Focus the leap out of a run goes over whoever stands in front: the drawing of {@link #CHASE_RUN}, but higher and longer in the air ({@link LongLeap}). */
+    public static AnimationAccessor<SpecialAnimation> CHASE_RUN_OVER;
+    /** With Focus the stomp comes down where he looks: the drawing of {@link #CHASE_STOMP} on another way ({@link StompPath#placeHeLooksAt}). */
+    public static AnimationAccessor<SpecialAnimation> CHASE_STOMP_FAR;
+    /** After a kill the leap forward goes on to the next enemy: the drawing of {@link #CHASE_FORWARD}, but from its first picture on he cannot turn away. */
+    public static AnimationAccessor<SpecialAnimation> CHASE_NEXT;
+    /** Whoever the headbutt with Focus drives into the floor alive: the drawing of {@link #DRIVEN_INTO_THE_FLOOR}. */
+    public static AnimationAccessor<LongHitAnimation> DRIVEN_DOWN_ALIVE;
     /** The end of the slow first leap when the kick met nobody: he hops on after his own weight. */
     public static AnimationAccessor<MissAnimation> CHASE_MISS;
     /** The same after {@link #CHASE_RUN}: he comes down, falls forward over his foot and catches himself. */
@@ -288,6 +299,12 @@ public final class SorcerySpecials {
     private static final String DIES_FLIPPED_ID = "biped/skill/dies_flipped_over_an_arm";
     private static final String CHASE_MISS_FILE = "biped/skill/chase_b_forward_miss";
     private static final String CHASE_FORWARD_MISS_ID = "biped/skill/chase_b_forward_leap_miss";
+    private static final String CHASE_FORWARD_FILE = "biped/skill/chase_b_forward";
+    private static final String CHASE_NEXT_ID = "biped/skill/chase_b_forward_to_the_next";
+    private static final String CHASE_STOMP_FILE = "biped/skill/chase_b_air_stomp";
+    private static final String CHASE_STOMP_FAR_ID = "biped/skill/chase_b_air_stomp_far";
+    private static final String DRIVEN_FILE = "biped/skill/driven_into_the_floor";
+    private static final String DRIVEN_DOWN_ALIVE_ID = "biped/skill/driven_down_alive";
     private static final String HAMMER_MISS_FILE = "biped/skill/planted_b_sledge_miss";
     private static final String ELBOW_DROP_FILE = "biped/skill/planted_b_air_drop";
     private static final String ELBOW_DROP_SHORT_ID = "biped/skill/planted_b_air_drop_short";
@@ -555,5 +572,13 @@ public final class SorcerySpecials {
         COUNTER_SLIPS_A_SHOT = builder.nextAccessor("biped/skill/compact_b_gone_from_wait", clip -> StepInSpecials.nobodyHitsHim(0.05F, clip));
         COUNTER_LUNGE = builder.nextAccessor("biped/skill/compact_b_far_lunge", StepInSpecials::lungeFromBehind);
         KICKED_OFF = builder.nextAccessor("biped/skill/kicked_off_the_floor", SpecialFalls::kickedOff);
+        CHASE_TOP_TRAVELS = builder.nextAccessor("biped/skill/chase_b_spinning_top_travels", FoldingSpecials::topTravels);
+        CHASE_RUN_OVER = builder.nextAccessor("biped/skill/chase_b_forward_over", FoldingSpecials::leapOverThem);
+        CHASE_STOMP_FAR = builder.nextAccessor(CHASE_STOMP_FAR_ID, clip ->
+            FoldingSpecials.stomp(clip, StompPath::beginsFar).setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_STOMP_FILE));
+        CHASE_NEXT = builder.nextAccessor(CHASE_NEXT_ID, clip ->
+            FoldingSpecials.leapToTheNext(clip).setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_FORWARD_FILE));
+        DRIVEN_DOWN_ALIVE = builder.nextAccessor(DRIVEN_DOWN_ALIVE_ID, clip -> HeavyImpact.foldsFirst(SpecialFalls.staysAtTheFist(
+            SpecialFalls.bounced(clip).setResourceLocation(EpicFightSorcery.MOD_ID, DRIVEN_FILE)), SpecialFalls.HANGS_AT_THE_BROW, SpecialHit.CHASE_HEADBUTT));
     }
 }

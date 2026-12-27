@@ -388,7 +388,7 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.CHASE_HEADBUTT, SorcerySpecials.CHASE_STOMP, SorcerySpecials.CHASE_STORM,
             SorcerySpecials.CHASE_STORM_HOP, SorcerySpecials.CHASE_OFF_FAR, SorcerySpecials.RISING_UPPERCUT, SorcerySpecials.AIR_KICK,
             SorcerySpecials.ELBOW_DROP, SorcerySpecials.ELBOW_DROP_SHORT, SorcerySpecials.ELBOW_DROP_TURNED, SorcerySpecials.ELBOW_STOMP,
-            SorcerySpecials.AIR_LARIAT));
+            SorcerySpecials.AIR_LARIAT, SorcerySpecials.CHASE_RUN_OVER, SorcerySpecials.CHASE_STOMP_FAR, SorcerySpecials.CHASE_NEXT));
         // Their drawings for somebody near, too.
         clips.addAll(SpecialClips.nearOf(SpecialPhases.DROPKICK));
         clips.addAll(SpecialClips.nearOf(SpecialPhases.CHASE_RUN));
@@ -401,7 +401,7 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.GROUND_WAVE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER,
             SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.SIDE_SWEEP_LEFT, SorcerySpecials.BRACE_ANSWER_STRIKE,
             SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
-            SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_RUSH, SorcerySpecials.CHASE_TOP,
+            SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_RUSH, SorcerySpecials.CHASE_TOP, SorcerySpecials.CHASE_TOP_TRAVELS,
             SorcerySpecials.COUNTER_ANSWER, SorcerySpecials.KNEE_UP));
         for (SpecialPhases phases : SpecialPhases.values()) {
             clips.addAll(SpecialClips.nearOf(phases));
@@ -1193,7 +1193,8 @@ public final class SpecialMoveGameTests {
 
     /** The track "Coord" of a clip's file: rows of a matrix with z up, whose last column is the place. */
     private static TransformSheet wayInTheFile(AnimationAccessor<SpecialAnimation> clip) {
-        String file = "/assets/" + EpicFightSorcery.MOD_ID + "/animmodels/animations/" + clip.registryName().getPath() + ".json";
+        // Not its name: two clips may have one drawing.
+        String file = "/assets/" + EpicFightSorcery.MOD_ID + "/" + clip.get().getLocation().getPath();
         try (InputStream stream = SpecialMoveGameTests.class.getResourceAsStream(file)) {
             JsonObject json = JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(stream, file), StandardCharsets.UTF_8)).getAsJsonObject();
             for (JsonElement element : json.getAsJsonArray("animation")) {
@@ -2797,8 +2798,7 @@ public final class SpecialMoveGameTests {
     /**
      * The author's rule: every special with cursed energy belongs to Mastery, without exception. Before it a full
      * Focus and the energy key change nothing about the special of any style, and a press waits for the next blow. At Mastery
-     * the special takes all of the Focus and sends one impact, however many blows it has; the Trickster's takes his third. Those of the three other
-     * styles have their energy in a new part and send none.
+     * the special takes all of the Focus, the Trickster's his third, and has its energy in a part of its own, so no late impact follows.
      */
     @GameTest(template = "empty")
     public static void onlyAtMasteryASpecialCarriesEnergy(GameTestHelper helper) {
@@ -2830,7 +2830,7 @@ public final class SpecialMoveGameTests {
                 zombie.discard();
                 boolean energy = step.isAtLeast(StyleStep.MASTERY);
                 float expected = !energy ? 1.0F : move.isLeap() ? 2.0F / 3.0F : 0.0F;
-                if (!hit || impacts != (energy && style == FightingStyle.FOLDING ? 1 : 0) || Math.abs(left - expected) > 0.002F || waits == energy) {
+                if (!hit || impacts != 0 || Math.abs(left - expected) > 0.002F || waits == energy) {
                     wrong.add(move.id() + " at " + step.id() + ": hit " + hit + ", impacts " + impacts + ", Focus left " + left + ", the press waits " + waits);
                 }
             }

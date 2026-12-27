@@ -139,7 +139,7 @@ public final class SpecialCast {
     boolean outOfARun;
     /** The Trickster stands on the floor when his storm of kicks begins: a clip of its own, in which he hops up to the first kick. */
     boolean hopsUp;
-    /** Somebody is near: another drawing of the same move. Base pushes with one step in place of three, and out of a run he gathers in place of running. */
+    /** Somebody is near: another drawing of the same move. Base pushes with one step in place of three, and out of a run he gathers in place of running. With Focus also the drawing for whom the Trickster has chosen ({@link TricksterForms}). */
     @Nullable AnimationAccessor<SpecialAnimation> near;
     /** The cartwheel in the middle of a series: the enemy staggers beside him, and this ordinary hit comes next ({@link FollowUps#extendsTheSeries}). */
     boolean extendsTheSeries;

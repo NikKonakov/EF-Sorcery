@@ -234,7 +234,7 @@ public final class HitStopGameTests {
         List<String> wrong = new ArrayList<>();
 
         List<AssetAccessor<? extends StaticAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.COUNTER_ANSWER, SorcerySpecials.SLIDE_KICK,
-            SorcerySpecials.GROUND_WAVE, SorcerySpecials.BRACE_ANSWER_STRIKE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.CHASE_RUN,
+            SorcerySpecials.GROUND_WAVE, SorcerySpecials.BRACE_ANSWER_STRIKE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.CHASE_RUN, SorcerySpecials.CHASE_RUN_OVER,
             SorcerySpecials.CHASE_RUSH, SorcerySpecials.CHASE_STORM_HOP, SorcerySpecials.TWO_HAND_PUSH_NEAR, SorcerySpecials.ELBOW_DROP_SHORT,
             SorcerySpecials.ELBOW_DROP_TURNED, SorcerySpecials.ELBOW_STOMP));
         for (FightingStyle style : FightingStyle.values()) {

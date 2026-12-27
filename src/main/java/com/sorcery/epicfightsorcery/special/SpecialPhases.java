@@ -90,6 +90,8 @@ public enum SpecialPhases {
      * file with the times of the shorter landing would cut that off.
      */
     CHASE_RUN("chaseRunLands", new Lengths(0.56F, 0.43F, 0.50F, 0.60F, 0.90F), 5.0F, 0.30F),
+    /** With Focus: over whoever stands in front. The flight is longer than that of the one before, the rest is the same. */
+    CHASE_RUN_OVER("chaseRunOver", new Lengths(0.56F, 0.61F, 0.50F, 0.60F, 0.90F)),
     CHASE_LEAP("chaseLeap", new Lengths(0.35F, 0.15F, 0.20F, 0.70F, 0.90F)),
     /** The leap down turns over first, so its blow comes later than those of the other two. */
     CHASE_DOWN("chaseLeapDown", new Lengths(0.62F, 0.12F, 0.20F, 0.70F, 0.90F)),

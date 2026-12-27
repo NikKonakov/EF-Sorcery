@@ -417,6 +417,13 @@ class SorceryConfigTest {
         keys.put("strengthened.craterSeconds", 4.0);
         keys.put("strengthened.craterBlocks", 2.0);
         keys.put("strengthened.craterSlowness", 3);
+        keys.put("strengthened.topFindsBlocks", 6.0);
+        keys.put("strengthened.longLeapBlocks", 12.0);
+        keys.put("strengthened.farStompBlocks", 6.0);
+        keys.put("strengthened.farStompHopBlocks", 2.5);
+        keys.put("strengthened.nextEnemyBlocks", 6.0);
+        keys.put("strengthened.nextEnemySeconds", 0.6);
+        keys.put("strengthened.nextEnemyLeaps", 5);
         keys.put("notUsedYet.ladder.control.sparkKills", 5);
         keys.put("notUsedYet.ladder.control.combatMinutes", 60);
         keys.put("notUsedYet.ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));

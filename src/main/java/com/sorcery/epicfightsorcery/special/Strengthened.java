@@ -47,7 +47,7 @@ public final class Strengthened {
     static void begins(ServerPlayerPatch patch, SpecialCast cast) {
         ServerPlayer player = patch.getOriginal();
         cast.form = cast.move == null || isOffForTest(player) ? null
-            : BaseForms.of(cast.move).or(() -> BrawlerForms.of(cast.move)).or(() -> PowerhouseForms.of(cast)).orElse(null);
+            : BaseForms.of(cast.move).or(() -> BrawlerForms.of(cast.move)).or(() -> PowerhouseForms.of(cast)).or(() -> TricksterForms.of(player, cast.move)).orElse(null);
         if (cast.form != null) {
             cast.form.on = cast.withEnergy;
             cast.form.keyWasOn = FocusCharge.asksEnergy(player);
@@ -74,11 +74,11 @@ public final class Strengthened {
 
     /**
      * The gauge is full, and this is a move that delivers the Black Flash, or it has delivered it already: the Black Flash comes, and the Focus stays for the
-     * next special. So nothing of the energy goes into this one, neither a new part nor a late impact. A leap of the chase is left out: there the energy
-     * opens the leap itself.
+     * next special. So nothing of the energy goes into this one, neither a new part nor a late impact. The Trickster's push-off is left out: the long rush
+     * is there only because its energy has been paid.
      */
     static boolean leavesItToTheBlackFlash(ServerPlayer player, SpecialCast cast) {
-        if (cast.move == null || cast.move.isLeap() || isOffForTest(player)) {
+        if (cast.move == null || cast.move == SpecialMove.CHASE_OFF || isOffForTest(player)) {
             return false;
         }
         return cast.flash != null || FlashGauge.isLockedBeforeThisBlow(player) && !Zone.isFull(player)
@@ -119,6 +119,11 @@ public final class Strengthened {
     /** See {@link StrengthenedForm#keepsThemNear}. */
     static boolean keepsThemNear(SpecialCast cast) {
         return cast.form != null && cast.form.keepsThemNear();
+    }
+
+    /** See {@link StrengthenedForm#shareOfTheOthers}. */
+    static float shareOfTheOthers(ServerPlayer player, SpecialCast cast) {
+        return carriesTheEnergy(player, cast) ? cast.form.shareOfTheOthers() : 0.0F;
     }
 
     /** See {@link StrengthenedForm#strikes}. */

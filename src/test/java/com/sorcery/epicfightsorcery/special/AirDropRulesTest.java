@@ -64,4 +64,17 @@ class AirDropRulesTest {
         assertEquals(1.0, AirDropRules.partOf(0.1, 0.2, 0.2), CLOSE);
         assertEquals(1.0, AirDropRules.partOf(0.3, 0.4, 0.2), CLOSE);
     }
+
+    @Test
+    void whoeverIsSlowAtFirstArrivesAtTheSameTime() {
+        // Before he takes off nothing of the way belongs to a tick, and the last tick takes all that is left.
+        assertEquals(0.0, AirDropRules.partOf(-0.2, 0.0, 1.0, 1.4), CLOSE);
+        assertEquals(1.0, AirDropRules.partOf(0.9, 1.1, 1.0, 1.4), CLOSE);
+        assertTrue(AirDropRules.partOf(0.0, 0.25, 1.0, 1.4) < AirDropRules.partOf(0.0, 0.25, 1.0, 1.0));
+        double left = 1.0;
+        for (int tick = 0; tick < 5; tick++) {
+            left -= left * AirDropRules.partOf(tick / 10.0, (tick + 1) / 10.0, 1.0, 1.4);
+        }
+        assertEquals(1.0 - Math.pow(0.5, 1.4), left, CLOSE);
+    }
 }

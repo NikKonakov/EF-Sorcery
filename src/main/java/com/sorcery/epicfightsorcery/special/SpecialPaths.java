@@ -225,6 +225,12 @@ public final class SpecialPaths {
         return Math.max(0.0, room);
     }
 
+    /** Is there room above him for a part high in the air ({@code strengthened.roomAboveBlocks})? */
+    static boolean hasRoomAbove(LivingEntity who) {
+        double needed = SorceryConfig.STRENGTHENED.roomAboveBlocks.get();
+        return roomAbove(who, who.position(), needed) >= needed;
+    }
+
     /**
      * A leap from standing, as long as drawn, that stops at the first one in front of where he is now and looks now.
      * Whoever is near shortens all that is left evenly, and what he has gone already stays as it is.

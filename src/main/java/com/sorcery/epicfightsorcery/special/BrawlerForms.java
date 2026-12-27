@@ -319,12 +319,7 @@ final class BrawlerForms {
         @Override
         boolean isUselessOn(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target) {
             ServerPlayer player = patch.getOriginal();
-            return !Stuns.canBeStunned(target) || met == null && (SpecialBlows.isGuardingAgainst(target, player) || !hasRoomAbove(player) || !hasRoomAbove(target));
-        }
-
-        private static boolean hasRoomAbove(LivingEntity who) {
-            double needed = SorceryConfig.STRENGTHENED.roomAboveBlocks.get();
-            return SpecialPaths.roomAbove(who, who.position(), needed) >= needed;
+            return !Stuns.canBeStunned(target) || met == null && (SpecialBlows.isGuardingAgainst(target, player) || !SpecialPaths.hasRoomAbove(player) || !SpecialPaths.hasRoomAbove(target));
         }
 
         @Override

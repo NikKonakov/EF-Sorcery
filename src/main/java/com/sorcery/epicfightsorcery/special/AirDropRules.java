@@ -96,6 +96,15 @@ public final class AirDropRules {
         return end - from <= 0.0001 ? 1.0 : clamp((to - from) / (end - from));
     }
 
+    /**
+     * The same, for one who is slow at first.
+     *
+     * @param later 1 = evenly; more = little of the way at the beginning
+     */
+    static double partOf(double from, double to, double end, double later) {
+        return partOf(Math.pow(Math.max(0.0, from), later), Math.pow(Math.max(0.0, to), later), Math.pow(end, later));
+    }
+
     private static double clamp(double share) {
         return Math.max(0.0, Math.min(1.0, share));
     }

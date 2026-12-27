@@ -21,7 +21,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * What one special becomes with Focus: the same move, and a new part. One object for each special that begins, so what it has to remember is in its
- * fields. The forms of a style stand together in one file ({@link BaseForms}, {@link BrawlerForms}, {@link PowerhouseForms}); {@link Strengthened} is the only one
+ * fields. The forms of a style stand together in one file ({@link BaseForms}, {@link BrawlerForms}, {@link PowerhouseForms}, {@link TricksterForms}); {@link Strengthened} is the only one
  * who calls them.
  * <ul>
  *   <li>The energy is in the new part. No late second impact comes on top of it.</li>
@@ -111,7 +111,12 @@ abstract class StrengthenedForm {
         return false;
     }
 
-    /** The clip of its new part has come to its blow: one of those that meet nobody themselves ({@link SpecialAims#tearOutTheWave}). */
+    /** The part of every blow that whoever else stands in front of him gets, in a move that is meant for one ({@link SpecialAims#kickInAStorm}); 0 for nobody else. */
+    float shareOfTheOthers() {
+        return 0.0F;
+    }
+
+    /** The clip of its new part has come to its blow: one of those that meet nobody themselves ({@link SpecialAims#tearOutTheWave}, {@link DrivenDown}). */
     void strikes(ServerPlayerPatch patch, SpecialCast cast) {}
 
     /** Focus was pressed only now, in the middle of the move, and it is still in time. */
@@ -179,10 +184,14 @@ abstract class StrengthenedForm {
 
     /**
      * What this special takes from the Focus at this step, 0 to 1: the same as one with a late second impact, and nothing of what its own blow has
-     * filled. 0 when the Focus holds too little by now.
+     * filled. A leap of the Trickster has the price of every leap. 0 when the Focus holds too little by now.
      */
     static float price(ServerPlayer player, SpecialCast cast) {
         SorceryData data = SorceryPlayers.get(player);
+        if (cast.move != null && cast.move.isLeap()) {
+            float share = SorceryConfig.SPECIAL.chaseLimits().focusShare();
+            return SpecialRules.holds(Math.max(0.0F, data.getFocus() - cast.focusGained), share) ? share : 0.0F;
+        }
         return DivergentFistRules.planSpecial(data.getStyleStep(), Math.max(0.0F, data.getFocus() - cast.focusGained), true, true,
             SorceryConfig.divergentTuning()).focusSpent();
     }

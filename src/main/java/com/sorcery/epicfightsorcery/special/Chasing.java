@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.ce.FocusCue;
+import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -24,6 +25,8 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -55,6 +58,7 @@ public final class Chasing {
     /** Called by {@link SpecialMoves#init}. */
     static void init() {
         EpicFightEventHooks.Entity.TAKE_DAMAGE_POST.registerEvent(Chasing::afterDamageTaken);
+        NeoForge.EVENT_BUS.addListener(Chasing::onDeath);
     }
 
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
@@ -363,6 +367,72 @@ public final class Chasing {
         end(player, "The chase is over: the leap hit nobody.");
     }
 
+    // =====================================================================
+    // After a kill
+    // =====================================================================
+
+    /** How much higher or lower the next enemy may stand, and how deep the floor may lie on the way to him. */
+    private static final double SAME_LEVEL = 1.0;
+    private static final double FLOOR = 2.5;
+
+    /** Server. A blow of his own or a second impact has killed: whether a leap goes on from there is asked when the blow is over ({@link #tick}). */
+    private static void onDeath(LivingDeathEvent event) {
+        if (event.getSource().getEntity() instanceof ServerPlayer player && event.getSource().getDirectEntity() == player && event.getEntity() != player
+                && SorceryPlayers.fightingStyleInUse(player).filter(ChaseRules::chases).isPresent() && !Strengthened.isOffForTest(player)) {
+            of(player).hasKilled = true;
+        }
+    }
+
+    /** Server. The nearest enemy to whom he can leap from here: in reach, on the same floor, in sight, and nobody and nothing in between. */
+    static Optional<LivingEntity> nextOneFrom(ServerPlayer player) {
+        double reach = SorceryConfig.STRENGTHENED.nextEnemyBlocks.get();
+        return FloorWave.touched(player, player.position(), reach).stream().filter(other -> FloorWave.isEnemyOf(player, other) && canLeapTo(player, other)).findFirst();
+    }
+
+    static boolean canLeapTo(ServerPlayer player, LivingEntity other) {
+        double reach = SorceryConfig.STRENGTHENED.nextEnemyBlocks.get();
+        return other.isAlive() && other.level() == player.level() && other.position().subtract(player.position()).horizontalDistance() <= reach + 1.0
+            && Math.abs(other.getY() - player.getY()) <= SAME_LEVEL && player.hasLineOfSight(other)
+            && SpecialPaths.whoIsAhead(player, SpecialPaths.yawTo(player, other), reach + 1.0).filter(first -> first.who() == other).isPresent()
+            && SpecialPaths.canRunTo(player, other.position(), FLOOR);
+    }
+
+    /** Server. Once a tick: the kill of this tick opens the way to the next enemy, and that way closes in time. */
+    private static void goesOnAfterAKill(ServerPlayerPatch patch, ChaseState chase) {
+        ServerPlayer player = patch.getOriginal();
+        if (chase.hasKilled || chase.nextEnemy().isPresent()) {
+            chase.energy(canPay(player), SorceryConfig.SPECIAL.chaseLimits());
+        }
+        if (chase.hasKilled) {
+            chase.hasKilled = false;
+            chase.settle(now(player), SorceryConfig.SPECIAL.chaseLimits());
+            if (SorceryPlayers.get(player).getStyleStep().isAtLeast(SorceryConfig.SPECIAL.energyFrom())) {
+                nextOneFrom(player).ifPresent(enemy -> chase.goesOnTo(enemy.getId(), now(player) + Math.round(SorceryConfig.STRENGTHENED.nextEnemySeconds.get() * 20.0),
+                    SorceryConfig.STRENGTHENED.nextEnemyLeaps.get()));
+            }
+        }
+        if (chase.nextEnemy().isPresent()) {
+            if (chase.isTooLateForTheNext(now(player)) && !SpecialMoves.isPlaying(patch, chase.openInClip)) {
+                chase.nextEnemyIs(OptionalInt.empty());
+            } else if (!(player.level().getEntity(chase.nextEnemy().getAsInt()) instanceof LivingEntity enemy) || !canLeapTo(player, enemy)) {
+                chase.nextEnemyIs(nextOneFrom(player).map(other -> OptionalInt.of(other.getId())).orElse(OptionalInt.empty()));
+            }
+        }
+        putsTheCooldownAside(player, chase);
+    }
+
+    /** That leap is not one more of the same at the same enemy, so it does not wait. When he does not leap, or cannot pay, the cooldown is where it was. */
+    private static void putsTheCooldownAside(ServerPlayer player, ChaseState chase) {
+        boolean goesOn = chase.nextEnemy().isPresent() && chase.canPayNext();
+        if (goesOn && chase.putAside == null) {
+            chase.putAside = SpecialCooldowns.of(player, SpecialMove.CHASE_FORWARD).orElse(null);
+            SpecialCooldowns.end(player, List.of(SpecialMove.CHASE_FORWARD));
+        } else if (!goesOn && chase.putAside != null) {
+            SpecialCooldowns.putBack(player, chase.putAside);
+            chase.putAside = null;
+        }
+    }
+
     private static void afterDamageTaken(TakeDamageEvent.Post event) {
         // Somebody's blow or shot. Hunger, fire and a fall do not stop him, and neither do thorns: they
         // answer his own hit in the same tick, so no leap could ever follow one.
@@ -398,7 +468,7 @@ public final class Chasing {
     private static FocusCue cue(ServerPlayer player, ChaseState chase) {
         ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
         boolean waits = patch != null && SpecialPress.styleInHand(patch).filter(ChaseRules::chases).isPresent()
-            && chase.leapWaitingForEnergy().filter(leap -> SpecialCooldowns.isReady(player, leap)).isPresent();
+            && (chase.nextEnemy().isPresent() || chase.leapWaitingForEnergy().filter(leap -> SpecialCooldowns.isReady(player, leap)).isPresent());
         if (!waits && patch != null) {
             return Strengthened.cue(patch);
         }
@@ -407,7 +477,8 @@ public final class Chasing {
 
     /** Server. Is the way open for a leap? Then {@link #tick} has to close it in time. Public for the GameTests. */
     public static boolean isOpen(ServerPlayer player) {
-        return of(player).isWayOpen();
+        ChaseState chase = of(player);
+        return chase.isWayOpen() || chase.hasKilled || chase.putAside != null;
     }
 
     /**
@@ -416,6 +487,7 @@ public final class Chasing {
     static void tick(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         ChaseState chase = of(player);
+        goesOnAfterAKill(patch, chase);
         if (chase.isWayOpen()) {
             // The key goes on and off and the Focus changes while the way is open: the next leap is given only while it can be paid.
             chase.energy(canPay(player), SorceryConfig.SPECIAL.chaseLimits());

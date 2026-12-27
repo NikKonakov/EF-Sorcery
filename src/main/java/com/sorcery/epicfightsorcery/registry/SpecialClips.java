@@ -136,6 +136,11 @@ public final class SpecialClips {
         return new Miss(SorcerySpecials.CHASE_STORM_MISS, FoldingSpecials.STORM_MISSED + FoldingSpecials.STORM_HOP_TAKES);
     }
 
+    /** The end of {@link SorcerySpecials#CHASE_RUN_OVER} when he was gone, or gave way. */
+    public static Miss missOfTheLeapOverThem() {
+        return new Miss(SorcerySpecials.CHASE_RUN_MISS, FoldingSpecials.OVER_KICKED);
+    }
+
     /** The end of {@link SorcerySpecials#TWO_HAND_PUSH_NEAR} when it met nobody. */
     public static Miss missOfThePushWithOneStep() {
         return new Miss(SorcerySpecials.TWO_HAND_PUSH_MISS, PlainSpecials.PUSHED_NEAR);

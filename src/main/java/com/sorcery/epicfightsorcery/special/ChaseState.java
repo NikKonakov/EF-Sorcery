@@ -25,6 +25,9 @@ import javax.annotation.Nullable;
  * holds a leap's share, and is asked again when it begins. So one short press never gives three leaps for the
  * price of one.
  * <p>
+ * <b>The enemy dies.</b> Then a paid leap goes on to the next one ({@link #nextEnemy}): the count begins anew with him, but all leaps together have a limit
+ * of their own. For a moment that way stays open also when the clip of the kill is over. Without payment the kill opens what every hit opens.
+ * <p>
  * The follow-ups of the other styles are kept here too ({@link #hitOpens}): nothing is counted or paid for them.
  * <p>
  * Plain Java without a Minecraft import. Time is the level's game time in ticks. Kept in
@@ -47,6 +50,12 @@ public final class ChaseState {
     /** The same after a hit of a style that has no chase: {@link FollowUps} and nothing else decides. Null = nothing follows. */
     @Nullable private FollowUpChoice afterHit;
 
+    /** To whom the leap goes on after a kill; empty when nobody was killed, or nobody else is near. */
+    private OptionalInt nextEnemy = OptionalInt.empty();
+    private long nextEnemyUntil;
+    /** All leaps since the chase began, whoever they were for. */
+    private int leapsAtAll;
+
     private OptionalInt struckLast = OptionalInt.empty();
     private OptionalInt struckBefore = OptionalInt.empty();
 
@@ -54,6 +63,10 @@ public final class ChaseState {
     // client knows, also until when the special key is the counter after a parry or the Zone after a block, and the Zone rests (in any style; they belong to no chase).
     OptionalInt strikerId = OptionalInt.empty();
     @Nullable String openInClip;
+    /** He has killed somebody in this tick: once it is known what else that blow opens, the next enemy is looked for. */
+    boolean hasKilled;
+    /** The cooldown of the leap forward, put aside while it goes on to the next enemy; it comes back when he does not leap. */
+    @Nullable SpecialCooldown putAside;
     /** The clip of a special that has gone on with the series: in it the series is still running. */
     @Nullable String seriesClip;
     @Nullable FollowUpChoice sentNext;
@@ -77,6 +90,7 @@ public final class ChaseState {
     /** An ordinary hit of the style landed. */
     void hitLanded(ChaseRules.Opening opening, boolean canPay, long now, ChaseRules.Limits limits) {
         afterHit = null;
+        nextEnemy = OptionalInt.empty();
         hits(canPay, now, limits);
         Optional<ChaseRules.Opening> keys = Optional.of(opening).filter(hit -> limits.movementKeys());
         // The way is open for as many leaps as a chase has. Whether the next one is given is asked when the key asks: choice().
@@ -167,6 +181,38 @@ public final class ChaseState {
     }
 
     /**
+     * The enemy is dead, and this one may be the next.
+     *
+     * @param most leaps in one chase, whoever they are for. When he has had them nothing happens
+     */
+    void goesOnTo(int enemy, long until, int most) {
+        if (leapsAtAll < most) {
+            nextEnemy = OptionalInt.of(enemy);
+            nextEnemyUntil = until;
+        }
+    }
+
+    /** The entity id of whom the leap goes on to; empty when none does. Asked before {@link #leapBegins}, which forgets it. */
+    OptionalInt nextEnemy() {
+        return nextEnemy;
+    }
+
+    /** Another one in his place: the one before has died or gone, or nobody is left. The time is not longer for it. */
+    void nextEnemyIs(OptionalInt enemy) {
+        nextEnemy = enemy;
+    }
+
+    boolean isTooLateForTheNext(long now) {
+        return now > nextEnemyUntil;
+    }
+
+    /** Was it a hit in the middle of the series that has opened the way, landed or stopped by a guard? Asked before {@link #leapBegins}. */
+    boolean isInTheSeries() {
+        FollowUpChoice open = anew != null ? anew : next;
+        return open != null && open.keys().filter(hit -> hit == ChaseRules.Opening.COMBO || hit == ChaseRules.Opening.BLOCKED).isPresent();
+    }
+
+    /**
      * A leap begins. Returns its number in the chase, or 0 for the special out of standing or a run when it belongs to
      * none: the last chase ended a moment ago, or this leap would have to be paid and is not.
      *
@@ -174,11 +220,19 @@ public final class ChaseState {
      *               and takes its share when it lands
      */
     int leapBegins(SpecialMove leap, boolean canPay, long now, ChaseRules.Limits limits) {
+        boolean goesOnToTheNext = nextEnemy.isPresent() && canPay;
+        int leapsBefore = leapsAtAll;
         settle(now, limits);
+        if (goesOnToTheNext) {
+            // With him the count begins anew, or he would fall over at once. That of all leaps goes on.
+            clear();
+            leapsAtAll = leapsBefore;
+        }
         energy(canPay, limits);
         boolean afterAHit = anew != null;
         next = null;
         anew = null;
+        nextEnemy = OptionalInt.empty();
         if (!over && afterAHit && !ChaseRules.goesOn(leaps, canPay, limits)) {
             // The hit before it begins a new chase, and this is its first leap.
             clear();
@@ -190,6 +244,7 @@ public final class ChaseState {
             return 0;
         }
         leaps++;
+        leapsAtAll++;
         last = leap;
         lastLeapAt = now;
         return leaps;
@@ -226,6 +281,7 @@ public final class ChaseState {
         next = null;
         anew = null;
         afterHit = null;
+        nextEnemy = OptionalInt.empty();
         if (leaps > 0) {
             // Only a hit begins a new one, or a leap without a hit when this one is forgotten: see settle.
             over = true;
@@ -242,7 +298,7 @@ public final class ChaseState {
         next = null;
         anew = null;
         afterHit = null;
-        if (leaps > 0 && leaps >= plainLeaps && !paid) {
+        if (nextEnemy.isEmpty() && leaps > 0 && leaps >= plainLeaps && !paid) {
             end();
         }
     }
@@ -261,10 +317,12 @@ public final class ChaseState {
 
     private void clear() {
         leaps = 0;
+        leapsAtAll = 0;
         last = null;
         over = false;
         next = null;
         anew = null;
+        nextEnemy = OptionalInt.empty();
     }
 
     /** What the key gives now without a movement key, or null when no leap may follow. */
@@ -283,12 +341,19 @@ public final class ChaseState {
         if (afterHit != null) {
             return afterHit;
         }
+        if (nextEnemy.isPresent() && paid) {
+            return ontoTheNext();
+        }
         return next != null && (leaps < plainLeaps || paid) ? next : plainLeaps > 0 ? anew : null;
+    }
+
+    private static FollowUpChoice ontoTheNext() {
+        return leap(SpecialMove.CHASE_FORWARD, Optional.empty(), Optional.empty());
     }
 
     /** Is the way open for a leap, paid for or not, or for the follow-up of another style? {@link Chasing} closes it in time also while the leap cannot be paid. */
     boolean isWayOpen() {
-        return next != null || anew != null || afterHit != null;
+        return next != null || anew != null || afterHit != null || nextEnemy.isPresent();
     }
 
     /** Leaps so far, the one that is running included. */
@@ -304,15 +369,16 @@ public final class ChaseState {
     /**
      * Does a leap wait for the energy key alone? The way is open for the next leap of this chase, the chase has had its plain
      * leaps, and no plain leap of a new chase is open beside it: without the key the special key gives no leap now, with it the
-     * next one. After an ordinary hit a plain leap of a new chase is open too, unless the config gives no plain leaps at all.
+     * next one. After an ordinary hit a plain leap of a new chase is open too, unless the config gives no plain leaps at all. The leap to the next enemy
+     * always waits for it.
      */
     boolean waitsForEnergy() {
-        return afterHit == null && next != null && leaps >= plainLeaps && (anew == null || plainLeaps == 0);
+        return afterHit == null && nextEnemy.isPresent() || afterHit == null && next != null && leaps >= plainLeaps && (anew == null || plainLeaps == 0);
     }
 
     /** The leap that waits for the energy key alone ({@link #waitsForEnergy}), or empty when none does. */
     Optional<SpecialMove> leapWaitingForEnergy() {
-        return waitsForEnergy() ? next.fits() : Optional.empty();
+        return !waitsForEnergy() ? Optional.empty() : nextEnemy.isPresent() ? ontoTheNext().fits() : next.fits();
     }
 
     public boolean isOver() {

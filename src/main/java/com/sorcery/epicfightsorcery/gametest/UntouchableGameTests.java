@@ -275,7 +275,8 @@ public final class UntouchableGameTests {
                 wrong.add(clip.registryName() + " has " + has + " and should have " + meant);
             }
             // A clip with several blows for one enemy has a second part. The next one that is added is asked for here.
-            if (clip.get().phases.length > 1 && has == null) {
+            // The top that travels goes through a crowd, and what hits him there hurts him.
+            if (clip.get().phases.length > 1 && has == null && clip != SorcerySpecials.CHASE_TOP_TRAVELS) {
                 wrong.add(clip.registryName() + " has " + clip.get().phases.length + " blows and no second part");
             }
         }

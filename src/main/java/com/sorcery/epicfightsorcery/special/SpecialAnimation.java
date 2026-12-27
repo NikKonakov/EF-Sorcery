@@ -362,6 +362,13 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         return this;
     }
 
+    /** Up to this moment of the clip his body goes on turning to where the player looks, and his way with it. */
+    public SpecialAnimation steersUntil(float time) {
+        this.stateSpectrumBlueprint.removeState(EntityState.TURNING_LOCKED);
+        this.stateSpectrumBlueprint.newTimePair(time, timing.opens()).addState(EntityState.TURNING_LOCKED, true);
+        return this;
+    }
+
     /** No ordinary hit before this moment of the clip, also when he is free for everything else. */
     public void givesNoPunchUntil(float time) {
         this.stateSpectrumBlueprint.newTimePair(0.0F, time).addState(EntityState.COMBO_ATTACKS_DOABLE, false);

@@ -261,7 +261,8 @@ public final class SpecialMoves {
             : afterADodge != null && clip.later() != null ? clip.later().skips() : clip.leavesOut();
         // A negative time lets a clip begin later on its own timeline.
         patch.playAnimationSynchronized(clipOf(cast), -cast.leavesOut);
-        striker.or(() -> Optional.ofNullable(cast.turnsTo)).ifPresent(enemy -> patch.setModelYRot(SpecialPaths.yawTo(player, enemy), true));
+        // Whom the move itself was meant for comes before whoever he has just dodged.
+        Optional.<Entity>ofNullable(cast.turnsTo).or(() -> striker).ifPresent(enemy -> patch.setModelYRot(SpecialPaths.yawTo(player, enemy), true));
         if (afterADodge != null) {
             patch.setModelYRot(afterADodge.yaw(), true);
             StyleDefense.dodgeIsAnswered(player);
@@ -549,6 +550,7 @@ public final class SpecialMoves {
         return cast.ran ? Optional.of(SpecialClips.missOfTheChase())
             : cast.flipsFar ? Optional.of(SpecialClips.missOfTheRush()).filter(miss -> cast.part != SpecialCast.Part.MOVE)
             : cast.hopsUp ? Optional.of(SpecialClips.missOfTheHop())
+            : cast.near == SorcerySpecials.CHASE_RUN_OVER ? Optional.of(SpecialClips.missOfTheLeapOverThem())
             : cast.near == SorcerySpecials.TWO_HAND_PUSH_NEAR ? Optional.of(SpecialClips.missOfThePushWithOneStep())
             : SpecialClips.missOf(cast.move, cast.toTheLeft, cast.outOfARun);
     }
@@ -607,7 +609,7 @@ public final class SpecialMoves {
     private static void onFall(LivingFallEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && castOf(player).part != SpecialCast.Part.OVER) {
             double safe = AirDrop.waitsWithTheFall(player, castOf(player)) ? event.getDistance() : switch (castOf(player).move) {
-                case CHASE_STOMP -> SorceryConfig.SPECIAL.stompHop.get();
+                case CHASE_STOMP -> Math.max(SorceryConfig.SPECIAL.stompHop.get(), castOf(player).form == null ? 0.0 : castOf(player).form.safeFall());
                 case RISING_UPPERCUT -> SorceryConfig.SPECIAL.uppercutHeight.get();
                 case null, default -> castOf(player).form == null ? 0.0 : castOf(player).form.safeFall();
             };

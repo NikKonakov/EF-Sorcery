@@ -435,6 +435,93 @@ class ChaseRulesTest {
         }
     }
 
+    /** All leaps of one chase together, whoever they are for. */
+    private static final int MOST = 5;
+    private static final int NEXT = 7;
+
+    /** The last hit of the series has killed, and somebody else is near until tick 1012. */
+    private static ChaseState killedAt1000(boolean canPay) {
+        ChaseState chase = new ChaseState();
+        chase.hitLanded(Opening.LAST, canPay, 1000L, LIMITS);
+        chase.goesOnTo(NEXT, 1012L, MOST);
+        return chase;
+    }
+
+    @Test
+    void afterAKillAPaidLeapGoesOnToTheNextEnemy() {
+        ChaseState chase = killedAt1000(PAID);
+        assertEquals(SpecialMove.CHASE_FORWARD, chase.next(), "and not the headbutt, which has nobody left");
+        assertEquals(OptionalInt.of(NEXT), chase.nextEnemy());
+        assertEquals(1, chase.leapBegins(chase.next(), PAID, 1005L, LIMITS));
+        assertEquals(OptionalInt.empty(), chase.nextEnemy(), "one leap for one kill");
+        chase.leapLanded(STANDS, PAID, 1013L, LIMITS);
+        assertEquals(SpecialMove.CHASE_UP, chase.next(), "with him the chase goes on as with the first");
+    }
+
+    @Test
+    void withoutPaymentAKillOpensWhatEveryHitOpens() {
+        ChaseState chase = killedAt1000(PLAIN);
+        assertEquals(SpecialMove.CHASE_HEADBUTT, chase.next());
+        assertTrue(chase.waitsForEnergy());
+        assertEquals(Optional.of(SpecialMove.CHASE_FORWARD), chase.leapWaitingForEnergy());
+        // The key goes down in time, and up again.
+        chase.energy(PAID, LIMITS);
+        assertEquals(SpecialMove.CHASE_FORWARD, chase.next());
+        chase.energy(PLAIN, LIMITS);
+        assertEquals(SpecialMove.CHASE_HEADBUTT, chase.next());
+    }
+
+    @Test
+    void theNextEnemyMayBeSomebodyElseByThen() {
+        ChaseState chase = killedAt1000(PAID);
+        assertFalse(chase.isTooLateForTheNext(1012L));
+        assertTrue(chase.isTooLateForTheNext(1013L));
+        chase.nextEnemyIs(OptionalInt.of(8));
+        assertEquals(OptionalInt.of(8), chase.nextEnemy());
+        assertTrue(chase.isTooLateForTheNext(1013L), "nobody waits longer for him");
+        // Nobody is left: the hit itself still counts.
+        chase.nextEnemyIs(OptionalInt.empty());
+        assertEquals(SpecialMove.CHASE_HEADBUTT, chase.next());
+        // Another hit has landed by then: it decides.
+        chase.goesOnTo(NEXT, 1012L, MOST);
+        chase.hitLanded(Opening.COMBO, PAID, 1008L, LIMITS);
+        assertEquals(OptionalInt.empty(), chase.nextEnemy());
+    }
+
+    @Test
+    void theCountBeginsAnewWithEachOneButNotForEver() {
+        ChaseState chase = new ChaseState();
+        chase.hitLanded(Opening.COMBO, PAID, 1000L, LIMITS);
+        long now = 1000L;
+        for (int leap = 1; leap <= MOST; leap++) {
+            chase.goesOnTo(NEXT + leap, now + 12L, MOST);
+            assertEquals(OptionalInt.of(NEXT + leap), chase.nextEnemy(), "leap " + leap);
+            assertEquals(1, chase.leapBegins(chase.next(), PAID, now + 2L, LIMITS));
+            now += 10L;
+            chase.leapLanded(STANDS, PAID, now, LIMITS);
+        }
+        chase.goesOnTo(NEXT, now + 12L, MOST);
+        assertEquals(OptionalInt.empty(), chase.nextEnemy(), "he has had " + MOST);
+        // When the chase is over another one has its own.
+        chase.end();
+        chase.goesOnTo(NEXT, now + 200L, MOST);
+        chase.hitLanded(Opening.COMBO, PAID, now + 100L, LIMITS);
+        chase.goesOnTo(NEXT, now + 200L, MOST);
+        assertEquals(OptionalInt.of(NEXT), chase.nextEnemy());
+    }
+
+    @Test
+    void onlyAHitInTheMiddleOfTheSeriesLetsItGoOn() {
+        assertTrue(hitAt1000(PAID).isInTheSeries());
+        ChaseState last = new ChaseState();
+        last.hitLanded(Opening.LAST, PAID, 1000L, LIMITS);
+        assertFalse(last.isInTheSeries());
+        assertFalse(new ChaseState().isInTheSeries());
+        ChaseState blocked = new ChaseState();
+        blocked.hitBlocked(PAID, 1000L, LIMITS);
+        assertTrue(blocked.isInTheSeries());
+    }
+
     @Test
     void theNumbersCanBeChanged() {
         Limits none = new Limits(1, 0, 0.5F, 40, true);

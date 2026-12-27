@@ -50,16 +50,7 @@ public final class SpecialEffects {
      * @param from  where the blow comes from; null when nobody asks
      */
     static void staysOnTheSpot(LivingEntity target, SpecialHit hit, float share, @Nullable Vec3 from) {
-        target.stopUsingItem();
-        if (target instanceof ServerPlayer player && EpicFightCapabilities.getServerPlayerPatch(player) instanceof ServerPlayerPatch patch
-                && patch.getHoldingSkill() instanceof GuardSkill guard) {
-            // As Epic Fight itself ends a skill that is held; the player's own client is told, or it would go on holding.
-            patch.getSkillContainerFor(guard).ifPresent(slot -> {
-                guard.cancelOnServer(slot, null);
-                EpicFightNetworkManager.sendToPlayer(SPSkillFeedback.expired(slot.getSlot()), player);
-            });
-            patch.resetHolding();
-        }
+        guardGoesDown(target);
         HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
         if (patch != null && !Stuns.isKnockedDown(target) && patch.getStunShield() <= 0.0F) {
             if (hit.fellsWhoeverBlocks()) {
@@ -69,6 +60,20 @@ public final class SpecialEffects {
             } else {
                 staggersFor(target, SorceryConfig.SPECIAL.brokenBlockSeconds(hit) * share);
             }
+        }
+    }
+
+    /** The shield or the guard he holds up is down. Whatever the blow does to him comes after it. */
+    static void guardGoesDown(LivingEntity target) {
+        target.stopUsingItem();
+        if (target instanceof ServerPlayer player && EpicFightCapabilities.getServerPlayerPatch(player) instanceof ServerPlayerPatch patch
+                && patch.getHoldingSkill() instanceof GuardSkill guard) {
+            // As Epic Fight itself ends a skill that is held; the player's own client is told, or it would go on holding.
+            patch.getSkillContainerFor(guard).ifPresent(slot -> {
+                guard.cancelOnServer(slot, null);
+                EpicFightNetworkManager.sendToPlayer(SPSkillFeedback.expired(slot.getSlot()), player);
+            });
+            patch.resetHolding();
         }
     }
 

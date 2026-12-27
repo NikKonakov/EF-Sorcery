@@ -90,6 +90,13 @@ public final class SpecialCooldowns {
         keep(player, kept(player).stream().filter(one -> !moves.contains(one.move())).toList());
     }
 
+    /** Server. This one goes on waiting where it was. Nothing happens when it is over by now, or another has begun. */
+    static void putBack(ServerPlayer player, SpecialCooldown cooldown) {
+        if (!cooldown.isOver(now(player)) && isReady(player, cooldown.move()) && !isOffForTest(player)) {
+            keep(player, Stream.concat(of(player).stream(), Stream.of(cooldown)).toList());
+        }
+    }
+
     /** Server. Does this player do without cooldowns, to test? */
     public static boolean isOffForTest(ServerPlayer player) {
         // Asked with hasData first, so that nothing is made for a player who never used it.

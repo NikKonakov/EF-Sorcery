@@ -40,6 +40,10 @@ public final class DrivenDown {
     /** The moment of that clip at which the body hits the floor. */
     public static void meetsTheFloor(ServerPlayerPatch patch) {
         SpecialCast cast = SpecialMoves.castOf(patch.getOriginal());
+        if (cast.part == SpecialCast.Part.NEW) {
+            Strengthened.strikes(patch, cast); // With Focus: the one he drives down lives.
+            return;
+        }
         if (cast.part != SpecialCast.Part.DRIVES_DOWN || cast.drivenAt == null) {
             return;
         }
