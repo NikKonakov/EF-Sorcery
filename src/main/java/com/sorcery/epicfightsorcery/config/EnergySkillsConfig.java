@@ -66,7 +66,7 @@ public final class EnergySkillsConfig {
 
         builder.comment("The skills of cursed energy: what the violet bar is spent on. Every price is a share of the full bar, 0 to 1.",
             "All numbers are first values and not balanced yet. With too little energy a skill does not come, and nothing is taken.",
-            "Outburst, Thorns, Quick legs, Redirect and Pierce come only while the skill key is held (mouse button 5 by default): it is a key of its own,",
+            "Outburst, Thorns, Quick legs, Pierce and the Redirect come only while the skill key is held (mouse button 5 by default): it is a key of its own,",
             "not the energy key, and with energyKey.toggle a press switches it on and the next press off.").push("energySkills");
         refillPauseSeconds = file.track(builder
             .comment("Seconds after a payment in which the bar does not refill by itself. Hits still fill it.")
@@ -153,8 +153,9 @@ public final class EnergySkillsConfig {
         builder.comment("Redirect: a parry with the skill key on leads the blow into the enemy beside the attacker. The two then fight each other for a while.",
             "Such a parry does not fill the Focus. With nobody beside the attacker it is the plain parry and nothing is paid.").push("redirect");
         redirectOn = file.track(builder
-            .comment("false = Sorcerers do not have this skill.")
-            .define("redirectOn", true));
+            .comment("true = every Sorcerer has this skill. Off: the author keeps it as an idea (docs/unused-moves/redirect.md).",
+                "A tester tries it with the switch \"Redirect\" of the test menu.")
+            .define("redirectOn", false));
         redirectPrice = file.track(builder
             .comment("Its price as a share of the full bar: 0.25 = a quarter.")
             .defineInRange("redirectPrice", 0.25, 0.0, 1.0));

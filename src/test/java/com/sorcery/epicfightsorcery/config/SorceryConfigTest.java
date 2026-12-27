@@ -104,7 +104,7 @@ class SorceryConfigTest {
         keys.put("energySkills.quickLegs.quickLegsPrice", 0.15);
         keys.put("energySkills.quickLegs.quickLegsBlocks", 1.6);
         keys.put("energySkills.quickLegs.quickLegsSpeed", 1.4);
-        keys.put("energySkills.redirect.redirectOn", true);
+        keys.put("energySkills.redirect.redirectOn", false);
         keys.put("energySkills.redirect.redirectPrice", 0.25);
         keys.put("energySkills.redirect.redirectReach", 2.0);
         keys.put("energySkills.redirect.redirectSeconds", 4.0);

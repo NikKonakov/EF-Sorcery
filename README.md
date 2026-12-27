@@ -118,7 +118,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── fx/                          # one message that tells clients what a move with cursed energy did, to draw it
 ├── cemoves/                     # CE Guard with its parry and the locked guard slot, the bare-hand guard, the dash out of a block
 ├── defense/                     # block, parry, counter, dash and dodge of each bare-hand fighting style
-├── energy/                      # the skills of cursed energy: what the violet bar is spent on, one class for each (Outburst, Thorns, Break free, Quick legs, Redirect, Pierce, Rebound, Borrowed time)
+├── energy/                      # the skills of cursed energy: what the violet bar is spent on, one class for each (Outburst, Thorns, Break free, Quick legs, Pierce, Rebound, Borrowed time; and the Redirect, kept as an idea and off)
 ├── stance/                      # the battle-mode stance
 ├── dummy/                       # the training dummies of the development run: the endless one and the two that can die
 ├── testui/                      # debug mode and the test panel's rows (server side)

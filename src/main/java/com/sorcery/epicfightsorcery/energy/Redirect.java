@@ -19,6 +19,8 @@ import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
+ * Kept as an idea and switched off in the game ({@code docs/unused-moves/redirect.md}); a tester has it with its switch in the test menu.
+ * <p>
  * Redirect: a parry with the skill key on leads the blow into the enemy who stands beside
  * the attacker. That one takes the blow and staggers, and for a few seconds the two fight each other and leave the player
  * alone. With nobody beside the attacker, with too little energy, or with the key up it is the plain parry and nothing is paid.

@@ -1,8 +1,8 @@
 # Moves that are not in use
 
-As of: December 26, 2026.
+As of: December 27, 2026.
 
-**Sixteen moves and sets were drawn, or even played, and are not in the game now. Nothing is lost: each one has a page that says what it was, why it went and how it comes back.** The author asked for this folder on December 25: "Put all the moves we do not use into a folder of their own with documentation. Say what it is, what it was, and what its point was."
+**Seventeen moves and sets were drawn, or even played, and are not in the game now. Nothing is lost: each one has a page that says what it was, why it went and how it comes back.** The author asked for this folder on December 25: "Put all the moves we do not use into a folder of their own with documentation. Say what it is, what it was, and what its point was."
 
 1. [Hidden in the build](#hidden-in-the-build): one line brings them back
 2. [Taken out of the game](#taken-out-of-the-game): the clip is here, in `clips/`
@@ -19,6 +19,7 @@ As of: December 26, 2026.
 | [Slow Leap from standing](slow-leap.md) | Mahito | The Spinning Top took its key. Out of a run it stays |
 | [Guard Crash](guard-crash.md) | Base | The author's flying kick took its key |
 | [Cartwheel Kick](itadori-cartwheel.md) | Itadori | The author did not like it as it was. The Liver Blow took its key |
+| [Redirect](redirect.md), a skill of cursed energy | everybody | Very like Pierce, and hard to do in a fight. The author keeps it as an idea |
 
 ## Taken out of the game
 

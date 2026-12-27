@@ -1434,6 +1434,7 @@ public final class DefenseGameTests {
                 boolean led = which[0] && which[1] && which[2];
                 ServerPlayerPatch patch = fighter(helper, "sorcery_redirect", style);
                 ServerPlayer player = patch.getOriginal();
+                EnergySkillGameTests.tries(player, EnergySkill.REDIRECT);
                 Mob attacker = toughZombie(helper, 1.2);
                 // A zombie's own skin is armor, and armor counts against the thorns too.
                 attacker.getAttribute(Attributes.ARMOR).setBaseValue(0.0);

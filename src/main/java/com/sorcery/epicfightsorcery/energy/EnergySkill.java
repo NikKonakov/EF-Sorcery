@@ -24,7 +24,7 @@ public enum EnergySkill {
     BREAK_FREE("Breaking free", SorceryConfig.ENERGY_SKILLS.breakFreeOn, SorceryConfig.ENERGY_SKILLS.breakFreePrice),
     /** The dash with energy: farther and over sooner ({@link QuickLegs}). */
     QUICK_LEGS("Quick legs", SorceryConfig.ENERGY_SKILLS.quickLegsOn, SorceryConfig.ENERGY_SKILLS.quickLegsPrice),
-    /** A parry with energy leads the blow into the enemy beside the attacker ({@link Redirect}). */
+    /** Kept as an idea, off in the game: a parry with energy leads the blow into the enemy beside the attacker ({@link Redirect}). */
     REDIRECT("Redirect", SorceryConfig.ENERGY_SKILLS.redirectOn, SorceryConfig.ENERGY_SKILLS.redirectPrice),
     /** An ordinary attack goes through its target and scratches the enemies beside him ({@link Pierce}). The price is for one point of the blow's damage. */
     PIERCE("Pierce", SorceryConfig.ENERGY_SKILLS.pierceOn, SorceryConfig.ENERGY_SKILLS.piercePrice),

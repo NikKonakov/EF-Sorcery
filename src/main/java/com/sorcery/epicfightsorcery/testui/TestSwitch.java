@@ -56,12 +56,12 @@ public enum TestSwitch {
     /** Borrowed time, off in the game for the same reason. */
     BORROWED_TIME("borrowed", EnergySkill.BORROWED_TIME,
         "A blow that would kill you leaves you a moment to earn your life back. Off in the game until skills can be chosen"),
-    // The skills of the skill key. Every Sorcerer has them, and a tester takes one away to feel the fight without it.
+    // The skills of the skill key. Every Sorcerer has them but the Redirect, and a tester takes one away to feel the fight without it.
     OUTBURST("outburst", EnergySkill.OUTBURST, "With the skill key the Zone out of the block reaches further, and everybody falls"),
     THORNS("thorns", EnergySkill.THORNS, "With the skill key a blow you block or parry gives a part of itself back to whoever struck"),
     BREAK_FREE("free", EnergySkill.BREAK_FREE, "The dodge key in a stun or on the floor puts you back into the fight, for cursed energy"),
     QUICK_LEGS("legs", EnergySkill.QUICK_LEGS, "With the skill key a dash goes farther and is over sooner"),
-    REDIRECT("redirect", EnergySkill.REDIRECT, "With the skill key a parry leads the blow into the enemy beside the attacker"),
+    REDIRECT("redirect", EnergySkill.REDIRECT, "With the skill key a parry leads the blow into the enemy beside the attacker. An idea that is kept, off in the game"),
     TIMED_HIT("timed", "Timed hit", "On the step Mastery a tap of the energy key as the fist lands puts the energy in at once",
         player -> !TimedHit.isOffForTest(player), TimedHit::toggleForTest, TimedHit::isOffForTest),
     BLACK_FLASH("flash", "Black Flash", "On the step Black Flash good fighting fills the gauge, and with a full one certain specials are a Black Flash",

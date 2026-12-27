@@ -80,7 +80,7 @@ public final class EnergySkillGameTests {
     }
 
     /** The skill is off in the game until skills can be chosen: this tester tries it, as with the switch of the test menu. */
-    private static void tries(ServerPlayer player, EnergySkill skill) {
+    static void tries(ServerPlayer player, EnergySkill skill) {
         if (!skill.isOnFor(player)) {
             skill.turn(player);
         }
@@ -364,9 +364,9 @@ public final class EnergySkillGameTests {
     }
 
     /**
-     * The two skills that pay by themselves are off in the game until a player can choose his skills: a Sorcerer
-     * has neither, a blow that would kill him gives him no time, and a blow of his marks nobody for the wall. The six skills he asks
-     * for with a key are his. A tester has the two for as long as he tries them, and with test mode off he has them no more.
+     * The two skills that pay by themselves are off in the game until a player can choose his skills, and so is the Redirect, which is kept
+     * as an idea: a Sorcerer has none of them, a blow that would kill him gives him no time, and a blow of his marks nobody for the wall. The five other skills he asks
+     * for with a key are his. A tester has the three for as long as he tries them, and with test mode off he has them no more.
      */
     @GameTest(template = "empty")
     public static void theSkillsThatPayByThemselvesAreOffUntilTheyAreTried(GameTestHelper helper) {
@@ -374,9 +374,9 @@ public final class EnergySkillGameTests {
         ServerPlayer player = patch.getOriginal();
         List<String> wrong = new ArrayList<>();
         for (EnergySkill skill : EnergySkill.values()) {
-            boolean paysByItself = skill == EnergySkill.REBOUND || skill == EnergySkill.BORROWED_TIME;
-            if (skill.has(player) == paysByItself) {
-                wrong.add(skill.shownName() + " is " + (paysByItself ? "his without a trial" : "not his"));
+            boolean isOff = skill == EnergySkill.REBOUND || skill == EnergySkill.BORROWED_TIME || skill == EnergySkill.REDIRECT;
+            if (skill.has(player) == isOff) {
+                wrong.add(skill.shownName() + " is " + (isOff ? "his without a trial" : "not his"));
             }
         }
         SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
@@ -385,13 +385,13 @@ public final class EnergySkillGameTests {
         if (zombie.hasData(SorceryAttachments.THROWN) || BorrowedTime.borrows(player, player.damageSources().mobAttack(zombie))) {
             wrong.add("without a trial a blow marked the zombie for the wall, or a killing blow gave time");
         }
-        for (TestSwitch each : List.of(TestSwitch.REBOUND, TestSwitch.BORROWED_TIME)) {
-            EnergySkill skill = each == TestSwitch.REBOUND ? EnergySkill.REBOUND : EnergySkill.BORROWED_TIME;
+        for (TestSwitch each : List.of(TestSwitch.REBOUND, TestSwitch.BORROWED_TIME, TestSwitch.REDIRECT)) {
+            EnergySkill skill = EnergySkill.valueOf(each.name());
             if (!each.flip(player) || !skill.has(player)) {
                 wrong.add("the switch of " + skill.shownName() + " did not give it to him");
             }
         }
-        for (TestSwitch each : List.of(TestSwitch.OUTBURST, TestSwitch.THORNS, TestSwitch.BREAK_FREE, TestSwitch.QUICK_LEGS, TestSwitch.REDIRECT, TestSwitch.PIERCE)) {
+        for (TestSwitch each : List.of(TestSwitch.OUTBURST, TestSwitch.THORNS, TestSwitch.BREAK_FREE, TestSwitch.QUICK_LEGS, TestSwitch.PIERCE)) {
             if (each.flip(player) || EnergySkill.valueOf(each.name()).has(player)) {
                 wrong.add("the switch of " + each.shownName() + " did not take it from him");
             }
@@ -399,11 +399,11 @@ public final class EnergySkillGameTests {
         // Test mode off: every switch is as usual again.
         TestUi.setOn(player, true);
         TestUi.setOn(player, false);
-        if (EnergySkill.REBOUND.has(player) || EnergySkill.BORROWED_TIME.has(player)) {
+        if (EnergySkill.REBOUND.has(player) || EnergySkill.BORROWED_TIME.has(player) || EnergySkill.REDIRECT.has(player)) {
             wrong.add("with test mode off he still has a skill he only tried");
         }
         if (!EnergySkill.OUTBURST.has(player) || !EnergySkill.THORNS.has(player) || !EnergySkill.BREAK_FREE.has(player)
-                || !EnergySkill.QUICK_LEGS.has(player) || !EnergySkill.REDIRECT.has(player) || !EnergySkill.PIERCE.has(player)) {
+                || !EnergySkill.QUICK_LEGS.has(player) || !EnergySkill.PIERCE.has(player)) {
             wrong.add("with test mode off a skill he took away for the test is still gone");
         }
         zombie.discard();

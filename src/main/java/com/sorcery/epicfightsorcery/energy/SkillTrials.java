@@ -11,7 +11,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  * The skills one tester has the other way round from the server's config: one that is on there taken away, one that is off there
  * tried. They are the switches of the row "Skills" in the test menu ({@code testui/TestSwitch}). The author: the two skills that
  * pay by themselves stay off until a player can choose his skills, "energy must not leave without his decision", and a switch
- * lets him try them; and whatever is new has to go on and off there.
+ * lets him try them; and whatever is new has to go on and off there. The Redirect is tried the same way: it is kept as an idea.
  * <p>
  * Only {@link EnergySkill} asks here. Unsaved, so it is off after a relog; after a death it is carried over, or a
  * debt that fell due would end the trial of borrowed time. It goes off with test mode, like every switch.
