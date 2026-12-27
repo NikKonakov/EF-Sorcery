@@ -42,8 +42,8 @@ import org.slf4j.Logger;
 public final class BlackFlashView {
 
     private static final double TICKS_PER_SECOND = 20.0;
-    /** Seconds of each of the two hard pictures at the start. */
-    private static final double HARD_PICTURE = 0.05;
+    /** Seconds of one picture of the flickering edge. */
+    private static final double FLICKER = 0.05;
     /** The share of the hold after which the colours come back, and how long that takes in seconds. */
     private static final double BACK_FROM = 0.9;
     private static final double COMES_BACK = 0.3;
@@ -194,12 +194,12 @@ public final class BlackFlashView {
         // The game's setting against lightning flashes takes the two hard pictures away, and the flicker of the edge.
         boolean calm = !showsHardPictures();
         // Its edge flickers only as the blow lands: for the whole of a long hold it would tire the eyes.
-        double look = calm ? 2.0 : Math.min(seconds, FLICKERS_FOR) / HARD_PICTURE;
-        if (!flash.his() || flash.announced()) {
-            look = calm ? 2.0 : 2.0 + look;
-        }
+        boolean hasHardPictures = !calm && flash.his() && !flash.announced();
+        double each = EffectSwitches.SPARKS_LAST.value();
+        double afterThem = hasHardPictures ? seconds - 2.0 * each : seconds;
+        double look = calm ? 2.0 : afterThem < 0.0 ? seconds / each : 2.0 + Math.min(afterThem, FLICKERS_FOR) / FLICKER;
         show(shader, event, partialTick, flash.attacker(), flash.target(), flash.place(), look, flash.his(),
-            Mth.clamp((seconds - flash.hold() * BACK_FROM) / COMES_BACK, 0.0, 1.0), LINES_AT_FIRST * Mth.clamp(1.0 - seconds / LINES_FOR, 0.0, 1.0));
+            Mth.clamp((seconds - flash.hold() * BACK_FROM) / COMES_BACK, 0.0, 1.0), LINES_AT_FIRST * Mth.clamp(1.0 - afterThem / LINES_FOR, 0.0, 1.0));
     }
 
     /**

@@ -105,7 +105,7 @@ final class BlackFlashSparks {
             if (FlashMove.of(clip.hitOf(clip.phases[strike])).isPresent()) {
                 float struckAt = StruckPicture.of(clip, strike, patch.getArmature());
                 double left = secondsLeft(patch, clip.getId(), struckAt, 1.0F);
-                List<ScreenSpark> plan = ScreenSpark.plan((int) EffectSwitches.SPARKS_COUNT.value(), EffectSwitches.SPARKS_BEFORE.value());
+                List<ScreenSpark> plan = ScreenSpark.plan((int) EffectSwitches.SPARKS_COUNT.value(), EffectSwitches.SPARKS_BEFORE.value(), EffectSwitches.SPARKS_LAST.value());
                 return left > 0.0 && left < plan.getFirst().before() + LOOKS_AHEAD ? new BlackFlashSparks(player, clip.getId(), struckAt, clip.phases[strike].contact,
                     LimbPlace.thatStrike(clip.phases[strike].colliders).getFirst(), plan) : null;
             }

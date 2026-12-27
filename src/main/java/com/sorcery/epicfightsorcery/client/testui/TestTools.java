@@ -162,6 +162,7 @@ final class TestTools {
             .row("", List.of(EffectSwitches.FLASH_GAUGE.button(), EffectSwitches.FLASH_SIDES.button(), EffectSwitches.ZONE_WIRE.button()))
             .row(EffectSwitches.SPARKS_COUNT.dial())
             .row(EffectSwitches.SPARKS_BEFORE.dial())
+            .row(EffectSwitches.SPARKS_LAST.dial())
             .row("Sounds", List.of(EffectSwitches.DODGE_SOUND.button(), EffectSwitches.ENERGY_VOICE.button(), EffectSwitches.FOCUS_AGAIN.button(), EffectSwitches.GUARD_GLASS.button()))
             .row("", List.of(EffectSwitches.FINAL_CHARGE.button(), EffectSwitches.FINAL_HEART.button(), EffectSwitches.HEAVY_HITS.button(), EffectSwitches.REFUSED.button()))
             .row("", List.of(EffectSwitches.FLASH_READY.button(), EffectSwitches.FLASH_HIT.button(), EffectSwitches.CATCH_SOUND.button(), EffectSwitches.PARRY_SLIP.button()))

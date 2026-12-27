@@ -617,10 +617,9 @@ final class ClientCheckStory {
     private void blackFlashThrows() {
         meetsFree(FREE_ENEMY.formatted(A_RUN_AWAY));
         beginsABlackFlash();
-        // Each spark stands for one tick only: so the ticks are slow until the last one is seen.
+        // Each spark stands for three ticks only: so the ticks are slow until the last one is seen. The first of the two is the one on paper.
         check.command("tick rate 4");
-        check.pictureOf("black-flash-first-spark", 6 * SECOND, BlackFlashView::isGrey);
-        check.pictureOf("black-flash-spark-on-paper", SECOND, BlackFlashView::isOnPaper);
+        check.pictureOf("black-flash-spark-on-paper", 6 * SECOND, BlackFlashView::isOnPaper);
         check.pictureOf("black-flash-last-spark", SECOND, BlackFlashView::isOnBlack);
         check.command("tick rate 20");
         check.until("the hit of black-flash-throws", 6 * SECOND, this::isStruck);
