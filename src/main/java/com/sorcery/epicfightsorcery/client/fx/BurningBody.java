@@ -1,9 +1,11 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.client.VanishView;
+import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
 import com.sorcery.epicfightsorcery.data.EnergyShown;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
+import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -25,6 +27,9 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * round it. From the start of a special with Focus or of a skill until its last blow is over; never while energy is merely there,
  * or he would burn all the time and it would say nothing.
  * <p>
+ * When the Focus is called the same fire flares up in blue, large for a blink and then small. In the middle of a special it burns on
+ * until the special has grown stronger, and only then it turns violet: so everybody sees both moments.
+ * <p>
  * It stays fainter than the fire of the limb that strikes ({@link BurningLimbs}), and most of it stands behind him, so that he, the
  * blow and the enemy stay in sight. From his own eyes nothing of it is drawn.
  */
@@ -40,6 +45,18 @@ final class BurningBody implements DrawnEffect {
     /** Seconds for a skill that happens at once and has no blow of its own. */
     private static final float AT_ONCE = 0.45F;
     private static final double PICTURES_A_SECOND = 20.0;
+    /** Seconds in which the blue fire comes, in which it goes, and for which it burns when no special is to grow stronger. */
+    private static final double FLARES_UP = 0.05;
+    private static final double FLARE_GOES_OUT = 0.18;
+    private static final float FLARE = 0.35F;
+    /** For so long it is blue in any case, also when the special grows stronger in the same moment. */
+    private static final float BLUE_AT_LEAST = 0.12F;
+    /** A special that does not grow stronger after all: then the blue fire does not wait any longer. */
+    private static final float WAITS_FOR_THE_SPECIAL = 1.0F;
+    /** The blue fire beside the violet one, how much larger it begins, and seconds until it has shrunk to that. */
+    private static final double BLUE = 0.90;
+    private static final double FLARES_BY = 0.80;
+    private static final double SHRINKS_IN = 0.26;
     /** A tongue leans away from where its part of the body goes, as fast as it went in this many seconds. */
     private static final double SPEED_OVER = 0.09;
     private static final double LEANS = 0.18;
@@ -89,6 +106,12 @@ final class BurningBody implements DrawnEffect {
     /** In this special a blow of his has begun: what follows it without one is only its end. */
     private boolean struck;
     private boolean flash;
+    /** The Focus was called, and is not yet taken up by a picture. */
+    private boolean focus;
+    /** When it was called; below 0 = not now. */
+    private float focusFrom = -1.0F;
+    private float flaredAt;
+    private double blue;
 
     private BurningBody(AbstractClientPlayer player, LivingEntityPatch<?> patch) {
         this.player = player;
@@ -103,29 +126,37 @@ final class BurningBody implements DrawnEffect {
         }
         for (AbstractClientPlayer player : minecraft.level.players()) {
             if (SorceryPlayers.view(player).energy() == EnergyShown.SPECIAL) {
-                of(player);
+                of(player, EffectSwitches.BODY_FIRE);
             }
         }
     }
 
     /** He has used a skill of cursed energy. @param hasBlow it comes with a blow of his own, and he burns until that is over */
     static void uses(@Nullable Entity somebody, boolean hasBlow) {
-        BurningBody body = somebody instanceof AbstractClientPlayer player ? of(player) : null;
+        BurningBody body = somebody instanceof AbstractClientPlayer player ? of(player, EffectSwitches.BODY_FIRE) : null;
         if (body != null) {
             body.skill = true;
             body.hasBlow = hasBlow;
         }
     }
 
+    /** He has called the Focus. */
+    static void callsTheFocus(@Nullable Entity somebody) {
+        BurningBody body = somebody instanceof AbstractClientPlayer player ? of(player, EffectSwitches.FOCUS_FLARE) : null;
+        if (body != null && body.focusFrom < 0.0F) {
+            body.focus = true;
+        }
+    }
+
     /** The fire of this player, a new one if he has none; null when he is not to burn. */
     @Nullable
-    private static BurningBody of(AbstractClientPlayer player) {
+    private static BurningBody of(AbstractClientPlayer player, ClientSwitch asked) {
         BurningBody burns = BURNING.get(player.getId());
         if (burns != null && burns.player == player) {
             return burns;
         }
         AbstractClientPlayer viewer = Minecraft.getInstance().player;
-        if (!EffectSwitches.BODY_FIRE.isOn() || viewer == null || player.distanceToSqr(viewer) > FARTHEST * FARTHEST || !DrawnEffects.isThere(player)) {
+        if (!asked.isOn() || viewer == null || player.distanceToSqr(viewer) > FARTHEST * FARTHEST || !DrawnEffects.isThere(player)) {
             return null;
         }
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(player, LivingEntityPatch.class);
@@ -149,26 +180,50 @@ final class BurningBody implements DrawnEffect {
         // A Black Flash has no violet in it, and none comes back after it.
         boolean special = SorceryPlayers.view(player).energy() == EnergyShown.SPECIAL;
         flash = BlackFlashView.isHeldBy(player, partialTick) || flash && special;
-        boolean there = DrawnEffects.isThere(player) && EffectSwitches.BODY_FIRE.isOn();
-        skill &= !flash;
-        boolean burns = there && !flash && (usesASkill(seconds) | (special && isStillToStrike()));
+        boolean there = DrawnEffects.isThere(player);
+        skill &= !flash && EffectSwitches.BODY_FIRE.isOn();
+        focus &= !flash && EffectSwitches.FOCUS_FLARE.isOn();
+        boolean burns = there && !flash && EffectSwitches.BODY_FIRE.isOn() && (usesASkill(seconds) | (special && isStillToStrike()));
         struck &= special;
         strength = flash ? 0.0 : Mth.clamp(strength + (burns ? passed / CATCHES : -passed / GOES_OUT), 0.0, 1.0);
-        if (!there || !burns && !special && strength <= 0.0) {
+        boolean flares = there && !flash && EffectSwitches.FOCUS_FLARE.isOn() && isCalled(seconds, special);
+        blue = flash ? 0.0 : Mth.clamp(blue + (flares ? passed / FLARES_UP : -passed / FLARE_GOES_OUT), 0.0, 1.0);
+        if (!there || !burns && !flares && !special && strength <= 0.0 && blue <= 0.0) {
             BURNING.remove(player.getId(), this);
             return false;
         }
+        double focusFire = blue * BLUE * (1.0 + FLARES_BY * Math.max(0.0, 1.0 - (seconds - flaredAt) / SHRINKS_IN));
+        double fire = Math.max(strength, focusFire);
         // Whoever has vanished is not given away by his fire.
-        if (strength > 0.0 && !VanishView.isUnseen(patch) && !BlackFlashView.hidesEnergy(player, partialTick) && !LimbPlace.isHisOwnView(player)) {
+        if (fire > 0.0 && !VanishView.isUnseen(patch) && !BlackFlashView.hidesEnergy(player, partialTick) && !LimbPlace.isHisOwnView(player)) {
+            // Where one goes over into the other the larger one is seen: two fires in one place would flicker.
+            boolean violet = strength >= focusFire;
             BodyShape body = BodyShape.of(patch, partialTick);
-            body.rim(brush, player, RIM * strength, EffectColors.CURSED_ENERGY.at(3));
+            body.rim(brush, player, RIM * Math.min(1.3, fire), (violet ? EffectColors.CURSED_ENERGY : EffectColors.FOCUS).at(3));
             if (Minecraft.getInstance().options.particles().get() != ParticleStatus.MINIMAL) {
-                tongues(brush, body, seconds, passed);
+                tongues(brush, body, seconds, passed, fire, violet);
             }
         } else {
             Arrays.fill(before, null);
         }
         return true;
+    }
+
+    /** The Focus was called, and what it is for has not begun yet. */
+    private boolean isCalled(float seconds, boolean special) {
+        if (focus) {
+            focus = false;
+            focusFrom = seconds;
+            flaredAt = seconds;
+        }
+        if (focusFrom < 0.0F) {
+            return false;
+        }
+        boolean waits = patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof SpecialAnimation;
+        if (seconds - focusFrom >= (special ? BLUE_AT_LEAST : waits ? WAITS_FOR_THE_SPECIAL : FLARE)) {
+            focusFrom = -1.0F;
+        }
+        return focusFrom >= 0.0F;
     }
 
     /** From the start of a special with Focus, with its run-up or its stance, to the end of its last blow. */
@@ -205,7 +260,7 @@ final class BurningBody implements DrawnEffect {
         return goesOn;
     }
 
-    private void tongues(Brush brush, BodyShape body, float seconds, double passed) {
+    private void tongues(Brush brush, BodyShape body, float seconds, double passed, double fire, boolean violet) {
         int picture = (int) (seconds * PICTURES_A_SECOND);
         Vec3 right = brush.right();
         Vec3 middle = body.place(MIDDLE, 0.10);
@@ -219,7 +274,7 @@ final class BurningBody implements DrawnEffect {
             if (onHim && (picture / 3 + i) % 3 == 0) {
                 continue; // Those on him come and go: a fire that is always there would hide his back.
             }
-            double height = tongue.size() * strength * (0.75 + 0.4 * Math.sin(seconds * 11.0 + i * 2.1));
+            double height = tongue.size() * fire * (0.75 + 0.4 * Math.sin(seconds * 11.0 + i * 2.1));
             if (height < 0.05) {
                 continue;
             }
@@ -227,7 +282,7 @@ final class BurningBody implements DrawnEffect {
             double side = tongue.side() == 0 ? 0.0 : Math.abs(aside) > IN_THE_MIDDLE ? Math.signum(aside) : tongue.side();
             Vec3 lean = new Vec3(leans(speed.x), leans(speed.y), leans(speed.z));
             Vec3 foot = brush.nearer(place.add(right.scale(side * TO_THE_EDGE)).add(0.0, 0.04, 0.0), onHim ? 0.24 : -0.08);
-            brush.flame(i % 2 == 0 ? EffectSheet.lick(true, (picture / 2 + i * 2) % (EffectSheet.LICK_PICTURES - 1)) : EffectSheet.flame(true, picture / 2 + i * 2),
+            brush.flame(i % 2 == 0 ? EffectSheet.lick(violet, (picture / 2 + i * 2) % (EffectSheet.LICK_PICTURES - 1)) : EffectSheet.flame(violet, picture / 2 + i * 2),
                 foot, height, height, new Vec3(0.0, 1.0, 0.0).subtract(lean));
         }
     }

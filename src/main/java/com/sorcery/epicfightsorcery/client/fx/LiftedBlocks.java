@@ -297,7 +297,8 @@ final class LiftedBlocks implements DrawnEffect {
             return limbs();
         }
         boolean goesOn = switch (use) {
-            case FOCUS -> energy == EnergyShown.NEXT_BLOW;
+            // Called in the middle of a special, they come for what is about to grow stronger.
+            case FOCUS -> energy == EnergyShown.NEXT_BLOW || attack instanceof SpecialAnimation;
             // A guard, a slide or a run-up comes first, or he called the Focus after its first blow: the blow is still to come.
             case SPECIAL -> energy == EnergyShown.SPECIAL;
             case SKILL -> false;

@@ -116,7 +116,10 @@ public final class SpecialFxClient {
                 payload.reach(), payload.endWidth(), payload.seed());
             case STEADY -> SteadyLook.on(level.getEntity(payload.playerId()), payload.durationTicks());
             case ENERGY_BREAKS_OUT -> EnergyBurst.at(level.getEntity(payload.playerId()));
-            case FOCUS_CALLED -> AuraInMoves.begins(level.getEntity(payload.playerId()), LiftedBlocks.Use.FOCUS);
+            case FOCUS_CALLED -> {
+                AuraInMoves.begins(level.getEntity(payload.playerId()), LiftedBlocks.Use.FOCUS);
+                BurningBody.callsTheFocus(level.getEntity(payload.playerId()));
+            }
             case SKILL_BEGINS -> AuraInMoves.begins(level.getEntity(payload.playerId()), LiftedBlocks.Use.SKILL);
             case OUTBURST -> SlabRing.at(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach(), payload.targets(), payload.seed());
             case THORNS -> ThornsOut.at(level.getEntity(payload.playerId()), struck(level, payload), payload.seed());

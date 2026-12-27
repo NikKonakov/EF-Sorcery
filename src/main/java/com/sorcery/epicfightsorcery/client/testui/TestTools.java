@@ -135,7 +135,7 @@ final class TestTools {
                 button("All on", "Every effect and sign of this page is drawn, as a player has it", EffectSwitches.HITS.button().problem(), () -> EffectSwitches.areAll(true), () -> EffectSwitches.switchAll(true)),
                 button("All off", "Nothing of this page is drawn: the fight without effects", EffectSwitches.HITS.button().problem(), () -> EffectSwitches.areAll(false), () -> EffectSwitches.switchAll(false))))
             .row("Blows", List.of(EffectSwitches.HITS.button(), EffectSwitches.FIRE.button(), EffectSwitches.TIMED_HIT.button(), EffectSwitches.DODGE.button()))
-            .row("Energy", List.of(EffectSwitches.AURA.button(), EffectSwitches.AURA_IN_MOVES.button(), EffectSwitches.BODY_FIRE.button(), EffectSwitches.ENERGY_EDGE.button()))
+            .row("Energy", List.of(EffectSwitches.AURA.button(), EffectSwitches.AURA_IN_MOVES.button(), EffectSwitches.BODY_FIRE.button(), EffectSwitches.FOCUS_FLARE.button()))
             .row("Skills", List.of(EffectSwitches.SKILL_KEY.button(), EffectSwitches.OUTBURST.button(), EffectSwitches.THORNS.button(), EffectSwitches.BREAK_FREE.button()))
             .row("", List.of(EffectSwitches.QUICK_LEGS.button(), EffectSwitches.REDIRECT.button(), EffectSwitches.REBOUND.button(), EffectSwitches.BORROWED_TIME.button()))
             .row("", List.of(EffectSwitches.PIERCE.button(), EffectSwitches.RICOCHET.button(), EffectSwitches.RUBBLE.button(), EffectSwitches.AFTERIMAGE.button()))
@@ -148,7 +148,7 @@ final class TestTools {
             .row("", List.of(EffectSwitches.FINAL_CHARGE.button(), EffectSwitches.FINAL_HEART.button(), EffectSwitches.HEAVY_HITS.button(), EffectSwitches.REFUSED.button()))
             .row("", List.of(EffectSwitches.FLASH_READY.button(), EffectSwitches.FLASH_HIT.button(), EffectSwitches.CATCH_SOUND.button(), EffectSwitches.PARRY_SLIP.button()))
             .row("Others", List.of(EffectSwitches.CURSED_MOBS.button(), EffectSwitches.ON_THE_FLOOR.button(), EffectSwitches.PLAIN_BLOCK.button(), EffectSwitches.PLAIN_PARRY.button()))
-            .row("", List.of(EffectSwitches.NEW_STEP.button(), EffectSwitches.DUST.button(), EffectSwitches.SMALL_OWN_WINGS.button()))
+            .row("", List.of(EffectSwitches.ENERGY_EDGE.button(), EffectSwitches.NEW_STEP.button(), EffectSwitches.DUST.button(), EffectSwitches.SMALL_OWN_WINGS.button()))
             .row("Book", List.of(EffectSwitches.BURNING_NAMES.button()))
             .tab("more", "More")
             .row("Windows", List.of(
