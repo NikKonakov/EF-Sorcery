@@ -162,7 +162,8 @@ public final class ScreenSigns {
         if (EffectSwitches.HEART.isOn() && HEART.edge() > 0.02) {
             EDGE.closes(EffectColors.BLOOD, HEART.edge(), HEART.deep());
         }
-        if (EffectSwitches.ENERGY_EDGE.isOn()) {
+        // The picture before and in a Black Flash is black, red and white.
+        if (EffectSwitches.ENERGY_EDGE.isOn() && !BlackFlashView.isGrey()) {
             energy(share(now, runsOutFrom, RUNS_OUT_LASTS), share(now, emptyFrom, EMPTY_LASTS), share(now, fullFrom, FULL_LASTS), seconds);
         }
         if (known != null) {
