@@ -14,9 +14,6 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -48,9 +45,6 @@ import yesman.epicfight.world.level.block.FractureBlockState;
  */
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
 public final class SpecialFxClient {
-
-    /** Small violet dots: red, green and blue from 0 to 1, then the size. */
-    private static final ParticleOptions VIOLET = new DustParticleOptions(new Vector3f(0.58F, 0.25F, 1.0F), 0.8F);
 
     /** The slabs of a small crack: how far they tilt and turn at most, in radians, and how long they stay, in ticks. */
     private static final float TILTS = 0.14F;
@@ -98,7 +92,7 @@ public final class SpecialFxClient {
             BurningBody.uses(level.getEntity(payload.playerId()), payload.moment() == FxMoment.SKILL_BEGINS);
         }
         switch (payload.moment()) {
-            case FOCUS_FILLED -> sparksOnTheForearms(level, payload);
+            case FOCUS_FILLED -> FilledForearms.at(level.getEntity(payload.playerId()), payload.strength(), payload.seed());
             case FLOOR_CRACKED -> cracksUnderAFoot(level, payload);
             case FLOOR_BURSTS -> FlyingStones.at(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach(), payload.seed());
             case ENERGY_GATHERED -> Aura.gathers(payload.playerId());
@@ -156,26 +150,6 @@ public final class SpecialFxClient {
     @Nullable
     private static LivingEntity struck(ClientLevel level, SpecialFxPayload payload) {
         return !payload.targets().isEmpty() && level.getEntity(payload.targets().getFirst()) instanceof LivingEntity living ? living : null;
-    }
-
-    /**
-     * Violet sparks along both raised forearms, more of them for more energy. The arms of a clip are
-     * not asked for: the point is the one all effects at the fists use, and the two arms are taken to
-     * stand a little to the left and right of it.
-     */
-    private static void sparksOnTheForearms(ClientLevel level, SpecialFxPayload payload) {
-        RandomSource random = RandomSource.create(payload.seed());
-        int sparks = 6 + Math.round(14 * payload.strength());
-        for (int i = 0; i < 2 * sparks; i++) {
-            double side = i % 2 == 0 ? 1.0 : -1.0;
-            double out = side * (0.12 + 0.12 * random.nextDouble());
-            double x = payload.x() - payload.dirZ() * out;
-            double y = payload.y() + 0.15 + 0.4 * random.nextDouble();
-            double z = payload.z() + payload.dirX() * out;
-            // On each arm every third one is vanilla's purple sparkle, which rises; the dots stay on the arm.
-            level.addParticle(i / 2 % 3 == 0 ? ParticleTypes.WITCH : VIOLET, x, y, z,
-                -payload.dirZ() * side * 0.3, 0.1, payload.dirX() * side * 0.3);
-        }
     }
 
     /**
