@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,6 +56,8 @@ final class FormFight {
         floor(helper, Blocks.STONE);
         this.player = StrengthenedGameTests.ready(helper, name, style);
         this.patch = patchOf(helper, player);
+        // Without it the special key gives nothing.
+        SpecialSlot.settle(player);
         player.setPos(RUNWAY);
         patch.preTick();
     }

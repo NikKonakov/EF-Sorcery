@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.special.LeapsGoOn;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
@@ -20,6 +21,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.animation.AnimationPlayer;
+import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /** GameTests of Focus pressed when the special runs already ({@link LatePress}). */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -41,6 +45,12 @@ public final class LatePressGameTests {
         FocusSignals.forget(fight.player);
         fight.with(EntityType.HUSK, 0.8, 0.0);
         return fight;
+    }
+
+    /** So near that a Focus which takes its quarter of a second comes after it. */
+    private static boolean isTheFirstBlowNear(ServerPlayerPatch patch) {
+        AnimationPlayer plays = patch.getAnimator().getPlayerFor(null);
+        return plays.getAnimation().get() instanceof AttackAnimation clip && plays.getElapsedTime() >= clip.phases[0].contact - 0.15F;
     }
 
     private static void pressesAt(FormFight fight, SpecialMove move, int pressedAt) {
@@ -129,6 +139,10 @@ public final class LatePressGameTests {
             double[] lost = new double[2];
             for (int pressedAt : new int[] {NEVER, EARLY}) {
                 FormFight fight = fight(helper, FightingStyle.FOLDING);
+                if (move == SpecialMove.CHASE_ROUND) {
+                    // His way round would have left that one there.
+                    fight.mobs.getFirst().setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, -SpecialPaths.BEHIND_THE_ENEMY));
+                }
                 FocusCharge.setKeyHeld(fight.player, pressedAt == NEVER);
                 pressesAt(fight, move, pressedAt);
                 double all = fight.losses.getFirst().stream().mapToDouble(Float::doubleValue).sum();
@@ -150,8 +164,10 @@ public final class LatePressGameTests {
         FormFight fight = fight(helper, FightingStyle.FOLDING);
         LeapsGoOn.switchForTest(fight.player, true);
         float[] least = {1.0F};
+        boolean[] pressed = {false};
         fight.starts(SpecialMove.CHASE_STORM).goesOn(FormFight.TICKS, tick -> {
-            if (tick == 2 * EARLY) {
+            if (!pressed[0] && isTheFirstBlowNear(fight.patch)) {
+                pressed[0] = true;
                 FocusCharge.setKeyHeld(fight.player, true);
             }
             if (SpecialMoves.moveRunning(fight.player).filter(SpecialMove.CHASE_STORM::equals).isPresent()) {
@@ -160,7 +176,7 @@ public final class LatePressGameTests {
         });
         LeapsGoOn.switchForTest(fight.player, false);
         SorceryConfig.STRENGTHENED.focusComesSeconds.set(0.0);
-        fight.isOver("the least Focus in the storm " + least[0], least[0] > 1.0F - CLOSE && fight.losses.getFirst().size() > 1, wrong);
+        fight.isOver("pressed " + pressed[0] + ", the least Focus in the storm " + least[0], pressed[0] && least[0] > 1.0F - CLOSE && fight.losses.getFirst().size() > 1, wrong);
         FormFight.done(helper, wrong);
     }
 }

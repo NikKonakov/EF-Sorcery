@@ -16,6 +16,7 @@ import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
+import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
@@ -129,6 +130,7 @@ public final class FocusComesGameTests {
                 fight.with(EntityType.HUSK, 7.0, 0.0);
             }
             fight.player.setItemInHand(InteractionHand.MAIN_HAND, what.equals("a torch in his hand") ? new ItemStack(Items.TORCH) : ItemStack.EMPTY);
+            SpecialSlot.settle(fight.player);
             runs(fight);
             FocusCharge.setKeyHeld(fight.player, true);
             boolean taken = ChaseGameTests.press(fight.patch);

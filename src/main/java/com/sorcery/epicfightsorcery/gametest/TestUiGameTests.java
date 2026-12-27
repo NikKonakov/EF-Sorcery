@@ -243,7 +243,7 @@ public final class TestUiGameTests {
                 for (double end : new double[] {each.min(), each.max()}) {
                     // Without the file: the game reads it again a moment after each time it was written.
                     each.put(end);
-                    helper.assertTrue(Math.abs(each.number() - end) < 1.0E-3 && !each.isUsual(), each + " was set to " + end + " and is " + each.number());
+                    helper.assertTrue(Math.abs(each.number() - end) < 1.0E-3 && each.isUsual() == Math.abs(end - each.usual()) < 1.0E-3, each + " was set to " + end + " and is " + each.number());
                     for (ModConfigSpec.DoubleValue setting : each.settings()) {
                         helper.assertTrue(setting.getSpec().test(setting.get()),
                             SorceryConfig.keyOf(setting) + " does not take " + setting.get() + ", for " + each + " at " + end);
