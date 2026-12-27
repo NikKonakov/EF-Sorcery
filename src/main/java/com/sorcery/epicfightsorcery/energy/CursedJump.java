@@ -2,7 +2,6 @@ package com.sorcery.epicfightsorcery.energy;
 
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
-import com.sorcery.epicfightsorcery.config.EnergySkillsConfig;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.energy.CursedJumpState.Phase;
@@ -82,7 +81,7 @@ public final class CursedJump {
     /** Could a charge begin now, as far as this side knows it? Whether his skill key is on is asked elsewhere. */
     public static boolean couldBegin(PlayerPatch<?> patch) {
         Player player = patch.getOriginal();
-        return EnergySkill.CURSED_JUMP.has(player) && EnergySkill.CURSED_JUMP.seemsPayable(player, (float) config().cursedJumpLeastPrice.get().doubleValue())
+        return EnergySkill.CURSED_JUMP.has(player) && EnergySkill.CURSED_JUMP.seemsPayable(player, (float) SorceryConfig.ENERGY_SKILLS.cursedJumpLeastPrice.get().doubleValue())
             && player.isAlive() && player.onGround() && !player.isSpectator() && !player.isPassenger() && !player.isInWater() && !player.isInLava() && !player.getAbilities().flying
             && !patch.getEntityState().inaction() && !patch.isHoldingAny() && !player.isUsingItem();
     }
@@ -100,8 +99,8 @@ public final class CursedJump {
     public static double chargeShown(PlayerPatch<?> patch) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         double seconds = playing.getAnimation().get().isLinkAnimation() ? 0.0 : playing.getElapsedTime();
-        double payable = CursedJumpRules.payable(pricesIn(SorceryPlayers.view(patch.getOriginal()).cursedEnergy()), config().cursedJumpLeastPrice.get());
-        return Math.clamp(payable, 0.0, CursedJumpRules.charge(seconds, config().cursedJumpFullSeconds.get()));
+        double payable = CursedJumpRules.payable(pricesIn(SorceryPlayers.view(patch.getOriginal()).cursedEnergy()), SorceryConfig.ENERGY_SKILLS.cursedJumpLeastPrice.get());
+        return Math.clamp(payable, 0.0, CursedJumpRules.charge(seconds, SorceryConfig.ENERGY_SKILLS.cursedJumpFullSeconds.get()));
     }
 
     private static boolean isPlaying(LivingEntityPatch<?> patch, AnimationAccessor<?> clip) {
@@ -148,7 +147,7 @@ public final class CursedJump {
         if (patch == null || state.phase() != Phase.CHARGES || !isCharging(patch)) {
             return;
         }
-        double least = config().cursedJumpLeastPrice.get();
+        double least = SorceryConfig.ENERGY_SKILLS.cursedJumpLeastPrice.get();
         double charge = Math.min(charged(state), CursedJumpRules.payable(pricesIn(SorceryPlayers.get(player).getCursedEnergy()), least));
         if (charge < 0.0 || !EnergySkill.CURSED_JUMP.pay(player, (float) (CursedJumpRules.priceTimes(charge, least) * ROUNDED_DOWN))) {
             ends(player, state, "too little energy");
@@ -166,8 +165,8 @@ public final class CursedJump {
         if (state.phase() != Phase.FLIES) {
             return;
         }
-        double height = CursedJumpRules.height(state.charge(), config().cursedJumpShortHeight.get(), config().cursedJumpHeight.get());
-        Vec3 ahead = Vec3.directionFromRotation(0.0F, player.getYRot()).scale(config().cursedJumpAhead.get());
+        double height = CursedJumpRules.height(state.charge(), SorceryConfig.ENERGY_SKILLS.cursedJumpShortHeight.get(), SorceryConfig.ENERGY_SKILLS.cursedJumpHeight.get());
+        Vec3 ahead = Vec3.directionFromRotation(0.0F, player.getYRot()).scale(SorceryConfig.ENERGY_SKILLS.cursedJumpAhead.get());
         FloorWave.crack(player, player.position(), LEAVES_CRACKS + CHARGE_ADDS * state.charge());
         player.setDeltaMovement(ahead.x, CursedJumpRules.speedFor(height), ahead.z);
         player.hasImpulse = true;
@@ -207,7 +206,7 @@ public final class CursedJump {
 
     private static void cracksTheGround(ServerPlayer player, CursedJumpState state) {
         double now = charged(state);
-        double before = CursedJumpRules.charge((state.ticks() - 1) / (double) CeTuning.TICKS_PER_SECOND, config().cursedJumpFullSeconds.get());
+        double before = CursedJumpRules.charge((state.ticks() - 1) / (double) CeTuning.TICKS_PER_SECOND, SorceryConfig.ENERGY_SKILLS.cursedJumpFullSeconds.get());
         for (int i = 0; i < CRACKS_AT.length; i++) {
             if (before < CRACKS_AT[i] && now >= CRACKS_AT[i]) {
                 SpecialFx.floorCracked(player, player.position().subtract(0.0, 0.5, 0.0), CRACKED_BLOCKS[i]);
@@ -216,7 +215,7 @@ public final class CursedJump {
     }
 
     private static double charged(CursedJumpState state) {
-        return CursedJumpRules.charge(state.ticks() / (double) CeTuning.TICKS_PER_SECOND, config().cursedJumpFullSeconds.get());
+        return CursedJumpRules.charge(state.ticks() / (double) CeTuning.TICKS_PER_SECOND, SorceryConfig.ENERGY_SKILLS.cursedJumpFullSeconds.get());
     }
 
     private static void ends(ServerPlayer player, CursedJumpState state, String why) {
@@ -228,16 +227,12 @@ public final class CursedJump {
         return player.getData(SorceryAttachments.CURSED_JUMP);
     }
 
-    private static EnergySkillsConfig config() {
-        return SorceryConfig.ENERGY_SKILLS;
-    }
-
     /** For the test panel ({@link EnergyPanel}). */
     static String panelWords(ServerPlayer player) {
         return switch (state(player).phase()) {
             case CHARGES -> "charging, " + Math.round(100.0 * charged(state(player))) + "%";
             case FLIES -> "in the air";
-            case NONE -> EnergySkill.CURSED_JUMP.canPay(player, (float) config().cursedJumpLeastPrice.get().doubleValue())
+            case NONE -> EnergySkill.CURSED_JUMP.canPay(player, (float) SorceryConfig.ENERGY_SKILLS.cursedJumpLeastPrice.get().doubleValue())
                 ? "ready; hold the skill key and the jump key" : "too little energy";
         };
     }

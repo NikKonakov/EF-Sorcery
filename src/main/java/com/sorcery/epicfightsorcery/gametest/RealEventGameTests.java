@@ -24,6 +24,7 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.defense.PerfectDodgePayload;
 import com.sorcery.epicfightsorcery.energy.BreakFreePayload;
 import com.sorcery.epicfightsorcery.energy.BreakFreeRestPayload;
+import com.sorcery.epicfightsorcery.energy.CursedJumpPayload;
 import com.sorcery.epicfightsorcery.energy.SkillKeyPayload;
 import com.sorcery.epicfightsorcery.feat.FeatEarnedPayload;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
@@ -619,7 +620,7 @@ public final class RealEventGameTests {
             SpecialFxPayload.TYPE, FlashLandedPayload.TYPE, FlashComingPayload.TYPE, TestPanelPayload.TYPE, FightLogPayload.TYPE, MenuAnswerPayload.TYPE, EmptySlotPayload.TYPE)
             .forEach(type -> assertRegistered(helper, type, PacketFlow.CLIENTBOUND));
         List.of(ChargeKeyPayload.TYPE, GuardPressPayload.TYPE, FeintPayload.TYPE, ChoosePathPayload.TYPE, ChooseStylePayload.TYPE, BookOpenedPayload.TYPE,
-            MenuCommandPayload.TYPE, EmptySlotPayload.TYPE, BreakFreePayload.TYPE, SkillKeyPayload.TYPE)
+            MenuCommandPayload.TYPE, EmptySlotPayload.TYPE, BreakFreePayload.TYPE, SkillKeyPayload.TYPE, CursedJumpPayload.TYPE)
             .forEach(type -> assertRegistered(helper, type, PacketFlow.SERVERBOUND));
 
         ServerPlayer player = TestPlayers.join(helper);
