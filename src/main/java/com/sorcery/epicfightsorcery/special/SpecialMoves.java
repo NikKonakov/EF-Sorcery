@@ -234,6 +234,7 @@ public final class SpecialMoves {
         cast.outOfARun = move == SpecialMove.CHASE_START && SpecialPress.situation(patch) == SpecialRules.Situation.RUNNING;
         cast.hopsUp = move == SpecialMove.CHASE_STORM && player.onGround();
         cast.near = nearClip(patch, cast).orElse(null);
+        float needed = SpecialCharge.needed(player, move);
         // A special asks for energy when it begins: its picture has to be true from the start.
         asksForTheFocus(player, cast);
         if (move == SpecialMove.ELBOW_DROP) {
@@ -310,7 +311,7 @@ public final class SpecialMoves {
         } else if (!cast.withEnergy && FocusCharge.asksEnergy(player)) {
             FightLog.note(player, SpecialCharge.whyPlain(player));
             // Without its energy most are no Black Flash either, so with a full gauge he has to hear of it all the more.
-            cast.saidTooLittle = !Strengthened.leavesItToTheBlackFlash(player, cast) && SpecialCharge.tellsOfTooLittle(player, SpecialCharge.needed(player, move), 0.0F);
+            cast.saidTooLittle = !Strengthened.leavesItToTheBlackFlash(player, cast) && SpecialCharge.tellsOfTooLittle(player, needed, 0.0F);
         } else if (move == SpecialMove.CHASE_OFF && cast.withEnergy && !cast.flipsFar && !cast.laysDown) {
             FightLog.note(player, "The long rush will not follow: it needs the Focus of two leaps.");
             cast.saidTooLittle = SpecialCharge.tellsOfTooLittle(player, Chasing.neededForTheRush(), 0.0F);
@@ -365,6 +366,7 @@ public final class SpecialMoves {
 
     /** The energy key is on, he has the step for it and the Focus holds the price: it is there for this move, or on its way to it. */
     private static void asksForTheFocus(ServerPlayer player, SpecialCast cast) {
+        cast.calledAfterTheHit = cast.move.isLeap() && WhenFocusCounts.isCalledAfterTheHit(player, castOf(player));
         boolean called = SpecialCharge.carriesEnergy(player, cast.move);
         int comesIn = FocusCharge.ticksUntilTheFocusComes(player);
         cast.withEnergy = called && comesIn == 0;
@@ -462,6 +464,7 @@ public final class SpecialMoves {
                 AirDrop.paysForTheFall(player, cast);
             }
             cast.part = SpecialCast.Part.OVER;
+            LeapsGoOn.isOver(player, cast);
             WindUpSound.stop(player, cast);
             FlashCheck.isOver(player, cast);
             return;

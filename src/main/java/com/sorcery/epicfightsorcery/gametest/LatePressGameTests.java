@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.LatePress;
 import com.sorcery.epicfightsorcery.special.LeapsGoOn;
@@ -14,11 +15,15 @@ import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.special.StrengthenedRules;
+import com.sorcery.epicfightsorcery.special.WhenFocusCounts;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationPlayer;
@@ -38,12 +43,16 @@ public final class LatePressGameTests {
 
     /** Ready to pay, one enemy in front of him, and the key is up. */
     private static FormFight fight(GameTestHelper helper, FightingStyle style) {
+        return fight(helper, style, EntityType.HUSK);
+    }
+
+    private static FormFight fight(GameTestHelper helper, FightingStyle style, EntityType<? extends Mob> type) {
         FormFight fight = new FormFight(helper, "sorcery_test_late_press", style);
         TestPlayers.letTheEnergyKeyGo(fight.player);
         fight.player.setData(SorceryAttachments.CHASE, new ChaseState());
         SpecialCooldowns.clear(fight.player);
         FocusSignals.forget(fight.player);
-        fight.with(EntityType.HUSK, 0.8, 0.0);
+        fight.with(type, 0.8, 0.0);
         return fight;
     }
 
@@ -61,7 +70,14 @@ public final class LatePressGameTests {
         });
     }
 
-    /** One without a new part: until its blow the press gives it the late second impact. After the blow the key waits for what follows. With the switch off it always does. */
+    /** The same as it was before Focus counted by the kind of the move. */
+    private static void withoutTheRule(FormFight fight, SpecialMove move, int pressedAt) {
+        WhenFocusCounts.toggleForTest(fight.player);
+        pressesAt(fight, move, pressedAt);
+        WhenFocusCounts.toggleForTest(fight.player);
+    }
+
+    /** One without a new part: early on the press gives it the late second impact. After the blow the key waits for what follows. With the switch off it always does. */
     @GameTest(template = "empty")
     public static void everySpecialTakesAPressUntilItsBlow(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -88,9 +104,12 @@ public final class LatePressGameTests {
         FormFight.done(helper, wrong);
     }
 
-    /** The Trickster's blow with his head: before it a third of the Focus, in the middle two. With half a Focus the late press is refused, and he is told how much it needs. */
+    /**
+     * The Trickster's blow with his head: before it a third of the Focus, and until it lands the same. As long as every late press cost more it took two, and with
+     * half a Focus it was refused, and he was told how much it needs.
+     */
     @GameTest(template = "empty")
-    public static void aLatePressCostsTheTricksterTwice(GameTestHelper helper) {
+    public static void aPressBeforeTheBlowHasTheUsualPrice(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float share = SorceryConfig.SPECIAL.chaseLimits().focusShare();
         FormFight inTime = fight(helper, FightingStyle.FOLDING);
@@ -100,34 +119,53 @@ public final class LatePressGameTests {
 
         FormFight late = fight(helper, FightingStyle.FOLDING);
         pressesAt(late, SpecialMove.CHASE_HEADBUTT, EARLY);
-        late.isOver("pressed in the middle", Math.abs(late.focus() - (1.0F - 2.0F * share)) < CLOSE, wrong);
+        late.isOver("pressed in the middle", Math.abs(late.focus() - (1.0F - share)) < CLOSE, wrong);
+
+        FormFight dearer = fight(helper, FightingStyle.FOLDING);
+        withoutTheRule(dearer, SpecialMove.CHASE_HEADBUTT, EARLY);
+        dearer.isOver("the same with the rule off", Math.abs(dearer.focus() - (1.0F - 2.0F * share)) < CLOSE, wrong);
 
         FormFight half = fight(helper, FightingStyle.FOLDING);
         SorceryPlayers.get(half.player).setFocus(0.5F);
-        pressesAt(half, SpecialMove.CHASE_HEADBUTT, EARLY);
+        withoutTheRule(half, SpecialMove.CHASE_HEADBUTT, EARLY);
         float told = FocusSignals.lastTooLittle(half.player);
-        half.isOver("half a Focus, told of " + told, half.focus() >= 0.5F - CLOSE && half.impacts() == 0 && Math.abs(told - 2.0F * share) < CLOSE, wrong);
+        half.isOver("half a Focus with the rule off, told of " + told, half.focus() >= 0.5F - CLOSE && half.impacts() == 0 && Math.abs(told - 2.0F * share) < CLOSE, wrong);
         FormFight.done(helper, wrong);
     }
 
-    /** A leap that another one follows: the press in it says that he goes on, so the Focus is kept for the next one and this one stays plain. */
+    /** A leap that another one follows, one tap: before its blow it is for this leap and for the next one, each for its price; after it for the next one alone, for twice as much. */
     @GameTest(template = "empty")
-    public static void inALeapThePressIsForTheNextOne(GameTestHelper helper) {
+    public static void aTapInALeapBringsTheNextOneToo(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float share = SorceryConfig.SPECIAL.chaseLimits().focusShare();
-        FormFight fight = fight(helper, FightingStyle.FOLDING);
-        LeapsGoOn.switchForTest(fight.player, true);
-        float[] atTheHit = {NEVER};
-        fight.starts(SpecialMove.CHASE_FORWARD).goesOn(FormFight.TICKS, tick -> {
-            if (tick == EARLY) {
-                FocusCharge.setKeyHeld(fight.player, true);
-            }
-            if (atTheHit[0] == NEVER && !fight.losses.getFirst().isEmpty()) {
-                atTheHit[0] = fight.focus();
-            }
-        }, () -> atTheHit[0] != NEVER);
-        LeapsGoOn.switchForTest(fight.player, false);
-        fight.isOver("Focus at the hit " + atTheHit[0], atTheHit[0] > 1.0F - share, wrong);
+        for (boolean afterTheHit : new boolean[] {false, true}) {
+            FormFight fight = fight(helper, FightingStyle.FOLDING);
+            LeapsGoOn.switchForTest(fight.player, true);
+            float[] atTheHit = {NEVER};
+            boolean[] goesOn = {false};
+            int[] pressedAt = {NEVER};
+            fight.starts(SpecialMove.CHASE_FORWARD).goesOn(FormFight.TICKS, tick -> {
+                Mob husk = fight.mobs.getFirst();
+                husk.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, 0.8));
+                husk.setDeltaMovement(Vec3.ZERO);
+                boolean hasHit = !fight.losses.getFirst().isEmpty();
+                // In the very tick of the hit a press still counts as one before it.
+                if (pressedAt[0] == NEVER && (afterTheHit ? atTheHit[0] != NEVER : tick == EARLY)) {
+                    pressedAt[0] = tick;
+                    FocusCharge.setKeyHeld(fight.player, true);
+                } else if (tick == pressedAt[0] + 1) {
+                    FocusCharge.setKeyHeld(fight.player, false);
+                }
+                atTheHit[0] = atTheHit[0] == NEVER && hasHit ? fight.focus() : atTheHit[0];
+                goesOn[0] |= SpecialMoveGameTests.plays(fight.patch, SorcerySpecials.CHASE_UP);
+            });
+            LeapsGoOn.switchForTest(fight.player, false);
+            // What each blow fills comes on top.
+            float gains = 2.0F * SorceryConfig.ENERGY.focusGainTuning().blow();
+            boolean paid = fight.focus() >= 1.0F - 2.0F * share - CLOSE && fight.focus() <= 1.0F - 2.0F * share + gains + CLOSE;
+            fight.isOver("after the hit " + afterTheHit + ", Focus at the hit " + atTheHit[0] + ", goes on " + goesOn[0],
+                goesOn[0] && paid && atTheHit[0] > 1.0F - 0.5F * share == afterTheHit, wrong);
+        }
         FormFight.done(helper, wrong);
     }
 
@@ -177,6 +215,120 @@ public final class LatePressGameTests {
         LeapsGoOn.switchForTest(fight.player, false);
         SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.0);
         fight.isOver("pressed " + pressed[0] + ", the least Focus in the storm " + least[0], pressed[0] && least[0] > 1.0F - CLOSE && fight.losses.getFirst().size() > 1, wrong);
+        FormFight.done(helper, wrong);
+    }
+
+    /** Focus goes down a tick after the start of a slow special is over: its blow is still to come, and it stays an ordinary one. */
+    private static int justTooLate(SpecialMove move) {
+        double windUp = SorceryConfig.SPECIAL.lengths(move.phases()).windUp();
+        return (int) StrengthenedRules.ticksOfTheStart(windUp, SorceryConfig.STRENGTHENED.startShare.get()) + 2;
+    }
+
+    /**
+     * The author: whoever could wait with a heavy blow and strengthen it at its very end would always do so. One with a new part and one without: at the start
+     * the press counts; after it he is told that it is too late, nothing is taken, a tap is gone and a key that stays down is kept for what follows.
+     */
+    @GameTest(template = "empty")
+    public static void aSlowSpecialTakesFocusOnlyAtItsStart(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (SpecialMove move : new SpecialMove[] {SpecialMove.TWO_HAND_PUSH, SpecialMove.FLYING_KICK}) {
+            FormFight inTime = fight(helper, FightingStyle.DIVERGENT);
+            pressesAt(inTime, move, EARLY);
+            inTime.isOver(move + ", pressed at its start", inTime.focus() < CLOSE && FocusSignals.timesTooLate(inTime.player) == 0, wrong);
+
+            for (boolean held : new boolean[] {true, false}) {
+                FormFight late = fight(helper, FightingStyle.DIVERGENT);
+                boolean[] before = {false};
+                int at = justTooLate(move);
+                late.starts(move).goesOn(FormFight.TICKS, tick -> {
+                    if (tick == at) {
+                        before[0] = late.losses.getFirst().isEmpty();
+                        FocusCharge.setKeyHeld(late.player, true);
+                    } else if (tick == at + 1 && !held) {
+                        FocusCharge.setKeyHeld(late.player, false);
+                    }
+                });
+                boolean asks = FocusCharge.asksEnergy(late.player);
+                int told = FocusSignals.timesTooLate(late.player);
+                late.isOver(move + ", pressed at tick " + at + ", held " + held + ", before the blow " + before[0] + ", told " + told + " times, still asks " + asks,
+                    before[0] && told == 1 && asks == held && late.impacts() == 0 && late.focus() > 1.0F - CLOSE, wrong);
+            }
+
+            FormFight old = fight(helper, FightingStyle.DIVERGENT);
+            withoutTheRule(old, move, justTooLate(move));
+            old.isOver(move + ", as late with the rule off", old.focus() < CLOSE, wrong);
+        }
+        FormFight.done(helper, wrong);
+    }
+
+    /** With a full gauge too: a slow special with Focus in time is a Black Flash and takes none; pressed too late it is a plain one, he is told, and the gauge stays full. */
+    @GameTest(template = "empty")
+    public static void pressedTooLateASlowSpecialIsNoBlackFlash(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (SpecialMove move : new SpecialMove[] {SpecialMove.FLYING_KICK, SpecialMove.FINAL_BLOW}) {
+            for (int at : new int[] {EARLY, justTooLate(move)}) {
+                FormFight fight = fight(helper, move == SpecialMove.FINAL_BLOW ? FightingStyle.STEP_IN : FightingStyle.DIVERGENT).withAFullGauge();
+                pressesAt(fight, move, at);
+                float gauge = SorceryPlayers.get(fight.player).getFlow();
+                int told = FocusSignals.timesTooLate(fight.player);
+                boolean right = at == EARLY ? gauge < 0.5F && told == 0 : gauge >= 1.0F && told == 1;
+                fight.isOver(move + ", pressed at tick " + at + ", gauge " + gauge + ", told " + told + " times", right && fight.impacts() == 0 && fight.focus() > 1.0F - CLOSE, wrong);
+            }
+        }
+        FormFight.done(helper, wrong);
+    }
+
+    /** A quick one counts until its blow and not a moment after it: once Return Blow has landed for the last time, no echo comes any more. */
+    @GameTest(template = "empty")
+    public static void afterItsLastBlowAQuickSpecialTakesNone(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        FormFight fight = fight(helper, FightingStyle.DIVERGENT);
+        fight.starts(SpecialMove.RETURN_BLOW).goesOn(FormFight.TICKS, tick -> {
+            if (fight.losses.getFirst().size() == 3) {
+                FocusCharge.setKeyHeld(fight.player, true);
+            }
+        });
+        fight.isOver("pressed after the last blow", fight.losses.getFirst().size() == 3 && fight.impacts() == 0 && fight.focus() > 1.0F - CLOSE && FocusCharge.asksEnergy(fight.player), wrong);
+        FormFight.done(helper, wrong);
+    }
+
+    /** A golem cannot be lifted, so nothing can follow the uppercut: before it Focus gives the late impact, and after it none is taken for a blow that is done. */
+    @GameTest(template = "empty")
+    public static void afterTheBlowFocusIsForTheFollowUpAlone(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        FormFight before = fight(helper, FightingStyle.STEP_IN, EntityType.IRON_GOLEM);
+        pressesAt(before, SpecialMove.RISING_UPPERCUT, EARLY);
+        before.isOver("a golem, pressed before the blow", before.impacts() == 1 && before.focus() < CLOSE, wrong);
+
+        FormFight after = fight(helper, FightingStyle.STEP_IN, EntityType.IRON_GOLEM);
+        after.starts(SpecialMove.RISING_UPPERCUT).goesOn(FormFight.TICKS, tick -> {
+            if (!after.losses.getFirst().isEmpty()) {
+                FocusCharge.setKeyHeld(after.player, true);
+            }
+        });
+        after.isOver("a golem, pressed after it", !after.losses.getFirst().isEmpty() && after.impacts() == 0 && after.focus() > 1.0F - CLOSE, wrong);
+        FormFight.done(helper, wrong);
+    }
+
+    /** One tap, and Focus for one leap only: this leap has it, no other one comes, and the tap does not wait for his next punch. */
+    @GameTest(template = "empty")
+    public static void aTapThatBringsNoLeapIsGone(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        float share = SorceryConfig.SPECIAL.chaseLimits().focusShare();
+        FormFight fight = fight(helper, FightingStyle.FOLDING);
+        SorceryPlayers.get(fight.player).setFocus(0.5F);
+        LeapsGoOn.switchForTest(fight.player, true);
+        boolean[] goesOn = {false};
+        fight.starts(SpecialMove.CHASE_FORWARD).goesOn(FormFight.TICKS, tick -> {
+            if (tick == EARLY) {
+                FocusCharge.setKeyHeld(fight.player, true);
+                FocusCharge.setKeyHeld(fight.player, false);
+            }
+            goesOn[0] |= SpecialMoveGameTests.plays(fight.patch, SorcerySpecials.CHASE_UP);
+        });
+        LeapsGoOn.switchForTest(fight.player, false);
+        boolean waits = FocusCharge.asksEnergy(fight.player);
+        fight.isOver("goes on " + goesOn[0] + ", the tap still waits " + waits, !goesOn[0] && !waits && Math.abs(fight.focus() - (0.5F - share)) < CLOSE, wrong);
         FormFight.done(helper, wrong);
     }
 }

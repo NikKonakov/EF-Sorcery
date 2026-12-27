@@ -39,6 +39,9 @@ public final class FocusSignals {
     /** What each player was last told the Focus was too low for. Only tests read it. */
     private static final Map<ServerPlayer, Float> TOO_LITTLE = new WeakHashMap<>();
 
+    /** How often each player's press came too late. Only tests read it. */
+    private static final Map<ServerPlayer, Integer> TOO_LATE = new WeakHashMap<>();
+
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
     public static void registerPayloads(PayloadRegistrar registrar) {
         registrar.playToClient(FocusSignsPayload.TYPE, FocusSignsPayload.STREAM_CODEC, FocusSignals::onSigns);
@@ -130,6 +133,17 @@ public final class FocusSignals {
         send(player, player.getData(SorceryAttachments.ENERGY_KEY).wasToldOn(), 0.0F, false, needed, held);
     }
 
+    /** Server. The energy key went down in a special that takes the Focus only at its start ({@code special/WhenFocusCounts}): the knock of a refused key. */
+    public static void tooLate(ServerPlayer player) {
+        TOO_LATE.merge(player, 1, Integer::sum);
+        ChargeEffects.keyRefused(player);
+    }
+
+    /** For a GameTest: how often he was told that. */
+    public static int timesTooLate(ServerPlayer player) {
+        return TOO_LATE.getOrDefault(player, 0);
+    }
+
     /** For a GameTest: what the Focus would have had to hold when this player was last told so; 0 = he never was. */
     public static float lastTooLittle(ServerPlayer player) {
         return TOO_LITTLE.getOrDefault(player, 0.0F);
@@ -163,5 +177,6 @@ public final class FocusSignals {
     public static void forget(ServerPlayer player) {
         LINE_SHOWN_AT.remove(player);
         TOO_LITTLE.remove(player);
+        TOO_LATE.remove(player);
     }
 }

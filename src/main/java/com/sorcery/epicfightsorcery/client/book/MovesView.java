@@ -25,6 +25,8 @@ import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.Strengthened;
+import com.sorcery.epicfightsorcery.special.StrengthenedRules;
+import com.sorcery.epicfightsorcery.special.WhenFocusCounts;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -414,12 +416,13 @@ final class MovesView {
         return hintOf(font, accent, style, move.line(), move.isToTheSide() ? row("when", Component.translatable(TEXT + "side_or_dodge")) : "");
     }
 
-    /** The same for what it becomes. An ordinary hit and a special without such a form send the second impact, as before. */
+    /** The same for what it becomes. An ordinary hit and a special without such a form send the second impact, as before. A slow one says when. */
     private HintBox hintWithFocus(GuideMove move) {
         BookMove line = move.line();
         boolean changes = this.withFocus.containsKey(move.special());
         String when = row("when", Component.translatable(move.isToTheSide() ? TEXT + "side_or_dodge" : line.when().aloneKey()));
-        String table = when + (changes ? Component.translatable(line.focusDescriptionKey(), numbersOf(line)).getString() : row("focus", Component.translatable(TEXT + "focus.impact")));
+        String table = when + (changes ? Component.translatable(line.focusDescriptionKey(), numbersOf(line)).getString() : row("focus", Component.translatable(TEXT + "focus.impact")))
+            + (!move.isHit() && WhenFocusCounts.kindOf(move.special()) == StrengthenedRules.Kind.SLOW ? row("press", Component.translatable(TEXT + "press.slow")) : "");
         return new HintBox(this.font, this.accent).add(Component.translatable(changes ? line.focusNameKey() : line.nameKey()), changes ? BookColors.FOCUS : BookColors.GOLD, 0)
             .tell(Component.literal(table), HintBox.GAP);
     }

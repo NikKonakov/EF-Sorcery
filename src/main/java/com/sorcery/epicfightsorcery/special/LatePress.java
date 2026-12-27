@@ -9,11 +9,12 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Focus pressed when the special runs already, for whoever had no moment for it before: in the middle of a series the press before it is a timed hit.
- * It counts for every special until its last blow. One whose new part can still come gets it ({@link StrengthenedForm#isInTime}); every other one, which
- * has no new part or would have to look different from its first picture on, gets the late second impact. It costs more ({@link #times}).
+ * Until when it counts goes by the kind of the move ({@link WhenFocusCounts}). One whose new part can still come gets it
+ * ({@link StrengthenedForm#isInTime}); every other one, which has no new part or would have to look different from its first picture on, gets the late
+ * second impact, before its blow only. What follows a blow is dearer when it is called after that blow ({@link #times}).
  * <p>
- * It does not count for a leap of the Trickster that another one follows: there the press already says that he goes on ({@link LeapsGoOn}), and he needs
- * the Focus for that. Server only.
+ * In a leap of the Trickster that another one follows, one press before its blow is for this leap and says that he goes on too ({@link LeapsGoOn});
+ * after its blow it is for the next one alone. Server only.
  */
 public final class LatePress {
     private LatePress() {}
@@ -52,14 +53,21 @@ public final class LatePress {
         return first;
     }
 
-    private static long at(ServerPlayer player) {
-        return StrengthenedForm.now(player) - FocusCharge.ticksSinceKeyDown(player);
+    /** Game time at which the key last went down for a press of this kind; now for one that tells no time. */
+    static long at(ServerPlayer player) {
+        return StrengthenedForm.now(player) - Math.max(0L, FocusCharge.ticksSinceKeyDown(player));
     }
 
     /** No new part can come any more, or it has none: may the energy still go into its blow? @param time in its clip when the Focus is there */
     static boolean mayJoinTheBlow(ServerPlayer player, SpecialCast cast, float time) {
-        return cast.move != null && !cast.withEnergy && !opensTheNextLeap(player, cast) && !Strengthened.leavesItToTheBlackFlash(player, cast)
+        return cast.move != null && !cast.withEnergy && mayTakeItItself(player, cast, time) && !Strengthened.leavesItToTheBlackFlash(player, cast)
             && Strengthened.isBeforeItsBlow(cast, time);
+    }
+
+    /** A leap that another one follows takes the energy for itself too, as long as none of its blows has come ({@link WhenFocusCounts}). */
+    private static boolean mayTakeItItself(ServerPlayer player, SpecialCast cast, float time) {
+        return !opensTheNextLeap(player, cast) || !WhenFocusCounts.isOffForTest(player) && cast.hits == 0
+            && SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation leap && time < leap.phases[0].contact;
     }
 
     /** The press in this one says that he goes on. */
@@ -67,12 +75,22 @@ public final class LatePress {
         return ChaseRules.goesOnByItself(cast.move) && LeapsGoOn.isOnFor(player);
     }
 
+    /** Pressed in a leap that has its energy and has not hit yet: the same press says that he goes on. */
+    static boolean isForTheNextLeapToo(ServerPlayer player, SpecialCast cast) {
+        return cast.move != null && cast.withEnergy && cast.hits == 0 && opensTheNextLeap(player, cast) && !WhenFocusCounts.isOffForTest(player);
+    }
+
     /**
-     * How many times the usual price it is. Only a leap of the Trickster has a price that can grow: every other special takes all of the Focus at this
-     * step. His push-off needs two leaps already; where only the rush out of it was called, that one costs more.
+     * How many times the usual price it is: more for a press that came after the blow, because he knew then that it had met somebody. Only a leap of the
+     * Trickster has a price that can grow: every other special takes all of the Focus at this step. His push-off needs two leaps already; where only the rush
+     * out of it was called, that one costs more.
      */
     static float times(SpecialCast cast) {
-        return cast.askedInTime || cast.move == null || !cast.move.isLeap() || cast.move == SpecialMove.CHASE_OFF && !cast.rushIsLate ? 1.0F
-            : SorceryConfig.STRENGTHENED.lateCostsTimes.get().floatValue();
+        return cast.move != null && cast.move.isLeap() && (cast.calledAfterTheHit || cast.rushIsLate
+            || cast.everyLatePressCostsMore && !cast.askedInTime && cast.move != SpecialMove.CHASE_OFF) ? howMuchMore() : 1.0F;
+    }
+
+    static float howMuchMore() {
+        return SorceryConfig.STRENGTHENED.lateCostsTimes.get().floatValue();
     }
 }

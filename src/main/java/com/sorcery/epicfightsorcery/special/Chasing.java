@@ -218,6 +218,7 @@ public final class Chasing {
         }
         ChaseState chase = of(player);
         chase.struck(event.getTarget().getId(), clip.toString());
+        chase.struckAt = now(player);
         if (ChaseRules.chases(style.get())) {
             chase.strikerId = OptionalInt.empty();
             chase.hitLanded(opening, canPay(player), now(player), SorceryConfig.SPECIAL.chaseLimits());

@@ -12,6 +12,8 @@ public final class StrengthenedConfig {
     public final ModConfigSpec.DoubleValue focusWindUpSeconds;
     public final ModConfigSpec.DoubleValue lateCostsTimes;
     public final ModConfigSpec.DoubleValue lateSeconds;
+    public final ModConfigSpec.DoubleValue slowFromSeconds;
+    public final ModConfigSpec.DoubleValue startShare;
     public final ModConfigSpec.DoubleValue pushStaysSeconds;
     public final ModConfigSpec.DoubleValue returnJabShare;
 
@@ -48,11 +50,18 @@ public final class StrengthenedConfig {
                 "only then, and one that looks different from the start waits for it. 0 = at once. A blow and the timed hit do not wait.")
             .defineInRange("focusWindUpSeconds", 0.25, 0.0, 1.0));
         lateCostsTimes = file.track(builder
-            .comment("Focus pressed when the special runs already costs so many times the usual price. So far only the Trickster's leaps have a price that",
+            .comment("Focus pressed after the blow, for what follows it, costs so many times the usual price. So far only the Trickster's leaps have a price that",
                 "can grow: every other special takes all of the Focus.")
             .defineInRange("lateCostsTimes", 2.0, 1.0, 3.0));
+        slowFromSeconds = file.track(builder
+            .comment("Focus pressed when the special runs already. A move that is wound up for so many seconds is slow: it takes Focus only at its start. A shorter one,",
+                "and every one that comes in the middle of a series, takes it until its blow lands. Moves with a follow-up are neither.")
+            .defineInRange("slowFromSeconds", 0.7, 0.0, 3.0));
+        startShare = file.track(builder
+            .comment("The start of a slow move: this part of its wind-up, and never less than a quarter of a second. 1 = until its blow.")
+            .defineInRange("startShare", 0.33, 0.0, 1.0));
         lateSeconds = file.track(builder
-            .comment("Focus may still be pressed so many seconds after the blow of a special whose new part comes later than the blow.",
+            .comment("Focus may still be pressed so many seconds after the blow of a special that something follows with Focus.",
                 "0 = only until it lands.")
             .defineInRange("lateSeconds", 0.5, 0.0, 3.0));
         pushStaysSeconds = file.track(builder

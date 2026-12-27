@@ -203,6 +203,7 @@ public final class SpecialBlows {
         SpecialCast cast = SpecialMoves.castOf(now.player());
         if (now.hit().countsAsAHit()) {
             cast.hits++;
+            cast.landedAt = cast.landedAt == StrengthenedRules.NEVER ? StrengthenedForm.now(now.player()) : cast.landedAt;
         }
         cast.damage += damage;
         // A blow without a move that began has no clip to ask; only a test deals one.

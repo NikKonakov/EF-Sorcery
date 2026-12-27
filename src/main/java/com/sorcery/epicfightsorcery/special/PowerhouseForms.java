@@ -679,7 +679,7 @@ final class PowerhouseForms {
     // Hammer
     // =====================================================================
 
-    /** The crater stays for a while, and enemies in it are slow. It hurts nobody. Focus may still be pressed a while after the blow. */
+    /** The crater stays for a while, and enemies in it are slow. It hurts nobody. */
     static final class LeavesACrater extends StrengthenedForm {
         /** With no enemy this near a crater is of no use. */
         private static final double SOMEBODY_IS_NEAR = 10.0;
@@ -696,7 +696,7 @@ final class PowerhouseForms {
         @Override
         boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
             return landedAt == StrengthenedRules.NEVER ? beforeTheLastBlow
-                : cast.hits > 0 && StrengthenedRules.isInTime(whenItComes(player), landedAt, lateSeconds()) && isSomebodyNear(player);
+                : cast.hits > 0 && StrengthenedRules.isInTime(whenItComes(player), landedAt, lateSeconds(player, cast)) && isSomebodyNear(player);
         }
 
         /** No enemy, as a golem in peace, and none beside him either. */

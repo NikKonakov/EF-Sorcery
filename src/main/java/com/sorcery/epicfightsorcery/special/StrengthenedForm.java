@@ -245,8 +245,8 @@ abstract class StrengthenedForm {
         return DivergentFistRules.delayTicks(SorceryConfig.divergentTuning());
     }
 
-    static double lateSeconds() {
-        return SorceryConfig.STRENGTHENED.lateSeconds.get();
+    static double lateSeconds(ServerPlayer player, SpecialCast cast) {
+        return WhenFocusCounts.lateSeconds(player, cast);
     }
 
     static long now(ServerPlayer player) {

@@ -40,11 +40,17 @@ public final class SpecialCharge {
 
     /** What the Focus has to hold for this special with energy, 0 to 1. */
     static float needed(ServerPlayer player, SpecialMove move) {
-        return needed(SorceryPlayers.get(player).getStyleStep(), move);
+        return move.isLeap() ? nextLeapNeeds(player, WhenFocusCounts.isCalledAfterTheHit(player, SpecialMoves.castOf(player)))
+            : needed(SorceryPlayers.get(player).getStyleStep(), move);
     }
 
     private static float needed(StyleStep step, SpecialMove move) {
         return move.isLeap() ? SorceryConfig.SPECIAL.chaseLimits().focusShare() : DivergentFistRules.focusNeeded(step, SorceryConfig.divergentTuning());
+    }
+
+    /** What the Focus has to hold for a leap that begins now. @param isLate the leap before it had hit when he called for it */
+    private static float nextLeapNeeds(ServerPlayer player, boolean isLate) {
+        return Math.min(1.0F, SorceryConfig.SPECIAL.chaseLimits().focusShare() * (isLate ? LatePress.howMuchMore() : 1.0F));
     }
 
     /** The same for a special that has begun: Focus pressed since then costs more ({@link LatePress#times}). */
@@ -96,12 +102,14 @@ public final class SpecialCharge {
 
     /** The same for any leap of the Trickster's chase: they all have one price. */
     static boolean aLeapCarriesEnergy(ServerPlayer player) {
-        return carriesEnergy(player, FocusCharge.asksEnergy(player), SorceryConfig.SPECIAL.chaseLimits().focusShare());
+        return carriesEnergy(player, FocusCharge.asksEnergy(player), nextLeapNeeds(player, WhenFocusCounts.isCalledAfterTheHit(player, SpecialMoves.castOf(player))));
     }
 
     /** Would a leap carry energy with the energy key on? He has the step for it, and the Focus holds a leap's share. */
     static boolean aLeapCouldCarryEnergy(ServerPlayer player) {
-        return carriesEnergy(player, true, SorceryConfig.SPECIAL.chaseLimits().focusShare());
+        boolean isOn = FocusCharge.asksEnergy(player);
+        return carriesEnergy(player, true, nextLeapNeeds(player, isOn ? WhenFocusCounts.isCalledAfterTheHit(player, SpecialMoves.castOf(player))
+            : WhenFocusCounts.wouldBeCalledAfterTheHit(player, SpecialMoves.castOf(player))));
     }
 
     private static boolean carriesEnergy(ServerPlayer player, boolean keyOn, float needed) {

@@ -63,6 +63,8 @@ public final class ChaseState {
     // client knows, also until when the special key is the counter after a parry or the Zone after a block, and the Zone rests (in any style; they belong to no chase).
     OptionalInt strikerId = OptionalInt.empty();
     @Nullable String openInClip;
+    /** Game time of the last ordinary hit. */
+    long struckAt = StrengthenedRules.NEVER;
     /** He has killed somebody in this tick: once it is known what else that blow opens, the next enemy is looked for. */
     boolean hasKilled;
     /** The cooldown of the leap forward, put aside while it goes on to the next enemy; it comes back when he does not leap. */

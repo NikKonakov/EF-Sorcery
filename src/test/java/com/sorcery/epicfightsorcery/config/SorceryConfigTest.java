@@ -432,6 +432,8 @@ class SorceryConfigTest {
         // What the specials become with Focus: first guesses.
         keys.put("strengthened.focusWindUpSeconds", 0.25);
         keys.put("strengthened.lateCostsTimes", 2.0);
+        keys.put("strengthened.slowFromSeconds", 0.7);
+        keys.put("strengthened.startShare", 0.33);
         keys.put("strengthened.lateSeconds", 0.5);
         keys.put("strengthened.pushStaysSeconds", null);
         keys.put("strengthened.returnJabShare", 0.25);

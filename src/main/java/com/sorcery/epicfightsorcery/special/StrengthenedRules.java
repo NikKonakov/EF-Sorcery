@@ -11,6 +11,40 @@ public final class StrengthenedRules {
     public static final long NEVER = -1L;
     private static final int TICKS_PER_SECOND = 20;
 
+    /** What a special is for the Focus ({@link WhenFocusCounts}). */
+    public enum Kind {
+        /** He can prepare for it: only at its start. */
+        SLOW,
+        /** Short, or it comes in the middle of a series, where nobody can prepare: until its blow lands. */
+        FAST,
+        /** Until its blow for the move, after it for the follow-up. */
+        WITH_A_FOLLOW_UP,
+        /** A stance: as long as he waits. */
+        WAITS
+    }
+
+    /** The start of a slow move is never shorter than this, or nobody could react to it. */
+    static final double SHORTEST_START_SECONDS = 0.25;
+
+    /**
+     * @param windUpSeconds of this move
+     * @param slowFrom      from this wind-up on a move is slow, unless it comes in a series
+     */
+    public static Kind kindOf(SpecialMove move, double windUpSeconds, double slowFrom) {
+        return switch (move) {
+            case AXE_KICK, BACK_KICK, RISING_UPPERCUT, LIVER_BLOW, AIR_KICK, CHASE_OFF, CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_STORM -> Kind.WITH_A_FOLLOW_UP;
+            case ANSWER_STANCE, COUNTER_BARRAGE, BRACE_ANSWER -> Kind.WAITS;
+            // The author, of the Hammer: "it is in the series".
+            case RETURN_BLOW, KNEE_UP, HAMMER, SHOULDER_SHOVE, SIDE_SWEEP, CHASE_ROUND, CHASE_HEADBUTT -> Kind.FAST;
+            default -> windUpSeconds >= slowFrom ? Kind.SLOW : Kind.FAST;
+        };
+    }
+
+    /** Ticks from its beginning in which a slow move takes Focus. @param share the part of its wind-up */
+    public static long ticksOfTheStart(double windUpSeconds, double share) {
+        return Math.round(Math.max(SHORTEST_START_SECONDS, windUpSeconds * share) * TICKS_PER_SECOND);
+    }
+
     /** Does a press in this tick still count for a blow that landed then? @param landedAt game time of the blow, or {@link #NEVER} */
     public static boolean isInTime(long now, long landedAt, double lateSeconds) {
         return landedAt != NEVER && now >= landedAt && now - landedAt <= Math.round(lateSeconds * TICKS_PER_SECOND);

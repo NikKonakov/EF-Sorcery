@@ -104,8 +104,16 @@ public final class SpecialCast {
     boolean withEnergy;
     /** The key was pressed, and the Focus is there for this move in so many ticks ({@link Strengthened#tick}); {@link #NOT_CALLED} when nothing is on its way. */
     int focusComesIn = NOT_CALLED;
-    /** He has called it before the move began. Later it costs more ({@link LatePress}). */
+    /** He has called it before the move began ({@link LatePress}). */
     boolean askedInTime;
+    /** A leap for which he has called it only after the one before had hit: that costs more too ({@link WhenFocusCounts#isCalledAfterTheHit}). */
+    boolean calledAfterTheHit;
+    /** A tester has switched {@link WhenFocusCounts} off: then a press before the blow costs more too. */
+    boolean everyLatePressCostsMore;
+    /** The press in the middle of this leap has gone into its blow, and still says that he goes on ({@link LeapsGoOn}). */
+    boolean goesOnToo;
+    /** Game time of the press that has been kept for that; {@link StrengthenedRules#NEVER} for none. */
+    long keptPress = StrengthenedRules.NEVER;
     /** The energy key was on in the tick before. */
     boolean keyWasOn;
     /** Game time at which the move began. */
@@ -190,6 +198,8 @@ public final class SpecialCast {
 
     /** How often it took health. A leap of the chase with none has missed; the test panel shows it too. */
     int hits;
+    /** Game time of the first blow that took health; {@link StrengthenedRules#NEVER} before. */
+    long landedAt = StrengthenedRules.NEVER;
     /** {@link #hits} when this part began. */
     private int hitsBefore;
     /** The last blow of the clip of this part has landed. */

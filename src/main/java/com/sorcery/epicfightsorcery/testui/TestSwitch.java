@@ -21,6 +21,7 @@ import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.LatePress;
 import com.sorcery.epicfightsorcery.special.LeapsGoOn;
 import com.sorcery.epicfightsorcery.special.Strengthened;
+import com.sorcery.epicfightsorcery.special.WhenFocusCounts;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
 import java.util.List;
 import java.util.function.Consumer;
@@ -86,6 +87,8 @@ public enum TestSwitch {
         player -> !LeapsGoOn.isOffForTest(player), LeapsGoOn::toggleForTest, LeapsGoOn::isOffForTest),
     LATE_PRESS("late", "Focus in a special", "Focus pressed when a special runs already still counts until its blow. Off: only a press before it",
         player -> !LatePress.isOffForTest(player), LatePress::toggleForTest, LatePress::isOffForTest),
+    WHEN_FOCUS_COUNTS("kinds", "Focus by the move", "Pressed in a special: a slow move takes Focus only at its start, a quick one until its blow, and after a blow only a follow-up comes. Off: every special until its blow",
+        player -> !WhenFocusCounts.isOffForTest(player), WhenFocusCounts::toggleForTest, WhenFocusCounts::isOffForTest),
     PERFECT_DODGE("perfect", "Perfect dodge", "A dash or dodge at the last moment gives back its stamina and does not have to come back",
         player -> !PerfectDodges.isOffForTest(player), PerfectDodges::toggleForTest, PerfectDodges::isOffForTest),
     ZONE("zone", "The Zone", "A Black Flash opens the Zone: harder blows, strengthened attacks for free, and the next Black Flash is soon ready",

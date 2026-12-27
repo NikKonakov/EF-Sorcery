@@ -67,8 +67,16 @@ public final class LeapsGoOn {
         LivingEntity met = patch.getCurrentlyActuallyHitEntities().stream().filter(LivingEntity::isAlive).findFirst().orElse(null);
         cast.met = met != null ? met : cast.met;
         LivingEntity enemy = whom(player, cast);
-        if (enemy != null && !cast.saidTooLittle && Chasing.of(player).leapWaitingForEnergy().filter(leap -> SpecialCooldowns.isReady(player, leap)).isPresent()) {
-            cast.saidTooLittle = SpecialCharge.tellsOfTooLittle(player, SpecialCharge.needed(player, cast.move), 0.0F);
+        boolean oneWaits = enemy != null && Chasing.of(player).leapWaitingForEnergy().filter(leap -> SpecialCooldowns.isReady(player, leap)).isPresent();
+        if (cast.goesOnToo && oneWaits) {
+            cast.goesOnToo = false;
+            if (!FocusCharge.asksEnergy(player)) {
+                cast.keptPress = LatePress.at(player);
+                FocusCharge.keepsThePress(player);
+            }
+        }
+        if (oneWaits && !cast.saidTooLittle) {
+            cast.saidTooLittle = SpecialCharge.tellsOfTooLittle(player, SpecialCharge.needed(player, SpecialMove.CHASE_FORWARD), 0.0F);
         }
         Optional<SpecialMove> next = enemy == null || !SpecialCharge.aLeapCarriesEnergy(player) || FocusCharge.ticksUntilTheFocusComes(player) > 0 || !mayLeap(patch) ? Optional.empty()
             : Chasing.nextLeap(patch, ChaseRules.Held.NONE);
@@ -80,6 +88,14 @@ public final class LeapsGoOn {
             // He may have looked elsewhere in the meantime.
             patch.setModelYRot(SpecialPaths.yawTo(player, enemy), true);
         }
+    }
+
+    /** No leap has followed this one: the tap that was kept for it is gone, or it would pay for his next punch. A key that is down, and a new press, stay. */
+    static void isOver(ServerPlayer player, SpecialCast cast) {
+        if (cast.keptPress != StrengthenedRules.NEVER && cast.keptPress == LatePress.at(player)) {
+            FocusCharge.dropsThePress(player);
+        }
+        cast.keptPress = StrengthenedRules.NEVER;
     }
 
     /** As with a press: he still lands after a leap that has hit, and the next one may begin already. */

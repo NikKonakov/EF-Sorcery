@@ -39,6 +39,33 @@ class StrengthenedRulesTest {
     }
 
     @Test
+    void theLengthOfItsWindUpMakesASpecialSlowOrQuick() {
+        assertEquals(StrengthenedRules.Kind.SLOW, StrengthenedRules.kindOf(SpecialMove.FINAL_BLOW, 2.0, 0.7));
+        assertEquals(StrengthenedRules.Kind.SLOW, StrengthenedRules.kindOf(SpecialMove.TWO_HAND_PUSH, 0.7, 0.7), "just at the border");
+        assertEquals(StrengthenedRules.Kind.FAST, StrengthenedRules.kindOf(SpecialMove.TWO_HAND_PUSH, 0.69, 0.7));
+    }
+
+    @Test
+    void inASeriesNobodyCanPrepare() {
+        assertEquals(StrengthenedRules.Kind.FAST, StrengthenedRules.kindOf(SpecialMove.HAMMER, 1.5, 0.7), "wound up long, and still in the series");
+    }
+
+    @Test
+    void aFollowUpAndAStanceHaveTheirOwnRule() {
+        assertEquals(StrengthenedRules.Kind.WITH_A_FOLLOW_UP, StrengthenedRules.kindOf(SpecialMove.AXE_KICK, 1.5, 0.7));
+        assertEquals(StrengthenedRules.Kind.WAITS, StrengthenedRules.kindOf(SpecialMove.COUNTER_BARRAGE, 0.1, 0.7));
+        assertEquals(StrengthenedRules.Kind.WITH_A_FOLLOW_UP, StrengthenedRules.kindOf(SpecialMove.CHASE_UP, 0.5, 0.7), "the next leap");
+        assertEquals(StrengthenedRules.Kind.FAST, StrengthenedRules.kindOf(SpecialMove.CHASE_HEADBUTT, 0.5, 0.7), "nothing comes after it");
+    }
+
+    @Test
+    void theStartOfASlowOneIsAThirdAndNeverTooShortToReactTo() {
+        assertEquals(13L, StrengthenedRules.ticksOfTheStart(2.0, 0.33));
+        assertEquals(5L, StrengthenedRules.ticksOfTheStart(0.7, 0.33), "a quarter of a second at least");
+        assertEquals(5L, StrengthenedRules.ticksOfTheStart(2.0, 0.0));
+    }
+
+    @Test
     void theThreePartsAreTheWholePrice() {
         for (float jab : new float[] {0.0F, 0.1F, 0.25F, 0.5F}) {
             float whole = StrengthenedRules.echoPart(0, jab) + StrengthenedRules.echoPart(1, jab) + StrengthenedRules.echoPart(2, jab);

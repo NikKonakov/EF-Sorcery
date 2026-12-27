@@ -79,6 +79,7 @@ public final class Strengthened {
     static void begins(ServerPlayerPatch patch, SpecialCast cast) {
         ServerPlayer player = patch.getOriginal();
         LatePress.begins(player, cast);
+        cast.everyLatePressCostsMore = WhenFocusCounts.isOffForTest(player);
         cast.form = cast.move == null || isOffForTest(player) ? null
             : BaseForms.of(cast.move).or(() -> BrawlerForms.of(cast.move)).or(() -> PowerhouseForms.of(cast)).or(() -> TricksterForms.of(player, cast.move)).orElse(null);
         if (cast.form != null) {
@@ -212,7 +213,12 @@ public final class Strengthened {
         if (LatePress.isNew(player, cast) && cast.focusComesIn == SpecialCast.NOT_CALLED) {
             int comesIn = FocusCharge.ticksUntilTheFocusComes(player);
             boolean turns = takesAPressNow(patch, cast, time, comesIn);
-            if (turns || LatePress.mayJoinTheBlow(player, cast, time + comesIn * TICK)) {
+            if (WhenFocusCounts.isTooLate(player, cast, time, LatePress.at(player))) {
+                WhenFocusCounts.refuses(player, cast);
+            } else if (LatePress.isForTheNextLeapToo(player, cast)) {
+                // This one has its energy already.
+                cast.goesOnToo = true;
+            } else if (turns || LatePress.mayJoinTheBlow(player, cast, time + comesIn * TICK)) {
                 float needed = turns ? cast.form.needs(player, cast) : SpecialCharge.needed(player, cast);
                 if (SpecialCharge.couldStillCarryEnergy(player, cast, needed)) {
                     cast.focusComesIn = comesIn;
@@ -238,13 +244,15 @@ public final class Strengthened {
             cast.form.on = true;
             cast.form.pressedLate = true;
             cast.withEnergy = true;
+            cast.goesOnToo = !cast.askedInTime && LatePress.isForTheNextLeapToo(player, cast);
             cast.energyCameAfterTheBlow = cast.hits > 0 && !isBeforeTheLastBlow(cast, time);
             FightLog.note(player, "The Focus is there, and it still counts.");
             if (!leavesItToTheBlackFlash(player, cast)) {
                 cast.form.isPressedLate(patch, cast);
             }
-        } else if ((cast.askedInTime || !LatePress.opensTheNextLeap(player, cast)) && isBeforeItsBlow(cast, time) && SpecialCharge.couldStillCarryEnergy(player, cast, SpecialCharge.needed(player, cast))) {
+        } else if ((cast.askedInTime ? isBeforeItsBlow(cast, time) : LatePress.mayJoinTheBlow(player, cast, time)) && SpecialCharge.couldStillCarryEnergy(player, cast, SpecialCharge.needed(player, cast))) {
             cast.withEnergy = true;
+            cast.goesOnToo = !cast.askedInTime && LatePress.isForTheNextLeapToo(player, cast);
             FightLog.note(player, "The Focus is there: the special has energy, and no new part.");
             if (cast.form != null) {
                 cast.form.on = true;
@@ -314,7 +322,7 @@ public final class Strengthened {
         int comesIn = isComing ? cast.focusComesIn : SorceryConfig.STRENGTHENED.focusComesTicks();
         boolean turns = takesAPressNow(patch, cast, time, comesIn);
         boolean joins = LatePress.mayJoinTheBlow(player, cast, time + comesIn * TICK);
-        if (!isComing && LatePress.isOffForTest(player) || !turns && !joins) {
+        if (!isComing && (LatePress.isOffForTest(player) || WhenFocusCounts.isTooLate(player, cast, time, StrengthenedForm.now(player))) || !turns && !joins) {
             return FocusCue.NONE;
         }
         return FocusCue.of(true, isComing, SpecialCharge.couldStillCarryEnergy(player, cast, turns ? cast.form.needs(player, cast) : SpecialCharge.needed(player, cast)));

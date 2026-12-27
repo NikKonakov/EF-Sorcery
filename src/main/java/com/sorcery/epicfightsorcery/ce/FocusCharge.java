@@ -169,6 +169,16 @@ public final class FocusCharge {
         key(player).itIsThere();
     }
 
+    /** What he does now refuses the press: a tap is gone, a key that stays down and the switch are as they were. */
+    public static void dropsThePress(ServerPlayer player) {
+        key(player).used();
+    }
+
+    /** The press that has just been used counts for what follows too. */
+    public static void keepsThePress(ServerPlayer player) {
+        key(player).waitsAgain(player.level().getGameTime());
+    }
+
     /**
      * Game ticks since the player's energy key last went down, whether it is still down or not; -1 for a key
      * nobody has pressed yet. For the timed hit, which asks whether a tap came a moment before the fist touched.

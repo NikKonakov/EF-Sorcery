@@ -33,6 +33,7 @@ import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialProtection;
 import com.sorcery.epicfightsorcery.special.Strengthened;
+import com.sorcery.epicfightsorcery.special.WhenFocusCounts;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.io.IOException;
@@ -193,7 +194,7 @@ public final class StrengthenedGameTests {
         helper.succeed();
     }
 
-    /** With the key from the beginning three echoes for the whole Focus; pressed after the last blow one echo, for its part. */
+    /** With the key from the beginning three echoes for the whole Focus; pressed after the last blow one echo, for its part, where a tester lets that count. */
     @GameTest(template = "empty")
     public static void everyBlowOfReturnBlowLandsAgain(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -201,6 +202,7 @@ public final class StrengthenedGameTests {
             ServerPlayer player = ready(helper, "sorcery_test_echoes");
             if (late) {
                 TestPlayers.letTheEnergyKeyGo(player);
+                WhenFocusCounts.toggleForTest(player);
             }
             Mob husk = tough(helper, EntityType.HUSK, 1.2, 0.0);
             int[] blows = {0};
@@ -218,6 +220,9 @@ public final class StrengthenedGameTests {
             float jab = SorceryConfig.STRENGTHENED.returnJabShare.get().floatValue();
             if (blows[0] != 3 || DivergentFist.waiting(player) != (late ? 1 : 3) || Math.abs(left - (late ? 2.0F * jab : 0.0F)) > CLOSE || shown[0] != late) {
                 wrong.add("late " + late + ", the ring says a press has counted " + shown[0] + ": " + blows[0] + " blows, " + DivergentFist.waiting(player) + " echoes, Focus left " + left);
+            }
+            if (late) {
+                WhenFocusCounts.toggleForTest(player);
             }
             leave(player, husk);
         }

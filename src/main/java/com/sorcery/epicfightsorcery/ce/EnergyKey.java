@@ -222,6 +222,12 @@ public final class EnergyKey {
         waits = false;
     }
 
+    /** A press that has been used waits once more: it was meant for what follows too. */
+    public void waitsAgain(long now) {
+        waits = true;
+        pressedAt = now;
+    }
+
     public boolean isHeld() {
         return held;
     }

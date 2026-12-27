@@ -111,7 +111,8 @@ final class BaseForms {
         @Override
         boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
             return landedAt == StrengthenedRules.NEVER ? beforeTheLastBlow
-                : StrengthenedRules.isInTime(whenItComes(player), landedAt, lateSeconds()) && !inTheCircle(player).isEmpty();
+                : StrengthenedRules.isInTime(whenItComes(player), landedAt, lateSeconds(player, cast))
+                    && inTheCircle(player).stream().anyMatch(other -> !WhenFocusCounts.isForTheFollowUpAlone(player) || feelsTheSecondHeel(other));
         }
 
         @Override
@@ -125,6 +126,10 @@ final class BaseForms {
 
         private boolean isMeant(ServerPlayer player, LivingEntity other) {
             return other == main || FloorWave.isEnemyOf(player, other);
+        }
+
+        private static boolean feelsTheSecondHeel(LivingEntity other) {
+            return HoldStun.canBeHeld(other) || Stuns.isKnockedDown(other);
         }
 
         private List<LivingEntity> inTheCircle(ServerPlayer player) {
@@ -152,7 +157,7 @@ final class BaseForms {
             }
             ServerPlayer player = patch.getOriginal();
             List<LivingEntity> there = inTheCircle(player);
-            stepsBack = there.stream().noneMatch(other -> HoldStun.canBeHeld(other) || Stuns.isKnockedDown(other));
+            stepsBack = there.stream().noneMatch(SecondHeel::feelsTheSecondHeel);
             if (stepsBack) {
                 LivingEntity first = main != null && main.isAlive() ? main : there.getFirst();
                 DivergentFist.follows(player, first, pays(player, cast, price(player, cast)), ticksLeft(player));
@@ -254,7 +259,7 @@ final class BaseForms {
 
     /**
      * Each of the three blows lands again by itself, as late as a second impact, on whom it hit and on nobody else. Each pays its part when it lands, so a
-     * blow that is blocked or goes past takes nothing. Pressed late, the last blow before the press and all after it land again.
+     * blow that is blocked or goes past takes nothing. Pressed between two of them, those still to come land again.
      */
     static final class Echoes extends StrengthenedForm {
         private record Landed(LivingEntity target, int blow, long at) {}
@@ -271,7 +276,7 @@ final class BaseForms {
 
         @Override
         boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
-            return beforeTheLastBlow || last != null && StrengthenedRules.isInTime(whenItComes(player), last.at(), lateSeconds());
+            return beforeTheLastBlow || last != null && StrengthenedRules.isInTime(whenItComes(player), last.at(), lateSeconds(player, cast));
         }
 
         @Override
@@ -289,7 +294,7 @@ final class BaseForms {
 
         @Override
         void isPressedLate(ServerPlayerPatch patch, SpecialCast cast) {
-            if (last != null && last.target().isAlive() && StrengthenedRules.isInTime(now(patch.getOriginal()), last.at(), lateSeconds())) {
+            if (last != null && last.target().isAlive() && StrengthenedRules.isInTime(now(patch.getOriginal()), last.at(), lateSeconds(patch.getOriginal(), cast))) {
                 echoes(patch.getOriginal(), cast, last);
             }
         }
