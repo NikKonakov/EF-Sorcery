@@ -190,6 +190,7 @@ class SorceryConfigTest {
         keys.put("blackFlash.zone.defenceZoneSeconds", 10.0);
         keys.put("blackFlash.zone.bigZoneSeconds", 14.0);
         keys.put("blackFlash.zone.nextShare", 0.5);
+        keys.put("blackFlash.zone.newMoveShare", 1.0);
         keys.put("blackFlash.zone.maxFlashes", 4);
         keys.put("blackFlash.zone.damageFactor", 1.2);
         keys.put("blackFlash.zone.strengthenedFree", true);

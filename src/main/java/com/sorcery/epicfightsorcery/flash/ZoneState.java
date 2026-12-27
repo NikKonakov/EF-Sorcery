@@ -1,6 +1,9 @@
 package com.sorcery.epicfightsorcery.flash;
 
 import com.sorcery.epicfightsorcery.flash.FlashMove.Situation;
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * The Zone of one player from one moment to the next: whether he is in it, how much of it is left, how many Black Flashes it has
@@ -31,6 +34,8 @@ public final class ZoneState {
     private int lasted;
     private int flashes;
     private int sleepTicks;
+    /** What has landed a Black Flash in this Zone, the one that opened it counted. Empty stands for the ordinary attack. */
+    private final Set<Optional<FlashMove>> used = new HashSet<>();
 
     /** He is in the Zone right now. */
     public boolean isIn() {
@@ -61,6 +66,11 @@ public final class ZoneState {
         return whole;
     }
 
+    /** Would a Black Flash with this move be the first one of that move in this Zone? */
+    public boolean isNew(Optional<FlashMove> move) {
+        return !used.contains(move);
+    }
+
     /** Black Flashes in this Zone, the one that opens it counted; 0 outside it. */
     public int flashes() {
         return flashes;
@@ -87,12 +97,14 @@ public final class ZoneState {
     /**
      * A Black Flash has landed. The first one opens a Zone, a further one lengthens it.
      *
+     * @param move       the special that delivered it; empty for an ordinary attack, which counts as a move of his series
      * @param afterTicks how long the picture of the two stands: until then a new Zone waits, and the clock of one that runs stands
      */
-    public void flashLanded(Situation situation, int afterTicks, ZoneTuning tuning) {
+    public void flashLanded(Optional<FlashMove> move, int afterTicks, ZoneTuning tuning) {
+        Situation situation = move.map(FlashMove::situation).orElse(Situation.SERIES);
         if (isIn()) {
             flashes++;
-            ticksLeft = ZoneModel.afterNextFlash(ticksLeft, situation, tuning);
+            ticksLeft = ZoneModel.afterNextFlash(ticksLeft, situation, used.add(move), tuning);
             whole = ZoneModel.whole(whole, ticksLeft);
             standsTicks = Math.max(standsTicks, afterTicks);
             return;
@@ -104,6 +116,8 @@ public final class ZoneState {
             return;
         }
         flashes = 1;
+        used.clear();
+        used.add(move);
         sleepTicks = 0;
         // At least one tick: the Zone begins with a tick and never in the middle of a blow.
         waitsTicks = Math.max(1, afterTicks);

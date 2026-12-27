@@ -10,12 +10,12 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.StyleLadder;
-import com.sorcery.epicfightsorcery.flash.FlashMove.Situation;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -124,11 +124,11 @@ public final class FlashStep {
      * @param situation     decides how long the Zone is
      * @param freezeSeconds how long the picture stands
      */
-    public static void opens(ServerPlayer player, Situation situation, float freezeSeconds) {
+    public static void opens(ServerPlayer player, Optional<FlashMove> move, float freezeSeconds) {
         NEXT_FOR_TEST.remove(player.getUUID());
         StyleLadder.openQuietly(player, StyleStep.BLACK_FLASH);
         if (SorceryConfig.FLASH.stepTuning().opensZone()) {
-            Zone.flashLanded(player, situation, freezeSeconds);
+            Zone.flashLanded(player, move, freezeSeconds);
         }
         player.setData(SorceryAttachments.FLASH_STEP_NOTICE, player.level().getGameTime() + Math.round(freezeSeconds * FlashModel.TICKS));
         FightLog.add(player, "The first Black Flash", "The step Black Flash is open. Its title comes when the Zone is over.");

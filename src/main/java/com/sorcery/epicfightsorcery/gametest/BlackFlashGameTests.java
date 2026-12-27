@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.gametest.framework.GameTest;
@@ -396,7 +397,7 @@ public final class BlackFlashGameTests {
     }
 
     private static void entersTheZone(ServerPlayer player) {
-        Zone.flashLanded(player, FlashMove.Situation.SIGNATURE, 0.0F);
+        Zone.flashLanded(player, Optional.of(FlashMove.FINAL_BLOW), 0.0F);
         for (int tick = 0; tick < 5 && !Zone.isIn(player); tick++) {
             Zone.tick(player);
         }

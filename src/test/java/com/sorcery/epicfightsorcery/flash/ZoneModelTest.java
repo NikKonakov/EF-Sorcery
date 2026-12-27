@@ -20,15 +20,21 @@ class ZoneModelTest {
     }
 
     @Test
-    void aFurtherBlackFlashAddsHalfOfTheZoneItsMoveWouldOpen() {
-        assertEquals(40 + 70, ZoneModel.afterNextFlash(40, Situation.SERIES, T));
-        assertEquals(40 + 100, ZoneModel.afterNextFlash(40, Situation.DEFENCE, T));
-        assertEquals(40 + 140, ZoneModel.afterNextFlash(40, Situation.SIGNATURE, T));
+    void aRepeatedMoveAddsHalfOfTheZoneItWouldOpen() {
+        assertEquals(40 + 70, ZoneModel.afterNextFlash(40, Situation.SERIES, false, T));
+        assertEquals(40 + 100, ZoneModel.afterNextFlash(40, Situation.DEFENCE, false, T));
+        assertEquals(40 + 140, ZoneModel.afterNextFlash(40, Situation.SIGNATURE, false, T));
+    }
+
+    @Test
+    void aNewMoveAddsAWholeOne() {
+        assertEquals(40 + 140, ZoneModel.afterNextFlash(40, Situation.SERIES, true, T));
+        assertEquals(40 + 70, ZoneModel.afterNextFlash(40, Situation.SERIES, true, T.allAlike()));
     }
 
     @Test
     void inTheZoneTooTheHarderMoveGivesMore() {
-        assertTrue(ZoneModel.afterNextFlash(40, Situation.SIGNATURE, T) > ZoneModel.afterNextFlash(40, Situation.SERIES, T));
+        assertTrue(ZoneModel.afterNextFlash(40, Situation.SIGNATURE, false, T) > ZoneModel.afterNextFlash(40, Situation.SERIES, false, T));
     }
 
     @Test
@@ -39,13 +45,23 @@ class ZoneModelTest {
     }
 
     @Test
-    void theLongestZoneOfAllIsThirtyFiveSecondsBeforeAnyTimeHasRun() {
-        // Four signature blows with no time between them, which no fight allows: each takes seconds to land.
+    void fourTimesTheSignatureBlowIsThirtyFiveSecondsBeforeAnyTimeHasRun() {
+        // With no time between them, which no fight allows: each takes seconds to land.
         int ticks = ZoneModel.openTicks(Situation.SIGNATURE, T);
         for (int flashes = 1; ZoneModel.mayFlashAgain(flashes, T); flashes++) {
-            ticks = ZoneModel.afterNextFlash(ticks, Situation.SIGNATURE, T);
+            ticks = ZoneModel.afterNextFlash(ticks, Situation.SIGNATURE, false, T);
         }
         assertEquals(700, ticks);
+    }
+
+    @Test
+    void theLongestZoneOfAllIsThirtyEightSecondsBeforeAnyTimeHasRun() {
+        // Every move of a style once: the signature blow opens it, then the ones out of his defence, out of his series, and the end of the series.
+        int ticks = ZoneModel.openTicks(Situation.SIGNATURE, T);
+        for (Situation next : new Situation[] {Situation.DEFENCE, Situation.SERIES, Situation.SERIES}) {
+            ticks = ZoneModel.afterNextFlash(ticks, next, true, T);
+        }
+        assertEquals(760, ticks);
     }
 
     @Test
@@ -79,7 +95,7 @@ class ZoneModelTest {
     @Test
     void aLengthenedZoneFillsTheRimAgainAndBurnsDownFromThere() {
         int whole = ZoneModel.openTicks(Situation.SERIES, T);
-        int left = ZoneModel.afterNextFlash(80, Situation.SIGNATURE, T);
+        int left = ZoneModel.afterNextFlash(80, Situation.SIGNATURE, false, T);
         whole = ZoneModel.whole(whole, left);
         assertEquals(220, whole);
         assertEquals(1.0F, ZoneModel.left(left, whole), CLOSE);

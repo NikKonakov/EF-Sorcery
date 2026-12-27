@@ -50,6 +50,7 @@ public final class FlashConfig {
     public final ModConfigSpec.DoubleValue defenceZoneSeconds;
     public final ModConfigSpec.DoubleValue bigZoneSeconds;
     public final ModConfigSpec.DoubleValue nextShare;
+    public final ModConfigSpec.DoubleValue newMoveShare;
     public final ModConfigSpec.IntValue maxFlashes;
     public final ModConfigSpec.DoubleValue damageFactor;
     public final ModConfigSpec.BooleanValue strengthenedFree;
@@ -185,8 +186,11 @@ public final class FlashConfig {
             .comment("The same for the one big special of his style, the hardest to land.")
             .defineInRange("bigZoneSeconds", start(ZoneTuning.START.longSeconds()), 0.0, 600.0));
         nextShare = file.track(builder
-            .comment("A further Black Flash in the Zone adds this share of the Zone its special would open.")
+            .comment("A further Black Flash in the Zone adds this share of the Zone its special would open, when that special has landed one in this Zone before.")
             .defineInRange("nextShare", start(ZoneTuning.START.nextShare()), 0.0, 10.0));
+        newMoveShare = file.track(builder
+            .comment("The same when that special has landed none in this Zone yet. The end of a series counts as one move.")
+            .defineInRange("newMoveShare", start(ZoneTuning.START.newShare()), 0.0, 10.0));
         maxFlashes = file.track(builder
             .comment("How many Black Flashes one Zone can hold, the one that opens it counted. After the last one the gauge takes nothing until the Zone is over.")
             .defineInRange("maxFlashes", ZoneTuning.START.maxFlashes(), 1, 100));
@@ -285,6 +289,7 @@ public final class FlashConfig {
             defenceZoneSeconds.get().floatValue(),
             bigZoneSeconds.get().floatValue(),
             nextShare.get().floatValue(),
+            newMoveShare.get().floatValue(),
             maxFlashes.get(),
             damageFactor.get().floatValue(),
             secondsLostPerBlow.get().floatValue(),

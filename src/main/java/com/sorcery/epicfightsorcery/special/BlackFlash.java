@@ -251,9 +251,9 @@ public final class BlackFlash {
         cast.flash = new Landed(move, target);
         FlashGauge.spent(player, cast.move);
         if (Boolean.TRUE.equals(cast.firstFlash)) {
-            FlashStep.opens(player, move.situation(), seconds);
+            FlashStep.opens(player, Optional.of(move), seconds);
         } else {
-            Zone.flashLanded(player, move.situation(), seconds);
+            Zone.flashLanded(player, Optional.of(move), seconds);
         }
         if (blockBroken && target.isAlive()) {
             SpecialEffects.staysOnTheSpot(target, hit);
@@ -350,10 +350,10 @@ public final class BlackFlash {
         // The two are held from the touch on, and the picture is seen for its whole time after the arm is there.
         float seconds = freezeSeconds() > 0.0F ? freezeSeconds() + secondsUntil(player, arrives) : 0.0F;
         if (first) {
-            FlashStep.opens(player, FlashMove.Situation.SERIES, seconds);
+            FlashStep.opens(player, Optional.empty(), seconds);
         } else {
             FlashGauge.spent(player, null);
-            Zone.flashLanded(player, FlashMove.Situation.SERIES, seconds);
+            Zone.flashLanded(player, Optional.empty(), seconds);
         }
         float energy = FlashStrike.extraDamage(SorceryConfig.BALANCE.plainPunch(SorceryPlayers.get(player).getFightingStyle()), FlashMove.Type.EXTENDER, tuning);
         if (target.isAlive()) {

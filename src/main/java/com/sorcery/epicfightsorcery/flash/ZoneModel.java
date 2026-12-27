@@ -38,10 +38,13 @@ public final class ZoneModel {
 
     /**
      * The Zone's time after a further Black Flash. The harder move adds more here too, or the quick one would be the best choice
-     * as soon as he is in the Zone.
+     * as soon as he is in the Zone. A move that is new in this Zone adds more than one that has landed one in it before, so whoever fights
+     * with all he has stays in it longer than whoever repeats the easiest move.
+     *
+     * @param isNew its move has landed no Black Flash in this Zone yet
      */
-    public static int afterNextFlash(int ticksLeft, Situation situation, ZoneTuning tuning) {
-        return Math.max(0, ticksLeft) + Math.round(openTicks(situation, tuning) * Math.max(0.0F, tuning.nextShare()));
+    public static int afterNextFlash(int ticksLeft, Situation situation, boolean isNew, ZoneTuning tuning) {
+        return Math.max(0, ticksLeft) + Math.round(openTicks(situation, tuning) * Math.max(0.0F, isNew ? tuning.newShare() : tuning.nextShare()));
     }
 
     /** The Zone's time after a blow that hurt him. A blocked or parried blow takes nothing, and neither do fire, poison or a fall. */

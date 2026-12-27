@@ -9,7 +9,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashModel;
-import com.sorcery.epicfightsorcery.flash.FlashMove.Situation;
+import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.flash.ZoneTuning;
 import com.sorcery.epicfightsorcery.flash.ZoneView;
@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.network.SorceryStatePayload;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -38,8 +39,8 @@ public final class ZoneGameTests {
     private ZoneGameTests() {}
 
     /** The Zone is on, and its first tick has passed. */
-    private static void opens(GameTestHelper helper, ServerPlayer player, Situation situation) {
-        Zone.flashLanded(player, situation, 0.0F);
+    private static void opens(GameTestHelper helper, ServerPlayer player, Optional<FlashMove> move) {
+        Zone.flashLanded(player, move, 0.0F);
         Zone.tick(player);
         helper.assertTrue(Zone.isIn(player), "a Black Flash opened no Zone");
     }
@@ -73,7 +74,7 @@ public final class ZoneGameTests {
         helper.runAfterDelay(30, () -> {
             float before = lostBy(outside, () -> RealEventGameTests.battleModePunch(helper, player, outside));
             helper.runAfterDelay(30, () -> {
-                opens(helper, player, Situation.SIGNATURE);
+                opens(helper, player, Optional.of(FlashMove.FINAL_BLOW));
                 float now = lostBy(inside, () -> RealEventGameTests.battleModePunch(helper, player, inside));
                 float factor = SorceryConfig.FLASH.zoneTuning().damageFactor();
                 // His armor takes a little less of a harder blow, so the factor is not met exactly.
@@ -117,7 +118,7 @@ public final class ZoneGameTests {
         ServerPlayer player = fighter(helper, "sorcery_test_zone_end");
         SorceryData data = SorceryPlayers.get(player);
         ZoneTuning tuning = SorceryConfig.FLASH.zoneTuning();
-        opens(helper, player, Situation.DEFENCE);
+        opens(helper, player, Optional.of(FlashMove.COUNTER_BARRAGE));
         helper.assertTrue(secondsLeft(player) == tuning.middleSeconds(), "a Zone out of the defence began with " + secondsLeft(player) + " s");
         Zone.blowTaken(player);
         helper.assertTrue(secondsLeft(player) == tuning.middleSeconds() - tuning.secondsLostPerBlow(), "after a blow " + secondsLeft(player) + " s were left");
@@ -141,14 +142,14 @@ public final class ZoneGameTests {
     public static void everybodyIsToldHowLongItLastsAndItsClockStandsInAPicture(GameTestHelper helper) {
         ServerPlayer player = fighter(helper, "sorcery_test_zone_clock");
         ZoneTuning tuning = SorceryConfig.FLASH.zoneTuning();
-        opens(helper, player, Situation.SERIES);
+        opens(helper, player, Optional.empty());
         long now = player.level().getGameTime();
         float begun = Zone.shown(player).secondsLeft(now);
         Zone.blowTaken(player);
         float struck = Zone.shown(player).secondsLeft(now);
 
         float freeze = 0.5F;
-        Zone.flashLanded(player, Situation.SERIES, freeze);
+        Zone.flashLanded(player, Optional.empty(), freeze);
         ZoneView further = Zone.shown(player);
         int before = SorceryPlayers.get(player).getZoneTicksLeft();
         int stands = Math.round(freeze * FlashModel.TICKS);
@@ -165,12 +166,40 @@ public final class ZoneGameTests {
         helper.succeed();
     }
 
+    /** A repeated move lengthens it by half of its own Zone, a new one by a whole one, and with the switch of the test menu both by half. */
+    @GameTest(template = "empty")
+    public static void aNewMoveLengthensItMoreThanARepeatedOne(GameTestHelper helper) {
+        ServerPlayer player = fighter(helper, "sorcery_test_zone_moves");
+        ZoneTuning tuning = SorceryConfig.FLASH.zoneTuning();
+        Optional<FlashMove> liver = Optional.of(FlashMove.LIVER_BLOW);
+        opens(helper, player, liver);
+        float again = adds(player, liver);
+        float other = adds(player, Optional.empty());
+        TestSwitch.ZONE_MOVES.flip(player);
+        float alike = adds(player, Optional.of(FlashMove.FINAL_BLOW));
+        TestSwitch.ZONE_MOVES.flip(player);
+        leave(helper, player);
+        helper.assertTrue(near(again, tuning.shortSeconds() * tuning.nextShare()) && near(other, tuning.shortSeconds() * tuning.newShare())
+            && near(alike, tuning.longSeconds() * tuning.nextShare()), "the same move added " + again + " s, a new one " + other + " s, a new one with the switch off " + alike + " s");
+        helper.succeed();
+    }
+
+    private static float adds(ServerPlayer player, Optional<FlashMove> move) {
+        float before = secondsLeft(player);
+        Zone.flashLanded(player, move, 0.0F);
+        return secondsLeft(player) - before;
+    }
+
+    private static boolean near(float seconds, float wanted) {
+        return Math.abs(seconds - wanted) < 0.06F;
+    }
+
     /** Leaving battle mode ends it, and so does the switch of the test menu, which then lets none begin. */
     @GameTest(template = "empty")
     public static void leavingBattleModeAndTheSwitchEndIt(GameTestHelper helper) {
         ServerPlayer player = fighter(helper, "sorcery_test_zone_leaves");
         ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
-        opens(helper, player, Situation.SERIES);
+        opens(helper, player, Optional.empty());
         letPass(player, 20);
         patch.toVanillaMode(false);
         letPass(player, 2);
@@ -178,10 +207,10 @@ public final class ZoneGameTests {
         helper.assertTrue(!Zone.isIn(player), "it goes on outside battle mode");
 
         patch.toEpicFightMode(false);
-        opens(helper, player, Situation.SERIES);
+        opens(helper, player, Optional.empty());
         TestSwitch.ZONE.flip(player);
         boolean ended = !Zone.isIn(player);
-        Zone.flashLanded(player, Situation.SERIES, 0.0F);
+        Zone.flashLanded(player, Optional.empty(), 0.0F);
         letPass(player, 1);
         boolean none = !Zone.isIn(player);
         TestSwitch.ZONE.flip(player);

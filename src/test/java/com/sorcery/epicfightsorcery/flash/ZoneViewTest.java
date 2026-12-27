@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.flash.FlashMove.Situation;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /** What everybody is told about a Zone: right at every moment, although a message goes out only when something happens to it. */
@@ -17,7 +17,7 @@ class ZoneViewTest {
 
     private static ZoneState begun() {
         ZoneState zone = new ZoneState();
-        zone.flashLanded(Situation.SERIES, 0, T);
+        zone.flashLanded(Optional.empty(), 0, T);
         zone.tick(T);
         return zone;
     }
@@ -51,7 +51,7 @@ class ZoneViewTest {
     @Test
     void inThePictureOfAFurtherBlackFlashTheClockStands() {
         ZoneState zone = begun();
-        zone.flashLanded(Situation.SERIES, 10, T);
+        zone.flashLanded(Optional.empty(), 10, T);
         ZoneView told = ZoneView.of(zone, NOW);
         assertEquals(10.5F, told.secondsLeft(NOW), CLOSE);
         for (int tick = 1; tick < 10; tick++) {
@@ -70,7 +70,7 @@ class ZoneViewTest {
     @Test
     void outsideItThereIsNothing() {
         ZoneState coming = new ZoneState();
-        coming.flashLanded(Situation.SERIES, 16, T);
+        coming.flashLanded(Optional.empty(), 16, T);
         assertEquals(ZoneView.NONE, ZoneView.of(coming, NOW), "it begins when the picture moves again");
         assertFalse(ZoneView.NONE.isOn());
         assertEquals(0.0F, ZoneView.NONE.secondsLeft(NOW), 0.0F);

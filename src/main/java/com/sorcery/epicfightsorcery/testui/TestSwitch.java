@@ -87,6 +87,8 @@ public enum TestSwitch {
         player -> !Zone.isOffForTest(player), Zone::toggleForTest, Zone::isOffForTest),
     ZONE_REST("zonerest", "Zone: ready by itself", "In the Zone the next Black Flash is ready after a short rest: the bolts in the corners grow back by themselves. Off: blows have to fill the gauge",
         player -> !Zone.isFilledByBlowsForTest(player), Zone::toggleRestForTest, Zone::isFilledByBlowsForTest),
+    ZONE_MOVES("zonemoves", "Zone: new moves add more", "A further Black Flash lengthens the Zone: with a move that is new in it by a whole Zone of that move, with a repeated one by half. Off: always by half",
+        player -> !Zone.areMovesAlikeForTest(player), Zone::toggleMovesForTest, Zone::areMovesAlikeForTest),
     SERIES_FLASH("seriesflash", "Black Flash at the end", "With a full gauge the last hit of a series is a Black Flash when you tap the energy key as the fist lands. Off: only certain specials are",
         player -> !BlackFlash.isSeriesEndOffForTest(player), BlackFlash::toggleSeriesEndForTest, BlackFlash::isSeriesEndOffForTest),
     FLASH_CHECK("flashcheck", "Feet before the flash", "In the Zone the feet of the enemy in front of you stand for a moment before a Black Flash. He can still block, dodge and strike. Off: he can walk off",

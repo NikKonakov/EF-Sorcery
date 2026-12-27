@@ -9,11 +9,11 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
-import com.sorcery.epicfightsorcery.flash.FlashMove.Situation;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
+import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.IEventBus;
@@ -134,6 +134,18 @@ public final class Zone {
         FightLog.add(player, byBlows ? "The next Black Flash in the Zone: earned with blows" : "The next Black Flash in the Zone: after a rest", "");
     }
 
+    /** Server. Does every further Black Flash of this player lengthen the Zone by the same share, to compare? */
+    public static boolean areMovesAlikeForTest(ServerPlayer player) {
+        return player.hasData(SorceryAttachments.ZONE_MOVES_ALIKE_FOR_TEST) && player.getData(SorceryAttachments.ZONE_MOVES_ALIKE_FOR_TEST);
+    }
+
+    /** {@code /sorcery test zonemoves}: a new move lengthens the Zone no more than a repeated one; and back again. */
+    public static void toggleMovesForTest(ServerPlayer player) {
+        boolean alike = !areMovesAlikeForTest(player);
+        player.setData(SorceryAttachments.ZONE_MOVES_ALIKE_FOR_TEST, alike);
+        FightLog.add(player, alike ? "The Zone: every further Black Flash adds the same" : "The Zone: a Black Flash with a new move adds more", "");
+    }
+
     /** A new player object, after a death or on the way out of the End, keeps the test switches and nothing else. */
     private static void onClone(PlayerEvent.Clone event) {
         if (event.getOriginal() instanceof ServerPlayer before && event.getEntity() instanceof ServerPlayer player && isOffForTest(before)) {
@@ -141,6 +153,9 @@ public final class Zone {
         }
         if (event.getOriginal() instanceof ServerPlayer before && event.getEntity() instanceof ServerPlayer player && isFilledByBlowsForTest(before)) {
             player.setData(SorceryAttachments.ZONE_BY_BLOWS_FOR_TEST, true);
+        }
+        if (event.getOriginal() instanceof ServerPlayer before && event.getEntity() instanceof ServerPlayer player && areMovesAlikeForTest(before)) {
+            player.setData(SorceryAttachments.ZONE_MOVES_ALIKE_FOR_TEST, true);
         }
     }
 
@@ -151,20 +166,25 @@ public final class Zone {
     /**
      * A Black Flash of his has landed.
      *
-     * @param situation     when its move is used: the harder it was to land, the longer the Zone
+     * @param move          the special that delivered it: the harder it was to land, the longer the Zone, and a move that is new in this Zone
+     *                      lengthens it more than a repeated one. Empty for an ordinary attack
      * @param freezeSeconds how long the picture stands. A new Zone begins after it
      */
-    public static void flashLanded(ServerPlayer player, Situation situation, float freezeSeconds) {
+    public static void flashLanded(ServerPlayer player, Optional<FlashMove> move, float freezeSeconds) {
         if (isOffForTest(player)) {
             return;
         }
         ZoneState zone = stateOf(player);
-        ZoneTuning tuning = SorceryConfig.FLASH.zoneTuning();
+        boolean alike = areMovesAlikeForTest(player);
+        ZoneTuning tuning = alike ? SorceryConfig.FLASH.zoneTuning().allAlike() : SorceryConfig.FLASH.zoneTuning();
         boolean further = zone.isIn();
-        zone.flashLanded(situation, Math.round(Math.max(0.0F, freezeSeconds) * FlashModel.TICKS), tuning);
+        boolean isNew = zone.isNew(move);
+        int before = zone.ticksLeft();
+        zone.flashLanded(move, Math.round(Math.max(0.0F, freezeSeconds) * FlashModel.TICKS), tuning);
         if (further) {
             FightLog.add(player, "The Zone goes on: Black Flash " + zone.flashes() + " of " + tuning.maxFlashes(),
-                seconds(zone.ticksLeft()) + " s are left.");
+                (alike ? "It adds " : isNew ? "A new move adds " : "The same move again adds ") + seconds(zone.ticksLeft() - before) + " s, "
+                    + seconds(zone.ticksLeft()) + " s are left.");
         }
         saves(player, zone);
     }

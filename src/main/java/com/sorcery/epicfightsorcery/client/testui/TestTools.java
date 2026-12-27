@@ -193,11 +193,12 @@ final class TestTools {
                 forSorcerers(serverSwitch("Black Flash", TestSwitch.BLACK_FLASH)),
                 forSorcerers(serverSwitch("Full gauge", TestSwitch.ENDLESS_FLASH)),
                 forSorcerers(serverSwitch("Series end", TestSwitch.SERIES_FLASH)),
-                forSorcerers(serverSwitch("First flash", TestSwitch.FIRST_FLASH))))
+                forSorcerers(serverSwitch("First flash", TestSwitch.FIRST_FLASH)),
+                forSorcerers(serverSwitch("At a shooter", TestSwitch.SHOT_FLASH))))
             .row("", List.of(
-                forSorcerers(serverSwitch("At a shooter", TestSwitch.SHOT_FLASH)),
                 forSorcerers(serverSwitch("Zone", TestSwitch.ZONE)),
                 forSorcerers(serverSwitch("Zone rest", TestSwitch.ZONE_REST)),
+                forSorcerers(serverSwitch("New moves", TestSwitch.ZONE_MOVES)),
                 forSorcerers(serverSwitch("Flash check", TestSwitch.FLASH_CHECK)),
                 ZoneMusic.SWITCH.button()))
             .row("Book", List.of(
