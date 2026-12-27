@@ -63,10 +63,11 @@ public final class ChargeEffects {
         }
     }
 
-    /** The energy key went on for a blow that will carry energy: a low hum, touched by a small bowl. */
+    /** The energy key went on for a blow that will carry energy: a low hum, touched by a small bowl, and the aura that brings it to his fists. */
     public static void energyOn(ServerPlayer player) {
         if (!hidden(player)) {
             sound(player, SorcerySounds.ENERGY_ON.get());
+            SpecialFx.focusCalled(player);
         }
     }
 

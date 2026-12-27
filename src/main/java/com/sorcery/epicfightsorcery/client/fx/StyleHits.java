@@ -44,6 +44,7 @@ public final class StyleHits {
         if (blow.heavy() && attacker != null && attacker == Minecraft.getInstance().player) {
             ScreenSigns.heavyBlow();
         }
+        AuraInMoves.hits(attacker);
         FightingStyle style = blow.look().style().orElse(null);
         boolean timed = blow.look().kind() == HitKind.TIMED && EffectSwitches.TIMED_HIT.isOn();
         boolean flash = blow.look().kind() == HitKind.BLACK_FLASH;

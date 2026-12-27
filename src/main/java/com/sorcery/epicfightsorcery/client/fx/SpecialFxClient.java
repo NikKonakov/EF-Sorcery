@@ -56,11 +56,15 @@ public final class SpecialFxClient {
     public SpecialFxClient(IEventBus modEventBus) {
         SpecialFx.onClient(SpecialFxClient::draw);
         DefenseStep.onClient(DodgeCast::remember);
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> SkillKeySign.onClientTick());
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
+            SkillKeySign.onClientTick();
+            AuraInMoves.onClientTick();
+        });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             SteadyLook.forgetAll();
             DebtSigns.forgetAll();
             BlowLedAway.forgetAll();
+            AuraInMoves.forgetAll();
         });
         modEventBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
             event.registerEntityRenderer(SorceryEntities.RUBBLE_STONE.get(), RubbleStoneRenderer::new));
@@ -84,6 +88,8 @@ public final class SpecialFxClient {
                 payload.reach(), payload.endWidth(), payload.seed());
             case STEADY -> SteadyLook.on(level.getEntity(payload.playerId()), payload.durationTicks());
             case ENERGY_BREAKS_OUT -> EnergyBurst.at(level.getEntity(payload.playerId()));
+            case FOCUS_CALLED -> AuraInMoves.begins(level.getEntity(payload.playerId()), LiftedBlocks.Use.FOCUS);
+            case SKILL_BEGINS -> AuraInMoves.begins(level.getEntity(payload.playerId()), LiftedBlocks.Use.SKILL);
             case OUTBURST -> SlabRing.at(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach(), payload.targets(), payload.seed());
             case THORNS -> ThornsOut.at(level.getEntity(payload.playerId()), struck(level, payload), payload.seed());
             case BROKE_FREE -> BreakFreeLook.at(level.getEntity(payload.playerId()), payload.durationTicks(), payload.seed());

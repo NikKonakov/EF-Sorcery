@@ -13,6 +13,9 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.defense.GuardZone;
+import com.sorcery.epicfightsorcery.fx.FxMoment;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
@@ -428,10 +431,14 @@ public final class SoundGameTests {
         data.awaken();
         data.setFocus(1.0F);
         keyIsOff(player);
+        SpecialFxPayload shownBefore = SpecialFx.lastSent();
         List<SoundEvent> press = pressed(player, false);
         helper.assertTrue(press.stream().filter(sound -> sound == SorcerySounds.ENERGY_ON.get()).count() == 1,
             "a press was not heard once but as " + press.stream().map(SoundEvent::getLocation).toList());
+        helper.assertTrue(DefenseGameTests.wasShown(FxMoment.FOCUS_CALLED, shownBefore), "the press that was heard was not shown");
+        shownBefore = SpecialFx.lastSent();
         assertNotHeard(helper, pressed(player, false), SorcerySounds.ENERGY_ON, "a press that takes the energy back");
+        helper.assertTrue(SpecialFx.lastSent() == shownBefore, "a press that takes the energy back was shown");
 
         // Held: heard when the key goes down, and not again from tick to tick.
         assertHeard(helper, pressed(player, true), SorcerySounds.ENERGY_ON, "a key that is held");

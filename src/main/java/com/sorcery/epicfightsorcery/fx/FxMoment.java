@@ -31,6 +31,10 @@ public enum FxMoment {
     BURSTS_THROUGH,
     /** No light blow breaks the player off, for the length of the moment; sent again as long as that goes on, and with 0 when it is over. */
     STEADY,
+    /** The energy key went on for a blow that will really carry energy; heard at the same time. */
+    FOCUS_CALLED,
+    /** A skill of cursed energy with a wind-up begins; the energy is on its way into the limb. */
+    SKILL_BEGINS,
     /** An Outburst has landed. The place is the middle of its floor, the reach that of the rule, the targets whom it meets. */
     OUTBURST,
     /** The thorns in his guard have hurt the first target. */

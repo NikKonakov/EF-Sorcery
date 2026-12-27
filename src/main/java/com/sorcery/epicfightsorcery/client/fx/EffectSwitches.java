@@ -13,6 +13,7 @@ public final class EffectSwitches {
     public static final ClientSwitch HITS = ClientSwitch.of("hits", "Hits", "The picture of a blow in the shape and the colour of its style, blue with Focus");
     public static final ClientSwitch FIRE = ClientSwitch.of("fire", "Fire", "Blue fire on the fists while the next blow carries Focus, and on the hand or foot that strikes; a special with Focus has a violet heart. Also what Final Blow drives through the enemy, and the blue line round a Brawler whom no light blow breaks off");
     public static final ClientSwitch AURA = ClientSwitch.of("aura", "Aura", "What cursed energy does round the body: blocks lift off while he takes his stance and run into his fists");
+    public static final ClientSwitch AURA_IN_MOVES = ClientSwitch.of("aurause", "Aura in moves", "Blocks lift off round him as he calls the Focus, begins a special with Focus or an Outburst, and run into the limb that strikes. Off, the fire of the Focus is there at once");
     public static final ClientSwitch TIMED_HIT = ClientSwitch.of("glass", "Timed hit", "A lock closes round the fist and the glass in it breaks; off, a timed hit looks like another blow with Focus. Only the picture: the move itself is on the tab More");
     public static final ClientSwitch DODGE = ClientSwitch.of("dodge", "Perfect dodge", "He stays standing in white where he was, the blow goes through that and it runs back into him. Only the picture: his stamina and his dodge come back all the same");
     public static final ClientSwitch CURSED_MOBS = ClientSwitch.of("curse", "Cursed mobs", "Red blocks that rise from a Cursed mob, and the glow of its eyes");
@@ -36,7 +37,7 @@ public final class EffectSwitches {
     public static final ClientSwitch BORROWED_TIME = ClientSwitch.of("debt", "Borrowed time", "The ring at the feet that is the clock, and a blade over the enemy for each blow that is owed");
 
     /** Every one of them, for the two buttons that switch all at once. */
-    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, TIMED_HIT, DODGE, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_GAUGE,
+    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, TIMED_HIT, DODGE, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_GAUGE,
         SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME);
 
     /** Whether all of them are on, or all of them off. */

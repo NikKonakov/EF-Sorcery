@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.energy.Outburst;
 import com.sorcery.epicfightsorcery.energy.QuickLegs;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
@@ -332,6 +333,9 @@ public final class StyleDefense {
             state.zoneBegins(now(player), outburst ? Outburst.restTicks() : Math.round(SorceryConfig.STYLE.zoneRestSeconds.get().floatValue() * 20.0F),
                 outburst);
             answer(patch, SorceryDefense.of(style).zone(), outburst ? "Outburst" : "Zone", opening);
+            if (outburst) {
+                SpecialFx.skillBegins(player);
+            }
         }
     }
 

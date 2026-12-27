@@ -78,8 +78,8 @@ public final class LimbFire {
         private static final Burns NOTHING = new Burns(Set.of(), false, false);
 
         /** Outside a blow: the fists wait for the next one, if that carries energy. */
-        private static Burns waiting(EnergyShown shown) {
-            return shown == EnergyShown.NEXT_BLOW ? new Burns(Limb.FISTS, false, false) : NOTHING;
+        private static Burns waiting(AbstractClientPlayer player, EnergyShown shown) {
+            return shown == EnergyShown.NEXT_BLOW && !AuraInMoves.keepsTheFireBack(player) ? new Burns(Limb.FISTS, false, false) : NOTHING;
         }
     }
 
@@ -104,7 +104,7 @@ public final class LimbFire {
             }
             if (!(clip instanceof AttackAnimation attack)) {
                 litClip = -1;
-                return Burns.waiting(shown);
+                return Burns.waiting(player, shown);
             }
             // While he still blends into the clip, it has not begun.
             boolean blendsIn = playing.getAnimation().get().isLinkAnimation();
@@ -119,7 +119,10 @@ public final class LimbFire {
             }
             // Between two blows of one special it goes on: the next limb catches fire while the last one still burns down.
             if (litClip != attack.getId() || seconds > attack.phases[attack.phases.length - 1].contact + BURNS_AFTER) {
-                return Burns.waiting(shown);
+                return Burns.waiting(player, shown);
+            }
+            if (!litAsSpecial && AuraInMoves.keepsTheFireBack(player)) {
+                return Burns.NOTHING; // Called in the wind-up: the blocks of its aura bring the fire.
             }
             return new Burns(LimbPlace.thatStrike(strike.colliders).stream().map(Limb::of)
                 .collect(Collectors.toCollection(() -> EnumSet.noneOf(Limb.class))), true, litAsSpecial);

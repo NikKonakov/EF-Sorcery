@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.fx;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sorcery.epicfightsorcery.client.fx.EffectSheet.Cell;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import java.util.List;
 import java.util.function.IntUnaryOperator;
 import java.util.function.ToIntFunction;
@@ -241,9 +242,15 @@ final class Brush {
      * @param to     its radius at the end
      */
     void energyRing(Vec3 middle, Vec3 way, double age, double from, double to, double depth) {
+        ring(false, middle, way, age, from, to, depth);
+    }
+
+    /** The same, or in the blue of the Focus. It may also run inwards. */
+    void ring(boolean focus, Vec3 middle, Vec3 way, double age, double from, double to, double depth) {
         if (age >= 0.0 && age < 1.0) {
             double grown = 1.0 - Math.pow(1.0 - age, 2.4);
-            wave(EffectSheet.energyWave((int) (age * EffectSheet.WAVE_PICTURES)), middle, way, from + (to - from) * grown, depth * (1.0 - 0.55 * age), 0.6);
+            int picture = (int) (age * EffectSheet.WAVE_PICTURES);
+            wave(focus ? EffectSheet.wave(FightingStyle.DEFAULT, true, picture) : EffectSheet.energyWave(picture), middle, way, from + (to - from) * grown, depth * (1.0 - 0.55 * age), 0.6);
         }
     }
 

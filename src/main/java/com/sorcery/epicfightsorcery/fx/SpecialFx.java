@@ -127,6 +127,16 @@ public final class SpecialFx {
         ofTheBody(player, FxMoment.STEADY, ticks);
     }
 
+    /** Server. This player has called the Focus for what he does next. */
+    public static void focusCalled(ServerPlayer player) {
+        ofTheBody(player, FxMoment.FOCUS_CALLED, 0);
+    }
+
+    /** Server. A skill of cursed energy with a wind-up begins. Call it after its clip was started. */
+    public static void skillBegins(ServerPlayer player) {
+        ofTheBody(player, FxMoment.SKILL_BEGINS, 0);
+    }
+
     /**
      * Server. An Outburst of this player lands now.
      *
