@@ -24,6 +24,7 @@ import com.sorcery.epicfightsorcery.special.LeapsGoOn;
 import com.sorcery.epicfightsorcery.special.Strengthened;
 import com.sorcery.epicfightsorcery.special.WhenFocusCounts;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
+import com.sorcery.epicfightsorcery.weapon.StyleWithWeapon;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -125,7 +126,9 @@ public enum TestSwitch {
     SIDE_DODGES("side", "Brawler dodges aside", "The Brawler's second dodge goes only to the side, and the one aside straight. Off: both in any direction, and the one aside a little forward too",
         player -> !SideDodges.isOffForTest(player), SideDodges::toggleForTest, SideDodges::isOffForTest),
     SHOT_FLASH("shotflash", "Black Flash at a shooter", "With Focus and a full gauge the Brawler's answer to a shot is a Black Flash: a left hook in the face. Off: the long lunge, and the gauge stays full",
-        player -> !BlackFlash.isShotOffForTest(player), BlackFlash::toggleShotForTest, BlackFlash::isShotOffForTest);
+        player -> !BlackFlash.isShotOffForTest(player), BlackFlash::toggleShotForTest, BlackFlash::isShotOffForTest),
+    WEAPON_STYLES("weapons", "Weapon styles", "With a weapon of his style a Sorcerer has the series and the stance of that style. Off in the game: every weapon fights as Epic Fight has it",
+        StyleWithWeapon::isOnForTest, StyleWithWeapon::toggleForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

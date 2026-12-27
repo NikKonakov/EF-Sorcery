@@ -23,7 +23,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * drift the way he went and are gone after less than half a second. It is the same for every way to vanish, because it asks the one
  * place that knows who is not to be seen ({@link VanishView#isUnseen}).
  * <p>
- * Violet, because every way to vanish that there is costs cursed energy. Only the client knows how he stood, so it keeps that from
+ * Violet, because every way to vanish that there is costs cursed energy, but for the rush of the Trickster's two daggers ({@code weapon/RushBehind}). Only the client knows how he stood, so it keeps that from
  * picture to picture.
  */
 public final class Afterimage implements DrawnEffect {

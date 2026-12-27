@@ -10,7 +10,6 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.GuardPunish;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
-import com.sorcery.epicfightsorcery.fist.SeriesEnd;
 import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.fist.StruckPicture;
@@ -18,6 +17,7 @@ import com.sorcery.epicfightsorcery.hitstop.HitStopPayload.From;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload.Look;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
 import com.sorcery.epicfightsorcery.special.BlackFlash;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialBlows;
@@ -298,7 +298,7 @@ public final class HitStop {
         if (clip.get() instanceof SpecialAnimation special) {
             return special.hitStopKind();
         }
-        if (clip.get() instanceof SeriesEnd) {
+        if (clip.registryName().equals(SorceryWeaponHits.DAGGERS_BEHIND.registryName())) {
             // The Trickster's two daggers behind the enemy: in the list stands the rush that takes him there.
             return HitKind.LAST;
         }

@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
 import com.sorcery.epicfightsorcery.weapon.HeldKind;
 import com.sorcery.epicfightsorcery.weapon.OwnWeapons;
+import com.sorcery.epicfightsorcery.weapon.StyleWithWeapon;
 import com.sorcery.epicfightsorcery.weapon.WeaponKind;
 import java.util.ArrayList;
 import java.util.List;
@@ -70,6 +71,9 @@ public final class WeaponSeriesGameTests {
     private static ServerPlayerPatch sorcerer(GameTestHelper helper, String name) {
         ServerPlayer player = TestPlayers.standIn(helper, name);
         SorceryPlayers.get(player).awaken();
+        if (!StyleWithWeapon.isOnForTest(player)) {
+            StyleWithWeapon.toggleForTest(player);
+        }
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
         return patch;
@@ -126,6 +130,28 @@ public final class WeaponSeriesGameTests {
             wrong.add("a Human fights in the series of a style");
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** The author has not taken it yet: without the switch of the test menu nothing is changed. */
+    @GameTest(template = "empty")
+    public static void withoutTheSwitchEveryWeaponIsEpicFights(GameTestHelper helper) {
+        ServerPlayerPatch patch = sorcerer(helper, "sorcery_test_weapons_off");
+        SorceryData data = SorceryPlayers.get(patch.getOriginal());
+        data.setFightingStyle(FightingStyle.BRACED);
+        takes(patch, Items.IRON_AXE, Items.AIR);
+        helper.assertTrue(fightsInHisSeries(patch, FightingStyle.BRACED, WeaponKind.AXE), "the switch does not bring the series");
+        StyleWithWeapon.toggleForTest(patch.getOriginal());
+        helper.assertTrue(fightsAsEpicFightHasIt(patch), "the axe has the series of the style with the switch off");
+        // Epic Fight counts on from the weapon he had before, past the series of a shorter one, and that stays its affair.
+        List<AnimationAccessor<? extends AttackAnimation>> hits = patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).getAutoAttackMotion(patch);
+        int past = hits.size() - 2;
+        patch.toEpicFightMode(false);
+        patch.playAnimationInstantly(Animations.BIPED_IDLE);
+        patch.preTick();
+        String plays = clicks(helper, patch, past);
+        helper.assertTrue(plays.equals(hits.get(past).registryName().toString()), "with the switch off the count is begun anew: " + plays);
+        data.reset();
         helper.succeed();
     }
 
@@ -197,12 +223,6 @@ public final class WeaponSeriesGameTests {
         SorceryData data = SorceryPlayers.get(player);
         data.setFightingStyle(FightingStyle.FOLDING);
         takes(patch, EpicFightItems.IRON_DAGGER.get(), EpicFightItems.IRON_DAGGER.get());
-        player.setOnGround(true);
-        player.setSprinting(false);
-        SkillContainer punches = patch.getSkill(SkillSlots.COMBO_ATTACKS);
-        if (punches.getSkill() == null) {
-            punches.setSkill(EpicFightSkills.COMBO_ATTACKS.get());
-        }
         List<AnimationAccessor<ComboAttackAnimation>> combo = SorceryWeaponHits.of(FightingStyle.FOLDING, WeaponKind.TWO_DAGGERS).orElseThrow().combo();
         Husk husk = EntityType.HUSK.create(helper.getLevel());
         husk.moveTo(player.position());
@@ -215,14 +235,25 @@ public final class WeaponSeriesGameTests {
             if (landed) {
                 patch.getCurrentlyActuallyHitEntities().add(husk);
             }
-            punches.getDataManager().setData(EpicFightSkillDataKeys.COMBO_COUNTER, RUSH);
-            helper.assertTrue(punches.requestCasting(patch, new CompoundTag()), "he does not strike at all");
-            String plays = String.valueOf(patch.getServerAnimator().animationPlayer.getRealAnimation().registryName());
+            String plays = clicks(helper, patch, RUSH);
             String wanted = combo.get(landed ? RUSH : 0).registryName().toString();
             helper.assertTrue(plays.equals(wanted), "the kick landed: " + landed + ", then a click gives " + plays + " and not " + wanted);
         }
         patch.removeHurtEntities();
         data.reset();
         helper.succeed();
+    }
+
+    /** One click on the ground, with so many hits of the series behind him. @return the clip that Epic Fight plays for it */
+    private static String clicks(GameTestHelper helper, ServerPlayerPatch patch, int behindHim) {
+        patch.getOriginal().setOnGround(true);
+        patch.getOriginal().setSprinting(false);
+        SkillContainer punches = patch.getSkill(SkillSlots.COMBO_ATTACKS);
+        if (punches.getSkill() == null) {
+            punches.setSkill(EpicFightSkills.COMBO_ATTACKS.get());
+        }
+        punches.getDataManager().setData(EpicFightSkillDataKeys.COMBO_COUNTER, behindHim);
+        helper.assertTrue(punches.requestCasting(patch, new CompoundTag()), "he does not strike at all");
+        return String.valueOf(patch.getServerAnimator().animationPlayer.getRealAnimation().registryName());
     }
 }

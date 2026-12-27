@@ -4,18 +4,23 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.LivingMotion;
 import yesman.epicfight.api.animation.LivingMotions;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.capabilities.item.CapabilityItem;
 
 /**
@@ -23,14 +28,36 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
  * for two of Epic Fight's answers about a weapon: which ordinary hits it has, and how its owner stands.
  * <p>
  * Everything else stays the weapon's own: damage, speed, reach, sounds, the block, and Epic Fight's hits out of a sprint and in the air.
+ * <p>
+ * Off in the game until the author has tried it: only a tester with the switch "Weapon styles" ({@code testui/TestSwitch}) fights so. The
+ * server alone answers here. It tells the clients which clip is played and how he stands.
  */
 public final class StyleWithWeapon {
     private StyleWithWeapon() {}
 
-    /** The series this fighter's weapon has in his style; empty for a Human, a mob, a foreign weapon and bare hands. */
+    /** Testers who fight in the series of their style. By their ids, so that a death does not change it. */
+    private static final Set<UUID> ON_FOR_TEST = new HashSet<>();
+
+    /** For {@code testui/TestSwitch}. */
+    public static boolean isOnForTest(ServerPlayer player) {
+        return ON_FOR_TEST.contains(player.getUUID());
+    }
+
+    public static void toggleForTest(ServerPlayer player) {
+        if (!ON_FOR_TEST.remove(player.getUUID())) {
+            ON_FOR_TEST.add(player.getUUID());
+        }
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        if (patch != null && patch.getAnimator() != null) {
+            // "false" = the stance is sent although the item in his hand is the same.
+            patch.modifyLivingMotionByCurrentItem(false);
+        }
+    }
+
+    /** The series this fighter's weapon has in his style; empty for a Human, a mob, a foreign weapon and bare hands, and on a client. */
     public static Optional<SorceryWeaponHits.Series> seriesOf(LivingEntityPatch<?> patch) {
         // The cheap question first: a style with no weapon of its own needs no look at the hands.
-        return patch.getOriginal() instanceof Player player
+        return patch.getOriginal() instanceof ServerPlayer player && isOnForTest(player)
             ? SorceryPlayers.fightingStyleInUse(player).filter(style -> !OwnWeapons.of(style).isEmpty())
                 .flatMap(style -> HeldKind.of(patch).filter(kind -> OwnWeapons.isOwn(style, kind)).flatMap(kind -> SorceryWeaponHits.of(style, kind)))
             : Optional.empty();

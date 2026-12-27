@@ -58,6 +58,10 @@ public final class RushBehind {
     /** Epic Fight reads right after this event which hit of the series is next. */
     private static void beforeTheNextHit(ComboAttackEvent event) {
         ServerPlayerPatch patch = event.getPlayerPatch();
+        // With the switch off nothing of Epic Fight's own counting is touched, for no weapon and no hand.
+        if (!StyleWithWeapon.isOnForTest(patch.getOriginal())) {
+            return;
+        }
         SkillDataManager series = patch.getSkill(SkillSlots.COMBO_ATTACKS).getDataManager();
         int next = series.getDataValue(EpicFightSkillDataKeys.COMBO_COUNTER);
         List<AnimationAccessor<? extends AttackAnimation>> hits = patch.getPrimaryItemCapability().getAutoAttackMotion(patch);
