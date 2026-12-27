@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.energy.CursedJump;
+import com.sorcery.epicfightsorcery.energy.CursedJumpAnimation;
 import com.sorcery.epicfightsorcery.energy.CursedJumpRules;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.energy.SkillKey;
@@ -18,6 +19,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.gameasset.Animations;
@@ -36,6 +39,9 @@ public final class CursedJumpGameTests {
     private static final double CLOSE = 0.01;
     /** The push of the legs, with the ticks in which the body goes from one clip into the other. */
     private static final int PUSH = 8;
+    /** Ticks until he is down in the crouch, and a charge that is neither. */
+    private static final int IN_THE_CROUCH = 6;
+    private static final int HALF_WAY = 14;
 
     private static EnergySkillsConfig config() {
         return SorceryConfig.ENERGY_SKILLS;
@@ -69,14 +75,14 @@ public final class CursedJumpGameTests {
     }
 
     private static int fullCharge() {
-        return (int) Math.round(config().cursedJumpFullSeconds.get() * 20.0);
+        return (int) Math.ceil((CursedJumpAnimation.SINKS + config().cursedJumpFullSeconds.get()) * 20.0);
     }
 
     private static float energy(ServerPlayer player) {
         return SorceryPlayers.get(player).getCursedEnergy();
     }
 
-    /** Every style: he stands while he charges, a full charge takes the whole price and the full height, a short one less of both, and on the ground again he lands. */
+    /** Every style: he stands while he charges, a full charge takes the whole price and the full height, one let go before he is down in the crouch the least of both, and on the ground again he lands. */
     @GameTest(template = "empty")
     public static void theLongerHeChargesTheHigherAndTheDearerTheJump(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -84,7 +90,7 @@ public final class CursedJumpGameTests {
         float price = EnergySkill.CURSED_JUMP.price() * full;
         double least = config().cursedJumpLeastPrice.get();
         for (FightingStyle style : FightingStyle.values()) {
-            for (int charge : new int[] {1, fullCharge() + 10}) {
+            for (int charge : new int[] {1, IN_THE_CROUCH, HALF_WAY, fullCharge() + 10}) {
                 ServerPlayerPatch patch = jumper(helper, style);
                 ServerPlayer player = patch.getOriginal();
                 CursedJump.charge(player);
@@ -92,13 +98,13 @@ public final class CursedJumpGameTests {
                 boolean stands = CursedJump.isCharging(patch) && patch.getEntityState().inaction() && patch.getEntityState().movementLocked();
                 float paidBefore = full - energy(player);
                 CursedJump.letGo(player);
-                double share = Math.min(1.0, (double) charge / fullCharge());
+                double share = charge <= IN_THE_CROUCH ? 0.0 : charge >= fullCharge() ? 1.0 : CursedJumpRules.charge(charge / 20.0, CursedJumpAnimation.SINKS, config().cursedJumpFullSeconds.get());
                 float paid = full - energy(player);
                 ticks(patch, PUSH);
                 double up = player.getDeltaMovement().y;
                 double ahead = player.getDeltaMovement().horizontalDistance();
                 boolean free = CursedJump.isInTheAir(patch) && !patch.getEntityState().inaction() && !patch.getEntityState().movementLocked();
-                double due = CursedJumpRules.speedFor(CursedJumpRules.height(share, config().cursedJumpShortHeight.get(), config().cursedJumpHeight.get()));
+                double due = CursedJumpRules.speedFor(CursedJumpRules.height(share, config().cursedJumpLowestBlocks.get(), config().cursedJumpHighestBlocks.get()));
                 player.setOnGround(false);
                 ticks(patch, 3);
                 boolean flies = CursedJump.isInTheAir(patch);
@@ -180,7 +186,7 @@ public final class CursedJumpGameTests {
         CursedJump.letGo(player);
         ticks(patch, PUSH);
         double share = CursedJumpRules.payable(0.7, config().cursedJumpLeastPrice.get());
-        double due = CursedJumpRules.speedFor(CursedJumpRules.height(share, config().cursedJumpShortHeight.get(), config().cursedJumpHeight.get()));
+        double due = CursedJumpRules.speedFor(CursedJumpRules.height(share, config().cursedJumpLowestBlocks.get(), config().cursedJumpHighestBlocks.get()));
         if (Math.abs(player.getDeltaMovement().y - due) > CLOSE || energy(player) > CLOSE) {
             wrong.add("with 0.7 of the price he goes up with " + player.getDeltaMovement().y + " in place of " + due + ", and " + energy(player) + " is left");
         }
@@ -194,6 +200,65 @@ public final class CursedJumpGameTests {
         }
         TestSwitch.CURSED_JUMP.flip(player);
         leave(patch);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** He has left the ground with a full charge. */
+    private static ServerPlayerPatch highUp(GameTestHelper helper) {
+        ServerPlayerPatch patch = jumper(helper, FightingStyle.STEP_IN);
+        ServerPlayer player = patch.getOriginal();
+        CursedJump.charge(player);
+        ticks(patch, fullCharge() + 1);
+        CursedJump.letGo(player);
+        ticks(patch, PUSH);
+        player.setOnGround(false);
+        ticks(patch, 2);
+        return patch;
+    }
+
+    /** What is left of a fall. @param below blocks he lands below the place he jumped from */
+    private static double counts(ServerPlayer player, double fallen, double below) {
+        double stood = player.getY();
+        player.setPos(player.getX(), stood - below, player.getZ());
+        double left = NeoForge.EVENT_BUS.post(new LivingFallEvent(player, (float) fallen, 1.0F)).getDistance();
+        player.setPos(player.getX(), stood, player.getZ());
+        return left;
+    }
+
+    /** The height of his own jump does not hurt, also when he strikes in the air. What he falls below his place counts, and what something else has thrown him up. */
+    @GameTest(template = "empty")
+    public static void onlyTheFallBelowHisPlaceHurts(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        double up = config().cursedJumpHighestBlocks.get();
+        ServerPlayerPatch patch = highUp(helper);
+        ServerPlayer player = patch.getOriginal();
+        double[][] falls = {{up, 0.0, 0.0}, {up - 2.0, -2.0, 0.0}, {up + 5.0, 5.0, 5.0}, {up + 3.0, 0.0, 3.0}, {up - 1.0, 1.0, 1.0}};
+        for (double[] fall : falls) {
+            double left = counts(player, fall[0], fall[1]);
+            if (Math.abs(left - fall[2]) > CLOSE) {
+                wrong.add("a fall of " + fall[0] + " blocks to " + fall[1] + " below his place counts as " + left + " in place of " + fall[2]);
+            }
+        }
+        patch.playAnimationInstantly(Animations.FIST_AIR_SLASH);
+        ticks(patch, 3);
+        if (CursedJump.isInTheAir(patch) || counts(player, up, 0.0) > CLOSE) {
+            wrong.add("he strikes in the air, and the height of his jump hurts");
+        }
+        TestSwitch.SOFT_LANDING.flip(player);
+        if (Math.abs(counts(player, up, 0.0) - up) > CLOSE) {
+            wrong.add("switched off, and the height of his jump does not hurt");
+        }
+        TestSwitch.SOFT_LANDING.flip(player);
+        player.setOnGround(true);
+        ticks(patch, 40);
+        if (Math.abs(counts(player, up, 0.0) - up) > CLOSE) {
+            wrong.add("he has stood for two seconds, and a new fall does not hurt");
+        }
+        leave(patch);
+        if (Math.abs(counts(player, up, 0.0) - up) > CLOSE) {
+            wrong.add("without a cursed jump a fall does not hurt");
+        }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }

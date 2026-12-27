@@ -155,9 +155,10 @@ class SorceryConfigTest {
         keys.put("energySkills.cursedJump.cursedJumpPrice", null);
         keys.put("energySkills.cursedJump.cursedJumpLeastPrice", null);
         keys.put("energySkills.cursedJump.cursedJumpFullSeconds", null);
-        keys.put("energySkills.cursedJump.cursedJumpShortHeight", null);
-        keys.put("energySkills.cursedJump.cursedJumpHeight", null);
+        keys.put("energySkills.cursedJump.cursedJumpLowestBlocks", null);
+        keys.put("energySkills.cursedJump.cursedJumpHighestBlocks", null);
         keys.put("energySkills.cursedJump.cursedJumpAhead", null);
+        keys.put("energySkills.cursedJump.cursedJumpSoftLanding", true);
         // Added by step 2.2 (combat tracker). Not in the design doc's section 12 yet; first guesses.
         keys.put("combat.nearRadius", null);
         keys.put("combat.memorySeconds", null);

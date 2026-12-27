@@ -30,11 +30,11 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The cursed jump (the author, Dec 27): with the skill key he holds the jump key, charges, and jumps up and a little ahead when he lets one of the two go. The longer
- * the charge, the higher the jump and the more it costs. It is for ground that goes up and down.
+ * the charge, the higher the jump and the more it costs. The charge counts from the end of the crouch, not from the key. It is for ground that goes up and down.
  * <p>
  * One move, one job: it only takes him somewhere. It strikes nobody, pushes nobody and protects from nothing. While he charges he stands and is open, and a
- * blow that moves him ends it for nothing. In the air he steers and strikes as after any jump, and the fall hurts as any fall.
- * The ground breaks only in the picture.
+ * blow that moves him ends it for nothing. In the air he steers and strikes as after any jump. The height the jump gave him does
+ * not hurt when he comes down, but what he lands below his place does ({@link CursedJumpFall}). The ground breaks only in the picture.
  * <p>
  * Where he is belongs to his own client, so the server sends it the speed of the jump. The key is read in {@code client/CursedJumpKey}.
  */
@@ -48,6 +48,9 @@ public final class CursedJump {
     private static final double LEAVES_CRACKS = 1.0;
     private static final double CHARGE_ADDS = 1.6;
 
+    /** Seconds in the jump's clip by which his feet have left the ground on his own client, also when the word of the speed is late. */
+    private static final float LEAVES_BY = 0.5F;
+
     /** The charge that takes the last of his energy must not fail by a rounding. */
     private static final double ROUNDED_DOWN = 0.9999;
 
@@ -58,6 +61,7 @@ public final class CursedJump {
                 tick(player);
             }
         });
+        CursedJumpFall.register();
     }
 
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
@@ -92,17 +96,26 @@ public final class CursedJump {
         return isPlaying(patch, SorceryBodyClips.JUMP_CHARGE);
     }
 
-    /** From the push to the ground again. Only the server may go by it: with a movement key held a client soon plays Epic Fight's run in its place. */
+    /** From the push to the ground again, as long as he does nothing else: a blow in the air has its own clip. */
     public static boolean isInTheAir(LivingEntityPatch<?> patch) {
         return isPlaying(patch, SorceryBodyClips.JUMP);
     }
 
-    /** Client. How far the charge is, 0 to 1, for the bar at the crosshair: only as far as the energy he has can pay it. */
+    /** Client. Is the body still the one of the jump? Down again it is not, even before the server has said that he lands. */
+    public static boolean keepsItsPose(LivingEntityPatch<?> patch) {
+        return isInTheAir(patch) && (!patch.getOriginal().onGround() || patch.getAnimator().getPlayerFor(null).getElapsedTime() < LEAVES_BY);
+    }
+
+    /** Client. How far the charge is, 0 to 1 and still 0 while he goes down into the crouch, for the bar at the crosshair: only as far as the energy he has can pay it. */
     public static double chargeShown(PlayerPatch<?> patch) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
-        double seconds = playing.getAnimation().get().isLinkAnimation() ? 0.0 : playing.getElapsedTime();
+        double seconds = playing.getAnimation().get().isLinkAnimation() ? 0.0 : CursedJumpAnimation.BLENDS_IN + playing.getElapsedTime();
         double payable = CursedJumpRules.payable(pricesIn(SorceryPlayers.view(patch.getOriginal()).cursedEnergy()), SorceryConfig.ENERGY_SKILLS.cursedJumpLeastPrice.get());
-        return Math.clamp(payable, 0.0, CursedJumpRules.charge(seconds, SorceryConfig.ENERGY_SKILLS.cursedJumpFullSeconds.get()));
+        return Math.clamp(payable, 0.0, chargeAfter(seconds));
+    }
+
+    private static double chargeAfter(double seconds) {
+        return CursedJumpRules.charge(seconds, CursedJumpAnimation.SINKS, SorceryConfig.ENERGY_SKILLS.cursedJumpFullSeconds.get());
     }
 
     private static boolean isPlaying(LivingEntityPatch<?> patch, AnimationAccessor<?> clip) {
@@ -167,11 +180,12 @@ public final class CursedJump {
         if (state.phase() != Phase.FLIES) {
             return;
         }
-        double height = CursedJumpRules.height(state.charge(), SorceryConfig.ENERGY_SKILLS.cursedJumpShortHeight.get(), SorceryConfig.ENERGY_SKILLS.cursedJumpHeight.get());
+        double height = CursedJumpRules.height(state.charge(), SorceryConfig.ENERGY_SKILLS.cursedJumpLowestBlocks.get(), SorceryConfig.ENERGY_SKILLS.cursedJumpHighestBlocks.get());
         Vec3 ahead = Vec3.directionFromRotation(0.0F, player.getYRot()).scale(SorceryConfig.ENERGY_SKILLS.cursedJumpAhead.get());
         FloorWave.crack(player, player.position(), LEAVES_CRACKS + CHARGE_ADDS * state.charge());
         player.setDeltaMovement(ahead.x, CursedJumpRules.speedFor(height), ahead.z);
         player.hasImpulse = true;
+        state.leaves(player.getY(), height);
         tellHisClient(player);
         SpecialFx.leapsUp(player);
         EnergyVoice.pushesOff(player, CursedJumpRules.pushVolume(state.charge()), CursedJumpRules.pushPitch(state.charge()));
@@ -189,6 +203,7 @@ public final class CursedJump {
             return;
         }
         CursedJumpState state = state(player);
+        CursedJumpFall.tick(player, state);
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         if (state.phase() == Phase.NONE || patch == null) {
             return;
@@ -213,7 +228,7 @@ public final class CursedJump {
 
     private static void cracksTheGround(ServerPlayer player, CursedJumpState state) {
         double now = charged(state);
-        double before = CursedJumpRules.charge((state.ticks() - 1) / (double) CeTuning.TICKS_PER_SECOND, SorceryConfig.ENERGY_SKILLS.cursedJumpFullSeconds.get());
+        double before = chargeAfter((state.ticks() - 1) / (double) CeTuning.TICKS_PER_SECOND);
         for (int i = 0; i < CRACKS_AT.length; i++) {
             if (before < CRACKS_AT[i] && now >= CRACKS_AT[i]) {
                 SpecialFx.floorCracked(player, player.position().subtract(0.0, 0.5, 0.0), CRACKED_BLOCKS[i]);
@@ -222,7 +237,7 @@ public final class CursedJump {
     }
 
     private static double charged(CursedJumpState state) {
-        return CursedJumpRules.charge(state.ticks() / (double) CeTuning.TICKS_PER_SECOND, SorceryConfig.ENERGY_SKILLS.cursedJumpFullSeconds.get());
+        return chargeAfter(state.ticks() / (double) CeTuning.TICKS_PER_SECOND);
     }
 
     private static void ends(ServerPlayer player, CursedJumpState state, String why) {

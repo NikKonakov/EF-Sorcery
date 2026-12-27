@@ -16,6 +16,10 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  */
 public final class CursedJumpAnimation extends MainFrameAnimation {
 
+    /** Seconds the body takes from its stance into the first picture of the crouch. */
+    public static final float BLENDS_IN = 0.08F;
+    /** Seconds until he is down in the crouch, {@link #BLENDS_IN} among them; the trembling after it is the charge. Measured in the clip. */
+    public static final float SINKS = 0.30F;
     /** So long, in seconds of the jump's clip, his legs push before the feet leave the ground. */
     public static final float PUSHES = 0.10F;
 

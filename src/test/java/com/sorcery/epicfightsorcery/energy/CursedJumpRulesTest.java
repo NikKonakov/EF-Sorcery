@@ -17,10 +17,59 @@ class CursedJumpRulesTest {
 
     @Test
     void theChargeGrowsWithTheTimeAndIsFullOnce() {
-        assertEquals(0.0, CursedJumpRules.charge(0.0, 0.8), CLOSE);
-        assertEquals(0.5, CursedJumpRules.charge(0.4, 0.8), CLOSE);
-        assertEquals(1.0, CursedJumpRules.charge(3.0, 0.8), CLOSE);
-        assertEquals(1.0, CursedJumpRules.charge(0.0, 0.0), CLOSE);
+        assertEquals(0.0, CursedJumpRules.charge(0.3, 0.3, 0.8), CLOSE);
+        assertEquals(0.5, CursedJumpRules.charge(0.7, 0.3, 0.8), CLOSE);
+        assertEquals(1.0, CursedJumpRules.charge(1.1, 0.3, 0.8), CLOSE);
+        assertEquals(1.0, CursedJumpRules.charge(3.0, 0.3, 0.8), CLOSE);
+        assertEquals(1.0, CursedJumpRules.charge(0.3, 0.3, 0.0), CLOSE);
+    }
+
+    @Test
+    void whileHeGoesDownIntoTheCrouchNothingIsCharged() {
+        assertEquals(0.0, CursedJumpRules.charge(0.0, 0.3, 0.8), CLOSE);
+        assertEquals(0.0, CursedJumpRules.charge(0.29, 0.3, 0.8), CLOSE);
+        assertEquals(0.0, CursedJumpRules.charge(0.1, 0.3, 0.0), CLOSE);
+    }
+
+    @Test
+    void letGoAtOnceHeGoesTheLowestAndFullyChargedTheHighest() {
+        assertEquals(3.0, CursedJumpRules.height(0.0, 3.0, 6.0), CLOSE);
+        assertEquals(4.5, CursedJumpRules.height(0.5, 3.0, 6.0), CLOSE);
+        assertEquals(6.0, CursedJumpRules.height(1.0, 3.0, 6.0), CLOSE);
+        assertEquals(8.0, CursedJumpRules.height(1.0, 8.0, 6.0), CLOSE, "the lowest one set above the highest");
+    }
+
+    @Test
+    void ofAFallOnlyTheBlocksBelowHisPlaceCount() {
+        assertEquals(0.0, CursedJumpRules.fallThatCounts(6.0, 6.0, 0.0), CLOSE);
+        assertEquals(0.0, CursedJumpRules.fallThatCounts(4.0, 6.0, -2.0), CLOSE, "onto a ledge");
+        assertEquals(5.0, CursedJumpRules.fallThatCounts(11.0, 6.0, 5.0), CLOSE, "off a ledge");
+        assertEquals(3.0, CursedJumpRules.fallThatCounts(9.0, 6.0, 0.0), CLOSE, "thrown higher in the air");
+        assertEquals(2.0, CursedJumpRules.fallThatCounts(4.0, 6.0, 2.0), CLOSE, "a low ceiling, and off a ledge");
+        assertEquals(1.0, CursedJumpRules.fallThatCounts(1.0, 6.0, 30.0), CLOSE, "never more than he fell");
+    }
+
+    @Test
+    void theJumpIsRememberedUntilItsFallIsOver() {
+        assertFalse(this.state.hasItsFallToCome());
+        assertEquals(9.0, this.state.fallThatCounts(9.0, 64.0), CLOSE);
+        this.state.leaves(64.0, 6.0);
+        this.state.ends();
+        for (int tick = 0; tick < 200; tick++) {
+            this.state.watchesTheFall(false, false);
+        }
+        assertEquals(0.0, this.state.fallThatCounts(6.0, 64.0), CLOSE, "a blow in the air ended the clip and not the jump");
+        for (int tick = 0; tick < 20; tick++) {
+            this.state.watchesTheFall(true, false);
+        }
+        assertTrue(this.state.hasItsFallToCome(), "an elbow drop settles its fall after the landing");
+        for (int tick = 0; tick < 20; tick++) {
+            this.state.watchesTheFall(true, false);
+        }
+        assertFalse(this.state.hasItsFallToCome());
+        this.state.leaves(64.0, 6.0);
+        this.state.watchesTheFall(false, true);
+        assertFalse(this.state.hasItsFallToCome(), "water caught him");
     }
 
     @Test
@@ -55,7 +104,7 @@ class CursedJumpRulesTest {
     @Test
     void theSpeedTakesHimAsHighAsTheConfigSays() {
         assertEquals(0.42, CursedJumpRules.speedFor(1.2522), CLOSE, "the plain jump of the game");
-        for (double height : new double[] {0.5, 2.1, 4.9, 40.0}) {
+        for (double height : new double[] {0.5, 3.0, 6.0, 40.0}) {
             assertEquals(height, CursedJumpRules.heightOf(CursedJumpRules.speedFor(height)), 0.01);
         }
     }

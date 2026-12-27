@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.cemoves.CeGuard;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.PerfectDodges;
 import com.sorcery.epicfightsorcery.defense.SideDodges;
+import com.sorcery.epicfightsorcery.energy.CursedJumpFall;
 import com.sorcery.epicfightsorcery.energy.CursedRun;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.energy.QuickLegs;
@@ -131,7 +132,9 @@ public enum TestSwitch {
     WEAPON_STYLES("weapons", "Weapon styles", "With a weapon of his style a Sorcerer has the series and the stance of that style. Off in the game: every weapon fights as Epic Fight has it",
         StyleWithWeapon::isOnForTest, StyleWithWeapon::toggleForTest),
     KNEE_BLOWS("knee", "Knee and three blows", "With Focus three quick blows follow the Brawler's knee and keep the enemy there. Off: light blows do not break him off until the series is over",
-        player -> !KneeBlows.isOffForTest(player), KneeBlows::toggleForTest, KneeBlows::isOffForTest);
+        player -> !KneeBlows.isOffForTest(player), KneeBlows::toggleForTest, KneeBlows::isOffForTest),
+    SOFT_LANDING("softlanding", "Soft landing", "The height of your own cursed jump does not hurt when you come down. A fall to a lower place still does. Off: it hurts as any fall",
+        CursedJumpFall::isOn, CursedJumpFall::turnForTest, CursedJumpFall::isTurnedForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

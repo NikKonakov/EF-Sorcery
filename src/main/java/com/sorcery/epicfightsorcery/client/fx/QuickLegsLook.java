@@ -97,7 +97,7 @@ public final class QuickLegsLook implements DrawnEffect {
             inADash = true;
             stride = RUN_STRIDE;
         }
-        // Not by the clip of the jump: with a movement key held Epic Fight puts its run in the place of that clip a moment after the push.
+        // Not by the clip of the jump: a blow in the air puts its own in the place of that one, and his legs still carry him.
         inADash |= jumps && seconds < LONGEST_JUMP && (!player.onGround() || seconds < WAITS) && !player.isInWater() && !player.isPassenger();
         dashes |= inADash;
         if (over == Float.MAX_VALUE && (dashes ? !inADash : seconds > WAITS)) {

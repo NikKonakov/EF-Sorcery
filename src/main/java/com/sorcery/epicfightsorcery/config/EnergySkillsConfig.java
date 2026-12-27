@@ -86,9 +86,10 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue cursedJumpPrice;
     public final ModConfigSpec.DoubleValue cursedJumpLeastPrice;
     public final ModConfigSpec.DoubleValue cursedJumpFullSeconds;
-    public final ModConfigSpec.DoubleValue cursedJumpShortHeight;
-    public final ModConfigSpec.DoubleValue cursedJumpHeight;
+    public final ModConfigSpec.DoubleValue cursedJumpLowestBlocks;
+    public final ModConfigSpec.DoubleValue cursedJumpHighestBlocks;
     public final ModConfigSpec.DoubleValue cursedJumpAhead;
+    public final ModConfigSpec.BooleanValue cursedJumpSoftLanding;
     public final ModConfigSpec.IntValue borrowedTimeHits;
     public final ModConfigSpec.DoubleValue borrowedTimeSameEnemySeconds;
     public final ModConfigSpec.DoubleValue borrowedTimeHealth;
@@ -368,17 +369,22 @@ public final class EnergySkillsConfig {
             .comment("What the shortest charge costs, as a share of that price. Between the two the price grows with the charge.")
             .defineInRange("cursedJumpLeastPrice", 0.4, 0.0, 1.0));
         cursedJumpFullSeconds = file.track(builder
-            .comment("Seconds from the beginning of the charge until it is full. It begins a fifth of a second after the key, so that a tap stays a plain jump.")
+            .comment("Seconds from the beginning of the charge until it is full. The key has been down for half a second by then: a fifth, so that a tap stays",
+                "a plain jump, and the time he takes to go down into the crouch.")
             .defineInRange("cursedJumpFullSeconds", 0.8, 0.05, 4.0));
-        cursedJumpShortHeight = file.track(builder
-            .comment("How high the shortest charge takes him, in blocks. A plain jump is 1.25.")
-            .defineInRange("cursedJumpShortHeight", 2.1, 0.5, 40.0));
-        cursedJumpHeight = file.track(builder
+        cursedJumpLowestBlocks = file.track(builder
+            .comment("How high he comes when he lets go at once, in blocks. A plain jump is 1.25.")
+            .defineInRange("cursedJumpLowestBlocks", 3.0, 0.5, 40.0));
+        cursedJumpHighestBlocks = file.track(builder
             .comment("How high a full charge takes him, in blocks.")
-            .defineInRange("cursedJumpHeight", 4.9, 0.5, 40.0));
+            .defineInRange("cursedJumpHighestBlocks", 6.0, 0.5, 40.0));
         cursedJumpAhead = file.track(builder
             .comment("His speed ahead as he leaves the ground, in blocks a tick. What the movement keys add in the air comes on top.")
             .defineInRange("cursedJumpAhead", 0.15, 0.0, 2.0));
+        cursedJumpSoftLanding = file.track(builder
+            .comment("true = the height this jump gave him does not hurt as he comes down. Of a fall to a lower place only the blocks below the place he jumped from count.",
+                "false = it hurts as any fall.")
+            .define("cursedJumpSoftLanding", true));
         builder.pop();
         builder.pop();
     }

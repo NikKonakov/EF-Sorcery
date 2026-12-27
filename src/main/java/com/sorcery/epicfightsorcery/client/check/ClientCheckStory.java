@@ -396,7 +396,11 @@ final class ClientCheckStory {
     private static final String BESIDE_HIM = "summon epicfight_sorcery:cursed_husk 1.9 -60 2.9 {NoAI:1b,Rotation:[180f,0f],PersistenceRequired:1b}";
     private static final double A_THROW_AWAY = 8.0;
     private static final double FLOOR = -60.0;
-    private static final double A_HIGH_JUMP = 4.6;
+    private static final double A_HIGH_JUMP = 5.6;
+    /** So high the lowest one takes him at least. */
+    private static final double A_LOW_JUMP = 2.6;
+    /** Blocks a tick downwards at which Epic Fight takes him for somebody who falls. */
+    private static final double A_FAST_FALL = 0.45;
     /** Higher than any jump without energy. */
     private static final double A_PLAIN_JUMP = 1.4;
     /** Where the quick dash has to take him from the middle of the first block: the plain one ends before the fifth. */
@@ -487,6 +491,33 @@ final class ClientCheckStory {
         check.until("the cursed jump lands", 3 * SECOND, () -> GAME.player.onGround());
         check.pause(3);
         check.pictures("cursed-jump-lands");
+        check.letGo(SkillKeyClient.KEY);
+        check.pause(2 * SECOND);
+        cursedJumpOutOfASprint();
+    }
+
+    /** Out of a sprint and with the movement key held all the way: in the air and in the fall he keeps the body of the jump and does not run there. */
+    private void cursedJumpOutOfASprint() {
+        stands(0);
+        check.hold(GAME.options.keyUp);
+        check.hold(GAME.options.keySprint);
+        check.pause(6);
+        check.hold(SkillKeyClient.KEY);
+        check.hold(GAME.options.keyJump);
+        check.until("he charges out of a sprint", SECOND, () -> CursedJump.isCharging(EpicFightCapabilities.getCachedLocalPlayerPatch()));
+        // Slow ticks: a picture takes some frames, and the whole fall only half a second.
+        check.command("tick rate 4");
+        check.letGo(GAME.options.keyJump);
+        check.until("let go at once he goes the lowest jump", 2 * SECOND, () -> GAME.player.getY() > FLOOR + A_LOW_JUMP);
+        check.until("with the movement key held he keeps the body of the jump", 1, () -> CursedJump.isInTheAir(EpicFightCapabilities.getCachedLocalPlayerPatch()));
+        check.pictures("cursed-jump-keeps-its-pose");
+        check.until("he falls out of it", 2 * SECOND, () -> GAME.player.getDeltaMovement().y < -A_FAST_FALL);
+        check.until("in the fall he still keeps it", 1, () -> CursedJump.isInTheAir(EpicFightCapabilities.getCachedLocalPlayerPatch()));
+        check.pictures("cursed-jump-falls");
+        check.until("he is down", 3 * SECOND, () -> GAME.player.onGround());
+        check.command("tick rate 20");
+        check.letGo(GAME.options.keySprint);
+        check.letGo(GAME.options.keyUp);
         check.letGo(SkillKeyClient.KEY);
         check.pause(2 * SECOND);
     }

@@ -18,9 +18,13 @@ public final class CursedJumpRules {
     private static final double HIGHEST_PUSH = 1.25;
     private static final double LOWEST_PUSH = 0.8;
 
-    /** @param seconds how long he has been charging */
-    public static double charge(double seconds, double fullSeconds) {
-        return fullSeconds <= 0.0 ? 1.0 : Math.clamp(seconds / fullSeconds, 0.0, 1.0);
+    /**
+     * @param seconds since he began to go down into the crouch
+     * @param sinks   seconds he takes for that; the charge counts from then on
+     */
+    public static double charge(double seconds, double sinks, double fullSeconds) {
+        double counted = seconds - sinks;
+        return counted < 0.0 ? 0.0 : fullSeconds <= 0.0 ? 1.0 : Math.min(1.0, counted / fullSeconds);
     }
 
     /** What this charge costs, as a share of the price of a full one. @param least the share the shortest jump costs */
@@ -38,9 +42,21 @@ public final class CursedJumpRules {
         return prices < least ? -1.0 : prices >= 1.0 || least >= 1.0 ? 1.0 : (prices - least) / (1.0 - least);
     }
 
-    /** How high he comes, in blocks. */
-    public static double height(double charge, double shortest, double highest) {
-        return shortest + (highest - shortest) * charge;
+    /** How high he comes, in blocks. A lowest one set above the highest counts for both: a longer charge never takes him less high. */
+    public static double height(double charge, double lowest, double highest) {
+        return lowest + Math.max(0.0, highest - lowest) * charge;
+    }
+
+    /**
+     * How much of a fall counts when the height the jump gave him does not hurt: as much as he lands below the place he jumped from. Whoever something else has
+     * thrown higher pays for that part too.
+     *
+     * @param fallen   blocks from the highest point to where he lands
+     * @param jumpedUp blocks the jump gave him
+     * @param below    blocks from the place he jumped from down to where he lands; less than 0 when he lands above it
+     */
+    public static double fallThatCounts(double fallen, double jumpedUp, double below) {
+        return Math.clamp(Math.max(below, fallen - jumpedUp), 0.0, Math.max(0.0, fallen));
     }
 
     /** With this speed straight up, in blocks a tick, a body comes so high. */
