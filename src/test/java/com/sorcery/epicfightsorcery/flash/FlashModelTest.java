@@ -152,8 +152,7 @@ class FlashModelTest {
     }
 
     @Test
-    void aBlackFlashSpendsTheGaugeAndTheEndOfTheZoneEmptiesIt() {
-        assertEquals(0.0F, FlashModel.afterFlash(), 0.0F);
+    void theEndOfTheZoneEmptiesTheGauge() {
         assertEquals(0.0F, FlashModel.whenTheZoneEnds(), 0.0F);
     }
 

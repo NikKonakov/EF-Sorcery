@@ -11,10 +11,8 @@ import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
-import java.util.HashSet;
+import com.sorcery.epicfightsorcery.testui.Testers;
 import java.util.List;
-import java.util.Set;
-import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -33,8 +31,8 @@ public final class Strengthened {
 
     private static final float TICK = 0.05F;
 
-    /** Testers whose specials with Focus are as before, with the late second impact. By their ids, so that a death does not bring the forms back. */
-    private static final Set<UUID> OFF_FOR_TEST = new HashSet<>();
+    /** Testers whose specials with Focus are as before, with the late second impact. */
+    private static final Testers OFF_FOR_TEST = new Testers();
 
     /** Called once from {@link SpecialMoves#init}. */
     static void init() {
@@ -90,13 +88,11 @@ public final class Strengthened {
 
     /** For {@code testui/TestSwitch}: the specials of this tester get no new part with Focus. */
     public static boolean isOffForTest(ServerPlayer player) {
-        return OFF_FOR_TEST.contains(player.getUUID());
+        return OFF_FOR_TEST.has(player);
     }
 
     public static void toggleForTest(ServerPlayer player) {
-        if (!OFF_FOR_TEST.remove(player.getUUID())) {
-            OFF_FOR_TEST.add(player.getUUID());
-        }
+        OFF_FOR_TEST.toggle(player);
     }
 
     /** Is the energy of this special in its new part? Then its blows carry none, and fill no Focus either. */

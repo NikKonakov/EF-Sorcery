@@ -23,13 +23,12 @@ import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
+import com.sorcery.epicfightsorcery.testui.Testers;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
@@ -97,8 +96,8 @@ public final class TimedHit {
     /** A swing that meets several enemies is one blow: the first enemy it touches is the one that can be timed. */
     private static final OncePerSwing TOUCHED_IN_SWING = new OncePerSwing();
 
-    /** Testers who play without the timed hit. By their ids, so that a death does not bring it back. */
-    private static final Set<UUID> OFF_FOR_TEST = new HashSet<>();
+    /** Testers who play without the timed hit. */
+    private static final Testers OFF_FOR_TEST = new Testers();
 
     /** What the last tap came to, for the test panel. Nothing in the rules reads it. */
     private static final Map<ServerPlayer, String> LAST = new WeakHashMap<>();
@@ -132,12 +131,12 @@ public final class TimedHit {
 
     /** For {@code testui/TestSwitch}: no blow of this tester can be timed, and the energy key works as before Mastery. */
     public static boolean isOffForTest(ServerPlayer player) {
-        return OFF_FOR_TEST.contains(player.getUUID());
+        return OFF_FOR_TEST.has(player);
     }
 
     public static void toggleForTest(ServerPlayer player) {
-        if (!OFF_FOR_TEST.remove(player.getUUID())) {
-            OFF_FOR_TEST.add(player.getUUID());
+        OFF_FOR_TEST.toggle(player);
+        if (OFF_FOR_TEST.has(player)) {
             TOUCHES.remove(player);
         }
         FightLog.add(player, isOffForTest(player) ? "Timed hit: off" : "Timed hit: on", "");

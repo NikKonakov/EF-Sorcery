@@ -19,7 +19,10 @@ import com.sorcery.epicfightsorcery.entity.RubbleStone;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
+import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
+import com.sorcery.epicfightsorcery.weapon.WeaponKind;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.stream.StreamSupport;
 import javax.annotation.Nullable;
@@ -48,7 +51,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 
 /**
  * What {@link ClientCheck} does: a flat world, a Sorcerer, a blow and a special with Focus in every style, a Black Flash, the signs at the
- * edge of the screen, every tab of the test menu and every page of the book. A new thing that is drawn gets its lines here.
+ * edge of the screen, every tab of the test menu and every page of the book, and the series of each style with its weapons. A new thing that is drawn gets its lines here.
  * <p>
  * The keys are pressed as a player presses them, and the enemy is one that stands still, so the pictures of two runs can be compared.
  */
@@ -118,6 +121,7 @@ final class ClientCheckStory {
         story.testMenu();
         story.book();
         story.movesInTheBook();
+        story.weapons();
     }
 
     private void world() {
@@ -682,7 +686,24 @@ final class ClientCheckStory {
         check.pause(3);
         check.pictures("dodges");
         check.pause(2 * SECOND);
+        quickDodge();
         perfectDodge();
+    }
+
+    /** With the skill key a dodge aside: he is gone for a blink, and his image stays. The ticks are slow while it does. */
+    private void quickDodge() {
+        check.hold(SkillKeyClient.KEY);
+        check.hold(GAME.options.keyLeft);
+        check.pause(2);
+        check.command("tick rate 4");
+        check.pause(2);
+        check.tap(EpicFightInputAction.DODGE.keyMapping());
+        check.pictureOf("quick-dodge", 2 * SECOND, Afterimage::isSeen);
+        check.pictures("quick-dodge-later");
+        check.command("tick rate 20");
+        check.letGo(GAME.options.keyLeft);
+        check.letGo(SkillKeyClient.KEY);
+        check.pause(2 * SECOND);
     }
 
     /** The enemy here never strikes, so the server is told that his blow has gone past. */
@@ -829,6 +850,50 @@ final class ClientCheckStory {
         } else {
             screen.keyReleased(key.getValue(), 0, 0);
         }
+    }
+
+    /** @param right in the hand, @param left in the other one, both as a command names them */
+    private record Armed(FightingStyle style, WeaponKind kind, String right, String left) {}
+
+    private static final List<Armed> ARMED = List.of(
+        new Armed(FightingStyle.STEP_IN, WeaponKind.SWORD, "minecraft:iron_sword", "minecraft:air"),
+        new Armed(FightingStyle.BRACED, WeaponKind.GREATSWORD, "epicfight:iron_greatsword", "minecraft:air"),
+        new Armed(FightingStyle.BRACED, WeaponKind.AXE, "minecraft:iron_axe", "minecraft:air"),
+        new Armed(FightingStyle.BRACED, WeaponKind.MACE, "minecraft:mace", "minecraft:air"),
+        new Armed(FightingStyle.FOLDING, WeaponKind.SPEAR, "epicfight:iron_spear", "minecraft:air"),
+        new Armed(FightingStyle.FOLDING, WeaponKind.LONG_BLADE, "epicfight:iron_longsword", "minecraft:air"),
+        new Armed(FightingStyle.FOLDING, WeaponKind.TWO_DAGGERS, "epicfight:iron_dagger", "epicfight:iron_dagger"));
+
+    /** The switch that is off in the game: each style strikes the whole series with each of its weapons, and every hit has to meet the enemy. */
+    private void weapons() {
+        check.command("sorcery test weapons");
+        // Battle mode has taken the empty place beside the hotbar. The second place holds the weapon.
+        check.tap(GAME.options.keyHotbarSlots[1]);
+        for (Armed armed : ARMED) {
+            String name = armed.style().commandWord() + "-" + armed.kind().name().toLowerCase(Locale.ROOT).replace('_', '-');
+            check.command("sorcery style " + armed.style().commandWord());
+            holds(armed.right(), armed.left());
+            meets();
+            check.until("the weapon of " + name, SECOND, () -> !GAME.player.getMainHandItem().isEmpty());
+            check.pictures(name + "-stands");
+            int hits = SorceryWeaponHits.of(armed.style(), armed.kind()).orElseThrow().combo().size();
+            for (int hit = 1; hit <= hits; hit++) {
+                String which = name + "-" + hit;
+                check.until("he may strike " + which, 3 * SECOND, () -> EpicFightCapabilities.getCachedLocalPlayerPatch().getEntityState().canBasicAttack());
+                check.run("remembers his health", this::remember);
+                check.tap(ATTACK);
+                check.until("the hit of " + which, 4 * SECOND, this::isStruck);
+                check.pictures(which);
+            }
+            check.pause(2 * SECOND);
+        }
+        holds("minecraft:air", "minecraft:air");
+        check.command("sorcery test weapons");
+    }
+
+    private void holds(String right, String left) {
+        check.command("item replace entity @s hotbar.1 with " + right);
+        check.command("item replace entity @s weapon.offhand with " + left);
     }
 
     private void opens(Class<? extends Screen> screen) {

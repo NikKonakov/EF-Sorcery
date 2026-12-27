@@ -38,11 +38,9 @@ import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.testui.Testers;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -128,10 +126,10 @@ public final class BlackFlash {
     /** How clearly he looks at the enemy: 1 = straight at him. */
     private static final double LOOKS_AT_HIM = 0.7;
 
-    /** Testers whose answer to a shot is never one. By their ids, so that a death does not bring it back. */
-    private static final Set<UUID> SHOT_OFF_FOR_TEST = new HashSet<>();
+    /** Testers whose answer to a shot is never one. */
+    private static final Testers SHOT_OFF_FOR_TEST = new Testers();
     /** Testers whose specials are one without Focus too. */
-    private static final Set<UUID> WITHOUT_FOCUS_FOR_TEST = new HashSet<>();
+    private static final Testers WITHOUT_FOCUS_FOR_TEST = new Testers();
 
     /** Called by {@link SpecialMoves#init}. */
     static void init() {
@@ -169,29 +167,25 @@ public final class BlackFlash {
      * strikes another blow.
      */
     static boolean comesFromBehind(ServerPlayer player, SpecialCast cast) {
-        return !SHOT_OFF_FOR_TEST.contains(player.getUUID()) && Strengthened.leavesItToTheBlackFlash(player, cast);
+        return !SHOT_OFF_FOR_TEST.has(player) && Strengthened.leavesItToTheBlackFlash(player, cast);
     }
 
     /** For {@code testui/TestSwitch}. */
     public static boolean isShotOffForTest(ServerPlayer player) {
-        return SHOT_OFF_FOR_TEST.contains(player.getUUID());
+        return SHOT_OFF_FOR_TEST.has(player);
     }
 
     public static void toggleShotForTest(ServerPlayer player) {
-        if (!SHOT_OFF_FOR_TEST.remove(player.getUUID())) {
-            SHOT_OFF_FOR_TEST.add(player.getUUID());
-        }
+        SHOT_OFF_FOR_TEST.toggle(player);
     }
 
     /** For {@code testui/TestSwitch}. */
     public static boolean comesWithoutFocusForTest(ServerPlayer player) {
-        return WITHOUT_FOCUS_FOR_TEST.contains(player.getUUID());
+        return WITHOUT_FOCUS_FOR_TEST.has(player);
     }
 
     public static void toggleFocusForTest(ServerPlayer player) {
-        if (!WITHOUT_FOCUS_FOR_TEST.remove(player.getUUID())) {
-            WITHOUT_FOCUS_FOR_TEST.add(player.getUUID());
-        }
+        WITHOUT_FOCUS_FOR_TEST.toggle(player);
     }
 
     /** Would this blow of his be one, if it takes health from him now? */

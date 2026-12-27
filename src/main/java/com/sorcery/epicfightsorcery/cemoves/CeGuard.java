@@ -13,10 +13,8 @@ import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.feat.Feats;
-import java.util.HashSet;
+import com.sorcery.epicfightsorcery.testui.Testers;
 import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import yesman.epicfight.api.event.EpicFightEventHooks;
@@ -51,8 +49,8 @@ public final class CeGuard {
      */
     private static final int AFTER_THE_GUARD = -100;
 
-    /** Testers whose blocks stamina pays, skill key or not. By their ids, so that a death does not change it. */
-    private static final Set<UUID> OFF_FOR_TEST = new HashSet<>();
+    /** Testers whose blocks stamina pays, skill key or not. */
+    private static final Testers OFF_FOR_TEST = new Testers();
 
     /** Called once from the mod constructor. Both hooks belong to Epic Fight's own event system. */
     public static void init() {
@@ -115,13 +113,11 @@ public final class CeGuard {
 
     /** For {@code testui/TestSwitch}. */
     public static boolean isOffForTest(ServerPlayer player) {
-        return OFF_FOR_TEST.contains(player.getUUID());
+        return OFF_FOR_TEST.has(player);
     }
 
     public static void toggleForTest(ServerPlayer player) {
-        if (!OFF_FOR_TEST.remove(player.getUUID())) {
-            OFF_FOR_TEST.add(player.getUUID());
-        }
+        OFF_FOR_TEST.toggle(player);
     }
 
     /**

@@ -9,9 +9,7 @@ import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.registry.PlainSpecials;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
+import com.sorcery.epicfightsorcery.testui.Testers;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,8 +25,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 public final class AnswerStance {
     private AnswerStance() {}
 
-    /** Testers without the stance: their key gives what no key gives. By their ids, so that a death does not bring it back. */
-    private static final Set<UUID> OFF_FOR_TEST = new HashSet<>();
+    /** Testers without the stance: their key gives what no key gives. */
+    private static final Testers OFF_FOR_TEST = new Testers();
 
     /** A blow is about to reach him while this special runs. */
     static void isStruckAt(ServerPlayerPatch patch, SpecialCast cast, TakeDamageEvent.Income event) {
@@ -69,13 +67,11 @@ public final class AnswerStance {
 
     /** For {@code testui/TestSwitch}. */
     public static boolean isOffForTest(ServerPlayer player) {
-        return OFF_FOR_TEST.contains(player.getUUID());
+        return OFF_FOR_TEST.has(player);
     }
 
     public static void toggleForTest(ServerPlayer player) {
-        if (!OFF_FOR_TEST.remove(player.getUUID())) {
-            OFF_FOR_TEST.add(player.getUUID());
-        }
+        OFF_FOR_TEST.toggle(player);
     }
 
     /**

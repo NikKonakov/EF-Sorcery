@@ -2,9 +2,7 @@ package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
+import com.sorcery.epicfightsorcery.testui.Testers;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -19,17 +17,15 @@ import net.minecraft.server.level.ServerPlayer;
 public final class LatePress {
     private LatePress() {}
 
-    /** Testers whose Focus counts only when it was pressed before the special. By their ids, so that a death changes nothing. */
-    private static final Set<UUID> OFF_FOR_TEST = new HashSet<>();
+    /** Testers whose Focus counts only when it was pressed before the special. */
+    private static final Testers OFF_FOR_TEST = new Testers();
 
     public static boolean isOffForTest(ServerPlayer player) {
-        return OFF_FOR_TEST.contains(player.getUUID());
+        return OFF_FOR_TEST.has(player);
     }
 
     public static void toggleForTest(ServerPlayer player) {
-        if (!OFF_FOR_TEST.remove(player.getUUID())) {
-            OFF_FOR_TEST.add(player.getUUID());
-        }
+        OFF_FOR_TEST.toggle(player);
     }
 
     /** The special begins: from now on only a new press counts. */

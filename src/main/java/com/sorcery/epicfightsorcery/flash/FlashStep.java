@@ -13,11 +13,9 @@ import com.sorcery.epicfightsorcery.fist.StyleLadder;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
-import java.util.HashSet;
+import com.sorcery.epicfightsorcery.testui.Testers;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,8 +43,8 @@ public final class FlashStep {
 
     private static final Map<ServerPlayer, Asked> ASKED = new WeakHashMap<>();
 
-    /** Testers whose next blow of the right kind is the first Black Flash. By their ids, so that a death does not take it away. */
-    private static final Set<UUID> NEXT_FOR_TEST = new HashSet<>();
+    /** Testers whose next blow of the right kind is the first Black Flash. */
+    private static final Testers NEXT_FOR_TEST = new Testers();
 
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
     public static void register(IEventBus gameBus) {
@@ -92,7 +90,7 @@ public final class FlashStep {
         if (!FirstFlash.isATry(data.getStyleStep().isAtLeast(StyleStep.BLACK_FLASH), isBefore(player), timedHit, delivering, tuning)) {
             return false;
         }
-        if (NEXT_FOR_TEST.contains(player.getUUID())) {
+        if (NEXT_FOR_TEST.has(player)) {
             return true;
         }
         int fought = data.getStyleCombatTicks(StyleStep.MASTERY);
@@ -125,7 +123,7 @@ public final class FlashStep {
      * @param freezeSeconds how long the picture stands
      */
     public static void opens(ServerPlayer player, Optional<FlashMove> move, float freezeSeconds) {
-        NEXT_FOR_TEST.remove(player.getUUID());
+        NEXT_FOR_TEST.set(player, false);
         StyleLadder.openQuietly(player, StyleStep.BLACK_FLASH);
         if (SorceryConfig.FLASH.stepTuning().opensZone()) {
             Zone.flashLanded(player, move, freezeSeconds);
@@ -164,14 +162,12 @@ public final class FlashStep {
     // =====================================================================
 
     public static boolean isNextForTest(ServerPlayer player) {
-        return NEXT_FOR_TEST.contains(player.getUUID());
+        return NEXT_FOR_TEST.has(player);
     }
 
     /** {@code /sorcery test firstflash}: the next blow of the right kind is the first Black Flash, without a roll and on any enemy; and back again. */
     public static void toggleNextForTest(ServerPlayer player) {
-        if (!NEXT_FOR_TEST.remove(player.getUUID())) {
-            NEXT_FOR_TEST.add(player.getUUID());
-        }
+        NEXT_FOR_TEST.toggle(player);
         FightLog.add(player, isNextForTest(player) ? "First Black Flash: with the next right blow" : "First Black Flash: by chance", "");
     }
 

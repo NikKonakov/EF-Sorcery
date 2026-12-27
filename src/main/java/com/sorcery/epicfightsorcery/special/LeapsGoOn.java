@@ -3,10 +3,8 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
-import java.util.HashSet;
+import com.sorcery.epicfightsorcery.testui.Testers;
 import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -34,11 +32,11 @@ public final class LeapsGoOn {
     /** Blocks. Whoever the leap has met and who is further away by now is not leapt after. */
     private static final double STILL_NEAR = 5.0;
 
-    /** Testers who press for every leap. By their ids, so that a death changes nothing. */
-    private static final Set<UUID> OFF_FOR_TEST = new HashSet<>();
+    /** Testers who press for every leap. */
+    private static final Testers OFF_FOR_TEST = new Testers();
 
     public static boolean isOffForTest(ServerPlayer player) {
-        return OFF_FOR_TEST.contains(player.getUUID());
+        return OFF_FOR_TEST.has(player);
     }
 
     static boolean isOnFor(ServerPlayer player) {
@@ -51,11 +49,7 @@ public final class LeapsGoOn {
 
     /** Public for the GameTests, most of which press for each leap. */
     public static void switchForTest(ServerPlayer player, boolean on) {
-        if (on) {
-            OFF_FOR_TEST.remove(player.getUUID());
-        } else {
-            OFF_FOR_TEST.add(player.getUUID());
-        }
+        OFF_FOR_TEST.set(player, !on);
     }
 
     /** Every tick of a special, after everything that this tick has brought. */

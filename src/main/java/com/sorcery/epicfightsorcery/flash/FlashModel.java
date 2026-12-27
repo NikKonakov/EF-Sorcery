@@ -190,11 +190,6 @@ public final class FlashModel {
         return Math.max(0, Math.round(tuning.lockSeconds() * TICKS));
     }
 
-    /** The gauge after a Black Flash: it is spent, and the lock is over. */
-    public static float afterFlash() {
-        return 0.0F;
-    }
-
     /**
      * The gauge when the Zone ends. A lock that began in the Zone ends with it, unused: the gauge sleeps from here on
      * ({@link ZoneModel#sleepTicks}), and a guarantee carried out of the Zone would get round the limit of Black Flashes in one Zone.

@@ -1,9 +1,7 @@
 package com.sorcery.epicfightsorcery.defense;
 
 import com.sorcery.epicfightsorcery.data.FightingStyle;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
+import com.sorcery.epicfightsorcery.testui.Testers;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -14,18 +12,16 @@ import net.minecraft.world.entity.player.Player;
 public final class SideDodges {
     private SideDodges() {}
 
-    /** Testers with the dodges as before. By their ids, so that a death does not change it. */
-    private static final Set<UUID> OFF_FOR_TEST = new HashSet<>();
+    /** Testers with the dodges as before. */
+    private static final Testers OFF_FOR_TEST = new Testers();
 
     /** For {@code testui/TestSwitch}. */
     public static boolean isOffForTest(Player player) {
-        return OFF_FOR_TEST.contains(player.getUUID());
+        return OFF_FOR_TEST.has(player);
     }
 
     public static void toggleForTest(Player player) {
-        if (!OFF_FOR_TEST.remove(player.getUUID())) {
-            OFF_FOR_TEST.add(player.getUUID());
-        }
+        OFF_FOR_TEST.toggle(player);
     }
 
     /**

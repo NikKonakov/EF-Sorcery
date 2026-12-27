@@ -8,11 +8,9 @@ import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.TurnRound;
+import com.sorcery.epicfightsorcery.testui.Testers;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -50,8 +48,8 @@ public final class RunAim {
     /** Both sides: where the enemy was at the press, as a yaw; no number while he aims at nobody. */
     private static final IndependentVariableKey<Float> FIRST = AnimationVariables.unsyncIndependent(animator -> Float.NaN, true);
 
-    /** Testers who aim by themselves. By their ids, so that a death does not change it. */
-    private static final Set<UUID> OFF_FOR_TEST = new HashSet<>();
+    /** Testers who aim by themselves. */
+    private static final Testers OFF_FOR_TEST = new Testers();
 
     /** Server thread only, while {@link #goesAt} runs: whom the hit that begins now is meant for. */
     @Nullable
@@ -59,13 +57,11 @@ public final class RunAim {
 
     /** For {@code testui/TestSwitch}. */
     public static boolean isOffForTest(ServerPlayer player) {
-        return OFF_FOR_TEST.contains(player.getUUID());
+        return OFF_FOR_TEST.has(player);
     }
 
     public static void toggleForTest(ServerPlayer player) {
-        if (!OFF_FOR_TEST.remove(player.getUUID())) {
-            OFF_FOR_TEST.add(player.getUUID());
-        }
+        OFF_FOR_TEST.toggle(player);
     }
 
     /**

@@ -38,7 +38,7 @@ Default: do not merge while a check is red, and still run "Test on your PC" befo
 
 ### The game that plays by itself
 
-**`client-start` starts the game on a screen that exists only in memory and drawn by the processor. It fights in every style, uses the energy skills, opens F7 and the book, and takes pictures.**
+**`client-start` starts the game on a screen that exists only in memory and drawn by the processor. It fights in every style, uses the energy skills, strikes the series of every style with its weapons, opens F7 and the book, and takes pictures.**
 
 | Question | Answer |
 |---|---|

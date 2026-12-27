@@ -168,11 +168,6 @@ public final class FocusSignals {
             Component.translatable("hud.epicfight_sorcery.energy_key_line", Component.keybind("key.epicfight_sorcery.charge")), true);
     }
 
-    /** For a GameTest: was this player shown the line about the key, and not longer ago than it comes back? */
-    public static boolean wasShownTheKey(ServerPlayer player) {
-        return LINE_SHOWN_AT.containsKey(player);
-    }
-
     /** For a GameTest: the game keeps a stand-in player between tests. */
     public static void forget(ServerPlayer player) {
         LINE_SHOWN_AT.remove(player);

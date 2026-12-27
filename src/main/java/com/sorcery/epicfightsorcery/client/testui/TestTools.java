@@ -56,9 +56,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 final class TestTools {
     private TestTools() {}
 
-    /** Under this name {@link HudPositions} keeps the tab that was open last, as it keeps the look of a part. */
     /** Whether the three dummies of the row "Dummy" are made so that they can be thrown. Until the game closes. */
     private static boolean dummiesFly;
+
+    /** Under this name {@link HudPositions} keeps the tab that was open last, as it keeps the look of a part. */
     private static final String TAB = HudSpots.TOOLS + "_tab";
 
     /** Until then the button "Copy" says that it has copied. */

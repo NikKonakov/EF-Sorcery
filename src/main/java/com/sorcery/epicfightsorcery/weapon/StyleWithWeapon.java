@@ -2,14 +2,12 @@ package com.sorcery.epicfightsorcery.weapon;
 
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
+import com.sorcery.epicfightsorcery.testui.Testers;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -35,18 +33,16 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
 public final class StyleWithWeapon {
     private StyleWithWeapon() {}
 
-    /** Testers who fight in the series of their style. By their ids, so that a death does not change it. */
-    private static final Set<UUID> ON_FOR_TEST = new HashSet<>();
+    /** Testers who fight in the series of their style. */
+    private static final Testers ON_FOR_TEST = new Testers();
 
     /** For {@code testui/TestSwitch}. */
     public static boolean isOnForTest(ServerPlayer player) {
-        return ON_FOR_TEST.contains(player.getUUID());
+        return ON_FOR_TEST.has(player);
     }
 
     public static void toggleForTest(ServerPlayer player) {
-        if (!ON_FOR_TEST.remove(player.getUUID())) {
-            ON_FOR_TEST.add(player.getUUID());
-        }
+        ON_FOR_TEST.toggle(player);
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         if (patch != null && patch.getAnimator() != null) {
             // "false" = the stance is sent although the item in his hand is the same.

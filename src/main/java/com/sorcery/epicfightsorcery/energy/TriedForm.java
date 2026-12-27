@@ -1,18 +1,16 @@
 package com.sorcery.epicfightsorcery.energy;
 
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
+import com.sorcery.epicfightsorcery.testui.Testers;
 import java.util.function.BooleanSupplier;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
  * A part of a skill that the server's config switches on or off for everybody, and that one tester can have the other way round.
- * A whole skill has {@link SkillTrials} for that. Testers are kept by their ids, so a death does not change it; a new start of the game does.
+ * A whole skill has {@link SkillTrials} for that.
  */
 final class TriedForm {
     private final BooleanSupplier onForEverybody;
-    private final Set<UUID> turned = new HashSet<>();
+    private final Testers turned = new Testers();
 
     TriedForm(BooleanSupplier onForEverybody) {
         this.onForEverybody = onForEverybody;
@@ -23,12 +21,10 @@ final class TriedForm {
     }
 
     boolean isTurned(ServerPlayer player) {
-        return this.turned.contains(player.getUUID());
+        return this.turned.has(player);
     }
 
     void turn(ServerPlayer player) {
-        if (!this.turned.remove(player.getUUID())) {
-            this.turned.add(player.getUUID());
-        }
+        this.turned.toggle(player);
     }
 }

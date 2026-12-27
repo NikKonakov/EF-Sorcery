@@ -4,9 +4,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
+import com.sorcery.epicfightsorcery.testui.Testers;
 import net.minecraft.server.level.ServerPlayer;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
@@ -18,18 +16,16 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 public final class RamFromAfar {
     private RamFromAfar() {}
 
-    /** Testers who ram from every distance. By their ids, so that a death does not change it. */
-    private static final Set<UUID> OFF_FOR_TEST = new HashSet<>();
+    /** Testers who ram from every distance. */
+    private static final Testers OFF_FOR_TEST = new Testers();
 
     /** For {@code testui/TestSwitch}. */
     public static boolean isOffForTest(ServerPlayer player) {
-        return OFF_FOR_TEST.contains(player.getUUID());
+        return OFF_FOR_TEST.has(player);
     }
 
     public static void toggleForTest(ServerPlayer player) {
-        if (!OFF_FOR_TEST.remove(player.getUUID())) {
-            OFF_FOR_TEST.add(player.getUUID());
-        }
+        OFF_FOR_TEST.toggle(player);
     }
 
     /** Server, at the click of somebody who runs. Is the enemy so near that he strikes as if he stood? */
