@@ -15,12 +15,14 @@ import com.sorcery.epicfightsorcery.feat.Feat;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.item.RelicOutcome;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -124,6 +126,8 @@ class BookLangTest {
                 "hands_full", "empty_slot", "empty_slot_in_battle", "sort", "focus", "focus.impact", "focus.hold", "focus.press", "focus.on", "press", "press.slow", "flash", "flash.desc", "flash.focus", "flash.rush", "flash.stance")) {
             keys.add("book.epicfight_sorcery.moves." + text); // client/book/MovesView and MoveOrderMenu
         }
+        keys.add("book.epicfight_sorcery.moves.in_the_zone");
+        Arrays.stream(SpecialMove.values()).filter(SpecialMove::hasAFormInTheZone).forEach(move -> keys.add("book.epicfight_sorcery.moves.zone." + move.id()));
         for (MoveOrder order : MoveOrder.values()) {
             keys.add(order.nameKey());
         }

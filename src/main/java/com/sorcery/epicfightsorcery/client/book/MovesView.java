@@ -47,7 +47,8 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  * signs for what else it is good for ({@link TraitSign}); an ordinary hit is one line. The moves are {@link GuideMove}'s.
  * <p>
  * While the energy key is held the specials stand there as they are with Focus ({@link FocusShown}): the name of what it becomes, and below it what
- * is new about it. Whatever has no such form steps back. A bolt marks what can be a Black Flash.
+ * is new about it. Whatever has no such form steps back. A name that burns reddish instead of blue belongs to a special that is another one in the Zone.
+ * A bolt marks what can be a Black Flash.
  * <p>
  * The page says when and what. What is special about a move stands on the cursor, as a {@link HintTable}, and so does what a sign means.
  */
@@ -139,7 +140,7 @@ final class MovesView {
         this.flashIsOpen = flashIsOpen;
         this.columns.stream().flatMap(List::stream).flatMap(section -> section.moves().stream()).filter(move -> !move.isHit() && Strengthened.changes(move.special()))
             .forEach(move -> this.withFocus.put(move.special(), new BurningName(font, letters, Component.translatable(move.line().nameKey()).getString(),
-                Component.translatable(move.line().focusNameKey()).getString(), move.special().ordinal())));
+                Component.translatable(move.line().focusNameKey()).getString(), this.changesInTheZone(move) ? BurningWord.Fire.ZONE : BurningWord.Fire.FOCUS, move.special().ordinal())));
         this.left = left;
         this.top = top;
     }
@@ -190,6 +191,11 @@ final class MovesView {
     /** For a player who wants little motion, and for a tester: the names change at once and do not burn. */
     private static boolean isStill() {
         return Minecraft.getInstance().options.hideLightningFlash().get() || !EffectSwitches.BURNING_NAMES.isOn();
+    }
+
+    /** Before he has the step Black Flash there is no Zone for him, and the book does not say its name. */
+    private boolean changesInTheZone(GuideMove move) {
+        return this.flashIsOpen && !move.isHit() && move.special().hasAFormInTheZone();
     }
 
     private boolean isWithFocus() {
@@ -421,7 +427,8 @@ final class MovesView {
         BookMove line = move.line();
         boolean changes = this.withFocus.containsKey(move.special());
         String when = row("when", Component.translatable(move.isToTheSide() ? TEXT + "side_or_dodge" : line.when().aloneKey()));
-        String table = when + (changes ? Component.translatable(line.focusDescriptionKey(), numbersOf(line)).getString() : row("focus", Component.translatable(TEXT + "focus.impact")))
+        String table = when + (changes ? Component.translatable(line.focusDescriptionKey(), numbersOf(line)).getString() + HintTable.ROW_END : row("focus", Component.translatable(TEXT + "focus.impact")))
+            + (this.changesInTheZone(move) ? row("in_the_zone", Component.translatable(TEXT + "zone." + move.special().id())) : "")
             + (!move.isHit() && WhenFocusCounts.kindOf(move.special()) == StrengthenedRules.Kind.SLOW ? row("press", Component.translatable(TEXT + "press.slow")) : "");
         return new HintBox(this.font, this.accent).add(Component.translatable(changes ? line.focusNameKey() : line.nameKey()), changes ? BookColors.FOCUS : BookColors.GOLD, 0)
             .tell(Component.literal(table), HintBox.GAP);

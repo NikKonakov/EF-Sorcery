@@ -39,7 +39,7 @@ class BurningWordTest {
 
     @Test
     void itBeginsAsTheOldNameAndBurnsAsTheNewOne() {
-        BurningWord word = new BurningWord(LETTERS.write("A"), LETTERS.write("BB"), COLOR, 7);
+        BurningWord word = new BurningWord(LETTERS.write("A"), LETTERS.write("BB"), COLOR, BurningWord.Fire.FOCUS, 7);
         assertEquals(5 * 7, lit(word.change(0), COLOR), "the old name stands there untouched");
         for (int tick = 1; tick <= BurningWord.CHANGE; tick++) {
             assertEquals(word.width() * word.height(), word.change(tick).length);
@@ -51,12 +51,35 @@ class BurningWordTest {
     /** The words of the move above end a little higher than the fire may reach. */
     @Test
     void theFireStaysLow() {
-        BurningWord word = new BurningWord(LETTERS.write("A"), LETTERS.write("ABAB"), COLOR, 3);
+        BurningWord word = new BurningWord(LETTERS.write("A"), LETTERS.write("ABAB"), COLOR, BurningWord.Fire.FOCUS, 3);
         for (int tick = 0; tick < BurningWord.ROUND; tick++) {
             int[] picture = word.quiet(tick);
             for (int i = 0; i < 3 * word.width(); i++) {
                 assertTrue(picture[i] >>> 24 < 64, "tick " + tick + ", pixel " + i);
             }
         }
+    }
+
+    private static boolean isReddish(int pixel) {
+        return pixel >>> 24 > 200 && (pixel >> 16 & 255) > 2 * (pixel & 255);
+    }
+
+    /** A move with a form in the Zone: the fire above the letters is red, the letters and what is below them are not, and no other name has any red. */
+    @Test
+    void theFireOfTheZoneIsRedAndTheLettersStayBlue() {
+        BurningWord zone = new BurningWord(LETTERS.write("A"), LETTERS.write("ABAB"), COLOR, BurningWord.Fire.ZONE, 3);
+        BurningWord focus = new BurningWord(LETTERS.write("A"), LETTERS.write("ABAB"), COLOR, BurningWord.Fire.FOCUS, 3);
+        int above = BurningWord.ABOVE * zone.width();
+        for (int tick = 0; tick < BurningWord.ROUND; tick++) {
+            int[] red = zone.quiet(tick);
+            int[] blue = focus.quiet(tick);
+            assertTrue(Arrays.stream(red, 0, above).anyMatch(BurningWordTest::isReddish), "no red fire in tick " + tick);
+            assertTrue(Arrays.stream(blue).noneMatch(BurningWordTest::isReddish), "red in the fire of the Focus in tick " + tick);
+            for (int i = above; i < red.length; i++) {
+                assertTrue((red[i] & 255) >= (red[i] >> 16 & 255) || red[i] >>> 24 < 255 || (red[i] & 0xFFFFFF) == (blue[i] & 0xFFFFFF), "a letter in tick " + tick + " is not blue");
+            }
+        }
+        assertTrue(Arrays.stream(zone.still(), 0, above).anyMatch(BurningWordTest::isReddish), "the name that stands still has no red");
+        assertTrue(Arrays.stream(focus.still()).noneMatch(BurningWordTest::isReddish));
     }
 }

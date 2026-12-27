@@ -29,6 +29,28 @@ final class BurningWord {
     /** The fire and its flecks stay this low, so that they do not reach the name above when the names are 14 apart. */
     private static final int HIGHEST = 5;
 
+    /** What the name burns in. The letters are the blue of the Focus in both. */
+    enum Fire {
+        /** As the letters. */
+        FOCUS(DEEP, DARK, BLUE, SKY, ICE),
+        /** Reddish: the move is another one in the Zone. */
+        ZONE(0x5A1428, 0xB02A34, 0xF0503C, 0xFFB08A, 0xFFB08A);
+
+        private final int deep;
+        private final int dark;
+        private final int middle;
+        private final int bright;
+        private final int fleck;
+
+        Fire(int deep, int dark, int middle, int bright, int fleck) {
+            this.deep = deep;
+            this.dark = dark;
+            this.middle = middle;
+            this.bright = bright;
+            this.fleck = fleck;
+        }
+    }
+
     // The colors of the Focus bar (GateArt, FocusRing), dark to light.
     private static final int DEEP = 0x0C295E;
     private static final int DARK = 0x1E55AE;
@@ -52,6 +74,7 @@ final class BurningWord {
     private final boolean[] before;
     private final boolean[] after;
     private final int color;
+    private final Fire fire;
     private final int width;
     private final int length;
     private final double[] fine;
@@ -77,14 +100,16 @@ final class BurningWord {
      * @param before the old name, row by row, 8 rows: true where a letter is
      * @param after  the new name in the same way
      * @param color  the old name's own color
+     * @param fire   what the new name burns in
      * @param seed   another number for every name of a page, so that they do not move alike
      */
-    BurningWord(boolean[] before, boolean[] after, int color, long seed) {
+    BurningWord(boolean[] before, boolean[] after, int color, Fire fire, long seed) {
         this.length = Math.max(before.length, after.length) / LETTERS;
         this.width = this.length + 2 * SIDE;
         this.before = placed(before);
         this.after = placed(after);
         this.color = color;
+        this.fire = fire;
         Random random = new Random(seed);
         this.fine = noise(random, 1.6, 1.0);
         this.slow = noise(random, 2.0, 1.6);
@@ -164,8 +189,20 @@ final class BurningWord {
     int[] still() {
         this.clear();
         this.outline(this.after, 0, 1, false, 1);
+        if (this.fire != Fire.FOCUS) {
+            this.edge();
+        }
         this.fill(this.after, mix(ICE, WHITE, 0.6), 1);
         return this.picture();
+    }
+
+    /** In place of a fire that is not blue: its color right above the letters. */
+    private void edge() {
+        for (int x = 0; x < this.width; x++) {
+            if (this.top[x] > 0) {
+                this.put(x, this.top[x] - 1, this.fire.middle, 1);
+            }
+        }
     }
 
     // ---- the resonance ----
@@ -272,7 +309,7 @@ final class BurningWord {
             double rise = 2 + fleck.speed() * age;
             if (age < 12 && rise <= HIGHEST + 0.5) {
                 int x = (int) Math.round(fleck.column() + fleck.side() * age * 0.2);
-                this.put(x, (int) Math.round(this.top[fleck.column()] - rise), age < 4 ? ICE : age < 8 ? SKY : BLUE, (1 - age / 14.0) * strength);
+                this.put(x, (int) Math.round(this.top[fleck.column()] - rise), age < 4 ? this.fire.fleck : age < 8 ? this.fire.bright : this.fire.middle, (1 - age / 14.0) * strength);
             }
         }
         // The wave of the resonance goes on through the word, once in a round.
@@ -309,7 +346,7 @@ final class BurningWord {
             return;
         }
         boolean between = y >= ABOVE && this.near(this.after, x, y, 1);
-        int shade = between ? DEEP : part < 0.16 && !this.near(this.after, x, y, 1) ? SKY : part < 0.45 ? BLUE : part < 0.75 ? DARK : DEEP;
+        int shade = between ? this.fire.deep : part < 0.16 && !this.near(this.after, x, y, 1) ? this.fire.bright : part < 0.45 ? this.fire.middle : part < 0.75 ? this.fire.dark : this.fire.deep;
         this.put(x, y, shade, between ? 0.8 : part < 0.75 ? 1 : 0.85);
     }
 

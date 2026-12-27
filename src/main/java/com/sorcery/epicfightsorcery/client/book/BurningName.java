@@ -27,14 +27,17 @@ final class BurningName {
     /** Worked out when it is first drawn: first the change, then the quiet fire, then the one that stands still. */
     private final int[][] pictures = new int[STILL + 1][];
 
-    /** @param seed another number for every name of the page */
-    BurningName(Font font, Optional<FontLetters> letters, String before, String after, long seed) {
+    /**
+     * @param fire what the new name burns in
+     * @param seed another number for every name of the page
+     */
+    BurningName(Font font, Optional<FontLetters> letters, String before, String after, BurningWord.Fire fire, long seed) {
         this.font = font;
         this.before = before;
         this.after = after;
         // The widths agree only when the game writes with the same letters.
         this.word = letters.filter(known -> agree(font, known, before) && agree(font, known, after))
-            .map(known -> new BurningWord(known.write(before), known.write(after), BookColors.TEXT & 0xFFFFFF, seed)).orElse(null);
+            .map(known -> new BurningWord(known.write(before), known.write(after), BookColors.TEXT & 0xFFFFFF, fire, seed)).orElse(null);
     }
 
     /** The game's own letters. Empty when a resource pack brings a picture of another size. */
