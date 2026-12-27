@@ -374,6 +374,18 @@
       "epicfight_sorcery:special/not_ready"
     ]
   },
+  "energy.key_on": {
+    "subtitle": "subtitles.epicfight_sorcery.energy.key_on",
+    "sounds": [
+      "epicfight_sorcery:energy/key_on"
+    ]
+  },
+  "energy.key_off": {
+    "subtitle": "subtitles.epicfight_sorcery.energy.key_off",
+    "sounds": [
+      "epicfight_sorcery:energy/key_off"
+    ]
+  },
   "energy.voice_hold": {
     "subtitle": "subtitles.epicfight_sorcery.energy.voice",
     "sounds": [

@@ -582,6 +582,8 @@
   "epicfight_sorcery.configuration.toggle": "Press turns it on, press turns it off",
   "epicfight_sorcery.configuration.energySkills": "Skills of cursed energy",
   "epicfight_sorcery.configuration.refillPauseSeconds": "After a payment the bar waits (seconds)",
+  "epicfight_sorcery.configuration.keySoundAfterSeconds": "Skill key: its energy is heard to go out only after it was lit for (seconds)",
+  "epicfight_sorcery.configuration.keySoundPauseSeconds": "Skill key: its energy is heard no more often than every (seconds)",
   "epicfight_sorcery.configuration.outburst": "Outburst",
   "epicfight_sorcery.configuration.outburstOn": "Outburst: Sorcerers have it",
   "epicfight_sorcery.configuration.outburstPrice": "Outburst: price (share of the bar)",
@@ -1168,6 +1170,8 @@
   "subtitles.epicfight_sorcery.focus.refused": "Focus does not answer",
   "subtitles.epicfight_sorcery.special.not_ready": "Special is not ready",
   "subtitles.epicfight_sorcery.energy.voice": "Cursed energy stirs",
+  "subtitles.epicfight_sorcery.energy.key_on": "Cursed energy is lit",
+  "subtitles.epicfight_sorcery.energy.key_off": "Cursed energy goes out",
   "subtitles.epicfight_sorcery.flash.hit": "Black Flash lands",
   "subtitles.epicfight_sorcery.flash.spark": "Sparks strike",
   "subtitles.epicfight_sorcery.flash.ready": "Black Flash is ready"

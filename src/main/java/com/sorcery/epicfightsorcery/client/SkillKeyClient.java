@@ -4,11 +4,14 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.energy.SkillKeyHeard;
 import com.sorcery.epicfightsorcery.energy.SkillKeyPayload;
 import com.sorcery.epicfightsorcery.energy.SkillKeyState;
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -21,8 +24,8 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * Client-only entry point for the skill key, the key of the skills of cursed energy (the author: "a second key").
- * It registers the key and tells the server when it goes down and when it comes up. Nothing else: which move becomes a
- * skill is decided by the server ({@code energy/SkillKey}).
+ * It registers the key and tells the server when it goes down and when it comes up. Which move becomes a
+ * skill is decided by the server ({@code energy/SkillKey}). This client also lets its own player hear his key light the energy and put it out.
  */
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
 public final class SkillKeyClient {
@@ -41,6 +44,9 @@ public final class SkillKeyClient {
     private static final KeyTold TOLD = new KeyTold();
     /** The same count the server keeps, for what the client has to know before the server answers. */
     private static SkillKeyState shown = new SkillKeyState();
+    /** What the player of this client hears of his key, and for which player object it is counted. */
+    private static final SkillKeyHeard HEARD = new SkillKeyHeard();
+    private static Object heardBy;
 
     public SkillKeyClient(IEventBus modEventBus) {
         modEventBus.addListener(SkillKeyClient::registerKeys);
@@ -56,11 +62,35 @@ public final class SkillKeyClient {
         if (player == null) {
             TOLD.forget();
             shown = new SkillKeyState();
+            HEARD.forget();
+            heardBy = null;
             return;
         }
         boolean held = look(player);
         if (TOLD.changes(player, held)) {
             PacketDistributor.sendToServer(new SkillKeyPayload(held));
+        }
+        hears(player);
+    }
+
+    /**
+     * His cursed energy is lit, or goes out: a short rise of its voice, or a short fall, for him alone. He hears his own key,
+     * and only where the server shows its energy on his forearms: a key that lights nothing, because his bar holds the price
+     * of no skill, is silent. When it is heard is in {@link SkillKeyHeard}.
+     */
+    private static void hears(LocalPlayer player) {
+        // A server config has no values for a moment while a world is joined.
+        if (player != heardBy || !player.isAlive() || !SorceryConfig.SPEC.isLoaded()) {
+            // A death puts the energy out without him; the player object after it counts its ticks from the start again.
+            HEARD.forget();
+            heardBy = player;
+            return;
+        }
+        SkillKeyHeard.Says says = HEARD.tick(shown.isOn(SorceryConfig.ENERGY.keyToggle.get()), SorceryPlayers.view(player).skillKey(), player.tickCount,
+            Math.round(SorceryConfig.ENERGY_SKILLS.keySoundAfterSeconds.get() * 20.0), Math.round(SorceryConfig.ENERGY_SKILLS.keySoundPauseSeconds.get() * 20.0));
+        if (says != SkillKeyHeard.Says.NOTHING) {
+            SoundEvent sound = says == SkillKeyHeard.Says.LIT ? SorcerySounds.ENERGY_KEY_ON.get() : SorcerySounds.ENERGY_KEY_OFF.get();
+            player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), sound, player.getSoundSource(), 1.0F, 1.0F, false);
         }
     }
 

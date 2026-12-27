@@ -80,6 +80,7 @@ public final class EffectSwitches {
     public static final ClientSwitch HEAVY_HITS = ClientSwitch.of("heavyhits", "Heavy styles louder", "The ordinary hits of Base and Powerhouse at full loudness. Off, the quieter files");
     public static final ClientSwitch SPECIAL_NOT_READY = ClientSwitch.of("notready", "Special not ready", "Two dull knocks when the special key is pressed and that special still waits for its cooldown");
     public static final ClientSwitch SPARK_TICK = ClientSwitch.of("sparktick", "Sparks: tick", "Each spark before a Black Flash is heard as a short dry tick, a little higher than the one before");
+    public static final ClientSwitch ENERGY_KEY_SOUND = ClientSwitch.of("keysound", "Energy on and off", "The skill key is heard as it lights the energy on the forearms, a short rise of its voice, and as it puts it out, a short fall");
     public static final ClientSwitch REFUSED = ClientSwitch.of("refused", "Refused key", "A quiet dull knock when the energy key goes on and the next blow will carry nothing");
     public static final ClientSwitch CATCH_SOUND = ClientSwitch.of("catchsound", "Answer stance: catch", "A blow that Base's answer stance catches is heard as the knock of the block with the dry grind of his soles. Off, the knock of a block alone");
     public static final ClientSwitch PARRY_SLIP = ClientSwitch.of("parryslip", "Trickster: parry slips", "The Trickster's parry of a shot, or of a blow from far, is heard as air that rushes past him. Off, the ring of a parry");
@@ -87,7 +88,7 @@ public final class EffectSwitches {
     public static final ClientSwitch FLASH_READY = ClientSwitch.of("flashready", "Full gauge", "The gauge of Black Flash is full: air is drawn in and cut off, then two dry knocks. Off, the game's own heartbeat");
 
     /** Every one of them, for the two buttons that switch all at once. */
-    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, BODY_FIRE, KEY_FIRE, FOCUS_FLARE, AFTERIMAGE, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, SPECIAL_NOT_READY, SPARK_TICK, FLASH_READY, FLASH_HIT, CATCH_SOUND, PARRY_SLIP, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_SPARKS, FLASH_GAUGE, FLASH_SIDES, ZONE_WIRE, ZONE_WINGS, SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR, PLAIN_BLOCK, ENERGY_WALL, PLAIN_PARRY, BURNING_NAMES);
+    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, BODY_FIRE, KEY_FIRE, FOCUS_FLARE, AFTERIMAGE, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, SPECIAL_NOT_READY, SPARK_TICK, ENERGY_KEY_SOUND, FLASH_READY, FLASH_HIT, CATCH_SOUND, PARRY_SLIP, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_SPARKS, FLASH_GAUGE, FLASH_SIDES, ZONE_WIRE, ZONE_WINGS, SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR, PLAIN_BLOCK, ENERGY_WALL, PLAIN_PARRY, BURNING_NAMES);
 
     /** Whether all of them are on, or all of them off. */
     public static boolean areAll(boolean on) {

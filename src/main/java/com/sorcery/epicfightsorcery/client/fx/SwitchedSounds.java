@@ -50,6 +50,8 @@ final class SwitchedSounds {
         added(EffectSwitches.SPARK_TICK, SorcerySounds.FLASH_SPARK.getId());
         added(EffectSwitches.REFUSED, SorcerySounds.FOCUS_REFUSED.getId());
         added(EffectSwitches.SPECIAL_NOT_READY, SorcerySounds.SPECIAL_NOT_READY.getId());
+        added(EffectSwitches.ENERGY_KEY_SOUND, SorcerySounds.ENERGY_KEY_ON.getId());
+        added(EffectSwitches.ENERGY_KEY_SOUND, SorcerySounds.ENERGY_KEY_OFF.getId());
         // The quieter files are in the mod under these two names, which only this class plays.
         replaces(EffectSwitches.HEAVY_HITS, SorcerySounds.HIT_MASSIVE_LIGHT.getId(), () -> quieter("hit.massive_light_before"));
         replaces(EffectSwitches.HEAVY_HITS, SorcerySounds.HIT_MASSIVE_HEAVY.getId(), () -> quieter("hit.massive_heavy_before"));

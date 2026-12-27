@@ -151,6 +151,10 @@ public final class SorcerySounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_PUFF = sound("energy.voice_puff");
     /** It bursts out: an Outburst lands, he breaks free. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_BURST = sound("energy.voice_burst");
+    /** His skill key lights the energy on his forearms: a short rise of the voice. For him alone, played by his client. The author's pick of three. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_KEY_ON = sound("energy.key_on");
+    /** His skill key puts that energy out: the same voice, falling. For him alone. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_KEY_OFF = sound("energy.key_off");
     /** The same burst in the way into the plain style's stance. Its own name, because a game with the voice switched off plays the bowl of the Focus there. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_STANCE = sound("energy.voice_stance");
 

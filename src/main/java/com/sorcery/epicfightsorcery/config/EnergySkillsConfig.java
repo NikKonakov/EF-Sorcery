@@ -9,6 +9,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  */
 public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue refillPauseSeconds;
+    public final ModConfigSpec.DoubleValue keySoundAfterSeconds;
+    public final ModConfigSpec.DoubleValue keySoundPauseSeconds;
 
     public final ModConfigSpec.BooleanValue outburstOn;
     public final ModConfigSpec.DoubleValue outburstPrice;
@@ -100,6 +102,14 @@ public final class EnergySkillsConfig {
         refillPauseSeconds = file.track(builder
             .comment("Seconds after a payment in which the bar does not refill by itself. Hits still fill it.")
             .defineInRange("refillPauseSeconds", 5.0, 0.0, 600.0));
+        keySoundAfterSeconds = file.track(builder
+            .comment("The player hears his skill key light the energy on his forearms, and put it out. It is heard to go out only after",
+                "it was lit for so many seconds, or a short press would be two sounds within a breath. 0 = every time.")
+            .defineInRange("keySoundAfterSeconds", 0.35, 0.0, 5.0));
+        keySoundPauseSeconds = file.track(builder
+            .comment("So many seconds pass at least before the energy of the skill key is heard to be lit again, and the same before it is heard",
+                "to go out again, or a key that is hammered would rattle. 0 = every time.")
+            .defineInRange("keySoundPauseSeconds", 0.5, 0.0, 5.0));
         builder.comment("Outburst: the Zone out of the block with the skill key on. It reaches further, and everybody it meets is thrown on his back: time to get away.",
             "When it may come and its damage are the Zone's (style.guardZone).").push("outburst");
         outburstOn = file.track(builder
