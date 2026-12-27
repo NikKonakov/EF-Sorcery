@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.sound.StyleSteps;
 import com.sorcery.epicfightsorcery.stance.Footfalls;
 import java.util.Map;
@@ -67,11 +68,15 @@ public final class StyleStepSounds {
         }
     }
 
-    /** What the game does in {@code Entity.playStepSound}, for this client alone: snow, carpet and moss lie on the block below. */
+    /**
+     * What the game does in {@code Entity.playStepSound}, for this client alone: snow, carpet and moss lie on the block below. The
+     * block is asked of {@link FloorWave#blockAt}: on a cracked floor Epic Fight's stand-in lies there, which would sound like stone
+     * whatever the floor is.
+     */
     private static void tread(Player player) {
         BlockPos below = player.getOnPos();
         BlockPos above = below.above();
-        BlockState lies = player.level().getBlockState(above);
+        BlockState lies = FloorWave.blockAt(player.level(), above);
         if (lies.is(BlockTags.INSIDE_STEP_SOUND_BLOCKS)) {
             play(player, above, LOUD, 1.0F);
         } else if (lies.is(BlockTags.COMBINATION_STEP_SOUND_BLOCKS)) {
@@ -84,7 +89,7 @@ public final class StyleStepSounds {
 
     private static void play(Player player, BlockPos at, float loud, float pitch) {
         Level level = player.level();
-        BlockState block = level.getBlockState(at);
+        BlockState block = FloorWave.blockAt(level, at);
         if (block.isAir()) {
             return;
         }
