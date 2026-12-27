@@ -267,6 +267,12 @@ public final class TricksterFormGameTests {
     // Push Off
     // =====================================================================
 
+    /** The leap before has pushed him, and a stand-in does not go after him. */
+    private static void staysNear(FormFight fight) {
+        fight.mobs.getFirst().setPos(RUNWAY.add(0.0, 0.0, NEAR));
+        fight.mobs.getFirst().setDeltaMovement(Vec3.ZERO);
+    }
+
     /** What became of one push off: did the farther flip and the rush play, and what was he told of the Focus. */
     private record PushedOff(boolean far, boolean rushed, float tooLittle) {
         private static PushedOff of(FormFight fight, IntConsumer eachTick) {
@@ -290,10 +296,9 @@ public final class TricksterFormGameTests {
         Mob first = fight.with(EntityType.HUSK, NEAR, 0.0);
         for (SpecialMove leap : List.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP)) {
             fight.losses.getFirst().clear();
-            first.setPos(RUNWAY.add(0.0, 0.0, NEAR));
-            fight.starts(leap).goesOn(TICKS, tick -> { }, () -> !fight.losses.getFirst().isEmpty());
+            staysNear(fight);
+            fight.starts(leap).goesOn(TICKS, tick -> staysNear(fight), () -> !fight.losses.getFirst().isEmpty());
         }
-        first.setPos(RUNWAY.add(0.0, 0.0, NEAR));
         SorceryPlayers.get(fight.player).setFocus(1.0F);
         boolean hit = ChaseGameTests.hitLands(fight.patch, SorceryStyleHits.of(FightingStyle.FOLDING).combo().getFirst(), first);
         TimedHit.letTheWindowPass(fight.player);
@@ -317,7 +322,7 @@ public final class TricksterFormGameTests {
                     FocusCharge.setKeyHeld(fight.player, true);
                 }
                 // A stand-in stays where he is, so the one he kicks has to stay too, or the rush would not reach him.
-                fight.mobs.getFirst().setPos(RUNWAY.add(0.0, 0.0, NEAR));
+                staysNear(fight);
             });
             boolean early = pressedAt == 3;
             float left = 1.0F - Chasing.neededForTheRush();
@@ -368,6 +373,7 @@ public final class TricksterFormGameTests {
                 if (key == KeyInTheLeap.LET_GO && !fight.losses.getFirst().isEmpty()) {
                     TestPlayers.letTheEnergyKeyGo(fight.player);
                 }
+                staysNear(fight);
                 goesOn[0] |= plays(fight.patch, SorcerySpecials.CHASE_UP);
             }, () -> goesOn[0]);
             LeapsGoOn.switchForTest(fight.player, false);

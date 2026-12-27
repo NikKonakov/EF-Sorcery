@@ -65,7 +65,7 @@ public final class LeapsGoOn {
         if (enemy != null && !cast.saidTooLittle && Chasing.of(player).leapWaitingForEnergy().filter(leap -> SpecialCooldowns.isReady(player, leap)).isPresent()) {
             cast.saidTooLittle = SpecialCharge.tellsOfTooLittle(player, SpecialCharge.needed(player, cast.move), 0.0F);
         }
-        Optional<SpecialMove> next = enemy == null || !SpecialCharge.aLeapCarriesEnergy(player) || !patch.getEntityState().canUseSkill() ? Optional.empty()
+        Optional<SpecialMove> next = enemy == null || !SpecialCharge.aLeapCarriesEnergy(player) || !mayLeap(patch) ? Optional.empty()
             : Chasing.nextLeap(patch, ChaseRules.Held.NONE);
         if (next.isEmpty()) {
             cast.couldGoOnFor = 0;
@@ -75,6 +75,11 @@ public final class LeapsGoOn {
             // He may have looked elsewhere in the meantime.
             patch.setModelYRot(SpecialPaths.yawTo(player, enemy), true);
         }
+    }
+
+    /** As with a press: he still lands after a leap that has hit, and the next one may begin already. */
+    private static boolean mayLeap(ServerPlayerPatch patch) {
+        return patch.getEntityState().canUseSkill() || SpecialPress.leapsOn(patch);
     }
 
     /** Whom the next leap is for: the next enemy after a kill, or whom this leap has met. Null: he chooses himself. */
