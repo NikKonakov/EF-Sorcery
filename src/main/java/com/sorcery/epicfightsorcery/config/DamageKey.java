@@ -45,6 +45,10 @@ public final class DamageKey {
         "What a full Focus adds to a hit with a weapon, before the weapon's share below: 6 x 0.6 = 3.6. A bare hand gets its energy in the second impact instead.");
     public static final DamageKey WEAPON_SHARE = new DamageKey(null, "efficiency", 0.6, 0.0, 1.0,
         "The share of the number above a weapon really adds. 1.0 = all of it.");
+    public static final DamageKey RUBBLE_BLOCK = new DamageKey(null, "rubbleBlock", 12.0, 0.0, 1000.0,
+        "The Rubble with one block: what the stone deals to each it meets, in points of health before armor (2 = one heart). First value, for the balance stage.");
+    public static final DamageKey RUBBLE_CHUNK = new DamageKey(null, "rubbleChunk", 18.0, 0.0, 1000.0,
+        "The same for its strengthened form, the big chunk.");
 
     // ---- by style ----
     private static final Map<FightingStyle, DamageKey> EVERY_BLOW = new EnumMap<>(FightingStyle.class);

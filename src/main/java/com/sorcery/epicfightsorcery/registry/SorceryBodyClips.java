@@ -1,6 +1,10 @@
 package com.sorcery.epicfightsorcery.registry;
 
+import com.sorcery.epicfightsorcery.energy.RubbleAnimation;
+import com.sorcery.epicfightsorcery.energy.RubbleForm;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import java.util.EnumMap;
+import java.util.Map;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
@@ -18,6 +22,13 @@ public final class SorceryBodyClips {
     /** Off the back and onto the feet in one movement ({@code energy/BreakFree}). */
     public static AnimationAccessor<DodgeAnimation> KIP_UP;
 
+    /** He tears a stone out of the ground, heaves it over his head and throws it ({@code energy/Rubble}): a drawing for each form. */
+    private static final Map<RubbleForm, AnimationAccessor<RubbleAnimation>> RUBBLE = new EnumMap<>(RubbleForm.class);
+
+    public static AnimationAccessor<RubbleAnimation> rubble(RubbleForm form) {
+        return RUBBLE.get(form);
+    }
+
     /** Seconds the body takes from however he lies into the first picture, which lies flat. */
     private static final float KIP_UP_BLEND = 0.05F;
     /** Both feet are on the floor again: from here on he is free, and blows find him. */
@@ -26,7 +37,7 @@ public final class SorceryBodyClips {
     private static final float WIDTH = 0.6F;
     private static final float HEIGHT = 1.65F;
 
-    /** Called once, from the mod's one animation builder, last, so that no other clip's id moves. */
+    /** Called once, from the mod's one animation builder, at the end, so that no other clip's id moves. */
     static void build(AnimationBuilder builder) {
         KIP_UP = builder.nextAccessor("biped/skill/energy_b_kip_up", clip -> {
             DodgeAnimation kipUp = new DodgeAnimation(KIP_UP_BLEND, KIP_UP_LANDS, clip, WIDTH, HEIGHT, Armatures.BIPED);
@@ -41,5 +52,11 @@ public final class SorceryBodyClips {
             kipUp.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
             return kipUp;
         });
+    }
+
+    /** Called once, after every other clip, for the same reason. */
+    static void buildRubble(AnimationBuilder builder) {
+        RUBBLE.put(RubbleForm.BLOCK, builder.nextAccessor("biped/skill/energy_b_rubble_block", clip -> new RubbleAnimation(clip, RubbleForm.BLOCK)));
+        RUBBLE.put(RubbleForm.CHUNK, builder.nextAccessor("biped/skill/energy_b_rubble_chunk", clip -> new RubbleAnimation(clip, RubbleForm.CHUNK)));
     }
 }

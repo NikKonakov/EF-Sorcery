@@ -192,7 +192,7 @@ public final class DefenseGameTests {
         return patch.getSkill(SkillSlots.COMBO_ATTACKS).requestCasting(patch, new CompoundTag());
     }
 
-    private static boolean specialKey(ServerPlayerPatch patch) {
+    static boolean specialKey(ServerPlayerPatch patch) {
         return patch.getSkill(SkillSlots.WEAPON_INNATE).requestCasting(patch, new CompoundTag());
     }
 
@@ -1162,7 +1162,7 @@ public final class DefenseGameTests {
     }
 
     /** The guard up for so long that a blow is a plain block and no parry. */
-    private static void raiseGuardForAPlainBlock(GameTestHelper helper, ServerPlayerPatch patch) {
+    static void raiseGuardForAPlainBlock(GameTestHelper helper, ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         CeGuardGameTests.raiseGuard(helper, player);
         int window = (int) Math.round(SorceryConfig.GUARD.parryWindowSeconds.get() * 20.0);

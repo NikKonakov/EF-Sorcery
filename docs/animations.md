@@ -237,6 +237,16 @@ Drawn in December 2026; the author picked the four ideas on Dec 24. The numbers 
 
 **The kip-up of breaking free** (`biped/skill/energy_b_kip_up`, `registry/SorceryBodyClips`, `energy/BreakFree`): off the back and onto the feet in one movement, one drawing for every style and every weapon. It is 1.0 s long, protects him like a dodge until both feet are down at 0.63 s, and leaves him free from there. Drawn on Dec 25 with the first version of the skill; the author has not seen it in the game yet.
 
+**The two clips of the Rubble** (`biped/skill/energy_b_rubble_block` and `energy_b_rubble_chunk`, `registry/SorceryBodyClips`, `energy/RubbleForm`): he pulls at the ground and it does not give, tears the stone loose, presses it over his head, leans back and throws. One drawing of each for the three styles that have the skill. The author took both as films on Dec 27; nobody has seen them in the game yet.
+
+- **The hands are empty, so the clip carries the stone in the joint of the held weapon** (`Tool_R`, `RubbleAnimation.STONE`): its middle, x to his right, y ahead, z up, from the first pull to the release. Before and after that the joint lies in the hand. `client/fx/RubbleStoneRenderer` draws the stone there.
+- **The moments** are numbers of the form, in seconds of the clip, because each drawing has its own: torn loose, over his head (the charge begins, and here he pays), leaning back (he no longer turns), the release, free. A clip drawn anew needs them measured anew, and with them the place where the stone leaves the hands (`leavesAhead`, `leavesUp`).
+
+| Form | Torn loose | Charge | Leans back | Release | Free | Length |
+|---|---|---|---|---|---|---|
+| One block | 1.04 | 2.94 | 3.45 | 4.08 | 4.80 | 5.03 |
+| Big chunk | 0.80 | 2.90 | 3.69 | 4.32 | 5.05 | 5.27 |
+
 ### The special moves
 
 **The clips on one key, for four styles. Nobody has seen them in the game yet.**

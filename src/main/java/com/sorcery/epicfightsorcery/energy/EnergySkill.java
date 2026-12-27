@@ -28,6 +28,8 @@ public enum EnergySkill {
     REDIRECT("Redirect", SorceryConfig.ENERGY_SKILLS.redirectOn, SorceryConfig.ENERGY_SKILLS.redirectPrice),
     /** An ordinary attack goes through its target and scratches the enemies beside him ({@link Pierce}). The price is for one point of the blow's damage. */
     PIERCE("Pierce", SorceryConfig.ENERGY_SKILLS.pierceOn, SorceryConfig.ENERGY_SKILLS.piercePrice),
+    /** He tears a stone out of the ground and throws it, from standing in place of the special ({@link Rubble}). The price is for one block. */
+    RUBBLE("Rubble", SorceryConfig.ENERGY_SKILLS.rubbleOn, SorceryConfig.ENERGY_SKILLS.rubblePrice),
     /** A wall sends a thrown enemy back to his fists ({@link Rebound}). The price is for one bounce. */
     REBOUND("Rebound", SorceryConfig.ENERGY_SKILLS.reboundOn, SorceryConfig.ENERGY_SKILLS.reboundPrice),
     /** A blow that would kill gives him time to earn his life back ({@link BorrowedTime}). The price is for one second of that time: the bar is its clock. */

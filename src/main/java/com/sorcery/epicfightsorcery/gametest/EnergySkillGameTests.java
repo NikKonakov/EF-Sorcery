@@ -50,7 +50,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 /**
  * The skills of cursed energy that have no place among the tests of the block ({@code energy/}): borrowed time, the Rebound,
  * breaking free and Pierce.
- * The Outburst and the Thorns belong to the raised guard and are tested in {@link DefenseGameTests}.
+ * The Outburst and the Thorns belong to the raised guard and are tested in {@link DefenseGameTests}; the Rubble has {@link RubbleGameTests}.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -391,7 +391,7 @@ public final class EnergySkillGameTests {
                 wrong.add("the switch of " + skill.shownName() + " did not give it to him");
             }
         }
-        for (TestSwitch each : List.of(TestSwitch.OUTBURST, TestSwitch.THORNS, TestSwitch.BREAK_FREE, TestSwitch.QUICK_LEGS, TestSwitch.PIERCE)) {
+        for (TestSwitch each : List.of(TestSwitch.OUTBURST, TestSwitch.THORNS, TestSwitch.BREAK_FREE, TestSwitch.QUICK_LEGS, TestSwitch.PIERCE, TestSwitch.RUBBLE)) {
             if (each.flip(player) || EnergySkill.valueOf(each.name()).has(player)) {
                 wrong.add("the switch of " + each.shownName() + " did not take it from him");
             }
@@ -403,7 +403,7 @@ public final class EnergySkillGameTests {
             wrong.add("with test mode off he still has a skill he only tried");
         }
         if (!EnergySkill.OUTBURST.has(player) || !EnergySkill.THORNS.has(player) || !EnergySkill.BREAK_FREE.has(player)
-                || !EnergySkill.QUICK_LEGS.has(player) || !EnergySkill.PIERCE.has(player)) {
+                || !EnergySkill.QUICK_LEGS.has(player) || !EnergySkill.PIERCE.has(player) || !EnergySkill.RUBBLE.has(player)) {
             wrong.add("with test mode off a skill he took away for the test is still gone");
         }
         zombie.discard();

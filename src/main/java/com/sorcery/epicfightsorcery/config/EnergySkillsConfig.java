@@ -48,6 +48,15 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue pierceReach;
     public final ModConfigSpec.IntValue pierceTargets;
 
+    public final ModConfigSpec.BooleanValue rubbleOn;
+    public final ModConfigSpec.DoubleValue rubblePrice;
+    public final ModConfigSpec.DoubleValue rubbleChunkPriceTimes;
+    public final ModConfigSpec.DoubleValue rubbleSpeed;
+    public final ModConfigSpec.DoubleValue rubbleWiderAtHand;
+    public final ModConfigSpec.DoubleValue rubbleWiderFar;
+    public final ModConfigSpec.DoubleValue rubbleStunSeconds;
+    public final ModConfigSpec.DoubleValue rubblePushBlocks;
+
     public final ModConfigSpec.BooleanValue reboundOn;
     public final ModConfigSpec.DoubleValue reboundPrice;
     public final ModConfigSpec.DoubleValue reboundBlocks;
@@ -66,7 +75,7 @@ public final class EnergySkillsConfig {
 
         builder.comment("The skills of cursed energy: what the violet bar is spent on. Every price is a share of the full bar, 0 to 1.",
             "All numbers are first values and not balanced yet. With too little energy a skill does not come, and nothing is taken.",
-            "Outburst, Thorns, Quick legs, Pierce and the Redirect come only while the skill key is held (mouse button 5 by default): it is a key of its own,",
+            "Outburst, Thorns, Quick legs, Pierce, the Rubble and the Redirect come only while the skill key is held (mouse button 5 by default): it is a key of its own,",
             "not the energy key, and with energyKey.toggle a press switches it on and the next press off.").push("energySkills");
         refillPauseSeconds = file.track(builder
             .comment("Seconds after a payment in which the bar does not refill by itself. Hits still fill it.")
@@ -190,6 +199,35 @@ public final class EnergySkillsConfig {
         pierceTargets = file.track(builder
             .comment("How many of them one blow scratches at most, the nearest first.")
             .defineInRange("pierceTargets", 3, 1, 64));
+        builder.pop();
+
+        builder.comment("Rubble: from standing, the special key with the skill key on tears a stone out of the ground. He heaves it over his head, charges it and throws it:",
+            "about four seconds, and any blow that hurts him breaks it off. It hits hard and goes through a raised guard. The Trickster does not have it.",
+            "The ground keeps its blocks. Its damage is in the balance profile: rubbleBlock and rubbleChunk.").push("rubble");
+        rubbleOn = file.track(builder
+            .comment("false = Sorcerers do not have this skill.")
+            .define("rubbleOn", true));
+        rubblePrice = file.track(builder
+            .comment("Its price with one block, as a share of the full bar: 0.33 = a third. It goes when the charge begins.")
+            .defineInRange("rubblePrice", 0.33, 0.0, 1.0));
+        rubbleChunkPriceTimes = file.track(builder
+            .comment("How many times that price the big chunk costs: 1.5 = half of the bar. Until it is decided how the chunk is won, only the test menu gives it.")
+            .defineInRange("rubbleChunkPriceTimes", 1.5, 0.0, 10.0));
+        rubbleSpeed = file.track(builder
+            .comment("How fast the stone flies, in blocks a second. With 13.6 it comes about 22 blocks far on level ground.")
+            .defineInRange("rubbleSpeed", 13.6, 1.0, 60.0));
+        rubbleWiderAtHand = file.track(builder
+            .comment("How much wider than the stone it hits an enemy right before the thrower, in blocks on each side.")
+            .defineInRange("rubbleWiderAtHand", 0.25, 0.0, 4.0));
+        rubbleWiderFar = file.track(builder
+            .comment("The same from 8 blocks on. Between the two it grows evenly.")
+            .defineInRange("rubbleWiderFar", 0.5, 0.0, 4.0));
+        rubbleStunSeconds = file.track(builder
+            .comment("Seconds whoever it meets is bent over, on his feet.")
+            .defineInRange("rubbleStunSeconds", 2.0, 0.0, 10.0));
+        rubblePushBlocks = file.track(builder
+            .comment("How far it pushes him, in blocks, for an enemy of a zombie's weight.")
+            .defineInRange("rubblePushBlocks", 1.2, 0.0, 16.0));
         builder.pop();
 
         builder.comment("Rebound: an enemy whom a blow sent flying and whom a wall stops comes back from the wall, bent over, in front of the fists.",

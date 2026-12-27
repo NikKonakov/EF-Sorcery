@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.client.HeldKeys;
 import com.sorcery.epicfightsorcery.client.SpecialSlotIcon;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
+import com.sorcery.epicfightsorcery.energy.Rubble;
 import java.util.Arrays;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
@@ -20,7 +21,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * decision 2.4). {@link SpecialSlot} puts it into the slot.
  * <p>
  * It has no cooldown, and only one of the moves costs stamina ({@link SpecialMoves#start}). What limits it is the time a special takes and, for its
- * energy, the Focus. Which move comes is decided on the server ({@link SpecialMoves#start}).
+ * energy, the Focus. Which move comes is decided on the server ({@link SpecialMoves#start}). With the skill key on, the Rubble comes from standing
+ * in its place ({@link Rubble}).
  */
 public class StyleSpecialSkill extends WeaponInnateSkill {
 
@@ -97,6 +99,11 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
     public void executeOnServer(SkillContainer container, CompoundTag arguments) {
         if (StyleDefense.takesTheSpecialKey(container.getServerExecutor())) {
             StyleDefense.onTheSpecialKey(container.getServerExecutor(), () -> super.executeOnServer(container, arguments));
+            return;
+        }
+        if (Rubble.comes(container.getServerExecutor())) {
+            super.executeOnServer(container, arguments);
+            Rubble.begins(container.getServerExecutor());
             return;
         }
         // A press without the value, as in the GameTests, reads as 0: no movement key.

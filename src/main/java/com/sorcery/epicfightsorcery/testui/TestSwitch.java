@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.testui;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.PerfectDodges;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.Rubble;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashStep;
 import com.sorcery.epicfightsorcery.flash.Zone;
@@ -75,7 +76,10 @@ public enum TestSwitch {
         player -> !Zone.isOffForTest(player), Zone::toggleForTest, Zone::isOffForTest),
     FIRST_FLASH("firstflash", "First flash", "On the step Mastery the next special that can be one, or the next timed hit, is the first Black Flash",
         FlashStep::isNextForTest, FlashStep::toggleNextForTest),
-    PIERCE("pierce", EnergySkill.PIERCE, "With the skill key an ordinary attack also scratches the enemies beside the one it hits");
+    PIERCE("pierce", EnergySkill.PIERCE, "With the skill key an ordinary attack also scratches the enemies beside the one it hits"),
+    RUBBLE("rubble", EnergySkill.RUBBLE, "With the skill key the special from standing tears a stone out of the ground and throws it. Not for the Trickster"),
+    RUBBLE_CHUNK("chunk", "The big chunk", "The Rubble is its strengthened form, a chunk of two by two blocks. Off: one block",
+        Rubble::isChunkForTest, Rubble::toggleChunkForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

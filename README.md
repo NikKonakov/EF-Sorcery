@@ -118,7 +118,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── fx/                          # one message that tells clients what a move with cursed energy did, to draw it
 ├── cemoves/                     # CE Guard with its parry and the locked guard slot, the bare-hand guard, the dash out of a block
 ├── defense/                     # block, parry, counter, dash and dodge of each bare-hand fighting style
-├── energy/                      # the skills of cursed energy: what the violet bar is spent on, one class for each (Outburst, Thorns, Break free, Quick legs, Pierce, Rebound, Borrowed time; and the Redirect, kept as an idea and off)
+├── energy/                      # the skills of cursed energy: what the violet bar is spent on, one class for each (Outburst, Thorns, Break free, Quick legs, Pierce, Rubble, Rebound, Borrowed time; and the Redirect, kept as an idea and off)
 ├── stance/                      # the battle-mode stance
 ├── dummy/                       # the training dummies of the development run: the endless one and the two that can die
 ├── testui/                      # debug mode and the test panel's rows (server side)
@@ -130,7 +130,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── mixin/                       # the few changes made inside Epic Fight's own classes and, for the empty slot, the game's (client/: only on a game client)
 ├── book/                        # the Sorcery book: path choice rule, what the tabs show
 ├── item/                        # the Cursed Relic, the Sorcery Book as an item
-├── entity/                      # the Cursed mobs
+├── entity/                      # the Cursed mobs, and the stone of the Rubble
 ├── world/                       # natural spawning of Cursed mobs, set-up of milestone M5
 ├── awakening/                   # the awakening kill and Reinforcement
 ├── hint/                        # hints at a later version: the line a dying Cursed mob sometimes says

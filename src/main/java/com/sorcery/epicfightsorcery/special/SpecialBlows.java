@@ -350,7 +350,7 @@ public final class SpecialBlows {
     }
 
     /** Has he his guard or a plain shield up, and does he look at the attacker? The same question as Epic Fight's guard asks. */
-    static boolean isGuardingAgainst(LivingEntity target, ServerPlayer attacker) {
+    public static boolean isGuardingAgainst(LivingEntity target, ServerPlayer attacker) {
         ServerPlayerPatch patch = target instanceof ServerPlayer other ? EpicFightCapabilities.getServerPlayerPatch(other) : null;
         if ((patch == null || !(patch.getHoldingSkill() instanceof GuardSkill)) && !target.isBlocking()) {
             return false;
@@ -366,7 +366,7 @@ public final class SpecialBlows {
     }
 
     /** A blow has gone through a raised guard. Both have to notice, so it sounds and looks like Epic Fight's own broken guard. */
-    private static void blockBroken(ServerPlayer player, LivingEntity target) {
+    public static void blockBroken(ServerPlayer player, LivingEntity target) {
         player.serverLevel().playSound(null, target, EpicFightSounds.NEUTRALIZE_MOBS.get(), target.getSoundSource(), 3.0F, 1.0F);
         EpicFightParticles.AIR_BURST.get().spawnParticleWithArgument(player.serverLevel(), target, player);
         FightLog.note(player, "The blow broke the block of " + target.getName().getString() + ".");

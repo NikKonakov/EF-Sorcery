@@ -21,6 +21,7 @@ import com.sorcery.epicfightsorcery.defense.PerfectDodgeLimit;
 import com.sorcery.epicfightsorcery.energy.Debt;
 import com.sorcery.epicfightsorcery.energy.EnergyRules;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
+import com.sorcery.epicfightsorcery.entity.RubbleStone;
 import com.sorcery.epicfightsorcery.energy.Rebound;
 import com.sorcery.epicfightsorcery.energy.Redirect;
 import com.sorcery.epicfightsorcery.energy.SkillKeyState;
@@ -137,6 +138,17 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Set<EnergySkill>>> SKILL_TRIALS =
         REGISTRY.register("skill_trials", () -> AttachmentType.<Set<EnergySkill>>builder(() -> EnumSet.noneOf(EnergySkill.class)).build());
+
+    /**
+     * {@code epicfight_sorcery:rubble_chunk_for_test}: on the server, whether this tester throws the strengthened form of the Rubble, the big chunk
+     * ({@code energy/Rubble}, {@code testui/TestSwitch}). Unsaved, like {@link #SKILL_TRIALS}.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> RUBBLE_CHUNK_FOR_TEST =
+        REGISTRY.register("rubble_chunk_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
+
+    /** {@code epicfight_sorcery:rubble_in_his_hands}: on the server, the stone this player lifts now ({@code energy/Rubble}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<RubbleStone>>> RUBBLE_IN_HIS_HANDS =
+        REGISTRY.register("rubble_in_his_hands", () -> AttachmentType.<Optional<RubbleStone>>builder(() -> Optional.empty()).build());
 
     /**
      * {@code epicfight_sorcery:view_sent}: on the server, what this player's clients were last told

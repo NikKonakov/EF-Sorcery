@@ -72,6 +72,7 @@ public final class SorceryAnimations {
             SorceryBodyClips.build(builder);
             // The dash of each style once more, for Quick legs.
             SorceryDefense.buildQuickDashes(builder);
+            SorceryBodyClips.buildRubble(builder);
         });
     }
 

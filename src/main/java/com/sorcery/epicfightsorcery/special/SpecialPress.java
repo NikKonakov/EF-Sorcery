@@ -187,6 +187,15 @@ public final class SpecialPress {
             || player.level().noCollision(player, player.getBoundingBox().move(0.0, -SpecialRules.SMALL_HOP_BLOCKS, 0.0));
     }
 
+    /**
+     * Both sides. He stands or walks on dry ground with empty hands, in no move and in no series: a long move of the skill key may begin in
+     * place of the special ({@code energy/Rubble}).
+     */
+    public static boolean standsFree(PlayerPatch<?> patch) {
+        return hasBareFists(patch) && situation(patch) == SpecialRules.Situation.STANDING && !patch.getOriginal().isInWater()
+            && !patch.getEntityState().inaction() && !Chasing.isInASeries(patch);
+    }
+
     static SpecialRules.Situation situation(PlayerPatch<?> patch) {
         Player player = patch.getOriginal();
         boolean canAct = player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.isFallFlying()

@@ -161,6 +161,9 @@ final class TestTools {
                 forSorcerers(serverSwitch("Redirect", TestSwitch.REDIRECT)),
                 forSorcerers(serverSwitch("Quick legs", TestSwitch.QUICK_LEGS)),
                 forSorcerers(serverSwitch("Pierce", TestSwitch.PIERCE))))
+            .row("Rubble", List.of(
+                forSorcerers(serverSwitch("Rubble", TestSwitch.RUBBLE)),
+                forSorcerers(serverSwitch("Big chunk", TestSwitch.RUBBLE_CHUNK))))
             .row("Skills", List.of(
                 forSorcerers(serverSwitch("Timed hit", TestSwitch.TIMED_HIT)),
                 forSorcerers(serverSwitch("Break free", TestSwitch.BREAK_FREE)),
