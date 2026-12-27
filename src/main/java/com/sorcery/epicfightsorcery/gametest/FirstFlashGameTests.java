@@ -172,10 +172,40 @@ public final class FirstFlashGameTests {
         helper.succeed();
     }
 
+    /** Whoever the last hit of a series kills is still there when the picture goes on, and the game takes him away a second after that. */
+    @GameTest(template = "empty")
+    public static void whoeverTheEndOfASeriesKillsStaysInThePicture(GameTestHelper helper) {
+        if (!SorceryConfig.TIMED_HIT.tuning().enabled()) {
+            helper.succeed();
+            return;
+        }
+        Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 1, 1));
+        husk.setHealth(1.0F);
+        seriesHit(helper, FightingStyle.DIVERGENT, SorceryStyleHits.of(FightingStyle.DIVERGENT).combo().getLast(), true, false, husk);
+        helper.assertTrue(husk.isDeadOrDying() && FlashHold.isHeld(husk), "dead: " + husk.isDeadOrDying() + ", held by the picture: " + FlashHold.isHeld(husk));
+        int picture = Math.round(husk.getData(SorceryAttachments.FLASH_HOLD).seconds() * FlashModel.TICKS);
+        helper.runAfterDelay(picture, () -> helper.assertTrue(!husk.isRemoved(), "his body was gone before the picture went on"));
+        helper.runAfterDelay(picture + TAKEN_AWAY, () -> {
+            helper.assertTrue(husk.isRemoved(), "his body is never taken away");
+            helper.succeed();
+        });
+    }
+
+    /** Ticks: the second after which the game takes a body away, and a few more. */
+    private static final int TAKEN_AWAY = 26;
     private static final String FLASHED = "a Black Flash";
     private static final String NONE = "none";
 
     private static String seriesHit(GameTestHelper helper, FightingStyle style, AnimationAccessor<ComboAttackAnimation> hit, boolean timed, boolean switchedOff) {
+        Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 1, 1));
+        isTough(husk);
+        String result = seriesHit(helper, style, hit, timed, switchedOff, husk);
+        husk.discard();
+        return result;
+    }
+
+    private static String seriesHit(GameTestHelper helper, FightingStyle style, AnimationAccessor<ComboAttackAnimation> hit, boolean timed, boolean switchedOff,
+            Mob husk) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_series_flash", style);
         SorceryData data = SorceryPlayers.get(player);
         data.setStyleStep(StyleStep.BLACK_FLASH);
@@ -190,8 +220,6 @@ public final class FirstFlashGameTests {
         if (switchedOff) {
             TestSwitch.SERIES_FLASH.flip(player);
         }
-        Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 1, 1));
-        isTough(husk);
         patch.playAnimationInstantly(hit);
         OncePerSwing.swingOver(player);
         TimedHit.touched(player, husk, 1.0F, true, false);
@@ -204,7 +232,6 @@ public final class FirstFlashGameTests {
         }
         boolean coming = Zone.isIn(player);
 
-        husk.discard();
         if (switchedOff) {
             TestSwitch.SERIES_FLASH.flip(player);
         }

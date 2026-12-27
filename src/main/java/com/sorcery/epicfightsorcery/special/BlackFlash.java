@@ -49,6 +49,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -120,6 +121,7 @@ public final class BlackFlash {
         EpicFightEventHooks.Player.COMBO_ATTACK.registerEvent(BlackFlash::beforePunch);
         EpicFightEventHooks.Player.CAST_SKILL.registerEvent(BlackFlash::nothingBeginsInThePicture);
         NeoForge.EVENT_BUS.addListener(BlackFlash::nothingReachesHim);
+        NeoForge.EVENT_BUS.addListener(BlackFlash::theDeadStayInThePicture);
     }
 
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
@@ -361,6 +363,16 @@ public final class BlackFlash {
         if ((byAFistThatStands || FlashHold.isHeld(event.getEntity())) && !DivergentFist.isStriking() && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && !event.getEntity().level().isClientSide()) {
             event.setCanceled(true);
+        }
+    }
+
+    /**
+     * Server. The game takes a body away one second after its death, and the picture can stand longer than that: whoever a Black Flash has
+     * killed, with a special or with an ordinary attack, begins to count that second only when the picture moves again.
+     */
+    private static void theDeadStayInThePicture(EntityTickEvent.Post event) {
+        if (event.getEntity() instanceof LivingEntity dead && dead.deathTime > 0 && !dead.level().isClientSide() && FlashHold.isHeld(dead)) {
+            dead.deathTime = 0;
         }
     }
 

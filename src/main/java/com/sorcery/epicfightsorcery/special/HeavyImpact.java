@@ -179,10 +179,6 @@ public final class HeavyImpact {
             LivingEntity target = struck.target();
             LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
             Fall fall = struck.fall();
-            if (struck.flash() != null && target.isDeadOrDying()) {
-                // The game takes a body away one second after its death, and a Black Flash can stand longer than that.
-                target.deathTime = 0;
-            }
             if (patch != null && target.isDeadOrDying() && KillingBlow.diesLikeAHuman(patch)
                     && !SpecialMoves.isPlaying(patch, fall.dies().registryName().toString())) {
                 patch.playAnimationSynchronized(fall.dies(), 0.0F);
