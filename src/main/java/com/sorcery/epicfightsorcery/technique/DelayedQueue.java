@@ -47,6 +47,11 @@ public final class DelayedQueue<T> {
         return due;
     }
 
+    /** Every item the test says yes to comes so many ticks later: for something whose clock stands for a while. The others keep their time. */
+    public void postpone(Predicate<T> test, long ticks) {
+        entries.replaceAll(entry -> test.test(entry.item()) ? new Entry<>(entry.item(), entry.dueTime() + ticks) : entry);
+    }
+
     /** The game time at which the next item is due, or -1 when nothing is waiting. Only shown; no rule asks for it. */
     public long nextDue() {
         long next = -1L;

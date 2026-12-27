@@ -394,8 +394,23 @@ public final class DivergentFist {
                 "The punch never landed. Focus given back: " + percent(back) + "%.");
         }
         if (!WAITING.isEmpty()) {
-            runDue(player, now);
+            tickWaiting(player, now);
         }
+    }
+
+    /**
+     * One tick for the second impacts of this player. The clock of one stands as long as the picture of a Black Flash holds the enemy it is
+     * for: it is the energy of an earlier blow, and in the dark picture nobody would see or feel it. It comes afterwards, where he is then,
+     * and several keep the time between them. Public so that a GameTest can let the ticks pass for a stand-in player.
+     *
+     * @return how many impacts were due
+     */
+    public static int tickWaiting(ServerPlayer player, long now) {
+        DelayedQueue<Pending> queue = WAITING.get(player);
+        if (queue != null) {
+            queue.postpone(pending -> FlashHold.isHeld(pending.target()), 1L);
+        }
+        return runDue(player, now);
     }
 
     /**
@@ -613,7 +628,7 @@ public final class DivergentFist {
         // still deals its damage to a target that lies on the ground (the mixin lets it through),
         // but it neither stuns nor pushes it: either would get the target up early.
         boolean targetDown = Stuns.isKnockedDown(target);
-        // The picture of a Black Flash stands: what becomes of him then is its own, so the impact only hurts him.
+        // The picture of a Black Flash stands: what becomes of him then is its own, so energy that lands all the same only hurts him.
         boolean targetHeld = FlashHold.isHeld(target);
         Vec3 motionBefore = target.getDeltaMovement();
 

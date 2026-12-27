@@ -432,8 +432,8 @@ public final class BlackFlash {
     }
 
     /**
-     * While the picture stands the enemy belongs to this one blow: whatever else would hurt him comes to nothing. The energy of a blow
-     * from before still lands, because it has no other moment, and so does what nobody is safe from. A fist that stands in the air
+     * While the picture stands the enemy belongs to this one blow: whatever else would hurt him comes to nothing. The second impact of a blow
+     * from before waits ({@code technique/DivergentFist}). The energy of this blow lands, and so does what nobody is safe from. A fist that stands in the air
      * hurts nobody who walks into it.
      */
     private static void nothingReachesHim(LivingIncomingDamageEvent event) {

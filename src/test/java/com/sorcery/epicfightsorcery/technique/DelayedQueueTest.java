@@ -83,4 +83,20 @@ class DelayedQueueTest {
         assertEquals(Optional.empty(), queue.takeFirst("no such impact"::equals));
         assertEquals(List.of("first impact", "second impact"), queue.takeDue(1000L), "the others still come at their time");
     }
+
+    @Test
+    void whoseClockStandsComesLaterAndKeepsItsPlace() {
+        DelayedQueue<String> queue = new DelayedQueue<>();
+        queue.add("held", 104L);
+        queue.add("free", 105L);
+        queue.add("held", 107L);
+        for (long now = 100L; now < 128L; now++) {
+            queue.postpone("held"::equals, 1L);
+            assertEquals(now == 105L ? List.of("free") : List.of(), queue.takeDue(now));
+        }
+        assertEquals(List.of(), queue.takeDue(131L));
+        assertEquals(List.of("held"), queue.takeDue(132L));
+        assertEquals(List.of(), queue.takeDue(134L));
+        assertEquals(List.of("held"), queue.takeDue(135L));
+    }
 }

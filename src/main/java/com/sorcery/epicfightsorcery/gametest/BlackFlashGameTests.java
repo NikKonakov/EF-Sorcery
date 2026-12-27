@@ -40,6 +40,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.ServerLevelData;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
@@ -427,6 +428,55 @@ public final class BlackFlashGameTests {
         boolean free = husk.hurt(husk.damageSources().generic(), 5.0F);
         husk.discard();
         helper.assertTrue(held && free, "held: " + held + ", free afterwards: " + free);
+        helper.succeed();
+    }
+
+    /** Ticks that a second impact has left when the picture begins. */
+    private static final int LEFT = 10;
+
+    /**
+     * The second impact of a blow from before does not fall into the picture of a Black Flash. Its clock stands as long as the picture does; then it
+     * comes after the time it had left.
+     */
+    @GameTest(template = "empty")
+    public static void theSecondImpactOfABlowFromBeforeWaitsForThePicture(GameTestHelper helper) {
+        ServerPlayerPatch patch = master(helper, "sorcery_test_flash_impact", FightingStyle.STEP_IN);
+        ServerPlayer player = patch.getOriginal();
+        fills(player);
+        Mob husk = DropkickChaseGameTests.husk(helper, AHEAD);
+        husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+        husk.setHealth(200.0F);
+        ServerLevelData clock = (ServerLevelData) helper.getLevel().getLevelData();
+        long began = clock.getGameTime();
+        // What the world does in one tick: ticks in which the picture held him, ticks since then, impacts in the picture, tick of the impact after it.
+        int[] seen = {0, 0, 0, 0};
+        Runnable tick = () -> {
+            boolean stands = FlashHold.isHeld(husk);
+            if (stands && seen[0] == 0) {
+                // As if a punch with energy had landed a moment before the special: its impact would come in the middle of the picture.
+                DivergentFist.follows(player, husk, 0.5F, LEFT);
+                player.setData(SorceryAttachments.LAST_IMPACT, Optional.empty());
+            }
+            seen[0] += stands ? 1 : 0;
+            seen[1] += !stands && seen[0] > 0 ? 1 : 0;
+            if (DivergentFist.tickWaiting(player, clock.getGameTime()) > 0) {
+                seen[2] += stands ? 1 : 0;
+                seen[3] = seen[1];
+            }
+            clock.setGameTime(clock.getGameTime() + 1L);
+        };
+        SpecialMoveGameTests.play(patch, SpecialMove.LIVER_BLOW, time -> tick.run());
+        // The clip of the special can be over before the picture is.
+        for (int more = 0; more < 100 && DivergentFist.waiting(player) > 0; more++) {
+            tick.run();
+        }
+        DivergentFist.Impact impact = player.getData(SorceryAttachments.LAST_IMPACT).map(DivergentFist.LastImpact::impact).orElse(null);
+        clock.setGameTime(began);
+        husk.discard();
+        leave(helper, patch);
+        helper.assertTrue(seen[0] > LEFT, "the picture held him for " + seen[0] + " ticks");
+        helper.assertTrue(seen[2] == 0 && Math.abs(seen[3] - LEFT) <= 1 && impact != null && impact.landed() && impact.damage() > 0.0F,
+            "impacts in the picture: " + seen[2] + ", then one " + seen[3] + " ticks after it, and " + LEFT + " were left: " + impact);
         helper.succeed();
     }
 
