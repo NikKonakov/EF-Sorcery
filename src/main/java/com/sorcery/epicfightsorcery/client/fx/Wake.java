@@ -6,7 +6,7 @@ import javax.annotation.Nullable;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
-/** Violet blocks that stay hanging where something went by fast: long and bright at first, then they shrink and tear apart. */
+/** Blocks that stay hanging where something went by fast: long and bright at first, then they shrink and tear apart. */
 final class Wake {
 
     private static final double LASTS = 0.42;
@@ -19,11 +19,18 @@ final class Wake {
     private final RandomSource random = RandomSource.create();
     private final Deque<Piece> pieces = new ArrayDeque<>();
     private final double wide;
+    private final EffectColors colors;
     @Nullable private Vec3 last;
     private float lastAt;
 
+    /** Of cursed energy. */
     Wake(double wide) {
+        this(wide, EffectColors.CURSED_ENERGY);
+    }
+
+    Wake(double wide, EffectColors colors) {
         this.wide = wide;
+        this.colors = colors;
     }
 
     /** It is here now. */
@@ -53,7 +60,7 @@ final class Wake {
             }
             double thick = wide * piece.thick() * (1.0 - since / LASTS);
             Vec3 way = piece.to().subtract(piece.from());
-            brush.bar(piece.from().add(piece.aside()), piece.to().add(piece.aside()).add(way.scale(0.25)), thick, thick, EffectColors.CURSED_ENERGY,
+            brush.bar(piece.from().add(piece.aside()), piece.to().add(piece.aside()).add(way.scale(0.25)), thick, thick, colors,
                 since < 0.05 ? 2 : since < 0.14 ? 1 : since < 0.28 ? 0 : -1);
         }
         return !pieces.isEmpty();

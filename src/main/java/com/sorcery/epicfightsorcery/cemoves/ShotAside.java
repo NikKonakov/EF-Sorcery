@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
 import com.sorcery.epicfightsorcery.energy.Ricochet;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
@@ -81,8 +82,9 @@ final class ShotAside {
      * A shot that somebody has stopped. It does not hit him any more.
      *
      * @param passes he gets out of its way; otherwise his arm sends it off
+     * @param broke  it has broken his guard, and that has a picture of its own
      */
-    private record Stopped(UUID by, boolean parried, boolean passes) {}
+    private record Stopped(UUID by, boolean parried, boolean passes, boolean broke) {}
 
     /**
      * A shot and the guard.
@@ -107,6 +109,8 @@ final class ShotAside {
     /** The one that runs through the guard at this moment. Server thread only, and only while {@link #meets} runs. */
     @Nullable
     private static Met met;
+    /** His guard broke in that time. */
+    private static boolean metBrokeIt;
 
     /** Called once from the mod constructor, through {@link SorcererSkills#init}. */
     static void init() {
@@ -118,6 +122,11 @@ final class ShotAside {
     /** Is this the shot that goes through his guard now? */
     static boolean isMet(@Nullable Entity shot) {
         return met != null && shot == met.shot();
+    }
+
+    /** Told by the guard while a shot goes through it. */
+    static void guardBroke() {
+        metBrokeIt = true;
     }
 
     /** The shot he meets now against the clock of his parry. */
@@ -198,6 +207,7 @@ final class ShotAside {
         LivingEntity shooter = shot.getOwner() instanceof LivingEntity living ? living : null;
         boolean parried = next.isParried(player);
         met = next;
+        metBrokeIt = false;
         try {
             if (patch.tryHurt(player.damageSources().mobProjectile(shot, shooter), ANY_DAMAGE).resultType.dealtDamage()) {
                 return;
@@ -206,10 +216,12 @@ final class ShotAside {
             met = null;
         }
         boolean passes = !Ricochet.hasTaken(shot) && StyleDefense.letsTheShotPass(patch);
-        STOPPED.put(shot, new Stopped(player.getUUID(), parried, passes));
-        if (parried && passes) {
-            // Otherwise when it meets the arm.
-            ParrySign.show(player, shot, patch.getYRot(), StyleDefense.getsOutOfTheLine(patch));
+        STOPPED.put(shot, new Stopped(player.getUUID(), parried, passes, metBrokeIt));
+        // Otherwise when it meets the arm.
+        if (passes && parried) {
+            ParrySign.ofAShotThatPasses(player, shot, StyleDefense.getsOutOfTheLine(patch));
+        } else if (passes && !metBrokeIt) {
+            SpecialFx.shotStopped(player, shot, false, player.position(), Vec3.ZERO);
         }
     }
 
@@ -237,9 +249,9 @@ final class ShotAside {
                 // From here on it is a shot of his own, which others may stop.
                 STOPPED.remove(shot);
                 SENT_OFF.remove(shot);
-                ParrySign.show(player, shot, arm.get());
+                ParrySign.rings(player);
             } else {
-                goesOff(shot, patch, stopped.parried());
+                goesOff(shot, patch, stopped);
             }
         }
     }
@@ -252,19 +264,21 @@ final class ShotAside {
         }
     }
 
-    private static void goesOff(Projectile shot, ServerPlayerPatch patch, boolean parried) {
+    private static void goesOff(Projectile shot, ServerPlayerPatch patch, Stopped stopped) {
         ServerPlayer player = patch.getOriginal();
         Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
         Vec3 aside = StyleDefense.toTheRight(patch.getYRot()).scale(StyleDefense.isShotOnTheRight(player) ? 1.0 : -1.0);
         Vec3 arm = player.position().add(ahead.scale(MEETS_AHEAD)).add(aside.scale(MEETS_BESIDE)).add(0.0, MEETS_HIGH, 0.0);
-        double speed = Math.clamp(shot.getDeltaMovement().length() * (parried ? PARRIED_KEEPS : BLOCKED_KEEPS), SLOWEST, FASTEST);
+        double speed = Math.clamp(shot.getDeltaMovement().length() * (stopped.parried() ? PARRIED_KEEPS : BLOCKED_KEEPS), SLOWEST, FASTEST);
         shot.setPos(arm.subtract(0.0, shot.getBbHeight() / 2.0, 0.0));
         shot.setDeltaMovement(aside.scale(ASIDE).add(ahead.scale(AHEAD)).add(0.0, UP, 0.0).scale(speed));
         // The clients have to hear of the new way at once.
         shot.hasImpulse = true;
         shot.hurtMarked = true;
-        if (parried) {
-            ParrySign.show(player, shot, arm);
+        if (stopped.parried()) {
+            ParrySign.ofAShot(player, shot, arm, shot.getDeltaMovement());
+        } else if (!stopped.broke()) {
+            SpecialFx.shotStopped(player, shot, false, arm, shot.getDeltaMovement());
         }
     }
 }

@@ -1036,6 +1036,8 @@ public final class DefenseGameTests {
                 boolean guardUp = patch.isHoldingAny();
                 boolean stopped = impact(first, player);
                 Vec3 goes = first.getDeltaMovement();
+                SpecialFxPayload sent = SpecialFx.lastSent();
+                boolean shown = sent != null && sent.moment() == FxMoment.SHOT_STOPPED && sent.targets().equals(List.of(first.getId())) && sent.strength() > 0.0F == parry;
                 // Yaw 0: his right is where x is smaller, and the shooter where z is greater.
                 boolean right = passes ? goes.equals(came) : goes.x < 0.0 && -goes.x > Math.abs(goes.z) && goes.length() < came.length();
                 boolean onlyOnce = impact(first, player) && first.getDeltaMovement().equals(goes) && patch.getStamina() == left;
@@ -1050,9 +1052,9 @@ public final class DefenseGameTests {
                         && patch.getStamina() < left && impact(second, player) && second.isAlive();
                     second.discard();
                 }
-                if (tooEarly || !clip || paid == parry || !guardUp && !dodges || !stopped || !right || !first.isAlive() || !onlyOnce || !next) {
+                if (tooEarly || !clip || paid == parry || !guardUp && !dodges || !stopped || !shown || !right || !first.isAlive() || !onlyOnce || !next) {
                     wrong.add(style.id() + (parry ? ", parry" : ", block") + ": too early " + tooEarly + ", clip " + clip + " (" + played + "), paid " + paid
-                        + ", guard up " + guardUp + ", stopped " + stopped + ", goes " + goes + ", only once " + onlyOnce + ", the next " + next + " with "
+                        + ", guard up " + guardUp + ", stopped " + stopped + ", shown " + shown + ", goes " + goes + ", only once " + onlyOnce + ", the next " + next + " with "
                         + playing(patch));
                 }
                 first.discard();

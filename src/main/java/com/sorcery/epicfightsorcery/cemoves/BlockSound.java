@@ -51,8 +51,10 @@ final class BlockSound {
     /**
      * Runs Epic Fight's guard, with arms or a weapon. A guard that breaks in it is heard to break like glass, in the place of Epic
      * Fight's own sound for it. That sound is how this is known: Epic Fight tells nobody else that the guard broke.
+     *
+     * @return whether it broke
      */
-    static void mayBreak(ServerPlayer player, Runnable guard) {
+    static boolean mayBreak(ServerPlayer player, Runnable guard) {
         boolean listened = listens;
         boolean hadBroken = broke;
         listens = true;
@@ -69,6 +71,7 @@ final class BlockSound {
             player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SorcerySounds.BLOCK_BROKEN.get(),
                 player.getSoundSource(), HEARD_FAR, 1.0F);
         }
+        return brokeNow;
     }
 
     /**

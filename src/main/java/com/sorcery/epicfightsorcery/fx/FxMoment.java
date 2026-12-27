@@ -65,5 +65,11 @@ public enum FxMoment {
     /** A wave of energy runs over the floor from the place to the reach, and is there at the end of the moment. */
     ENERGY_RUNS_OUT,
     /** Energy stands on the floor at this reach from the place for the length of the moment: the edge of something that still counts there. */
-    ENERGY_STANDS
+    ENERGY_STANDS,
+    /** His raised arms have stopped a blow of the first target. No cursed energy in this and the next two. */
+    BLOW_BLOCKED,
+    /** He has parried a blow of the first target. The strength is 1 when it goes past him and no arm meets it. */
+    BLOW_PARRIED,
+    /** He has stopped a shot, the first target. The place is where an arm meets it and the direction where it is sent, none when he gets out of its way; the strength is 1 for a parry and 0 for a block. */
+    SHOT_STOPPED
 }

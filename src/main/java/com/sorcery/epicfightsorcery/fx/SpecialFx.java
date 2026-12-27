@@ -227,6 +227,35 @@ public final class SpecialFx {
         aboutOthers(player, List.of(creditor), FxMoment.OWES_BLOWS, Vec3.ZERO, blows, bar, ticks);
     }
 
+    /** Server. The raised arms of this player have stopped a blow. */
+    public static void blowBlocked(ServerPlayer player, Entity attacker) {
+        if (!ChargeEffects.hidden(player)) {
+            aboutAnother(player, attacker, FxMoment.BLOW_BLOCKED, 0);
+        }
+    }
+
+    /** Server. This player has parried a blow. @param slipsPast he got out of its line, and no arm met it */
+    public static void blowParried(ServerPlayer player, Entity attacker, boolean slipsPast) {
+        if (!ChargeEffects.hidden(player)) {
+            aboutOthers(player, List.of(attacker), FxMoment.BLOW_PARRIED, Vec3.ZERO, 0, slipsPast ? 1.0F : 0.0F, 0);
+        }
+    }
+
+    /**
+     * Server. This player has stopped a shot.
+     *
+     * @param place where his arm meets it
+     * @param goes  where it is sent; {@link Vec3#ZERO} = he gets out of its way
+     */
+    public static void shotStopped(ServerPlayer player, Entity shot, boolean parried, Vec3 place, Vec3 goes) {
+        if (!ChargeEffects.hidden(player)) {
+            Vec3 way = goes.normalize();
+            send(player, new SpecialFxPayload(FxMoment.SHOT_STOPPED, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(shot.getId()),
+                place.x, place.y, place.z, (float) way.x, (float) way.y, (float) way.z, 0.0F, 0.0F, 0.0F, parried ? 1.0F : 0.0F, 0,
+                player.level().getGameTime(), player.getRandom().nextInt()));
+        }
+    }
+
     private static void aboutAnother(ServerPlayer player, Entity other, FxMoment moment, int ticks) {
         aboutOthers(player, List.of(other), moment, Vec3.ZERO, 0, 0.0F, ticks);
     }

@@ -14,6 +14,9 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.fx.FxMoment;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import java.util.Collection;
@@ -152,8 +155,10 @@ public final class CeGuardGameTests {
         raiseGuard(helper, player);
         player.getData(SorceryAttachments.PARRY_TIMER).hit(player.level().getGameTime(), window); // uses this window up
         player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime() - window, 0, true);
+        SpecialFxPayload shownBefore = SpecialFx.lastSent();
         AttackResult blocked = patch.tryHurt(player.damageSources().mobAttack(second), 3.0F);
         helper.assertTrue(!blocked.resultType.dealtDamage(), "a blocked hit got through");
+        helper.assertTrue(DefenseGameTests.wasShown(FxMoment.BLOW_BLOCKED, shownBefore), "a block was not shown");
         helper.assertTrue(lastVerdict(player) == Verdict.RAISED_TOO_EARLY, "a hit after the window was judged " + lastVerdict(player));
         // The Focus pays nothing and gets the small piece of a block; the stamina pays.
         helper.assertTrue(Math.abs(data.getFocus() - (0.5F + gains.block() * gains.defenceOnly())) < 0.0001F,

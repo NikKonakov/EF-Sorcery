@@ -61,6 +61,7 @@ public final class SpecialFxClient {
         SpecialFx.onClient(SpecialFxClient::draw);
         DefenseStep.onClient(DodgeCast::remember);
         NeoForge.EVENT_BUS.addListener(SwitchedSounds::onSound);
+        NeoForge.EVENT_BUS.addListener(StoppedShot::onImpact);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
             SkillKeySign.onClientTick();
             AuraInMoves.onClientTick();
@@ -114,6 +115,13 @@ public final class SpecialFxClient {
             case ENERGY_RUNS_OUT, ENERGY_STANDS -> BlocksOnTheFloor.at(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach(), payload.moment() == FxMoment.ENERGY_RUNS_OUT, payload.durationTicks(), payload.seed());
             case PIERCED -> PierceRays.at(level, payload.targets(), payload.seed());
             case SHOT_TURNS_ROUND -> ShotSentBack.at(level, payload.targets(), new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.reach(), payload.seed());
+            case BLOW_BLOCKED -> BlockedBlow.at(level.getEntity(payload.playerId()), struck(level, payload), payload.seed());
+            case BLOW_PARRIED -> ParriedBlow.at(level.getEntity(payload.playerId()), struck(level, payload), payload.strength() > 0.0F, payload.seed());
+            case SHOT_STOPPED -> {
+                Vec3 goes = new Vec3(payload.dirX(), payload.dirY(), payload.dirZ());
+                StoppedShot.at(level, level.getEntity(payload.playerId()), payload.targets().getFirst(), payload.strength() > 0.0F, new Vec3(payload.x(), payload.y(), payload.z()),
+                    goes.lengthSqr() > 0.0 ? goes : Vec3.ZERO, payload.seed());
+            }
             case OWES_BLOWS -> DebtSigns.of(level.getEntity(payload.playerId()), struck(level, payload), payload.blow(), payload.strength(), payload.durationTicks());
         }
     }

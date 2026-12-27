@@ -14,7 +14,9 @@ import com.sorcery.epicfightsorcery.client.ui.UiKeys;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.entity.RubbleStone;
+import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.StreamSupport;
@@ -87,6 +89,7 @@ final class ClientCheckStory {
     /** The health of the enemy when a blow began. */
     private float healthBefore;
     private float zoneBefore;
+    @Nullable private SpecialFxPayload shownBefore;
 
     private ClientCheckStory(ClientCheck check) {
         this.check = check;
@@ -101,6 +104,7 @@ final class ClientCheckStory {
         }
         story.timedHit();
         story.answerStance();
+        story.guards();
         story.placesOfTheCamera();
         story.skillsOfTheEnergy();
         story.blackFlash();
@@ -276,6 +280,59 @@ final class ClientCheckStory {
         check.pictures("answer-stance-catches");
         check.until("the hit of answer-stance", 2 * SECOND, this::isStruck);
         burst("answer-stance");
+        check.pause(2 * SECOND);
+    }
+
+    /** A blow and an arrow into the block and into a parry, without cursed energy. Powerhouse meets an arrow with the arm, the Brawler gets out of its way. */
+    private void guards() {
+        check.command("sorcery style " + FightingStyle.BRACED.commandWord());
+        meets();
+        blocks("plain-block", HE_STRIKES, 2);
+        parries("plain-parry", HE_STRIKES, 0);
+        meets(ARCHER);
+        blocks("arrow-blocked", HIS_ARROW, 6);
+        parries("arrow-parried", HIS_ARROW, 4);
+        check.command("sorcery style " + FightingStyle.STEP_IN.commandWord());
+        meets(ARCHER);
+        parries("arrow-passes", HIS_ARROW, 4);
+        check.command("sorcery style " + FightingStyle.FOLDING.commandWord());
+        meets(ARCHER);
+        parries("arrow-passes-the-trickster", HIS_ARROW, 4);
+        check.command("sorcery style " + FightingStyle.DIVERGENT.commandWord());
+    }
+
+    private void blocks(String name, String attack, int comesIn) {
+        check.hold(EpicFightInputAction.GUARD.keyMapping());
+        check.pause(SECOND);
+        check.command(attack);
+        check.pause(comesIn);
+        stops(name);
+    }
+
+    /** @param pressedAfter ticks: an arrow is on its way longer than the time in which it is parried */
+    private void parries(String name, String attack, int pressedAfter) {
+        check.run("remembers what was shown last", () -> shownBefore = SpecialFx.lastSent());
+        if (pressedAfter > 0) {
+            check.command(attack);
+            check.pause(pressedAfter);
+        }
+        check.hold(EpicFightInputAction.GUARD.keyMapping());
+        if (pressedAfter == 0) {
+            check.pause(2);
+            check.command(attack);
+        }
+        // The server is in this game too.
+        check.until("a parry and no block: " + name, 8, () -> {
+            SpecialFxPayload shown = SpecialFx.lastSent();
+            return shown != shownBefore && (shown.moment() == FxMoment.BLOW_PARRIED || shown.moment() == FxMoment.FOCUS_FILLED
+                || shown.moment() == FxMoment.SHOT_STOPPED && shown.strength() > 0.0F);
+        });
+        stops(name);
+    }
+
+    private void stops(String name) {
+        burst(name);
+        check.letGo(EpicFightInputAction.GUARD.keyMapping());
         check.pause(2 * SECOND);
     }
 

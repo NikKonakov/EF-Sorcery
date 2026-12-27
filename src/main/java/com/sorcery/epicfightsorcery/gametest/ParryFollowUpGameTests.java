@@ -144,12 +144,12 @@ public final class ParryFollowUpGameTests {
         if (Math.abs(data.getFocus() - focusAfter) > CLOSE || Math.abs(data.getCursedEnergy() - poolAfter) > CLOSE) {
             wrong.add(what + ": Focus " + data.getFocus() + " and not " + focusAfter + ", pool " + data.getCursedEnergy() + " and not " + poolAfter);
         }
-        // Clients are told how much it was, and nothing when it was nothing.
+        // Clients are told how much it was, and of no Focus when it was nothing: then the last they hear of is the parry itself.
         SpecialFxPayload sent = SpecialFx.lastSent();
-        boolean told = sent != sentBefore;
-        if (told != focusAfter > focus || told && (sent.moment() != FxMoment.FOCUS_FILLED || sent.playerId() != player.getId()
+        boolean told = sent != sentBefore && sent.moment() == FxMoment.FOCUS_FILLED;
+        if (told != focusAfter > focus || told && (sent.playerId() != player.getId()
                 || Math.abs(sent.strength() - (focusAfter - focus)) > CLOSE)) {
-            wrong.add(what + ": the clients were told " + (told ? sent : "nothing"));
+            wrong.add(what + ": the clients were told " + sent);
         }
     }
 

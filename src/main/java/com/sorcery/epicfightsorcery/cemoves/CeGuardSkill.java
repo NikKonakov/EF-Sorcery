@@ -43,6 +43,8 @@ import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
 import yesman.epicfight.client.events.engine.ControlEngine;
 import yesman.epicfight.client.gui.BattleModeGui;
 import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.particle.HitParticleType;
+import yesman.epicfight.registry.entries.EpicFightParticles;
 import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
 import yesman.epicfight.skill.Skill;
 import yesman.epicfight.skill.SkillContainer;
@@ -208,10 +210,14 @@ public final class CeGuardSkill extends ParryingSkill {
         }
     }
 
-    /** Epic Fight's own guard. With bare hands, or something that is no weapon in them, the block has a sound of its own. */
+    /**
+     * Epic Fight's own guard. With bare hands, or something that is no weapon in them, the block has a sound and a picture of its own; Epic
+     * Fight's flash is kept back meanwhile ({@code mixin/GuardSkillMixin}) and shown only when the guard breaks.
+     */
     private void plainBlock(SkillContainer container, CapabilityItem item, ServerPlayerPatch patch, TakeDamageEvent.Income event,
                             float knockback, float impact, boolean advanced) {
-        Runnable guard = () -> BlockSound.mayBreak(patch.getOriginal(), () -> super.guard(container, item, patch, event, knockback, impact, advanced));
+        boolean[] broke = {false};
+        Runnable guard = () -> broke[0] = BlockSound.mayBreak(patch.getOriginal(), () -> super.guard(container, item, patch, event, knockback, impact, advanced));
         if (!BareHandGuard.blocksWithArms(item)) {
             guard.run();
             return;
@@ -220,6 +226,16 @@ public final class CeGuardSkill extends ParryingSkill {
         SorceryData data = SorceryPlayers.get(patch.getOriginal());
         float before = data.getFocus();
         BlockSound.during(patch.getOriginal(), guard, () -> data.getFocus() < before);
+        Entity offender = getOffender(event.getDamageSource());
+        if (offender != null && event.isCanceled()) {
+            if (broke[0]) {
+                ShotAside.guardBroke();
+                EpicFightParticles.HIT_BLUNT.get().spawnParticleWithArgument(patch.getOriginal().serverLevel(), HitParticleType.FRONT_OF_EYES, HitParticleType.ZERO,
+                    patch.getOriginal(), offender);
+            } else if (!(offender instanceof Projectile)) {
+                SpecialFx.blowBlocked(patch.getOriginal(), offender);
+            }
+        }
     }
 
     /**
@@ -253,7 +269,7 @@ public final class CeGuardSkill extends ParryingSkill {
             clip = getGuardMotion(container, patch, item, BlockType.ADVANCED_GUARD);
         }
         if (!ShotAside.isMet(offender)) {
-            ParrySign.show(player, offender, patch.getYRot(), slipsPast);
+            ParrySign.ofABlow(player, offender, slipsPast, led);
         }
         if (clip != null) {
             patch.playAnimationSynchronized(clip, 0.0F);

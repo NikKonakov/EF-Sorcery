@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.combat;
 
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import java.lang.ref.WeakReference;
 import javax.annotation.Nullable;
@@ -12,8 +13,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
 import yesman.epicfight.api.utils.AttackResult;
-import yesman.epicfight.particle.HitParticleType;
-import yesman.epicfight.registry.entries.EpicFightParticles;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -68,8 +67,7 @@ public final class ForearmBlock {
         event.cancel();
         event.setResult(AttackResult.ResultType.BLOCKED);
         patch.playSound(heard, 0.0F, 0.0F);
-        EpicFightParticles.HIT_BLUNT.get().spawnParticleWithArgument(player.serverLevel(), HitParticleType.FRONT_OF_EYES,
-            HitParticleType.ZERO, player, attacker);
+        SpecialFx.blowBlocked(player, attacker);
         // A few mobs have a reaction of their own to a blocked attack (the Vex, the Ravager).
         LivingEntityPatch<?> attackerPatch = EpicFightCapabilities.getEntityPatch(attacker, LivingEntityPatch.class);
         if (attackerPatch != null) {
