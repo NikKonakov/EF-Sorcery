@@ -19,6 +19,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.TurnRound;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -29,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -264,6 +266,50 @@ public final class StyleHitGameTests {
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
 
         data.reset();
+        helper.succeed();
+    }
+
+    /**
+     * One press, one blow (the author, Dec 27: "one attack and one strong attack"). With energy each of the 24 hurts its enemy once with the fist and once
+     * more with the energy that comes a second later, and never oftener.
+     */
+    @GameTest(template = "empty")
+    public static void withEnergyEveryHitHurtsOnceAndItsEnergyOnce(GameTestHelper helper) {
+        ServerPlayer player = sorcerer(helper, "sorcery_test_one_press");
+        SorceryData data = SorceryPlayers.get(player);
+        data.setStyleStep(StyleStep.ECHO);
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        patch.toEpicFightMode(false);
+
+        ChunkPos field = new ChunkPos(BlockPos.containing(FIELD));
+        helper.getLevel().setChunkForced(field.x, field.z, true);
+        helper.getLevel().getChunk(field.x, field.z);
+        long energyIsDue = helper.getLevel().getGameTime() + DivergentFistRules.delayTicks(SorceryConfig.divergentTuning());
+
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            data.setFightingStyle(style);
+            for (AnimationAccessor<? extends AttackAnimation> hit : hitsOf(patch)) {
+                DivergentFist.forgetAfterDeath(player);
+                data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+                data.setFocus(1.0F);
+                float[] left = {0.0F};
+                int[] late = {0, 0};
+                List<Float> fist = playAndCount(helper, player, patch, hit, needsHimClose(style, hit) ? 0.8 : 1.2, zombie -> {
+                    left[0] = zombie.getHealth();
+                    late[0] = DivergentFist.runDue(player, energyIsDue);
+                    late[1] = zombie.getHealth() < left[0] ? 1 : 0;
+                });
+                if (fist.size() != 1 || late[0] != 1 || late[1] != 1) {
+                    wrong.add(hit.registryName().getPath() + ": the fist hurt " + fist.size() + " times, the energy came " + late[0] + " times and hurt " + late[1]);
+                }
+            }
+        }
+        helper.getLevel().setChunkForced(field.x, field.z, false);
+        DivergentFist.forgetAfterDeath(player);
+        data.reset();
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 
@@ -1070,6 +1116,12 @@ public final class StyleHitGameTests {
     /** Plays a hit from start to end at a fresh zombie. Returns the clip time of every loss of health. */
     private static List<Float> playAndCount(GameTestHelper helper, ServerPlayer player, ServerPlayerPatch patch,
                                             AnimationAccessor<? extends AttackAnimation> hit, double distance) {
+        return playAndCount(helper, player, patch, hit, distance, zombie -> { });
+    }
+
+    /** @param atTheEnd what is asked of the zombie when the hit is over */
+    private static List<Float> playAndCount(GameTestHelper helper, ServerPlayer player, ServerPlayerPatch patch,
+                                            AnimationAccessor<? extends AttackAnimation> hit, double distance, Consumer<Zombie> atTheEnd) {
         Zombie zombie = EntityType.ZOMBIE.create(helper.getLevel());
         helper.assertTrue(zombie != null, "no zombie could be made");
         zombie.setPos(FIELD);
@@ -1092,6 +1144,7 @@ public final class StyleHitGameTests {
             }
             patch.preTick();
         }
+        atTheEnd.accept(zombie);
         zombie.discard();
         return losses;
     }
