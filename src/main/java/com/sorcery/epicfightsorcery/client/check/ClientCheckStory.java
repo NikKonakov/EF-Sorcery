@@ -14,6 +14,8 @@ import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiKeys;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.defense.DefenseMove;
+import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.energy.CursedJump;
 import com.sorcery.epicfightsorcery.entity.RubbleStone;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
@@ -388,6 +390,8 @@ final class ClientCheckStory {
     private static final double A_THROW_AWAY = 8.0;
     private static final double FLOOR = -60.0;
     private static final double A_HIGH_JUMP = 4.6;
+    /** Where the quick dash has to take him from the middle of the first block: the plain one ends before the fifth. */
+    private static final double A_LONG_DASH = 6.0;
     /** An archer who does not shoot; the helmet is for the sun. The arrow is his, so the parry sends it back to him. */
     private static final String ARCHER = "summon minecraft:skeleton 0.5 -60 9.5 {NoAI:1b,Rotation:[180f,0f],PersistenceRequired:1b,UUID:[I;0,0,0,7],"
         + "ArmorItems:[{},{},{},{id:\"minecraft:iron_helmet\",count:1}],HandItems:[{id:\"minecraft:bow\",count:1},{}],"
@@ -687,6 +691,7 @@ final class ClientCheckStory {
         check.pictures("dodges");
         check.pause(2 * SECOND);
         quickDodge();
+        quickDash();
         perfectDodge();
     }
 
@@ -704,6 +709,28 @@ final class ClientCheckStory {
         check.letGo(GAME.options.keyLeft);
         check.letGo(SkillKeyClient.KEY);
         check.pause(2 * SECOND);
+    }
+
+    /** With the skill key a dash: violet legs, and more than half as far again as the plain one with nobody in the way. */
+    private void quickDash() {
+        stands(0);
+        check.pause(2);
+        check.hold(SkillKeyClient.KEY);
+        check.hold(GAME.options.keyUp);
+        check.pause(2);
+        check.tap(EpicFightInputAction.DODGE.keyMapping());
+        check.pictureOf("quick-dash", SECOND, ClientCheckStory::isInAQuickDash);
+        check.pictures("quick-dash-goes");
+        check.letGo(GAME.options.keyUp);
+        check.pause(SECOND);
+        check.until("the quick dash is farther than a plain one", SECOND, () -> GAME.player.getZ() > A_LONG_DASH);
+        check.letGo(SkillKeyClient.KEY);
+        check.pause(2 * SECOND);
+    }
+
+    private static boolean isInAQuickDash() {
+        return EpicFightCapabilities.getCachedLocalPlayerPatch().getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof DefenseStep step
+            && step.isQuick() && step.move() == DefenseMove.DASH;
     }
 
     /** The enemy here never strikes, so the server is told that his blow has gone past. */
