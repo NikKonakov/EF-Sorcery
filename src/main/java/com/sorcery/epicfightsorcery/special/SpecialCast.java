@@ -116,6 +116,8 @@ public final class SpecialCast {
     /** Whom this leap has met, and for how many ticks the next one could have begun by itself ({@link LeapsGoOn}). */
     @Nullable LivingEntity met;
     int couldGoOnFor;
+    /** The Brawler vanishes from a shot with a full gauge: he comes out near whoever shot, and the blow is a hook and a Black Flash. */
+    boolean hooksTheShooter;
     /** He has been told that the Focus was too low for this special or for what follows it: once is enough. */
     boolean saidTooLittle;
     /** The flip has come to the picture out of which the rush begins: it does or it does not, once. */

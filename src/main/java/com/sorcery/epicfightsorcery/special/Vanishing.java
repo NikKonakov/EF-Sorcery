@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -55,7 +56,8 @@ public final class Vanishing {
     /** Has he come out behind the enemy? Then the player's view turns to that one. */
     public static boolean isBehindTheEnemy(LivingEntityPatch<?> patch) {
         return SpecialMoves.isPlaying(patch, SorcerySpecials.SPRINT_BEHIND.registryName().toString())
-            || SpecialMoves.isPlaying(patch, SorcerySpecials.COUNTER_LUNGE.registryName().toString());
+            || SpecialMoves.isPlaying(patch, SorcerySpecials.COUNTER_LUNGE.registryName().toString())
+            || SpecialMoves.isPlaying(patch, SorcerySpecials.COUNTER_BEHIND_HOOK.registryName().toString());
     }
 
     static boolean isThere(ServerPlayer player, @Nullable LivingEntity enemy) {
@@ -121,10 +123,14 @@ public final class Vanishing {
             .flatMap(place -> standsAt(player, place, CLIMBS, CLIMBS).stream()).filter(place -> nothingBetween(enemy, place)).findFirst();
     }
 
-    /** For the lunge: far enough behind him, or as far as there is room, else beside him. The step is over free floor. */
-    static Optional<Vec3> placeForALunge(ServerPlayer player, LivingEntity enemy) {
+    /**
+     * To strike whoever shot: far enough behind him, or as far as there is room, else beside him. The step is over free floor.
+     *
+     * @param places {@link VanishRules#PLACES_FOR_A_LUNGE} or {@link VanishRules#PLACES_FOR_A_HOOK}
+     */
+    static Optional<Vec3> placeToStrikeFrom(List<VanishRules.Place> places, ServerPlayer player, LivingEntity enemy) {
         float yaw = SpecialPaths.yawTo(player, enemy);
-        return VanishRules.PLACES_FOR_A_LUNGE.stream().map(place -> enemy.position().add(SpecialPaths.ahead(yaw + place.degrees())
+        return places.stream().map(place -> enemy.position().add(SpecialPaths.ahead(yaw + place.degrees())
                 .scale(VanishRules.fromTheMiddle(place.blocks(), enemy.getBbWidth()))))
             .flatMap(place -> standsAt(player, place, CLIMBS, CLIMBS).stream()).filter(place -> nothingBetween(enemy, place)).findFirst();
     }

@@ -97,7 +97,9 @@ public enum TestSwitch {
     ANSWER_STANCE("stance", "Answer stance", "Sneaking and with the special key Base waits for a blow, stops it and answers it. Off: the key gives what it gives without sneaking",
         player -> !AnswerStance.isOffForTest(player), AnswerStance::toggleForTest, AnswerStance::isOffForTest),
     RUN_AIM("aim", "Run hit aims", "The ordinary hit out of a run turns to the enemy in front of you, the one nearest to your crosshair. Off: it goes where you look",
-        player -> !RunAim.isOffForTest(player), RunAim::toggleForTest, RunAim::isOffForTest);
+        player -> !RunAim.isOffForTest(player), RunAim::toggleForTest, RunAim::isOffForTest),
+    SHOT_FLASH("shotflash", "Black Flash at a shooter", "With Focus and a full gauge the Brawler's answer to a shot is a Black Flash: a left hook in the face. Off: the long lunge, and the gauge stays full",
+        player -> !BlackFlash.isShotOffForTest(player), BlackFlash::toggleShotForTest, BlackFlash::isShotOffForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);
@@ -162,8 +164,8 @@ public enum TestSwitch {
     }
 
     /** All switches of a player in one number, one bit for each: the client lights its buttons by it. */
-    static int allOf(ServerPlayer player) {
-        int bits = 0;
+    static long allOf(ServerPlayer player) {
+        long bits = 0L;
         for (TestSwitch each : values()) {
             if (each.isOn(player)) {
                 bits |= each.bit();
@@ -177,7 +179,8 @@ public enum TestSwitch {
         return (snapshot.switches() & this.bit()) != 0;
     }
 
-    private int bit() {
-        return 1 << this.ordinal();
+    /** There are more than 32 of them, so an int is too small. */
+    private long bit() {
+        return 1L << this.ordinal();
     }
 }

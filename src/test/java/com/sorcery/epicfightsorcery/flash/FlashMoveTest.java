@@ -25,7 +25,9 @@ class FlashMoveTest {
     void threeStylesHaveAMoveForEachSituation() {
         for (FightingStyle style : List.of(FightingStyle.STEP_IN, FightingStyle.BRACED, FightingStyle.FOLDING)) {
             List<FlashMove> moves = FlashMove.of(style);
-            assertEquals(List.of(Situation.SERIES, Situation.DEFENCE, Situation.SIGNATURE), moves.stream().map(FlashMove::situation).toList(), style.name());
+            // The Brawler's stance has two answers, one to a blow and one to a shot.
+            assertEquals(List.of(Situation.SERIES, Situation.DEFENCE, Situation.SIGNATURE), moves.stream().map(FlashMove::situation).distinct().toList(), style.name());
+            assertEquals(style == FightingStyle.STEP_IN ? 4 : 3, moves.size(), style.name());
         }
     }
 
@@ -35,11 +37,11 @@ class FlashMoveTest {
     }
 
     @Test
-    void theBrawlerHasLiverBlowCounterBarrageAndFinalBlow() {
-        assertEquals(List.of(FlashMove.LIVER_BLOW, FlashMove.COUNTER_BARRAGE, FlashMove.FINAL_BLOW), FlashMove.of(FightingStyle.STEP_IN));
+    void theBrawlerHasLiverBlowBothAnswersOfHisStanceAndFinalBlow() {
+        assertEquals(List.of(FlashMove.LIVER_BLOW, FlashMove.COUNTER_BARRAGE, FlashMove.COUNTER_SHOT, FlashMove.FINAL_BLOW), FlashMove.of(FightingStyle.STEP_IN));
     }
 
-    /** The guide in the book marks them: every one of the eleven has a line there, and the answer stance strikes the blows of Return Blow. */
+    /** The guide in the book marks them: every one of the twelve has a line there. The answer stance strikes the blows of Return Blow, and the answer to a shot shares the line of Counter Barrage. */
     @Test
     void everyOneOfThemStandsMarkedInTheGuide() {
         for (FightingStyle style : FightingStyle.values()) {
@@ -49,7 +51,7 @@ class FlashMoveTest {
                 deliver.add(SpecialMove.CHASE_OFF);
             }
             assertEquals(deliver, marked, style.id());
-            assertEquals(FlashMove.of(style).size(), marked.stream().map(SpecialMove::strikesAs).distinct().count(), style.id());
+            assertEquals(FlashMove.of(style).stream().filter(move -> move != FlashMove.COUNTER_SHOT).count(), marked.stream().map(SpecialMove::strikesAs).distinct().count(), style.id());
         }
     }
 
@@ -92,6 +94,7 @@ class FlashMoveTest {
         assertEquals(Type.STARTER, FlashMove.FLYING_KICK.type());
         assertEquals(Type.EXTENDER, FlashMove.LIVER_BLOW.type());
         assertEquals(Type.STARTER, FlashMove.COUNTER_BARRAGE.type());
+        assertEquals(Type.ENDER, FlashMove.COUNTER_SHOT.type());
         assertEquals(Type.ENDER, FlashMove.FINAL_BLOW.type());
         assertEquals(Type.ENDER, FlashMove.HAMMER.type());
         assertEquals(Type.STARTER, FlashMove.BRACE_ANSWER.type());
@@ -107,6 +110,14 @@ class FlashMoveTest {
             if (move.type() == Type.EXTENDER) {
                 assertTrue(move.blow().defaultPush() <= 2.0, move.name() + " throws " + move.blow().defaultPush());
             }
+        }
+    }
+
+    /** So the author took it from the drawing. */
+    @Test
+    void onlyTheHookAtAShooterThrowsHimAndBreaksTheGround() {
+        for (FlashMove move : FlashMove.values()) {
+            assertEquals(move == FlashMove.COUNTER_SHOT, FlashStrike.breaksTheGround(move) && FlashStrike.throwsFar(move.type()), move.name());
         }
     }
 

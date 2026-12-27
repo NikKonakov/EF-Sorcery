@@ -134,6 +134,11 @@ public final class StepInSpecials {
     /** In {@link SorcerySpecials#COUNTER_LUNGE}: the long step begins, and the fist is at the enemy. */
     private static final float SHOT_LUNGE_STEPS = 0.240F;
     private static final float SHOT_LUNGE_ARRIVES = 0.440F;
+    /** In {@link SorcerySpecials#COUNTER_BEHIND_HOOK}: he waits, the front foot goes out, and the fist is at the enemy, so far from his middle. */
+    private static final float SHOT_HOOK_WAITS = 0.120F;
+    private static final float SHOT_HOOK_STEPS = 0.170F;
+    private static final float SHOT_HOOK_ARRIVES = 0.345F;
+    private static final float HOOK_STANDS_OFF = 0.98F;
     private static final float LUNGE_DRAWN = 3.25F + LUNGE_STANDS_OFF;
     /** Seconds into its first picture: out of the landing after the kick, both arms still low. */
     private static final float LUNGE_BLEND = 0.12F;
@@ -278,6 +283,17 @@ public final class StepInSpecials {
         return stopsAtEdges(new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.COUNTER_SHOT), SpecialAims::strikeInTheRush,
             strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolR))),
             SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(SHOT_LUNGE_STEPS, timing.strikes()), SHOT_LUNGE_ARRIVES, LUNGE_STANDS_OFF, () -> LEAPS_FURTHER));
+    }
+
+    /**
+     * The same with a full gauge: he has come out near him, low and wound up to the left, waits there until that one has turned round, and one step takes the
+     * left fist into his face. Drawn for somebody 1.8 blocks away.
+     */
+    static SpecialAnimation hookFromBehind(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.COUNTER_BEHIND_HOOK, SHOT_HOOK_WAITS, 0.330F, 0.410F, 0.860F, 0.980F);
+        return stopsAtEdges(new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.COUNTER_SHOT), SpecialAims::strikeInTheRush,
+            strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolL))),
+            SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(SHOT_HOOK_STEPS, timing.strikes()), SHOT_HOOK_ARRIVES, HOOK_STANDS_OFF, () -> LEAPS_FURTHER));
     }
 
     /** Seconds of {@link SorcerySpecials#KICKED_OFF} that have passed for somebody whom the Air Kick met so long ago. */

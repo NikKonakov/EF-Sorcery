@@ -36,7 +36,10 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -120,6 +123,9 @@ public final class BlackFlash {
     /** How clearly he looks at the enemy: 1 = straight at him. */
     private static final double LOOKS_AT_HIM = 0.7;
 
+    /** Testers whose answer to a shot is never one. By their ids, so that a death does not bring it back. */
+    private static final Set<UUID> SHOT_OFF_FOR_TEST = new HashSet<>();
+
     /** Called by {@link SpecialMoves#init}. */
     static void init() {
         EpicFightEventHooks.Player.COMBO_ATTACK.registerEvent(BlackFlash::beforePunch);
@@ -151,8 +157,31 @@ public final class BlackFlash {
     // It lands
     // =====================================================================
 
+    /**
+     * Server. He is about to vanish from a shot: will the blow at whoever shot be one? Asked before he comes out, because he then stands elsewhere and
+     * strikes another blow.
+     */
+    static boolean comesFromBehind(ServerPlayer player, SpecialCast cast) {
+        return !SHOT_OFF_FOR_TEST.contains(player.getUUID()) && Strengthened.leavesItToTheBlackFlash(player, cast);
+    }
+
+    /** For {@code testui/TestSwitch}. */
+    public static boolean isShotOffForTest(ServerPlayer player) {
+        return SHOT_OFF_FOR_TEST.contains(player.getUUID());
+    }
+
+    public static void toggleShotForTest(ServerPlayer player) {
+        if (!SHOT_OFF_FOR_TEST.remove(player.getUUID())) {
+            SHOT_OFF_FOR_TEST.add(player.getUUID());
+        }
+    }
+
     /** Would this blow of his be one, if it takes health from him now? */
     private static boolean isReadyFor(ServerPlayer player, SpecialCast cast, LivingEntity target, SpecialHit hit) {
+        if (hit == SpecialHit.COUNTER_SHOT && !cast.hooksTheShooter) {
+            // The long lunge is the ordinary blow, whatever his gauge has done since.
+            return false;
+        }
         Optional<FightingStyle> style = Optional.ofNullable(EpicFightCapabilities.getServerPlayerPatch(player)).flatMap(SpecialPress::styleInHand);
         if (style.isEmpty() || HitSplash.isStriking()) {
             return false;
@@ -440,7 +469,7 @@ public final class BlackFlash {
             SpecialFx.flashMarks(player, target, marked);
         }
         double breaks = SorceryConfig.FLASH.crackBlocks.get();
-        if (FlashStrike.breaksTheGround(move.type()) && breaks > 0.0) {
+        if (FlashStrike.breaksTheGround(move) && breaks > 0.0) {
             FloorWave.floorUnder(player, target.position(), 1.0).filter(floor -> FloorWave.breaksUnseen(player, floor, breaks))
                 .ifPresent(floor -> SpecialFx.flashBreaksTheGround(player, floor, breaks));
         }

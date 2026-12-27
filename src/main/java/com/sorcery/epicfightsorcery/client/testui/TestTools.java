@@ -192,6 +192,7 @@ final class TestTools {
                 forSorcerers(serverSwitch("Series end", TestSwitch.SERIES_FLASH)),
                 forSorcerers(serverSwitch("First flash", TestSwitch.FIRST_FLASH))))
             .row("", List.of(
+                forSorcerers(serverSwitch("At a shooter", TestSwitch.SHOT_FLASH)),
                 forSorcerers(serverSwitch("Zone", TestSwitch.ZONE)),
                 forSorcerers(serverSwitch("Zone rest", TestSwitch.ZONE_REST)),
                 forSorcerers(serverSwitch("Flash check", TestSwitch.FLASH_CHECK)),

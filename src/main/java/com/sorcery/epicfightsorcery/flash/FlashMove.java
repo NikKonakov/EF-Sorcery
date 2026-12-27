@@ -31,6 +31,11 @@ public enum FlashMove {
     LIVER_BLOW(SpecialHit.LIVER_BLOW, Situation.SERIES, Type.EXTENDER),
     /** Brawler: he waits for a blow, slips it, and the last punch of the barrage is the one. */
     COUNTER_BARRAGE(SpecialHit.COUNTER_LAST, Situation.DEFENCE, Type.STARTER),
+    /**
+     * Brawler, the same stance with Focus against a shot: he comes out behind whoever shot, that one turns round, and a left hook meets his face (the
+     * author, Dec 27). It throws, unlike the barrage. Its picture is another one than without the Black Flash, so it is known before the blow.
+     */
+    COUNTER_SHOT(SpecialHit.COUNTER_SHOT, Situation.DEFENCE, Type.ENDER),
     /** Brawler: two seconds of wind-up, all his weight in one fist. */
     FINAL_BLOW(SpecialHit.FINAL_BLOW, Situation.SIGNATURE, Type.ENDER),
     /** Powerhouse, the end of his slow series. */

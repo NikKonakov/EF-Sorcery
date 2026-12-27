@@ -81,6 +81,11 @@ public final class FlashStrike {
         return type == FlashMove.Type.STARTER;
     }
 
+    /** The same for one move. The hook at whoever shot breaks it as well, though he is thrown: so the author took it from the drawing. */
+    public static boolean breaksTheGround(FlashMove move) {
+        return move == FlashMove.COUNTER_SHOT || breaksTheGround(move.type());
+    }
+
     /** Does he fall? Only after an ender: a lying enemy cannot be hit, and after the other two the fight goes on with him. */
     public static boolean fells(FlashMove.Type type) {
         return throwsFar(type);

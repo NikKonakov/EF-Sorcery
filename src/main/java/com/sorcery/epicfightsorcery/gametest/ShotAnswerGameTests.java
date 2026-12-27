@@ -7,12 +7,14 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.flash.FlashHold;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -20,6 +22,7 @@ import javax.annotation.Nullable;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -64,8 +67,12 @@ public final class ShotAnswerGameTests {
         private boolean slipped;
         private boolean gone;
         private boolean lunged;
+        /** The blow of a Black Flash in place of the lunge. */
+        private boolean hooked;
+        private boolean wasABlackFlash;
         private boolean wasHit;
         private Vec3 cameOut = Vec3.ZERO;
+        private float gaugeLeft;
 
         private Run(GameTestHelper helper, StyleStep step) {
             this.helper = helper;
@@ -127,6 +134,14 @@ public final class ShotAnswerGameTests {
                     lunged = true;
                     traveller.go(patch, SorcerySpecials.COUNTER_LUNGE.get());
                 }
+                if (SpecialMoveGameTests.plays(patch, SorcerySpecials.COUNTER_BEHIND_HOOK)) {
+                    if (!hooked) {
+                        cameOut = player.position();
+                    }
+                    hooked = true;
+                    traveller.go(patch, SorcerySpecials.COUNTER_BEHIND_HOOK.get());
+                }
+                wasABlackFlash |= shooter != null && FlashHold.isHeld(shooter);
                 SpecialMoves.tick(patch);
                 slipped |= SpecialMoveGameTests.plays(patch, SorcerySpecials.COUNTER_SLIPS_A_SHOT);
                 gone |= SpecialMoveGameTests.plays(patch, SorcerySpecials.SPRINT_GONE);
@@ -165,8 +180,8 @@ public final class ShotAnswerGameTests {
 
         @Override
         public String toString() {
-            return String.format(Locale.ROOT, "hit %s, slipped %s, gone %s, lunged %s from %.2f ahead, the shooter lost %.1f and stands at %s, Focus %.2f, over %s",
-                wasHit, slipped, gone, lunged, came(), taken(), shooter == null ? "none" : shooter.position(), focus(), SpecialMoves.moveRunning(player).isEmpty());
+            return String.format(Locale.ROOT, "hit %s, slipped %s, gone %s, lunged %s, hooked %s, a Black Flash %s, from %.2f ahead, the shooter lost %.1f and stands at %s, Focus %.2f, over %s",
+                wasHit, slipped, gone, lunged, hooked, wasABlackFlash, came(), taken(), shooter == null ? "none" : shooter.position(), focus(), SpecialMoves.moveRunning(player).isEmpty());
         }
     }
 
@@ -260,22 +275,43 @@ public final class ShotAnswerGameTests {
         succeed(helper, wrong);
     }
 
-    /** With a full gauge the shot is answered all the same: the Black Flash is only for the last punch of the barrage. */
+    /**
+     * With a full gauge the answer is a Black Flash: he comes out within one step, the shooter turns round, takes the hook and flies, and the gauge is
+     * empty. Before the step Black Flash, and with it switched off for a tester, it is the lunge, and the gauge stays as it is.
+     */
     @GameTest(template = "empty")
-    public static void withAFullGaugeTheShotIsStillAnswered(GameTestHelper helper) {
+    public static void withAFullGaugeTheAnswerToAShotIsABlackFlash(GameTestHelper helper) {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, LONG, null);
         List<String> wrong = new ArrayList<>();
-        Run run = new Run(helper, StyleStep.MASTERY).shooterAt(8.0, 0.0);
+        Run flash = withAFullGauge(helper, StyleStep.BLACK_FLASH, true);
+        check("a full gauge, " + flash.gaugeLeft + " left, turned by " + flash.shooter.getYRot(), !flash.wasHit && flash.gone && flash.hooked && !flash.lunged
+            && flash.wasABlackFlash && flash.came() > 9.6 && flash.came() < 10.0 && flash.taken() > 0.0F && flash.gaugeLeft < 0.999F && flash.focus() < 0.002F
+            && flash.shooter.getZ() - SpecialMoveGameTests.RUNWAY.z < 6.0 && Math.abs(Mth.wrapDegrees(flash.shooter.getYRot())) < 45.0F, flash, wrong);
+        Run early = withAFullGauge(helper, StyleStep.MASTERY, true);
+        check("before the step, " + early.gaugeLeft + " left", early.lunged && !early.hooked && !early.wasABlackFlash && early.taken() > 0.0F
+            && early.gaugeLeft > 0.999F && early.focus() < 0.002F, early, wrong);
+        Run off = withAFullGauge(helper, StyleStep.BLACK_FLASH, false);
+        check("switched off, " + off.gaugeLeft + " left", off.lunged && !off.hooked && !off.wasABlackFlash && off.taken() > 0.0F && off.gaugeLeft > 0.999F, off, wrong);
+        succeed(helper, wrong);
+    }
+
+    private static Run withAFullGauge(GameTestHelper helper, StyleStep step, boolean on) {
+        Run run = new Run(helper, step).shooterAt(8.0, 0.0);
         run.patch.toEpicFightMode(false);
         FlashGauge.forget(run.player);
         SorceryPlayers.get(run.player).setFlow(1.0F);
         FlashGauge.tick(run.player);
         FlashGauge.tick(run.player);
+        if (!on) {
+            TestSwitch.SHOT_FLASH.flip(run.player);
+        }
         run.play(0.5);
-        float gauge = SorceryPlayers.get(run.player).getFlow();
+        if (!on) {
+            TestSwitch.SHOT_FLASH.flip(run.player);
+        }
+        run.gaugeLeft = SorceryPlayers.get(run.player).getFlow();
         run.patch.toVanillaMode(false);
         FlashGauge.forget(run.player);
-        check("a full gauge, " + gauge + " left", run.lunged && run.taken() > 0.0F && gauge > 0.999F && run.focus() < 0.002F, run, wrong);
-        succeed(helper, wrong);
+        return run;
     }
 }

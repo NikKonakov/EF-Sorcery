@@ -28,6 +28,10 @@ public final class VanishRules {
     public static final List<Place> PLACES_FOR_A_LUNGE = Stream.of(0, 90, -90)
         .flatMap(degrees -> Stream.of(3.5, 3.0, 2.5, 2.0, 1.5, 1.3).map(blocks -> new Place(degrees, blocks))).toList();
 
+    /** For the hook he comes out within one step of him. */
+    public static final List<Place> PLACES_FOR_A_HOOK = Stream.of(0, 90, -90)
+        .flatMap(degrees -> Stream.of(1.8, 1.5, 1.3).map(blocks -> new Place(degrees, blocks))).toList();
+
     /** How far from an enemy's middle he comes out, in blocks. @param width of the enemy's body */
     public static double standsOff(double width) {
         return fromTheMiddle(FROM_THE_ENEMY, width);

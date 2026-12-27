@@ -67,11 +67,11 @@ public final class TestPanel {
      * @param switches which switches for testing are on, one bit for each {@link TestSwitch}
      * @param enemy    what the window "Enemy" shows, or null while it is switched off
      */
-    public record Snapshot(boolean on, List<Section> sections, int switches, @Nullable EnemyState enemy) {
+    public record Snapshot(boolean on, List<Section> sections, long switches, @Nullable EnemyState enemy) {
         /** Debug mode off: nothing to draw. Also what a client has before the first packet. */
         public static final Snapshot OFF = new Snapshot(false, List.of(), 0);
 
-        public Snapshot(boolean on, List<Section> sections, int switches) {
+        public Snapshot(boolean on, List<Section> sections, long switches) {
             this(on, sections, switches, null);
         }
 
@@ -128,7 +128,7 @@ public final class TestPanel {
         private List<Row> rows;
         private int groupsCut;
         private int rowsCut;
-        private int switches;
+        private long switches;
         private EnemyState enemy;
 
         /** Starts a new group. */
@@ -178,7 +178,7 @@ public final class TestPanel {
         }
 
         /** Which switches for testing are on, see {@link Snapshot#switches}. */
-        Builder switches(int on) {
+        Builder switches(long on) {
             switches = on;
             return this;
         }

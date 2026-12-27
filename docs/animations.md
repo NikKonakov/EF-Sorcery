@@ -299,6 +299,7 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
 | `compact_b_sprint_stop` | The enemy is not there any more: he slides 1.8 blocks side on, a hand on the floor | 1.30 s | none | 0.920 |
 | `compact_b_gone_from_wait` | Step-in, in the stance of Counter Barrage with Focus: somebody has shot at him, he lets the shot go past his shoulder and drops. Then `compact_b_sprint_gone` | 0.17 s | none; no blow finds him | 0.150 |
 | `compact_b_far_lunge` | He has come out behind whoever shot, the right fist far behind him: one long step takes the whole body through it | 1.37 s | 0.420 to 0.500 s, right fist; it arrives at 0.440 | 0.940 |
+| `compact_b_behind_hook` | The same as a Black Flash: he has come out near whoever shot, low and wound up to the left, and waits until that one has turned round. One step, and the left hook goes into the face with the whole body | 1.30 s | 0.330 to 0.410 s, left fist; it arrives at 0.345 | 0.980 |
 | `planted_b_ground_blow` | Braced, standing. Both hands joined into one fist, up behind the head and into the floor. From 1.20 s on it is the ending after a hit or a block | 1.70 s | floor at 1.000 s | 1.700 |
 | `planted_b_ground_blow_miss` | The same with nobody hit: the weight pulls him down, he gets up slowly | 1.10 s | none; follows at 1.200 s | 0.900 |
 | `planted_b_ground_blow_wave` | The same with Focus, when a wave will meet somebody: he sinks, steps and tears a wave out of the floor | 1.18 s | none; follows at 1.200 s, the wave leaves at 0.375 s | 0.875 |

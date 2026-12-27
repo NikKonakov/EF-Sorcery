@@ -245,6 +245,8 @@ public final class SorcerySpecials {
     /** Somebody has shot at him in the stance of Counter Barrage, and he has Focus: he drops under the shot, is gone, and lunges out of nowhere from behind. */
     public static AnimationAccessor<ActionAnimation> COUNTER_SLIPS_A_SHOT;
     public static AnimationAccessor<SpecialAnimation> COUNTER_LUNGE;
+    /** The same as a Black Flash. */
+    public static AnimationAccessor<SpecialAnimation> COUNTER_BEHIND_HOOK;
     /** Whoever that leg has met, by HIS side: tips over, lies and gets up. */
     public static AnimationAccessor<KnockdownAnimation> KICKED_OVER_RIGHT;
     public static AnimationAccessor<KnockdownAnimation> KICKED_OVER_LEFT;
@@ -579,6 +581,7 @@ public final class SorcerySpecials {
         SPRINT_STOP = builder.nextAccessor("biped/skill/compact_b_sprint_stop", StepInSpecials::sprintStop);
         COUNTER_SLIPS_A_SHOT = builder.nextAccessor("biped/skill/compact_b_gone_from_wait", clip -> StepInSpecials.nobodyHitsHim(0.05F, clip));
         COUNTER_LUNGE = builder.nextAccessor("biped/skill/compact_b_far_lunge", StepInSpecials::lungeFromBehind);
+        COUNTER_BEHIND_HOOK = builder.nextAccessor("biped/skill/compact_b_behind_hook", StepInSpecials::hookFromBehind);
         KICKED_OFF = builder.nextAccessor("biped/skill/kicked_off_the_floor", SpecialFalls::kickedOff);
         CHASE_TOP_TRAVELS = builder.nextAccessor("biped/skill/chase_b_spinning_top_travels", FoldingSpecials::topTravels);
         CHASE_RUN_OVER = builder.nextAccessor("biped/skill/chase_b_forward_over", FoldingSpecials::leapOverThem);

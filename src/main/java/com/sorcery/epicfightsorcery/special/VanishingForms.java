@@ -156,7 +156,7 @@ final class VanishingForms {
 
     /**
      * The stance answers a shot as well: he lets it go past his shoulder, is gone, and comes out behind whoever shot, with a far lunge. For that he waits
-     * longer. A blow from close by is answered as always, and the last of its punches sends the late second impact. With nobody to go to he only slips and
+     * longer. With a full gauge the blow is a Black Flash: he comes out near him, and it is a left hook into his face. A blow from close by is answered as always, and the last of its punches sends the late second impact. With nobody to go to he only slips and
      * stands up free, and nothing is taken.
      */
     static final class AnswersAShot extends StrengthenedForm {
@@ -173,6 +173,8 @@ final class VanishingForms {
         private static final float TURNS_FROM = 0.160F;
         private static final float TURNS_UNTIL = 0.420F;
         private static final float TURNS_A_TICK = 40.0F;
+        /** In the clip of the hook he begins to turn earlier: he is to be round before the fist is there. */
+        private static final float TURNS_BEFORE_THE_HOOK = 0.050F;
         /** A tick of the stance, which plays slower than drawn. */
         private static final float A_TICK = 0.045F;
 
@@ -234,7 +236,7 @@ final class VanishingForms {
                     }
                 }
                 case LUNGES -> {
-                    if (time >= TURNS_FROM && time < TURNS_UNTIL && !(cast.target instanceof Player)) {
+                    if (time >= (cast.hooksTheShooter ? TURNS_BEFORE_THE_HOOK : TURNS_FROM) && time < TURNS_UNTIL && !(cast.target instanceof Player)) {
                         turnsRound(cast.target, patch.getOriginal());
                     }
                 }
@@ -288,7 +290,13 @@ final class VanishingForms {
             LivingEntity shooter = cast.target;
             boolean mayGo = Vanishing.isThere(player, shooter) && Vanishing.isMeant(player, shooter)
                 && player.distanceTo(shooter) <= SorceryConfig.STRENGTHENED.shotBlocks.get() && player.hasLineOfSight(shooter);
-            Vec3 place = mayGo ? Vanishing.placeForALunge(player, shooter).orElse(null) : null;
+            cast.hooksTheShooter = mayGo && BlackFlash.comesFromBehind(player, cast);
+            Vec3 place = cast.hooksTheShooter ? Vanishing.placeToStrikeFrom(VanishRules.PLACES_FOR_A_HOOK, player, shooter).orElse(null) : null;
+            if (mayGo && place == null) {
+                // No room so near him: then it is the lunge, and the gauge stays full.
+                cast.hooksTheShooter = false;
+                place = Vanishing.placeToStrikeFrom(VanishRules.PLACES_FOR_A_LUNGE, player, shooter).orElse(null);
+            }
             if (place == null || !(pays(player, cast, price(player, cast)) > 0.0F)) {
                 FightLog.note(player, "No lunge follows: whoever shot is not to be reached. Nothing is taken.");
                 standsUp(patch, cast);
@@ -310,7 +318,7 @@ final class VanishingForms {
             cast.tookOff = player.position();
             // Before the clip: the player's view turns by as much as the body has when it begins.
             patch.setModelYRot(SpecialPaths.yawTo(player, cast.target), true);
-            plays(patch, cast, SorcerySpecials.COUNTER_LUNGE, null);
+            plays(patch, cast, cast.hooksTheShooter ? SorcerySpecials.COUNTER_BEHIND_HOOK : SorcerySpecials.COUNTER_LUNGE, null);
         }
 
         private static void standsUp(ServerPlayerPatch patch, SpecialCast cast) {

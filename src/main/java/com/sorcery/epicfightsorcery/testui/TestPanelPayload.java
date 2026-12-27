@@ -29,7 +29,7 @@ public record TestPanelPayload(TestPanel.Snapshot snapshot) implements CustomPac
 
     private void write(FriendlyByteBuf buffer) {
         buffer.writeBoolean(snapshot.on());
-        buffer.writeVarInt(snapshot.switches());
+        buffer.writeVarLong(snapshot.switches());
         buffer.writeVarInt(snapshot.sections().size());
         for (TestPanel.Section section : snapshot.sections()) {
             buffer.writeUtf(section.title(), TestPanel.MAX_TEXT);
@@ -56,7 +56,7 @@ public record TestPanelPayload(TestPanel.Snapshot snapshot) implements CustomPac
 
     private static TestPanelPayload read(FriendlyByteBuf buffer) {
         boolean on = buffer.readBoolean();
-        int switches = buffer.readVarInt();
+        long switches = buffer.readVarLong();
         int sectionCount = count(buffer.readVarInt(), TestPanel.MAX_SECTIONS_IN_PACKET, "groups");
         List<TestPanel.Section> sections = new ArrayList<>(sectionCount);
         for (int s = 0; s < sectionCount; s++) {

@@ -99,7 +99,8 @@ public final class FlashCheck {
             return;
         }
         Phase blow = BlackFlash.blowThatDelivers(player, clip).orElse(null);
-        if (blow == null) {
+        if (blow == null || clip.hitOf(blow) == SpecialHit.COUNTER_SHOT && !cast.hooksTheShooter) {
+            // The long lunge at a shooter is the same kind of blow, and never a Black Flash.
             return;
         }
         float seconds = clip.secondsUntil(patch, SpecialMoves.shorterWindUp(patch, clip), time, blow.preDelay);

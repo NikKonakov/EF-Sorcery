@@ -56,6 +56,8 @@ public enum SpecialPhases {
     COUNTER_ANSWER("counterAnswer", new Lengths(0.27F, 1.90F, 0.13F, 0.60F, 0.80F)),
     /** Its other answer, with Focus, at whoever shot: he has come out behind him, winds up and lunges. The slip and the moment he is gone, 0.25, come before it. */
     COUNTER_LUNGE("counterLunge", new Lengths(0.42F, 0.08F, 0.44F, 0.60F, 0.90F)),
+    /** The same as a Black Flash: he waits a moment longer, until whoever shot has turned round. */
+    COUNTER_BEHIND_HOOK("counterBehindHook", new Lengths(0.49F, 0.08F, 0.44F, 0.60F, 0.90F)),
     /** The leap with the fist up. After a hit he may dodge at the top of it. */
     /** Not "risingUppercut": a file with the times of the one before would play its short attack too slowly. */
     RISING_UPPERCUT("uppercutFromBelow", new Lengths(0.38F, 0.05F, 0.39F, 0.75F, 1.36F)),

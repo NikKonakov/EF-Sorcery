@@ -879,6 +879,7 @@
   "epicfight_sorcery.configuration.counterStance": "Counter Barrage, the stance",
   "epicfight_sorcery.configuration.counterAnswer": "Counter Barrage, the answer",
   "epicfight_sorcery.configuration.counterLunge": "Counter Barrage with Focus, the lunge at whoever shot",
+  "epicfight_sorcery.configuration.counterBehindHook": "Counter Barrage with Focus, the hook at whoever shot",
   "epicfight_sorcery.configuration.dropkickDrive": "Dropkick",
   "epicfight_sorcery.configuration.dropkickChase": "Powerhouse: run and blow after a dropkick that broke a block",
   "epicfight_sorcery.configuration.chaseStart": "Chase, the kick of the first leap",
