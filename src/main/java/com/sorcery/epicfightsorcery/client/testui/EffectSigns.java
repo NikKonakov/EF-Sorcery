@@ -847,7 +847,7 @@ final class EffectSigns {
         signs.put("Outburst", OUTBURST);
         signs.put("Thorns", THORNS);
         signs.put("Redirect", REDIRECT);
-        signs.put("Quick legs", QUICK_LEGS);
+        signs.put("Cursed dash", QUICK_LEGS);
         signs.put("Ricochet", RICOCHET);
         signs.put("Pierce", PIERCE);
         signs.put("Rubble", RUBBLE);

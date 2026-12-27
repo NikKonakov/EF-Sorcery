@@ -533,12 +533,12 @@ public final class EnergySkillGameTests {
             helper.assertTrue(!energyKeyAlone && paidWithTheEnergyKey == 0.0F && down && taken
                     && Math.abs(paid - EnergySkill.QUICK_LEGS.price() * full) < CLOSE && up,
                 "the energy key alone brought a skill: " + energyKeyAlone + ", and cost " + paidWithTheEnergyKey + "; the skill key's packet turned it on, and not the energy key: "
-                    + down + "; Quick legs came with it: " + taken + " for " + paid + "; with the key up again nothing comes: " + up);
+                    + down + "; the cursed dash came with it: " + taken + " for " + paid + "; with the key up again nothing comes: " + up);
             helper.succeed();
         });
     }
 
-    /** Out of a stun forward with the skill key on: the plain dash of the style, and only the price of breaking free. Quick legs is not asked on top. */
+    /** Out of a stun forward with the skill key on: the plain dash of the style, and only the price of breaking free. The cursed dash is not asked on top. */
     @GameTest(template = "empty")
     public static void breakingFreeForwardIsNoQuickDash(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();

@@ -27,8 +27,8 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The cursed sprint, the other form of Quick legs (the author: "you can do either the cursed dash or the cursed run", and later: "let us rename it" to the cursed sprint): whoever runs
- * and holds the skill key is faster for a moment. It takes the price of Quick legs once, at the start, and the quick dash does not
+ * The cursed sprint, the other form of the cursed dash (the author: "you can do either the cursed dash or the cursed run", and later: "let us rename it" to the cursed sprint): whoever runs
+ * and holds the skill key is faster for a moment. It takes the price of the cursed dash once, at the start, and the quick dash does not
  * come then: one skill, one of its two forms ({@link #isChosen}).
  * <p>
  * It is a way over open ground and no way out of a fight: the first blow that hurts him ends it, so does everything he does himself, and it does not begin
@@ -60,7 +60,7 @@ public final class CursedRun {
         });
     }
 
-    /** Server. Is the run the form of Quick legs this player has, and not the quick dash? */
+    /** Server. Is the run the form of the cursed dash this player has, and not the quick dash? */
     public static boolean isChosen(ServerPlayer player) {
         return FORM.isOn(player);
     }

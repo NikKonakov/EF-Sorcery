@@ -65,7 +65,7 @@ final class SorceryFightSetup {
         RushBehind.register();
         // The empty hotbar slot for bare hands.
         EmptySlot.register(NeoForge.EVENT_BUS);
-        // The skills of cursed energy. The Outburst, Quick legs and breaking free have no event of their own:
+        // The skills of cursed energy. The Outburst, the cursed dash and breaking free have no event of their own:
         // the Zone, the dash and the dodge key ask them.
         Thorns.register();
         Ricochet.register();

@@ -49,7 +49,7 @@ public final class EffectSwitches {
     public static final ClientSwitch OUTBURST = ClientSwitch.of("outburst", "Outburst", "A ring of violet slabs that runs out of the floor to the edge of its reach. Only the picture, like all of this row: the skills themselves are on the tab More");
     public static final ClientSwitch THORNS = ClientSwitch.of("thorns", "Thorns", "Violet thorns that shoot out of the guard at whoever struck it");
     public static final ClientSwitch BREAK_FREE = ClientSwitch.of("breakfree", "Breaking free", "Hoops round the body that burst, and a violet line for as long as no blow stuns him");
-    public static final ClientSwitch QUICK_LEGS = ClientSwitch.of("quicklegs", "Quick legs", "Violet legs in the quick dash, blocks that hang behind them, and prints on the floor");
+    public static final ClientSwitch QUICK_LEGS = ClientSwitch.of("quicklegs", "Cursed dash", "Violet legs in the quick dash, blocks that hang behind them, and prints on the floor");
     public static final ClientSwitch REDIRECT = ClientSwitch.of("redirect", "Redirect", "A violet bow that leads the blow into the other enemy, and a chain of blocks over the two while they fight each other");
     public static final ClientSwitch REBOUND = ClientSwitch.of("rebound", "Rebound", "Violet squares on the wall that sends an enemy back, and his tail");
     public static final ClientSwitch BORROWED_TIME = ClientSwitch.of("debt", "Borrowed time", "The ring at the feet that is the clock, and a blade over the enemy for each blow that is owed");
@@ -70,7 +70,7 @@ public final class EffectSwitches {
     public static final ClientSwitch BURNING_NAMES = ClientSwitch.of("names", "Burning names", "On the Moves page the names of the specials break up and burn while the energy key is held. Off, they only change");
 
     // Sounds, switched as they are about to be played (SwitchedSounds).
-    public static final ClientSwitch ENERGY_VOICE = ClientSwitch.of("voice", "Voice of energy", "Cursed energy is heard where it is spent: at the Thorns, in the quick dash and under its steps, as an Outburst is taken and as it lands, at Pierce, the Ricochet, the Rubble and breaking free, and in the way into the plain style's stance. Off, that stance has the bowl of the Focus and the others are silent. The steps are heard only with the picture \"Quick legs\" on");
+    public static final ClientSwitch ENERGY_VOICE = ClientSwitch.of("voice", "Voice of energy", "Cursed energy is heard where it is spent: at the Thorns, in the quick dash and under its steps, as an Outburst is taken and as it lands, at Pierce, the Ricochet, the Rubble and breaking free, and in the way into the plain style's stance. Off, that stance has the bowl of the Focus and the others are silent. The steps are heard only with the picture \"Cursed dash\" on");
     public static final ClientSwitch FOCUS_AGAIN = ClientSwitch.of("focusagain", "Focus arrives", "The bowl of the Focus is heard once more as the short second impact lands");
     public static final ClientSwitch GUARD_GLASS = ClientSwitch.of("guardglass", "Broken guard", "A guard that breaks is heard to break like thick glass. Off, Epic Fight's own sound for it");
     public static final ClientSwitch FINAL_CHARGE = ClientSwitch.of("charge", "Final Blow: charge", "A rising tone and a breath over the deep hum of Final Blow, so that the charge is heard on small speakers too. The moment of silence before the blow stays");

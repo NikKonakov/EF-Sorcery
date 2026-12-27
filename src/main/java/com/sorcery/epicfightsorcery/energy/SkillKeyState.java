@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.energy;
 /**
  * One player's skill key on the server (the author: "a second key", not the energy key that puts the Focus into a
  * blow). It has one meaning: "this move is the skill of cursed energy". Held while a Zone, a dash, a block or a parry begins,
- * or while an attack lands, the move is the Outburst, Quick legs, Thorns, the Ricochet, the Redirect or Pierce; up, every move is plain and the violet bar keeps what it has.
+ * or while an attack lands, the move is the Outburst, the cursed dash, Thorns, the Ricochet, the Redirect or Pierce; up, every move is plain and the violet bar keeps what it has.
  * <p>
  * There is no short press that waits: nothing on the screen would show it. With {@code energyKey.toggle}, the setting for
  * whoever cannot hold a key and press another at the same time, a press turns the skills on and the next press turns them off.

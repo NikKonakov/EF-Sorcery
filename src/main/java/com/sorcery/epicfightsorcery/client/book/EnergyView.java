@@ -82,7 +82,7 @@ final class EnergyView {
         for (EnergySkill skill : EnergySkill.values()) {
             if (skill.has(player)) {
                 (skill.comesWithTheKey() ? this.withTheKey : this.without)
-                    .add(new SkillLine(Component.translatable(BookText.skillKey(skill.id())), Component.translatable(BookText.skillHowKey(skill.howId()))));
+                    .add(new SkillLine(Component.translatable(BookText.skillKey(skill.id())), Component.translatable(BookText.skillHowKey(skill.id()))));
             }
         }
     }

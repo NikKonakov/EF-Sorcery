@@ -585,7 +585,7 @@ public final class StyleDefense {
      *
      * @param second it is the second of a pair
      * @param yaw    the way his body faces in it
-     * @param mayBeQuick false for a dodge the server starts itself and that is paid for already: Quick legs is not asked
+     * @param mayBeQuick false for a dodge the server starts itself and that is paid for already: the cursed dash is not asked
      */
     static AnimationAccessor<DefenseStep> clipOf(ServerPlayerPatch patch, FightingStyle style, DefenseMove move, boolean second, float yaw, boolean mayBeQuick) {
         boolean goesRound = second && move == DefenseMove.DASH

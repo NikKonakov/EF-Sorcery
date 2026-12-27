@@ -95,7 +95,7 @@ public final class EnergySkillsConfig {
 
         builder.comment("The skills of cursed energy: what the violet bar is spent on. Every price is a share of the full bar, 0 to 1.",
             "All numbers are first values and not balanced yet. With too little energy a skill does not come, and nothing is taken.",
-            "Outburst, Thorns, Quick legs, Ricochet, Pierce, the Rubble and the Redirect come only while the skill key is held (mouse button 5 by default): it is a key of its own,",
+            "Outburst, Thorns, the cursed dash, Ricochet, Pierce, the Rubble and the Redirect come only while the skill key is held (mouse button 5 by default): it is a key of its own,",
             "not the energy key, and with energyKey.toggle a press switches it on and the next press off.").push("energySkills");
         refillPauseSeconds = file.track(builder
             .comment("Seconds after a payment in which the bar does not refill by itself. Hits still fill it.")
@@ -163,7 +163,7 @@ public final class EnergySkillsConfig {
             .defineInRange("breakFreeSteadySeconds", 1.0, 0.0, 10.0));
         builder.pop();
 
-        builder.comment("Quick legs: with the skill key on, the dash of a bare-hand style goes farther and is over sooner.",
+        builder.comment("Cursed dash: with the skill key on, the dash of a bare-hand style goes farther and is over sooner.",
             "Its stamina and its rest are those of the plain dash. Its protection is over sooner too, because the whole dash is.").push("quickLegs");
         quickLegsOn = file.track(builder
             .comment("false = Sorcerers do not have this skill.")

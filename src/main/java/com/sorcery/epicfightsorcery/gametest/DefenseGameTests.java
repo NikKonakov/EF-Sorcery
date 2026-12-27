@@ -1510,7 +1510,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Quick legs (the author: "simply a faster dash"): with the skill key on and the price in the bar the dash of every style is
+     * The cursed dash (the author: "simply a faster dash"): with the skill key on and the price in the bar the dash of every style is
      * the quick one. It takes its price once, goes farther by the config's factor and lets him go sooner. With the key up, or with too
      * little energy, the plain dash comes and the bar keeps what it has.
      */
@@ -1558,7 +1558,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Quick legs aside: with the skill key on and the price in the bar the dodge to the left or right is the quick one. The same way and at least
+     * The cursed dash aside: with the skill key on and the price in the bar the dodge to the left or right is the quick one. The same way and at least
      * the same protection as the plain one, and he may punch sooner. The dodge back stays plain, and so does every dodge of whoever has the
      * cursed sprint or no quick dodges.
      */

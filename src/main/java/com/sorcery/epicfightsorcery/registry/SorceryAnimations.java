@@ -70,7 +70,7 @@ public final class SorceryAnimations {
             SorceryEntries.build(builder);
             // What the body does with a skill of cursed energy: the kip-up. Last again.
             SorceryBodyClips.build(builder);
-            // The dash of each style once more, for Quick legs.
+            // The dash of each style once more, for the cursed dash.
             SorceryDefense.buildQuickDashes(builder);
             SorceryDefense.buildRicochets(builder);
             SorceryBodyClips.buildRubble(builder);

@@ -152,7 +152,7 @@ public final class SorceryDefense {
     private static final Map<FightingStyle, Map<DefenseMove, AnimationAccessor<DefenseStep>>> QUICK_DODGES = new EnumMap<>(FightingStyle.class);
     /** A style's four clips of the Ricochet: left arm ahead, left arm to the side, then the same of the right one. */
     private static final Map<FightingStyle, List<AnimationAccessor<GuardAnimation>>> SENDS_BACK = new EnumMap<>(FightingStyle.class);
-    /** What {@link #put} knows of a style's steps, kept for those that Quick legs has once more. */
+    /** What {@link #put} knows of a style's steps, kept for those that the cursed dash has once more. */
     private static final Map<FightingStyle, Map<DefenseMove, StepParts>> STEP_PARTS = new EnumMap<>(FightingStyle.class);
 
     /** @param file the step's drawing, without the folder of all clips */

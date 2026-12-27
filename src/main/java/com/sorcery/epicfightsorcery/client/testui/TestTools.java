@@ -204,11 +204,11 @@ final class TestTools {
                 forSorcerers(serverSwitch("Outburst", TestSwitch.OUTBURST)),
                 forSorcerers(serverSwitch("Thorns", TestSwitch.THORNS)),
                 forSorcerers(serverSwitch("Redirect", TestSwitch.REDIRECT)),
-                forSorcerers(serverSwitch("Quick legs", TestSwitch.QUICK_LEGS)),
                 forSorcerers(serverSwitch("Ricochet", TestSwitch.RICOCHET)),
                 forSorcerers(serverSwitch("Pierce", TestSwitch.PIERCE))))
-            .row("Quick legs", List.of(
-                forSorcerers(serverSwitch("Quick dodges", TestSwitch.QUICK_DODGES)),
+            .row("Movement", List.of(
+                forSorcerers(serverSwitch("Cursed dash", TestSwitch.QUICK_LEGS)),
+                forSorcerers(serverSwitch("Cursed dodges", TestSwitch.QUICK_DODGES)),
                 forSorcerers(serverSwitch("Cursed sprint", TestSwitch.CURSED_RUN)),
                 forSorcerers(serverSwitch("Cursed jump", TestSwitch.CURSED_JUMP))))
             .row("Rubble", List.of(

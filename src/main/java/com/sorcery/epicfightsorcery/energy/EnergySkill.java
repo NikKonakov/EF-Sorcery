@@ -24,7 +24,7 @@ public enum EnergySkill {
     /** The dodge key in a stun or on the floor puts him back into the fight, and then it rests ({@link BreakFree}). */
     BREAK_FREE("Breaking free", SorceryConfig.ENERGY_SKILLS.breakFreeOn, SorceryConfig.ENERGY_SKILLS.breakFreePrice),
     /** The dash with energy: farther and over sooner ({@link QuickLegs}). Or, in its place, a faster run ({@link CursedRun}). */
-    QUICK_LEGS("Quick legs", SorceryConfig.ENERGY_SKILLS.quickLegsOn, SorceryConfig.ENERGY_SKILLS.quickLegsPrice),
+    QUICK_LEGS("Cursed dash", SorceryConfig.ENERGY_SKILLS.quickLegsOn, SorceryConfig.ENERGY_SKILLS.quickLegsPrice),
     /** Kept as an idea, off in the game: a parry with energy leads the blow into the enemy beside the attacker ({@link Redirect}). */
     REDIRECT("Redirect", SorceryConfig.ENERGY_SKILLS.redirectOn, SorceryConfig.ENERGY_SKILLS.redirectPrice),
     /** A parry of a shot sends it into the nearest enemy ({@link Ricochet}). The price is for one shot that flies back. */
@@ -50,14 +50,9 @@ public enum EnergySkill {
         this.price = price;
     }
 
-    /** The end of its keys in the lang file: the book names it ({@code client/book/EnergyView}). */
+    /** The end of its keys in the lang file: the book names it and says what sets it off ({@code client/book/EnergyView}). The dash has two forms. */
     public String id() {
-        return this.name().toLowerCase(Locale.ROOT);
-    }
-
-    /** The end of the key that says what sets it off: Quick legs has two forms. */
-    public String howId() {
-        return this == QUICK_LEGS && SorceryConfig.ENERGY_SKILLS.quickLegsRun.get() ? "cursed_run" : this.id();
+        return this == QUICK_LEGS && SorceryConfig.ENERGY_SKILLS.quickLegsRun.get() ? "cursed_run" : this.name().toLowerCase(Locale.ROOT);
     }
 
     /** Does it need the skill key ({@link SkillKey}), or does it come by itself or with another one? */
