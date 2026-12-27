@@ -17,6 +17,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -39,14 +40,28 @@ abstract class StrengthenedForm {
     boolean stepsBack;
     /** Focus was pressed in the middle of the move, and not before it. */
     boolean pressedLate;
-    /** The energy key was on in the tick before: only a new press can strengthen a special that runs already. */
-    boolean keyWasOn;
-    /** Game time at which the special began. A short press that waits keeps the key on, so a second one shows only by its time. */
-    long beganAt;
-    /** Game time of the last press that came in time and for which the Focus was too low. */
-    long refusedPress = -1L;
     /** The clip of the part this form has added, as long as {@link SpecialCast.Part#NEW} plays. */
     @Nullable AnimationAccessor<? extends StaticAnimation> clip;
+
+    /** Ticks until the Focus of a press in this moment would be there; 0 once it has come. {@link #isInTime} is asked for then. */
+    int comesIn;
+    private static final float TICK = 0.05F;
+
+    /** The game time then. */
+    final long whenItComes(ServerPlayer player) {
+        return now(player) + this.comesIn;
+    }
+
+    /** The time in the clip then, in seconds. */
+    final float timeWhenItComes(ServerPlayer player, SpecialCast cast) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        return patch == null ? Float.MAX_VALUE : SpecialMoves.timeIn(patch, SpecialMoves.clipOf(cast)) + this.comesIn * TICK;
+    }
+
+    /** Its new part may still be called for a while after the blow, so a blow that comes before the Focus does no harm. */
+    boolean waitsAfterTheBlow() {
+        return false;
+    }
 
     /** Is the energy of this special in the new part, and not in the blow? */
     final boolean carriesTheEnergy() {
@@ -55,7 +70,7 @@ abstract class StrengthenedForm {
 
     /** What the Focus has to hold, 0 to 1, for a press in the middle of the special to bring the new part. */
     float needs(ServerPlayer player, SpecialCast cast) {
-        return SpecialCharge.needed(player, cast.move);
+        return SpecialCharge.needed(player, cast);
     }
 
     /** The special begins, and nothing of it is seen yet: a form that looks different from the first picture on takes over here. */
@@ -196,18 +211,22 @@ abstract class StrengthenedForm {
     static float price(ServerPlayer player, SpecialCast cast) {
         SorceryData data = SorceryPlayers.get(player);
         if (cast.move != null && cast.move.isLeap()) {
-            float share = SorceryConfig.SPECIAL.chaseLimits().focusShare();
+            float share = SpecialCharge.leapTakes(cast);
             return SpecialRules.holds(Math.max(0.0F, data.getFocus() - cast.focusGained), share) ? share : 0.0F;
         }
         return DivergentFistRules.planSpecial(data.getStyleStep(), Math.max(0.0F, data.getFocus() - cast.focusGained), true, true,
             SorceryConfig.divergentTuning()).focusSpent();
     }
 
-    /** Takes so much of the Focus, now that the new part comes. @return what was there to take */
+    /**
+     * Takes so much of the Focus, now that the new part comes.
+     *
+     * @return what the energy is worth: what was there to take, but without what a late press costs more ({@link LatePress#times})
+     */
     static float pays(ServerPlayer player, SpecialCast cast, float share) {
         float paid = FocusCharge.takes(player, share);
         cast.focusSpent |= paid > 0.0F;
-        return paid;
+        return paid / LatePress.times(cast);
     }
 
     /** What was paid for did not come. */

@@ -338,6 +338,7 @@ public final class SpecialMoves {
         cast.near = clip;
         cast.leavesOut = clip.get().leavesOut();
         // The energy key counts from before the stance, and from while he waited.
+        cast.askedInTime = before.askedInTime;
         cast.withEnergy = before.withEnergy && SpecialCharge.couldCarryEnergy(player, move, 0.0F);
         if (!cast.withEnergy) {
             asksForTheFocus(player, cast);
@@ -352,6 +353,7 @@ public final class SpecialMoves {
         boolean called = SpecialCharge.carriesEnergy(player, cast.move);
         int comesIn = FocusCharge.ticksUntilTheFocusComes(player);
         cast.withEnergy = called && comesIn == 0;
+        cast.askedInTime = called;
         // Its first tick counts already.
         cast.focusComesIn = called && comesIn > 0 ? comesIn - 1 : SpecialCast.NOT_CALLED;
     }

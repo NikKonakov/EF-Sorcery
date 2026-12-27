@@ -39,9 +39,14 @@ final class BrawlerForms {
         boolean lay;
 
         @Override
+        boolean waitsAfterTheBlow() {
+            return true;
+        }
+
+        @Override
         final boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
             return landedAt == StrengthenedRules.NEVER ? beforeTheLastBlow
-                : cast.part == SpecialCast.Part.MOVE && met.isAlive() && StrengthenedRules.isInTime(now(player), landedAt, lateSeconds())
+                : cast.part == SpecialCast.Part.MOVE && met.isAlive() && StrengthenedRules.isInTime(whenItComes(player), landedAt, lateSeconds())
                     && mayStillCome(player, cast);
         }
 

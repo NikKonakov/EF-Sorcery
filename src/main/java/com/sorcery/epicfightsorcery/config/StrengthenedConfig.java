@@ -10,6 +10,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  */
 public final class StrengthenedConfig {
     public final ModConfigSpec.DoubleValue focusComesSeconds;
+    public final ModConfigSpec.DoubleValue lateCostsTimes;
     public final ModConfigSpec.DoubleValue lateSeconds;
     public final ModConfigSpec.DoubleValue pushStaysSeconds;
     public final ModConfigSpec.DoubleValue returnJabShare;
@@ -46,6 +47,10 @@ public final class StrengthenedConfig {
             .comment("Seconds from a press of the energy key until the Focus is there for a special. A special that begins sooner becomes the strengthened one",
                 "only then, and one that looks different from the start waits for it. 0 = at once. A blow and the timed hit do not wait.")
             .defineInRange("focusComesSeconds", 0.25, 0.0, 1.0));
+        lateCostsTimes = file.track(builder
+            .comment("Focus pressed when the special runs already costs so many times the usual price. So far only the Trickster's leaps have a price that",
+                "can grow: every other special takes all of the Focus.")
+            .defineInRange("lateCostsTimes", 2.0, 1.0, 3.0));
         lateSeconds = file.track(builder
             .comment("Focus may still be pressed so many seconds after the blow of a special whose new part comes later than the blow.",
                 "0 = only until it lands.")

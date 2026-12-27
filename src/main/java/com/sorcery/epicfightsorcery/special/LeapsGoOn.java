@@ -41,6 +41,10 @@ public final class LeapsGoOn {
         return OFF_FOR_TEST.contains(player.getUUID());
     }
 
+    static boolean isOnFor(ServerPlayer player) {
+        return SorceryConfig.STRENGTHENED.leapsGoOn.get() && !isOffForTest(player);
+    }
+
     public static void toggleForTest(ServerPlayer player) {
         switchForTest(player, isOffForTest(player));
     }
@@ -57,7 +61,7 @@ public final class LeapsGoOn {
     /** Every tick of a special, after everything that this tick has brought. */
     static void tick(ServerPlayerPatch patch, SpecialCast cast) {
         ServerPlayer player = patch.getOriginal();
-        if (!cast.inTheChase || cast.hits == 0 || cast.part == SpecialCast.Part.OVER || !SorceryConfig.STRENGTHENED.leapsGoOn.get() || isOffForTest(player)) {
+        if (!cast.inTheChase || cast.hits == 0 || cast.part == SpecialCast.Part.OVER || !isOnFor(player)) {
             return;
         }
         LivingEntity met = patch.getCurrentlyActuallyHitEntities().stream().filter(LivingEntity::isAlive).findFirst().orElse(null);

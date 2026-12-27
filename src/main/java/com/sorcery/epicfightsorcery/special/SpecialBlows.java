@@ -130,8 +130,13 @@ public final class SpecialBlows {
      * chase; 0 for every other special, whose price follows the style ladder.
      */
     public static float focusPart(ServerPlayer player) {
-        SpecialMove move = SpecialMoves.castOf(player).move;
-        return isStriking(player) && move != null && move.isLeap() ? SorceryConfig.SPECIAL.chaseLimits().focusShare() : 0.0F;
+        SpecialCast cast = SpecialMoves.castOf(player);
+        return isStriking(player) && cast.move != null && cast.move.isLeap() ? SpecialCharge.leapTakes(cast) : 0.0F;
+    }
+
+    /** How many times the usual price that is, for the same energy: more after a late press ({@link LatePress}). */
+    public static float timesTheUsualPrice(ServerPlayer player) {
+        return isStriking(player) ? LatePress.times(SpecialMoves.castOf(player)) : 1.0F;
     }
 
     /** True while the blow that is landing is the last leap of a chase. {@code HitStop} asks: it weighs more. */

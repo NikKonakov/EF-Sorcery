@@ -173,6 +173,7 @@ final class TestTools {
             .row("Fight", List.of(
                 forSorcerers(serverSwitch("Focus specials", TestSwitch.STRENGTHENED)),
                 forSorcerers(serverSwitch("Leaps go on", TestSwitch.LEAPS_GO_ON)),
+                forSorcerers(serverSwitch("Late Focus", TestSwitch.LATE_PRESS)),
                 button("Voices", withCommand(TestSwitch.VOICES.effect(), "test " + TestSwitch.VOICES.word()), TestTools::noVoices,
                     () -> isOn(TestSwitch.VOICES), () -> run("test " + TestSwitch.VOICES.word())),
                 button("Dig blocks", withCommand("The left button breaks blocks in battle mode", "test blocks"),

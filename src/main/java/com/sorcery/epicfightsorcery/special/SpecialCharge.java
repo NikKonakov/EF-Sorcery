@@ -42,9 +42,19 @@ public final class SpecialCharge {
             : DivergentFistRules.focusNeeded(SorceryPlayers.get(player).getStyleStep(), SorceryConfig.divergentTuning());
     }
 
-    /** The same for a form that Focus, pressed in the middle of the special, would still switch on: it may need more than the special itself. */
-    static boolean couldStillCarryEnergy(ServerPlayer player, SpecialCast cast) {
-        return carriesEnergy(player, true, cast.form.needs(player, cast) + cast.focusGained);
+    /** The same for a special that has begun: Focus pressed since then costs more ({@link LatePress#times}). */
+    static float needed(ServerPlayer player, SpecialCast cast) {
+        return cast.move.isLeap() ? leapTakes(cast) : needed(player, cast.move);
+    }
+
+    /** What this leap of the Trickster takes from the Focus, 0 to 1. */
+    static float leapTakes(SpecialCast cast) {
+        return Math.min(1.0F, SorceryConfig.SPECIAL.chaseLimits().focusShare() * LatePress.times(cast));
+    }
+
+    /** The special runs: would the Focus still be enough for this, with the energy key on? What its own blow has filled does not count. */
+    static boolean couldStillCarryEnergy(ServerPlayer player, SpecialCast cast, float needed) {
+        return carriesEnergy(player, true, needed + cast.focusGained);
     }
 
     /**

@@ -103,6 +103,14 @@ public final class SpecialCast {
     boolean withEnergy;
     /** The key was pressed, and the Focus is there for this move in so many ticks ({@link Strengthened#tick}); {@link #NOT_CALLED} when nothing is on its way. */
     int focusComesIn = NOT_CALLED;
+    /** He has called it before the move began. Later it costs more ({@link LatePress}). */
+    boolean askedInTime;
+    /** The energy key was on in the tick before. */
+    boolean keyWasOn;
+    /** Game time at which the move began. */
+    long beganAt;
+    /** Game time of the last press for which the Focus was too low. */
+    long refusedPress = -1L;
     /** What this move becomes with Focus ({@link Strengthened}); null for one that has no such form. */
     @Nullable StrengthenedForm form;
     boolean focusSpent;

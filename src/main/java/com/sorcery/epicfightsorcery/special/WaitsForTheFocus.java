@@ -93,15 +93,22 @@ final class WaitsForTheFocus {
             return;
         }
         if (waiting.needsIt && !isPaid) {
-            ends(player);
+            if (Chasing.nextLeap(patch, waiting.held).isPresent()) {
+                // A hit has opened a plain one since the last.
+                WAITING.remove(player);
+                SpecialMoves.start(patch, waiting.held);
+            } else {
+                ends(player);
+            }
             return;
         }
         WAITING.remove(player);
         if (waiting.needsIt || waiting.ticks[0] <= 0) {
             FocusCharge.theFocusHasCome(player);
         }
-        if (isOutOfTheAir(waiting.move) && player.onGround() || waiting.toTheNext && Chasing.of(player).nextEnemy().isEmpty()) {
-            // Too late for it, or nobody is left. What the key gives here is still what he has pressed for.
+        boolean stands = waiting.move == SpecialMove.CHASE_START && !waiting.needsIt && SpecialPress.situation(patch) != SpecialRules.Situation.RUNNING;
+        if (stands || isOutOfTheAir(waiting.move) && player.onGround() || waiting.toTheNext && Chasing.of(player).nextEnemy().isEmpty()) {
+            // He does not run any more, it is too late for it, or nobody is left. What the key gives here is still what he has pressed for.
             SpecialMoves.start(patch, waiting.held);
         } else {
             SpecialMoves.startAfterTheWait(patch, waiting.move, waiting.held);

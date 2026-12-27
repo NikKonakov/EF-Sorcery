@@ -104,9 +104,14 @@ final class BaseForms {
         private boolean comes;
 
         @Override
+        boolean waitsAfterTheBlow() {
+            return true;
+        }
+
+        @Override
         boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
             return landedAt == StrengthenedRules.NEVER ? beforeTheLastBlow
-                : StrengthenedRules.isInTime(now(player), landedAt, lateSeconds()) && !inTheCircle(player).isEmpty();
+                : StrengthenedRules.isInTime(whenItComes(player), landedAt, lateSeconds()) && !inTheCircle(player).isEmpty();
         }
 
         @Override
@@ -260,8 +265,13 @@ final class BaseForms {
         private float price = -1.0F;
 
         @Override
+        boolean waitsAfterTheBlow() {
+            return true;
+        }
+
+        @Override
         boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
-            return beforeTheLastBlow || last != null && StrengthenedRules.isInTime(now(player), last.at(), lateSeconds());
+            return beforeTheLastBlow || last != null && StrengthenedRules.isInTime(whenItComes(player), last.at(), lateSeconds());
         }
 
         @Override
@@ -314,6 +324,11 @@ final class BaseForms {
         private boolean gone;
         /** Who lay on the floor already when the kick met him: he stays there, whenever Focus is pressed. */
         private final Set<LivingEntity> lay = new HashSet<>();
+
+        @Override
+        boolean waitsAfterTheBlow() {
+            return true;
+        }
 
         @Override
         boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {

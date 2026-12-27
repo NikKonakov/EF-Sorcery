@@ -105,7 +105,7 @@ final class TricksterForms {
 
         @Override
         boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
-            return beforeTheLastBlow && !asked;
+            return beforeTheLastBlow && !asked && timeWhenItComes(player, cast) < SETS_OUT_FROM;
         }
 
         @Override
@@ -261,18 +261,13 @@ final class TricksterForms {
 
         @Override
         boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
-            return beforeTheLastBlow && !cast.laysDown && cast.hits == 0 && jumpsAtHim(player);
+            // His foot cannot meet anybody yet. A clip that changes later would strike anew.
+            return beforeTheLastBlow && !cast.laysDown && cast.hits == 0 && timeWhenItComes(player, cast) < SorcerySpecials.CHASE_OFF.get().phases[0].preDelay;
         }
 
         @Override
         float needs(ServerPlayer player, SpecialCast cast) {
             return Chasing.neededForTheRush();
-        }
-
-        /** His foot cannot meet anybody yet. A clip that changes later would strike anew. */
-        private static boolean jumpsAtHim(ServerPlayer player) {
-            ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-            return patch != null && SpecialMoves.timeIn(patch, SorcerySpecials.CHASE_OFF) < SorcerySpecials.CHASE_OFF.get().phases[0].preDelay;
         }
 
         @Override
@@ -454,7 +449,8 @@ final class TricksterForms {
 
         @Override
         boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
-            return beforeTheLastBlow && !asked;
+            return beforeTheLastBlow && !asked && SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation storm
+                && timeWhenItComes(player, cast) < storm.phases[0].contact;
         }
 
         @Override

@@ -260,7 +260,7 @@ public final class DivergentFist {
             if (special) {
                 SpecialBlows.focusSpent(player);
             }
-            ARMED.put(player, new Armed(target, now, step, plan.focusSpent(), plan.focusLeft(), Math.max(0.0F, focus - plan.focusLeft())));
+            ARMED.put(player, new Armed(target, now, step, plan.focusSpent() / SpecialBlows.timesTheUsualPrice(player), plan.focusLeft(), Math.max(0.0F, focus - plan.focusLeft())));
             FIRED_AT.put(player, now);
             FIRED_IN_SWING.done(player);
         } else {

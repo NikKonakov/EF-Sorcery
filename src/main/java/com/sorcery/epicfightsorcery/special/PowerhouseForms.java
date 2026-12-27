@@ -685,9 +685,14 @@ final class PowerhouseForms {
         private boolean asked;
 
         @Override
+        boolean waitsAfterTheBlow() {
+            return true;
+        }
+
+        @Override
         boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
             return landedAt == StrengthenedRules.NEVER ? beforeTheLastBlow
-                : cast.hits > 0 && StrengthenedRules.isInTime(now(player), landedAt, lateSeconds()) && isSomebodyNear(player);
+                : cast.hits > 0 && StrengthenedRules.isInTime(whenItComes(player), landedAt, lateSeconds()) && isSomebodyNear(player);
         }
 
         /** No enemy, as a golem in peace, and none beside him either. */
