@@ -34,6 +34,8 @@ public final class DrawnEffects {
     private record Running(DrawnEffect effect, double from) {}
 
     private static final List<Running> RUNNING = new ArrayList<>();
+    /** Have begun since the last picture. One effect may start another while it is drawn, and the list above must not change then. */
+    private static final List<Running> BEGUN = new ArrayList<>();
     /** Client ticks while the game was not paused. */
     private static long ticks;
 
@@ -48,7 +50,7 @@ public final class DrawnEffects {
      * @return false when there are too many already, and it is not drawn
      */
     static boolean start(DrawnEffect effect, float partialTick) {
-        return RUNNING.size() < MOST && RUNNING.add(new Running(effect, ticks + partialTick));
+        return RUNNING.size() + BEGUN.size() < MOST && BEGUN.add(new Running(effect, ticks + partialTick));
     }
 
     /** Is somebody still in the world that is drawn, and alive? Else the effects at his body end. */
@@ -64,7 +66,12 @@ public final class DrawnEffects {
     }
 
     private static void afterParticles(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || RUNNING.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+            return;
+        }
+        RUNNING.addAll(BEGUN);
+        BEGUN.clear();
+        if (RUNNING.isEmpty()) {
             return;
         }
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
@@ -79,5 +86,6 @@ public final class DrawnEffects {
     /** Leaving a world: the places of its effects mean nothing in the next one. */
     private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         RUNNING.clear();
+        BEGUN.clear();
     }
 }

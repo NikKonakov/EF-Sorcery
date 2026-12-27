@@ -8,6 +8,8 @@ import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
+import java.util.EnumSet;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -57,6 +59,10 @@ public final class SpecialFxClient {
     private static final float TURNS = 0.22F;
     private static final int LIES_BROKEN = 30;
 
+    /** The moments in which a player pays for a skill of cursed energy, and burns for it ({@link BurningBody}). */
+    private static final Set<FxMoment> SPENDS_ENERGY = EnumSet.of(FxMoment.SKILL_BEGINS, FxMoment.THORNS, FxMoment.BROKE_FREE, FxMoment.QUICK_LEGS, FxMoment.BLOW_LED_AWAY,
+        FxMoment.PIERCED, FxMoment.SHOT_TURNS_ROUND);
+
     public SpecialFxClient(IEventBus modEventBus) {
         SpecialFx.onClient(SpecialFxClient::draw);
         DefenseStep.onClient(DodgeCast::remember);
@@ -65,6 +71,7 @@ public final class SpecialFxClient {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
             SkillKeySign.onClientTick();
             AuraInMoves.onClientTick();
+            BurningBody.onClientTick();
             ZoneWings.onClientTick();
         });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
@@ -72,6 +79,7 @@ public final class SpecialFxClient {
             DebtSigns.forgetAll();
             BlowLedAway.forgetAll();
             AuraInMoves.forgetAll();
+            BurningBody.forgetAll();
             ZoneWings.forgetAll();
             RubbleEnergy.forgetAll();
         });
@@ -83,6 +91,9 @@ public final class SpecialFxClient {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {
             return; // The player is leaving the world.
+        }
+        if (SPENDS_ENERGY.contains(payload.moment())) {
+            BurningBody.uses(level.getEntity(payload.playerId()), payload.moment() == FxMoment.SKILL_BEGINS);
         }
         switch (payload.moment()) {
             case FOCUS_FILLED -> sparksOnTheForearms(level, payload);

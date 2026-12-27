@@ -251,6 +251,9 @@ final class RubbleEnergy implements DrawnEffect {
             return;
         }
         chargedAt = Math.min(chargedAt, seconds);
+        if (stage == RubbleStone.Stage.CHARGED) {
+            BurningBody.uses(stone.owner(), false);
+        }
         double charged = stage == RubbleStone.Stage.FLYING ? 1.0 : Math.min(1.0, (seconds - chargedAt) / (isChunk ? FILLS_THE_CHUNK : FILLS_THE_BLOCK));
         double wide = isChunk ? 0.050 : 0.036;
         for (Vein vein : veins) {
