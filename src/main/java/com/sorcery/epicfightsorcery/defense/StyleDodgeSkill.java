@@ -133,9 +133,10 @@ public final class StyleDodgeSkill extends DodgeSkill {
     /**
      * Both sides: the style makes him wait before the next dodge. The player's own client hears of his dodge a moment
      * later than the server and so waits that much longer; it never shows a dodge as free that the server refuses.
+     * Asked for the dodge aside: for one back Step-in may have to wait longer ({@link SideDodges}).
      */
     public static boolean isResting(PlayerPatch<?> patch) {
-        return styleOf(patch).filter(style -> !StyleDefense.maySecond(patch, style) && !StyleDefense.hasRested(patch, style, DefenseMove.BACK)).isPresent();
+        return styleOf(patch).filter(style -> !StyleDefense.maySecond(patch, style) && !StyleDefense.hasRested(patch, style, DefenseMove.LEFT)).isPresent();
     }
 
     /** The player's own client, when a press leaves for the server: the answer will not say what was asked for. */

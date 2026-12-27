@@ -19,6 +19,7 @@ import com.sorcery.epicfightsorcery.defense.DodgesLeft;
 import com.sorcery.epicfightsorcery.defense.PerfectDodgeLimit;
 import com.sorcery.epicfightsorcery.defense.PerfectDodgeRules;
 import com.sorcery.epicfightsorcery.defense.PerfectDodges;
+import com.sorcery.epicfightsorcery.defense.SideDodges;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
@@ -1727,13 +1728,16 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Step-in has two dodges, in any direction, and the dash beside them. The marks of his stamina bar are told how
-     * many are left.
+     * Step-in has two dodges, the second only aside, and the dash beside them: "forward and aside" then goes straight aside, and back is not let
+     * through. The marks of his stamina bar are told how many are left. Both go straight to the side; with the switch of the test menu off
+     * back comes second too, and the one aside goes forward as well.
      */
     @GameTest(template = "empty")
     public static void stepInHasTwoDodges(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         ServerPlayerPatch patch = fighter(helper, "sorcery_defense_two_aside", FightingStyle.STEP_IN);
+        // Without a floor there is no way for a slant, and it would be a dodge aside anyway.
+        smallFloor(patch.getOriginal(), true);
         List<Integer> left = new ArrayList<>(List.of(leftOf(patch)));
         for (DefenseMove move : List.of(DefenseMove.LEFT, DefenseMove.SLANT_RIGHT, DefenseMove.LEFT, DefenseMove.BACK, DefenseMove.DASH)) {
             patch.setStamina(patch.getMaxStamina());
@@ -1744,9 +1748,41 @@ public final class DefenseGameTests {
             if (dodgeKey(patch, move) == third) {
                 wrong.add("number " + left.size() + ", " + move + ": " + (third ? "a third one" : "not let through"));
             }
+            if (move == DefenseMove.SLANT_RIGHT && !plays(patch, SorceryDefense.of(FightingStyle.STEP_IN).step(DefenseMove.RIGHT))) {
+                wrong.add("forward and aside as the second one plays " + playing(patch));
+            }
             left.add(leftOf(patch));
         }
+        smallFloor(patch.getOriginal(), false);
         leave(patch);
+        for (boolean asBefore : new boolean[] {false, true}) {
+            ServerPlayerPatch other = fighter(helper, "sorcery_defense_two_aside", FightingStyle.STEP_IN);
+            if (SideDodges.isOffForTest(other.getOriginal()) != asBefore) {
+                SideDodges.toggleForTest(other.getOriginal());
+            }
+            boolean aside = dodgeKey(other, DefenseMove.LEFT);
+            boolean drawn = plays(other, asBefore ? SorceryDefense.asideAndAhead(DefenseMove.LEFT) : SorceryDefense.of(FightingStyle.STEP_IN).step(DefenseMove.LEFT));
+            other.setStamina(other.getMaxStamina());
+            other.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+            other.preTick();
+            boolean back = dodgeKey(other, DefenseMove.BACK);
+            if (SideDodges.isOffForTest(other.getOriginal())) {
+                SideDodges.toggleForTest(other.getOriginal());
+            }
+            leave(other);
+            if (!aside || !drawn || back != asBefore) {
+                wrong.add("as before " + asBefore + ": aside " + aside + ", its own clip " + drawn + ", then back " + back);
+            }
+        }
+        for (FightingStyle style : FightingStyle.values()) {
+            for (DefenseMove move : List.of(DefenseMove.LEFT, DefenseMove.RIGHT)) {
+                DefenseStep step = SorceryDefense.of(style).step(move).get();
+                float ahead = step.getCoord().getInterpolatedTranslation(step.getTotalTime()).z;
+                if (Math.abs(ahead) > 0.03F) {
+                    wrong.add(style.id() + " " + move + " takes him " + -ahead + " blocks forward");
+                }
+            }
+        }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.assertTrue(left.equals(List.of(2, 1, 0, 0, 0, 0)), "dodges left: " + left);
         helper.succeed();
@@ -2047,7 +2083,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * Nobody can dodge back again at once but Step-in, who has two, and nobody pays for the try. The dash is free of that, and so is
+     * Nobody can dodge back again at once, also not Step-in, whose second one is for the side, and nobody pays for the try. The dash is free of that, and so is
      * Folding's second one, which needs a direction.
      */
     @GameTest(template = "empty")
@@ -2070,8 +2106,7 @@ public final class DefenseGameTests {
             float before = patch.getStamina();
             // The world's clock stands still in a test, so it is still the moment of the first dodge.
             boolean again = dodgeKeyAlone(patch);
-            boolean rests = style != FightingStyle.STEP_IN;
-            if (again == rests || rests && patch.getStamina() != before || rests && !dodgeKey(patch, DefenseMove.DASH)) {
+            if (again || patch.getStamina() != before || !dodgeKey(patch, DefenseMove.DASH)) {
                 wrong.add(style.id() + ": dodged again " + again + ", paid " + (before - patch.getStamina()));
             }
             leave(patch);

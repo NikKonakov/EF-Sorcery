@@ -84,8 +84,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *       </ul></li>
  *   <li><b>For every style, the perfect dodge:</b> a dodge at the last moment gives back what it cost ({@link PerfectDodges}).</li>
  *   <li><b>Plain, shield and answer:</b> his guard stays up during the dash.</li>
- *   <li><b>Step-in, always at the enemy:</b> all in numbers and clips: he walks on behind the guard, his dodge aside
- *       is a wide step that takes him forward too, and no dodge breaks the series. His dash is the strongest single one
+ *   <li><b>Step-in, always at the enemy:</b> he walks on behind the guard, he has two dodges aside
+ *       ({@link SideDodges}), and no dodge breaks the series. His dash is the strongest single one
  *       and has to come back; under the foot that pushes him off the floor breaks, which is only a picture.</li>
  *   <li><b>Braced, the rock:</b> after a block he shoves away whoever stands in front of him. No blow stops his dash,
  *       and it shoves people aside.</li>
@@ -455,7 +455,7 @@ public final class StyleDefense {
             return Optional.of(clips.secondWave(onTheRight));
         }
         if (offender instanceof Projectile && dodgesShots(style.get()) && mayDodgeAside(patch, style.get(), onTheRight)) {
-            return Optional.of(clips.step(dodgesTo(patch, onTheRight)));
+            return Optional.of(aside(style.get(), dodgesTo(patch, onTheRight), SideDodges.isOffForTest(player)));
         }
         return Optional.of(clips.wave(onTheRight));
     }
@@ -597,16 +597,24 @@ public final class StyleDefense {
             return SorceryDefense.second(move);
         }
         SorceryDefense.Clips clips = SorceryDefense.of(style);
-        if (!move.isSlant()) {
+        boolean asBefore = SideDodges.isOffForTest(patch.getOriginal());
+        DefenseMove goes = SideDodges.wayOf(style, move, stateOf(patch.getOriginal()).missing(now(patch.getOriginal())), asBefore);
+        if (!goes.isSlant()) {
             // With the skill key on and the price in the bar the dash is the quick one.
-            return move == DefenseMove.DASH && mayBeQuick && QuickLegs.takes(patch.getOriginal()) ? SorceryDefense.quickDash(style) : clips.step(move);
+            return goes == DefenseMove.DASH && mayBeQuick && QuickLegs.takes(patch.getOriginal()) ? SorceryDefense.quickDash(style)
+                : aside(style, goes, asBefore);
         }
         double blocks = SorceryConfig.STYLE.defense(style).blocks(move);
         Vec3 way = SpecialPaths.ahead(yaw).scale(blocks).add(toTheRight(yaw).scale(blocks * move.side()));
         if (!SpecialPaths.isWayFree(patch.getOriginal(), way)) {
-            return clips.step(move.withoutSlant());
+            return aside(style, move.withoutSlant(), asBefore);
         }
         return SpecialPaths.whomHeGoesRound(patch.getOriginal(), yaw).isPresent() ? clips.slantTo(move) : clips.step(move);
+    }
+
+    /** @param asBefore for a tester: Step-in's dodge aside takes him forward too */
+    private static AnimationAccessor<DefenseStep> aside(FightingStyle style, DefenseMove move, boolean asBefore) {
+        return asBefore && style == FightingStyle.STEP_IN && move.side() != 0 ? SorceryDefense.asideAndAhead(move) : SorceryDefense.of(style).step(move);
     }
 
     /**
@@ -625,10 +633,11 @@ public final class StyleDefense {
     static boolean hasRested(PlayerPatch<?> patch, FightingStyle style, DefenseMove move) {
         DefenseState state = stateOf(patch.getOriginal());
         long now = now(patch.getOriginal());
-        return move == DefenseMove.DASH && dashRestsAlone(style) ? state.mayDash(now) : state.missing(now) < dodgesInStock(style);
+        return move == DefenseMove.DASH && dashRestsAlone(style) ? state.mayDash(now)
+            : SideDodges.mayDodge(style, move, state.missing(now), dodgesInStock(style), SideDodges.isOffForTest(patch.getOriginal()));
     }
 
-    /** How many dodges he has before the first one has to come back. Two for Step-in, who circles his enemy. */
+    /** How many dodges he has before the first one has to come back. Two for Step-in, who circles his enemy: the second only aside ({@link SideDodges}). */
     static int dodgesInStock(FightingStyle style) {
         return style == FightingStyle.STEP_IN ? SorceryConfig.STYLE.stepInSideDodges.get() : 1;
     }

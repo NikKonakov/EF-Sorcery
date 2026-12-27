@@ -408,4 +408,18 @@ class DefenseRulesTest {
         state.zoneBegins(300, 60);
         assertFalse(state.zoneHasEnergy(), "the next one is plain");
     }
+
+    /** The author, Dec 27: the Brawler dodges twice to the side, and only there. */
+    @Test
+    void theBrawlersSecondDodgeGoesAside() {
+        for (DefenseMove move : DefenseMove.values()) {
+            assertTrue(SideDodges.mayDodge(FightingStyle.STEP_IN, move, 0, 2, false), move + " as the first");
+            assertEquals(move != DefenseMove.BACK, SideDodges.mayDodge(FightingStyle.STEP_IN, move, 1, 2, false), move + " as the second");
+            assertTrue(SideDodges.mayDodge(FightingStyle.STEP_IN, move, 1, 2, true), move + " as the second, as before");
+            assertEquals(move, SideDodges.wayOf(FightingStyle.STEP_IN, move, 0, false));
+            assertEquals(move.withoutSlant(), SideDodges.wayOf(FightingStyle.STEP_IN, move, 1, false));
+            assertEquals(move, SideDodges.wayOf(FightingStyle.STEP_IN, move, 1, true));
+            assertEquals(move, SideDodges.wayOf(FightingStyle.FOLDING, move, 1, false));
+        }
+    }
 }

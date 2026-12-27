@@ -147,6 +147,7 @@ public final class SorceryDefense {
     private static final Map<FightingStyle, Clips> CLIPS = new EnumMap<>(FightingStyle.class);
     private static final Map<DefenseMove, AnimationAccessor<DefenseStep>> SECOND = new EnumMap<>(DefenseMove.class);
     private static AnimationAccessor<DefenseStep> dashRound;
+    private static final Map<DefenseMove, AnimationAccessor<DefenseStep>> ASIDE_AND_AHEAD = new EnumMap<>(DefenseMove.class);
     private static final Map<FightingStyle, AnimationAccessor<DefenseStep>> QUICK_DASH = new EnumMap<>(FightingStyle.class);
     /** A style's four clips of the Ricochet: left arm ahead, left arm to the side, then the same of the right one. */
     private static final Map<FightingStyle, List<AnimationAccessor<GuardAnimation>>> SENDS_BACK = new EnumMap<>(FightingStyle.class);
@@ -164,6 +165,22 @@ public final class SorceryDefense {
     /** Folding's second dash of a pair when an enemy stands in the way: past him and round, so that it ends behind him, face to him. */
     public static AnimationAccessor<DefenseStep> dashRound() {
         return dashRound;
+    }
+
+    /** Step-in's dodge aside as it was before Dec 27, for the test menu. */
+    public static AnimationAccessor<DefenseStep> asideAndAhead(DefenseMove move) {
+        return ASIDE_AND_AHEAD.get(move);
+    }
+
+    /** Called by the mod's one animation builder after every other clip, so that no other clip's id moves. */
+    static void buildAsideAndAhead(AnimationBuilder builder) {
+        ASIDE_AND_AHEAD.put(DefenseMove.LEFT, builder.nextAccessor("biped/skill/compact_b_slip_l_ahead", clip -> asideAndAhead(clip, DefenseMove.LEFT)));
+        ASIDE_AND_AHEAD.put(DefenseMove.RIGHT, builder.nextAccessor("biped/skill/compact_b_slip_r_ahead", clip -> asideAndAhead(clip, DefenseMove.RIGHT)));
+    }
+
+    private static DefenseStep asideAndAhead(AnimationAccessor<DefenseStep> clip, DefenseMove move) {
+        return step(clip, FightingStyle.STEP_IN, move, STEP_IN_FREE.of(move), STEP_IN_LANDS.of(move), 0.0F,
+            () -> SorceryConfig.STYLE.defense(FightingStyle.STEP_IN).blocks(move));
     }
 
     /** The style's dash with cursed energy ({@code energy/QuickLegs}): the same drawing, farther and faster. */
@@ -251,11 +268,11 @@ public final class SorceryDefense {
             builder.nextAccessor("biped/skill/divergent_fist_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.DIVERGENT, 0.500F, 0.600F, 0.660F, SorceryStyleHits.LEFT_FIST)),
             0.095F, 0.640F, SorceryStyleHits.RIGHT_FOOT, new Times(0.40F, 0.36F, 0.36F, 0.38F), new Times(0.33F, 0.17F, 0.17F, 0.20F), 1.1F, 71.0F);
-        // Always at the enemy: the dodge aside is a wide step that goes forward too, and no dodge breaks the series. The dash is the longest single one.
+        // Always at the enemy: the dodge aside is a wide step straight to the side, and no dodge breaks the series. The dash is the longest single one.
         put(builder, FightingStyle.STEP_IN,
             builder.nextAccessor("biped/skill/compact_b_counter", clip ->
                 SorceryStyleHits.answer(clip, FightingStyle.STEP_IN, 0.460F, 0.560F, 0.620F, SorceryStyleHits.RIGHT_FIST)),
-            0.085F, 0.640F, SorceryStyleHits.RIGHT_FIST, new Times(0.43F, 0.35F, 0.35F, 0.34F), new Times(0.35F, 0.18F, 0.18F, 0.19F), 1.0F, 71.0F);
+            0.085F, 0.640F, SorceryStyleHits.RIGHT_FIST, STEP_IN_FREE, STEP_IN_LANDS, 1.0F, 71.0F);
         // The rock: a shoulder that goes through a crowd from the first step on.
         put(builder, FightingStyle.BRACED,
             builder.nextAccessor("biped/skill/planted_b_counter", clip ->
@@ -298,6 +315,9 @@ public final class SorceryDefense {
             };
         }
     }
+
+    private static final Times STEP_IN_FREE = new Times(0.43F, 0.35F, 0.35F, 0.34F);
+    private static final Times STEP_IN_LANDS = new Times(0.35F, 0.18F, 0.18F, 0.19F);
 
     /**
      * @param punishLands when the fist of the Punish is there

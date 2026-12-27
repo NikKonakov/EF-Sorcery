@@ -191,6 +191,7 @@ final class TestTools {
             .row("Defense", List.of(
                 forSorcerers(serverSwitch("Perfect dodge", TestSwitch.PERFECT_DODGE)),
                 forSorcerers(serverSwitch("Answer stance", TestSwitch.ANSWER_STANCE)),
+                forSorcerers(serverSwitch("Side dodges", TestSwitch.SIDE_DODGES)),
                 forSorcerers(serverSwitch("Energy block", TestSwitch.BLOCK_ENERGY)),
                 StillInTheStance.SWITCH.button(),
                 StanceEntries.SWITCH.button()))

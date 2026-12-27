@@ -248,7 +248,8 @@ public final class StyleConfig {
         stepInFinisherStun = file.track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.5, 0.0, 5.0));
         stepInFinisherKnockback = file.track(builder.comment(FINISHER_KNOCKBACK_COMMENT).defineInRange("finisherKnockbackBlocks", 0.2, 0.0, 10.0));
         stepInHitStop = file.track(builder.comment(HIT_STOP_STYLE_COMMENT).defineInRange("hitStopStrength", 0.8, 0.0, 5.0));
-        stepInSideDodges = file.track(builder.comment("How many dodges he has. The one back counts too. Each one that he uses comes back after defense.dodgeBackAfterSeconds, one after the other.")
+        stepInSideDodges = file.track(builder.comment("How many dodges he has. Only those aside may follow each other: back, or past an enemy, he dodges when none is missing.",
+                "Each one that he uses comes back after defense.dodgeBackAfterSeconds, one after the other.")
             .defineInRange("sideDodges", 2, 1, 5));
         stepInDashCrackBlocks = file.track(builder.comment("The dash breaks the floor under the foot that pushes him off: how many blocks, the more the deeper. They close again. 0 = none.",
                 "Only a picture: it hurts nobody and breaks no block.")
