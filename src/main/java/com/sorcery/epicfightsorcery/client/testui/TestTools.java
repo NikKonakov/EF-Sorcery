@@ -80,15 +80,22 @@ final class TestTools {
      * away than before there were tabs.
      */
     static ButtonGrid grid() {
-        ButtonGrid grid = new ButtonGrid()
+        // Named before its rows, so that the buttons of the row "Look" can ask which look it has.
+        ButtonGrid menu = new ButtonGrid();
+        ButtonGrid grid = menu
             .threeViews()
-            .signs(EffectSigns::of)
+            .signs(MenuSigns::of)
             .tabs(() -> HudPositions.look(TAB), id -> {
                 HudPositions.setLook(TAB, id);
                 HudPositions.save();
             })
             .row("Test mode", List.of(
                 command("On", "The test windows, and every fight counts: in creative and with any mob too", "test", TestPanelHud::isOn)))
+            // The same choice as the two arrows of the title bar, which nothing on the menu points to.
+            .row("Look", List.of(
+                look(menu, ButtonGrid.View.SIGNS_AND_WORDS, "Signs + words", "Every button with its sign beside its words: the look nobody had to choose"),
+                look(menu, ButtonGrid.View.WORDS, "Words", "Every button with its words alone"),
+                look(menu, ButtonGrid.View.SIGNS, "Signs", "Signs alone: a group stands in one row, and the name comes when the mouse rests on a sign")))
             .tab("set", "Set")
             .row(UiIcon.ENDLESS, List.of(
                 named(TestSwitch.ENDLESS_HEALTH).showing(TestSigns.HEALTH),
@@ -328,6 +335,14 @@ final class TestTools {
     /** A switch whose button shows a sign: the hint begins with its name. */
     private static ButtonGrid.Button named(TestSwitch which) {
         return command(which.shownName(), which.shownName() + "\n" + which.effect(), "test " + which.word(), () -> isOn(which));
+    }
+
+    /** One of the three looks of the menu itself: lit while the menu has it, and kept like a choice made with the arrows. */
+    private static ButtonGrid.Button look(ButtonGrid menu, ButtonGrid.View view, String words, String hint) {
+        return button(words, hint + ". The two arrows in the title of this window do the same", () -> null, () -> menu.view() == view, () -> {
+            TestUiClient.showTestView(view.id());
+            HudPositions.save();
+        });
     }
 
     private static ButtonGrid.Button step(String words, StyleStep step) {

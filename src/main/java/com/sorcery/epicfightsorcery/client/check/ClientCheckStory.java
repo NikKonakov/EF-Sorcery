@@ -1129,14 +1129,14 @@ final class ClientCheckStory {
             check.pause(5);
             check.picture("f7-" + tab);
         }
-        // Its three views, on the tab with the most signs: words, signs beside them, signs alone.
+        // Its three views, on the tab with the most signs: signs beside the words, words alone, signs alone.
         check.run("the tab effects", () -> TestUiClient.openTestTab("effects"));
         for (String view : TestUiClient.testViews()) {
             check.run("the test menu as " + view, () -> TestUiClient.showTestView(view));
             check.pause(5);
             check.picture("f7-effects-" + view);
         }
-        check.run("the test menu as words again", () -> TestUiClient.showTestView(TestUiClient.testViews().getFirst()));
+        check.run("the test menu as nobody chose it again", () -> TestUiClient.showTestView(TestUiClient.testViews().getFirst()));
         closes();
     }
 

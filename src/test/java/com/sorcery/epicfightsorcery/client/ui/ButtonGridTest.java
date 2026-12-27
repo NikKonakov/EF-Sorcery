@@ -195,7 +195,7 @@ class ButtonGridTest {
     @Test
     void aButtonWithASignGrowsByItBesideItsWordsAndIsASquareWithoutThem() {
         ButtonGrid.Button fire = button("Fire").signed(SIGN);
-        String[] view = {null};
+        String[] view = {ButtonGrid.View.WORDS.id()};
         ButtonGrid grid = new ButtonGrid().threeViews().row("Blows", List.of(fire));
         grid.viewIs(() -> view[0]);
         int words = where(grid, fire).box().width();
@@ -209,7 +209,7 @@ class ButtonGridTest {
     @Test
     void withSignsOnlyAGroupStandsInOneRow() {
         ButtonGrid.Button last = button("Rubble").signed(SIGN);
-        String[] view = {null};
+        String[] view = {ButtonGrid.View.WORDS.id()};
         ButtonGrid grid = new ButtonGrid().threeViews()
             .row("Skills", List.of(button("Outburst").signed(SIGN), button("Thorns").signed(SIGN)))
             .row("", List.of(button("Pierce").signed(SIGN), last))
@@ -327,7 +327,7 @@ class ButtonGridTest {
     @Test
     void aSignThatStandsAloneIsNamedWhenTheMouseRestsOnIt() {
         ButtonGrid.Button fire = button("Fire").signed(SIGN);
-        String[] view = {null};
+        String[] view = {ButtonGrid.View.WORDS.id()};
         ButtonGrid grid = new ButtonGrid().threeViews().row("Blows", List.of(fire));
         grid.viewIs(() -> view[0]);
         assertEquals("Does Fire", grid.explanation(fire));
@@ -338,7 +338,7 @@ class ButtonGridTest {
     }
 
     @Test
-    void aGridShowsWordsUntilAViewIsChosenAndAfterAnUnknownOne() {
+    void aGridShowsSignsBesideTheWordsUntilAViewIsChosenAndAfterAnUnknownOne() {
         String[] view = {"signs"};
         ButtonGrid plain = new ButtonGrid().row("Blows", List.of(button("Fire").signed(SIGN)));
         plain.viewIs(() -> view[0]);
@@ -346,9 +346,12 @@ class ButtonGridTest {
         ButtonGrid grid = new ButtonGrid().threeViews();
         grid.viewIs(() -> view[0]);
         assertEquals(ButtonGrid.View.SIGNS, grid.view());
+        view[0] = "words";
+        assertEquals(ButtonGrid.View.WORDS, grid.view());
         view[0] = "pictures";
-        assertEquals(ButtonGrid.View.WORDS, grid.view());
+        assertEquals(ButtonGrid.View.SIGNS_AND_WORDS, grid.view());
         view[0] = null;
-        assertEquals(ButtonGrid.View.WORDS, grid.view());
+        assertEquals(ButtonGrid.View.SIGNS_AND_WORDS, grid.view(), "nobody chose: the signs are there without the arrows");
+        assertEquals(ButtonGrid.View.SIGNS_AND_WORDS, ButtonGrid.View.values()[0], "a window keeps its first look as no choice at all");
     }
 }

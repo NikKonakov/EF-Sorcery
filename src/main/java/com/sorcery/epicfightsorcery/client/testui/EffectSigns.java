@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.testui;
 
+import com.sorcery.epicfightsorcery.client.BrawlerColour;
 import com.sorcery.epicfightsorcery.client.fx.EffectSwitches;
 import com.sorcery.epicfightsorcery.client.ui.UiIcon;
 import com.sorcery.epicfightsorcery.client.ui.UiSign;
@@ -10,8 +11,8 @@ import java.util.Map;
 /**
  * The signs of the switches on the tab "Effects" of the test menu, one for each value of {@link EffectSwitches} and under its
  * name (the author: "more icons, not text"). Twelve by twelve pixels, like the signs of the row "Endless" ({@link TestSigns}).
- * The tabs "Skills" and "Fight" show the same sign on the switch of the skill itself: one thing has one sign. The menu's grid asks
- * {@link #of} for them, so a switch that has no sign here yet simply keeps its words.
+ * The tabs "Skills" and "Fight" show the same sign on the switch of the skill itself: one thing has one sign. {@link MenuSigns} asks
+ * {@link #of} for them first, so a switch that has no sign here or there yet simply keeps its words.
  * <p>
  * What is only heard has a note at its lower right. A few say little without their name, such as "Aura in moves" and "Push":
  * the name comes when the mouse rests on a sign.
@@ -771,9 +772,206 @@ final class EffectSigns {
     private static final Map<String, UiSign> ON_EFFECTS = onEffects();
     private static final Map<String, UiSign> ON_SKILLS = onSkills();
 
+    static final UiSign BRIGHT_LINE = sign(
+        "...wwwww....",
+        "...wvvvw....",
+        "...wvvvw....",
+        "..wwvvvww...",
+        ".wvvvvvvvw..",
+        ".wvwvvvwvw..",
+        ".wwwvvvwww..",
+        "...wvvvw....",
+        "...wvwvw....",
+        "...wvwvw....",
+        "..wwvwvww...",
+        "..wwwwwww...");
+
+    static final UiSign FOCUS_BODY = sign(
+        "....bBb.....",
+        "....bBb.....",
+        "....bBb.....",
+        "...bbBbb....",
+        "..b.bBb.b...",
+        "..b.bBb.b...",
+        "..b.bBb.b...",
+        "....bbb.....",
+        "....b.b.....",
+        "....b.b.....",
+        "...bb.bb....",
+        "............");
+
+    static final UiSign SKILL_LIMBS = sign(
+        "....ggg.....",
+        "....ggg.....",
+        "....ggg.....",
+        "...gggggvvvV",
+        "..g.ggg...vV",
+        "..g.ggg.....",
+        "..g.ggg.....",
+        "....ggg.....",
+        "....g.g.....",
+        "....g.g.....",
+        "...gg.gg....",
+        "............");
+
+    static final UiSign JUMP_LEGS = sign(
+        "............",
+        "..ww...ww...",
+        "..ww...ww...",
+        "..ww...ww...",
+        "..Vv...vV...",
+        "..vv...vv...",
+        "..vv...vv...",
+        "..vv...vv...",
+        "..vv...vv...",
+        ".Vvv...vvV..",
+        ".vvv...vvv..",
+        "............");
+
+    /** A shoe on a plate of blocks in the air. */
+    static final UiSign AIR_PUSHES = sign(
+        "............",
+        "............",
+        ".ww....ww...",
+        ".ww....ww...",
+        ".ww....ww...",
+        ".wwww..wwww.",
+        ".wwww..wwww.",
+        ".VVVV..VVVV.",
+        "............",
+        "..v......v..",
+        "............",
+        "............");
+
+    static final UiSign JUMP_AIM = sign(
+        ".......r.r.r",
+        "......r.....",
+        "..v........r",
+        ".vVv..r.....",
+        ".vVVv......r",
+        "vcccc.r.r.r.",
+        "vcccc.......",
+        ".cccc.......",
+        ".ccc........",
+        "............",
+        "............",
+        "............");
+
+    static final UiSign ZONE_WIRE = sign(
+        "rrr.rrrr.rrr",
+        "r..r....r..r",
+        "r..........r",
+        ".r.........r",
+        "r..........r",
+        "r.........r.",
+        "r..........r",
+        "r..........r",
+        ".r.........r",
+        "r..r....r..r",
+        "rrr.rrrr.rrr",
+        "............");
+
+    static final UiSign SPECIAL_NOT_READY = sign(
+        "...g........",
+        "...g........",
+        "..ggg.......",
+        "ggggggg.....",
+        ".ggggg......",
+        "..ggg.......",
+        ".gg.gg...www",
+        ".g...g...w.w",
+        ".........w..",
+        ".........w..",
+        "........ww..",
+        "........ww..");
+
+    static final UiSign SPARK_TICK = sign(
+        ".....r......",
+        "....rwr.....",
+        ".....r......",
+        "..r.........",
+        ".rwr........",
+        "..r.........",
+        "r........www",
+        "wr.......w.w",
+        ".........w..",
+        ".........w..",
+        "........ww..",
+        "........ww..");
+
+    static final UiSign ENERGY_KEY_SOUND = sign(
+        "...v........",
+        "..vv........",
+        "..vVv.......",
+        ".vVVv.v.....",
+        ".vVVvvv.....",
+        "vVVwVVv.....",
+        "vVwwVVv..www",
+        ".vVVVv...w.w",
+        "..vvv....w..",
+        ".........w..",
+        "........ww..",
+        "........ww..");
+
+    static final UiSign JUMP_LOW = sign(
+        "...VV.......",
+        "..VvvV......",
+        ".VvvvvV.....",
+        "...vv.......",
+        "...vv.......",
+        "...vv.......",
+        "...vv....www",
+        ".........w.w",
+        ".uuuuuu..w..",
+        ".........w..",
+        "........ww..",
+        "........ww..");
+
+    static final UiSign ENERGY_WALL = sign(
+        "............",
+        ".vvv.vvv.vvv",
+        ".vVv.vVv.vVv",
+        "............",
+        "vv.vvv.vvv.v",
+        "Vv.vVv.vVv.v",
+        "............",
+        ".vvv.vvv.vvv",
+        ".vVv.vVv.vVv",
+        "............",
+        "............",
+        "............");
+
+    static final UiSign KEY_FIRE = sign(
+        "....vvv.....",
+        ".u..vvv.....",
+        "....vvv.....",
+        ".u.vvvvv....",
+        "..v.vvv.v...",
+        "..v.vvv.v...",
+        "..v.vvv.v...",
+        "....vvgggggg",
+        "....v.gwwwwg",
+        "....v.gwvvwg",
+        "...vv.gwwwwg",
+        "......gggggg");
+
+    static final UiSign RED_BRAWLER = sign(
+        "............",
+        "..dddddrrr..",
+        ".dddrdrdrrr.",
+        ".dddrdrdrrr.",
+        ".dddddrrrrr.",
+        ".dddddrrrdr.",
+        ".dddddrrrdr.",
+        "..ddddrrrr..",
+        "...dddrrr...",
+        "...ddddddd..",
+        "...dddrrr...",
+        "............");
+
     /**
-     * The sign of a button of the test menu, by the id of its tab and its words, or null for one that keeps its words: what
-     * {@code ButtonGrid.signs} asks. So the rows of {@code TestTools} say nothing about signs, and a new switch gets its sign here.
+     * The sign of an effect's switch, or of a skill's, by the id of its tab and its words, or null: what {@link MenuSigns#of} asks
+     * first. So the rows of {@code TestTools} say nothing about signs, and a new switch gets its sign here.
      */
     static UiSign of(String tab, String words) {
         return switch (tab) {
@@ -838,6 +1036,20 @@ final class EffectSigns {
         signs.put(EffectSwitches.PLAIN_BLOCK.shownName(), PLAIN_BLOCK);
         signs.put(EffectSwitches.PLAIN_PARRY.shownName(), PLAIN_PARRY);
         signs.put(EffectSwitches.BURNING_NAMES.shownName(), BURNING_NAMES);
+        signs.put(EffectSwitches.BRIGHT_LINE.shownName(), BRIGHT_LINE);
+        signs.put(EffectSwitches.FOCUS_BODY.shownName(), FOCUS_BODY);
+        signs.put(EffectSwitches.SKILL_LIMBS.shownName(), SKILL_LIMBS);
+        signs.put(EffectSwitches.JUMP_LEGS.shownName(), JUMP_LEGS);
+        signs.put(EffectSwitches.AIR_PUSHES.shownName(), AIR_PUSHES);
+        signs.put(EffectSwitches.JUMP_AIM.shownName(), JUMP_AIM);
+        signs.put(EffectSwitches.ZONE_WIRE.shownName(), ZONE_WIRE);
+        signs.put(EffectSwitches.SPECIAL_NOT_READY.shownName(), SPECIAL_NOT_READY);
+        signs.put(EffectSwitches.SPARK_TICK.shownName(), SPARK_TICK);
+        signs.put(EffectSwitches.ENERGY_KEY_SOUND.shownName(), ENERGY_KEY_SOUND);
+        signs.put(EffectSwitches.JUMP_LOW.shownName(), JUMP_LOW);
+        signs.put(EffectSwitches.ENERGY_WALL.shownName(), ENERGY_WALL);
+        signs.put(EffectSwitches.KEY_FIRE.shownName(), KEY_FIRE);
+        signs.put(BrawlerColour.RED.shownName(), RED_BRAWLER);
         return signs;
     }
 
@@ -865,7 +1077,8 @@ final class EffectSigns {
         return (graphics, x, y) -> icon.draw(graphics, x, y, UiTheme.TEXT);
     }
 
-    private static UiSign sign(String... rows) {
+    /** A sign in the colours every sign of the test menu shares, also those of {@link MenuSigns}. */
+    static UiSign sign(String... rows) {
         return UiSign.ofPixels(PALETTE, rows);
     }
 }

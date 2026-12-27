@@ -52,9 +52,12 @@ public final class ButtonGrid {
 
     /** The three ways to look at a grid with {@link #threeViews}. */
     public enum View {
-        /** The first one, which a player has who never chose: words on every button. */
-        WORDS("words"),
+        /**
+         * The first one, which a player has who never chose: the sign beside its words, so that nobody has to find the arrows to see
+         * a sign at all (the author, playing: "there are no icons in the test menu").
+         */
         SIGNS_AND_WORDS("both"),
+        WORDS("words"),
         /** A group stands in one row then, and the name comes when the mouse rests on a sign. */
         SIGNS("signs");
 
@@ -266,15 +269,18 @@ public final class ButtonGrid {
         this.chosenView = chosen;
     }
 
-    /** How it is looked at now: the player's choice, or words when they made none. */
-    View view() {
-        String chosen = this.hasViews ? this.chosenView.get() : null;
+    /** How it is looked at now: in words without the three views; with them the player's choice, or the first when they made none. */
+    public View view() {
+        if (!this.hasViews) {
+            return View.WORDS;
+        }
+        String chosen = this.chosenView.get();
         for (View view : View.values()) {
             if (view.id().equals(chosen)) {
                 return view;
             }
         }
-        return View.WORDS;
+        return View.values()[0];
     }
 
     /** What to show when the mouse rests on this button of the grid. */
