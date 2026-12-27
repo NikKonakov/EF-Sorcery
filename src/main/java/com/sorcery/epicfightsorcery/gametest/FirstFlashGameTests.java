@@ -13,7 +13,9 @@ import com.sorcery.epicfightsorcery.flash.FirstFlashTuning;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
 import com.sorcery.epicfightsorcery.flash.FlashModel;
+import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.flash.FlashStep;
+import com.sorcery.epicfightsorcery.flash.FlashStrike;
 import com.sorcery.epicfightsorcery.flash.FlashTries;
 import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
@@ -177,6 +179,33 @@ public final class FirstFlashGameTests {
             String switchedOff = seriesHit(helper, style, series.getLast(), true, true);
             if (!last.equals(FLASHED) || !untimed.equals(NONE) || !before.equals(NONE) || !switchedOff.equals(NONE)) {
                 wrong.add(style + ": the last hit timed: " + last + ", not timed: " + untimed + ", the first hit timed: " + before + ", switched off: " + switchedOff);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** The energy of the timed hit and that of the Black Flash are one strong blow: he is hurt by the fist and once after it. */
+    @GameTest(template = "empty")
+    public static void theEnergyOfATimedBlackFlashHurtsOnce(GameTestHelper helper) {
+        if (!SorceryConfig.TIMED_HIT.tuning().enabled()) {
+            helper.succeed();
+            return;
+        }
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            for (boolean flashes : new boolean[] {true, false}) {
+                Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 1, 1));
+                isTough(husk);
+                List<AnimationAccessor<ComboAttackAnimation>> series = SorceryStyleHits.of(style).combo();
+                FlashBlowsGameTests.Hurts hurts = FlashBlowsGameTests.Hurts.of(husk,
+                    all -> seriesHit(helper, style, flashes ? series.getLast() : series.getFirst(), true, false, husk));
+                float lost = (float) HEALTH - husk.getHealth();
+                float flash = FlashStrike.extraDamage(SorceryConfig.BALANCE.plainPunch(style), FlashMove.Type.EXTENDER, SorceryConfig.FLASH.strikeTuning());
+                if (hurts.energies() != 1 || flashes != lost > 0.9F * flash) {
+                    wrong.add(style + (flashes ? ", a Black Flash" : ", a timed hit") + ": hurt " + hurts.energies() + " times, lost " + lost + ", the Black Flash adds " + flash);
+                }
+                husk.discard();
             }
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));

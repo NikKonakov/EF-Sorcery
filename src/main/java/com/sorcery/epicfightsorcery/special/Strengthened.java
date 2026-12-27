@@ -106,19 +106,20 @@ public final class Strengthened {
     /**
      * The gauge is full, and this is a move that delivers the Black Flash, or it has delivered it already: the Black Flash comes, and the Focus stays for the
      * next special. So nothing of the energy goes into this one, neither a new part nor a late impact. The Trickster's push-off is left out: the long rush
-     * is there only because its energy has been paid.
+     * is there only because its energy is there; what it would pay when it lands it keeps too, once that blow was a Black Flash.
      */
     static boolean leavesItToTheBlackFlash(ServerPlayer player, SpecialCast cast) {
-        if (cast.move == null || cast.move == SpecialMove.CHASE_OFF || isOffForTest(player)) {
-            return false;
+        if (cast.flash != null) {
+            return true;
         }
-        return cast.flash != null || FlashGauge.isLockedBeforeThisBlow(player) && !Zone.isFull(player)
+        return cast.move != null && cast.move != SpecialMove.CHASE_OFF && !isOffForTest(player) && FlashGauge.isLockedBeforeThisBlow(player) && !Zone.isFull(player)
             && SorceryPlayers.fightingStyleInUse(player).filter(style -> FlashMove.canDeliver(cast.move, style)).isPresent();
     }
 
     /** The same just before a blow takes this one's health: is the new part of any use against him? If not, the form steps back here. */
     static boolean keepsTheEnergyBack(ServerPlayer player, SpecialCast cast, @Nullable LivingEntity target) {
-        if (leavesItToTheBlackFlash(player, cast)) {
+        if (leavesItToTheBlackFlash(player, cast) || cast.flipsFar && FlashGauge.isLockedBeforeThisBlow(player)) {
+            // Also the push-off before a long rush that will be one: its own impact would come a second later, right into it.
             return true;
         }
         ServerPlayerPatch patch = target != null && carriesTheEnergy(player, cast) && !cast.focusSpent ? EpicFightCapabilities.getServerPlayerPatch(player) : null;

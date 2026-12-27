@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
+import java.util.function.DoubleSupplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -136,6 +137,8 @@ public final class DivergentFist {
 
     /** The second impacts that are on their way. */
     private static final Map<ServerPlayer, DelayedQueue<Pending>> WAITING = new WeakHashMap<>();
+
+    private static final DoubleSupplier NOTHING_MORE = () -> 0.0;
 
     /** True only while {@link #strike} is dealing the second impact's damage. */
     private static boolean striking;
@@ -465,7 +468,7 @@ public final class DivergentFist {
             LivingEntity target = pending.target();
             boolean targetInReach = target.isAlive() && target.level() == player.level();
             switch (DivergentFistRules.whenDue(player.isAlive(), targetInReach)) {
-                case STRIKE -> strike(player, target, pending.step(), pending.focusSpent(), gameTime - pending.punchedAt(), true, false, false, true);
+                case STRIKE -> strike(player, target, pending.step(), pending.focusSpent(), gameTime - pending.punchedAt(), true, false, false, true, NOTHING_MORE);
                 case FOCUS_BACK -> {
                     // Another punch of the combo, or anything else, finished the target during
                     // the wait. The Focus was not used, so it goes back (roadmap question 85).
@@ -495,7 +498,7 @@ public final class DivergentFist {
      * @param focusSpent the share of the Focus the fist hit took, for the same line
      */
     public static Impact strike(ServerPlayer player, LivingEntity target, StyleStep step, float focusSpent) {
-        return strike(player, target, step, focusSpent, -1L, true, false, false, true);
+        return strike(player, target, step, focusSpent, -1L, true, false, false, true, NOTHING_MORE);
     }
 
     /**
@@ -505,7 +508,7 @@ public final class DivergentFist {
      * @param countsAsAKill false when this wave has killed somebody already: it is one kill for the style ladder
      */
     public static Impact strikeInAWave(ServerPlayer player, LivingEntity target, StyleStep step, float energy, boolean countsAsAKill) {
-        return strike(player, target, step, energy, -1L, countsAsAKill, false, false, false);
+        return strike(player, target, step, energy, -1L, countsAsAKill, false, false, false, NOTHING_MORE);
     }
 
     /**
@@ -551,6 +554,34 @@ public final class DivergentFist {
         }
     }
 
+    /**
+     * Server. The blow of a special that lands in this tick is a Black Flash, and that is its energy: when a second impact would follow it, none
+     * does, and the Focus it took comes back.
+     */
+    public static void noImpactFollows(ServerPlayer player, LivingEntity target) {
+        long now = player.level().getGameTime();
+        // The blow is heard of here before or after this class has put the impact on its list.
+        Armed armed = ARMED.get(player);
+        DelayedQueue<Pending> queue = WAITING.get(player);
+        float paid;
+        if (armed != null && armed.target() == target && armed.gameTime() == now) {
+            ARMED.remove(player);
+            paid = armed.paid();
+        } else {
+            Optional<Pending> waiting = queue == null ? Optional.empty()
+                : queue.takeFirst(pending -> pending.target() == target && pending.punchedAt() == now);
+            if (waiting.isEmpty()) {
+                return;
+            }
+            if (queue.isEmpty()) {
+                WAITING.remove(player);
+            }
+            paid = waiting.get().paid();
+        }
+        SpecialBlows.focusGivenBack(player);
+        FightLog.note(player, "The Black Flash is the energy of this blow. Focus given back: " + percent(giveFocusBack(player, paid)) + "%.");
+    }
+
     // =====================================================================
     // 4. The timed hit: the energy lands with the fist
     // =====================================================================
@@ -564,10 +595,11 @@ public final class DivergentFist {
      *
      * @param now            the game time of the tap, for the line a tester reads
      * @param stillInTheBlow he is still in the clip of that punch: then he is held with the enemy for a moment
+     * @param more           damage that lands together with this energy. Asked only when it is certain that the energy goes in
      * @return the impact; empty when the Focus holds less than a share, and then nothing was taken
      */
     static Optional<Impact> strikeWithTheFist(ServerPlayer player, LivingEntity target, long punchedAt, long now,
-                                              boolean stillInTheBlow) {
+                                              boolean stillInTheBlow, DoubleSupplier more) {
         DelayedQueue<Pending> queue = WAITING.get(player);
         Optional<Pending> waiting = queue == null ? Optional.empty()
             : queue.takeFirst(pending -> pending.target() == target && pending.punchedAt() == punchedAt);
@@ -576,7 +608,7 @@ public final class DivergentFist {
         }
         if (waiting.isPresent()) {
             return Optional.of(strike(player, target, waiting.get().step(), waiting.get().focusSpent(), now - punchedAt,
-                true, true, stillInTheBlow, true));
+                true, true, stillInTheBlow, true, more));
         }
         SorceryData data = SorceryPlayers.get(player);
         StyleStep step = data.getStyleStep();
@@ -591,7 +623,7 @@ public final class DivergentFist {
         data.setFocus(plan.focusLeft());
         // He has found the key: the line that shows it is not needed any more.
         data.setKnowsEnergyKey(true);
-        return Optional.of(strike(player, target, step, plan.focusSpent(), now - punchedAt, true, true, stillInTheBlow, true));
+        return Optional.of(strike(player, target, step, plan.focusSpent(), now - punchedAt, true, true, stillInTheBlow, true, more));
     }
 
     /**
@@ -604,9 +636,11 @@ public final class DivergentFist {
      * @param stillInTheBlow  only for a timed hit: he is still in the clip of the punch, and is held with the enemy
      * @param afterAFist      it follows one punch of his, and is not one of the many of a wave: only then the bowl of the
      *                        Focus is heard with a short one
+     * @param more            damage that lands together with this energy ({@link #strikeWithTheFist})
      */
     private static Impact strike(ServerPlayer player, LivingEntity target, StyleStep step, float focusSpent,
-                                 long ticksSincePunch, boolean countsAsAKill, boolean timed, boolean stillInTheBlow, boolean afterAFist) {
+                                 long ticksSincePunch, boolean countsAsAKill, boolean timed, boolean stillInTheBlow, boolean afterAFist,
+                                 DoubleSupplier more) {
         if (!player.isAlive() || !target.isAlive() || target.level() != player.level()) {
             FightLog.add(player, FightLogText.secondImpactLost(false), "The target is gone, or the player died.");
             return Impact.MISSED;
@@ -619,6 +653,7 @@ public final class DivergentFist {
         if (timed) {
             damage = TimedHitRules.damage(damage, SorceryConfig.TIMED_HIT.tuning());
         }
+        damage += (float) more.getAsDouble();
         // Asked before the damage: a mob that is dead a moment later is no longer "being fought".
         FightVerdict fight = CombatTracker.verdict(player, target);
         // Absorption hearts (the yellow ones) are counted with the health: damage they soak up is damage dealt.

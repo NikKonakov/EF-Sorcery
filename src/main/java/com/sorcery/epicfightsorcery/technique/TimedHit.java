@@ -311,7 +311,13 @@ public final class TimedHit {
         boolean stillInTheBlow = Objects.equals(clipOfBlow(player), touch.clip());
         // Asked before the energy lands: whoever is dead is in no fight any more.
         boolean realEnemy = CombatTracker.verdict(player, target).counts();
-        Optional<DivergentFist.Impact> impact = DivergentFist.strikeWithTheFist(player, target, touch.at(), now, stillInTheBlow);
+        // Whether it is a Black Flash, and whether it is the very first one.
+        boolean[] flash = {false, false};
+        Optional<DivergentFist.Impact> impact = DivergentFist.strikeWithTheFist(player, target, touch.at(), now, stillInTheBlow, () -> {
+            flash[1] = FlashStep.comesWithTheFist(player, realEnemy);
+            flash[0] = flash[1] || touch.mayFlash();
+            return flash[0] ? BlackFlash.energyWithTheFist(player) : 0.0;
+        });
         if (impact.isEmpty()) {
             // Less than a share in the Focus: the touch stays, in case the Focus grows within the window.
             LAST.put(player, "in time, but the Focus holds less than a share");
@@ -320,11 +326,8 @@ public final class TimedHit {
         }
         TOUCHES.remove(player);
         landed(player, target, impact.get(), Math.max(0L, now - touch.at()));
-        if (impact.get().landed()) {
-            boolean first = FlashStep.comesWithTheFist(player, realEnemy);
-            if (first || touch.mayFlash()) {
-                BlackFlash.landsWithTheFist(player, target, stillInTheBlow, first);
-            }
+        if (impact.get().landed() && flash[0]) {
+            BlackFlash.landsWithTheFist(player, target, stillInTheBlow, flash[1]);
         }
         return true;
     }

@@ -262,6 +262,8 @@ public final class BlackFlash {
         if (target.isAlive()) {
             DivergentFist.energyLands(player, target, energy);
         }
+        // That was his energy: a second impact of the same blow would be a third one.
+        DivergentFist.noImpactFollows(player, target);
         SpecialCooldowns.clear(player);
         StyleDefense.restsAreOver(player);
 
@@ -333,8 +335,8 @@ public final class BlackFlash {
 
     /**
      * Server. A Black Flash that comes with an ordinary attack whose energy was timed ({@code technique/TimedHit}): the very first one, with any of
-     * them, and later ones with the last hit of a series ({@link #mayEndTheSeries}). The enemy stays where he stands, as after a special out of
-     * the middle of a series, and the next series can begin. The picture of the two begins when his arm is there and not at the touch, which
+     * them, and later ones with the last hit of a series ({@link #mayEndTheSeries}). Its damage has landed with that energy
+     * ({@link #energyWithTheFist}). The enemy stays where he stands, as after a special out of the middle of a series, and the next series can begin. The picture of the two begins when his arm is there and not at the touch, which
      * is up to a tenth of a second earlier ({@code fist/StruckPicture}). As long as it stands the clip of his attack stands too
      * ({@code fist/BlowPause}) and goes on from the same pose. Neither of them can be
      * hurt meanwhile, and he begins no new attack ({@link #beforePunch}), no special ({@link SpecialPress#moveNow}) and no other skill
@@ -354,10 +356,6 @@ public final class BlackFlash {
         } else {
             FlashGauge.spent(player, null);
             Zone.flashLanded(player, Optional.empty(), seconds);
-        }
-        float energy = FlashStrike.extraDamage(SorceryConfig.BALANCE.plainPunch(SorceryPlayers.get(player).getFightingStyle()), FlashMove.Type.EXTENDER, tuning);
-        if (target.isAlive()) {
-            DivergentFist.energyLands(player, target, energy);
         }
         SpecialCooldowns.clear(player);
         StyleDefense.restsAreOver(player);
@@ -382,7 +380,13 @@ public final class BlackFlash {
                 target.addEffect(new MobEffectInstance(SorceryEffects.BLACK_FLASH_MARK, marked, 0, false, false, true), player);
             }
         }
-        FightLog.add(player, "Black Flash: a timed hit", "The energy adds " + Math.round(energy * 10.0F) / 10.0F + " before armor. He staggers where he stands.");
+        FightLog.add(player, "Black Flash: a timed hit", "The energy adds " + Math.round(energyWithTheFist(player) * 10.0F) / 10.0F + " before armor. He staggers where he stands.");
+    }
+
+    /** What the energy of a timed hit is worth more when it is a Black Flash. The two land as one: he sees the fist and one strong blow after it. */
+    public static float energyWithTheFist(ServerPlayer player) {
+        return FlashStrike.extraDamage(SorceryConfig.BALANCE.plainPunch(SorceryPlayers.get(player).getFightingStyle()), FlashMove.Type.EXTENDER,
+            SorceryConfig.FLASH.strikeTuning());
     }
 
     /** Real seconds until his clip shows this picture; 0 when it is past it. */

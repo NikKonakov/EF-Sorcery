@@ -15,6 +15,7 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
+import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.registry.FoldingSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
@@ -43,6 +44,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -672,6 +674,40 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
+    /**
+     * As a Black Flash the long rush hurts him with its blow and with the energy of the Black Flash, and before it there was the kick. Neither of the
+     * two has a second impact, so nothing is taken from the Focus. So it is too when Focus was pressed only in the flip.
+     */
+    @GameTest(template = "empty")
+    public static void aLongRushThatIsABlackFlashHasNoSecondImpacts(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 26, null);
+        for (int pressedAt : new int[] {BEFORE, 10}) {
+            FlashBlowsGameTests.Hurts[] hurts = {null};
+            int[] waiting = {-1};
+            Rushed seen = pushOff(helper, StyleStep.BLACK_FLASH, 1.0F, pressedAt, (patch, husk) -> {
+                ServerPlayer player = patch.getOriginal();
+                patch.toEpicFightMode(false);
+                FlashGauge.forget(player);
+                SorceryPlayers.get(player).setFlow(1.0F);
+                FlashGauge.tick(player);
+                FlashGauge.tick(player);
+                Rushed[] rushed = {null};
+                hurts[0] = FlashBlowsGameTests.Hurts.of(husk, all -> rushed[0] = flipAndRush(patch, husk, pressedAt, Meanwhile.STAYS));
+                waiting[0] = DivergentFist.waiting(player);
+                patch.toVanillaMode(false);
+                FlashGauge.forget(player);
+                return rushed[0];
+            });
+            if (!seen.rushed() || seen.missed() || seen.blows() != 2 || hurts[0].energies() != 1 || waiting[0] != 0 || seen.focusLeft() < 0.998F) {
+                wrong.add("pressed in tick " + pressedAt + ": " + seen + ", hurt with energy " + hurts[0].energies() + " times, second impacts on their way " + waiting[0]);
+            }
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 26, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
     /** With nobody left there he flies on, falls and slides; an edge or a wall on his way stops him. */
     @GameTest(template = "empty")
     public static void aLongRushAtNobodyRollsOnAndStopsAtEdgesAndWalls(GameTestHelper helper) {
@@ -705,6 +741,10 @@ public final class ChaseGameTests {
 
     /** @param pressedAt the tick of the flip in which the energy key goes down */
     private static Rushed pushOff(GameTestHelper helper, StyleStep step, float focus, int pressedAt, Meanwhile meanwhile) {
+        return pushOff(helper, step, focus, pressedAt, (patch, husk) -> flipAndRush(patch, husk, pressedAt, meanwhile));
+    }
+
+    private static Rushed pushOff(GameTestHelper helper, StyleStep step, float focus, int pressedAt, BiFunction<ServerPlayerPatch, Mob, Rushed> does) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_rush");
         ServerPlayer player = patch.getOriginal();
         SorceryPlayers.get(player).setStyleStep(step);
@@ -720,7 +760,7 @@ public final class ChaseGameTests {
         husk.setPos(PUSHES_OFF.add(0.0, 0.0, NEAR));
         husk.setOnGround(true);
         Rushed seen = SpecialMoveGameTests.withItsWay(SorcerySpecials.CHASE_OFF,
-            () -> SpecialMoveGameTests.withItsWay(SorcerySpecials.CHASE_OFF_FAR, () -> flipAndRush(patch, husk, pressedAt, meanwhile)));
+            () -> SpecialMoveGameTests.withItsWay(SorcerySpecials.CHASE_OFF_FAR, () -> does.apply(patch, husk)));
         husk.discard();
         leave(patch);
         return seen;
