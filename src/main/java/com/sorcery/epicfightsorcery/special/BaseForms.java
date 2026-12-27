@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SpecialClips;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
@@ -182,9 +183,6 @@ final class BaseForms {
 
     /** The second heel: it belongs to the place and comes by itself, whatever Base does meanwhile. */
     private static final class Heel implements LeftBehind {
-        /** The stand-in ring on the floor shows every so many ticks where it will come down. */
-        private static final int RING_EVERY = 4;
-
         private final SecondHeel first;
         private final ServerLevel level;
         private final float paid;
@@ -195,6 +193,8 @@ final class BaseForms {
             this.level = owner.serverLevel();
             this.paid = paid;
             this.ticksLeft = ticksLeft;
+            // Everybody sees where it will come down.
+            SpecialFx.energyStands(owner, first.place, first.radius, ticksLeft);
         }
 
         @Override
@@ -207,9 +207,6 @@ final class BaseForms {
                 return false;
             }
             if (--ticksLeft > 0) {
-                if (ticksLeft % RING_EVERY == 0) {
-                    GroundWave.standInRing(level, first.place, first.radius);
-                }
                 return true;
             }
             falls(player);

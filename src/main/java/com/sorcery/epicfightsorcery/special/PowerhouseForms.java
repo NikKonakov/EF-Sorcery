@@ -718,7 +718,7 @@ final class PowerhouseForms {
 
     /** It belongs to the place, whatever he does meanwhile. */
     private static final class Crater implements LeftBehind {
-        /** So long the slowness lasts after the last step in it, so often it is given anew, and so often the stand-in ring shows its edge. */
+        /** So long the slowness lasts after the last step in it, so often it is given anew. */
         private static final int SLOW_TICKS = 10;
         private static final int EVERY = 4;
 
@@ -730,6 +730,7 @@ final class PowerhouseForms {
             this.level = owner.serverLevel();
             this.middle = middle;
             this.ticksLeft = (int) Math.round(SorceryConfig.STRENGTHENED.craterSeconds.get() * 20.0);
+            SpecialFx.energyStands(owner, middle, SorceryConfig.STRENGTHENED.craterBlocks.get(), ticksLeft);
         }
 
         @Override
@@ -744,7 +745,6 @@ final class PowerhouseForms {
                         other.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SLOW_TICKS, SorceryConfig.STRENGTHENED.craterSlowness.get() - 1, false, false), player);
                     }
                 }
-                GroundWave.standInRing(level, middle, radius);
             }
             return true;
         }

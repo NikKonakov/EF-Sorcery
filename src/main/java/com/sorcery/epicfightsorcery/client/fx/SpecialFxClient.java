@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
+import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
@@ -101,6 +102,7 @@ public final class SpecialFxClient {
             case BLOW_LED_AWAY -> BlowLedAway.at(level.getEntity(payload.playerId()), struck(level, payload),
                 payload.targets().size() < 2 ? null : level.getEntity(payload.targets().get(1)), payload.durationTicks(), payload.seed());
             case CAME_BACK -> WallThrowsBack.at(level, struck(level, payload), new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.seed());
+            case ENERGY_RUNS_OUT, ENERGY_STANDS -> BlocksOnTheFloor.at(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach(), payload.moment() == FxMoment.ENERGY_RUNS_OUT, payload.durationTicks(), payload.seed());
             case PIERCED -> PierceRays.at(level, payload.targets(), payload.seed());
             case SHOT_TURNS_ROUND -> ShotSentBack.at(level, payload.targets(), new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.reach(), payload.seed());
             case OWES_BLOWS -> DebtSigns.of(level.getEntity(payload.playerId()), struck(level, payload), payload.blow(), payload.strength(), payload.durationTicks());

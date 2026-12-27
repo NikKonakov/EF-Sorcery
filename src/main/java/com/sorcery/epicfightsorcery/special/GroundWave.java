@@ -7,12 +7,12 @@ import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,8 +29,6 @@ import net.minecraft.world.phys.Vec3;
 final class GroundWave implements LeftBehind {
 
     private static final int TICKS_PER_SECOND = 20;
-    /** Dots of the stand-in ring for each block of its radius. */
-    private static final double DOTS_PER_BLOCK = 5.0;
 
     private final ServerLevel level;
     private final Vec3 middle;
@@ -68,17 +66,17 @@ final class GroundWave implements LeftBehind {
         if (!player.isAlive() || player.level() != level) {
             return false;
         }
+        int lasts = Math.max(1, (int) Math.round(SorceryConfig.SPECIAL.chargedWaveSeconds.get() * TICKS_PER_SECOND));
         if (age == 0) {
             leave(player);
+            SpecialFx.energyRunsOut(player, middle, reach, lasts);
         }
-        int lasts = Math.max(1, (int) Math.round(SorceryConfig.SPECIAL.chargedWaveSeconds.get() * TICKS_PER_SECOND));
         double front = SpecialRules.frontOfWave(reach, age, lasts);
         for (LivingEntity other : enemiesWithin(player, middle, front)) {
             if (met.add(other)) {
                 hit(player, other);
             }
         }
-        standInRing(level, middle, front);
         age++;
         return age < lasts;
     }
@@ -101,15 +99,5 @@ final class GroundWave implements LeftBehind {
             SpecialEffects.push(other, SorceryConfig.SPECIAL.chargedPushBlocks.get().floatValue(), middle);
         }
         HoldStun.seriesOver(other);
-    }
-
-    /** STAND-IN, to be replaced by the mod's own effect: vanilla's violet sparks on a ring over the floor. */
-    static void standInRing(ServerLevel level, Vec3 middle, double front) {
-        int dots = (int) Math.ceil(front * DOTS_PER_BLOCK);
-        for (int dot = 0; dot < dots; dot++) {
-            double angle = 2.0 * Math.PI * dot / dots;
-            level.sendParticles(ParticleTypes.WITCH, middle.x + Math.cos(angle) * front, middle.y + 0.15, middle.z + Math.sin(angle) * front,
-                1, 0.05, 0.05, 0.05, 0.0);
-        }
     }
 }

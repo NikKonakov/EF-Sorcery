@@ -263,6 +263,22 @@ public final class SpecialFx {
             player.level().getGameTime(), player.getRandom().nextInt()));
     }
 
+    /** Server. A wave of cursed energy runs over the floor. @param ticks until it is at its edge */
+    public static void energyRunsOut(ServerPlayer player, Vec3 middle, double reach, int ticks) {
+        onTheFloor(player, FxMoment.ENERGY_RUNS_OUT, middle, reach, ticks);
+    }
+
+    /** Server. Something of a move stays at a place: its edge is seen for so many ticks. */
+    public static void energyStands(ServerPlayer player, Vec3 middle, double radius, int ticks) {
+        onTheFloor(player, FxMoment.ENERGY_STANDS, middle, radius, ticks);
+    }
+
+    private static void onTheFloor(ServerPlayer player, FxMoment moment, Vec3 middle, double reach, int ticks) {
+        send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
+            middle.x, middle.y, middle.z, 0.0F, 0.0F, 0.0F, (float) reach, 0.0F, 0.0F, 0.0F, ticks,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
     /** "Tracking" = the players whose client knows this player, normally everyone who can see them. "AndSelf" adds the player. */
     private static void send(ServerPlayer player, SpecialFxPayload payload) {
         lastSent = payload;

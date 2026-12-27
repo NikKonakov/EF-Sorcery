@@ -59,8 +59,7 @@ final class SlabRing implements DrawnEffect {
                 Vec3 foot = floor.add(out.scale(radius + 0.2 * random.nextDouble() - 0.1));
                 BlockPos below = BlockPos.containing(foot.x, foot.y - 0.2, foot.z);
                 BlockState ground = level.getBlockState(below);
-                // None in the air beyond an edge and none in a wall; a carpet is no wall.
-                if (!ground.getCollisionShape(level, below).isEmpty() && level.getBlockState(below.above()).getCollisionShape(level, below.above()).max(Direction.Axis.Y) < 0.5) {
+                if (isFloor(level, foot)) {
                     slabs.add(new Slab(foot, out, RUNS * radius / reach, 0.20 + 0.10 * random.nextDouble(), (0.34 + 0.10 * radius / reach) * (0.8 + 0.4 * random.nextDouble()),
                         i % GROUND_EVERY == 0 ? ground.getMapColor(level, below).col : -1, LevelRenderer.getLightColor(level, below.above())));
                 }
@@ -75,6 +74,12 @@ final class SlabRing implements DrawnEffect {
                     EffectColors.CURSED_ENERGY, random), RUNS * Math.min(1.0, way.length() / reach)));
             }
         }
+    }
+
+    /** None in the air beyond an edge and none in a wall; a carpet is no wall. */
+    static boolean isFloor(ClientLevel level, Vec3 foot) {
+        BlockPos below = BlockPos.containing(foot.x, foot.y - 0.2, foot.z);
+        return !level.getBlockState(below).getCollisionShape(level, below).isEmpty() && level.getBlockState(below.above()).getCollisionShape(level, below.above()).max(Direction.Axis.Y) < 0.5;
     }
 
     @Override

@@ -57,5 +57,9 @@ public enum FxMoment {
     /** A blow has gone through the first target and scratched the others. */
     PIERCED,
     /** A parried shot, the first target, stops at his arm and flies off into the second one in a moment. The place is where his arm meets it, the direction the way to that one and the reach how fast it will fly. */
-    SHOT_TURNS_ROUND
+    SHOT_TURNS_ROUND,
+    /** A wave of energy runs over the floor from the place to the reach, and is there at the end of the moment. */
+    ENERGY_RUNS_OUT,
+    /** Energy stands on the floor at this reach from the place for the length of the moment: the edge of something that still counts there. */
+    ENERGY_STANDS
 }
