@@ -42,6 +42,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.data.reloader.SkillReloadListener;
 import yesman.epicfight.api.utils.AttackResult;
+import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
 import yesman.epicfight.registry.entries.EpicFightSkills;
 import yesman.epicfight.server.commands.PlayerSkillCommand;
@@ -214,6 +215,9 @@ public final class CeGuardGameTests {
         data.awaken();
         SorcererSkills.settle(player);
         ServerPlayerPatch patch = patchOf(helper, player);
+        // The guard that broke in the case before this one has left him staggering.
+        patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+        patch.setStamina(patch.getMaxStamina());
         // Every blow of a series on the guard costs more than the one before it.
         slotOf(helper, player).getDataManager().setData(EpicFightSkillDataKeys.PENALTY, 0.0F);
         if (EnergySkill.THORNS.isOnFor(player) != what.equals("thorns too")) {
