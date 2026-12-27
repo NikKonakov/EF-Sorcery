@@ -4,15 +4,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.book.GuideMove;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.flash.FlashMove.Situation;
 import com.sorcery.epicfightsorcery.flash.FlashMove.Type;
 import com.sorcery.epicfightsorcery.special.SpecialCooldown;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 /** Which blows can be a Black Flash. Each name is a sentence about the game. */
@@ -34,6 +37,29 @@ class FlashMoveTest {
     @Test
     void theBrawlerHasLiverBlowCounterBarrageAndFinalBlow() {
         assertEquals(List.of(FlashMove.LIVER_BLOW, FlashMove.COUNTER_BARRAGE, FlashMove.FINAL_BLOW), FlashMove.of(FightingStyle.STEP_IN));
+    }
+
+    /** The guide in the book marks them: every one of the eleven has a line there, and the answer stance strikes the blows of Return Blow. */
+    @Test
+    void everyOneOfThemStandsMarkedInTheGuide() {
+        for (FightingStyle style : FightingStyle.values()) {
+            Set<SpecialMove> marked = GuideMove.of(style, SpecialHit::breaksBlockByDefault).stream().filter(GuideMove::flash).filter(move -> !move.isHit()).map(GuideMove::special).collect(Collectors.toSet());
+            Set<SpecialMove> deliver = Arrays.stream(SpecialMove.values()).filter(move -> FlashMove.canDeliver(move.strikesAs(), style)).collect(Collectors.toSet());
+            if (style == FlashMove.LONG_RUSH.style()) {
+                deliver.add(SpecialMove.CHASE_OFF);
+            }
+            assertEquals(deliver, marked, style.id());
+            assertEquals(FlashMove.of(style).size(), marked.stream().map(SpecialMove::strikesAs).distinct().count(), style.id());
+        }
+    }
+
+    /** Of the ordinary hits only the last one of the series can be one, and the guide has one line for the series. */
+    @Test
+    void ofTheOrdinaryHitsOnlyTheSeriesIsMarked() {
+        for (FightingStyle style : FightingStyle.values()) {
+            assertEquals(List.of("combo"), GuideMove.of(style, SpecialHit::breaksBlockByDefault).stream().filter(GuideMove::isHit).filter(GuideMove::flash)
+                .map(move -> move.line().id().replaceFirst(".*[._]", "")).toList(), style.id());
+        }
     }
 
     @Test

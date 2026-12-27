@@ -49,6 +49,8 @@ public final class EffectSwitches {
     /** Off for every player: it is Epic Fight's own cloud, to compare. So it is not one of {@link #ALL}. */
     public static final ClientSwitch DUST = ClientSwitch.offUntilAsked("dust", "Dust", "Epic Fight's grey smoke over a floor that cracks widely, as it was before. Off, only stones fly");
 
+    public static final ClientSwitch BURNING_NAMES = ClientSwitch.of("names", "Burning names", "On the Moves page the names of the specials break up and burn while the energy key is held. Off, they only change");
+
     // Sounds, switched as they are about to be played (SwitchedSounds).
     public static final ClientSwitch ENERGY_VOICE = ClientSwitch.of("voice", "Voice of energy", "Cursed energy is heard where it is spent: at the Thorns, in the quick dash and under its steps, as an Outburst is taken and as it lands, at Pierce, the Ricochet, the Rubble and breaking free, and in the way into the plain style's stance. Off, that stance has the bowl of the Focus and the others are silent. The steps are heard only with the picture \"Quick legs\" on");
     public static final ClientSwitch FOCUS_AGAIN = ClientSwitch.of("focusagain", "Focus arrives", "The bowl of the Focus is heard once more as the short second impact lands");
@@ -64,7 +66,7 @@ public final class EffectSwitches {
 
     /** Every one of them, for the two buttons that switch all at once. */
     private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, FLASH_READY, FLASH_HIT, CATCH_SOUND, PARRY_SLIP, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_GAUGE, ZONE_WINGS,
-        SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR);
+        SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR, BURNING_NAMES);
 
     /** Whether all of them are on, or all of them off. */
     public static boolean areAll(boolean on) {

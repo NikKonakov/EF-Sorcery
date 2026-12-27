@@ -20,6 +20,15 @@ public final class SpecialIcons {
         return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, FOLDER + move.strikesAs().id() + ".png");
     }
 
+    /** The icon of what it becomes with Focus: its own, unless that is another move. */
+    public static ResourceLocation withFocus(SpecialMove move) {
+        return switch (move) {
+            case SLIDE -> ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "textures/gui/skills/weapon_innate/with_focus/vanishing_sprint.png");
+            case AIR_LARIAT -> of(SpecialMove.ELBOW_DROP);
+            default -> of(move);
+        };
+    }
+
     /** The icon of the style's Zone, of the same size. It is no special move, but the special key gives it out of a block. */
     public static ResourceLocation zone(FightingStyle style) {
         return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, ZONE_FOLDER + style.commandWord() + ".png");

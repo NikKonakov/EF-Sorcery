@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.book;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.book.BookMove;
 import com.sorcery.epicfightsorcery.book.BookMove.Group;
 import com.sorcery.epicfightsorcery.book.BookMove.When;
@@ -8,17 +9,29 @@ import com.sorcery.epicfightsorcery.book.MoveOrder;
 import com.sorcery.epicfightsorcery.book.MoveOrder.Section;
 import com.sorcery.epicfightsorcery.book.MoveTrait;
 import com.sorcery.epicfightsorcery.book.MovesPage;
+import com.sorcery.epicfightsorcery.book.StylePage;
 import com.sorcery.epicfightsorcery.client.EmptySlotClient;
 import com.sorcery.epicfightsorcery.client.FistsInBattle;
+import com.sorcery.epicfightsorcery.client.charge.ChargeKey;
+import com.sorcery.epicfightsorcery.client.fx.EffectSwitches;
+import com.sorcery.epicfightsorcery.client.ui.FlashSign;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
+import com.sorcery.epicfightsorcery.client.ui.UiTheme;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.Strengthened;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.ObjIntConsumer;
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -30,6 +43,9 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  * ({@link MoveOrder}, {@link MoveOrderMenu}), in two columns, and at the foot the keys. A special has the icon of its slot, when it comes, and small
  * signs for what else it is good for ({@link TraitSign}); an ordinary hit is one line. The moves are {@link GuideMove}'s.
  * <p>
+ * While the energy key is held the specials stand there as they are with Focus ({@link FocusShown}): the name of what it becomes, and below it what
+ * is new about it. Whatever has no such form steps back. A bolt marks what can be a Black Flash.
+ * <p>
  * The page says when and what. What is special about a move stands on the cursor, as a {@link HintTable}, and so does what a sign means.
  */
 final class MovesView {
@@ -37,17 +53,22 @@ final class MovesView {
     // The page below its title, in GUI pixels from the page's corner.
     static final int LEFT = 10;
     static final int WIDTH = 280;
-    static final int TOP = 28;
+    static final int TOP = 27;
     static final int BOTTOM = 178;
     /** The keys at the foot, in two columns: a name and its key. */
-    private static final int KEYS_Y = BOTTOM - 25;
+    private static final int KEYS_Y = BOTTOM - 31;
     private static final int KEYS_X = 6;
     private static final int SECOND_KEYS_X = 156;
     private static final int HIT_KEY_X = 61;
     private static final int KEY_NAME_WIDTH = 72;
     private static final int KEY_WIDTH = 60;
     private static final int KEY_ROW = 13;
-    private static final int KEYS_HEAD = 15;
+    private static final int KEYS_HEAD = 14;
+    /** The last line: what the bolt means, and what the energy key does here. */
+    private static final int LEGEND_Y = KEYS_Y + 37;
+    private static final int FOCUS_LEGEND_X = 132;
+    static final int FLASH_LEGEND_WIDTH = FOCUS_LEGEND_X - FlashSign.WIDTH - 6;
+    static final int FOCUS_LEGEND_WIDTH = WIDTH - FOCUS_LEGEND_X;
 
     private static final int COLUMN_GAP = 10;
     private static final int COLUMN = (WIDTH - COLUMN_GAP) / 2;
@@ -68,6 +89,11 @@ final class MovesView {
     /** The line of the first heading ends before the funnel. */
     static final int HEAD_WIDTH = TEXT_WIDTH - MoveOrderMenu.SIZE;
     private static final int SPACE = 5;
+    /** Between a name and its bolt. */
+    private static final int FLASH_GAP = 3;
+    /** The longest name that leaves room for the bolt. */
+    static final int NAME_WIDTH = TEXT_WIDTH - FLASH_GAP - FlashSign.WIDTH;
+    private static final float FAINT = 0.35F;
 
     private static final int SOLID = 0xFF000000;
     private static final String TEXT = "book.epicfight_sorcery.moves.";
@@ -85,19 +111,32 @@ final class MovesView {
     private final MoveOrder order;
     private final List<List<Section>> columns;
     private final List<BookMove> lines;
+    private final FocusShown focus;
+    private final boolean flashIsOpen;
+    /** The specials that become something else with Focus, with the names that turn. */
+    private final Map<SpecialMove, BurningName> withFocus = new EnumMap<>(SpecialMove.class);
     private final int left;
     private final int top;
     /** Filled anew by every drawing. The first one under the cursor counts. */
     private final List<Spot> spots = new ArrayList<>();
 
-    /** @param left the page's corner on the screen */
-    MovesView(Font font, UiAccent accent, FightingStyle style, MoveOrder order, int left, int top) {
+    /**
+     * @param letters     of the game's font, for the names that burn; empty when another font takes its place
+     * @param flashIsOpen has he the step Black Flash? Before that the book does not say its name
+     * @param left        the page's corner on the screen
+     */
+    MovesView(Font font, UiAccent accent, FightingStyle style, MoveOrder order, FocusShown focus, Optional<FontLetters> letters, boolean flashIsOpen, int left, int top) {
         this.font = font;
         this.accent = accent;
         this.style = style;
         this.order = order;
         this.columns = columnsOf(order.sections(GuideMove.of(style, SorceryConfig.SPECIAL::breaksBlock)));
         this.lines = MovesPage.of(style);
+        this.focus = focus;
+        this.flashIsOpen = flashIsOpen;
+        this.columns.stream().flatMap(List::stream).flatMap(section -> section.moves().stream()).filter(move -> !move.isHit() && Strengthened.changes(move.special()))
+            .forEach(move -> this.withFocus.put(move.special(), new BurningName(font, letters, Component.translatable(move.line().nameKey()).getString(),
+                Component.translatable(move.line().focusNameKey()).getString(), move.special().ordinal())));
         this.left = left;
         this.top = top;
     }
@@ -145,33 +184,68 @@ final class MovesView {
         return TEXT_WIDTH - signs * SIGN_WIDTH;
     }
 
+    /** For a player who wants little motion, and for a tester: the names change at once and do not burn. */
+    private static boolean isStill() {
+        return Minecraft.getInstance().options.hideLightningFlash().get() || !EffectSwitches.BURNING_NAMES.isOn();
+    }
+
+    private boolean isWithFocus() {
+        return this.focus.isShown(isStill());
+    }
+
     void draw(GuiGraphics graphics) {
         this.spots.clear();
         int x = this.left + LEFT;
         // One dark ground for all texts: stars and dust would make them hard to read.
         graphics.fill(x - 4, this.top + TOP - 3, x + WIDTH + 4, this.top + BOTTOM + 14, BookColors.PLATE);
         for (List<Section> column : this.columns) {
-            this.drawColumn(graphics, column, x, this.top + TOP);
+            int left = x;
+            // First the names: their fire reaches up into the words above it, and those stay in front.
+            eachMove(column, this.top + TOP, (move, y) -> this.drawName(graphics, move, left, y));
+            this.drawColumn(graphics, column, left, this.top + TOP);
             x += COLUMN + COLUMN_GAP;
         }
         this.drawKeys(graphics, this.left + LEFT, this.top + KEYS_Y);
+        this.drawLegend(graphics, this.left + LEFT, this.top + LEGEND_Y);
     }
 
-    private void drawColumn(GuiGraphics graphics, List<Section> column, int x, int y) {
-        int free = ROOM - heightOf(column);
-        int gap = Math.clamp(free / Math.max(1, column.size() - 1), 0, WIDEST_GAP);
+    private void drawColumn(GuiGraphics graphics, List<Section> column, int x, int top) {
+        int gap = gapOf(column);
+        int y = top;
         for (Section section : column) {
             this.drawHead(graphics, section.head(), x, y);
+            y += heightOf(section) + gap;
+        }
+        eachMove(column, top, (move, at) -> {
+            if (move.isHit()) {
+                this.drawHit(graphics, move, x, at);
+            } else {
+                this.drawSpecial(graphics, move, x, at);
+            }
+        });
+    }
+
+    private static int gapOf(List<Section> column) {
+        return Math.clamp((ROOM - heightOf(column)) / Math.max(1, column.size() - 1), 0, WIDEST_GAP);
+    }
+
+    /** @param at is told each move and where it stands */
+    private static void eachMove(List<Section> column, int y, ObjIntConsumer<GuideMove> at) {
+        int gap = gapOf(column);
+        for (Section section : column) {
             y += HEAD;
             for (GuideMove move : section.moves()) {
-                if (move.isHit()) {
-                    this.drawHit(graphics, move, x, y);
-                } else {
-                    this.drawSpecial(graphics, move, x, y);
-                }
+                at.accept(move, y);
                 y += heightOf(move);
             }
             y += gap;
+        }
+    }
+
+    /** The name of a special that turns with Focus. */
+    private void drawName(GuiGraphics graphics, GuideMove move, int x, int y) {
+        if (this.withFocus.containsKey(move.special())) {
+            this.withFocus.get(move.special()).draw(graphics, x + TEXT_X, y, this.focus, isStill());
         }
     }
 
@@ -185,14 +259,32 @@ final class MovesView {
     }
 
     private void drawSpecial(GuiGraphics graphics, GuideMove move, int x, int y) {
+        BurningName name = this.withFocus.get(move.special());
+        boolean isWithFocus = this.isWithFocus();
+        boolean isFaint = isWithFocus && name == null;
+        if (isFaint) {
+            RenderSystem.enableBlend();
+            graphics.setColor(1.0F, 1.0F, 1.0F, FAINT);
+        }
         graphics.pose().pushPose();
         graphics.pose().translate(x, y, 0.0F);
         graphics.pose().scale(ICON_SCALE, ICON_SCALE, 1.0F);
-        graphics.blit(SpecialIcons.of(move.special()), 0, 0, 0.0F, 0.0F, StyleSign.SIZE, StyleSign.SIZE, StyleSign.SIZE, StyleSign.SIZE);
+        graphics.blit(isWithFocus ? SpecialIcons.withFocus(move.special()) : SpecialIcons.of(move.special()),
+            0, 0, 0.0F, 0.0F, StyleSign.SIZE, StyleSign.SIZE, StyleSign.SIZE, StyleSign.SIZE);
         graphics.pose().popPose();
-        graphics.drawString(this.font, Component.translatable(move.line().nameKey()), x + TEXT_X, y, BookColors.TEXT, false);
-        graphics.drawString(this.font, this.whenOf(move), x + TEXT_X, y + this.font.lineHeight, SOLID | this.accent.light(), false);
-        List<MoveTrait> signs = this.order.signsOf(move);
+        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        String shown = name == null ? Component.translatable(move.line().nameKey()).getString() : name.now(isWithFocus);
+        if (name == null) {
+            graphics.drawString(this.font, shown, x + TEXT_X, y, isFaint ? UiTheme.TEXT_OFF : BookColors.TEXT, false);
+        }
+        if (move.flash()) {
+            this.drawFlash(graphics, move, x + TEXT_X + this.font.width(shown) + FLASH_GAP, y - 1);
+        }
+        Component below = isWithFocus && name != null ? Component.translatable(move.line().focusShortKey()) : this.whenOf(move);
+        graphics.drawString(this.font, below, x + TEXT_X, y + this.font.lineHeight,
+            isFaint ? UiTheme.TEXT_OFF : isWithFocus ? BookColors.FOCUS : SOLID | this.accent.light(), false);
+        // With Focus the words below the name need the room, and some of the signs would no longer be true.
+        List<MoveTrait> signs = isWithFocus ? List.of() : this.order.signsOf(move);
         int sign = x + COLUMN - signs.size() * SIGN_WIDTH;
         for (MoveTrait trait : signs) {
             TraitSign.of(trait).draw(graphics, sign, y + SIGN_ROW);
@@ -202,12 +294,29 @@ final class MovesView {
         this.addMove(move, x, y);
     }
 
+    private void drawFlash(GuiGraphics graphics, GuideMove move, int x, int y) {
+        FlashSign.draw(graphics, x, y, this.flashIsOpen);
+        this.spots.add(new Spot(x - 1, y - 1, FlashSign.WIDTH + 2, FlashSign.HEIGHT + 1, () -> this.flashHint(move)));
+    }
+
+    private HintBox flashHint(GuideMove move) {
+        // With both, the Black Flash comes in place of the new part. The long rush is there only because it has been paid.
+        String text = move.isHit() ? "flash.series" : move.special() == SpecialMove.CHASE_OFF ? "flash.rush" : this.isWithFocus() ? "flash.focus" : "flash.desc";
+        return this.flashIsOpen
+            ? this.hintOf(Component.translatable(StylePage.LADDER.getLast().nameKey()), TEXT + text, ChargeKey.CHARGE.getTranslatedKeyMessage())
+            : new HintBox(this.font, this.accent).add(LivingMarks.line(this.font, LivingMarks.IN_A_NAME, LivingMarks.FIRST_OF_HINT_NAME), 0);
+    }
+
     private void drawHit(GuiGraphics graphics, GuideMove move, int x, int y) {
-        graphics.drawString(this.font, Component.translatable(move.line().nameKey()), x + TEXT_X, y, BookColors.TEXT_DIM, false);
+        boolean isFaint = this.isWithFocus();
+        graphics.drawString(this.font, Component.translatable(move.line().nameKey()), x + TEXT_X, y, isFaint ? UiTheme.TEXT_OFF : BookColors.TEXT_DIM, false);
+        if (move.flash()) {
+            this.drawFlash(graphics, move, x + TEXT_X + this.font.width(Component.translatable(move.line().nameKey())) + FLASH_GAP, y - 1);
+        }
         // The series is what a click always gives.
         if (move.line().when() != When.IN_A_ROW) {
             Component when = this.whenOf(move);
-            graphics.drawString(this.font, when, x + COLUMN - this.font.width(when), y, SOLID | this.accent.base(), false);
+            graphics.drawString(this.font, when, x + COLUMN - this.font.width(when), y, isFaint ? UiTheme.TEXT_OFF : SOLID | this.accent.base(), false);
         }
         this.addMove(move, x, y);
     }
@@ -217,7 +326,7 @@ final class MovesView {
     }
 
     private void addMove(GuideMove move, int x, int y) {
-        this.spots.add(new Spot(x, y, COLUMN, heightOf(move), () -> hintOf(this.font, this.accent, this.style, move)));
+        this.spots.add(new Spot(x, y, COLUMN, heightOf(move), () -> this.isWithFocus() ? this.hintWithFocus(move) : hintOf(this.font, this.accent, this.style, move)));
     }
 
     /** The two buttons of all moves in the head line, then what every Sorcerer has a key for, and the mode of Epic Fight without which none of the moves comes. */
@@ -238,6 +347,30 @@ final class MovesView {
                 this.spots.add(new Spot(left - 2, top - 3, KEY_NAME_WIDTH + KEY_WIDTH, KEY_ROW, () -> hintOf(this.font, this.accent, this.style, move)));
             }
         }
+    }
+
+    private void drawLegend(GuiGraphics graphics, int x, int y) {
+        FlashSign.draw(graphics, x, y - 1, this.flashIsOpen);
+        int words = x + FlashSign.WIDTH + FLASH_GAP;
+        if (this.flashIsOpen) {
+            graphics.drawString(this.font, Component.translatable(TEXT + "flash"), words, y, BookColors.TEXT_DIM, false);
+        } else {
+            // They stand still: there is no room above them for a hop.
+            graphics.drawString(this.font, "???", words, y, BookColors.MARK, false);
+        }
+        graphics.drawString(this.font, this.focusLegend(), x + FOCUS_LEGEND_X, y, BookColors.FOCUS, false);
+    }
+
+    private Component focusLegend() {
+        if (this.isWithFocus()) {
+            StyleStep from = SorceryConfig.SPECIAL.energyFrom();
+            // A setting may name the step that is still closed.
+            return Component.translatable(TEXT + "focus.on",
+                from == StyleStep.BLACK_FLASH && !this.flashIsOpen ? "???" : Component.translatable("book.epicfight_sorcery.style_step." + from.id()));
+        }
+        String text = TEXT + (SorceryConfig.ENERGY.keyToggle.get() ? "focus.press" : "focus.hold");
+        int room = FOCUS_LEGEND_WIDTH - this.font.width(Component.translatable(text, ""));
+        return Component.translatable(text, this.font.plainSubstrByWidth(ChargeKey.CHARGE.getTranslatedKeyMessage().getString(), room));
     }
 
     /** "Special", its key, and "hold" while that key also gives the ordinary hit. */
@@ -270,13 +403,23 @@ final class MovesView {
         return this.hintOf(Component.translatable(trait.nameKey()), trait.descriptionKey());
     }
 
-    private HintBox hintOf(Component name, String text) {
-        return new HintBox(this.font, this.accent).add(name, BookColors.GOLD, 0).add(Component.translatable(text), BookColors.TEXT, HintBox.GAP);
+    private HintBox hintOf(Component name, String text, Object... numbers) {
+        return new HintBox(this.font, this.accent).add(name, BookColors.GOLD, 0).add(Component.translatable(text, numbers), BookColors.TEXT, HintBox.GAP);
     }
 
     /** What the hint of a move says on this page. Beside a move to the side is no room for both of its moments, so they stand here. */
     private static HintBox hintOf(Font font, UiAccent accent, FightingStyle style, GuideMove move) {
         return hintOf(font, accent, style, move.line(), move.isToTheSide() ? row("when", Component.translatable(TEXT + "side_or_dodge")) : "");
+    }
+
+    /** The same for what it becomes. An ordinary hit and a special without such a form send the second impact, as before. */
+    private HintBox hintWithFocus(GuideMove move) {
+        BookMove line = move.line();
+        boolean changes = this.withFocus.containsKey(move.special());
+        String when = row("when", Component.translatable(move.isToTheSide() ? TEXT + "side_or_dodge" : line.when().aloneKey()));
+        String table = when + (changes ? Component.translatable(line.focusDescriptionKey(), numbersOf(line)).getString() : row("focus", Component.translatable(TEXT + "focus.impact")));
+        return new HintBox(this.font, this.accent).add(Component.translatable(changes ? line.focusNameKey() : line.nameKey()), changes ? BookColors.FOCUS : BookColors.GOLD, 0)
+            .tell(Component.literal(table), HintBox.GAP);
     }
 
     private static HintBox hintOf(Font font, UiAccent accent, FightingStyle style, BookMove move) {

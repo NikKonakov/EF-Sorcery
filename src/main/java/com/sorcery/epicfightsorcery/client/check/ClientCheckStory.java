@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.check;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.sorcery.epicfightsorcery.client.SkillKeyClient;
 import com.sorcery.epicfightsorcery.client.book.BookKeys;
 import com.sorcery.epicfightsorcery.client.book.SorceryBookScreen;
@@ -101,6 +102,7 @@ final class ClientCheckStory {
         story.edgeOfTheScreen();
         story.testMenu();
         story.book();
+        story.movesInTheBook();
     }
 
     private void world() {
@@ -549,6 +551,49 @@ final class ClientCheckStory {
             check.picture("book-style-" + (view - BOOK_TABS + 1));
         }
         closes();
+    }
+
+    /** The Moves page of every style as it is, while the names turn, and with the energy key held. */
+    private void movesInTheBook() {
+        for (FightingStyle style : FightingStyle.values()) {
+            // Before the step Black Flash the bolts are shadows.
+            check.command("sorcery stage " + (style == FightingStyle.DIVERGENT ? "mastery" : "black_flash"));
+            check.command("sorcery style " + style.commandWord());
+            check.pause(SECOND / 2);
+            check.tap(BookKeys.OPEN_BOOK);
+            opens(SorceryBookScreen.class);
+            presses(STYLE_TAB);
+            presses(STYLE_VIEWS.getFirst());
+            check.picture("moves-" + style.commandWord());
+            check.run("holds the energy key in the book", () -> onTheScreen(screen -> press(screen, true)));
+            check.pause(8);
+            check.picture("moves-" + style.commandWord() + "-turning");
+            check.pause(SECOND);
+            check.picture("moves-" + style.commandWord() + "-focus");
+            check.run("lets go of the energy key in the book", () -> onTheScreen(screen -> press(screen, false)));
+            closes();
+        }
+    }
+
+    private static void onTheScreen(Consumer<Screen> what) {
+        if (GAME.screen != null) {
+            what.accept(GAME.screen);
+        }
+    }
+
+    /** As the game tells a screen: there a key mapping is not asked. */
+    private static void press(Screen screen, boolean down) {
+        InputConstants.Key key = ChargeKey.CHARGE.getKey();
+        boolean isOfTheMouse = key.getType() == InputConstants.Type.MOUSE;
+        if (isOfTheMouse && down) {
+            screen.mouseClicked(0.0, 0.0, key.getValue());
+        } else if (isOfTheMouse) {
+            screen.mouseReleased(0.0, 0.0, key.getValue());
+        } else if (down) {
+            screen.keyPressed(key.getValue(), 0, 0);
+        } else {
+            screen.keyReleased(key.getValue(), 0, 0);
+        }
     }
 
     private void opens(Class<? extends Screen> screen) {

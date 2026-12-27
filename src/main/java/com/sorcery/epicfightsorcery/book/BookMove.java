@@ -100,6 +100,21 @@ public record BookMove(String id, Group group, When when, Key key, Press press) 
         return "book.epicfight_sorcery.move." + id;
     }
 
+    /** Its name with Focus. Only the specials that become something else have one ({@code special/Strengthened.changes}). */
+    public String focusNameKey() {
+        return this.nameKey() + ".focus";
+    }
+
+    /** What it does then, in a few words below its name. */
+    public String focusShortKey() {
+        return this.focusNameKey() + ".short";
+    }
+
+    /** The same as {@link #descriptionKey}, with Focus. */
+    public String focusDescriptionKey() {
+        return this.focusNameKey() + ".desc";
+    }
+
     /** What is special about it, as a table ({@code client/book/HintTable}): a few words for a hit, a miss, a block. */
     public String descriptionKey() {
         return this.nameKey() + ".desc";

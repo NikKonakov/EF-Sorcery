@@ -127,6 +127,11 @@ public enum FlashMove {
         return special.hits().stream().anyMatch(hit -> of(hit).filter(move -> move.style() == his).isPresent());
     }
 
+    /** For the book: can it be one, or what it goes over into? Push Off gives the long rush, which has no key of its own. */
+    public static boolean leadsToOne(SpecialMove special, FightingStyle his) {
+        return canDeliver(special, his) || special == SpecialMove.CHASE_OFF && LONG_RUSH.style() == his;
+    }
+
     /** The delivering moves of a style, the easiest situation first. */
     public static List<FlashMove> of(FightingStyle style) {
         return Arrays.stream(values()).filter(move -> move.style() == style)

@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.book;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 import com.sorcery.epicfightsorcery.book.BookRules;
 import com.sorcery.epicfightsorcery.book.BookState;
@@ -19,9 +20,13 @@ import com.sorcery.epicfightsorcery.client.book.backdrop.EnergyFlame;
 import com.sorcery.epicfightsorcery.client.book.backdrop.PathAura;
 import com.sorcery.epicfightsorcery.client.book.backdrop.PathBackdrop;
 import com.sorcery.epicfightsorcery.client.book.backdrop.StyleBackdrop;
+import com.sorcery.epicfightsorcery.client.charge.ChargeKey;
 import com.sorcery.epicfightsorcery.client.ui.UiButton;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.StyleChoiceRules;
+import javax.annotation.Nullable;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -125,6 +130,11 @@ public class SorceryBookScreen extends Screen {
     private StepDiagramView diagram;
     /** The guide to the moves; null while the Style page shows its steps, on the other tabs and for a Human. */
     private MovesView moves;
+    /** Kept while the page is made anew. */
+    private final FocusShown focusShown = new FocusShown();
+    /** Read once for this book, and not again with every new page. */
+    @Nullable
+    private Optional<FontLetters> letters;
     /** The funnel on that page and its window with the orders; null while the page shows something else. */
     private MoveOrderMenu orders;
     /** The kills with each special the next step still asks for, beside the steps; null while it asks for none. */
@@ -230,7 +240,13 @@ public class SorceryBookScreen extends Screen {
             this.initStyleTab(ordersOpen);
         }
         this.moves = stylePage && lastStyleView == StyleView.MOVES
-                ? new MovesView(this.font, this.look().accent(), this.shown.fightingStyle(), MoveOrderMenu.order(), this.left, this.top) : null;
+                ? new MovesView(this.font, this.look().accent(), this.shown.fightingStyle(), MoveOrderMenu.order(), this.focusShown, this.letters(),
+                    this.shown.style().step() >= StyleStep.BLACK_FLASH.place(), this.left, this.top) : null;
+        if (this.moves == null) {
+            this.focusShown.stop();
+        } else {
+            this.focusShown.isBack(SorceryConfig.ENERGY.keyToggle.get());
+        }
         this.diagram = this.shown.isSorcerer() && this.moves == null && this.styles == null ? this.createDiagram() : null;
         List<SpecialGoal> asked = this.shown.style().specials();
         this.killsLeft = stylePage && lastStyleView == StyleView.STEPS && !asked.isEmpty()
@@ -425,9 +441,17 @@ public class SorceryBookScreen extends Screen {
         }
     }
 
+    private Optional<FontLetters> letters() {
+        if (this.letters == null) {
+            this.letters = BurningName.letters(this.minecraft.getResourceManager());
+        }
+        return this.letters;
+    }
+
     @Override
     public void tick() {
         super.tick();
+        this.focusShown.tick();
         // A new snapshot is a new object, so comparing references is enough to notice it.
         BookState latest = ClientBookState.get();
         if (latest != this.shown && (latest.hasNew() || latest.awakeningUnseen())) {
@@ -468,7 +492,28 @@ public class SorceryBookScreen extends Screen {
             this.orders.close();
             return true;
         }
+        if (this.moves != null && ChargeKey.CHARGE.matches(keyCode, scanCode)) {
+            this.focusShown.press(SorceryConfig.ENERGY.keyToggle.get());
+            return true;
+        }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        if (ChargeKey.CHARGE.matches(keyCode, scanCode)) {
+            this.focusShown.letGo(SorceryConfig.ENERGY.keyToggle.get());
+        }
+        return super.keyReleased(keyCode, scanCode, modifiers);
+    }
+
+    /** The energy key is a mouse button as a rule. */
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (ChargeKey.CHARGE.matchesMouse(button)) {
+            this.focusShown.letGo(SorceryConfig.ENERGY.keyToggle.get());
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     /** A click beside the window with the orders closes it, and still does what it does there. */
@@ -476,6 +521,10 @@ public class SorceryBookScreen extends Screen {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (this.ordersAreOpen() && !this.orders.holds(mouseX, mouseY)) {
             this.orders.close();
+        }
+        if (this.moves != null && ChargeKey.CHARGE.matchesMouse(button)) {
+            this.focusShown.press(SorceryConfig.ENERGY.keyToggle.get());
+            return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }

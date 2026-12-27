@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.book;
 import com.sorcery.epicfightsorcery.book.BookMove.Group;
 import com.sorcery.epicfightsorcery.book.BookMove.When;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import java.util.List;
@@ -23,8 +24,10 @@ import java.util.stream.Stream;
  * @param purpose what it does in a fight
  * @param block   what a raised guard does to it
  * @param crowd   does it meet everybody near?
+ * @param flash   can it be a Black Flash? Of the ordinary hits the last one of the series can, when its energy is timed ({@code special/BlackFlash.mayEndTheSeries})
  */
-public record GuideMove(List<BookMove> lines, SpecialMove special, MoveTrait moment, MoveTrait purpose, MoveTrait block, boolean crowd) {
+public record GuideMove(List<BookMove> lines, SpecialMove special, MoveTrait moment, MoveTrait purpose, MoveTrait block, boolean crowd,
+                        boolean flash) {
 
     /** Whoever meets as many as this at once is for a crowd, also when the others get only a share, as from the Trickster's round kicks and the Brawler's counter. */
     private static final double A_CROWD = 2.0;
@@ -45,7 +48,7 @@ public record GuideMove(List<BookMove> lines, SpecialMove special, MoveTrait mom
         BookMove first = lines.get(0);
         SpecialMove special = first.group() == Group.HITS ? null : StyleStrengths.specialOf(first);
         return new GuideMove(lines, special, momentOf(lines), purposeOf(lines), special == null ? MoveTrait.STOPPED : blockOf(special, breaksBlock),
-                StyleStrengths.enemies(style, first) >= A_CROWD);
+                StyleStrengths.enemies(style, first) >= A_CROWD, special == null ? first.when() == When.IN_A_ROW : FlashMove.leadsToOne(special, style));
     }
 
     private static MoveTrait momentOf(List<BookMove> lines) {

@@ -7,7 +7,10 @@ import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.plays;
 import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.put;
 import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.sorcerer;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.book.GuideMove;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.ce.FocusGain;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
@@ -29,8 +32,14 @@ import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialProtection;
+import com.sorcery.epicfightsorcery.special.Strengthened;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -488,6 +497,29 @@ public final class StrengthenedGameTests {
                 wrong.add(move.id() + ": Focus " + SorceryPlayers.get(player).getFocus());
             }
             leave(player);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** The Moves page of the book shows what becomes something else with Focus, by the forms themselves: each has a name there, and nothing else has one. */
+    @GameTest(template = "empty")
+    public static void whateverChangesWithFocusHasItsNameInTheBook(GameTestHelper helper) throws IOException {
+        JsonObject lang;
+        try (InputStream file = StrengthenedGameTests.class.getResourceAsStream("/assets/epicfight_sorcery/lang/en_us.json");
+             Reader reader = new InputStreamReader(file, StandardCharsets.UTF_8)) {
+            lang = JsonParser.parseReader(reader).getAsJsonObject();
+        }
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            for (GuideMove move : GuideMove.of(style, SorceryConfig.SPECIAL::breaksBlock)) {
+                boolean changes = !move.isHit() && Strengthened.changes(move.special());
+                for (String key : List.of(move.line().focusNameKey(), move.line().focusShortKey(), move.line().focusDescriptionKey())) {
+                    if (lang.has(key) != changes) {
+                        wrong.add(key + (changes ? " is missing" : " is for a move that stays the same"));
+                    }
+                }
+            }
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();

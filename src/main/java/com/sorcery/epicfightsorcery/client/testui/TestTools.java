@@ -128,7 +128,7 @@ final class TestTools {
             .row(cameraDial("Above", "How far above your eyes the camera stands. A low ceiling pulls a high camera in", "above",
                 new UiDial.Range(ShoulderView.ABOVE_MIN, ShoulderView.ABOVE_MAX, ShoulderView.ABOVE_STEP, ShoulderView.SHOULDER.above()),
                 ShoulderCamera::above, ShoulderCamera::above))
-            .row("Shown", List.of(HIT_BOXES.button(), ZoneArrows.SHOWN.button(), FocusCueSign.SHOWN.button(), BALANCE.button()))
+            .row("Shown", List.of(HIT_BOXES.button(), ZoneArrows.SHOWN.button(), FocusCueSign.SHOWN.button(), FocusCueSign.TOO_LITTLE.button(), BALANCE.button()))
             .tab("effects", "Effects")
             .row("All", List.of(
                 button("All on", "Every effect and sign of this page is drawn, as a player has it", EffectSwitches.HITS.button().problem(), () -> EffectSwitches.areAll(true), () -> EffectSwitches.switchAll(true)),
@@ -144,6 +144,7 @@ final class TestTools {
             .row("", List.of(EffectSwitches.FINAL_CHARGE.button(), EffectSwitches.FINAL_HEART.button(), EffectSwitches.HEAVY_HITS.button(), EffectSwitches.REFUSED.button()))
             .row("", List.of(EffectSwitches.FLASH_READY.button(), EffectSwitches.FLASH_HIT.button(), EffectSwitches.CATCH_SOUND.button(), EffectSwitches.PARRY_SLIP.button()))
             .row("Others", List.of(EffectSwitches.CURSED_MOBS.button(), EffectSwitches.ON_THE_FLOOR.button(), EffectSwitches.DUST.button(), EffectSwitches.SMALL_OWN_WINGS.button()))
+            .row("Book", List.of(EffectSwitches.BURNING_NAMES.button()))
             .tab("more", "More")
             .row("Windows", List.of(
                 window("Values", "Every value the mod keeps about you", HudSpots.PANEL),
@@ -155,6 +156,7 @@ final class TestTools {
                 command("Sorcerer", "Cursed energy and its styles", "path sorcerer", () -> view().path() == SorceryPath.SORCERER)))
             .row("Fight", List.of(
                 forSorcerers(serverSwitch("Focus specials", TestSwitch.STRENGTHENED)),
+                forSorcerers(serverSwitch("Leaps go on", TestSwitch.LEAPS_GO_ON)),
                 button("Voices", withCommand(TestSwitch.VOICES.effect(), "test " + TestSwitch.VOICES.word()), TestTools::noVoices,
                     () -> isOn(TestSwitch.VOICES), () -> run("test " + TestSwitch.VOICES.word())),
                 button("Dig blocks", withCommand("The left button breaks blocks in battle mode", "test blocks"),

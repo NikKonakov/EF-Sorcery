@@ -62,6 +62,27 @@ class MovesViewTest {
         }
     }
 
+    /** What a special is with Focus has its own name and words. The bolt of the Black Flash stands behind both names. */
+    @Test
+    void theTextsWithFocusFitTheirPlace() throws IOException {
+        JsonObject lang = StyleChoiceTextTest.lang();
+        for (FightingStyle style : FightingStyle.values()) {
+            for (GuideMove move : GuideMove.of(style, SpecialHit::breaksBlockByDefault)) {
+                if (move.flash()) {
+                    assertFits(lang, move.line().nameKey(), MovesView.NAME_WIDTH);
+                }
+                if (lang.has(move.line().focusNameKey())) {
+                    assertFits(lang, move.line().focusNameKey(), move.flash() ? MovesView.NAME_WIDTH : MovesView.TEXT_WIDTH);
+                    assertFits(lang, move.line().focusShortKey(), MovesView.TEXT_WIDTH);
+                }
+            }
+        }
+        assertFits(lang, "book.epicfight_sorcery.moves.flash", MovesView.FLASH_LEGEND_WIDTH);
+        String from = lang.get("book.epicfight_sorcery.style_step.mastery").getAsString();
+        assertTrue(StyleChoiceTextTest.width(lang.get("book.epicfight_sorcery.moves.focus.on").getAsString().formatted(from)) <= MovesView.FOCUS_LEGEND_WIDTH);
+        assertTrue(StyleChoiceTextTest.width(lang.get("book.epicfight_sorcery.moves.focus.hold").getAsString().formatted("Button 4")) <= MovesView.FOCUS_LEGEND_WIDTH);
+    }
+
     private static void assertFits(JsonObject lang, String key, int width) {
         assertTrue(StyleChoiceTextTest.width(lang.get(key).getAsString()) <= width, key + " is too wide");
     }
