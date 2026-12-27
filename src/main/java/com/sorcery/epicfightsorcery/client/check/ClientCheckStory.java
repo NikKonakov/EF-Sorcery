@@ -533,6 +533,10 @@ final class ClientCheckStory {
         blackFlashAtOneWhoStays("black-flash-stays-in");
         blackFlashAtAShooter();
         check.command("sorcery test gauge");
+        // In the Zone the next Black Flash is ready by itself after a rest: then the list of the moves that would be one stands over the special's icon.
+        check.until("the next Black Flash is ready in the Zone", 6 * SECOND, () -> SorceryPlayers.view(GAME.player).flash().isLocked(GAME.level.getGameTime()));
+        check.pause(5);
+        check.picture("flash-moves");
         check.until("the end of the Zone", 40 * SECOND, () -> !SorceryPlayers.view(GAME.player).inZone());
         check.command("sorcery test camera");
         check.command(CLEAR);
