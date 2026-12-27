@@ -78,7 +78,7 @@ final class SkillKeySign implements DrawnEffect {
             SEEN.remove(player.getId());
             return false;
         }
-        if (VanishView.isUnseen(patch) || BlackFlashView.isHeldBy(player, partialTick)) {
+        if (VanishView.isUnseen(patch) || BlackFlashView.hidesEnergy(player, partialTick)) {
             return true;
         }
         Pose pose = patch.getAnimator().getPose(partialTick);

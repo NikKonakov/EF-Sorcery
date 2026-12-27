@@ -222,11 +222,12 @@ final class LiftedBlocks implements DrawnEffect {
             return false;
         }
         flash |= BlackFlashView.isHeldBy(player, partialTick);
-        if (stands && !flash) {
+        boolean hidden = BlackFlashView.hidesEnergy(player, partialTick);
+        if (stands && !flash && !hidden) {
             onTheFloor(brush, seconds);
         }
         // Whoever has vanished is not given away by what hangs round him.
-        boolean shows = !flash && !VanishView.isUnseen(patch);
+        boolean shows = !flash && !VanishView.isUnseen(patch) && !hidden;
         if (shows && after < 0.10 && !LimbPlace.isHisOwnView(player) && BodyShape.isKnown(patch)) {
             BodyShape.of(patch, partialTick).rim(brush, player, RIM * Math.min(1.0, seconds / 0.08) * Mth.clamp(1.0 - after / 0.10, 0.0, 1.0), use.colors[0].at(3));
         }
@@ -243,7 +244,7 @@ final class LiftedBlocks implements DrawnEffect {
                 continue;
             }
             if (block.colors() == null) {
-                piece(brush, block, since, Math.max(after, seconds - groundLeftAt));
+                piece(brush, block, since, Math.max(after, seconds - groundLeftAt), !flash && !hidden);
             } else if (shows && (!lost || after < LETS_GO)) {
                 energy(brush, block, i, since, goesWith, ends.get(i % ends.size()), lost ? 1.0 - after / LETS_GO : 1.0);
             }
@@ -356,7 +357,7 @@ final class LiftedBlocks implements DrawnEffect {
     }
 
     /** A piece of the ground: it hangs, and drops when the energy is gone. */
-    private void piece(Brush brush, Block block, double since, double over) {
+    private void piece(Brush brush, Block block, double since, double over, boolean glows) {
         double rises = Math.min(1.0, since / RISES);
         double height = 0.05 + block.high() * (1.0 - Math.pow(1.0 - rises, 2.6)) + 0.08 * Mth.clamp(since - RISES, 0.0, RISES_ON);
         double size = block.size() * Math.min(1.0, since / 0.04);
@@ -375,7 +376,7 @@ final class LiftedBlocks implements DrawnEffect {
             return;
         }
         brush.block(place, size, size, tumbles, brightness -> WeightlessAura.shaded(ground, brightness), light);
-        if (over <= 0.0 && !flash) {
+        if (over <= 0.0 && glows) {
             // What lifts it glows under it.
             brush.block(place.add(0.0, -0.6 * size, 0.0), size * 0.5, size * 0.25, tumbles, use.colors[0]::at, LightTexture.FULL_BRIGHT);
         }

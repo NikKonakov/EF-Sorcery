@@ -98,12 +98,15 @@ final class BurningLimbs implements DrawnEffect {
         burns.limbs().forEach(limb -> fires.computeIfAbsent(limb, which -> new Fire()));
         if (!player.isRemoved()) {
             Pose pose = patch.getAnimator().getPose(partialTick);
+            boolean shows = !BlackFlashView.hidesEnergy(player, partialTick);
             fires.forEach((limb, fire) -> {
                 boolean lit = burns.limbs().contains(limb);
                 fire.strength = Mth.clamp(fire.strength + (lit ? passed / CATCHES : -passed / GOES_OUT), 0.0, 1.0);
                 fire.strikesSince = !lit || !burns.blow() ? Float.MAX_VALUE : Math.min(fire.strikesSince, seconds);
                 remember(fire, new Was(seconds, limb.at(patch, pose, 1.0, partialTick), limb.at(patch, pose, 0.0, partialTick)));
-                burn(brush, limb, fire, pose, seconds, partialTick);
+                if (shows) {
+                    burn(brush, limb, fire, pose, seconds, partialTick);
+                }
             });
         }
         fires.values().removeIf(fire -> fire.strength <= 0.0);

@@ -94,6 +94,14 @@ public final class BlackFlashView {
         return flash != null && flash.attacker() == attacker && seconds(flash, partialTick) < flash.hold();
     }
 
+    /**
+     * Nothing blue or violet is drawn on this one now: he strikes a Black Flash, or the picture of the player at this computer is dark because of one. That
+     * picture is black, red and white.
+     */
+    static boolean hidesEnergy(Entity somebody, float partialTick) {
+        return isHeldBy(somebody, partialTick) || greyNow;
+    }
+
     /** False with the game's setting against lightning flashes. */
     static boolean showsHardPictures() {
         return !Minecraft.getInstance().options.hideLightningFlash().get();

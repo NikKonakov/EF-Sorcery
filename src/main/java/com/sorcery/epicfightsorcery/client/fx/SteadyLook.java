@@ -73,7 +73,7 @@ final class SteadyLook implements DrawnEffect {
             SEEN.remove(body.getId(), this);
             return false;
         }
-        if (LimbPlace.isHisOwnView(body) || VanishView.isUnseen(patch) || BlackFlashView.isHeldBy(body, partialTick)) {
+        if (LimbPlace.isHisOwnView(body) || VanishView.isUnseen(patch) || BlackFlashView.hidesEnergy(body, partialTick)) {
             return true;
         }
         double strength = Math.min(1.0, seconds / COMES) * Mth.clamp((ends - seconds) / GOES, 0.0, 1.0);
