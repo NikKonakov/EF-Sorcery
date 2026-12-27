@@ -74,6 +74,11 @@ public final class BlackFlashView {
         }
     }
 
+    /** Has this one struck a Black Flash, and are the two still held? Nothing on him is blue or violet then. */
+    static boolean isHeldBy(Entity attacker, float partialTick) {
+        return flash != null && flash.attacker() == attacker && seconds(flash, partialTick) < flash.hold();
+    }
+
     /** The share of the picture that is cut off at each side: slowly nearer for as long as the two are held. */
     static double push(float partialTick) {
         if (flash == null || !flash.his() || !EffectSwitches.FLASH_VIEW.isOn()) {

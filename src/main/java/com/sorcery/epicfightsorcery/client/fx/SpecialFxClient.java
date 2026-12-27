@@ -18,6 +18,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import yesman.epicfight.api.utils.LevelUtil;
@@ -48,6 +50,7 @@ public final class SpecialFxClient {
 
     public SpecialFxClient() {
         SpecialFx.onClient(SpecialFxClient::draw);
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> SteadyLook.forgetAll());
     }
 
     private static void draw(SpecialFxPayload payload) {
@@ -63,6 +66,9 @@ public final class SpecialFxClient {
             case FLASH_BREAKS_GROUND -> BlackFlashEnd.breaksTheGround(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach());
             case FLASH_MARKS -> BlackFlashMark.on(struck(level, payload), payload.durationTicks());
             case NEW_STEP -> NewStepArrows.at(level.getEntity(payload.playerId()));
+            case BURSTS_THROUGH -> BurstThrough.at(new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()),
+                payload.reach(), payload.endWidth(), payload.seed());
+            case STEADY -> SteadyLook.on(level.getEntity(payload.playerId()), payload.durationTicks());
             case ENERGY_BREAKS_OUT -> EnergyBurst.at(level.getEntity(payload.playerId()));
         }
     }

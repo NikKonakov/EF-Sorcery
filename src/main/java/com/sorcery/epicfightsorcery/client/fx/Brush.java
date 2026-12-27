@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sorcery.epicfightsorcery.client.fx.EffectSheet.Cell;
 import java.util.List;
 import java.util.function.IntUnaryOperator;
+import java.util.function.ToIntFunction;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.LightTexture;
@@ -117,6 +118,32 @@ final class Brush {
         corner(middle.add(toTheRight).add(upwards), cell.right(), cell.top(), WHITE);
     }
 
+    /**
+     * Does a thing in front stand between the eyes and the one behind it?
+     *
+     * @param within so many blocks beside the line from the eyes to it
+     */
+    boolean isBefore(Vec3 thing, Vec3 behind, double within) {
+        Vec3 line = behind.subtract(eye);
+        Vec3 to = thing.subtract(eye);
+        double along = to.dot(line.normalize());
+        return along > 0.0 && along < line.length() && to.subtract(line.normalize().scale(along)).length() < within;
+    }
+
+    /**
+     * How far aside a place has to move so that somebody nearer to the eyes no longer stands before it. It goes to the side on which it
+     * already looks out, and to the one of the crosshair when it is right behind him.
+     *
+     * @param room so many blocks beside his middle it is free
+     */
+    Vec3 besides(Vec3 somebody, Vec3 place, double room) {
+        double depth = Math.max(0.1, place.subtract(eye).dot(ahead));
+        Vec3 atHisDepth = eye.add(place.subtract(eye).scale(somebody.subtract(eye).dot(ahead) / depth));
+        double looksOut = atHisDepth.subtract(somebody).dot(right);
+        double side = Math.abs(looksOut) > 0.12 ? Math.signum(looksOut) : somebody.subtract(eye).dot(right) > 0.0 ? -1.0 : 1.0;
+        return right.scale(side * Math.max(0.0, room - side * looksOut));
+    }
+
     /** What is seen of a direction, one block long. */
     private Vec3 onTheScreen(@Nullable Vec3 direction, Vec3 otherwise) {
         Vec3 seen = direction == null ? Vec3.ZERO : seenOf(direction);
@@ -136,18 +163,33 @@ final class Brush {
      * @param light  the light of the place it is in, as the game packs it
      */
     void block(Vec3 middle, double size, double height, Quaternionf turned, IntUnaryOperator colors, int light) {
+        box(middle, new Vector3f((float) size, (float) height, (float) size), turned,
+            looks -> colors.applyAsInt(looks.y > 0.5F ? 4 : new Vec3(looks).dot(right) < 0.0 ? 3 : 2), light, false);
+    }
+
+    /** A glowing line round a part of a body: the far sides of a box a little larger than the part, which the part itself covers up to its rim. */
+    void rim(Vec3 middle, Vector3f size, Quaternionf turned, int color) {
+        box(middle, size, turned, looks -> color, LightTexture.FULL_BRIGHT, true);
+    }
+
+    /** @param farSides the sides that look away are drawn, not those that are seen */
+    private void box(Vec3 middle, Vector3f size, Quaternionf turned, ToIntFunction<Vector3f> colors, int light, boolean farSides) {
         Vector3f looks = new Vector3f();
         Vector3f corner = new Vector3f();
         for (Side side : Side.values()) {
             turned.transform(side.looks, looks);
-            double half = (side == Side.UP || side == Side.DOWN ? height : size) / 2.0;
+            double half = switch (side) {
+                case UP, DOWN -> size.y;
+                case NORTH, SOUTH -> size.z;
+                case WEST, EAST -> size.x;
+            } / 2.0;
             Vec3 face = middle.add(looks.x * half, looks.y * half, looks.z * half);
-            if (eye.subtract(face).dot(new Vec3(looks)) <= 0.0) {
-                continue; // It looks away.
+            if (eye.subtract(face).dot(new Vec3(looks)) <= 0.0 != farSides) {
+                continue;
             }
-            int color = colors.applyAsInt(looks.y > 0.5F ? 4 : new Vec3(looks).dot(right) < 0.0 ? 3 : 2);
+            int color = colors.applyAsInt(looks);
             for (Vector3f at : side.corners) {
-                turned.transform(corner.set(at.x * size / 2.0, at.y * height / 2.0, at.z * size / 2.0));
+                turned.transform(corner.set(at.x * size.x / 2.0F, at.y * size.y / 2.0F, at.z * size.z / 2.0F));
                 corner(middle.add(corner.x, corner.y, corner.z), EffectSheet.WHITE.left(), EffectSheet.WHITE.top(), color, light);
             }
         }

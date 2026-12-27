@@ -88,6 +88,12 @@ public final class LimbFire {
         private int litClip = -1;
         private boolean litAsSpecial;
 
+        /** This blow burns no longer, and does not catch fire again. */
+        Burns goesOut() {
+            litClip = -1;
+            return Burns.NOTHING;
+        }
+
         Burns now(AbstractClientPlayer player, LivingEntityPatch<?> patch) {
             EnergyShown shown = player.isRemoved() || !player.isAlive() || player.level() != Minecraft.getInstance().level || !EffectSwitches.FIRE.isOn() ? EnergyShown.NONE : SorceryPlayers.view(player).energy();
             AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);

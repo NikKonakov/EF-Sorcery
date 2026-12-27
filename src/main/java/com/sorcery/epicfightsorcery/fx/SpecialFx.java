@@ -66,22 +66,22 @@ public final class SpecialFx {
 
     /** Server. The stance is complete: the energy round this player runs into his fists. */
     public static void energyGathered(ServerPlayer player) {
-        ofTheBody(player, FxMoment.ENERGY_GATHERED);
+        ofTheBody(player, FxMoment.ENERGY_GATHERED, 0);
     }
 
     /** Server. Cursed energy bursts out of both his fists. */
     public static void energyBreaksOut(ServerPlayer player) {
-        ofTheBody(player, FxMoment.ENERGY_BREAKS_OUT);
+        ofTheBody(player, FxMoment.ENERGY_BREAKS_OUT, 0);
     }
 
     /** Server. This player has reached a new step. */
     public static void newStep(ServerPlayer player) {
-        ofTheBody(player, FxMoment.NEW_STEP);
+        ofTheBody(player, FxMoment.NEW_STEP, 0);
     }
 
     /** Server. The hold of this player's Black Flash is over and the struck enemy flies far: black clots stay behind him. */
     public static void flashThrows(ServerPlayer player, Entity struck) {
-        ofTheStruck(player, struck, FxMoment.FLASH_THROWS, 0);
+        aboutAnother(player, struck, FxMoment.FLASH_THROWS, 0);
     }
 
     /**
@@ -98,20 +98,39 @@ public final class SpecialFx {
 
     /** Server. The struck enemy carries the mark of the Black Flash for so many ticks; asked again, the longer one counts. 0 = he carries none. */
     public static void flashMarks(ServerPlayer player, Entity struck, int ticks) {
-        ofTheStruck(player, struck, FxMoment.FLASH_MARKS, ticks);
+        aboutAnother(player, struck, FxMoment.FLASH_MARKS, ticks);
     }
 
-    private static void ofTheStruck(ServerPlayer player, Entity struck, FxMoment moment, int ticks) {
-        send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(struck.getId()),
-            struck.getX(), struck.getY(), struck.getZ(), 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, ticks,
+    /**
+     * Server. The energy of this player's blow bursts out of somebody's back.
+     *
+     * @param place his middle
+     * @param way   where it goes, level and one block long
+     * @param reach how far, in blocks
+     * @param wide  how wide it is there; at him it is one block wide
+     */
+    public static void burstsThrough(ServerPlayer player, Vec3 place, Vec3 way, double reach, double wide) {
+        send(player, new SpecialFxPayload(FxMoment.BURSTS_THROUGH, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
+            place.x, place.y, place.z, (float) way.x, (float) way.y, (float) way.z, (float) reach, 1.0F, (float) wide, 0.0F, 0,
             player.level().getGameTime(), player.getRandom().nextInt()));
     }
 
-    /** A moment that needs no number: it happens at his own body, and where his fists are each client knows better. */
-    private static void ofTheBody(ServerPlayer player, FxMoment moment) {
+    /** Server. No light blow breaks this player off for so many ticks; 0 = that is over. */
+    public static void isSteady(ServerPlayer player, int ticks) {
+        ofTheBody(player, FxMoment.STEADY, ticks);
+    }
+
+    private static void aboutAnother(ServerPlayer player, Entity other, FxMoment moment, int ticks) {
+        send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(other.getId()),
+            other.getX(), other.getY(), other.getZ(), 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, ticks,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
+    /** A moment that needs no place: it happens at his own body, and where his fists are each client knows better. */
+    private static void ofTheBody(ServerPlayer player, FxMoment moment, int ticks) {
         if (!ChargeEffects.hidden(player)) {
             send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
-                player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0,
+                player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, ticks,
                 player.level().getGameTime(), player.getRandom().nextInt()));
         }
     }

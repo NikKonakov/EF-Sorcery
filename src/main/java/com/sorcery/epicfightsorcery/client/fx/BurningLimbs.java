@@ -51,8 +51,6 @@ final class BurningLimbs implements DrawnEffect {
     /** The coat lies so far over the skin. */
     private static final double COAT = 0.025;
     private static final double HALF_LIMB = 0.125;
-    /** The forearm of the model does not lie quite along its joint: so many blocks aside for each block along. */
-    private static final double FOREARM_LEANS = 0.11;
     private static final int PIXELS_PER_BLOCK = 32;
 
     /** The flames behind a limb: where along it each stands, and its size. */
@@ -92,7 +90,11 @@ final class BurningLimbs implements DrawnEffect {
     public boolean draw(Brush brush, float seconds, float partialTick) {
         double passed = Math.max(0.0, seconds - last);
         last = seconds;
-        LimbFire.Burns burns = follower.now(player, patch);
+        boolean blackFlash = BlackFlashView.isHeldBy(player, partialTick);
+        if (blackFlash) {
+            fires.clear();
+        }
+        LimbFire.Burns burns = blackFlash ? follower.goesOut() : follower.now(player, patch);
         if (!burns.limbs().isEmpty()) {
             special = burns.special();
             double wanted = !burns.blow() ? WAITING : special ? SPECIAL : 1.0;
@@ -219,7 +221,7 @@ final class BurningLimbs implements DrawnEffect {
             return;
         }
         double half = HALF_LIMB + COAT;
-        double leans = joint.startsWith("Hand") ? FOREARM_LEANS : 0.0;
+        double leans = LimbPlace.leans(joint);
         Vec3[] near = new Vec3[4];
         Vec3[] far = new Vec3[4];
         for (int corner = 0; corner < 4; corner++) {

@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.StepInSpecials;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
@@ -15,7 +16,6 @@ import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -155,7 +155,8 @@ final class BrawlerForms {
     private static final class Burst implements LeftBehind {
         /** Blocks the others are pushed on, and he with them. */
         private static final float PUSHES = 1.0F;
-        private static final double DOTS_PER_BLOCK = 4.0;
+        /** How high on him it comes out, as a share of his height. */
+        private static final double MIDDLE = 0.6;
 
         private final ServerLevel level;
         private final LivingEntity main;
@@ -207,7 +208,7 @@ final class BrawlerForms {
                 strikes(player, energy, main, false);
             }
             behind.forEach(other -> strikes(player, energy, other, true));
-            show();
+            SpecialFx.burstsThrough(player, place.add(0.0, main.getBbHeight() * MIDDLE, 0.0), way, SorceryConfig.STRENGTHENED.burstBlocks.get(), SorceryConfig.STRENGTHENED.burstWideBlocks.get());
         }
 
         private List<LivingEntity> behindHim(ServerPlayer player) {
@@ -234,18 +235,6 @@ final class BrawlerForms {
                 SpecialEffects.pushNear(other, PUSHES, other.position().subtract(way));
             }
             HoldStun.seriesOver(other);
-        }
-
-        /** STAND-IN, to be replaced by the mod's own effect: vanilla's violet sparks in the room it goes through. */
-        private void show() {
-            double length = SorceryConfig.STRENGTHENED.burstBlocks.get();
-            Vec3 aside = new Vec3(-way.z, 0.0, way.x);
-            for (double along = 0.25; along <= length; along += 0.5) {
-                double half = StrengthenedRules.halfWidthOfTheBurst(along, length, SorceryConfig.STRENGTHENED.burstWideBlocks.get());
-                Vec3 middle = place.add(way.scale(along)).add(0.0, 1.0, 0.0);
-                level.sendParticles(ParticleTypes.WITCH, middle.x, middle.y, middle.z, (int) Math.ceil(2.0 * half * DOTS_PER_BLOCK),
-                    Math.abs(aside.x) * half / 2.0, 0.3, Math.abs(aside.z) * half / 2.0, 0.0);
-            }
         }
     }
 
@@ -284,7 +273,9 @@ final class BrawlerForms {
     static final class Steady implements LeftBehind {
         /** Between two clips of a series there may be a tick in which neither plays. */
         private static final int WAITS_TICKS = 3;
-        private static final int GLOWS_EVERY = 2;
+        /** The clients are told again after so many ticks, and see it for a few more, so that a late message makes no gap. */
+        private static final int GLOWS_EVERY = 4;
+        private static final int GLOWS_ON = 4;
 
         private int over;
         private int age;
@@ -298,11 +289,11 @@ final class BrawlerForms {
             over = Chasing.isSeriesRunning(patch) ? 0 : over + 1;
             if (over > WAITS_TICKS) {
                 FightLog.note(player, "The series is over: any blow breaks him off again.");
+                SpecialFx.isSteady(player, 0);
                 return false;
             }
             if (age++ % GLOWS_EVERY == 0) {
-                // STAND-IN, to be replaced by the mod's own effect: small blue flames all over him.
-                player.serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + 1.0, player.getZ(), 2, 0.25, 0.5, 0.25, 0.01);
+                SpecialFx.isSteady(player, GLOWS_EVERY + GLOWS_ON);
             }
             return true;
         }

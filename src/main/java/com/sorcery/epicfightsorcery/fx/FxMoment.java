@@ -24,5 +24,9 @@ public enum FxMoment {
     /** The hold is over and the ground breaks under the first target, who stays where he is. The reach is how far. */
     FLASH_BREAKS_GROUND,
     /** The first target carries the mark of a Black Flash from now on, for the length of the moment; 0 = he carries none. */
-    FLASH_MARKS
+    FLASH_MARKS,
+    /** The energy of a blow leaves the back of whom it met. The place is his middle; direction, reach and both widths are those of the rule. */
+    BURSTS_THROUGH,
+    /** No light blow breaks the player off, for the length of the moment; sent again as long as that goes on, and with 0 when it is over. */
+    STEADY
 }

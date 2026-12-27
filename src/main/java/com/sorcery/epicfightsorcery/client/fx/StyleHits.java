@@ -81,8 +81,15 @@ public final class StyleHits {
             DrawnEffects.start(new BlackFlashPicture(place, way, held), partialTick);
             BlackFlashMark.begins(target instanceof LivingEntity living ? living : null);
         } else if (aBlow) {
-            DrawnEffects.start(timed ? new TimedHitPicture(place, way, held) : new HitPicture(style, blow.look(), place, way), partialTick);
+            DrawnEffects.start(timed ? new TimedHitPicture(place, way, held) : new HitPicture(style, blow.look(), place, way, seenFromBehind(attacker, partialTick)), partialTick);
         }
+    }
+
+    /** The middle of the player at this computer when he is the one who strikes and sees himself; else null. */
+    @Nullable
+    private static Vec3 seenFromBehind(Entity attacker, float partialTick) {
+        return attacker != Minecraft.getInstance().getCameraEntity() || Minecraft.getInstance().options.getCameraType().isFirstPerson() ? null
+            : attacker.getPosition(partialTick).add(0.0, attacker.getBbHeight() * MIDDLE_OF_HIM, 0.0);
     }
 
     /**

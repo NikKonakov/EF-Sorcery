@@ -20,6 +20,8 @@ final class LimbPlace {
 
     /** Blocks from the joint of a forearm, which is the elbow, to the knuckles. */
     static final double FIST = 0.33;
+    /** The forearm of the model does not lie quite along its joint: so many blocks along z for each block along y. */
+    private static final double FOREARM_LEANS = 0.11;
     /** Epic Fight draws a player's own arms in first person so far below his eyes, and with an angle of view of its own. */
     private static final double BELOW_THE_EYES = 0.05;
     private static final double HALF_ANGLE_OF_THE_HANDS = Math.toRadians(35.0);
@@ -29,14 +31,22 @@ final class LimbPlace {
         return inTheWorld(patch, pose, joint, new Vec3(0.0, joint.startsWith("Hand") ? FIST : StruckPicture.endOf(joint), 0.0), partialTick);
     }
 
+    /** How far a part of the body leans away from the y of its joint, along z, for each block. */
+    static double leans(String joint) {
+        return joint.startsWith("Hand") ? FOREARM_LEANS : 0.0;
+    }
+
     /** @param place in the joint's own space, in which the limb runs along y */
     static Vec3 inTheWorld(LivingEntityPatch<?> patch, Pose pose, String joint, Vec3 place, float partialTick) {
-        LivingEntity entity = patch.getOriginal();
+        return patch.getOriginal().getPosition(partialTick).add(OpenMatrix4f.transform(fromHisFeet(patch, pose, joint, partialTick), place));
+    }
+
+    /** Leads from the joint's own space to the world, with his feet as the middle: where the part is, how it is turned and how large it is. */
+    static OpenMatrix4f fromHisFeet(LivingEntityPatch<?> patch, Pose pose, String joint, float partialTick) {
         Armature body = patch.getArmature();
         // The same way as Epic Fight's own trails: a model looks to the north, and half a turn makes it look where its owner does.
         OpenMatrix4f model = OpenMatrix4f.createTranslation(0.0F, 0.0F, 0.0F).rotateDeg(180.0F, Vec3f.Y_AXIS).mulBack(patch.getModelMatrix(partialTick));
-        Vec3 fromHisFeet = OpenMatrix4f.transform(body.getBoundTransformFor(pose, body.searchJointByName(joint)).mulFront(model), place);
-        return entity.getPosition(partialTick).add(fromHisFeet);
+        return body.getBoundTransformFor(pose, body.searchJointByName(joint)).mulFront(model);
     }
 
     /**

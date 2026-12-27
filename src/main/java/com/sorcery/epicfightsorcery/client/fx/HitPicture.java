@@ -56,6 +56,14 @@ final class HitPicture implements DrawnEffect {
     private static final double ONE_OF_MANY = 0.6;
     /** Seen from behind the blow the needle points away from the eyes. It is never drawn shorter than this share. */
     private static final double SHORTEST = 0.5;
+    /**
+     * From behind his own back his body stands before the place he struck. The picture then comes out so many blocks beside his middle,
+     * a little higher and nearer, and is as large as the last hit of a series: a small one would still be half hidden.
+     */
+    private static final double HIS_BODY = 0.5;
+    private static final double BESIDE_HIM = 0.6;
+    private static final double OVER_HIS_ARM = 0.12;
+    private static final double NEARER_THAN_THE_BLOW = 0.25;
     private static final double FALLS = 7.0;
     private static final double BLOCK_DRAG = 3.0;
     private static final double TONGUE_DRAG = 4.5;
@@ -64,10 +72,12 @@ final class HitPicture implements DrawnEffect {
 
     private final FightingStyle style;
     private final boolean focus;
-    private final Vec3 place;
+    private Vec3 place;
     private final Vec3 way;
     private final Look look;
-    private final double size;
+    private double size;
+    /** The middle of the player at this computer when the blow is his own and he sees himself; null when that is over or not so. */
+    @Nullable private Vec3 himself;
     private final boolean heavy;
     private final boolean waves;
     private final EffectColors colors;
@@ -76,9 +86,13 @@ final class HitPicture implements DrawnEffect {
     /** What is seen of the way of a needle; null for the other styles, and before it is drawn for the first time. */
     @Nullable private Vec3 along;
 
-    /** @param way where the blow went, one block long */
-    HitPicture(FightingStyle style, HitStopPayload.Look blow, Vec3 place, Vec3 way) {
+    /**
+     * @param way     where the blow went, one block long
+     * @param himself the middle of the player at this computer when it is his own blow and he sees himself, else null
+     */
+    HitPicture(FightingStyle style, HitStopPayload.Look blow, Vec3 place, Vec3 way, @Nullable Vec3 himself) {
         this.style = style;
+        this.himself = himself;
         this.focus = blow.charged() || blow.kind() == HitKind.SECOND_IMPACT;
         this.place = place;
         this.way = way;
@@ -142,6 +156,10 @@ final class HitPicture implements DrawnEffect {
 
     @Override
     public boolean draw(Brush brush, float seconds, float partialTick) {
+        if (himself != null) {
+            comeOut(brush, himself);
+            himself = null;
+        }
         double distance = brush.distanceTo(place);
         boolean goesOn = false;
         if (seconds < SHAPE_SECONDS) {
@@ -172,6 +190,15 @@ final class HitPicture implements DrawnEffect {
             }
         }
         return goesOn;
+    }
+
+    /** Once, in the first picture: a camera that moves later must not make it jump. */
+    private void comeOut(Brush brush, Vec3 himself) {
+        if (brush.isBefore(himself, place, HIS_BODY)) {
+            place = brush.nearer(place.add(brush.besides(himself, place, BESIDE_HIM)).add(0.0, OVER_HIS_ARM, 0.0), NEARER_THAN_THE_BLOW);
+            // One of many stays small: fifteen large ones in a second would hide the enemy.
+            size = waves ? Math.max(size, look.light() + look.weight()) : size;
+        }
     }
 
     private void shape(Brush brush, double distance, double age) {
