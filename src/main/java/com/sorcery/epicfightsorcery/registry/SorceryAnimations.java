@@ -80,6 +80,8 @@ public final class SorceryAnimations {
             SorceryDefense.buildAsideAndAhead(builder);
             SorceryDefense.buildQuickDodges(builder);
             SorceryBodyClips.buildJump(builder);
+            // The series of the styles with a weapon.
+            SorceryWeaponHits.build(builder);
         });
     }
 

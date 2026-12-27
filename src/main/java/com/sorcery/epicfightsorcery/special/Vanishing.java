@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -21,15 +22,15 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * How the Brawler vanishes, on the server: out of a run ({@link VanishingForms.SprintsThrough}) and out of his stance
- * ({@link VanishingForms.AnswersAShot}). For a tenth of a second nobody sees or hits him, and he comes out behind an enemy. Where that can be is asked
+ * How somebody vanishes, on the server: the Brawler out of a run ({@link VanishingForms.SprintsThrough}) and out of his stance
+ * ({@link VanishingForms.AnswersAShot}), the Trickster with two daggers ({@code weapon/RushBehind}). For a tenth of a second nobody sees or hits him, and he comes out behind an enemy. Where that can be is asked
  * here. What the player's own view does meanwhile is in {@code client/VanishView}.
  */
 public final class Vanishing {
     private Vanishing() {}
 
     /** Seconds for which he is gone. */
-    static final float IS_GONE_FOR = 0.100F;
+    public static final float IS_GONE_FOR = 0.100F;
     /** In the clip after it: so long the others see nothing of him yet. */
     private static final float ARRIVES = 0.130F;
     /** For so long whom he is after can do nothing: until the uppercut or the lunge reaches him, and a little longer. */
@@ -45,7 +46,8 @@ public final class Vanishing {
 
     /** Is this player gone right now? The clients do not draw him then. */
     public static boolean isGone(LivingEntityPatch<?> patch) {
-        return SpecialMoves.isPlaying(patch, SorcerySpecials.SPRINT_GONE.registryName().toString());
+        return SpecialMoves.isPlaying(patch, SorcerySpecials.SPRINT_GONE.registryName().toString())
+            || SpecialMoves.isPlaying(patch, SorceryWeaponHits.DAGGERS_GONE.registryName().toString());
     }
 
     /** Client. Has he only just come out? For everybody but himself he still glides to the new place in that moment, and that is not to be seen. */
@@ -57,7 +59,13 @@ public final class Vanishing {
     public static boolean isBehindTheEnemy(LivingEntityPatch<?> patch) {
         return SpecialMoves.isPlaying(patch, SorcerySpecials.SPRINT_BEHIND.registryName().toString())
             || SpecialMoves.isPlaying(patch, SorcerySpecials.COUNTER_LUNGE.registryName().toString())
-            || SpecialMoves.isPlaying(patch, SorcerySpecials.COUNTER_BEHIND_HOOK.registryName().toString());
+            || SpecialMoves.isPlaying(patch, SorcerySpecials.COUNTER_BEHIND_HOOK.registryName().toString())
+            || isBehindWithDaggers(patch);
+    }
+
+    /** Is it the Trickster with his two daggers who has come out there? Whether the view turns then is a setting of its own. */
+    public static boolean isBehindWithDaggers(LivingEntityPatch<?> patch) {
+        return SpecialMoves.isPlaying(patch, SorceryWeaponHits.DAGGERS_BEHIND.registryName().toString());
     }
 
     static boolean isThere(ServerPlayer player, @Nullable LivingEntity enemy) {
@@ -68,7 +76,7 @@ public final class Vanishing {
      * He is taken to this place at once, and is not drawn until everybody's picture of him has got there as well. The clip in which he is gone is played by
      * whoever calls this.
      */
-    static void takesHimTo(ServerPlayer player, LivingEntity enemy, Vec3 place) {
+    public static void takesHimTo(ServerPlayer player, LivingEntity enemy, Vec3 place) {
         HoldStun.halfABlow(player, enemy, HOLDS_HIM);
         Stuns.staggerNear(enemy, HOLDS_HIM);
         player.setPos(place);
@@ -118,7 +126,12 @@ public final class Vanishing {
 
     /** Behind the enemy, as he runs; when there is no room or no floor, beside him, and at last in front of him. */
     static Optional<Vec3> placeAt(ServerPlayer player, LivingEntity enemy, float yaw) {
-        double away = VanishRules.standsOff(enemy.getBbWidth());
+        return placeAt(player, enemy, yaw, VanishRules.FROM_THE_ENEMY);
+    }
+
+    /** The same so many blocks from the middle of an enemy as wide as a player. */
+    public static Optional<Vec3> placeAt(ServerPlayer player, LivingEntity enemy, float yaw, double blocks) {
+        double away = VanishRules.fromTheMiddle(blocks, enemy.getBbWidth());
         return VanishRules.PLACES_ROUND_HIM.stream().map(degrees -> enemy.position().add(SpecialPaths.ahead(yaw + degrees).scale(away)))
             .flatMap(place -> standsAt(player, place, CLIMBS, CLIMBS).stream()).filter(place -> nothingBetween(enemy, place)).findFirst();
     }

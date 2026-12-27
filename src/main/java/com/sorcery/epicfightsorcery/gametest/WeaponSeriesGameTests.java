@@ -1,0 +1,199 @@
+package com.sorcery.epicfightsorcery.gametest;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
+import com.sorcery.epicfightsorcery.weapon.HeldKind;
+import com.sorcery.epicfightsorcery.weapon.OwnWeapons;
+import com.sorcery.epicfightsorcery.weapon.WeaponKind;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.LivingMotions;
+import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.api.animation.types.ComboAttackAnimation;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.registry.entries.EpicFightItems;
+import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
+import yesman.epicfight.registry.entries.EpicFightSkills;
+import yesman.epicfight.skill.SkillContainer;
+import yesman.epicfight.skill.SkillSlots;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.capabilities.item.CapabilityItem;
+
+/**
+ * GameTests of the fighting styles with a weapon: who fights in the series of his style, and when the Trickster gets behind an enemy.
+ * They ask Epic Fight itself, so they fail when {@code mixin/WeaponCapabilityMixin} is not woven in. How it looks is the author's check.
+ */
+@GameTestHolder(EpicFightSorcery.MOD_ID)
+// Without this line NeoForge would look for the structure "weaponseriesgametests.empty" instead of "empty".
+@PrefixGameTestTemplate(false)
+public final class WeaponSeriesGameTests {
+    private WeaponSeriesGameTests() {}
+
+    /** The fourth hit of the two daggers, counted from 0. */
+    private static final int RUSH = 3;
+
+    private record Held(Item right, Item left, WeaponKind kind) {}
+
+    private static List<Held> weapons() {
+        return List.of(
+            new Held(Items.IRON_SWORD, Items.AIR, WeaponKind.SWORD),
+            new Held(EpicFightItems.IRON_DAGGER.get(), Items.AIR, WeaponKind.DAGGER),
+            new Held(EpicFightItems.IRON_DAGGER.get(), EpicFightItems.IRON_DAGGER.get(), WeaponKind.TWO_DAGGERS),
+            new Held(EpicFightItems.IRON_LONGSWORD.get(), Items.AIR, WeaponKind.LONG_BLADE),
+            new Held(EpicFightItems.IRON_TACHI.get(), Items.AIR, WeaponKind.LONG_BLADE),
+            new Held(EpicFightItems.IRON_GREATSWORD.get(), Items.AIR, WeaponKind.GREATSWORD),
+            new Held(Items.IRON_AXE, Items.AIR, WeaponKind.AXE),
+            new Held(Items.MACE, Items.AIR, WeaponKind.MACE),
+            new Held(EpicFightItems.IRON_SPEAR.get(), Items.AIR, WeaponKind.SPEAR),
+            new Held(Items.TRIDENT, Items.AIR, WeaponKind.SPEAR));
+    }
+
+    private static ServerPlayerPatch sorcerer(GameTestHelper helper, String name) {
+        ServerPlayer player = TestPlayers.standIn(helper, name);
+        SorceryPlayers.get(player).awaken();
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
+        return patch;
+    }
+
+    private static void takes(ServerPlayerPatch patch, Item right, Item left) {
+        patch.getOriginal().setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(right));
+        patch.getOriginal().setItemInHand(InteractionHand.OFF_HAND, new ItemStack(left));
+    }
+
+    /** Is what Epic Fight would play the series of this style, with the weapon's own two last hits behind it? */
+    private static boolean fightsInHisSeries(ServerPlayerPatch patch, FightingStyle style, WeaponKind kind) {
+        SorceryWeaponHits.Series own = SorceryWeaponHits.of(style, kind).orElse(null);
+        CapabilityItem weapon = patch.getHoldingItemCapability(InteractionHand.MAIN_HAND);
+        List<AnimationAccessor<? extends AttackAnimation>> hits = weapon.getAutoAttackMotion(patch);
+        return own != null && hits.size() == own.combo().size() + 2 && hits.subList(0, own.combo().size()).equals(own.combo())
+            && own.stance().equals(weapon.getLivingMotionModifier(patch, InteractionHand.MAIN_HAND).get(LivingMotions.IDLE));
+    }
+
+    /** Every weapon in the hand of every style, and of a Human. */
+    @GameTest(template = "empty")
+    public static void aStyleHasItsSeriesOnlyWithAWeaponItKnows(GameTestHelper helper) {
+        ServerPlayerPatch patch = sorcerer(helper, "sorcery_test_own_weapons");
+        SorceryData data = SorceryPlayers.get(patch.getOriginal());
+        List<String> wrong = new ArrayList<>();
+        for (Held held : weapons()) {
+            takes(patch, held.right(), held.left());
+            if (HeldKind.of(patch).filter(held.kind()::equals).isEmpty()) {
+                wrong.add(held + " is taken for " + HeldKind.of(patch));
+            }
+            for (FightingStyle style : FightingStyle.values()) {
+                data.setFightingStyle(style);
+                // The Brawler's single dagger is his, but has no series yet.
+                boolean wanted = OwnWeapons.isOwn(style, held.kind()) && held.kind() != WeaponKind.DAGGER;
+                if (fightsInHisSeries(patch, style, held.kind()) != wanted) {
+                    wrong.add(style.id() + " with " + held + ": his own series should be " + wanted);
+                }
+            }
+        }
+        data.reset();
+        takes(patch, Items.IRON_AXE, Items.AIR);
+        if (fightsInHisSeries(patch, FightingStyle.BRACED, WeaponKind.AXE)) {
+            wrong.add("a Human fights in the series of a style");
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** His axe and his mace need the left hand; a greatsword hides what is in it. */
+    @GameTest(template = "empty")
+    public static void withAShieldOrATorchHisAxeIsAForeignWeapon(GameTestHelper helper) {
+        ServerPlayerPatch patch = sorcerer(helper, "sorcery_test_left_hand");
+        SorceryData data = SorceryPlayers.get(patch.getOriginal());
+        data.setFightingStyle(FightingStyle.BRACED);
+        for (Item left : List.of(Items.SHIELD, Items.TORCH)) {
+            for (Item right : List.of(Items.IRON_AXE, Items.MACE)) {
+                takes(patch, right, left);
+                helper.assertTrue(HeldKind.of(patch).isEmpty() && patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).getAutoAttackMotion(patch) != null,
+                    right + " with " + left + " in the left hand counts as " + HeldKind.of(patch));
+            }
+            takes(patch, EpicFightItems.IRON_GREATSWORD.get(), left);
+            helper.assertTrue(fightsInHisSeries(patch, FightingStyle.BRACED, WeaponKind.GREATSWORD), "a greatsword with " + left + " is no greatsword any more");
+        }
+        data.reset();
+        helper.succeed();
+    }
+
+    /** The strikes of a clip lie one after the other in it, and he stands before it is over. */
+    @GameTest(template = "empty")
+    public static void everyHitWithAWeaponFitsIntoItsClip(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            for (WeaponKind kind : WeaponKind.values()) {
+                SorceryWeaponHits.of(style, kind).ifPresent(series -> series.combo().forEach(hit -> look(hit, wrong)));
+            }
+        }
+        look(SorceryWeaponHits.DAGGERS_BEHIND, wrong);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static void look(AnimationAccessor<ComboAttackAnimation> hit, List<String> wrong) {
+        if (hit == SorceryWeaponHits.DAGGERS_RUSH) {
+            return;
+        }
+        float before = 0.0F;
+        for (AttackAnimation.Phase strike : hit.get().phases) {
+            if (!(before < strike.preDelay && strike.preDelay < strike.contact && strike.contact <= strike.recovery && strike.recovery < hit.get().getTotalTime())) {
+                wrong.add(hit.registryName() + ": a strike from " + strike.preDelay + " to " + strike.contact + " s in " + hit.get().getTotalTime() + " s");
+            }
+            before = strike.contact;
+        }
+    }
+
+    /** After a kick into the air the series begins anew; after one that landed he rushes. */
+    @GameTest(template = "empty")
+    public static void theTricksterRushesOnlyAfterAKickThatLanded(GameTestHelper helper) {
+        ServerPlayerPatch patch = sorcerer(helper, "sorcery_test_rush_behind");
+        ServerPlayer player = patch.getOriginal();
+        SorceryData data = SorceryPlayers.get(player);
+        data.setFightingStyle(FightingStyle.FOLDING);
+        takes(patch, EpicFightItems.IRON_DAGGER.get(), EpicFightItems.IRON_DAGGER.get());
+        player.setOnGround(true);
+        player.setSprinting(false);
+        SkillContainer punches = patch.getSkill(SkillSlots.COMBO_ATTACKS);
+        if (punches.getSkill() == null) {
+            punches.setSkill(EpicFightSkills.COMBO_ATTACKS.get());
+        }
+        List<AnimationAccessor<ComboAttackAnimation>> combo = SorceryWeaponHits.of(FightingStyle.FOLDING, WeaponKind.TWO_DAGGERS).orElseThrow().combo();
+        Husk husk = EntityType.HUSK.create(helper.getLevel());
+        for (boolean landed : List.of(false, true)) {
+            patch.toEpicFightMode(false);
+            patch.playAnimationInstantly(Animations.BIPED_IDLE);
+            patch.preTick();
+            patch.removeHurtEntities();
+            if (landed) {
+                patch.getCurrentlyActuallyHitEntities().add(husk);
+            }
+            punches.getDataManager().setData(EpicFightSkillDataKeys.COMBO_COUNTER, RUSH);
+            helper.assertTrue(punches.requestCasting(patch, new CompoundTag()), "he does not strike at all");
+            String plays = String.valueOf(patch.getServerAnimator().animationPlayer.getRealAnimation().registryName());
+            String wanted = combo.get(landed ? RUSH : 0).registryName().toString();
+            helper.assertTrue(plays.equals(wanted), "the kick landed: " + landed + ", then a click gives " + plays + " and not " + wanted);
+        }
+        patch.removeHurtEntities();
+        data.reset();
+        helper.succeed();
+    }
+}

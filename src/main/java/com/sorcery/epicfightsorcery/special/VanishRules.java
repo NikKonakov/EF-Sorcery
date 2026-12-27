@@ -13,7 +13,7 @@ public final class VanishRules {
     /** Degrees round the enemy at which he looks for a place, right behind him first; the last one is in front of him. */
     public static final List<Integer> PLACES_ROUND_HIM = List.of(0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90, 180);
     /** Blocks from the enemy's middle to where he comes out, for an enemy as wide as a player. From the drawing. */
-    private static final double FROM_THE_ENEMY = 1.42;
+    public static final double FROM_THE_ENEMY = 1.42;
     private static final double A_PLAYERS_WIDTH = 0.6;
     /** Seconds in which the player's view follows him, and turns to the enemy. */
     public static final float VIEW_SECONDS = 0.26F;
@@ -31,11 +31,6 @@ public final class VanishRules {
     /** For the hook he comes out within one step of him. */
     public static final List<Place> PLACES_FOR_A_HOOK = Stream.of(0, 90, -90)
         .flatMap(degrees -> Stream.of(1.8, 1.5, 1.3).map(blocks -> new Place(degrees, blocks))).toList();
-
-    /** How far from an enemy's middle he comes out, in blocks. @param width of the enemy's body */
-    public static double standsOff(double width) {
-        return fromTheMiddle(FROM_THE_ENEMY, width);
-    }
 
     /** Blocks from the middle of an enemy of this width, for a distance that is meant for one as wide as a player. */
     public static double fromTheMiddle(double blocks, double width) {

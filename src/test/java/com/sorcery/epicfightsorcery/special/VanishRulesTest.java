@@ -27,9 +27,9 @@ class VanishRulesTest {
 
     @Test
     void behindAWideEnemyHeStandsFurtherOff() {
-        assertEquals(1.42, VanishRules.standsOff(0.6), CLOSE);
-        assertEquals(1.42, VanishRules.standsOff(0.4), CLOSE);
-        assertEquals(1.82, VanishRules.standsOff(1.4), CLOSE);
+        assertEquals(1.42, VanishRules.fromTheMiddle(VanishRules.FROM_THE_ENEMY, 0.6), CLOSE);
+        assertEquals(1.42, VanishRules.fromTheMiddle(VanishRules.FROM_THE_ENEMY, 0.4), CLOSE);
+        assertEquals(1.82, VanishRules.fromTheMiddle(VanishRules.FROM_THE_ENEMY, 1.4), CLOSE);
     }
 
     @Test

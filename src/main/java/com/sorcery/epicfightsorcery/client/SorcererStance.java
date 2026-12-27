@@ -4,11 +4,14 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
+import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
 import com.sorcery.epicfightsorcery.stance.StanceRules;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import yesman.epicfight.api.animation.LivingMotion;
 import yesman.epicfight.api.animation.LivingMotions;
+import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.client.event.EpicFightClientEventHooks;
 import yesman.epicfight.api.client.event.types.entity.ModifyPlayerLivingMotionEvent;
 import yesman.epicfight.api.event.EpicFightEventHooks;
@@ -71,10 +74,15 @@ public final class SorcererStance {
         boolean windingUp = SorceryPlayers.view(event.getPlayerPatch().getOriginal()).inStance();
         // The clip registered for standing still tells whether a style's moveset is on the hands. Epic
         // Fight's server sends it to everyone who sees the player, so this works for other players too.
-        boolean ownStance = windingUp && SorceryFightingStyles.isStyleStance(
+        boolean ownStance = windingUp && isOwnStance(
             event.getPlayerPatch().getAnimator().getLivingAnimation(LivingMotions.IDLE, null));
         if (StanceRules.showsStance(windingUp, onFeet, ownStance)) {
             event.setMotion(LivingMotions.CONFRONT);
         }
+    }
+
+    /** The stance of a style, with bare hands or with a weapon it knows. */
+    private static boolean isOwnStance(AssetAccessor<? extends StaticAnimation> idle) {
+        return SorceryFightingStyles.isStyleStance(idle) || SorceryWeaponHits.isStance(idle);
     }
 }

@@ -97,7 +97,15 @@ public final class BlowPause {
      *                   He always stands until "next", also with 0
      */
     public static <A extends MainFrameAnimation> A hold(A clip, float turnsUntil, float stands, float next, DoubleSupplier chosen) {
-        return hold(clip, turnsUntil, stands, next, chosen, () -> 0.0);
+        return hold(clip, turnsUntil, stands, next, chosen, () -> 0.0, true);
+    }
+
+    /**
+     * The same for a blow with a weapon. Feet and hands stay where they are drawn: the balance of a bare-hand style ({@link BodySettles})
+     * would take the left hand off the haft.
+     */
+    public static <A extends MainFrameAnimation> A holdWithWeapon(A clip, float turnsUntil, float stands, float next, DoubleSupplier chosen) {
+        return hold(clip, turnsUntil, stands, next, chosen, () -> 0.0, false);
     }
 
     /**
@@ -105,10 +113,11 @@ public final class BlowPause {
      *
      * @param endlag real seconds of the pose in which he can do nothing, 0 for none. He stands at least that long, and the pause is
      *               not added to it
+     * @param settles he finds his balance in the pose as the style's bare hands do; false = only his chest gives a little
      */
-    static <A extends MainFrameAnimation> A hold(A clip, float turnsUntil, float stands, float next, DoubleSupplier chosen, DoubleSupplier endlag) {
+    static <A extends MainFrameAnimation> A hold(A clip, float turnsUntil, float stands, float next, DoubleSupplier chosen, DoubleSupplier endlag, boolean settles) {
         float free = BlowPauseRules.freeAt(stands, next);
-        return hold(clip, turnsUntil, stands, free, true, patch -> {
+        return hold(clip, turnsUntil, stands, free, settles, patch -> {
             float costs = (float) endlag.getAsDouble();
             return new BlowPauseRules(stands, free, clip.getTotalTime(),
                 BlowPauseRules.secondsOf(Math.max((float) chosen.getAsDouble(), costs), stands, next), costs);

@@ -50,6 +50,7 @@ public final class SorceryConfig {
     public static final TimedHitConfig TIMED_HIT = new TimedHitConfig(FILE);
     public static final StyleConfig STYLE = new StyleConfig(FILE);
     public static final PerfectDodgeConfig PERFECT_DODGE = new PerfectDodgeConfig(FILE);
+    public static final WeaponConfig WEAPON = new WeaponConfig(FILE);
     public static final HitStopConfig HIT_STOP = new HitStopConfig(FILE);
     public static final SpecialConfig SPECIAL = new SpecialConfig(FILE);
     public static final FlashConfig FLASH = new FlashConfig(FILE);

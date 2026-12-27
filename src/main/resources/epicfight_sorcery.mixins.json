@@ -15,7 +15,8 @@
     "PlayerStepMixin",
     "SkillContainerMixin",
     "SkillReloadListenerMixin",
-    "VanillaEntityEventHooksMixin"
+    "VanillaEntityEventHooksMixin",
+    "WeaponCapabilityMixin"
   ],
   "client": [
     "client.BattleModeGuiMixin",

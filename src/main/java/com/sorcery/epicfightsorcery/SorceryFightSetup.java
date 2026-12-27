@@ -25,6 +25,7 @@ import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
+import com.sorcery.epicfightsorcery.weapon.RushBehind;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -60,6 +61,8 @@ final class SorceryFightSetup {
         FlashStep.register(NeoForge.EVENT_BUS);
         // The styles' landing clip is for a player on foot; a rider keeps Epic Fight's reaction.
         MountedLanding.register(NeoForge.EVENT_BUS);
+        // The Trickster's two daggers: behind the enemy only after a kick that landed.
+        RushBehind.register();
         // The empty hotbar slot for bare hands.
         EmptySlot.register(NeoForge.EVENT_BUS);
         // The skills of cursed energy. The Outburst, Quick legs and breaking free have no event of their own:

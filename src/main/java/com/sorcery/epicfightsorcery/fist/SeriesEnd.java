@@ -33,15 +33,19 @@ public final class SeriesEnd extends ComboAttackAnimation {
 
     private final float stands;
     private final DoubleSupplier endlag;
+    /** Seconds in the clip at which the hit window of its last blow closes. */
+    private final float lastContact;
 
     /**
      * @param stands seconds in the clip at which he comes to stand; from here the endlag counts
      * @param endlag real seconds; asked every time, because it is a config value. 0 = none
+     * @param strikes the blow, or more of them one after the other
      */
-    public SeriesEnd(float blend, AnimationAccessor<ComboAttackAnimation> accessor, float stands, DoubleSupplier endlag, Phase strike) {
-        super(blend, accessor, Armatures.BIPED, strike);
+    public SeriesEnd(float blend, AnimationAccessor<ComboAttackAnimation> accessor, float stands, DoubleSupplier endlag, Phase... strikes) {
+        super(blend, accessor, Armatures.BIPED, strikes);
         this.stands = stands;
         this.endlag = endlag;
+        this.lastContact = strikes[strikes.length - 1].contact;
     }
 
     /**
@@ -51,12 +55,17 @@ public final class SeriesEnd extends ComboAttackAnimation {
      * @param chosen real seconds he stands, the endlag among them
      */
     public SeriesEnd pauses(float next, DoubleSupplier chosen) {
-        return BlowPause.hold(this, this.phases[0].contact, this.stands, next, chosen, this.endlag);
+        return BlowPause.hold(this, this.lastContact, this.stands, next, chosen, this.endlag, true);
+    }
+
+    /** The same with a weapon in his hands ({@link BlowPause#holdWithWeapon}). */
+    public SeriesEnd pausesWithWeapon(float next, DoubleSupplier chosen) {
+        return BlowPause.hold(this, this.lastContact, this.stands, next, chosen, this.endlag, false);
     }
 
     private boolean isBusy(float time) {
         // Before that he is in the blow, and Epic Fight's own states are right.
-        return time >= this.phases[0].contact && BlowPauseRules.isInEndlag(time, this.stands, (float) this.endlag.getAsDouble());
+        return time >= this.lastContact && BlowPauseRules.isInEndlag(time, this.stands, (float) this.endlag.getAsDouble());
     }
 
     @Override

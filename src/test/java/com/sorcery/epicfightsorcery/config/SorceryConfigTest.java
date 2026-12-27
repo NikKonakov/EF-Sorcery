@@ -270,6 +270,7 @@ class SorceryConfigTest {
         keys.put("perfectDodge.lastMomentSeconds", 0.2);
         keys.put("perfectDodge.tricksterSeconds", 1.0);
         keys.put("perfectDodge.oneForOne", true);
+        keys.put("styleWeapon.daggersTurnView", true);
         keys.put("style.itadori.hitStopStrength", null);
         // The author: "one or a few blocks" break under him in the dash.
         keys.put("style.itadori.dashCrackBlocks", 6);

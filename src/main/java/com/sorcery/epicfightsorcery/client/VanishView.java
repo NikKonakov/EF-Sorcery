@@ -22,7 +22,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
- * What is seen when the Brawler vanishes, out of a run or from a shot ({@link Vanishing}). Nobody draws him while he is gone,
+ * What is seen when the Brawler vanishes, out of a run or from a shot, and the Trickster with two daggers ({@link Vanishing}). Nobody draws him while he is gone,
  * and nobody draws whoever is in the middle of a quick dodge aside ({@link DefenseStep#isOutOfSight}). His own player's camera is not
  * cut to the other place: it glides after him in a quarter of a second, and with an enemy there it turns to that enemy meanwhile,
  * or the next punch would go away from him.
@@ -100,7 +100,7 @@ public final class VanishView {
 
     private static void turnToTheEnemy(LocalPlayerPatch patch, LocalPlayer player, float now) {
         boolean isBehind = Vanishing.isBehindTheEnemy(patch);
-        if (isBehind && !wasBehind && SorceryConfig.STRENGTHENED.vanishTurnsView.get()) {
+        if (isBehind && !wasBehind && (Vanishing.isBehindWithDaggers(patch) ? SorceryConfig.WEAPON.daggersTurnView : SorceryConfig.STRENGTHENED.vanishTurnsView).get()) {
             // The body looks at the enemy already.
             turn = Mth.wrapDegrees(patch.getYRot() - player.getYRot());
             turned = 0.0F;
