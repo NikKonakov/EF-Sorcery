@@ -49,6 +49,10 @@ public final class FocusComesGameTests {
         FormFight fight = new FormFight(helper, "sorcery_test_focus_comes", style);
         SorceryConfig.STRENGTHENED.focusComesSeconds.set(SECONDS);
         TestPlayers.letTheEnergyKeyGo(fight.player);
+        // The stand-in is the same in every round, and the end of the one before has left him in its clip and out of battle mode: there nothing waits.
+        fight.patch.toEpicFightMode(false);
+        fight.patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+        fight.patch.preTick();
         return fight;
     }
 
@@ -185,6 +189,8 @@ public final class FocusComesGameTests {
             Mob husk = fight.with(EntityType.HUSK, 0.8, 0.0);
             int[] pressedAt = {NEVER};
             int[] leaps = {NEVER};
+            int[] toldToWait = {NEVER};
+            int[] number = {NEVER};
             fight.starts(SpecialMove.CHASE_FORWARD).goesOn(FormFight.TICKS, tick -> {
                 husk.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, 0.8));
                 husk.setDeltaMovement(Vec3.ZERO);
@@ -194,12 +200,14 @@ public final class FocusComesGameTests {
                 }
                 if (pressedAt[0] == NEVER) {
                     FocusCharge.setKeyHeld(fight.player, true);
+                    toldToWait[0] = FocusCharge.ticksUntilTheFocusComes(fight.player);
                     pressedAt[0] = ChaseGameTests.press(fight.patch) ? tick : NEVER;
+                    number[0] = fight.player.getData(SorceryAttachments.CHASE).leaps();
                 } else if (takenBack && tick == pressedAt[0] + 2) {
                     TestPlayers.letTheEnergyKeyGo(fight.player);
                 }
             }, () -> leaps[0] != NEVER);
-            fight.isOver("taken back " + takenBack + ": pressed at tick " + pressedAt[0] + ", leaps at " + leaps[0],
+            fight.isOver("taken back " + takenBack + ": pressed at tick " + pressedAt[0] + " after " + number[0] + " leaps, told to wait " + toldToWait[0] + " ticks, leaps at " + leaps[0],
                 pressedAt[0] != NEVER && (takenBack ? leaps[0] == NEVER : leaps[0] > pressedAt[0] && leaps[0] <= pressedAt[0] + TICKS + 1), wrong);
         }
         done(helper, wrong);
