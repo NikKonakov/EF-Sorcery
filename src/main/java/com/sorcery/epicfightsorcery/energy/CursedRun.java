@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.defense.DefenseState.Rest;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -130,8 +132,24 @@ public final class CursedRun {
 
     private static void end(ServerPlayer player, String why) {
         setFaster(player, false);
-        player.getData(SorceryAttachments.CURSED_RUN).end(ticks(SorceryConfig.ENERGY_SKILLS.cursedRunRestSeconds.get()));
+        player.getData(SorceryAttachments.CURSED_RUN).end(restTicks());
         FightLog.note(player, "Cursed sprint: over, " + why + ".");
+    }
+
+    private static int restTicks() {
+        return ticks(SorceryConfig.ENERGY_SKILLS.cursedRunRestSeconds.get());
+    }
+
+    /** Server, for {@link com.sorcery.epicfightsorcery.cooldown.Cooldown}: it begins when a run ends. */
+    public static Rest rest(Player player) {
+        int left = player.hasData(SorceryAttachments.CURSED_RUN) ? player.getData(SorceryAttachments.CURSED_RUN).restLeft() : 0;
+        long until = player.level().getGameTime() + left;
+        return left > 0 ? new Rest(until - Math.max(left, restTicks()), until) : Rest.OVER;
+    }
+
+    /** Server, for {@link com.sorcery.epicfightsorcery.cooldown.Cooldown}. */
+    public static void endRest(ServerPlayer player) {
+        player.getData(SorceryAttachments.CURSED_RUN).hasRested();
     }
 
     private static void setFaster(ServerPlayer player, boolean faster) {

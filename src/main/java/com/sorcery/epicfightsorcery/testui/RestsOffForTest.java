@@ -1,31 +1,26 @@
 package com.sorcery.epicfightsorcery.testui;
 
-import com.sorcery.epicfightsorcery.defense.DefenseState;
-import com.sorcery.epicfightsorcery.defense.PerfectDodgePayload;
-import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.cooldown.Cooldown;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The switch "No cooldowns" of the test menu holds for the dash and the dodges too (the author, playing: the setting "does
- * not reach the dashes. This has to be repaired"). With it on, a dash or dodge that is used up is back as soon as the move
- * itself is over, in every style.
+ * The switch "No cooldowns" of the test menu holds for everything on the list {@link Cooldown} (the author, playing: the setting "does not
+ * reach the dashes. This has to be repaired", and later: with it on, the cursed sprint has to come without a cooldown too). With it on, a
+ * rest ends as soon as it has begun; that of a dash or dodge begins when the move itself is over.
  * <p>
- * The rests of dash and dodge are kept on both sides ({@code defense/DefenseState}), so his client has to be told: with the
- * packet a perfect dodge gives a dodge back with, which does nothing but end those rests. The Trickster's pair stays a pair:
- * while the second move of it may still follow, nothing is given back, or his next move would be a first one again.
- * <p>
- * Stamina is not this switch's: a dodge costs what it costs, unless the row "Endless" has "Stamina" on.
+ * Stamina and energy are not this switch's: a move costs what it costs, unless the row "Endless" has them on.
  */
 public final class RestsOffForTest {
     private RestsOffForTest() {}
 
     /** Called by {@link TestUi#init}. */
     static void init() {
-        NeoForge.EVENT_BUS.addListener(RestsOffForTest::afterPlayerTick);
+        // Late in the tick, after the skills and before the player's client is told of the rests.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, RestsOffForTest::afterPlayerTick);
     }
 
     private static void afterPlayerTick(PlayerTickEvent.Post event) {
@@ -35,26 +30,21 @@ public final class RestsOffForTest {
     }
 
     /**
-     * Server: for a tester with "No cooldowns" on, ends the rests of his dash and his dodges that have begun. Public for the
-     * server tests.
+     * Server: for a tester with "No cooldowns" on, ends every rest that has begun. Public for the server tests.
      *
      * @return whether anything came back
      */
     public static boolean givesBack(ServerPlayer player) {
-        // Asked with hasData first, so that nothing is made for a player who never dodged.
-        if (!SpecialCooldowns.isOffForTest(player) || !player.hasData(SorceryAttachments.DEFENSE_STATE)) {
+        if (!SpecialCooldowns.isOffForTest(player)) {
             return false;
         }
-        DefenseState state = player.getData(SorceryAttachments.DEFENSE_STATE);
-        long now = player.level().getGameTime();
-        // A rest counts from the end of its move: before that he is still in the dash or dodge.
-        boolean dodges = state.missing(now) > 0 && state.nextDodge(now).from() <= now && !state.maySecond(now);
-        boolean dash = !state.mayDash(now) && state.dashRest().from() <= now;
-        if (!dodges && !dash) {
-            return false;
+        boolean any = false;
+        for (Cooldown cooldown : Cooldown.values()) {
+            if (!cooldown.isReady(player) && cooldown.of(player).from() <= player.level().getGameTime()) {
+                cooldown.end(player);
+                any |= cooldown.isReady(player);
+            }
         }
-        state.comesBack(dodges, dash);
-        PacketDistributor.sendToPlayer(player, new PerfectDodgePayload(dodges, dash));
-        return true;
+        return any;
     }
 }

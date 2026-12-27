@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.combat.CombatState;
 import com.sorcery.epicfightsorcery.combat.HoldRules;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.KillingBlow;
+import com.sorcery.epicfightsorcery.cooldown.Cooldown;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.defense.DefenseState;
@@ -47,6 +48,7 @@ import com.sorcery.epicfightsorcery.testui.EnemyWatch;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -522,8 +524,15 @@ public final class SorceryAttachments {
         REGISTRY.register("quarrel", () -> AttachmentType.builder(() -> Redirect.Quarrel.NONE).build());
 
     /**
+     * {@code epicfight_sorcery:cooldowns_told}: on a player's own client, which of his skills rest and from when until when; on the server, what
+     * this client was told of it. Use {@link com.sorcery.epicfightsorcery.cooldown.Cooldown} to ask. Unsaved.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Map<Cooldown, DefenseState.Rest>>> COOLDOWNS_TOLD =
+        REGISTRY.register("cooldowns_told", () -> AttachmentType.<Map<Cooldown, DefenseState.Rest>>builder(() -> Map.of()).build());
+
+    /**
      * {@code epicfight_sorcery:broke_free_at}: the game time at which this player last broke free of a stun
-     * ({@code energy/BreakFree}); the skill rests after it. On the server, and on the player's own client, which is told.
+     * ({@code energy/BreakFree}); the skill rests after it. On the server.
      * Saved, and kept after death: neither a relog nor a death ends the rest.
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> BROKE_FREE_AT =

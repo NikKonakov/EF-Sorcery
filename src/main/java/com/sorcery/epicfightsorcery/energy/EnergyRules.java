@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.energy;
 
+import com.sorcery.epicfightsorcery.defense.DefenseState.Rest;
+
 /**
  * The rules of the skills of cursed energy as plain Java, so that {@code EnergyRulesTest} proves each
  * without the game. A skill's game side ({@link Outburst} and the others) asks here and only connects.
@@ -88,6 +90,11 @@ public final class EnergyRules {
             return 0;
         }
         return (int) Math.max(0L, Math.min(restTicks, usedAt + restTicks - now));
+    }
+
+    /** The same as a span of time; {@link Rest#OVER} when it may be used again. */
+    public static Rest rest(long now, long usedAt, int restTicks) {
+        return rested(now, usedAt, restTicks) ? Rest.OVER : new Rest(usedAt, usedAt + restTicks);
     }
 
     /** A number that cannot be used, such as NaN, counts as 0. */

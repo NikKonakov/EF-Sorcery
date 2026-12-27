@@ -63,7 +63,7 @@ public final class DefenseState {
     private Answerable before = Answerable.NOTHING;
     private long pressedAt = Long.MIN_VALUE;
     private Kept kept = Kept.NOTHING;
-    private long zoneRestsUntil = Long.MIN_VALUE;
+    private Rest zoneRest = Rest.OVER;
     /** The Zone that began last has cursed energy in it: it is an Outburst ({@code energy/Outburst}). */
     private boolean zoneHasEnergy;
     /** An Outburst has begun and has not landed. */
@@ -149,7 +149,7 @@ public final class DefenseState {
 
     /** Ticks until the Zone has rested; below 0 it has been ready for so long. */
     public int zoneRestLeft(long now) {
-        return (int) (Math.max(this.zoneRestsUntil, now - LONG_OVER) - now);
+        return (int) (Math.max(this.zoneRest.until(), now - LONG_OVER) - now);
     }
 
     /**
@@ -167,7 +167,7 @@ public final class DefenseState {
             this.zoneShownUntil = now + zoneTicks;
         }
         if (restTicks > 0 || !this.mayZone(now)) {
-            this.zoneRestsUntil = now + restTicks;
+            this.zoneRest = new Rest(now, now + restTicks);
         }
     }
 
@@ -204,7 +204,7 @@ public final class DefenseState {
 
     /** @param withEnergy it is an Outburst; asked until the next Zone begins */
     public void zoneBegins(long now, int restTicks, boolean withEnergy) {
-        this.zoneRestsUntil = now + restTicks;
+        this.zoneRest = new Rest(now, now + restTicks);
         this.zoneHasEnergy = withEnergy;
         this.outburstToLand = withEnergy;
         this.close();
@@ -223,7 +223,17 @@ public final class DefenseState {
     }
 
     public boolean mayZone(long now) {
-        return now >= this.zoneRestsUntil;
+        return this.zoneRest.isOver(now);
+    }
+
+    /** The rest of the Zone, which is that of the Outburst too. */
+    public Rest zoneRest() {
+        return this.zoneRest;
+    }
+
+    /** The next Zone need not wait. */
+    public void zoneHasRested() {
+        this.zoneRest = Rest.OVER;
     }
 
     /** A blow was parried. @param attacker the entity id of whom the Punish will meet by itself; empty = none follows */
@@ -298,9 +308,10 @@ public final class DefenseState {
      * @param until the tick in which it is over
      */
     public record Rest(long from, long until) {
-        static final Rest OVER = new Rest(Long.MIN_VALUE / 2, Long.MIN_VALUE / 2);
+        /** Nothing rests. */
+        public static final Rest OVER = new Rest(Long.MIN_VALUE / 2, Long.MIN_VALUE / 2);
 
-        private boolean isOver(long now) {
+        public boolean isOver(long now) {
             return now >= this.until;
         }
 

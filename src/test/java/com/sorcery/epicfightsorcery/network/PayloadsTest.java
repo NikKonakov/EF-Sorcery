@@ -12,12 +12,14 @@ import com.sorcery.epicfightsorcery.ce.FocusSignsPayload;
 import com.sorcery.epicfightsorcery.cemoves.GuardPressPayload;
 import com.sorcery.epicfightsorcery.command.MenuAnswerPayload;
 import com.sorcery.epicfightsorcery.command.MenuCommandPayload;
+import com.sorcery.epicfightsorcery.cooldown.Cooldown;
+import com.sorcery.epicfightsorcery.cooldown.CooldownsPayload;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
+import com.sorcery.epicfightsorcery.defense.DefenseState;
 import com.sorcery.epicfightsorcery.defense.PerfectDodgePayload;
 import com.sorcery.epicfightsorcery.energy.BreakFreePayload;
-import com.sorcery.epicfightsorcery.energy.BreakFreeRestPayload;
 import com.sorcery.epicfightsorcery.energy.CursedJumpPayload;
 import com.sorcery.epicfightsorcery.energy.SkillKeyPayload;
 import com.sorcery.epicfightsorcery.feat.FeatEarnedPayload;
@@ -49,6 +51,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -110,7 +113,9 @@ class PayloadsTest {
         new Sent<>(new EmptySlotPayload(true, false), EmptySlotPayload.STREAM_CODEC),
         new Sent<>(new GuardPressPayload(true), GuardPressPayload.STREAM_CODEC),
         new Sent<>(new BreakFreePayload(true, 91.5F, -45.25F), BreakFreePayload.STREAM_CODEC),
-        new Sent<>(new BreakFreeRestPayload(9_000_000_040L), BreakFreeRestPayload.STREAM_CODEC),
+        new Sent<>(new CooldownsPayload(Map.of(Cooldown.BREAK_FREE, new DefenseState.Rest(9_000_000_040L, 9_000_000_640L), Cooldown.CURSED_SPRINT, new DefenseState.Rest(7L, 167L))),
+            CooldownsPayload.STREAM_CODEC),
+        new Sent<>(new CooldownsPayload(Map.of()), CooldownsPayload.STREAM_CODEC),
         new Sent<>(new SkillKeyPayload(true), SkillKeyPayload.STREAM_CODEC),
         new Sent<>(new CursedJumpPayload(true), CursedJumpPayload.STREAM_CODEC),
         new Sent<>(new FeintPayload(), FeintPayload.STREAM_CODEC),

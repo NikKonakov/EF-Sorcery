@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.defense.DefenseState.Rest;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
@@ -82,8 +83,18 @@ public final class BorrowedTime {
 
     /** Server: ticks until the skill can save him again. */
     public static int restLeft(Player player) {
-        return EnergyRules.restLeft(player.level().getGameTime(), player.getData(SorceryAttachments.BORROWED_AT),
-            EnergyRules.ticks(SorceryConfig.ENERGY_SKILLS.borrowedTimeRestSeconds.get()));
+        return (int) Math.max(0L, rest(player).until() - player.level().getGameTime());
+    }
+
+    /** Server, for {@code cooldown/Cooldown}. It runs from the blow that would have killed him, so while he owes too. */
+    public static Rest rest(Player player) {
+        return player.hasData(SorceryAttachments.BORROWED_AT) ? EnergyRules.rest(player.level().getGameTime(), player.getData(SorceryAttachments.BORROWED_AT),
+            EnergyRules.ticks(SorceryConfig.ENERGY_SKILLS.borrowedTimeRestSeconds.get())) : Rest.OVER;
+    }
+
+    /** Server, for {@code cooldown/Cooldown}. What he owes he still owes. */
+    public static void endRest(ServerPlayer player) {
+        player.removeData(SorceryAttachments.BORROWED_AT);
     }
 
     private static void beforeHeDies(LivingDeathEvent event) {

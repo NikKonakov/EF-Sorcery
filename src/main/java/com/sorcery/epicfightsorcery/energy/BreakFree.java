@@ -2,6 +2,8 @@ package com.sorcery.epicfightsorcery.energy;
 
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.cooldown.Cooldown;
+import com.sorcery.epicfightsorcery.defense.DefenseState.Rest;
 import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
@@ -14,7 +16,6 @@ import java.util.stream.Stream;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -38,7 +39,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * big, such as a boss: it does not let go for cursed energy.
  * <p>
  * The client sees the press ({@code client/BreakFreeKey}); the server looks again and pays. The rest is counted on the
- * server and told to the player's own client ({@link BreakFreeRestPayload}), which leaves the key alone meanwhile.
+ * server and told to the player's own client ({@link Cooldown#BREAK_FREE}), which leaves the key alone meanwhile.
  */
 public final class BreakFree {
     private BreakFree() {}
@@ -54,7 +55,6 @@ public final class BreakFree {
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
     public static void registerPayloads(PayloadRegistrar registrar) {
         registrar.playToServer(BreakFreePayload.TYPE, BreakFreePayload.STREAM_CODEC, BreakFree::onPress);
-        registrar.playToClient(BreakFreeRestPayload.TYPE, BreakFreeRestPayload.STREAM_CODEC, BreakFree::onRest);
     }
 
     /** Both sides: is this Sorcerer held by something he can break, and long enough to be worth the price? */
@@ -90,26 +90,31 @@ public final class BreakFree {
             SorcerySpecials.THROWN, SorcerySpecials.THROWN_AFTER, SorcerySpecials.STAGGERED, SorcerySpecials.STAGGERED_NEAR, SorcerySpecials.BOUNCED);
     }
 
-    /** Both sides: the skill has rested since he last broke free. His own client knows of it by {@link BreakFreeRestPayload}. */
+    /** Both sides: the skill has rested since he last broke free. */
     public static boolean hasRested(Player player) {
-        return restLeft(player) == 0;
+        return Cooldown.BREAK_FREE.isReady(player);
     }
 
-    /** Both sides: ticks until he may break free again. */
+    /** Server: ticks until he may break free again. */
     public static int restLeft(Player player) {
-        return EnergyRules.restLeft(player.level().getGameTime(), player.getData(SorceryAttachments.BROKE_FREE_AT),
-            EnergyRules.ticks(SorceryConfig.ENERGY_SKILLS.breakFreeRestSeconds.get()));
+        return (int) Math.max(0L, rest(player).until() - player.level().getGameTime());
+    }
+
+    /** Server, for {@link Cooldown}. */
+    public static Rest rest(Player player) {
+        return player.hasData(SorceryAttachments.BROKE_FREE_AT) ? EnergyRules.rest(player.level().getGameTime(), player.getData(SorceryAttachments.BROKE_FREE_AT),
+            EnergyRules.ticks(SorceryConfig.ENERGY_SKILLS.breakFreeRestSeconds.get())) : Rest.OVER;
+    }
+
+    /** Server, for {@link Cooldown}. */
+    public static void endRest(ServerPlayer player) {
+        player.removeData(SorceryAttachments.BROKE_FREE_AT);
     }
 
     private static void onPress(BreakFreePayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
             press(player, payload.backward(), payload.yaw(), payload.way());
         }
-    }
-
-    /** Client. No client-only class is used, so a dedicated server may load this. */
-    private static void onRest(BreakFreeRestPayload payload, IPayloadContext context) {
-        context.player().setData(SorceryAttachments.BROKE_FREE_AT, payload.usedAt());
     }
 
     /** The key was pressed. True when he is free. A press that comes too late, or while the skill rests, does nothing and costs nothing. */
@@ -119,8 +124,6 @@ public final class BreakFree {
             return false;
         }
         if (!hasRested(player)) {
-            // His client did not know, after another world or a new body: now it does.
-            PacketDistributor.sendToPlayer(player, new BreakFreeRestPayload(player.getData(SorceryAttachments.BROKE_FREE_AT)));
             FightLog.note(player, "Breaking free rests for " + NumberText.oneDecimal(NumberText.inSeconds(restLeft(player))) + " s more.");
             return false;
         }
@@ -133,9 +136,7 @@ public final class BreakFree {
         if (!EnergySkill.BREAK_FREE.pay(player)) {
             return false;
         }
-        long now = player.level().getGameTime();
-        player.setData(SorceryAttachments.BROKE_FREE_AT, now);
-        PacketDistributor.sendToPlayer(player, new BreakFreeRestPayload(now));
+        player.setData(SorceryAttachments.BROKE_FREE_AT, player.level().getGameTime());
         int steady = EnergyRules.ticks(SorceryConfig.ENERGY_SKILLS.breakFreeSteadySeconds.get());
         if (steady > 0) {
             // Blows hurt him, but none stops him. Without particles and without an icon.

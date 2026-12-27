@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.command.MenuAnswerPayload;
 import com.sorcery.epicfightsorcery.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.cooldown.CooldownsPayload;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -23,7 +24,6 @@ import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.defense.PerfectDodgePayload;
 import com.sorcery.epicfightsorcery.energy.BreakFreePayload;
-import com.sorcery.epicfightsorcery.energy.BreakFreeRestPayload;
 import com.sorcery.epicfightsorcery.energy.CursedJumpPayload;
 import com.sorcery.epicfightsorcery.energy.SkillKeyPayload;
 import com.sorcery.epicfightsorcery.feat.FeatEarnedPayload;
@@ -616,7 +616,7 @@ public final class RealEventGameTests {
     public static void thePacketsAreRegisteredAndReachTheirHandlers(GameTestHelper helper) {
         // CLIENTBOUND: a client receives it. SERVERBOUND: the server receives it. PayloadsTest fails when a packet is in neither list.
         List.of(SorceryStatePayload.TYPE, FeatEarnedPayload.TYPE, HitStopPayload.TYPE, ChasePayload.TYPE, OutcomePayload.TYPE,
-            SprintStartPayload.TYPE, FocusSignsPayload.TYPE, SpecialCooldownsPayload.TYPE, PerfectDodgePayload.TYPE, BreakFreeRestPayload.TYPE,
+            SprintStartPayload.TYPE, FocusSignsPayload.TYPE, SpecialCooldownsPayload.TYPE, PerfectDodgePayload.TYPE, CooldownsPayload.TYPE,
             SpecialFxPayload.TYPE, FlashLandedPayload.TYPE, FlashComingPayload.TYPE, TestPanelPayload.TYPE, FightLogPayload.TYPE, MenuAnswerPayload.TYPE, EmptySlotPayload.TYPE)
             .forEach(type -> assertRegistered(helper, type, PacketFlow.CLIENTBOUND));
         List.of(ChargeKeyPayload.TYPE, GuardPressPayload.TYPE, FeintPayload.TYPE, ChoosePathPayload.TYPE, ChooseStylePayload.TYPE, BookOpenedPayload.TYPE,

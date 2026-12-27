@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.ce.FocusGain;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.combat.Airborne;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.cooldown.Cooldowns;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.energy.BorrowedTime;
 import com.sorcery.epicfightsorcery.energy.CursedJump;
@@ -77,6 +78,8 @@ final class SorceryFightSetup {
         Rebound.register();
         BorrowedTime.register();
         EnergyPanel.register();
+        // Everything that has to wait, in one list: told to the player's client, for the icons, the test panel and "No cooldowns".
+        Cooldowns.register(NeoForge.EVENT_BUS);
         SkillTrials.register();
         // A testing tool, not a game feature: the training dummy of /sorcery dummy reports
         // the hits, second impacts and stuns it takes.

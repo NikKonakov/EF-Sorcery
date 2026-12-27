@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.ce.FocusSignals;
 import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
 import com.sorcery.epicfightsorcery.command.MenuCommands;
+import com.sorcery.epicfightsorcery.cooldown.Cooldowns;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.defense.PerfectDodges;
 import com.sorcery.epicfightsorcery.energy.BreakFree;
@@ -48,7 +49,7 @@ public final class SorceryPayloads {
      * when a packet is added or its layout changes, and when an enum that a packet sends gains,
      * loses or reorders a value (enums travel as their place in the list).
      */
-    private static final String PROTOCOL_VERSION = "58";
+    private static final String PROTOCOL_VERSION = "59";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -59,6 +60,7 @@ public final class SorceryPayloads {
         FeatNetwork.register(registrar);         // "you earned this feat", which shows the toast
         HitStop.registerPayloads(registrar);     // a blow has landed: hold the picture of both, and how it is drawn
         Chasing.registerPayloads(registrar);     // what the special key gives now: after a hit, a parry or a block
+        Cooldowns.registerPayloads(registrar);   // which of this player's skills rest, and from when until when
         SpecialCooldowns.registerPayloads(registrar); // which specials of this player have to wait, and for how long
         PerfectDodges.registerPayloads(registrar); // this player's dodge was a perfect one: what came back
         SpecialMoves.registerPayloads(registrar); // has this player's special hit, or was it blocked; and back: the block key broke it off
@@ -76,7 +78,7 @@ public final class SorceryPayloads {
         CeGuardSkill.registerPayloads(registrar); // was the guard button pressed for this block
         SkillKey.registerPayloads(registrar);    // the skill key, the key of the skills of cursed energy, went down or came up
         CursedJump.registerPayloads(registrar);  // the jump key is held with the skill key, or one of the two was let go
-        BreakFree.registerPayloads(registrar);   // the dodge key was pressed in a stun; and back: the skill rests from now on
+        BreakFree.registerPayloads(registrar);   // the dodge key was pressed in a stun
         SorceryBook.registerPayloads(registrar); // the book was opened, a path or a style was confirmed
 
         // In both directions (playBidirectional).

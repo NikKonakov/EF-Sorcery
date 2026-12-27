@@ -3,8 +3,10 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.defense.DefenseState.Rest;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -62,6 +64,11 @@ public final class SpecialCooldowns {
         return kept(player).stream().filter(one -> !one.isOver(now(player))).toList();
     }
 
+    /** Both sides, for {@code cooldown/Cooldown}: of all that wait, the one that waits longest. */
+    public static Rest longest(Player player) {
+        return of(player).stream().map(one -> new Rest(one.begunAt(), one.begunAt() + one.ticks())).max(Comparator.comparingLong(Rest::until)).orElse(Rest.OVER);
+    }
+
     /** Both sides. The cooldown of this special; empty when it does not have to wait. */
     public static Optional<SpecialCooldown> of(Player player, SpecialMove move) {
         return of(player).stream().filter(one -> one.move() == move.strikesAs()).findFirst();
@@ -104,7 +111,7 @@ public final class SpecialCooldowns {
         return player.hasData(SorceryAttachments.NO_COOLDOWNS_FOR_TEST) && player.getData(SorceryAttachments.NO_COOLDOWNS_FOR_TEST);
     }
 
-    /** {@code /sorcery test cooldowns}: no special of this player has to wait, and what waits now is ready at once. */
+    /** {@code /sorcery test cooldowns}: no special of this player has to wait, and what waits now is ready at once. Everything else that rests: {@code testui/RestsOffForTest}. */
     public static void toggleForTest(ServerPlayer player) {
         boolean off = !isOffForTest(player);
         player.setData(SorceryAttachments.NO_COOLDOWNS_FOR_TEST, off);

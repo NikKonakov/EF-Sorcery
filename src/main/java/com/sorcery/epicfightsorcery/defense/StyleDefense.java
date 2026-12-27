@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.config.StyleConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.defense.DefenseState.Kept;
 import com.sorcery.epicfightsorcery.defense.DefenseState.Opening;
+import com.sorcery.epicfightsorcery.defense.DefenseState.Rest;
 import com.sorcery.epicfightsorcery.energy.Outburst;
 import com.sorcery.epicfightsorcery.energy.QuickLegs;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
@@ -42,6 +43,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.types.DodgeAnimation;
@@ -245,6 +247,44 @@ public final class StyleDefense {
     /** Server. For how many ticks from now on the Zone rests; 0 = it does not. */
     public static int zoneRestLeft(Player player) {
         return Math.max(0, stateOf(player).zoneRestLeft(now(player)));
+    }
+
+    /** Server, for {@code cooldown/Cooldown}, as the five below. */
+    public static Rest zoneRest(Player player) {
+        return hasState(player) ? stateOf(player).zoneRest() : Rest.OVER;
+    }
+
+    public static void endZoneRest(ServerPlayer player) {
+        stateOf(player).zoneHasRested();
+    }
+
+    /** Both sides. For Folding the dash uses up what his dodges use up, so it is {@link #dodgeRest} there. */
+    public static Rest dashRest(Player player) {
+        return hasState(player) ? stateOf(player).dashRest() : Rest.OVER;
+    }
+
+    /** Both sides. Of the dodges that are missing, the one that comes back next. */
+    public static Rest dodgeRest(Player player) {
+        return hasState(player) ? stateOf(player).nextDodge(now(player)) : Rest.OVER;
+    }
+
+    /** His client counts this rest itself, so it is told with the packet with which a perfect dodge gives a move back; it does nothing but end the rests. */
+    public static void endDashRest(ServerPlayer player) {
+        stateOf(player).comesBack(false, true);
+        PacketDistributor.sendToPlayer(player, new PerfectDodgePayload(false, true));
+    }
+
+    /** The same for the dodges. A pair stays a pair: while its second move may still follow nothing comes back, or his next move would be a first one again. */
+    public static void endDodgeRests(ServerPlayer player) {
+        if (!stateOf(player).maySecond(now(player))) {
+            stateOf(player).comesBack(true, false);
+            PacketDistributor.sendToPlayer(player, new PerfectDodgePayload(true, false));
+        }
+    }
+
+    /** Asked first where many are asked, so that nothing is made for a player who never dodged. */
+    private static boolean hasState(Player player) {
+        return player.hasData(SorceryAttachments.DEFENSE_STATE);
     }
 
     /** The player's own client hears the same from the server ({@code special/ChasePayload}). */

@@ -63,7 +63,7 @@ public enum TestSwitch {
     ENDLESS_STAMINA("stamina", Endless.Meter.STAMINA, "Epic Fight's stamina is always full. A dash and a dodge still have to come back"),
     ENDLESS_HEALTH("health", Endless.Meter.HEALTH, "No blow kills you, and your health is full again at once"),
     /** The specials that prolong a combo can be used again at once, and so can the dash and the dodges ({@link RestsOffForTest}). */
-    NO_COOLDOWNS("cooldowns", "No cooldowns", "Nothing has to wait: the specials that have a cooldown, the dash and the dodges are ready again at once. Stamina is the row Endless",
+    NO_COOLDOWNS("cooldowns", "No cooldowns", "Nothing has to wait: specials, dash, dodges and the skills of cursed energy are ready again at once. Stamina and energy are the row Endless",
         SpecialCooldowns::isOffForTest, SpecialCooldowns::toggleForTest),
     ENDLESS_FOOD("food", Endless.Meter.FOOD, "You never get hungry. A full stomach also heals you quickly, as always"),
     /** The Rebound, which is off in the game until a player can choose his skills ({@code energy/SkillTrials}). */

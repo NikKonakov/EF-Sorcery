@@ -51,6 +51,11 @@ public final class CursedRunState {
         this.rest = restTicks;
     }
 
+    /** The next one need not wait. */
+    public void hasRested() {
+        this.rest = 0;
+    }
+
     /** A blow hurt him: no run begins for so many ticks. */
     public void blowTaken(int calmTicks) {
         this.calm = Math.max(this.calm, calmTicks);
