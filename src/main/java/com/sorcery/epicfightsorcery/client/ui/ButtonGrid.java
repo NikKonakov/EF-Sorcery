@@ -1,7 +1,9 @@
 package com.sorcery.epicfightsorcery.client.ui;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -43,6 +45,10 @@ public final class ButtonGrid {
     private static final int VEIL_OFF = 0xD0000000;
     /** Tunes the height of a line of the problem under the rows. */
     private static final int LINE = 10;
+    /** Tunes how few rows of a tab the smallest window still shows: fewer could not be told from a broken window. */
+    private static final int FEWEST_ROWS = 3;
+    /** Tunes the width of the bar that shows which part of a long tab is in the window. It stands in the free edge at the right. */
+    private static final int SCROLL_BAR = 2;
 
     /** The three ways to look at a grid with {@link #threeViews}. */
     public enum View {
@@ -171,6 +177,13 @@ public final class ButtonGrid {
     private final List<Tab> tabs = new ArrayList<>();
     private Supplier<String> openTab = () -> null;
     private Consumer<String> opens = id -> { };
+    /**
+     * How many rows of a tab have room in the window. A tab with more shows so many, and the mouse wheel brings the others
+     * ({@link #scroll}); what is always there, the tabs and the line of the problem do not move.
+     */
+    private int roomForRows = Integer.MAX_VALUE;
+    /** The first row of a tab that is in the window, by the tab's id: 0 until the wheel has moved it. */
+    private final Map<String, Integer> firstRow = new HashMap<>();
     /** The button the mouse is on, or null. {@link ArrangeScreen} says it with every frame. */
     private Button hovered;
 
@@ -328,9 +341,50 @@ public final class ButtonGrid {
         return joined;
     }
 
-    /** How many rows this tab has with everything above it. */
+    /** How many rows this tab shows with everything above it. */
     private int height(Tab tab) {
-        return there(this.rows).size() + (tab == null ? 0 : 1 + there(tab.rows()).size());
+        return there(this.rows).size() + (tab == null ? 0 : 1 + this.onScreen(tab).size());
+    }
+
+    // =====================================================================
+    // A tab with more rows than the window has room for
+    // =====================================================================
+
+    /** The rows of a tab that are in the window now: all of them, or as many as have room, from the one the wheel has brought up. */
+    private List<Row> onScreen(Tab tab) {
+        List<Row> all = this.there(tab.rows());
+        int from = this.firstOf(tab, all.size());
+        return all.subList(from, (int) Math.min(all.size(), (long) from + this.roomForRows));
+    }
+
+    private int firstOf(Tab tab, int rows) {
+        return Math.max(0, Math.min(this.firstRow.getOrDefault(tab.id(), 0), rows - this.roomForRows));
+    }
+
+    /** True while the open tab has more rows than the window has room for: the mouse wheel moves them then. */
+    boolean scrolls() {
+        Tab tab = this.open();
+        return tab != null && this.there(tab.rows()).size() > this.roomForRows;
+    }
+
+    /** Moves the rows of the open tab, down for a positive number, and stops at its first and its last row. Each tab keeps its own place. */
+    void scroll(int rows) {
+        Tab tab = this.open();
+        if (tab != null) {
+            int all = this.there(tab.rows()).size();
+            this.firstRow.put(tab.id(), Math.max(0, Math.min(this.firstOf(tab, all) + rows, all - this.roomForRows)));
+        }
+    }
+
+    /** @param rows how many rows of a tab have room under the tabs: {@link #fit} says it for the screen, a test for itself */
+    void roomForRows(int rows) {
+        this.roomForRows = Math.max(FEWEST_ROWS, rows);
+    }
+
+    /** How many rows of a tab have room in so many pixels of height, under the rows that are always there and the tabs. */
+    private int rowsIn(int height, int lines) {
+        int rows = (height - 2 * PAD + GAP - (lines == 0 ? 0 : lines * LINE + GAP)) / (BUTTON_HEIGHT + GAP);
+        return rows - this.there(this.rows).size() - 1;
     }
 
     void hover(Button button) {
@@ -348,20 +402,34 @@ public final class ButtonGrid {
 
     private List<Placed> placed(Tab tab, ToIntFunction<String> width) {
         List<Placed> placed = new ArrayList<>();
-        this.place(placed, this.rows, 0, width);
+        this.place(placed, this.rows, this.there(this.rows), 0, width);
         if (tab != null) {
             int row = there(this.rows).size();
             this.placeInARow(placed, this.tabs.stream().map(Tab::button).toList(), PAD, row, width);
-            this.place(placed, tab.rows(), row + 1, width);
+            this.place(placed, tab.rows(), this.onScreen(tab), row + 1, width);
         }
         return placed;
     }
 
-    /** @param first the place of the first of these rows in the window */
-    private void place(List<Placed> placed, List<Row> rows, int first, ToIntFunction<String> width) {
+    /** Every button of a tab, also of the rows the wheel has moved out of the window: what the width of the window is measured by. */
+    private List<Placed> placedWhole(Tab tab, ToIntFunction<String> width) {
+        List<Placed> placed = new ArrayList<>();
+        this.place(placed, this.rows, this.there(this.rows), 0, width);
+        if (tab != null) {
+            int row = there(this.rows).size();
+            this.placeInARow(placed, this.tabs.stream().map(Tab::button).toList(), PAD, row, width);
+            this.place(placed, tab.rows(), this.there(tab.rows()), row + 1, width);
+        }
+        return placed;
+    }
+
+    /**
+     * @param shown the rows of these that are placed
+     * @param first the place of the first of them in the window
+     */
+    private void place(List<Placed> placed, List<Row> rows, List<Row> shown, int first, ToIntFunction<String> width) {
         // The names of all rows, also of those that are not there now: the buttons do not move aside for them.
         int left = PAD + rows.stream().mapToInt(row -> row.nameWidth(width)).max().orElse(0) + 2 * PAD;
-        List<Row> shown = this.there(rows);
         // Once for all rows: every number is written out to be measured, and this runs several times a frame.
         int numbers = dialNumbers(rows, width);
         for (int i = 0; i < shown.size(); i++) {
@@ -411,14 +479,9 @@ public final class ButtonGrid {
         return rowTop(this.height(tab)) - GAP + PAD + (lines == 0 ? 0 : lines * LINE + GAP);
     }
 
-    /** The highest tab: the window is as large on the screen as if that one were open, or another tab could shrink it under the mouse. */
-    private int highest(int lines) {
-        return this.tabs.stream().mapToInt(tab -> this.heightWith(tab, lines)).max().orElse(this.heightWith(null, lines));
-    }
-
     /** The same for all tabs. */
     private int right(ToIntFunction<String> width) {
-        return (this.tabs.isEmpty() ? Stream.of((Tab) null) : this.tabs.stream()).flatMap(tab -> this.placed(tab, width).stream())
+        return (this.tabs.isEmpty() ? Stream.of((Tab) null) : this.tabs.stream()).flatMap(tab -> this.placedWhole(tab, width).stream())
             .mapToInt(placed -> placed.box().x() + placed.box().width()).max().orElse(0);
     }
 
@@ -479,9 +542,17 @@ public final class ButtonGrid {
         ToIntFunction<String> width = font()::width;
         int right = this.right(width);
         int lines = this.linesFor(right, width);
-        UiSize size = new UiSize(right + PAD, this.heightWith(this.open(), lines));
         float wanted = chosen != null ? chosen : WindowFrame.scaleFor((int) Math.round(Minecraft.getInstance().getWindow().getGuiScale()));
-        return new UiFit(size, HudSpots.fitSize(wanted, size.width(), this.highest(lines), room.width(), room.height()));
+        if (this.tabs.isEmpty()) {
+            UiSize size = new UiSize(right + PAD, this.heightWith(null, lines));
+            return new UiFit(size, HudSpots.fitSize(wanted, size.width(), size.height(), room.width(), room.height()));
+        }
+        // Only the width makes it smaller. A tab too high for the screen keeps its letters at a size that can be read and shows
+        // as many rows as have room; the others come with the mouse wheel.
+        float fits = HudSpots.fitSize(wanted, right + PAD, 0, room.width(), room.height());
+        int high = (int) Math.floor(room.height() / fits);
+        this.roomForRows(this.rowsIn(HudSpots.scaled(high, fits) > room.height() ? high - 1 : high, lines));
+        return new UiFit(new UiSize(right + PAD, this.heightWith(this.open(), lines)), fits);
     }
 
     Button at(double x, double y) {
@@ -490,13 +561,14 @@ public final class ButtonGrid {
 
     void draw(GuiGraphics graphics, UiSize size) {
         Font font = font();
-        this.drawNames(graphics, font, this.rows, 0);
+        this.drawNames(graphics, font, this.there(this.rows), 0);
         Tab tab = this.open();
         if (tab != null) {
             int bar = there(this.rows).size();
             // The line the tabs stand on.
             graphics.fill(1, rowTop(bar) + BUTTON_HEIGHT - 1, size.width() - 1, rowTop(bar) + BUTTON_HEIGHT, UiTheme.BUTTON_EDGE);
-            this.drawNames(graphics, font, tab.rows(), bar + 1);
+            this.drawNames(graphics, font, this.onScreen(tab), bar + 1);
+            this.drawWhereItIs(graphics, tab, size, bar + 1);
         }
         View view = this.view();
         for (Placed placed : this.placed(font::width)) {
@@ -544,8 +616,22 @@ public final class ButtonGrid {
         }
     }
 
-    private void drawNames(GuiGraphics graphics, Font font, List<Row> rows, int first) {
-        List<Row> shown = this.there(rows);
+    /** A thin bar at the right edge of a tab that has more rows than room: how much of it is in the window, and which part. */
+    private void drawWhereItIs(GuiGraphics graphics, Tab tab, UiSize size, int first) {
+        int all = this.there(tab.rows()).size();
+        int shown = this.onScreen(tab).size();
+        if (shown >= all) {
+            return;
+        }
+        int top = rowTop(first);
+        int high = rowTop(first + shown) - GAP - top;
+        int from = top + high * this.firstOf(tab, all) / all;
+        int to = top + high * (this.firstOf(tab, all) + shown) / all;
+        graphics.fill(size.width() - SCROLL_BAR - 1, top, size.width() - 1, top + high, UiTheme.BUTTON_EDGE);
+        graphics.fill(size.width() - SCROLL_BAR - 1, from, size.width() - 1, to, UiTheme.TEXT_DIM);
+    }
+
+    private void drawNames(GuiGraphics graphics, Font font, List<Row> shown, int first) {
         for (int i = 0; i < shown.size(); i++) {
             Row row = shown.get(i);
             if (row.sign() != null) {

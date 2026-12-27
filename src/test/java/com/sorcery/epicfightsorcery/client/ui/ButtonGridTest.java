@@ -247,6 +247,71 @@ class ButtonGridTest {
         assertEquals(null, onFirst.sign());
     }
 
+    private ButtonGrid longTab(String[] view) {
+        ButtonGrid grid = new ButtonGrid().threeViews().tabs(() -> "long", id -> { })
+            .row("Always", List.of(button("Mode")))
+            .tab("long", "Long");
+        for (int i = 1; i <= 6; i++) {
+            // Every row has a name: with signs alone none of them joins the row above.
+            grid.row("Row " + i, List.of(button("One " + i).signed(SIGN), button("Two " + i).signed(SIGN)));
+        }
+        grid.tab("short", "Short").row("Row", List.of(button("Alone")));
+        grid.viewIs(() -> view[0]);
+        return grid;
+    }
+
+    private static List<String> words(ButtonGrid grid) {
+        return grid.placed(WIDTH).stream().map(one -> one.button().words()).toList();
+    }
+
+    @Test
+    void aTabWithMoreRowsThanRoomShowsAsManyAsFitAndTheWheelBringsTheOthersInEveryView() {
+        for (ButtonGrid.View each : ButtonGrid.View.values()) {
+            String[] view = {each.id()};
+            ButtonGrid grid = longTab(view);
+            UiSize whole = grid.size(WIDTH);
+            assertFalse(grid.scrolls(), "everything has room until the window says otherwise");
+            grid.roomForRows(4);
+            assertEquals(true, grid.scrolls());
+            UiSize cut = grid.size(WIDTH);
+            assertEquals(whole.width(), cut.width(), each + ": the rows out of sight still count for the width");
+            assertEquals(whole.height() - 2 * (ButtonGrid.BUTTON_HEIGHT + ButtonGrid.GAP), cut.height(), each + ": four rows of six");
+            assertEquals(List.of("Mode", "Long", "Short", "One 1", "Two 1", "One 2", "Two 2", "One 3", "Two 3", "One 4", "Two 4"), words(grid));
+            int firstRowTop = where(grid, grid.placed(WIDTH).get(3).button()).box().y();
+            grid.scroll(1);
+            assertEquals(List.of("Mode", "Long", "Short", "One 2", "Two 2", "One 3", "Two 3", "One 4", "Two 4", "One 5", "Two 5"), words(grid));
+            ButtonGrid.Placed second = grid.placed(WIDTH).get(3);
+            assertEquals(firstRowTop, second.box().y(), each + ": the second row stands where the first stood");
+            assertSame(second.button(), grid.at(second.box().x() + 1, second.box().y() + 1, WIDTH), each + ": and is pressed there");
+            // It stops at the last row and at the first.
+            grid.scroll(5);
+            assertEquals("Two 6", words(grid).getLast());
+            assertEquals("One 3", words(grid).get(3));
+            grid.scroll(-9);
+            assertEquals("One 1", words(grid).get(3));
+            assertEquals(cut, grid.size(WIDTH), each + ": the wheel changes no size");
+        }
+    }
+
+    @Test
+    void aTabThatHasRoomDoesNotMoveAndEachTabKeepsItsOwnPlace() {
+        String[] open = {"long"};
+        ButtonGrid grid = new ButtonGrid().tabs(() -> open[0], id -> open[0] = id).tab("long", "Long");
+        for (int i = 1; i <= 6; i++) {
+            grid.row("Row " + i, List.of(button("One " + i)));
+        }
+        grid.tab("short", "Short").row("Row", List.of(button("Alone")));
+        grid.roomForRows(4);
+        grid.scroll(2);
+        assertEquals("One 3", words(grid).get(2));
+        open[0] = "short";
+        assertFalse(grid.scrolls());
+        grid.scroll(1);
+        assertEquals(List.of("Long", "Short", "Alone"), words(grid));
+        open[0] = "long";
+        assertEquals("One 3", words(grid).get(2), "the long tab is where the wheel left it");
+    }
+
     @Test
     void aButtonWithoutASignKeepsItsWordsAndItsRow() {
         ButtonGrid.Button plain = button("Voices");

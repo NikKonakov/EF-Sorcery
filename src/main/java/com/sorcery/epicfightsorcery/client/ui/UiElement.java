@@ -258,6 +258,20 @@ public final class UiElement {
         return this.made.grid.at((pointX - frame.box().x()) / size, (pointY - frame.box().y() - frame.bar().height()) / size);
     }
 
+    /** True when the mouse is on its content and that has more rows than room: the wheel moves the rows then, and changes no size. */
+    boolean scrollsAt(double pointX, double pointY, UiSize screen) {
+        WindowFrame frame = this.made.grid == null ? null : this.window(screen);
+        return frame != null && !frame.minimized() && this.made.grid.scrolls()
+            && frame.box().contains(pointX, pointY) && pointY >= frame.box().y() + frame.bar().height();
+    }
+
+    /** Moves the rows of its content, down for a positive number. Not saved: a window opens at its top. */
+    void scrollContent(int rows) {
+        if (this.made.grid != null) {
+            this.made.grid.scroll(rows);
+        }
+    }
+
     /** The number whose bar this button of its content is, or null. */
     UiDial dialOf(ButtonGrid.Button button) {
         UiDial dial = this.made.grid == null ? null : this.made.grid.dialWith(button);
