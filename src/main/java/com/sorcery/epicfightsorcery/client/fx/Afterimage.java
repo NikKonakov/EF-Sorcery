@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.client.VanishView;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.special.Vanishing;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -20,10 +21,10 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * Somebody has vanished: his shape stays where he was for a blink, pale violet and see-through, then it breaks into blocks that
- * drift the way he went and are gone after less than half a second. It is the same for every way to vanish, because it asks the one
+ * drift the way he went and are gone after less than half a second. It is the same for every way to vanish that costs cursed energy, because it asks the one
  * place that knows who is not to be seen ({@link VanishView#isUnseen}).
  * <p>
- * Violet, because every way to vanish that there is costs cursed energy, but for the rush of the Trickster's two daggers ({@code weapon/RushBehind}). Only the client knows how he stood, so it keeps that from
+ * Violet is the colour of cursed energy: who vanishes without it leaves no image ({@link Vanishing#isWithoutEnergy}). Only the client knows how he stood, so it keeps that from
  * picture to picture.
  */
 public final class Afterimage implements DrawnEffect {
@@ -120,7 +121,7 @@ public final class Afterimage implements DrawnEffect {
             } else {
                 // Taken out, so that he leaves one image and not one in every picture in which he is gone.
                 Stood stood = SEEN.remove(player.getId());
-                if (stood != null) {
+                if (stood != null && !Vanishing.isWithoutEnergy(patch)) {
                     DrawnEffects.start(new Afterimage(stood), partialTick);
                 }
             }

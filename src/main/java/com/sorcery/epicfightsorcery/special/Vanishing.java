@@ -68,6 +68,11 @@ public final class Vanishing {
         return SpecialMoves.isPlaying(patch, SorceryWeaponHits.DAGGERS_BEHIND.registryName().toString());
     }
 
+    /** The rush of the two daggers costs no cursed energy, so it shows nothing violet. */
+    public static boolean isWithoutEnergy(LivingEntityPatch<?> patch) {
+        return SpecialMoves.isPlaying(patch, SorceryWeaponHits.DAGGERS_GONE.registryName().toString()) || isBehindWithDaggers(patch);
+    }
+
     static boolean isThere(ServerPlayer player, @Nullable LivingEntity enemy) {
         return enemy != null && enemy.isAlive() && enemy.level() == player.level();
     }
