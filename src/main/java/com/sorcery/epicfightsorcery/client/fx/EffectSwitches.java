@@ -34,8 +34,8 @@ public final class EffectSwitches {
     public static final ClientSwitch FLASH_SPARKS = ClientSwitch.of("sparks", "Sparks before it", "Just before a Black Flash sparks strike over your whole picture, the last two with a hard picture of outlines. The game's own setting Hide Lightning Flashes takes them away and leaves the dark");
     public static final ClientNumber SPARKS_COUNT = ClientNumber.of("sparkscount", "Sparks", "How many sparks strike over your picture before a Black Flash. From two on one of them is bright, never more",
         new UiDial.Range(1.0, ScreenSpark.MOST, 1.0, 3.0), number -> Integer.toString((int) number));
-    public static final ClientNumber SPARKS_BEFORE = ClientNumber.of("sparksbefore", "Begin before it", "How long before the blow the first spark strikes. Three need a quarter of a second, four 0.4, five 0.55, and begin earlier by themselves; one alone always strikes right before it",
-        new UiDial.Range(0.10, 0.80, 0.05, 0.30), number -> NumberText.twoDecimals((float) number) + " s");
+    public static final ClientNumber SPARKS_BEFORE = ClientNumber.of("sparksbefore", "Begin before it", "How long before the blow the first spark strikes. Earlier than 0.4 s nobody knows whether one will come. Three need a quarter of a second, four 0.4, five lose the first; one alone always strikes right before it",
+        new UiDial.Range(0.10, 0.40, 0.05, 0.30), number -> NumberText.twoDecimals((float) number) + " s");
     public static final ClientSwitch ZONE_WINGS = ClientSwitch.of("zonewings", "Zone wings", "Black and red bolts on his back while the Zone lasts, one for each second that is left; a blow tears one away. Only the picture: the Zone itself is on the tab More");
     /** Off for every player: to compare. So it is not one of {@link #ALL}. */
     public static final ClientSwitch SMALL_OWN_WINGS = ClientSwitch.offUntilAsked("smallwings", "Small own wings", "The bolts of the Zone on your own back are smaller, so that they hide less of the enemy; other players still see them whole");

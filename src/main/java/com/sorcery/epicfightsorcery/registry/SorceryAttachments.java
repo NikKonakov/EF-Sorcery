@@ -28,6 +28,7 @@ import com.sorcery.epicfightsorcery.energy.SkillKeyState;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.RunAim;
+import com.sorcery.epicfightsorcery.flash.FlashComing;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
 import com.sorcery.epicfightsorcery.flash.ZoneState;
@@ -265,6 +266,20 @@ public final class SorceryAttachments {
         REGISTRY.register("flash_hold", () -> AttachmentType.builder(() -> FlashHold.NONE).build());
 
     /**
+     * {@code epicfight_sorcery:flash_coming}: on the client, the Black Flash that is about to land by or on this player
+     * ({@code flash/FlashComing}). Unsaved: it is over in half a second.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<FlashComing>> FLASH_COMING =
+        REGISTRY.register("flash_coming", () -> AttachmentType.builder(() -> FlashComing.NONE).build());
+
+    /**
+     * {@code epicfight_sorcery:feet_held_until}: on the server, the game time up to which the feet of this mob stand, because somebody in
+     * the Zone is about to land a Black Flash on it ({@code special/FlashCheck}). Unsaved.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> FEET_HELD_UNTIL =
+        REGISTRY.register("feet_held_until", () -> AttachmentType.builder(() -> 0L).build());
+
+    /**
      * {@code epicfight_sorcery:special_flash_impact}: on both sides, for how many seconds a player's special waits because its blow was a
      * Black Flash. It comes with {@link #SPECIAL_OUTCOME} and is 0 for every other special. Unsaved.
      */
@@ -308,6 +323,13 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> NO_SERIES_FLASH_FOR_TEST =
         REGISTRY.register("no_series_flash_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
+
+    /**
+     * {@code epicfight_sorcery:no_flash_check_for_test}: on the server, whether this player holds nobody's feet before a Black Flash in the Zone
+     * ({@code /sorcery test flashcheck}, a test tool; {@code special/FlashCheck}). Unsaved.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> NO_FLASH_CHECK_FOR_TEST =
+        REGISTRY.register("no_flash_check_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
 
     /**
      * {@code epicfight_sorcery:no_black_flash_for_test}: on the server, whether this player goes without Black Flash

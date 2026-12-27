@@ -35,6 +35,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import java.util.Arrays;
 import java.util.Optional;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
@@ -55,6 +56,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.player.ComboAttackEvent;
 import yesman.epicfight.api.event.types.player.SkillCastEvent;
@@ -163,6 +165,23 @@ public final class BlackFlash {
             cast.firstFlash = FlashStep.comesWith(player, target, FlashMove.of(hit).orElseThrow());
         }
         return Boolean.TRUE.equals(cast.firstFlash);
+    }
+
+    /** The blow of this clip that can be one in his style; empty for a clip that has none. */
+    static Optional<Phase> blowThatDelivers(ServerPlayer player, SpecialAnimation clip) {
+        Optional<FightingStyle> style = Optional.ofNullable(EpicFightCapabilities.getServerPlayerPatch(player)).flatMap(SpecialPress::styleInHand);
+        return style.flatMap(his -> Arrays.stream(clip.phases)
+            .filter(phase -> FlashMove.of(clip.hitOf(phase)).filter(move -> move.style() == his).isPresent()).findFirst());
+    }
+
+    /** Would such a blow of his be one now, and still so many ticks from now? The very first one is not known before it lands. */
+    static boolean staysReadyFor(ServerPlayer player, int ticks) {
+        return !Zone.isFull(player) && FlashGauge.staysLockedFor(player, ticks);
+    }
+
+    /** Too heavy for a fist: a boss, a ravager, a golem. */
+    static boolean isTooHeavy(LivingEntity target) {
+        return target.getType().is(Tags.EntityTypes.BOSSES) || target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= DOES_NOT_FLY;
     }
 
     /**
@@ -426,7 +445,7 @@ public final class BlackFlash {
                 .ifPresent(floor -> SpecialFx.flashBreaksTheGround(player, floor, breaks));
         }
         HurtableEntityPatch<?> thrown = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
-        boolean heavyBody = boss || target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= DOES_NOT_FLY;
+        boolean heavyBody = isTooHeavy(target);
         double blocks = FlashStrike.flightBlocks(move, heavyBody, canFollowHim(player, target, struck.way().scale(tuning.nearFlightBlocks())), tuning);
         if (target.isDeadOrDying()) {
             LandingSound.tearsOff(cast, target, 0.0F);

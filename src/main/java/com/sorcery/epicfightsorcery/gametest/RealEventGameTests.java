@@ -30,6 +30,7 @@ import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.fightlog.FightLogPayload;
 import com.sorcery.epicfightsorcery.fist.SprintStartPayload;
+import com.sorcery.epicfightsorcery.flash.FlashComingPayload;
 import com.sorcery.epicfightsorcery.flash.FlashLandedPayload;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
@@ -615,7 +616,7 @@ public final class RealEventGameTests {
         // CLIENTBOUND: a client receives it. SERVERBOUND: the server receives it. PayloadsTest fails when a packet is in neither list.
         List.of(SorceryStatePayload.TYPE, FeatEarnedPayload.TYPE, HitStopPayload.TYPE, ChasePayload.TYPE, OutcomePayload.TYPE,
             SprintStartPayload.TYPE, FocusSignsPayload.TYPE, SpecialCooldownsPayload.TYPE, PerfectDodgePayload.TYPE, BreakFreeRestPayload.TYPE,
-            SpecialFxPayload.TYPE, FlashLandedPayload.TYPE, TestPanelPayload.TYPE, FightLogPayload.TYPE, MenuAnswerPayload.TYPE, EmptySlotPayload.TYPE)
+            SpecialFxPayload.TYPE, FlashLandedPayload.TYPE, FlashComingPayload.TYPE, TestPanelPayload.TYPE, FightLogPayload.TYPE, MenuAnswerPayload.TYPE, EmptySlotPayload.TYPE)
             .forEach(type -> assertRegistered(helper, type, PacketFlow.CLIENTBOUND));
         List.of(ChargeKeyPayload.TYPE, GuardPressPayload.TYPE, FeintPayload.TYPE, ChoosePathPayload.TYPE, ChooseStylePayload.TYPE, BookOpenedPayload.TYPE,
             MenuCommandPayload.TYPE, EmptySlotPayload.TYPE, BreakFreePayload.TYPE, SkillKeyPayload.TYPE)

@@ -25,6 +25,7 @@ import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.SprintStartPayload;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.FxShape;
+import com.sorcery.epicfightsorcery.flash.FlashComingPayload;
 import com.sorcery.epicfightsorcery.flash.FlashLandedPayload;
 import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
@@ -95,6 +96,7 @@ class PayloadsTest {
         new Sent<>(new SprintStartPayload(7, 0.27F, 21), SprintStartPayload.STREAM_CODEC),
         new Sent<>(new PerfectDodgePayload(true, false), PerfectDodgePayload.STREAM_CODEC),
         new Sent<>(new OutcomePayload(7, BlowOutcome.HIT, 650), OutcomePayload.STREAM_CODEC),
+        new Sent<>(new FlashComingPayload(7, 300, 8, 11), FlashComingPayload.STREAM_CODEC),
         new Sent<>(new FlashLandedPayload(7, 300, Optional.of(FlashMove.DROPKICK), 800, false), FlashLandedPayload.STREAM_CODEC),
         new Sent<>(new FlashLandedPayload(7, 300, Optional.empty(), 800, true), FlashLandedPayload.STREAM_CODEC),
         new Sent<>(new TestPanelPayload(new TestPanel.Builder().section("Focus").row("Focus", "85%").build()),

@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
+import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.flash.ZoneTuning;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
@@ -18,18 +19,23 @@ import com.sorcery.epicfightsorcery.registry.SorceryEffects;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.BlackFlash;
+import com.sorcery.epicfightsorcery.special.FlashCheck;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
@@ -295,6 +301,118 @@ public final class BlackFlashGameTests {
         husk.discard();
         leave(helper, patch);
         helper.assertTrue(goes, "the attack key did not take him to the enemy");
+        helper.succeed();
+    }
+
+    /**
+     * What the look ahead of one special has come to.
+     *
+     * @param seen   whom it saw was this enemy
+     * @param before ticks from then until the enemy was hit; -1 = he was not
+     * @param held   his feet stood between the two
+     * @param free   and stand no longer now
+     */
+    private record Looked(boolean seen, int before, boolean held, boolean free) {}
+
+    private static Looked looks(ServerPlayerPatch patch, SpecialMove move, Mob enemy) {
+        ServerPlayer player = patch.getOriginal();
+        player.setPos(SpecialMoveGameTests.RUNWAY);
+        player.setYRot(0.0F);
+        patch.setModelYRot(0.0F, false);
+        SpecialCooldowns.clear(player);
+        fills(player);
+        // He has just been put there, and the game has not let him find the floor yet.
+        enemy.setOnGround(true);
+        float[] health = {enemy.getHealth()};
+        int[] ticks = {-1, -1};
+        boolean[] held = {false};
+        SpecialMoveGameTests.play(patch, move, time -> {
+            ticks[0] += ticks[0] >= 0 || FlashCheck.seenBy(player).filter(seen -> seen == enemy).isPresent() ? 1 : 0;
+            // The blows that only lead up to this one hurt him earlier.
+            health[0] = ticks[0] <= 0 ? enemy.getHealth() : health[0];
+            ticks[1] = ticks[1] < 0 && enemy.getHealth() < health[0] ? ticks[0] : ticks[1];
+            held[0] |= FlashCheck.holdsTheFeetOf(enemy) && enemy.getAttribute(Attributes.JUMP_STRENGTH).getValue() == 0.0;
+        });
+        return new Looked(ticks[0] >= 0, ticks[1], held[0], !FlashCheck.holdsTheFeetOf(enemy) && enemy.getAttribute(Attributes.JUMP_STRENGTH).getValue() > 0.0);
+    }
+
+    /** Just before the blow the game sees whoever stands in front of him, with every delivering move that comes from a key alone. Outside the Zone nothing holds the enemy. */
+    @GameTest(template = "empty")
+    public static void whoeverStandsInFrontIsSeenBeforeTheBlow(GameTestHelper helper) {
+        Map<FightingStyle, List<SpecialMove>> moves = Map.of(
+            FightingStyle.DIVERGENT, List.of(SpecialMove.RETURN_BLOW, SpecialMove.FLYING_KICK),
+            FightingStyle.STEP_IN, List.of(SpecialMove.LIVER_BLOW, SpecialMove.FINAL_BLOW),
+            FightingStyle.BRACED, List.of(SpecialMove.HAMMER, SpecialMove.DROPKICK),
+            FightingStyle.FOLDING, List.of(SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_ROUND));
+        List<String> wrong = new ArrayList<>();
+        moves.forEach((style, his) -> {
+            for (SpecialMove move : his) {
+                ServerPlayerPatch patch = master(helper, "sorcery_test_flash_look", style);
+                // No clip moves a stand-in, so whom he would go round stands behind him.
+                Mob husk = DropkickChaseGameTests.husk(helper, move == SpecialMove.CHASE_ROUND ? -AHEAD : AHEAD);
+                Looked looked = looks(patch, move, husk);
+                husk.discard();
+                leave(helper, patch);
+                if (!looked.seen() || looked.held() || looked.before() < 3 || looked.before() > 11) {
+                    wrong.add(move + ": " + looked);
+                }
+            }
+        });
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** In the Zone his feet stand until the blow has landed. A golem gives way to nobody, and with the switch off he is seen and not held. */
+    @GameTest(template = "empty")
+    public static void inTheZoneTheFeetOfTheEnemyStandUntilTheBlow(GameTestHelper helper) {
+        List<Looked> looked = new ArrayList<>();
+        for (boolean on : new boolean[] {true, false}) {
+            ServerPlayerPatch patch = master(helper, "sorcery_test_flash_feet", FightingStyle.STEP_IN);
+            entersTheZone(patch.getOriginal());
+            if (!on) {
+                TestSwitch.FLASH_CHECK.flip(patch.getOriginal());
+            }
+            Mob husk = DropkickChaseGameTests.husk(helper, AHEAD);
+            looked.add(looks(patch, SpecialMove.LIVER_BLOW, husk));
+            husk.discard();
+            if (!on) {
+                TestSwitch.FLASH_CHECK.flip(patch.getOriginal());
+            }
+            leave(helper, patch);
+        }
+        ServerPlayerPatch patch = master(helper, "sorcery_test_flash_feet", FightingStyle.STEP_IN);
+        entersTheZone(patch.getOriginal());
+        Mob golem = SpecialMoveGameTests.put(helper, EntityType.IRON_GOLEM, 0.0);
+        golem.setNoAi(true);
+        golem.setPos(SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, AHEAD + 0.4));
+        Looked big = looks(patch, SpecialMove.FINAL_BLOW, golem);
+        golem.discard();
+        leave(helper, patch);
+        Looked zombie = looked.getFirst();
+        helper.assertTrue(zombie.seen() && zombie.held() && zombie.free() && zombie.before() > 0, "in the Zone: " + zombie);
+        helper.assertTrue(looked.getLast().seen() && !looked.getLast().held(), "with the switch off: " + looked.getLast());
+        helper.assertTrue(big.seen() && !big.held(), "a golem: " + big);
+        helper.succeed();
+    }
+
+    private static void entersTheZone(ServerPlayer player) {
+        Zone.flashLanded(player, FlashMove.Situation.SIGNATURE, 0.0F);
+        for (int tick = 0; tick < 5 && !Zone.isIn(player); tick++) {
+            Zone.tick(player);
+        }
+    }
+
+    /** With nobody in reach nothing is seen, the special misses, and the gauge is still full. */
+    @GameTest(template = "empty")
+    public static void withNobodyThereItIsAMissAndTheGaugeStaysFull(GameTestHelper helper) {
+        ServerPlayerPatch patch = master(helper, "sorcery_test_flash_nobody", FightingStyle.STEP_IN);
+        Mob far = DropkickChaseGameTests.husk(helper, 8.0);
+        Looked looked = looks(patch, SpecialMove.FINAL_BLOW, far);
+        boolean anybody = FlashCheck.seenBy(patch.getOriginal()).isPresent();
+        float gauge = SorceryPlayers.get(patch.getOriginal()).getFlow();
+        far.discard();
+        leave(helper, patch);
+        helper.assertTrue(!looked.seen() && !anybody && looked.before() < 0 && gauge >= 1.0F, looked + ", anybody: " + anybody + ", gauge " + gauge);
         helper.succeed();
     }
 

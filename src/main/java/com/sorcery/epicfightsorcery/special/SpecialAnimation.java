@@ -515,10 +515,20 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
      * @param time      seconds in the clip, 0 while the body still blends into it
      */
     float secondsUntilItStrikes(LivingEntityPatch<?> patch, float leavesOut, float time) {
+        return secondsUntil(patch, comesEarlier(patch, leavesOut), time, timing.strikes());
+    }
+
+    /**
+     * Real seconds until a later moment of the clip.
+     *
+     * @param earlier real seconds by which all of it comes earlier this time ({@link #comesEarlier})
+     * @param time    seconds in the clip, 0 while the body still blends into it
+     */
+    float secondsUntil(LivingEntityPatch<?> patch, float earlier, float time, float moment) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         return playing.getAnimation().get().isLinkAnimation()
-            ? wholeWindUp(patch, leavesOut) - playing.getElapsedTime()
-            : clock(patch).secondsBetween(time, timing.strikes());
+            ? clock(patch).secondsUntil(moment) - earlier - playing.getElapsedTime()
+            : clock(patch).secondsBetween(time, moment);
     }
 
     /** Empty for whoever plays the clip by command and is no Sorcerer. */

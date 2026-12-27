@@ -36,7 +36,7 @@ public final class SpecialAims {
     /** The same for a blow that has come after him by itself: he may be flying off already. */
     private static final double COMES_AFTER_HIM = 4.0;
     /** The long rush: how far from the take-off its enemy is looked for, and how near the fist has to be. */
-    public static final double RUSH_FINDS = 11.5;
+    static final double RUSH_FINDS = 11.5;
     private static final double RUSH_REACH = 1.7;
     private static final double RUSH_REACH_WITH_LAG = 5.0;
     /** At the end of a leap: the server sees him a little behind his own screen. */

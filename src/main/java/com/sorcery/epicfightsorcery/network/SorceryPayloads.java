@@ -18,6 +18,7 @@ import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.BlackFlash;
 import com.sorcery.epicfightsorcery.special.Chasing;
+import com.sorcery.epicfightsorcery.special.FlashCheck;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.testui.TestUi;
@@ -46,7 +47,7 @@ public final class SorceryPayloads {
      * when a packet is added or its layout changes, and when an enum that a packet sends gains,
      * loses or reorders a value (enums travel as their place in the list).
      */
-    private static final String PROTOCOL_VERSION = "52";
+    private static final String PROTOCOL_VERSION = "53";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -60,6 +61,7 @@ public final class SorceryPayloads {
         SpecialCooldowns.registerPayloads(registrar); // which specials of this player have to wait, and for how long
         PerfectDodges.registerPayloads(registrar); // this player's dodge was a perfect one: what came back
         SpecialMoves.registerPayloads(registrar); // has this player's special hit, or was it blocked; and back: the block key broke it off
+        FlashCheck.registerPayloads(registrar);  // this blow is about to be a Black Flash
         BlackFlash.registerPayloads(registrar);  // a Black Flash has landed on this one
         SprintStartPayload.registerPayloads(registrar); // where in its clip the next hit out of a sprint begins
         SpecialFx.registerPayloads(registrar);   // what a move has just done, mostly with cursed energy, to be drawn

@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
+import com.sorcery.epicfightsorcery.special.FlashCheck;
 import net.minecraft.client.player.Input;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -25,6 +26,9 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  * While his blow stands in the picture of a Black Flash ({@link FlashHold#standsInABlow}) he does not move at all, and in the air he
  * does not sink: a body that slides away in a pose that does not change would look like a fault.
  * <p>
+ * While somebody in the Zone is about to land a Black Flash on him ({@link FlashCheck}) he neither walks nor jumps either, and he can still
+ * dodge, block and strike.
+ * <p>
  * Client only: the keys exist only here. {@code dist = Dist.CLIENT} makes NeoForge load this class only on
  * a game client.
  */
@@ -45,6 +49,12 @@ public final class LegsInThePause {
             input.shiftKeyDown = false;
             // On the ground the pull down stays, or the game would take him for somebody in the air.
             event.getEntity().setDeltaMovement(event.getEntity().onGround() ? new Vec3(0.0, event.getEntity().getDeltaMovement().y, 0.0) : Vec3.ZERO);
+            return;
+        }
+        if (FlashCheck.holdsHisFeet(event.getEntity())) {
+            input.leftImpulse = 0.0F;
+            input.forwardImpulse = 0.0F;
+            input.jumping = false;
             return;
         }
         LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();

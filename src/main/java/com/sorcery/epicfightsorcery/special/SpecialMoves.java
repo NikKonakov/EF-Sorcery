@@ -98,6 +98,7 @@ public final class SpecialMoves {
         SpecialCooldowns.init();
         LastBlowKills.init();
         BlackFlash.init();
+        FlashCheck.init();
         Strengthened.init();
         TestPanelSources.register(SpecialMoves::panelRows);
     }
@@ -170,6 +171,7 @@ public final class SpecialMoves {
         ServerPlayer player = patch.getOriginal();
         castOf(player).part = SpecialCast.Part.OVER;
         WindUpSound.stop(player, castOf(player));
+        FlashCheck.isOver(player, castOf(player));
         patch.playAnimationSynchronized(seconds > 0.0F ? SorcerySpecials.FINAL_BLOW_FEINT : Animations.BIPED_IDLE, 0.0F);
         // Else a wind-up and a block would hold an enemy for two seconds.
         HoldStun.attackBrokenOff(player, seconds > 0.0F ? Math.min(seconds, BROKEN_OFF_LETS_GO) : BROKEN_OFF_LETS_GO);
@@ -346,6 +348,7 @@ public final class SpecialMoves {
         ServerPlayer player = patch.getOriginal();
         HeavyImpact.throwThem(patch, before);
         WindUpSound.stop(player, before);
+        FlashCheck.isOver(player, before);
         cast.tookOff = player.position();
         player.setData(SorceryAttachments.SPECIAL_CAST, cast);
         tellOutcome(player, BlowOutcome.MISSED);
@@ -420,9 +423,11 @@ public final class SpecialMoves {
             }
             cast.part = SpecialCast.Part.OVER;
             WindUpSound.stop(player, cast);
+            FlashCheck.isOver(player, cast);
             return;
         }
         WindUpSound.tick(patch, cast, clipOf(cast).get(), time);
+        FlashCheck.tick(patch, cast, time);
         // Epic Fight empties this list when the next strike of the clip begins, so it is read every tick.
         List<LivingEntity> hit = patch.getCurrentlyActuallyHitEntities();
         boolean blockedOnlyNow = !cast.touched && !cast.blockers.isEmpty();

@@ -192,6 +192,7 @@ final class TestTools {
             .row("", List.of(
                 forSorcerers(serverSwitch("Zone", TestSwitch.ZONE)),
                 forSorcerers(serverSwitch("Zone rest", TestSwitch.ZONE_REST)),
+                forSorcerers(serverSwitch("Flash check", TestSwitch.FLASH_CHECK)),
                 ZoneMusic.SWITCH.button()))
             .row("Book", List.of(
                 serverSwitch("All goals", TestSwitch.ALL_GOALS),

@@ -67,6 +67,9 @@ public final class SpecialCast {
     @Nullable BlackFlash.Landed flash;
     /** Is this move the first Black Flash of all, the one that comes by itself? Null as long as it has not been asked: it is asked once. */
     @Nullable Boolean firstFlash;
+    /** Whom it has seen in front of him a moment before the blow that would be a Black Flash ({@link FlashCheck}); that blow has come or gone. */
+    @Nullable FlashCheck.Seen foreseen;
+    boolean foreseenIsOver;
     /** Seconds for which the clip that plays waits at the end of its attack because of it; 0 when it does not. */
     float flashImpact;
     /** Whom the blows of this move that weaken in a crowd have reached, in that order ({@link SpecialHit#weakensInACrowd}). */

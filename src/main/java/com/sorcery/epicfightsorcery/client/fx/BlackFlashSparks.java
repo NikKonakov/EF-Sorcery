@@ -3,11 +3,10 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.sorcery.epicfightsorcery.data.FlashShown;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fist.StruckPicture;
+import com.sorcery.epicfightsorcery.flash.FlashComing;
 import com.sorcery.epicfightsorcery.flash.FlashMove;
-import com.sorcery.epicfightsorcery.special.SpecialAims;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialPaths;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +16,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.Pose;
@@ -29,8 +27,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * before. From the first one on the world is grey and dark for them ({@link BlackFlashView}). The last two stand in a short hard picture
  * of outlines, first on paper, then on black, and out of the last one the blow comes. Nobody else sees any of it.
  * <p>
- * Nobody knows yet whether the blow will land. So they come only while his gauge is full, in a move that can deliver it, and with
- * somebody within its reach. The very first Black Flash of all and one at the end of a series are decided by the blow itself: they have
+ * Nobody knows yet whether the blow will land. So they come only while his gauge is full, in a move that can deliver it, and once
+ * the server has seen somebody within its reach, which is 0.4 seconds before the blow at the earliest. The very first Black Flash of all and one at the end of a series are decided by the blow itself: they have
  * none, and their hard pictures stand at the blow.
  */
 final class BlackFlashSparks {
@@ -40,10 +38,6 @@ final class BlackFlashSparks {
     /** Seconds in which the colours come back when it has met nobody. */
     private static final double COMES_BACK = 0.35;
     private static final double FARTHEST = 48.0;
-    /** So near to the enemy's side his blow can reach him, in blocks, and so much higher or lower he may be. */
-    private static final double REACHES = 2.6;
-    private static final double AS_HIGH = 2.5;
-    private static final double TICKS_PER_SECOND = 20.0;
     /** The share of its colours that the world keeps between the sparks. */
     private static final double BETWEEN = 0.16;
 
@@ -56,23 +50,20 @@ final class BlackFlashSparks {
     /** The end of the time in which the blow can meet somebody, on the clip's timeline. */
     private final float closes;
     private final String limb;
-    /** The Long Rush runs the whole way within the blow itself, so its enemy is far away until then. */
-    private final boolean longRush;
     private final List<ScreenSpark> plan;
-    /** Whom the blow could reach first. From then on it is about him, also when he steps out of reach: the world must not blink. */
+    /** Whom the blow can reach. From then on it is about him, also when he steps out of reach: the world must not blink. */
     @Nullable private LivingEntity met;
     /** One of the hard pictures was seen, so the blow needs none of its own. */
     private boolean announced;
     /** When it was clear that the blow comes no more, in seconds like {@link BlackFlashView#now}. */
     private double missedAt = Double.NaN;
 
-    private BlackFlashSparks(AbstractClientPlayer fighter, int clip, float struckAt, float closes, String limb, boolean longRush, List<ScreenSpark> plan) {
+    private BlackFlashSparks(AbstractClientPlayer fighter, int clip, float struckAt, float closes, String limb, List<ScreenSpark> plan) {
         this.fighter = fighter;
         this.clip = clip;
         this.struckAt = struckAt;
         this.closes = closes;
         this.limb = limb;
-        this.longRush = longRush;
         this.plan = plan;
     }
 
@@ -107,13 +98,12 @@ final class BlackFlashSparks {
             return null;
         }
         for (int strike = 0; strike < clip.phases.length; strike++) {
-            FlashMove move = FlashMove.of(clip.hitOf(clip.phases[strike])).orElse(null);
-            if (move != null) {
+            if (FlashMove.of(clip.hitOf(clip.phases[strike])).isPresent()) {
                 float struckAt = StruckPicture.of(clip, strike, patch.getArmature());
                 double left = secondsLeft(patch, clip.getId(), struckAt, 1.0F);
                 List<ScreenSpark> plan = ScreenSpark.plan((int) EffectSwitches.SPARKS_COUNT.value(), EffectSwitches.SPARKS_BEFORE.value());
                 return left > 0.0 && left < plan.getFirst().before() + LOOKS_AHEAD ? new BlackFlashSparks(player, clip.getId(), struckAt, clip.phases[strike].contact,
-                    LimbPlace.thatStrike(clip.phases[strike].colliders).getFirst(), move.isLongRush(), plan) : null;
+                    LimbPlace.thatStrike(clip.phases[strike].colliders).getFirst(), plan) : null;
             }
         }
         return null;
@@ -161,47 +151,21 @@ final class BlackFlashSparks {
         }
         double left = secondsLeft(patch, clip, struckAt, partialTick);
         if (met == null && left > 0.0 && left <= plan.getFirst().before()) {
-            met = enemy(patch, wayLeft(patch, left, partialTick));
+            met = whomTheServerSees();
         }
         return met == null ? null : plan.stream().filter(spark -> spark.standsAt(left)).findFirst().orElse(null);
     }
 
-    /**
-     * The way he still goes until the blow: as fast as now, or as far as the clip is drawn when that is further. Many a clip draws back or
-     * stands first and steps in only at the end.
-     */
-    private Vec3 wayLeft(LivingEntityPatch<?> patch, double secondsLeft, float partialTick) {
-        Vec3 asNow = fighter.position().subtract(fighter.xo, fighter.yo, fighter.zo).scale(TICKS_PER_SECOND * secondsLeft);
-        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
-        if (!(playing.getAnimation().get() instanceof SpecialAnimation special)) {
-            return asNow;
-        }
-        double drawn = SpecialPaths.drawn(special, Mth.lerp(partialTick, playing.getPrevElapsedTime(), playing.getElapsedTime()), struckAt);
-        return drawn > asNow.horizontalDistance() ? SpecialPaths.ahead(patch.getYRot()).scale(drawn) : asNow;
-    }
-
-    /** Whom the blow can reach when it comes: the nearest one to this way. */
+    /** Whom the server has seen in front of him ({@code special/FlashCheck}). It tells the two fighters only, and nobody else is to see a spark. */
     @Nullable
-    private LivingEntity enemy(LivingEntityPatch<?> patch, Vec3 way) {
-        if (longRush) {
-            return SpecialPaths.whoIsAhead(fighter, patch.getYRot(), SpecialAims.RUSH_FINDS).map(SpecialPaths.Ahead::who).filter(this::isAnEnemy).orElse(null);
+    private LivingEntity whomTheServerSees() {
+        LivingEntity viewer = Minecraft.getInstance().player;
+        if (viewer == null || !viewer.hasData(SorceryAttachments.FLASH_COMING)) {
+            return null;
         }
-        Vec3 here = fighter.position();
-        double furthest = REACHES + 1.0;
-        return fighter.level().getEntitiesOfClass(LivingEntity.class, fighter.getBoundingBox().expandTowards(way).inflate(furthest, AS_HIGH, furthest),
-                other -> isAnEnemy(other) && besideTheWay(other, here, way) < REACHES + other.getBbWidth() / 2.0)
-            .stream().min(Comparator.comparingDouble(other -> besideTheWay(other, here, way))).orElse(null);
-    }
-
-    private static double besideTheWay(LivingEntity other, Vec3 here, Vec3 way) {
-        Vec3 there = other.position().subtract(here);
-        double share = way.lengthSqr() < 1.0E-6 ? 0.0 : Math.clamp(there.dot(way) / way.lengthSqr(), 0.0, 1.0);
-        return there.subtract(way.scale(share)).horizontalDistance();
-    }
-
-    private boolean isAnEnemy(LivingEntity other) {
-        return other != fighter && other.isAlive() && !other.isSpectator() && !(other instanceof ArmorStand) && !other.isPassengerOfSameVehicle(fighter)
-            && !fighter.isAlliedTo(other) && !other.isInvisible();
+        FlashComing coming = viewer.getData(SorceryAttachments.FLASH_COMING);
+        return coming.attackerId() == fighter.getId() && coming.isComing(viewer.level().getGameTime())
+            && viewer.level().getEntity(coming.targetId()) instanceof LivingEntity enemy ? enemy : null;
     }
 
     enum Look { PAPER, BLACK, GREY }
