@@ -158,6 +158,8 @@ public final class SpecialMoveGameTests {
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         // Yaw 0 looks along +z.
         player.moveTo(FIELD.x, FIELD.y, FIELD.z, 0.0F, 0.0F);
+        // His look goes by his head, and a special of an earlier test may have left that turned.
+        player.setYHeadRot(0.0F);
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         if (patch != null) {
             // A special to the side may have left his body turned.
