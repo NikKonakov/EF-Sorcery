@@ -1,9 +1,11 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
 import com.mojang.blaze3d.shaders.AbstractUniform;
+import com.mojang.logging.LogUtils;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.hitstop.HitStopClient;
 import javax.annotation.Nullable;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.util.Mth;
@@ -21,6 +23,8 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
+import org.lwjgl.opengl.GL11;
+import org.slf4j.Logger;
 
 /**
  * The picture while a Black Flash holds the two fighters. They become black figures with a bright edge. For the two themselves the
@@ -31,6 +35,8 @@ import org.joml.Vector4f;
  * <p>
  * It changes the picture of the world before the effects are drawn, so rings and bolts keep their colours. Which pixels belong to
  * a fighter it learns from how far away they are: whatever stands in the box round his body.
+ * <p>
+ * The first picture of every world is drawn with it too, and nobody sees that ({@link #drawUnseen}).
  */
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
 public final class BlackFlashView {
@@ -60,7 +66,11 @@ public final class BlackFlashView {
      */
     private record Flash(Entity attacker, Entity target, Vec3 place, double hold, double from, boolean his, boolean announced) {}
 
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     @Nullable private static ShaderInstance shader;
+    /** The graphics card has drawn with this shader since the world was entered ({@link #drawUnseen}). */
+    private static boolean hasDrawn;
     @Nullable private static Flash flash;
     /** In the picture that is being drawn. */
     private static boolean greyNow;
@@ -70,12 +80,16 @@ public final class BlackFlashView {
     private static long ticks;
 
     public BlackFlashView(IEventBus modBus) {
-        modBus.addListener((RegisterShadersEvent event) -> PictureShader.register(event, "black_flash", loaded -> shader = loaded));
+        modBus.addListener((RegisterShadersEvent event) -> PictureShader.register(event, "black_flash", loaded -> {
+            shader = loaded;
+            hasDrawn = false;
+        }));
         NeoForge.EVENT_BUS.addListener(BlackFlashView::onClientTick);
         // After the game's own particles, which go grey with the world, and before the effects of this mod, which are the bright ones.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, BlackFlashView::onRenderLevel);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             flash = null;
+            hasDrawn = false;
             BlackFlashMark.forgetAll();
         });
     }
@@ -161,6 +175,9 @@ public final class BlackFlashView {
         if (shader == null || !EffectSwitches.FLASH_VIEW.isOn()) {
             return;
         }
+        if (!hasDrawn) {
+            drawUnseen(shader);
+        }
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         if (flash == null || !flash.his()) {
             BlackFlashSparks.Picture before = BlackFlashSparks.picture(partialTick);
@@ -183,6 +200,35 @@ public final class BlackFlashView {
         }
         show(shader, event, partialTick, flash.attacker(), flash.target(), flash.place(), look, flash.his(),
             Mth.clamp((seconds - flash.hold() * BACK_FROM) / COMES_BACK, 0.0, 1.0), LINES_AT_FIRST * Mth.clamp(1.0 - seconds / LINES_FOR, 0.0, 1.0));
+    }
+
+    /**
+     * The picture as it is, once through the shader: neither the world nor a figure changes. A graphics card may prepare a shader only when something is
+     * first drawn with it, and the game stands still for that long. The first dark picture comes a moment before the blow, and while the player's own game
+     * stands the server has him a step behind and lets the fist end before the enemy. Here it happens while the world is still loading.
+     */
+    private static void drawUnseen(ShaderInstance shader) {
+        // Waits for the graphics card before and after, or the time in the log would leave out its part.
+        GL11.glFinish();
+        long began = Util.getNanos();
+        // A box that ends before it begins: nothing stands in it.
+        for (String fighter : new String[] {"One", "Other"}) {
+            set(shader.safeGetUniform(fighter + "Low"), 1.0, 1.0, 1.0);
+            set(shader.safeGetUniform(fighter + "High"), -1.0, -1.0, -1.0);
+        }
+        shader.safeGetUniform("Look").set(2.0F);
+        shader.safeGetUniform("World").set(0.0F);
+        shader.safeGetUniform("Back").set(1.0F);
+        shader.safeGetUniform("Lines").set(0.0F);
+        PictureShader.change(shader, true);
+        GL11.glFinish();
+        hasDrawn = true;
+        LOGGER.info("Black Flash: the dark picture was drawn once, unseen. The first drawing took {} ms", (Util.getNanos() - began) / 1_000_000L);
+    }
+
+    /** Has the shader been drawn with, so that its first use is not in a fight? */
+    public static boolean isReady() {
+        return hasDrawn;
     }
 
     /** @param look which picture it is, as in the shader; the last three are its {@code World}, {@code Back} and {@code Lines} */

@@ -548,6 +548,7 @@ final class ClientCheckStory {
     private void blackFlash() {
         check.command("sorcery style " + FightingStyle.STEP_IN.commandWord());
         check.command("sorcery stage black_flash");
+        check.until("the dark picture was drawn once before the first Black Flash", 1, BlackFlashView::isReady);
         check.command("sorcery test gauge");
         meets();
         check.hold(ChargeKey.CHARGE);
