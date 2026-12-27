@@ -77,8 +77,8 @@ public final class ChaseState {
     FocusCue sentCue = FocusCue.NONE;
 
     /**
-     * Can the next leap be paid at this moment? Told every tick, because the key goes on and off and the
-     * Focus changes while the way for a leap is open.
+     * Can the next leap be paid at this moment? Told every tick and whenever somebody asks what the
+     * special key gives, because the key goes on and off and the Focus changes while the way for a leap is open.
      *
      * @param canPay a leap that began now would carry energy ({@link SpecialCharge#aLeapCarriesEnergy})
      */

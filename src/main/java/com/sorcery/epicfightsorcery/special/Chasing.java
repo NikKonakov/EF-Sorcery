@@ -128,10 +128,17 @@ public final class Chasing {
     }
 
     private static Optional<FollowUpChoice> choice(PlayerPatch<?> patch) {
-        Optional<FollowUpChoice> given = patch.getOriginal() instanceof ServerPlayer player ? Optional.ofNullable(of(player).choice())
+        Optional<FollowUpChoice> given = patch.getOriginal() instanceof ServerPlayer player ? choiceNow(player)
             : patch.getOriginal().getData(SorceryAttachments.CLIENT_CHASE_NEXT);
         // Another style in hand since the hit, or a weapon: then the hit opens nothing any more.
         return given.filter(choice -> SpecialPress.styleInHand(patch).filter(style -> style == choice.style()).isPresent());
+    }
+
+    /** Server. The energy key may have gone on or off since the last {@link #tick}, in the same tick as the special key too. */
+    private static Optional<FollowUpChoice> choiceNow(ServerPlayer player) {
+        ChaseState chase = of(player);
+        chase.energy(canPay(player), SorceryConfig.SPECIAL.chaseLimits());
+        return Optional.ofNullable(chase.choice());
     }
 
     // =====================================================================
