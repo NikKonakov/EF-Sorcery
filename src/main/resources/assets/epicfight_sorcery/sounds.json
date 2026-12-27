@@ -249,6 +249,12 @@
       "epicfight_sorcery:block/broken"
     ]
   },
+  "block.answer_catch": {
+    "subtitle": "subtitles.epicfight_sorcery.block.answer_catch",
+    "sounds": [
+      "epicfight_sorcery:block/answer_catch"
+    ]
+  },
   "block.plain": {
     "subtitle": "subtitles.epicfight_sorcery.block.plain",
     "sounds": [

@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import java.lang.ref.WeakReference;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -46,6 +47,17 @@ public final class ForearmBlock {
      */
     @Nullable
     public static LivingEntity stop(ServerPlayerPatch patch, TakeDamageEvent.Income event) {
+        // Bone on bone, not Epic Fight's clash of two weapons.
+        return stop(patch, event, SorcerySounds.BLOCK_PLAIN.get());
+    }
+
+    /**
+     * The same, heard as something else than the knock of a block: for a stance that does more with the blow than stop it.
+     *
+     * @return who dealt it, or null when it goes through
+     */
+    @Nullable
+    public static LivingEntity stop(ServerPlayerPatch patch, TakeDamageEvent.Income event, SoundEvent heard) {
         DamageSource source = event.getDamageSource();
         LivingEntity attacker = couldStop(patch, event);
         if (attacker == null) {
@@ -55,8 +67,7 @@ public final class ForearmBlock {
         last = new WeakReference<>(event);
         event.cancel();
         event.setResult(AttackResult.ResultType.BLOCKED);
-        // Bone on bone, not Epic Fight's clash of two weapons.
-        patch.playSound(SorcerySounds.BLOCK_PLAIN.get(), 0.0F, 0.0F);
+        patch.playSound(heard, 0.0F, 0.0F);
         EpicFightParticles.HIT_BLUNT.get().spawnParticleWithArgument(player.serverLevel(), HitParticleType.FRONT_OF_EYES,
             HitParticleType.ZERO, player, attacker);
         // A few mobs have a reaction of their own to a blocked attack (the Vex, the Ravager).

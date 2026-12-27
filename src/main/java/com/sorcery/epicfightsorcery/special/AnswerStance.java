@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.registry.PlainSpecials;
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import java.util.HashSet;
 import java.util.Set;
@@ -37,7 +38,7 @@ public final class AnswerStance {
         // Thorns are the answer to his own blow and nothing that anybody struck.
         LivingEntity attacker = event.getDamageSource().is(DamageTypes.THORNS) ? null : ForearmBlock.couldStop(patch, event);
         if (attacker != null && AnswerStanceRules.catches(waits(patch, cast), true, attacker.distanceTo(patch.getOriginal()))) {
-            ForearmBlock.stop(patch, event);
+            ForearmBlock.stop(patch, event, SorcerySounds.BLOCK_ANSWER_CATCH.get());
             catches(patch, cast, attacker);
         }
     }

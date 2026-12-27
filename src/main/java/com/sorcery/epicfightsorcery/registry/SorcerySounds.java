@@ -92,6 +92,8 @@ public final class SorcerySounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BLOCK_CHARGED = sound("block.charged");
     /** A raised guard is broken: the knock of the block, and thick glass that cracks and falls in ever fewer, lower shards. The author's pick. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BLOCK_BROKEN = sound("block.broken");
+    /** The plain style's answer stance catches a blow: the knock of the block, a little lower, and the dry grind of both soles as the blow pushes him back. No ring. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOCK_ANSWER_CATCH = sound("block.answer_catch");
 
     /** A parry that has worked: wood and iron. It rings, and nothing else in a guard does. */
     public static final DeferredHolder<SoundEvent, SoundEvent> PARRY_HIT = sound("parry.hit");

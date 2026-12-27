@@ -57,10 +57,11 @@ public final class EffectSwitches {
     public static final ClientSwitch FINAL_HEART = ClientSwitch.of("chargeheart", "Final Blow: heart", "A heart that quickens in the charge of Final Blow");
     public static final ClientSwitch HEAVY_HITS = ClientSwitch.of("heavyhits", "Heavy styles louder", "The ordinary hits of Base and Powerhouse at full loudness. Off, the quieter files");
     public static final ClientSwitch REFUSED = ClientSwitch.of("refused", "Refused key", "A quiet dull knock when the energy key goes on and the next blow will carry nothing");
+    public static final ClientSwitch CATCH_SOUND = ClientSwitch.of("catchsound", "Answer stance: catch", "A blow that Base's answer stance catches is heard as the knock of the block with the dry grind of his soles. Off, the knock of a block alone");
     public static final ClientSwitch FLASH_READY = ClientSwitch.of("flashready", "Full gauge", "The gauge of Black Flash is full: air is drawn in and cut off, then two dry knocks. Off, the game's own heartbeat");
 
     /** Every one of them, for the two buttons that switch all at once. */
-    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, FLASH_READY, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_GAUGE, ZONE_WINGS,
+    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, FLASH_READY, CATCH_SOUND, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_GAUGE, ZONE_WINGS,
         SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR);
 
     /** Whether all of them are on, or all of them off. */

@@ -982,6 +982,7 @@
   "subtitles.epicfight_sorcery.block.charged": "Cursed energy blocks",
   "subtitles.epicfight_sorcery.block.plain": "Blow blocked",
   "subtitles.epicfight_sorcery.block.broken": "Guard breaks",
+  "subtitles.epicfight_sorcery.block.answer_catch": "Blow caught",
   "subtitles.epicfight_sorcery.parry": "Blow parried",
   "subtitles.epicfight_sorcery.dash.step": "Quick step",
   "subtitles.epicfight_sorcery.dash.swift": "Sorcerer rushes past",
