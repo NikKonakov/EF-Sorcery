@@ -383,7 +383,7 @@ final class ClientCheckStory {
     private static final String BESIDE_HIM = "summon epicfight_sorcery:cursed_husk 1.9 -60 2.9 {NoAI:1b,Rotation:[180f,0f],PersistenceRequired:1b}";
     private static final double A_THROW_AWAY = 8.0;
     private static final double FLOOR = -60.0;
-    private static final double A_HIGH_JUMP = 4.0;
+    private static final double A_HIGH_JUMP = 4.6;
     /** An archer who does not shoot; the helmet is for the sun. The arrow is his, so the parry sends it back to him. */
     private static final String ARCHER = "summon minecraft:skeleton 0.5 -60 9.5 {NoAI:1b,Rotation:[180f,0f],PersistenceRequired:1b,UUID:[I;0,0,0,7],"
         + "ArmorItems:[{},{},{},{id:\"minecraft:iron_helmet\",count:1}],HandItems:[{id:\"minecraft:bow\",count:1},{}],"
@@ -428,7 +428,7 @@ final class ClientCheckStory {
         check.pause(SECOND);
         check.pictures("cursed-jump-charged");
         check.letGo(GAME.options.keyJump);
-        check.until("the cursed jump is four blocks high", 2 * SECOND, () -> GAME.player.getY() > FLOOR + A_HIGH_JUMP);
+        check.until("the cursed jump is as high as its charge", 2 * SECOND, () -> GAME.player.getY() > FLOOR + A_HIGH_JUMP);
         check.pictures("cursed-jump-high");
         check.until("the cursed jump lands", 3 * SECOND, () -> GAME.player.onGround());
         check.pause(3);

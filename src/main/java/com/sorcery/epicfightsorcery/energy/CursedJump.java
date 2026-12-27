@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
 import com.sorcery.epicfightsorcery.sound.EnergyVoice;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.text.NumberText;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -35,7 +36,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * blow that moves him ends it for nothing. In the air he steers and strikes as after any jump, and the fall hurts as any fall.
  * The ground breaks only in the picture.
  * <p>
- * Where he is belongs to his own client, so the server sends it the speed of the jump ({@code hurtMarked}). The key is read in {@code client/CursedJumpKey}.
+ * Where he is belongs to his own client, so the server sends it the speed of the jump. The key is read in {@code client/CursedJumpKey}.
  */
 public final class CursedJump {
     private CursedJump() {}
@@ -128,7 +129,7 @@ public final class CursedJump {
             // A tester has switched the skill off, and his own client does not hear of that: he gets the jump it has held back.
             if (player.onGround()) {
                 player.jumpFromGround();
-                player.hurtMarked = true;
+                tellHisClient(player);
             }
             return;
         }
@@ -171,10 +172,15 @@ public final class CursedJump {
         FloorWave.crack(player, player.position(), LEAVES_CRACKS + CHARGE_ADDS * state.charge());
         player.setDeltaMovement(ahead.x, CursedJumpRules.speedFor(height), ahead.z);
         player.hasImpulse = true;
-        player.hurtMarked = true;
+        tellHisClient(player);
         SpecialFx.quickLegs(player);
         EnergyVoice.burstsOut(player);
         FightLog.note(player, "Cursed jump: " + Math.round(100.0 * state.charge()) + "% charged, " + NumberText.oneDecimal((float) height) + " blocks high.");
+    }
+
+    /** At once: the game's own mark ({@code hurtMarked}) sends the speed after the server has taken a tick of gravity from it, a fifth of the height. */
+    private static void tellHisClient(ServerPlayer player) {
+        player.connection.send(new ClientboundSetEntityMotionPacket(player));
     }
 
     /** One tick of one player. Public for the GameTests, whose stand-ins do not tick. */

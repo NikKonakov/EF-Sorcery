@@ -48,7 +48,6 @@ public final class CursedJumpGameTests {
         player.removeData(SorceryAttachments.CURSED_JUMP);
         SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
         player.setDeltaMovement(Vec3.ZERO);
-        player.hurtMarked = false;
         player.setOnGround(true);
         SkillKey.setHeld(player, true);
         return patch;
@@ -59,7 +58,6 @@ public final class CursedJumpGameTests {
         SkillKey.setHeld(player, false);
         player.removeData(SorceryAttachments.CURSED_JUMP);
         player.setDeltaMovement(Vec3.ZERO);
-        player.hurtMarked = false;
         DefenseGameTests.leave(patch);
     }
 
@@ -99,7 +97,6 @@ public final class CursedJumpGameTests {
                 ticks(patch, PUSH);
                 double up = player.getDeltaMovement().y;
                 double ahead = player.getDeltaMovement().horizontalDistance();
-                boolean told = player.hurtMarked;
                 boolean free = CursedJump.isInTheAir(patch) && !patch.getEntityState().inaction() && !patch.getEntityState().movementLocked();
                 double due = CursedJumpRules.speedFor(CursedJumpRules.height(share, config().cursedJumpShortHeight.get(), config().cursedJumpHeight.get()));
                 player.setOnGround(false);
@@ -109,9 +106,9 @@ public final class CursedJumpGameTests {
                 ticks(patch, 1);
                 boolean lands = SpecialMoveGameTests.plays(patch, SorceryBodyClips.JUMP_LAND);
                 if (!stands || paidBefore != 0.0F || Math.abs(paid - price * CursedJumpRules.priceTimes(share, least)) > CLOSE || Math.abs(up - due) > CLOSE
-                        || Math.abs(ahead - config().cursedJumpAhead.get()) > CLOSE || !told || !free || !flies || !lands) {
+                        || Math.abs(ahead - config().cursedJumpAhead.get()) > CLOSE || !free || !flies || !lands) {
                     wrong.add(style.id() + ", " + charge + " ticks: stands " + stands + ", paid before the jump " + paidBefore + ", paid " + paid + " of " + price + ", up " + up + " in place of " + due
-                        + ", ahead " + ahead + ", his client is told " + told + ", free in the air " + free + ", still flies " + flies + ", lands " + lands);
+                        + ", ahead " + ahead + ", free in the air " + free + ", still flies " + flies + ", lands " + lands);
                 }
                 leave(patch);
             }
