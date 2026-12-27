@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.energy.CursedJump;
+import com.sorcery.epicfightsorcery.energy.CursedRun;
 import com.sorcery.epicfightsorcery.entity.RubbleStone;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
@@ -692,6 +693,7 @@ final class ClientCheckStory {
         check.pause(2 * SECOND);
         quickDodge();
         quickDash();
+        cursedSprint();
         perfectDodge();
     }
 
@@ -725,6 +727,24 @@ final class ClientCheckStory {
         check.pause(SECOND);
         check.until("the quick dash is farther than a plain one", SECOND, () -> GAME.player.getZ() > A_LONG_DASH);
         check.letGo(SkillKeyClient.KEY);
+        check.pause(2 * SECOND);
+    }
+
+    /** The other form of the same skill, for a tester: he runs and holds the skill key. */
+    private void cursedSprint() {
+        stands(0);
+        check.command("sorcery test run");
+        check.hold(GAME.options.keyUp);
+        check.hold(GAME.options.keySprint);
+        check.pause(SECOND);
+        check.hold(SkillKeyClient.KEY);
+        check.until("the cursed sprint begins", SECOND, () -> CursedRun.isRunning(GAME.player));
+        check.pause(SECOND / 2);
+        check.pictures("cursed-sprint");
+        check.letGo(GAME.options.keySprint);
+        check.letGo(GAME.options.keyUp);
+        check.letGo(SkillKeyClient.KEY);
+        check.command("sorcery test run");
         check.pause(2 * SECOND);
     }
 
