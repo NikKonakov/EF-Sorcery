@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.testui;
 
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.cemoves.CeGuard;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.PerfectDodges;
@@ -150,7 +151,9 @@ public enum TestSwitch {
     PUSH_STOPS_FALL("pushfall", "Push stops a fall", "On: a push off the air takes away the fall before it. Off, as in the game: the blocks below the place you jumped from still hurt",
         CursedJumpFall::isStoppedByAPush, CursedJumpFall::turnPushForTest, CursedJumpFall::isPushTurnedForTest),
     JUMP_AT_ENEMY("jumpatenemy", "Jump at an enemy", "With an enemy above you at the crosshair the cursed jump takes you to him, and you strike once. Off: it only takes you up",
-        JumpAtEnemy::isOn, JumpAtEnemy::turnForTest, JumpAtEnemy::isTurnedForTest);
+        JumpAtEnemy::isOn, JumpAtEnemy::turnForTest, JumpAtEnemy::isTurnedForTest),
+    STANCE_IN_FIGHT("fightstance", "Stance in a fight", "He gets into his stance each time you enter battle mode, also in the middle of a fight, where it gives and costs nothing. Off: in a fight only when it has Focus to give",
+        player -> !FocusCharge.isStanceHiddenInAFightForTest(player), FocusCharge::toggleStanceInAFightForTest, FocusCharge::isStanceHiddenInAFightForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

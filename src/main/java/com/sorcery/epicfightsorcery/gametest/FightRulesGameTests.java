@@ -25,6 +25,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEntries;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
+import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -544,7 +545,7 @@ public final class FightRulesGameTests {
 
     /**
      * The author saw the stance once and then never again, because the Focus was full. Now a player sees it every
-     * time he enters battle mode outside a fight. It holds nobody up: his own blow ends it at once, and in a fight there is none.
+     * time he enters battle mode. It holds nobody up: his own blow ends it at once, and in a fight it does not slow him either.
      */
     @GameTest(template = "empty")
     public static void theStanceIsShownEveryTimeAndHoldsNobodyUp(GameTestHelper helper) {
@@ -577,7 +578,30 @@ public final class FightRulesGameTests {
             && !FocusCharge.isInStanceWindup(player), "he strikes, and the stance still holds him");
 
         player.getData(SorceryAttachments.COMBAT_STATE).opponentAttacked(UUID.randomUUID());
-        helper.assertTrue(!FocusCharge.beginStance(player), "in a fight, with nothing to give, he took the stance");
+        patch.playAnimationInstantly(Animations.BIPED_IDLE);
+        patch.preTick();
+        patch.toVanillaMode(false);
+        for (int time = 1; time <= 3; time++) {
+            // Out of battle mode and back into it, in the middle of the fight and with a full Focus.
+            patch.toEpicFightMode(false);
+            helper.assertTrue(FocusCharge.isInStanceWindup(player) && FocusCharge.stanceEntry(player) > 0 && !isSlowedByStance(player),
+                "in a fight he saw the stance only " + (time - 1) + " times, or it slowed him");
+            patch.toVanillaMode(false);
+            helper.assertTrue(!FocusCharge.isInStanceWindup(player), "he has left battle mode and is still on his way into the stance");
+        }
+        TestSwitch.STANCE_IN_FIGHT.flip(player);
+        helper.assertTrue(!FocusCharge.beginStance(player), "with the switch off he took the stance in a fight, with nothing to give");
+        TestSwitch.STANCE_IN_FIGHT.flip(player);
+        // The charge itself comes once in a fight, however often he takes the stance.
+        data.setFocus(0.0F);
+        completeStance(player, windupTicks);
+        float given = data.getFocus();
+        data.setFocus(0.0F);
+        helper.assertTrue(FocusCharge.beginStance(player) && !isSlowedByStance(player), "the second stance of a fight was not shown");
+        for (int tick = 0; tick < 2 * windupTicks; tick++) {
+            FocusCharge.tickStance(player);
+        }
+        helper.assertTrue(given > 0.0F && data.getFocus() == 0.0F, "the fight gave " + given + " and then " + data.getFocus());
 
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
         player.setData(SorceryAttachments.STANCE_WINDUP, new StanceWindup());

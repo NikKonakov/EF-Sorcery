@@ -103,7 +103,7 @@ class StanceWindupTest {
         StanceWindup stance = new StanceWindup();
         int given = 0;
         for (int time = 1; time <= 5; time++) {
-            if (stance.mayBegin(IN_A_FIGHT)) {
+            if (stance.mayGive(IN_A_FIGHT)) {
                 stance.begin(20.0F);
                 assertEquals(StanceWindup.Step.DONE, stance.tick(20.0F, 1));
                 stance.given();
@@ -118,7 +118,7 @@ class StanceWindupTest {
     void outsideAFightItMayBeTakenAsOftenAsHeLikes() {
         StanceWindup stance = new StanceWindup();
         for (int time = 1; time <= 5; time++) {
-            assertTrue(stance.mayBegin(NO_FIGHT), "time " + time);
+            assertTrue(stance.mayGive(NO_FIGHT), "time " + time);
             stance.begin(20.0F);
             stance.tick(20.0F, 1);
             stance.given();
@@ -128,23 +128,23 @@ class StanceWindupTest {
     @Test
     void theNextFightHasItsOwnCharge() {
         StanceWindup stance = new StanceWindup();
-        assertTrue(stance.mayBegin(IN_A_FIGHT));
+        assertTrue(stance.mayGive(IN_A_FIGHT));
         stance.given();
-        assertFalse(stance.mayBegin(IN_A_FIGHT));
+        assertFalse(stance.mayGive(IN_A_FIGHT));
         // The fight is over: the game says so once a second.
         stance.fightIs(NO_FIGHT);
         assertFalse(stance.wasGivenInThisFight());
-        assertTrue(stance.mayBegin(IN_A_FIGHT), "the first stance of the next fight");
+        assertTrue(stance.mayGive(IN_A_FIGHT), "the first stance of the next fight");
     }
 
     /** A stance that was broken by a hit gave nothing, so the next one in the same fight still may. */
     @Test
     void aStanceThatGaveNothingDoesNotCount() {
         StanceWindup stance = new StanceWindup();
-        assertTrue(stance.mayBegin(IN_A_FIGHT));
+        assertTrue(stance.mayGive(IN_A_FIGHT));
         stance.begin(20.0F);
         assertEquals(StanceWindup.Step.CANCELLED, stance.tick(15.0F, 30));
-        assertTrue(stance.mayBegin(IN_A_FIGHT));
+        assertTrue(stance.mayGive(IN_A_FIGHT));
     }
 
     /** Every time, but without a gift it is only a moment. */
@@ -201,8 +201,8 @@ class StanceWindupTest {
     @Test
     void aChargeGivenRightBeforeTheFightCountsForIt() {
         StanceWindup stance = new StanceWindup();
-        assertTrue(stance.mayBegin(NO_FIGHT));
+        assertTrue(stance.mayGive(NO_FIGHT));
         stance.given();
-        assertFalse(stance.mayBegin(IN_A_FIGHT));
+        assertFalse(stance.mayGive(IN_A_FIGHT));
     }
 }

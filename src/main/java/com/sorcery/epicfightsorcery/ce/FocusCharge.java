@@ -19,6 +19,7 @@ import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
+import com.sorcery.epicfightsorcery.testui.Testers;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
@@ -251,6 +252,18 @@ public final class FocusCharge {
     public static final ResourceLocation STANCE_SLOW_ID =
         ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "stance_windup");
 
+    /** Testers who see the way into the stance in a fight only when it gives something, as it was until Dec 27. */
+    private static final Testers NOT_SHOWN_IN_A_FIGHT_FOR_TEST = new Testers();
+
+    /** For {@code testui/TestSwitch}. */
+    public static boolean isStanceHiddenInAFightForTest(ServerPlayer player) {
+        return NOT_SHOWN_IN_A_FIGHT_FOR_TEST.has(player);
+    }
+
+    public static void toggleStanceInAFightForTest(ServerPlayer player) {
+        NOT_SHOWN_IN_A_FIGHT_FOR_TEST.toggle(player);
+    }
+
     /** A player switched mode, on the client or on the server. Only the server's player matters here. */
     private static void onModeToggled(TogglePlayerModeEvent event) {
         if (!(event.getPlayerPatch().getOriginal() instanceof ServerPlayer player)) {
@@ -268,16 +281,16 @@ public final class FocusCharge {
      * A Sorcerer who enters battle mode takes a stance to charge the fists: for
      * {@code focus.battleModeWindupSeconds}, and at least until the style's way into the stance has been
      * shown ({@code registry/SorceryEntries}), the game slows them by {@code focus.battleModeSlow},
-     * and then the Focus is charged a little ({@link #tickStance}). Outside a fight the stance may be
+     * and then the Focus is charged a little ({@link #tickStance}). The stance may be
      * taken again as often as the player likes; in a fight its charge comes once
-     * ({@link StanceWindup#mayBegin}).
+     * ({@link StanceWindup#mayGive}).
      * <p>
-     * With nothing to give, because the Focus already holds {@code focus.battleModeCharge} or more, it is only
-     * shown outside a fight: half as long, half as slow, and whatever he does ends it. In a
-     * fight there is none then, and none when the fight has had its charge.
+     * With nothing to give, because the Focus already holds {@code focus.battleModeCharge} or more or this fight has had its
+     * charge, it is only shown: half as long, half as slow, and whatever he does ends it. In a fight it does not slow him at all then
+     * (the author, playing: after leaving battle mode in a fight and coming back "the stance is not activated again, there is no animation").
      *
-     * @return true when the wind-up started; false for a Human, a dead player or a spectator, when the config
-     *         switched it off, and in a fight in which it has nothing to give
+     * @return true when the wind-up started; false for a Human, a dead player or a spectator, and when the config
+     *         switched it off
      */
     public static boolean beginStance(ServerPlayer player) {
         SorceryData data = SorceryPlayers.get(player);
@@ -286,19 +299,21 @@ public final class FocusCharge {
         }
         float level = SorceryConfig.ENERGY.focusBattleModeCharge.get().floatValue();
         boolean inCombat = CombatTracker.isInCombat(player);
-        boolean gives = CeModel.raiseTo(data.getFocus(), level) > data.getFocus();
-        if (!(level > 0.0F) || !gives && inCombat) {
+        if (!(level > 0.0F)) {
             return false;
         }
-        if (!stance(player).mayBegin(inCombat)) {
-            FightLog.note(player, "No stance: this fight has had its charge of the Focus.");
-            return false;
+        boolean gives = stance(player).mayGive(inCombat) && CeModel.raiseTo(data.getFocus(), level) > data.getFocus();
+        if (!gives && inCombat) {
+            if (NOT_SHOWN_IN_A_FIGHT_FOR_TEST.has(player)) {
+                return false;
+            }
+            FightLog.note(player, "The stance is only shown: in this fight it has no charge for the Focus.");
         }
         // The server draws, so that everybody sees the same way into the stance. A weapon in the hand has none of its own.
         FightingStyle style = styleInHand(player).orElse(null);
         int entry = style == null ? 1 : 1 + player.getRandom().nextInt(SorceryEntries.of(style).size());
         stance(player).begin(player.getHealth(), gives, entry, style == null ? 0 : SorceryEntries.ticks(style, entry));
-        setSlowed(player, true);
+        setSlowed(player, gives || !inCombat);
         ChargeEffects.stanceBegun(player);
         return true;
     }

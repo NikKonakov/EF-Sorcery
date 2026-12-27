@@ -14,12 +14,12 @@ package com.sorcery.epicfightsorcery.ce;
  * <ul>
  *   <li>the stance is taken with {@link #begin} and takes a set number of ticks;</li>
  *   <li>losing health cancels it;</li>
- *   <li>a cancelled or completed stance does nothing more until it is taken again, and outside a
- *       fight it may be taken again as often as the player likes;</li>
+ *   <li>a cancelled or completed stance does nothing more until it is taken again, and
+ *       it may be taken again as often as the player likes;</li>
  *   <li>in a fight the charge comes once: leaving battle mode and
- *       entering it again in the same fight gives nothing more. See {@link #mayBegin};</li>
- *   <li>outside a fight the stance is taken every time, also with nothing to give (the author saw it once and
- *       then never again). Then it is only shown: half as long, half as slow, and his own next move ends it;</li>
+ *       entering it again in the same fight gives nothing more. See {@link #mayGive};</li>
+ *   <li>it is taken every time, also with nothing to give (the author saw it once and
+ *       then never again). Then it is only shown: half as long, half as slow, in a fight not slow at all, and his own next move ends it;</li>
  *   <li>it lasts at least as long as the clip that shows how he gets ready (every style has its
  *       own length). See {@link #lasts}.</li>
  * </ul>
@@ -51,12 +51,12 @@ public final class StanceWindup {
     private boolean givenInThisFight;
 
     /**
-     * May the stance be taken now? Always outside a fight. In a fight only until one has given its charge:
+     * May the stance charge the Focus now? Always outside a fight. In a fight only until one has given its charge:
      * the quarter is a way into the fight, not something to fetch again and again in the middle of it.
      *
      * @param inCombat the player is in a fight ({@code CombatTracker.isInCombat})
      */
-    public boolean mayBegin(boolean inCombat) {
+    public boolean mayGive(boolean inCombat) {
         fightIs(inCombat);
         return !givenInThisFight;
     }
