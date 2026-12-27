@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.fist.RunUp;
+import com.sorcery.epicfightsorcery.flash.FlashImpact;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -133,9 +134,10 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
 
     private PhaseClock clock(LivingEntityPatch<?> patch, float leftOut) {
         PhaseClock whole = timing.clock(patch);
-        float flash = flashImpact(patch);
-        if (flash > 0.0F) {
-            whole = whole.withImpact(flash);
+        FlashImpact flash = flashImpact(patch);
+        if (flash.isThere()) {
+            // It is longer than any other. Whoever hears of it when the attack is over is held all the same.
+            whole = whole.withImpact(flash.seconds(), flash.heardAt());
         } else if (hits.getLast().isHeavy()) {
             whole = whole.withImpact(SorceryConfig.HIT_STOP.impactSeconds(hits.getLast()));
         } else {
@@ -147,9 +149,9 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         return whole;
     }
 
-    /** Both sides. Its last blow was a Black Flash ({@link BlackFlash}), and for so many seconds the clip waits; 0 when it was not. */
-    private static float flashImpact(LivingEntityPatch<?> patch) {
-        return patch.getOriginal() instanceof Player player ? player.getData(SorceryAttachments.SPECIAL_FLASH_IMPACT) : 0.0F;
+    /** Both sides. How the clip waits when its last blow was a Black Flash ({@link BlackFlash}). */
+    private static FlashImpact flashImpact(LivingEntityPatch<?> patch) {
+        return patch.getOriginal() instanceof Player player ? player.getData(SorceryAttachments.SPECIAL_FLASH_IMPACT) : FlashImpact.NONE;
     }
 
     /** The moment of the clip at which its attack is over: there the impact begins. */
@@ -303,7 +305,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     Protection.Clip forProtection(LivingEntityPatch<?> patch) {
         Phase last = phases[phases.length - 1];
         return new Protection.Clip(timing.strikes(), last.contact, Math.max(last.contact, clock(patch).goesOnAt()),
-            hits.getLast().isHeavy() || flashImpact(patch) > 0.0F, hyperArmor);
+            hits.getLast().isHeavy() || flashImpact(patch).isThere(), hyperArmor);
     }
 
     /** After a hit: is the attack over, and can he do something again? */
@@ -325,7 +327,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         }
         PhaseClock clock = clock(patch);
         // As with the endlag: what begins behind the held picture nobody sees.
-        float after = Math.max(SorceryConfig.SPECIAL.goesOnSeconds(timing.phases()), hits.getLast().isHeavy() || flashImpact(patch) > 0.0F ? 0.0F : pictureSeconds(patch));
+        float after = Math.max(SorceryConfig.SPECIAL.goesOnSeconds(timing.phases()), hits.getLast().isHeavy() || flashImpact(patch).isThere() ? 0.0F : pictureSeconds(patch));
         return !clock.isFree(time) && clock.isPast(time, after) ? goesOn : null;
     }
 

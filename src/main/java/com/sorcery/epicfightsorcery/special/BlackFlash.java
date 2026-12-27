@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.fist.StruckPicture;
 import com.sorcery.epicfightsorcery.flash.FirstFlash;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
+import com.sorcery.epicfightsorcery.flash.FlashImpact;
 import com.sorcery.epicfightsorcery.flash.FlashLandedPayload;
 import com.sorcery.epicfightsorcery.flash.FlashModel;
 import com.sorcery.epicfightsorcery.flash.FlashMove;
@@ -63,6 +64,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
+import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.player.ComboAttackEvent;
 import yesman.epicfight.api.event.types.player.SkillCastEvent;
@@ -268,11 +270,11 @@ public final class BlackFlash {
         StyleDefense.restsAreOver(player);
 
         // With no picture that stands his clip does not wait, but it still has to know: his way forward ends here.
-        cast.flashImpact = NO_IMPACT;
+        cast.flashImpact = new FlashImpact(NO_IMPACT, 0.0F);
         if (seconds > 0.0F && SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip) {
             // The picture stands from the touch on, and his clip waits from the end of the attack on: both are over together.
             float time = Math.max(0.0F, SpecialMoves.timeIn(patch, SpecialMoves.clipOf(cast)));
-            cast.flashImpact = Math.max(LEAST_IMPACT, seconds - clip.clock(patch).secondsBetween(time, clip.attackIsOverAt()));
+            cast.flashImpact = new FlashImpact(Math.max(LEAST_IMPACT, seconds - clip.clock(patch).secondsBetween(time, clip.attackIsOverAt())), time);
         }
         // At once, because his own clip is asked below how long it takes.
         SpecialMoves.tellOutcome(player, BlowOutcome.HIT);
@@ -336,14 +338,15 @@ public final class BlackFlash {
     /**
      * Server. A Black Flash that comes with an ordinary attack whose energy was timed ({@code technique/TimedHit}): the very first one, with any of
      * them, and later ones with the last hit of a series ({@link #mayEndTheSeries}). Its damage has landed with that energy
-     * ({@link #energyWithTheFist}). The enemy stays where he stands, as after a special out of the middle of a series, and the next series can begin. The picture of the two begins when his arm is there and not at the touch, which
+     * ({@link #energyWithTheFist}). The enemy stays where he stands, as after a special out of the middle of a series, and the next
+     * series can begin. The picture of the two begins when his arm is there and not at the touch, which
      * is up to a tenth of a second earlier ({@code fist/StruckPicture}). As long as it stands the clip of his attack stands too
      * ({@code fist/BlowPause}) and goes on from the same pose. Neither of them can be
      * hurt meanwhile, and he begins no new attack ({@link #beforePunch}), no special ({@link SpecialPress#moveNow}) and no other skill
      * ({@link #nothingBeginsInThePicture}).
      *
-     * @param stillInTheBlow he is still in the clip of that attack. With lag he can be in his next one: that one goes on, and only the
-     *                       enemy's picture stands
+     * @param stillInTheBlow he is still in the clip of that attack. With lag he can be in his next one: that one goes on, only the enemy's
+     *                       picture stands, and he can begin nothing and go nowhere all the same
      * @param first          it opens the step
      */
     public static void landsWithTheFist(ServerPlayer player, LivingEntity target, boolean stillInTheBlow, boolean first) {
@@ -458,9 +461,13 @@ public final class BlackFlash {
         }
     }
 
-    /** Both sides. A dodge, a block or a jump out of a blow that stands would move him while his picture does not. */
+    /**
+     * Both sides. A dodge, a block or a jump would take him out of the picture while it stands. Where his clip allows nothing anyway Epic Fight
+     * refuses the press by itself, and there it is left alone: Epic Fight keeps it for a moment, so one just before the end is not lost.
+     */
     private static void nothingBeginsInThePicture(SkillCastEvent event) {
-        if (FlashHold.standsInABlow(event.getPlayerPatch().getOriginal())) {
+        EntityState state = event.getPlayerPatch().getEntityState();
+        if (FlashHold.isHeld(event.getPlayerPatch().getOriginal()) && (state.canUseSkill() || state.canBasicAttack())) {
             event.cancel();
         }
     }

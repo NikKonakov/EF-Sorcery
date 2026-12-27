@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.flash.FlashImpact;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -73,8 +74,8 @@ public final class SpecialCast {
     /** Whom it has seen in front of him a moment before the blow that would be a Black Flash ({@link FlashCheck}); that blow has come or gone. */
     @Nullable FlashCheck.Seen foreseen;
     boolean foreseenIsOver;
-    /** Seconds for which the clip that plays waits at the end of its attack because of it; 0 when it does not. */
-    float flashImpact;
+    /** How the clip that plays waits at the end of its attack because of it. */
+    FlashImpact flashImpact = FlashImpact.NONE;
     /** Whom the blows of this move that weaken in a crowd have reached, in that order ({@link SpecialHit#weakensInACrowd}). */
     private final List<Entity> crowd = new ArrayList<>();
     /** Whom only the rule of the last blow has kept alive: that blow kills them ({@link LastBlowKills}). */
@@ -210,7 +211,7 @@ public final class SpecialCast {
         blockers.clear();
         hitsBefore = hits;
         lastBlowDone = false;
-        flashImpact = 0.0F;
+        flashImpact = FlashImpact.NONE;
     }
 
     Untouchable.State forUntouchable() {

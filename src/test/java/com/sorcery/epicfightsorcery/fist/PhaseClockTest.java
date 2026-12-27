@@ -287,6 +287,41 @@ class PhaseClockTest {
         }
     }
 
+    /** Nobody may hear of a Black Flash too late: at any moment until he stands, he is held for the whole of it, and free as soon as after any other hit. */
+    @Test
+    void anImpactThatNobodyMayMissBeginsWhenItIsHeardOf() {
+        for (Clip clip : CLIPS) {
+            for (float heardAt = Math.max(0.0F, clip.drawn.closes() - 0.1F); heardAt <= clip.drawn.stands(); heardAt += 0.01F) {
+                PhaseClock plain = new PhaseClock(clip.drawn, PROPOSED, BlowOutcome.HIT, PAUSE);
+                PhaseClock held = plain.withImpact(LONG_IMPACT, heardAt);
+                float from = Math.max(heardAt, clip.drawn.closes());
+                float waits = untilHeIsFree(held, from) - untilHeIsFree(plain, from);
+                String when = clip.name + ", heard at " + heardAt + ": ";
+                assertTrue(untilHeIsFree(held, from) >= LONG_IMPACT - TICK, when + "free after " + untilHeIsFree(held, from));
+                assertTrue(waits <= LONG_IMPACT + TICK, when + "held " + waits + " s longer");
+                assertTrue(held.goesOnAt() <= from + 0.033F || heardAt < clip.drawn.closes(), when + "it creeps to " + held.goesOnAt());
+            }
+        }
+        // Heard in time it is the impact of every other blow.
+        PhaseClock heavy = new PhaseClock(HEAVY, HEAVY_LENGTHS, BlowOutcome.HIT, PAUSE);
+        assertEquals(heavy.withImpact(IMPACT).goesOnAt(), heavy.withImpact(IMPACT, 2.0F).goesOnAt(), 0.0F);
+    }
+
+    private static final float LONG_IMPACT = 1.4F;
+
+    private static float untilHeIsFree(PhaseClock clock, float from) {
+        float seconds = 0.0F;
+        for (float time = from; !clock.isFree(time); ) {
+            // Where he stands his time goes so slowly that smaller steps would be lost in the rounding.
+            boolean stands = time >= clock.drawn().stands();
+            float step = stands ? TICK / 5.0F : TICK / 100.0F;
+            time = stands ? time + step / BlowPauseRules.SLOWER : Math.min(clock.drawn().stands(), time + step * clock.speed(time, step));
+            seconds += step;
+            assertTrue(seconds < 100.0F, "he is never free");
+        }
+        return seconds;
+    }
+
     /** An impact on a clip with hardly anything drawn after the attack, or longer than any config should have it. */
     @Test
     void anImpactFitsIntoEveryClip() {

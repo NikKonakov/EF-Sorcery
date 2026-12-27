@@ -723,7 +723,7 @@ public final class SpecialPaths {
     public static MoveCoordGetter staysAtABlackFlash(MoveCoordGetter way) {
         return (self, patch, sheet, prevElapsedTime, elapsedTime) -> {
             Vec3f move = way.get(self, patch, sheet, prevElapsedTime, elapsedTime);
-            if (patch.getOriginal() instanceof Player player && player.getData(SorceryAttachments.SPECIAL_FLASH_IMPACT) > 0.0F) {
+            if (patch.getOriginal() instanceof Player player && player.getData(SorceryAttachments.SPECIAL_FLASH_IMPACT).isThere()) {
                 move.x = 0.0F;
                 move.z = 0.0F;
             }

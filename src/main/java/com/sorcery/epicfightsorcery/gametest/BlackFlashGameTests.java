@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
+import com.sorcery.epicfightsorcery.flash.FlashImpact;
 import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.flash.ZoneTuning;
@@ -18,8 +19,10 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEffects;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import com.sorcery.epicfightsorcery.registry.SpecialClips;
 import com.sorcery.epicfightsorcery.special.BlackFlash;
 import com.sorcery.epicfightsorcery.special.FlashCheck;
+import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -43,6 +46,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
 import yesman.epicfight.registry.entries.EpicFightSkills;
 import yesman.epicfight.skill.SkillContainer;
@@ -430,6 +434,60 @@ public final class BlackFlashGameTests {
         helper.assertTrue(held && free, "held: " + held + ", free afterwards: " + free);
         helper.succeed();
     }
+
+    /**
+     * As long as the picture stands he can do nothing after a special: not walk, jump, dodge, strike or block. Then he is free as soon as after any other hit.
+     * Also when this side hears of it only after the attack, as a client can: then the wait begins there.
+     */
+    @GameTest(template = "empty")
+    public static void theFighterIsHeldForTheWholePicture(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (SpecialMove move : List.of(SpecialMove.LIVER_BLOW, SpecialMove.FINAL_BLOW)) {
+            for (boolean late : new boolean[] {false, true}) {
+                ServerPlayerPatch patch = master(helper, "sorcery_test_flash_held", FightingStyle.STEP_IN);
+                ServerPlayer player = patch.getOriginal();
+                fills(player);
+                Mob husk = DropkickChaseGameTests.husk(helper, AHEAD);
+                SpecialAnimation clip = (SpecialAnimation) SpecialClips.firstOf(move).get();
+                float closes = clip.phases[clip.phases.length - 1].contact;
+                FlashImpact[] heard = {null};
+                // Ticks since the attack was over, the first one in which something is allowed, ticks of the endlag without the picture.
+                int[] seen = {0, 0};
+                SpecialMoveGameTests.play(patch, move, time -> {
+                    FlashImpact there = player.getData(SorceryAttachments.SPECIAL_FLASH_IMPACT);
+                    if (!there.isThere() || !SpecialMoveGameTests.plays(patch, SpecialClips.firstOf(move))) {
+                        return;
+                    }
+                    if (late) {
+                        heard[0] = heard[0] == null && time > closes + MISSES_THE_IMPACT ? new FlashImpact(there.seconds(), (float) time) : heard[0];
+                        player.setData(SorceryAttachments.SPECIAL_FLASH_IMPACT, heard[0] == null ? FlashImpact.NONE : heard[0]);
+                    }
+                    if (time < closes) {
+                        return;
+                    }
+                    seen[0]++;
+                    EntityState state = patch.getEntityState();
+                    if (seen[1] == 0 && (!state.movementLocked() || state.canUseSkill() || state.canBasicAttack())) {
+                        seen[1] = seen[0];
+                    }
+                });
+                int picture = Math.round(BlackFlash.freezeSeconds() * 20.0F);
+                int endlag = Math.round(clip.clock(patch).withImpact(0.0F).endlag() * 20.0F);
+                husk.discard();
+                leave(helper, patch);
+                // From the touch to the end of the attack the picture stands already.
+                int attack = Math.round((closes - clip.phases[clip.phases.length - 1].preDelay) * 20.0F) + 2;
+                if (seen[1] < picture - attack || seen[1] > picture + endlag + 4) {
+                    wrong.add(move + (late ? ", heard late" : "") + ": free after " + seen[1] + " ticks, the picture has " + picture + " and the endlag " + endlag);
+                }
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Seconds in the clip after the attack: more than the wait takes of it. */
+    private static final float MISSES_THE_IMPACT = 0.035F;
 
     /** Ticks that a second impact has left when the picture begins. */
     private static final int LEFT = 10;

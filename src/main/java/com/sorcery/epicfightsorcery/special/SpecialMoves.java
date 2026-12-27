@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.flash.FlashImpact;
 import com.sorcery.epicfightsorcery.registry.BracedSpecials;
 import com.sorcery.epicfightsorcery.registry.FoldingSpecials;
 import com.sorcery.epicfightsorcery.registry.PlainSpecials;
@@ -122,17 +123,26 @@ public final class SpecialMoves {
         Entity whose = context.player().level().getEntity(payload.entityId());
         if (whose instanceof Player) {
             whose.setData(SorceryAttachments.SPECIAL_OUTCOME, payload.outcome());
-            whose.setData(SorceryAttachments.SPECIAL_FLASH_IMPACT, payload.flashSeconds());
+            if (whose.getData(SorceryAttachments.SPECIAL_FLASH_IMPACT).seconds() != payload.flashSeconds()) {
+                whose.setData(SorceryAttachments.SPECIAL_FLASH_IMPACT, new FlashImpact(payload.flashSeconds(), timeInHisSpecial(whose)));
+            }
         }
+    }
+
+    /** The moment of the special that plays on this client; 0 while he blends into it. */
+    private static float timeInHisSpecial(Entity whose) {
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(whose, LivingEntityPatch.class);
+        AnimationPlayer playing = patch == null ? null : patch.getAnimator().getPlayerFor(null);
+        return playing != null && playing.getAnimation().get() instanceof SpecialAnimation ? playing.getElapsedTime() : 0.0F;
     }
 
     /** Server. What the special has come to, for this side's clock and for everybody who sees the player. */
     static void tellOutcome(ServerPlayer player, BlowOutcome outcome) {
-        float flash = castOf(player).flashImpact;
-        if (player.getData(SorceryAttachments.SPECIAL_OUTCOME) != outcome || player.getData(SorceryAttachments.SPECIAL_FLASH_IMPACT) != flash) {
+        FlashImpact flash = castOf(player).flashImpact;
+        if (player.getData(SorceryAttachments.SPECIAL_OUTCOME) != outcome || !player.getData(SorceryAttachments.SPECIAL_FLASH_IMPACT).equals(flash)) {
             player.setData(SorceryAttachments.SPECIAL_OUTCOME, outcome);
             player.setData(SorceryAttachments.SPECIAL_FLASH_IMPACT, flash);
-            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new OutcomePayload(player.getId(), outcome, Math.round(flash * 1000.0F)));
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new OutcomePayload(player.getId(), outcome, Math.round(flash.seconds() * 1000.0F)));
         }
     }
 

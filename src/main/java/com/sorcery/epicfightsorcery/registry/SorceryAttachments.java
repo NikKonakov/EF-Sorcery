@@ -32,6 +32,7 @@ import com.sorcery.epicfightsorcery.fist.RunAim;
 import com.sorcery.epicfightsorcery.flash.FlashComing;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
+import com.sorcery.epicfightsorcery.flash.FlashImpact;
 import com.sorcery.epicfightsorcery.flash.ZoneState;
 import com.sorcery.epicfightsorcery.hint.LastWordsState;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
@@ -286,10 +287,10 @@ public final class SorceryAttachments {
 
     /**
      * {@code epicfight_sorcery:special_flash_impact}: on both sides, for how many seconds a player's special waits because its blow was a
-     * Black Flash. It comes with {@link #SPECIAL_OUTCOME} and is 0 for every other special. Unsaved.
+     * Black Flash. It comes with {@link #SPECIAL_OUTCOME} and is none for every other special. Unsaved.
      */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Float>> SPECIAL_FLASH_IMPACT =
-        REGISTRY.register("special_flash_impact", () -> AttachmentType.builder(() -> 0.0F).build());
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<FlashImpact>> SPECIAL_FLASH_IMPACT =
+        REGISTRY.register("special_flash_impact", () -> AttachmentType.builder(() -> FlashImpact.NONE).build());
 
     /**
      * {@code epicfight_sorcery:zone_state}: on the server, the Zone a player is in after a Black Flash, and the sleep of his gauge after

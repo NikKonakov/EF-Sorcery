@@ -32,11 +32,12 @@ package com.sorcery.epicfightsorcery.fist;
  * @param outcome what the blow has come to so far
  * @param pause   seconds he stays in the pose after a hit although he is free
  * @param impact  seconds the clip nearly stops at the end of the attack after a hit; 0 for most blows
+ * @param heardAt the moment of the clip at which this side heard of that hit; 0 when it does not matter ({@link #withImpact(float, float)})
  */
-public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, float pause, float impact) {
+public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, float pause, float impact, float heardAt) {
 
     public PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, float pause) {
-        this(drawn, wanted, outcome, pause, 0.0F);
+        this(drawn, wanted, outcome, pause, 0.0F, 0.0F);
     }
 
     /**
@@ -122,6 +123,8 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
     private static final float ROUNDING = 0.001F;
     /** No phase takes no time at all, or a clip would jump. */
     private static final float SHORTEST = TICK;
+    /** Seconds of the clip that must be left before he stands, or an impact has no room there any more. */
+    private static final float ROOM_FOR_AN_IMPACT = 0.01F;
 
     // =====================================================================
     // Until he stands
@@ -141,7 +144,7 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
         if (clipTime < drawn.closes) {
             return (drawn.closes - drawn.strikes) / Math.max(SHORTEST, wanted.attack);
         }
-        if (clipTime < goesOnAt()) {
+        if (clipTime >= impactBegins() && clipTime < goesOnAt()) {
             return impactDrawn() / impact;
         }
         if (clipTime >= drawn.next) {
@@ -152,7 +155,7 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
 
     /** The end of the part of the clip that has one speed. */
     private float changesAt(float clipTime) {
-        for (float moment : new float[] {drawn.loads, drawn.strikes, drawn.closes, goesOnAt(), drawn.stands, drawn.next}) {
+        for (float moment : new float[] {drawn.loads, drawn.strikes, drawn.closes, impactBegins(), goesOnAt(), drawn.stands, drawn.next}) {
             if (clipTime < moment) {
                 return moment;
             }
@@ -193,12 +196,12 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
      */
     public PhaseClock begunLater(float skips, float share) {
         return new PhaseClock(new Moments(drawn.start.skipping(skips), drawn.loads, drawn.strikes, drawn.closes, drawn.stands, drawn.next, drawn.movesOn),
-            new Lengths(wanted.windUp * share, wanted.attack, wanted.endlagHit, wanted.endlagBlock, wanted.endlagMiss), outcome, pause, impact);
+            new Lengths(wanted.windUp * share, wanted.attack, wanted.endlagHit, wanted.endlagBlock, wanted.endlagMiss), outcome, pause, impact, heardAt);
     }
 
     /** The same clip, played to its end after this outcome. */
     public PhaseClock after(BlowOutcome other) {
-        return new PhaseClock(drawn, wanted, other, pause, impact);
+        return new PhaseClock(drawn, wanted, other, pause, impact, heardAt);
     }
 
     /**
@@ -210,7 +213,22 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
      * hit too late plays the clip on without it.
      */
     public PhaseClock withImpact(float seconds) {
-        return new PhaseClock(drawn, wanted, outcome, pause, seconds);
+        return withImpact(seconds, 0.0F);
+    }
+
+    /**
+     * The same for an impact that nobody may miss, because the picture stands so long that he would walk about in it. The hit can be known
+     * only when the attack is over: at its very end, or on a client that is a tick ahead. Then the impact begins at that moment, in its
+     * full length, and where he stands already he waits in the pose.
+     *
+     * @param heardAt the moment of the clip at which this side heard of the hit
+     */
+    public PhaseClock withImpact(float seconds, float heardAt) {
+        if (heardAt > drawn.stands - ROOM_FOR_AN_IMPACT) {
+            float endlag = Math.max(wanted.endlagHit, untilHeStands() + seconds);
+            return new PhaseClock(drawn, new Lengths(wanted.windUp, wanted.attack, endlag, wanted.endlagBlock, wanted.endlagMiss), outcome, pause, 0.0F, 0.0F);
+        }
+        return new PhaseClock(drawn, wanted, outcome, pause, seconds, heardAt);
     }
 
     /**
@@ -221,17 +239,21 @@ public record PhaseClock(Moments drawn, Lengths wanted, BlowOutcome outcome, flo
      */
     public PhaseClock freeAfterThePicture(float seconds) {
         return new PhaseClock(drawn, new Lengths(wanted.windUp, wanted.attack, Math.max(wanted.endlagHit, seconds), wanted.endlagBlock, wanted.endlagMiss),
-            outcome, pause, impact);
+            outcome, pause, impact, heardAt);
     }
 
     /** The moment of the clip at which the impact is over: the end of the attack when there is none. */
     public float goesOnAt() {
-        return drawn.closes + impactDrawn();
+        return impactBegins() + impactDrawn();
+    }
+
+    private float impactBegins() {
+        return hasHit() && impact > 0.0F ? Math.max(drawn.closes, heardAt) : drawn.closes;
     }
 
     /** The seconds of the clip that pass in the impact. */
     private float impactDrawn() {
-        return hasHit() && impact > 0.0F ? Math.min(Math.min(impact * CREEPS, CREEPS_AT_MOST), untilHeStands() / 2.0F) : 0.0F;
+        return hasHit() && impact > 0.0F ? Math.min(Math.min(impact * CREEPS, CREEPS_AT_MOST), (drawn.stands - impactBegins()) / 2.0F) : 0.0F;
     }
 
     /** Real seconds by which the impact makes the way from the attack to the struck pose longer. */
