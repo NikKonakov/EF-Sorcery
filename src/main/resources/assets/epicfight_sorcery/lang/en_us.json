@@ -978,8 +978,10 @@
   "subtitles.epicfight_sorcery.zone.clap": "Palms clap",
   "subtitles.epicfight_sorcery.zone.floor": "Fist breaks the floor",
   "subtitles.epicfight_sorcery.second_impact": "Second impact",
+  "subtitles.epicfight_sorcery.second_impact.focus": "Focus lands",
   "subtitles.epicfight_sorcery.block.charged": "Cursed energy blocks",
   "subtitles.epicfight_sorcery.block.plain": "Blow blocked",
+  "subtitles.epicfight_sorcery.block.broken": "Guard breaks",
   "subtitles.epicfight_sorcery.parry": "Blow parried",
   "subtitles.epicfight_sorcery.dash.step": "Quick step",
   "subtitles.epicfight_sorcery.dash.swift": "Sorcerer rushes past",
@@ -988,5 +990,8 @@
   "subtitles.epicfight_sorcery.dodge.perfect": "Blow dodged in time",
   "subtitles.epicfight_sorcery.battle_mode.enter": "Stance taken",
   "subtitles.epicfight_sorcery.battle_mode.ready": "Stance ready",
-  "subtitles.epicfight_sorcery.energy.on": "Cursed energy gathers"
+  "subtitles.epicfight_sorcery.focus.on": "Focus gathers",
+  "subtitles.epicfight_sorcery.focus.refused": "Focus does not answer",
+  "subtitles.epicfight_sorcery.energy.voice": "Cursed energy stirs",
+  "subtitles.epicfight_sorcery.flash.ready": "Black Flash is ready"
 }

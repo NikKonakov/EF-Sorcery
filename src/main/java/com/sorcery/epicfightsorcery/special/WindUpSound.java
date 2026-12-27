@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.sound.SoundStop;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -19,7 +20,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * </ol>
  * Both moments are asked of the clip ({@link SpecialAnimation#secondsUntilItStrikes}, {@link SpecialTiming#strikes}), so they follow
  * every new drawing and every setting. No wind-up is heard while {@link Protection} holds already; a slip or a roll in it changes
- * nothing. Final Blow is protected from the press on, so it has a sound of its own, a dense hum, and no breath.
+ * nothing. Final Blow is protected from the press on, so it has a sound of its own, a dense hum, and no breath. Over the hum lie a
+ * rising tone and a heart ({@link BlowSounds#overTheHum}), and all of it stops {@link #SILENCE} before the blow.
  * <p>
  * Server only. One for each clip of a special, kept by its {@link SpecialCast}.
  */
@@ -36,12 +38,16 @@ final class WindUpSound {
     /** A file may be played faster, so that it ends with a shorter wind-up. Above this it would squeak, and is cut off at the blow. */
     private static final float FASTEST = 1.25F;
     private static final float TICK = 0.05F;
+    /** So long before its blow the hum of Final Blow and what lies over it fall silent: two ticks in which nothing of his is heard. */
+    private static final float SILENCE = 0.10F;
 
     private final StaticAnimation clip;
     private boolean begun;
     private boolean blowHeard;
     /** What rises now, and the game tick in which its file is over. */
     @Nullable private SoundEvent rises;
+    /** What is heard over the hum of Final Blow; nothing for every other wind-up. */
+    private List<SoundEvent> over = List.of();
     private long isOverAt;
     private float wholeWindUp = -1.0F;
 
@@ -88,6 +94,9 @@ final class WindUpSound {
             wholeWindUp = special.wholeWindUp(patch, leavesOut);
         }
         boolean hum = special.forProtection(patch).fromThePress();
+        if (hum && rises != null && left <= SILENCE + TICK / 2.0F) {
+            falls(player);
+        }
         float lasts = hum ? HUM : wholeWindUp >= IS_LONG - TICK / 2.0F ? LONG : SHORT;
         if (begun || left > lasts + TICK / 2.0F) {
             return;
@@ -98,6 +107,10 @@ final class WindUpSound {
             rises = hum ? BlowSounds.gathersAllHisPower() : BlowSounds.windsUp(lasts == LONG);
             isOverAt = player.level().getGameTime() + Math.round(lasts / pitch / TICK);
             play(player, rises, pitch);
+            if (hum) {
+                over = BlowSounds.overTheHum();
+                over.forEach(sound -> play(player, sound, pitch));
+            }
         }
     }
 
@@ -105,8 +118,10 @@ final class WindUpSound {
         // In the last tick it ends by itself.
         if (rises != null && player.level().getGameTime() < isOverAt - 1) {
             SoundStop.stop(player, rises);
+            over.forEach(sound -> SoundStop.stop(player, sound));
         }
         rises = null;
+        over = List.of();
     }
 
     /** It goes along with him: many wind up while they run. */

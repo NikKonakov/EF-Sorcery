@@ -450,7 +450,7 @@ public final class DivergentFist {
             LivingEntity target = pending.target();
             boolean targetInReach = target.isAlive() && target.level() == player.level();
             switch (DivergentFistRules.whenDue(player.isAlive(), targetInReach)) {
-                case STRIKE -> strike(player, target, pending.step(), pending.focusSpent(), gameTime - pending.punchedAt(), true, false, false);
+                case STRIKE -> strike(player, target, pending.step(), pending.focusSpent(), gameTime - pending.punchedAt(), true, false, false, true);
                 case FOCUS_BACK -> {
                     // Another punch of the combo, or anything else, finished the target during
                     // the wait. The Focus was not used, so it goes back (roadmap question 85).
@@ -480,7 +480,7 @@ public final class DivergentFist {
      * @param focusSpent the share of the Focus the fist hit took, for the same line
      */
     public static Impact strike(ServerPlayer player, LivingEntity target, StyleStep step, float focusSpent) {
-        return strike(player, target, step, focusSpent, -1L, true, false, false);
+        return strike(player, target, step, focusSpent, -1L, true, false, false, true);
     }
 
     /**
@@ -490,7 +490,7 @@ public final class DivergentFist {
      * @param countsAsAKill false when this wave has killed somebody already: it is one kill for the style ladder
      */
     public static Impact strikeInAWave(ServerPlayer player, LivingEntity target, StyleStep step, float energy, boolean countsAsAKill) {
-        return strike(player, target, step, energy, -1L, countsAsAKill, false, false);
+        return strike(player, target, step, energy, -1L, countsAsAKill, false, false, false);
     }
 
     /**
@@ -561,7 +561,7 @@ public final class DivergentFist {
         }
         if (waiting.isPresent()) {
             return Optional.of(strike(player, target, waiting.get().step(), waiting.get().focusSpent(), now - punchedAt,
-                true, true, stillInTheBlow));
+                true, true, stillInTheBlow, true));
         }
         SorceryData data = SorceryPlayers.get(player);
         StyleStep step = data.getStyleStep();
@@ -576,7 +576,7 @@ public final class DivergentFist {
         data.setFocus(plan.focusLeft());
         // He has found the key: the line that shows it is not needed any more.
         data.setKnowsEnergyKey(true);
-        return Optional.of(strike(player, target, step, plan.focusSpent(), now - punchedAt, true, true, stillInTheBlow));
+        return Optional.of(strike(player, target, step, plan.focusSpent(), now - punchedAt, true, true, stillInTheBlow, true));
     }
 
     /**
@@ -587,9 +587,11 @@ public final class DivergentFist {
      * @param timed           the timed hit of Mastery ({@link TimedHitRules}): the energy lands with the fist. It is
      *                        worth more, does not stun, pushes nobody away, and holds the enemy for a moment
      * @param stillInTheBlow  only for a timed hit: he is still in the clip of the punch, and is held with the enemy
+     * @param afterAFist      it follows one punch of his, and is not one of the many of a wave: only then the bowl of the
+     *                        Focus is heard with a short one
      */
     private static Impact strike(ServerPlayer player, LivingEntity target, StyleStep step, float focusSpent,
-                                 long ticksSincePunch, boolean countsAsAKill, boolean timed, boolean stillInTheBlow) {
+                                 long ticksSincePunch, boolean countsAsAKill, boolean timed, boolean stillInTheBlow, boolean afterAFist) {
         if (!player.isAlive() || !target.isAlive() || target.level() != player.level()) {
             FightLog.add(player, FightLogText.secondImpactLost(false), "The target is gone, or the player died.");
             return Impact.MISSED;
@@ -641,6 +643,10 @@ public final class DivergentFist {
             // Through the level and not target.playSound: that one leaves out a player who is the target himself.
             target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlowSounds.secondImpact(focusSpent),
                 target.getSoundSource(), 1.0F, 1.0F);
+            if (afterAFist && !timed && BlowSounds.isTheShortSecondImpact(focusSpent)) {
+                // A second later nobody remembers the key: the bowl says that this crack is the Focus. A timed hit is known by its freeze.
+                target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlowSounds.focusArrives(), target.getSoundSource(), 1.0F, 1.0F);
+            }
             if (timed) {
                 // Both stand once more, and longer than for the punch alone: that is how the hand feels it was in time.
                 HitStop.timedHitLanded(player, target, stillInTheBlow);

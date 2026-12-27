@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -28,7 +29,6 @@ import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -157,8 +157,8 @@ public final class FlashGauge {
         SorceryPlayers.fightingStyleInUse(player).ifPresent(style ->
             SpecialCooldowns.end(player, FlashMove.readyAtLock(style, SorceryConfig.FLASH.lockFreesDeliveringMoves.get())));
         if (player.connection != null) {
-            // A sound of the game's own that is not mistaken for a blow: two knocks.
-            player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.0F, 1.0F);
+            // The author's pick: air that is drawn in and cut off, then two dry knocks. Not mistaken for a blow.
+            player.playNotifySound(SorcerySounds.FLASH_READY.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         }
     }
 

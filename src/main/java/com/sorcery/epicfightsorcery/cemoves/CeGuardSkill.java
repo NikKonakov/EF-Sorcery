@@ -209,7 +209,7 @@ public final class CeGuardSkill extends ParryingSkill {
     /** Epic Fight's own guard. With bare hands, or something that is no weapon in them, the block has a sound of its own. */
     private void plainBlock(SkillContainer container, CapabilityItem item, ServerPlayerPatch patch, TakeDamageEvent.Income event,
                             float knockback, float impact, boolean advanced) {
-        Runnable guard = () -> super.guard(container, item, patch, event, knockback, impact, advanced);
+        Runnable guard = () -> BlockSound.mayBreak(patch.getOriginal(), () -> super.guard(container, item, patch, event, knockback, impact, advanced));
         if (!BareHandGuard.blocksWithArms(item)) {
             guard.run();
             return;

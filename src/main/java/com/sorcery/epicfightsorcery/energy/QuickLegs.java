@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.energy;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import com.sorcery.epicfightsorcery.sound.EnergyVoice;
 import net.minecraft.server.level.ServerPlayer;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 
@@ -25,6 +26,7 @@ public final class QuickLegs {
         boolean takes = EnergySkill.QUICK_LEGS.takesWithTheKey(player);
         if (takes) {
             SpecialFx.quickLegs(player);
+            EnergyVoice.flaresUp(player);
         }
         return takes;
     }

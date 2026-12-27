@@ -224,6 +224,11 @@ public final class SoundGameTests {
         assertImpact(helper, player, StyleStep.ECHO, 0.5F, SorcerySounds.SECOND_IMPACT_HALF);
         assertImpact(helper, player, StyleStep.RHYTHM, 1.0F / 3.0F, SorcerySounds.SECOND_IMPACT_PART);
         assertImpact(helper, player, StyleStep.MASTERY, 0.25F, SorcerySounds.SECOND_IMPACT_PART);
+        // The short one has the bowl of the Focus with it, the long ones are known without.
+        assertImpact(helper, player, StyleStep.MASTERY, 0.25F, SorcerySounds.SECOND_IMPACT_FOCUS);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        assertNotHeard(helper, heard(() -> DivergentFist.strike(player, zombie, StyleStep.LAG, 1.0F)), SorcerySounds.SECOND_IMPACT_FOCUS, "the second impact of a whole Focus");
+        zombie.discard();
         data.reset();
         helper.succeed();
     }
@@ -248,7 +253,8 @@ public final class SoundGameTests {
             Supplier<SoundEvent> wanted = switch (style) {
                 case BRACED -> SorcerySounds.ZONE_CLAP;
                 case FOLDING -> () -> SoundEvents.BONE_BLOCK_HIT;
-                default -> SorcerySounds.ENERGY_ON;
+                // Cursed energy bursts out of the plain style: its voice, not the bowl of the Focus.
+                default -> SorcerySounds.ENERGY_VOICE_BURST;
             };
             data.setFightingStyle(style);
             data.setFocus(0.0F);
@@ -426,35 +432,35 @@ public final class SoundGameTests {
         patch.toEpicFightMode(false);
         patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
         keyIsOff(player);
-        assertNotHeard(helper, pressed(player, false), SorcerySounds.ENERGY_ON, "a Human's press");
+        assertNotHeard(helper, pressed(player, false), SorcerySounds.FOCUS_ON, "a Human's press");
 
         data.awaken();
         data.setFocus(1.0F);
         keyIsOff(player);
         SpecialFxPayload shownBefore = SpecialFx.lastSent();
         List<SoundEvent> press = pressed(player, false);
-        helper.assertTrue(press.stream().filter(sound -> sound == SorcerySounds.ENERGY_ON.get()).count() == 1,
+        helper.assertTrue(press.stream().filter(sound -> sound == SorcerySounds.FOCUS_ON.get()).count() == 1,
             "a press was not heard once but as " + press.stream().map(SoundEvent::getLocation).toList());
         helper.assertTrue(DefenseGameTests.wasShown(FxMoment.FOCUS_CALLED, shownBefore), "the press that was heard was not shown");
         shownBefore = SpecialFx.lastSent();
-        assertNotHeard(helper, pressed(player, false), SorcerySounds.ENERGY_ON, "a press that takes the energy back");
+        assertNotHeard(helper, pressed(player, false), SorcerySounds.FOCUS_ON, "a press that takes the energy back");
         helper.assertTrue(SpecialFx.lastSent() == shownBefore, "a press that takes the energy back was shown");
 
         // Held: heard when the key goes down, and not again from tick to tick.
-        assertHeard(helper, pressed(player, true), SorcerySounds.ENERGY_ON, "a key that is held");
-        assertNotHeard(helper, pressed(player, true), SorcerySounds.ENERGY_ON, "a key that stays down");
+        assertHeard(helper, pressed(player, true), SorcerySounds.FOCUS_ON, "a key that is held");
+        assertNotHeard(helper, pressed(player, true), SorcerySounds.FOCUS_ON, "a key that stays down");
         FocusCharge.setKeyHeld(player, false);
 
         // That press still waits, and in the middle of a blow a second one does not take it back: nothing changes.
         patch.playAnimationInstantly(SorceryStyleHits.of(FightingStyle.DIVERGENT).combo().get(0));
         helper.assertTrue(OncePerSwing.isSwinging(player), "the blow did not begin");
-        assertNotHeard(helper, pressed(player, false), SorcerySounds.ENERGY_ON, "a second press in the middle of a blow");
+        assertNotHeard(helper, pressed(player, false), SorcerySounds.FOCUS_ON, "a second press in the middle of a blow");
         helper.assertTrue(FocusCharge.asksEnergy(player), "a second press in the middle of a blow took the energy back");
         patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
 
         keyIsOff(player);
         data.setFocus(0.05F);
-        assertNotHeard(helper, pressed(player, false), SorcerySounds.ENERGY_ON, "a press with too little Focus");
+        assertNotHeard(helper, pressed(player, false), SorcerySounds.FOCUS_ON, "a press with too little Focus");
 
         keyIsOff(player);
         data.reset();
@@ -536,11 +542,13 @@ public final class SoundGameTests {
                 ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_sound_wind_up", now.style());
                 ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
                 List<SoundEvent> swings = new ArrayList<>();
+                List<SoundEvent> overTheHum = new ArrayList<>();
                 List<String> seen = new ArrayList<>();
-                // They go along with him, so the server sends them for the entity and not for a place.
+                // They go along with him, so the server sends them for the entity and not for a place. What lies over the hum of
+                // Final Blow begins with it and is no blow.
                 Consumer<PlayLevelSoundEvent.AtEntity> ear = event -> {
                     if (event.getSound() != null && event.getEntity() == player) {
-                        swings.add(event.getSound().value());
+                        (BlowSounds.overTheHum().contains(event.getSound().value()) ? overTheHum : swings).add(event.getSound().value());
                     }
                 };
                 boolean[] before = {false};
@@ -566,6 +574,9 @@ public final class SoundGameTests {
                 }
                 List<SoundEvent> wanted = brokenOff ? List.of(now.windsUp().get()) : List.of(now.windsUp().get(), now.strikes().get());
                 boolean swingsAgain = others.stream().anyMatch(sound -> sound.getLocation().getPath().startsWith("swing."));
+                if (!overTheHum.equals(now.move() == SpecialMove.FINAL_BLOW ? BlowSounds.overTheHum() : List.of())) {
+                    wrong.add(now.move().id() + ": over its wind-up " + overTheHum.stream().map(SoundEvent::getLocation).toList());
+                }
                 if (!swings.equals(wanted) || !seen.isEmpty() || swingsAgain) {
                     wrong.add(now.move().id() + (brokenOff ? ", broken off" : "") + ": " + swings.stream().map(SoundEvent::getLocation).toList()
                         + ", another swing " + swingsAgain + " " + seen);

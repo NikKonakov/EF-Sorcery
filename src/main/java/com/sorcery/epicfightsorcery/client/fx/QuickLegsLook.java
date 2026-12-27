@@ -3,10 +3,12 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.sorcery.epicfightsorcery.client.VanishView;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -17,7 +19,7 @@ import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
-/** Quick legs: his legs are violet, blocks stay hanging behind both ankles and his hips, and every step leaves a print that burns out. */
+/** Quick legs: his legs are violet, blocks stay hanging behind both ankles and his hips, and every step leaves a print that burns out and is heard. */
 final class QuickLegsLook implements DrawnEffect {
 
     /** The message may come before the clip: so long it is waited for the dash. */
@@ -112,6 +114,8 @@ final class QuickLegsLook implements DrawnEffect {
             steps = (int) (gone / STRIDE);
             Vec3 way = feet.subtract(from).multiply(1.0, 0.0, 1.0).normalize();
             Vec3 place = feet.add(way.cross(new Vec3(0.0, 1.0, 0.0)).scale(steps % 2 == 0 ? 0.12 : -0.12)).add(0.0, 0.02, 0.0);
+            // Each print is heard: a short breath of the energy's voice, at the foot. Its switch is asked by SwitchedSounds.
+            player.level().playLocalSound(place.x, place.y, place.z, SorcerySounds.ENERGY_VOICE_PUFF.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
             prints.add(new Print(place, Scatter.of(place.add(0.0, 0.05, 0.0), place.y, way.reverse().add(0.0, 0.7, 0.0).normalize(), 5, 3.2, 0.07, 0.5, EffectColors.CURSED_ENERGY, random), seconds));
         }
     }

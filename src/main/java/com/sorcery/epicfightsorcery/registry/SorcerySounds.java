@@ -56,6 +56,13 @@ public final class SorcerySounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> WINDUP_LONG = sound("windup.long");
     /** Two seconds for the one blow that nothing breaks off from the press on: a dense hum with a heartbeat in it. */
     public static final DeferredHolder<SoundEvent, SoundEvent> WINDUP_FINAL = sound("windup.final");
+    /**
+     * Over that hum, which is too deep for small speakers: a tone that rises and a breath that grows. It ends a tenth of a second
+     * before the hum's file does, the moment of silence before the blow.
+     */
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINDUP_FINAL_CHARGE = sound("windup.final_charge");
+    /** And a heart in that tone that quickens. The agent's idea, so it has a switch of its own. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> WINDUP_FINAL_HEART = sound("windup.final_heart");
     /** The blow begins: air that is loudest at once. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SWING_BLOW_LIGHT = sound("swing.blow_light");
     /** The same for a blow with weight: lower and longer. */
@@ -83,6 +90,8 @@ public final class SorcerySounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BLOCK_PLAIN = sound("block.plain");
     /** The same, and cursed energy pays for it. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BLOCK_CHARGED = sound("block.charged");
+    /** A raised guard is broken: the knock of the block, and thick glass that cracks and falls in ever fewer, lower shards. The author's pick. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOCK_BROKEN = sound("block.broken");
 
     /** A parry that has worked: wood and iron. It rings, and nothing else in a guard does. */
     public static final DeferredHolder<SoundEvent, SoundEvent> PARRY_HIT = sound("parry.hit");
@@ -111,8 +120,26 @@ public final class SorcerySounds {
     /** The stance is complete. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BATTLE_MODE_READY = sound("battle_mode.ready");
 
-    /** The energy key goes on and the next blow really carries energy. Heard very often, so it is short and soft. */
-    public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_ON = sound("energy.on");
+    /** The energy key goes on and the next blow really carries Focus: a small bowl. Heard very often, so it is short and soft. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> FOCUS_ON = sound("focus.on");
+    /** The same bowl once more, as the short second impact lands: by itself that one is close to a heavy fist. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SECOND_IMPACT_FOCUS = sound("second_impact.focus");
+    /** The energy key goes on and the next blow will carry nothing: a quiet dull knock in place of silence, for him alone. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> FOCUS_REFUSED = sound("focus.refused");
+
+    // The voice of cursed energy, the same wherever it is spent (sound/EnergyVoice): two low tones that grind on each other, in smoke.
+    // Lower than the bowl of the Focus and without its ring: the author wants the two to be told apart.
+    /** At a guard: it is there at once and sinks. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_HOLD = sound("energy.voice_hold");
+    /** It flares up, as the quick dash begins. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_FLARE = sound("energy.voice_flare");
+    /** A short breath under a foot, where a print of energy stays. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_PUFF = sound("energy.voice_puff");
+    /** It bursts out, as in the way into the plain style's stance. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_BURST = sound("energy.voice_burst");
+
+    /** The gauge of Black Flash has locked and its moves are ready: air is drawn in and cut off, then two dry knocks. For him alone. The author's pick. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLASH_READY = sound("flash.ready");
 
     // The music of the Zone after a Black Flash: client/ZoneMusic. A resource pack puts its own files here (docs/zone-music.md).
     /** Once, when the Zone begins. */

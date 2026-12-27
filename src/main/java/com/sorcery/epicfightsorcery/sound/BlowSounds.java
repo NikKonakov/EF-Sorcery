@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.sound;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.sounds.SoundEvent;
 
@@ -101,6 +102,11 @@ public final class BlowSounds {
         return SorcerySounds.WINDUP_FINAL.get();
     }
 
+    /** What lies over that hum, so that the charge is heard on small speakers too: a tone that rises with a breath, and a heart that quickens. */
+    public static List<SoundEvent> overTheHum() {
+        return List.of(SorcerySounds.WINDUP_FINAL_CHARGE.get(), SorcerySounds.WINDUP_FINAL_HEART.get());
+    }
+
     /** The blow of a special begins, and from now on nothing breaks it off. */
     public static SoundEvent begins(boolean heavy) {
         return (heavy ? SorcerySounds.SWING_BLOW_HEAVY : SorcerySounds.SWING_BLOW_LIGHT).get();
@@ -128,5 +134,15 @@ public final class BlowSounds {
         return (energy >= WHOLE ? SorcerySounds.SECOND_IMPACT_WHOLE
             : energy >= HALF ? SorcerySounds.SECOND_IMPACT_HALF
             : SorcerySounds.SECOND_IMPACT_PART).get();
+    }
+
+    /** Is the second impact of so much energy the short one? That one is close to a heavy fist, so the bowl of the Focus is heard with it. */
+    public static boolean isTheShortSecondImpact(float energy) {
+        return energy < HALF;
+    }
+
+    /** The bowl of the Focus once more, as the Focus arrives in the enemy. */
+    public static SoundEvent focusArrives() {
+        return SorcerySounds.SECOND_IMPACT_FOCUS.get();
     }
 }

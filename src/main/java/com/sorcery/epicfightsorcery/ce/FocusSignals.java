@@ -62,9 +62,12 @@ public final class FocusSignals {
         }
         boolean carries = FocusCharge.nextBlowTakes(player);
         // Heard once, when the key goes on for what comes now, and only when the next blow will really carry energy, like the fire on his
-        // fists: with too little Focus the silence says so. A press during an ordinary special is heard when that special is over.
+        // fists: with too little Focus a dull knock says so, to him alone. A press during an ordinary special is heard when that special is over.
         if (changed && shown && carries) {
             ChargeEffects.energyOn(player);
+        } else if (changed && shown && FocusCharge.ticksSinceKeyDown(player) >= 0) {
+            // Not for a press that was a timed hit: its Focus has just gone into that hit, and what is left may be too little.
+            ChargeEffects.keyRefused(player);
         }
         if (!keyOn && carries && !data.knowsEnergyKey() && CombatTracker.isInCombat(player)) {
             showTheKey(player);

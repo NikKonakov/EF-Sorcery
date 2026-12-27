@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.registry.FoldingSpecials;
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.Optional;
@@ -24,7 +25,6 @@ import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
 import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.registry.entries.EpicFightParticles;
-import yesman.epicfight.registry.entries.EpicFightSounds;
 import yesman.epicfight.skill.guard.GuardSkill;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -365,9 +365,12 @@ public final class SpecialBlows {
             || hit.throwsOutOfTheAir() && target instanceof LivingEntity struck && !struck.onGround() && Stuns.isKnockedDown(struck);
     }
 
-    /** A blow has gone through a raised guard. Both have to notice, so it sounds and looks like Epic Fight's own broken guard. */
+    /**
+     * A blow has gone through a raised guard. Both have to notice, so it looks like Epic Fight's own broken guard and sounds like a
+     * Sorcerer's guard that breaks ({@code cemoves/BlockSound}): glass, heard as far as Epic Fight's sound for it.
+     */
     public static void blockBroken(ServerPlayer player, LivingEntity target) {
-        player.serverLevel().playSound(null, target, EpicFightSounds.NEUTRALIZE_MOBS.get(), target.getSoundSource(), 3.0F, 1.0F);
+        player.serverLevel().playSound(null, target, SorcerySounds.BLOCK_BROKEN.get(), target.getSoundSource(), 3.0F, 1.0F);
         EpicFightParticles.AIR_BURST.get().spawnParticleWithArgument(player.serverLevel(), target, player);
         FightLog.note(player, "The blow broke the block of " + target.getName().getString() + ".");
     }

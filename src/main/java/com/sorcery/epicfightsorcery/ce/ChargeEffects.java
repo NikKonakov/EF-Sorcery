@@ -2,7 +2,10 @@ package com.sorcery.epicfightsorcery.ce;
 
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
+import com.sorcery.epicfightsorcery.sound.EnergyVoice;
 import com.sorcery.epicfightsorcery.sound.SoundStop;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -22,6 +25,11 @@ public final class ChargeEffects {
     /** Tunes the height of the fists above the feet, in blocks. */
     private static final double FIST_HEIGHT = 1.0;
 
+    /** Ticks between two knocks of a refused key: twice a second at most. */
+    private static final int REFUSED_EVERY = 10;
+    /** The game time at which each player heard it last. Server thread only; forgets a player who left. */
+    private static final Map<ServerPlayer, Long> REFUSED_AT = new WeakHashMap<>();
+
     /** The stance begins: the drum of the author's pick, as long as the usual wind-up. */
     public static void stanceBegun(ServerPlayer player) {
         if (!hidden(player)) {
@@ -30,8 +38,8 @@ public final class ChargeEffects {
     }
 
     /**
-     * A moment in the style's way into the stance. The clap is the one of the Powerhouse's Zone. The cracks and the hum
-     * are stand-ins out of sounds that are there already, until they have their own.
+     * A moment in the style's way into the stance. The clap is the one of the Powerhouse's Zone. The cracks are a stand-in out of
+     * sounds that are there already, until they have their own.
      */
     public static void entryCue(ServerPlayer player, EntryCue.Kind cue) {
         if (hidden(player)) {
@@ -41,7 +49,8 @@ public final class ChargeEffects {
             case CLAP -> sound(player, SorcerySounds.ZONE_CLAP.get());
             case CRACK -> sound(player, SoundEvents.BONE_BLOCK_HIT);
             case ENERGY -> {
-                sound(player, SorcerySounds.ENERGY_ON.get());
+                // Cursed energy and not the Focus, so its voice and not the bowl.
+                EnergyVoice.burstsOut(player);
                 SpecialFx.energyBreaksOut(player);
             }
         }
@@ -63,11 +72,24 @@ public final class ChargeEffects {
         }
     }
 
-    /** The energy key went on for a blow that will carry energy: a low hum, touched by a small bowl, and the aura that brings it to his fists. */
+    /** The energy key went on for a blow that will carry Focus: a low hum, touched by a small bowl, and the aura that brings it to his fists. */
     public static void energyOn(ServerPlayer player) {
         if (!hidden(player)) {
-            sound(player, SorcerySounds.ENERGY_ON.get());
+            sound(player, SorcerySounds.FOCUS_ON.get());
             SpecialFx.focusCalled(player);
+        }
+    }
+
+    /**
+     * The energy key went on and the next blow will carry nothing: a quiet dull knock in place of silence, for him alone. Not more
+     * often than {@link #REFUSED_EVERY}, or a key that is hammered would rattle.
+     */
+    public static void keyRefused(ServerPlayer player) {
+        long now = player.level().getGameTime();
+        Long last = REFUSED_AT.get(player);
+        if (player.connection != null && (last == null || now - last >= REFUSED_EVERY)) {
+            REFUSED_AT.put(player, now);
+            player.playNotifySound(SorcerySounds.FOCUS_REFUSED.get(), player.getSoundSource(), 1.0F, 1.0F);
         }
     }
 

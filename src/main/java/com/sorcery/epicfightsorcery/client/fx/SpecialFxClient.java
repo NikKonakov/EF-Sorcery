@@ -60,6 +60,7 @@ public final class SpecialFxClient {
     public SpecialFxClient(IEventBus modEventBus) {
         SpecialFx.onClient(SpecialFxClient::draw);
         DefenseStep.onClient(DodgeCast::remember);
+        NeoForge.EVENT_BUS.addListener(SwitchedSounds::onSound);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
             SkillKeySign.onClientTick();
             AuraInMoves.onClientTick();
@@ -117,10 +118,10 @@ public final class SpecialFxClient {
 
     /**
      * A perfect dodge is heard where the player is, by everybody whose game was told of it. The client plays it and not the server,
-     * so that it comes with the picture, at the same moment and for the same dodges, and so that the test menu can switch it.
+     * so that it comes with the picture, at the same moment and for the same dodges. Its switch is asked by {@link SwitchedSounds}.
      */
     private static void platesAreHeard(ClientLevel level, @Nullable Entity player) {
-        if (player != null && EffectSwitches.DODGE_SOUND.isOn()) {
+        if (player != null) {
             level.playLocalSound(player.getX(), player.getY(), player.getZ(), SorcerySounds.DODGE_PERFECT.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
         }
     }

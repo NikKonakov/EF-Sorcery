@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.combat.ForearmBlock;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import com.sorcery.epicfightsorcery.sound.EnergyVoice;
 import com.sorcery.epicfightsorcery.text.NumberText;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -67,6 +68,7 @@ public final class Thorns {
             return;
         }
         SpecialFx.thorns(player, attacker);
+        EnergyVoice.atAGuard(player);
         FightLog.note(player, "Thorns gave " + NumberText.oneDecimal(back) + " back to " + attacker.getName().getString() + ".");
     }
 
