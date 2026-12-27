@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiKeys;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.energy.CursedJump;
 import com.sorcery.epicfightsorcery.entity.RubbleStone;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
@@ -381,6 +382,8 @@ final class ClientCheckStory {
     /** In reach beside the enemy. */
     private static final String BESIDE_HIM = "summon epicfight_sorcery:cursed_husk 1.9 -60 2.9 {NoAI:1b,Rotation:[180f,0f],PersistenceRequired:1b}";
     private static final double A_THROW_AWAY = 8.0;
+    private static final double FLOOR = -60.0;
+    private static final double A_HIGH_JUMP = 4.0;
     /** An archer who does not shoot; the helmet is for the sun. The arrow is his, so the parry sends it back to him. */
     private static final String ARCHER = "summon minecraft:skeleton 0.5 -60 9.5 {NoAI:1b,Rotation:[180f,0f],PersistenceRequired:1b,UUID:[I;0,0,0,7],"
         + "ArmorItems:[{},{},{},{id:\"minecraft:iron_helmet\",count:1}],HandItems:[{id:\"minecraft:bow\",count:1},{}],"
@@ -390,6 +393,7 @@ final class ClientCheckStory {
     private void skillsOfTheEnergy() {
         check.command("sorcery style " + FightingStyle.DIVERGENT.commandWord());
         energyBlock();
+        cursedJump();
         pierce();
         rubble("rubble");
         check.command("sorcery test chunk");
@@ -411,6 +415,24 @@ final class ClientCheckStory {
         check.pause(2);
         burst("energy-wall-holds");
         check.letGo(EpicFightInputAction.GUARD.keyMapping());
+        check.letGo(SkillKeyClient.KEY);
+        check.pause(2 * SECOND);
+    }
+
+    /** Charged to the full, high in the air and back on the floor. */
+    private void cursedJump() {
+        meets(A_THROW_AWAY);
+        check.hold(SkillKeyClient.KEY);
+        check.hold(GAME.options.keyJump);
+        check.until("the cursed jump charges", SECOND, () -> CursedJump.isCharging(EpicFightCapabilities.getCachedLocalPlayerPatch()));
+        check.pause(SECOND);
+        check.pictures("cursed-jump-charged");
+        check.letGo(GAME.options.keyJump);
+        check.until("the cursed jump is four blocks high", 2 * SECOND, () -> GAME.player.getY() > FLOOR + A_HIGH_JUMP);
+        check.pictures("cursed-jump-high");
+        check.until("the cursed jump lands", 3 * SECOND, () -> GAME.player.onGround());
+        check.pause(3);
+        check.pictures("cursed-jump-lands");
         check.letGo(SkillKeyClient.KEY);
         check.pause(2 * SECOND);
     }

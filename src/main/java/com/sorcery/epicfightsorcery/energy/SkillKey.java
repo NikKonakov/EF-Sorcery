@@ -50,7 +50,7 @@ public final class SkillKey {
             return;
         }
         boolean on = key.down(SorceryConfig.ENERGY.keyToggle.get());
-        FightLog.note(player, on ? "Skill key: on. The next Zone, dash, dodge aside, block, parry, attack or special from standing is a skill." : "Skill key: off. Every move is plain.");
+        FightLog.note(player, on ? "Skill key: on. The next Zone, dash, dodge aside, block, parry, attack, held jump or special from standing is a skill." : "Skill key: off. Every move is plain.");
     }
 
     /** Does a move of this player that begins now ask for its skill? */

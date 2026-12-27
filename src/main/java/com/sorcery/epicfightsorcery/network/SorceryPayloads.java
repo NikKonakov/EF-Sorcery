@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.command.MenuCommands;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.defense.PerfectDodges;
 import com.sorcery.epicfightsorcery.energy.BreakFree;
+import com.sorcery.epicfightsorcery.energy.CursedJump;
 import com.sorcery.epicfightsorcery.energy.SkillKey;
 import com.sorcery.epicfightsorcery.feat.FeatNetwork;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
@@ -47,7 +48,7 @@ public final class SorceryPayloads {
      * when a packet is added or its layout changes, and when an enum that a packet sends gains,
      * loses or reorders a value (enums travel as their place in the list).
      */
-    private static final String PROTOCOL_VERSION = "57";
+    private static final String PROTOCOL_VERSION = "58";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -74,6 +75,7 @@ public final class SorceryPayloads {
         FocusSignals.registerPayloads(registrar); // to the player's own game: the key is on, the mix runs, a gain came
         CeGuardSkill.registerPayloads(registrar); // was the guard button pressed for this block
         SkillKey.registerPayloads(registrar);    // the skill key, the key of the skills of cursed energy, went down or came up
+        CursedJump.registerPayloads(registrar);  // the jump key is held with the skill key, or one of the two was let go
         BreakFree.registerPayloads(registrar);   // the dodge key was pressed in a stun; and back: the skill rests from now on
         SorceryBook.registerPayloads(registrar); // the book was opened, a path or a style was confirmed
 

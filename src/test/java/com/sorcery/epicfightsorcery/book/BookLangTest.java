@@ -89,7 +89,7 @@ class BookLangTest {
             keys.add("book.epicfight_sorcery.energy." + line); // client/book/EnergyView
         }
         // The names of energy/EnergySkill. That class reads the config, so it is not used here.
-        for (String skill : List.of("outburst", "thorns", "break_free", "quick_legs", "redirect", "ricochet", "pierce", "rubble", "rebound", "borrowed_time")) {
+        for (String skill : List.of("outburst", "thorns", "break_free", "quick_legs", "redirect", "ricochet", "pierce", "rubble", "rebound", "borrowed_time", "cursed_jump")) {
             keys.add(BookText.skillKey(skill));
             keys.add(BookText.skillHowKey(skill));
         }

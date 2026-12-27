@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.registry;
 
+import com.sorcery.epicfightsorcery.energy.CursedJump;
+import com.sorcery.epicfightsorcery.energy.CursedJumpAnimation;
 import com.sorcery.epicfightsorcery.energy.RubbleAnimation;
 import com.sorcery.epicfightsorcery.energy.RubbleForm;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
@@ -28,6 +30,17 @@ public final class SorceryBodyClips {
     public static AnimationAccessor<RubbleAnimation> rubble(RubbleForm form) {
         return RUBBLE.get(form);
     }
+
+    /** The cursed jump ({@code energy/CursedJump}): he sinks and waits, he jumps, he lands. */
+    public static AnimationAccessor<CursedJumpAnimation> JUMP_CHARGE;
+    public static AnimationAccessor<CursedJumpAnimation> JUMP;
+    public static AnimationAccessor<CursedJumpAnimation> JUMP_LAND;
+
+    /** Seconds the body takes from its stance into the crouch, and from one picture of the jump into the next. */
+    private static final float JUMP_SINKS = 0.08F;
+    private static final float JUMP_BLEND = 0.05F;
+    /** So long the clip of the charge is; after that he stands up and has paid nothing. */
+    private static final float JUMP_WAITS = 5.0F;
 
     /** Seconds the body takes from however he lies into the first picture, which lies flat. */
     private static final float KIP_UP_BLEND = 0.05F;
@@ -58,5 +71,12 @@ public final class SorceryBodyClips {
     static void buildRubble(AnimationBuilder builder) {
         RUBBLE.put(RubbleForm.BLOCK, builder.nextAccessor("biped/skill/energy_b_rubble_block", clip -> new RubbleAnimation(clip, RubbleForm.BLOCK)));
         RUBBLE.put(RubbleForm.CHUNK, builder.nextAccessor("biped/skill/energy_b_rubble_chunk", clip -> new RubbleAnimation(clip, RubbleForm.CHUNK)));
+    }
+
+    /** Called once, after every other clip, for the same reason. */
+    static void buildJump(AnimationBuilder builder) {
+        JUMP_CHARGE = builder.nextAccessor("biped/skill/energy_b_jump_charge", clip -> new CursedJumpAnimation(clip, JUMP_SINKS, JUMP_WAITS, null));
+        JUMP = builder.nextAccessor("biped/skill/energy_b_jump", clip -> new CursedJumpAnimation(clip, JUMP_BLEND, CursedJumpAnimation.PUSHES, CursedJump::leavesTheGround));
+        JUMP_LAND = builder.nextAccessor("biped/skill/energy_b_jump_land", clip -> new CursedJumpAnimation(clip, JUMP_BLEND, 0.0F, null));
     }
 }

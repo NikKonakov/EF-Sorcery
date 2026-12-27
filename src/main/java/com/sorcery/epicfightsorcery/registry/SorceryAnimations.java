@@ -79,6 +79,7 @@ public final class SorceryAnimations {
             // For the test menu too: the Brawler's dodge aside as it was.
             SorceryDefense.buildAsideAndAhead(builder);
             SorceryDefense.buildQuickDodges(builder);
+            SorceryBodyClips.buildJump(builder);
         });
     }
 

@@ -1,0 +1,114 @@
+package com.sorcery.epicfightsorcery.energy;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.sorcery.epicfightsorcery.energy.JumpKeyState.Now;
+import org.junit.jupiter.api.Test;
+
+/** The numbers of the cursed jump, its state on the server and the jump key on the client. Each test name is one rule. */
+class CursedJumpRulesTest {
+
+    private static final double CLOSE = 0.001;
+
+    private final CursedJumpState state = new CursedJumpState();
+    private final JumpKeyState key = new JumpKeyState();
+
+    @Test
+    void theChargeGrowsWithTheTimeAndIsFullOnce() {
+        assertEquals(0.0, CursedJumpRules.charge(0.0, 0.8), CLOSE);
+        assertEquals(0.5, CursedJumpRules.charge(0.4, 0.8), CLOSE);
+        assertEquals(1.0, CursedJumpRules.charge(3.0, 0.8), CLOSE);
+        assertEquals(1.0, CursedJumpRules.charge(0.0, 0.0), CLOSE);
+    }
+
+    @Test
+    void thePriceGrowsWithTheCharge() {
+        assertEquals(0.4, CursedJumpRules.priceTimes(0.0, 0.4), CLOSE);
+        assertEquals(1.0, CursedJumpRules.priceTimes(1.0, 0.4), CLOSE);
+    }
+
+    @Test
+    void whoeverHasLittleEnergyJumpsAsHighAsItPays() {
+        assertTrue(CursedJumpRules.payable(0.39, 0.4) < 0.0);
+        assertEquals(0.0, CursedJumpRules.payable(0.4, 0.4), CLOSE);
+        assertEquals(1.0, CursedJumpRules.payable(7.0, 0.4), CLOSE);
+        assertEquals(1.0, CursedJumpRules.payable(1.0, 1.0), CLOSE);
+        double some = CursedJumpRules.payable(0.7, 0.4);
+        assertEquals(0.7, CursedJumpRules.priceTimes(some, 0.4), CLOSE);
+    }
+
+    @Test
+    void theSpeedTakesHimAsHighAsTheConfigSays() {
+        assertEquals(0.42, CursedJumpRules.speedFor(1.2522), CLOSE, "the plain jump of the game");
+        for (double height : new double[] {0.5, 2.1, 4.9, 40.0}) {
+            assertEquals(height, CursedJumpRules.heightOf(CursedJumpRules.speedFor(height)), 0.01);
+        }
+    }
+
+    @Test
+    void heHasLandedOnlyAfterHeLeftTheGround() {
+        this.state.letsGo(1.0);
+        for (int tick = 0; tick < 8; tick++) {
+            this.state.tick();
+            assertFalse(this.state.hasLanded(true), "the jump has not begun yet");
+        }
+        assertFalse(this.state.hasLanded(false));
+        assertTrue(this.state.hasLanded(true));
+    }
+
+    @Test
+    void aJumpThatNeverLeavesTheGroundIsOverToo() {
+        this.state.letsGo(0.0);
+        for (int tick = 0; tick < 40; tick++) {
+            this.state.tick();
+        }
+        assertTrue(this.state.hasLanded(true));
+    }
+
+    private Now hold(int ticks) {
+        Now last = Now.AS_PRESSED;
+        for (int tick = 0; tick < ticks; tick++) {
+            last = this.key.tick(true, true, true);
+        }
+        return last;
+    }
+
+    @Test
+    void withoutTheSkillKeyTheJumpIsTheGamesOwn() {
+        assertEquals(Now.AS_PRESSED, this.key.tick(true, false, true));
+        assertEquals(Now.AS_PRESSED, this.key.tick(true, true, true), "the key was down before the skill key");
+        assertEquals(Now.AS_PRESSED, this.key.tick(false, true, true));
+    }
+
+    @Test
+    void aTapIsThePlainJump() {
+        assertEquals(Now.HOLD_BACK, hold(JumpKeyState.TAP));
+        assertEquals(Now.JUMP, this.key.tick(false, true, true));
+        assertEquals(Now.AS_PRESSED, this.key.tick(false, true, true));
+    }
+
+    @Test
+    void heldItChargesAndLetGoItJumps() {
+        assertEquals(Now.CHARGE, hold(JumpKeyState.TAP + 1));
+        assertEquals(Now.HOLD_BACK, this.key.tick(true, true, false), "while he charges he is not free, and that ends nothing");
+        assertEquals(Now.LET_GO, this.key.tick(false, true, true));
+        assertEquals(Now.AS_PRESSED, this.key.tick(false, true, true));
+    }
+
+    @Test
+    void theSkillKeyMayComeUpFirstAndNoSecondJumpFollows() {
+        hold(JumpKeyState.TAP + 5);
+        assertEquals(Now.LET_GO, this.key.tick(true, false, true));
+        assertEquals(Now.HOLD_BACK, this.key.tick(true, false, true));
+        assertEquals(Now.HOLD_BACK, this.key.tick(false, false, true));
+        assertEquals(Now.AS_PRESSED, this.key.tick(true, false, true));
+    }
+
+    @Test
+    void whoeverCannotChargeAnyMoreJumpsAtOnce() {
+        hold(2);
+        assertEquals(Now.AS_PRESSED, this.key.tick(true, true, false));
+    }
+}

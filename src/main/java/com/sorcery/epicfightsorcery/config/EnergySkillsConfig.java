@@ -79,6 +79,13 @@ public final class EnergySkillsConfig {
 
     public final ModConfigSpec.BooleanValue borrowedTimeOn;
     public final ModConfigSpec.DoubleValue borrowedTimePrice;
+    public final ModConfigSpec.BooleanValue cursedJumpOn;
+    public final ModConfigSpec.DoubleValue cursedJumpPrice;
+    public final ModConfigSpec.DoubleValue cursedJumpLeastPrice;
+    public final ModConfigSpec.DoubleValue cursedJumpFullSeconds;
+    public final ModConfigSpec.DoubleValue cursedJumpShortHeight;
+    public final ModConfigSpec.DoubleValue cursedJumpHeight;
+    public final ModConfigSpec.DoubleValue cursedJumpAhead;
     public final ModConfigSpec.IntValue borrowedTimeHits;
     public final ModConfigSpec.DoubleValue borrowedTimeHealth;
     public final ModConfigSpec.DoubleValue borrowedTimeRestSeconds;
@@ -329,6 +336,31 @@ public final class EnergySkillsConfig {
         borrowedTimeRestSeconds = file.track(builder
             .comment("Seconds until it can save him again.")
             .defineInRange("borrowedTimeRestSeconds", 120.0, 0.0, 36000.0));
+        builder.pop();
+
+        builder.comment("The cursed jump: with the skill key the jump key is held, and the jump comes when one of the two is let go. The longer it is held,",
+            "the higher the jump and the more it costs. A tap is the plain jump. It strikes nobody and protects from nothing; the ground breaks only in the picture.").push("cursedJump");
+        cursedJumpOn = file.track(builder
+            .comment("true = every Sorcerer has this skill.")
+            .define("cursedJumpOn", true));
+        cursedJumpPrice = file.track(builder
+            .comment("Its price for a full charge, as a share of the full bar: 0.25 = a quarter.")
+            .defineInRange("cursedJumpPrice", 0.25, 0.0, 1.0));
+        cursedJumpLeastPrice = file.track(builder
+            .comment("What the shortest charge costs, as a share of that price. Between the two the price grows with the charge.")
+            .defineInRange("cursedJumpLeastPrice", 0.4, 0.0, 1.0));
+        cursedJumpFullSeconds = file.track(builder
+            .comment("Seconds from the beginning of the charge until it is full. It begins a fifth of a second after the key, so that a tap stays a plain jump.")
+            .defineInRange("cursedJumpFullSeconds", 0.8, 0.05, 4.0));
+        cursedJumpShortHeight = file.track(builder
+            .comment("How high the shortest charge takes him, in blocks. A plain jump is 1.25.")
+            .defineInRange("cursedJumpShortHeight", 2.1, 0.5, 40.0));
+        cursedJumpHeight = file.track(builder
+            .comment("How high a full charge takes him, in blocks.")
+            .defineInRange("cursedJumpHeight", 4.9, 0.5, 40.0));
+        cursedJumpAhead = file.track(builder
+            .comment("His speed ahead as he leaves the ground, in blocks a tick. What the movement keys add in the air comes on top.")
+            .defineInRange("cursedJumpAhead", 0.15, 0.0, 2.0));
         builder.pop();
         builder.pop();
     }

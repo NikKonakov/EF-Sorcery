@@ -2,8 +2,10 @@ package com.sorcery.epicfightsorcery.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.energy.SkillKeyPayload;
+import com.sorcery.epicfightsorcery.energy.SkillKeyState;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -37,6 +39,8 @@ public final class SkillKeyClient {
         KeyConflictContext.IN_GAME, InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_5, "key.categories.epicfight_sorcery");
 
     private static final KeyTold TOLD = new KeyTold();
+    /** The same count the server keeps, for what the client has to know before the server answers. */
+    private static SkillKeyState shown = new SkillKeyState();
 
     public SkillKeyClient(IEventBus modEventBus) {
         modEventBus.addListener(SkillKeyClient::registerKeys);
@@ -51,6 +55,7 @@ public final class SkillKeyClient {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) {
             TOLD.forget();
+            shown = new SkillKeyState();
             return;
         }
         // isDown() is false while a screen is open, so opening the inventory lets the key go.
@@ -59,5 +64,15 @@ public final class SkillKeyClient {
         if (TOLD.changes(player, held)) {
             PacketDistributor.sendToServer(new SkillKeyPayload(held));
         }
+        if (held && !shown.isHeld()) {
+            shown.down(SorceryConfig.ENERGY.keyToggle.get());
+        } else if (!held && shown.isHeld()) {
+            shown.up();
+        }
+    }
+
+    /** Is his next move a skill, as far as his own client knows? The jump asks: it is the client that jumps. */
+    public static boolean isOn() {
+        return shown.isOn(SorceryConfig.ENERGY.keyToggle.get());
     }
 }

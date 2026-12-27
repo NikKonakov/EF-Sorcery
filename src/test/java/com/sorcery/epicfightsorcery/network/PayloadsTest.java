@@ -18,6 +18,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.defense.PerfectDodgePayload;
 import com.sorcery.epicfightsorcery.energy.BreakFreePayload;
 import com.sorcery.epicfightsorcery.energy.BreakFreeRestPayload;
+import com.sorcery.epicfightsorcery.energy.CursedJumpPayload;
 import com.sorcery.epicfightsorcery.energy.SkillKeyPayload;
 import com.sorcery.epicfightsorcery.feat.FeatEarnedPayload;
 import com.sorcery.epicfightsorcery.fightlog.FightLogPayload;
@@ -111,6 +112,7 @@ class PayloadsTest {
         new Sent<>(new BreakFreePayload(true, 91.5F, -45.25F), BreakFreePayload.STREAM_CODEC),
         new Sent<>(new BreakFreeRestPayload(9_000_000_040L), BreakFreeRestPayload.STREAM_CODEC),
         new Sent<>(new SkillKeyPayload(true), SkillKeyPayload.STREAM_CODEC),
+        new Sent<>(new CursedJumpPayload(true), CursedJumpPayload.STREAM_CODEC),
         new Sent<>(new FeintPayload(), FeintPayload.STREAM_CODEC),
         new Sent<>(new ChoosePathPayload(SorceryPath.SORCERER), ChoosePathPayload.STREAM_CODEC),
         new Sent<>(new ChooseStylePayload(FightingStyle.BRACED), ChooseStylePayload.STREAM_CODEC),

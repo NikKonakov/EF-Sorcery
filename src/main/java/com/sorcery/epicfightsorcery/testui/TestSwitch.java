@@ -110,6 +110,7 @@ public enum TestSwitch {
         FlashStep::isNextForTest, FlashStep::toggleNextForTest),
     PIERCE("pierce", EnergySkill.PIERCE, "With the skill key an ordinary attack also scratches the enemies beside the one it hits"),
     RUBBLE("rubble", EnergySkill.RUBBLE, "With the skill key the special from standing tears a stone out of the ground and throws it. Not for the Trickster"),
+    CURSED_JUMP("jump", EnergySkill.CURSED_JUMP, "With the skill key hold the jump key: you charge, and jump high when you let go. A tap is the plain jump"),
     RUBBLE_CHUNK("chunk", "The big chunk", "The Rubble is its strengthened form, a chunk of two by two blocks. Off: one block",
         Rubble::isChunkForTest, Rubble::toggleChunkForTest),
     RICOCHET("ricochet", EnergySkill.RICOCHET, "With the skill key a parried arrow flies into the nearest enemy"),

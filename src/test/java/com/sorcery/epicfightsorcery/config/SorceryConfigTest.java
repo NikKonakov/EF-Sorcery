@@ -146,6 +146,13 @@ class SorceryConfigTest {
         keys.put("energySkills.borrowedTime.borrowedTimeHits", 3);
         keys.put("energySkills.borrowedTime.borrowedTimeHealth", 4.0);
         keys.put("energySkills.borrowedTime.borrowedTimeRestSeconds", 120.0);
+        keys.put("energySkills.cursedJump.cursedJumpOn", true);
+        keys.put("energySkills.cursedJump.cursedJumpPrice", null);
+        keys.put("energySkills.cursedJump.cursedJumpLeastPrice", null);
+        keys.put("energySkills.cursedJump.cursedJumpFullSeconds", null);
+        keys.put("energySkills.cursedJump.cursedJumpShortHeight", null);
+        keys.put("energySkills.cursedJump.cursedJumpHeight", null);
+        keys.put("energySkills.cursedJump.cursedJumpAhead", null);
         // Added by step 2.2 (combat tracker). Not in the design doc's section 12 yet; first guesses.
         keys.put("combat.nearRadius", null);
         keys.put("combat.memorySeconds", null);

@@ -36,7 +36,9 @@ public enum EnergySkill {
     /** A wall sends a thrown enemy back to his fists ({@link Rebound}). The price is for one bounce. */
     REBOUND("Rebound", SorceryConfig.ENERGY_SKILLS.reboundOn, SorceryConfig.ENERGY_SKILLS.reboundPrice),
     /** A blow that would kill gives him time to earn his life back ({@link BorrowedTime}). The price is for one second of that time: the bar is its clock. */
-    BORROWED_TIME("Borrowed time", SorceryConfig.ENERGY_SKILLS.borrowedTimeOn, SorceryConfig.ENERGY_SKILLS.borrowedTimePrice);
+    BORROWED_TIME("Borrowed time", SorceryConfig.ENERGY_SKILLS.borrowedTimeOn, SorceryConfig.ENERGY_SKILLS.borrowedTimePrice),
+    /** Held, the jump key charges a jump that goes higher the longer he holds it ({@link CursedJump}). The price is for a full charge. */
+    CURSED_JUMP("Cursed jump", SorceryConfig.ENERGY_SKILLS.cursedJumpOn, SorceryConfig.ENERGY_SKILLS.cursedJumpPrice);
 
     private final String shownName;
     private final ModConfigSpec.BooleanValue on;
@@ -109,7 +111,12 @@ public enum EnergySkill {
 
     /** Both sides, for the player's own client too: does the bar hold the price, as far as this side knows it? */
     public boolean seemsPayable(Player player) {
-        return CeModel.canPay(SorceryPlayers.view(player).cursedEnergy(), CeModel.priceOf(this.price(), SorceryConfig.ceTuning()));
+        return this.seemsPayable(player, 1.0F);
+    }
+
+    /** The same for a part of the price or for more than one. */
+    public boolean seemsPayable(Player player, float times) {
+        return CeModel.canPay(SorceryPlayers.view(player).cursedEnergy(), CeModel.priceOf(this.price() * times, SorceryConfig.ceTuning()));
     }
 
     /**

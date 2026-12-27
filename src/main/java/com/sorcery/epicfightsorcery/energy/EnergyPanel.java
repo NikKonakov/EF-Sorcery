@@ -41,6 +41,7 @@ public final class EnergyPanel {
             case RUBBLE -> Rubble::panelWords;
             case REBOUND -> Rebound::panelWords;
             case BORROWED_TIME -> BorrowedTime::panelWords;
+            case CURSED_JUMP -> CursedJump::panelWords;
         };
     }
 }

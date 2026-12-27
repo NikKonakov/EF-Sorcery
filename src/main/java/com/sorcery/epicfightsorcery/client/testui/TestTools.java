@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.client.dig.BattleDig;
 import com.sorcery.epicfightsorcery.client.fx.EffectSwitches;
 import com.sorcery.epicfightsorcery.client.hud.FlashMovesSign;
 import com.sorcery.epicfightsorcery.client.hud.FocusCueSign;
+import com.sorcery.epicfightsorcery.client.hud.JumpChargeSign;
 import com.sorcery.epicfightsorcery.client.hud.ZoneArrows;
 import com.sorcery.epicfightsorcery.client.ui.ButtonGrid;
 import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
@@ -145,6 +146,7 @@ final class TestTools {
                 new UiDial.Range(ShoulderView.ABOVE_MIN, ShoulderView.ABOVE_MAX, ShoulderView.ABOVE_STEP, ShoulderView.SHOULDER.above()),
                 ShoulderCamera::above, ShoulderCamera::above))
             .row("Shown", List.of(HIT_BOXES.button(), ZoneArrows.SHOWN.button(), FocusCueSign.SHOWN.button(), FocusCueSign.TOO_LITTLE.button(), FlashMovesSign.SHOWN.button(), BALANCE.button()))
+            .row("", List.of(JumpChargeSign.SHOWN.button()))
             .tab("effects", "Effects")
             .row("All", List.of(
                 button("All on", "Every effect and sign of this page is drawn, as a player has it", EffectSwitches.HITS.button().problem(), () -> EffectSwitches.areAll(true), () -> EffectSwitches.switchAll(true)),
@@ -205,7 +207,8 @@ final class TestTools {
                 forSorcerers(serverSwitch("Pierce", TestSwitch.PIERCE))))
             .row("Quick legs", List.of(
                 forSorcerers(serverSwitch("Quick dodges", TestSwitch.QUICK_DODGES)),
-                forSorcerers(serverSwitch("Cursed run", TestSwitch.CURSED_RUN))))
+                forSorcerers(serverSwitch("Cursed run", TestSwitch.CURSED_RUN)),
+                forSorcerers(serverSwitch("Cursed jump", TestSwitch.CURSED_JUMP))))
             .row("Rubble", List.of(
                 forSorcerers(serverSwitch("Rubble", TestSwitch.RUBBLE)),
                 forSorcerers(serverSwitch("Big chunk", TestSwitch.RUBBLE_CHUNK))))

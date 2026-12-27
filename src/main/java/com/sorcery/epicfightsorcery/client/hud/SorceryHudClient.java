@@ -20,5 +20,6 @@ public final class SorceryHudClient {
         // No parts of the interface that can be moved: they belong to the crosshair.
         modEventBus.addListener(ZoneArrows::registerLayer);
         modEventBus.addListener(FocusCueSign::registerLayer);
+        modEventBus.addListener(JumpChargeSign::registerLayer);
     }
 }
