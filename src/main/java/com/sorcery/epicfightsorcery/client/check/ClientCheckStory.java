@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.StreamSupport;
 import javax.annotation.Nullable;
 import net.minecraft.client.CameraType;
@@ -31,6 +32,7 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import yesman.epicfight.api.client.camera.EpicFightCameraAPI;
 import yesman.epicfight.api.client.input.action.EpicFightInputAction;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
@@ -50,6 +52,7 @@ final class ClientCheckStory {
     /** In reach of every first hit. He does not walk and lives through everything. */
     private static final String ENEMY = "summon epicfight_sorcery:cursed_husk 0.5 -60 %s {NoAI:1b,Rotation:[180f,0f],PersistenceRequired:1b,"
         + "attributes:[{id:\"minecraft:generic.max_health\",base:500}],Health:500f}";
+    private static final float LOOKS_DOWN = 5.0F;
     private static final double NEAR = 2.1;
     /** He walks while he holds the key for the special, and would stand in the enemy otherwise. */
     private static final double A_WALK_AWAY = 4.9;
@@ -114,7 +117,7 @@ final class ClientCheckStory {
             check.command("gamerule " + rule + " false");
         }
         check.command("time set noon");
-        check.command("tp @s " + FEET + " 0 5");
+        stands(0);
         check.command("sorcery path sorcerer");
         check.command("sorcery stage mastery");
         for (String endless : List.of("focus", "energy", "stamina", "cooldowns")) {
@@ -270,10 +273,16 @@ final class ClientCheckStory {
         check.command(CLEAR);
         check.command("effect give @s minecraft:instant_health 1 5");
         check.pause(2 * SECOND);
-        check.command("tp @s " + FEET + " 0 5");
+        stands(0);
         check.command(ENEMY.formatted(where));
         check.until("the enemy", 3 * SECOND, () -> enemy() != null);
         check.pause(SECOND);
+    }
+
+    /** Epic Fight's camera has a turn of its own, which no teleport changes, and he follows it: after a move that goes round somebody it would stay. */
+    private void stands(int yaw) {
+        check.command("tp @s " + FEET + " " + yaw + " " + LOOKS_DOWN);
+        check.run("the camera behind him", () -> EpicFightCameraAPI.getInstance().setCameraRotations(LOOKS_DOWN, yaw, true));
     }
 
     @Nullable
@@ -324,18 +333,38 @@ final class ClientCheckStory {
         check.pause(3);
         check.pictures("dodges");
         check.pause(2 * SECOND);
+        perfectDodge();
+    }
+
+    /** The enemy here never strikes, so the server is told that his blow has gone past. */
+    private void perfectDodge() {
+        meets();
+        check.hold(GAME.options.keyLeft);
+        check.pause(2);
+        check.tap(EpicFightInputAction.DODGE.keyMapping());
+        check.pause(4);
+        onTheServer("a blow goes past",
+            player -> SpecialFx.dodgedInTime(player, player.level().getEntitiesOfClass(Husk.class, player.getBoundingBox().inflate(A_RUN_AWAY)).getFirst()));
+        check.letGo(GAME.options.keyLeft);
+        check.pause(2);
+        burst("perfect-dodge");
+        check.pause(2);
+        check.pictures("perfect-dodge-later");
+        check.pause(2 * SECOND);
+    }
+
+    private void onTheServer(String name, Consumer<ServerPlayer> does) {
+        check.run(name, () -> GAME.getSingleplayerServer().execute(
+            () -> does.accept(GAME.getSingleplayerServer().getPlayerList().getPlayer(GAME.player.getUUID()))));
     }
 
     private void edgeOfTheScreen() {
-        check.run("a new step", () -> GAME.getSingleplayerServer().execute(() -> {
-            ServerPlayer player = GAME.getSingleplayerServer().getPlayerList().getPlayer(GAME.player.getUUID());
-            SpecialFx.newStep(player);
-        }));
+        onTheServer("a new step", SpecialFx::newStep);
         check.pause(6);
         check.pictures("new-step");
         check.pause(2 * SECOND);
         meets();
-        check.command("tp @s " + FEET + " 90 5"); // Now the enemy is at his left side.
+        stands(90); // Now the enemy is at his left side.
         check.pause(5);
         check.command("damage @s 2 minecraft:mob_attack by @e[type=epicfight_sorcery:cursed_husk,limit=1]");
         check.pause(3);
