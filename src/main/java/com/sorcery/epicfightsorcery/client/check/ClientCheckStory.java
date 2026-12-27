@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.check;
 
+import com.sorcery.epicfightsorcery.client.SkillKeyClient;
 import com.sorcery.epicfightsorcery.client.book.BookKeys;
 import com.sorcery.epicfightsorcery.client.book.SorceryBookScreen;
 import com.sorcery.epicfightsorcery.client.charge.ChargeKey;
@@ -10,6 +11,7 @@ import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiKeys;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.entity.RubbleStone;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import java.util.List;
 import java.util.function.Consumer;
@@ -26,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -88,6 +91,7 @@ final class ClientCheckStory {
         }
         story.timedHit();
         story.placesOfTheCamera();
+        story.skillsOfTheEnergy();
         story.blackFlash();
         story.moves();
         story.edgeOfTheScreen();
@@ -254,6 +258,83 @@ final class ClientCheckStory {
         }
     }
 
+    // =====================================================================
+    // The skills of the violet bar: with the skill key held
+    // =====================================================================
+
+    /** In reach beside the enemy. */
+    private static final String BESIDE_HIM = "summon epicfight_sorcery:cursed_husk 1.9 -60 2.9 {NoAI:1b,Rotation:[180f,0f],PersistenceRequired:1b}";
+    private static final double A_THROW_AWAY = 8.0;
+    /** An archer who does not shoot; the helmet is for the sun. The arrow is his, so the parry sends it back to him. */
+    private static final String ARCHER = "summon minecraft:skeleton 0.5 -60 9.5 {NoAI:1b,Rotation:[180f,0f],PersistenceRequired:1b,UUID:[I;0,0,0,7],"
+        + "ArmorItems:[{},{},{},{id:\"minecraft:iron_helmet\",count:1}],HandItems:[{id:\"minecraft:bow\",count:1},{}],"
+        + "attributes:[{id:\"minecraft:generic.max_health\",base:500}],Health:500f}";
+    private static final String HIS_ARROW = "summon minecraft:arrow 0.5 -58.6 8.5 {Motion:[0.0,0.05,-1.4],Owner:[I;0,0,0,7]}";
+
+    private void skillsOfTheEnergy() {
+        check.command("sorcery style " + FightingStyle.DIVERGENT.commandWord());
+        pierce();
+        rubble("rubble");
+        check.command("sorcery test chunk");
+        rubble("big-chunk");
+        check.command("sorcery test chunk");
+        ricochet();
+    }
+
+    private void pierce() {
+        meets();
+        check.command(BESIDE_HIM);
+        check.pause(SECOND);
+        check.hold(SkillKeyClient.KEY);
+        blow("pierce");
+        check.letGo(SkillKeyClient.KEY);
+        check.pause(SECOND);
+    }
+
+    /** Out of the ground, over his head, through the air and into the enemy. */
+    private void rubble(String name) {
+        meets(A_THROW_AWAY);
+        check.run("remembers his health", this::remember);
+        check.hold(SkillKeyClient.KEY);
+        check.hold(ATTACK);
+        check.pause(LONG_PRESS);
+        check.letGo(ATTACK);
+        check.until(name + " comes out of the ground", 3 * SECOND, () -> stone(RubbleStone.Stage.TORN));
+        check.pause(4);
+        check.pictures(name + "-torn-out");
+        check.until(name + " is charged", 3 * SECOND, () -> stone(RubbleStone.Stage.CHARGED));
+        check.pause(SECOND / 2);
+        check.pictures(name + "-charged");
+        check.until(name + " flies", 3 * SECOND, () -> stone(RubbleStone.Stage.FLYING));
+        check.pause(3);
+        check.pictures(name + "-flies");
+        check.until("the hit of " + name, 2 * SECOND, this::isStruck);
+        burst(name);
+        check.letGo(SkillKeyClient.KEY);
+        check.pause(2 * SECOND);
+    }
+
+    private static boolean stone(RubbleStone.Stage stage) {
+        return StreamSupport.stream(GAME.level.entitiesForRendering().spliterator(), false).anyMatch(entity -> entity instanceof RubbleStone stone && stone.stage() == stage);
+    }
+
+    private void ricochet() {
+        meets(ARCHER);
+        check.run("remembers his health", this::remember);
+        check.hold(SkillKeyClient.KEY);
+        check.pause(3);
+        check.command(HIS_ARROW);
+        check.pause(1);
+        check.hold(EpicFightInputAction.GUARD.keyMapping());
+        check.pause(5);
+        burst("ricochet");
+        check.until("the hit of ricochet", 2 * SECOND, this::isStruck);
+        check.pictures("ricochet-hits");
+        check.letGo(EpicFightInputAction.GUARD.keyMapping());
+        check.letGo(SkillKeyClient.KEY);
+        check.pause(SECOND);
+    }
+
     /** The special key, and pictures from the moment it lands. */
     private void special(String name, int mostTicks) {
         check.run("remembers his health", this::remember);
@@ -272,11 +353,15 @@ final class ClientCheckStory {
 
     /** Both on their places, the enemy unhurt. @param where he stands in front of him */
     private void meets(double where) {
+        meets(ENEMY.formatted(where));
+    }
+
+    private void meets(String enemy) {
         check.command(CLEAR);
         check.command("effect give @s minecraft:instant_health 1 5");
         check.pause(2 * SECOND);
         stands(0);
-        check.command(ENEMY.formatted(where));
+        check.command(enemy);
         check.until("the enemy", 3 * SECOND, () -> enemy() != null);
         check.pause(SECOND);
     }
@@ -290,7 +375,7 @@ final class ClientCheckStory {
     @Nullable
     private static LivingEntity enemy() {
         return StreamSupport.stream(GAME.level.entitiesForRendering().spliterator(), false)
-            .filter(entity -> entity instanceof Husk && entity.isAlive()).map(LivingEntity.class::cast).findFirst().orElse(null);
+            .filter(entity -> entity instanceof Monster && entity.isAlive()).map(LivingEntity.class::cast).findFirst().orElse(null);
     }
 
     private void remember() {
