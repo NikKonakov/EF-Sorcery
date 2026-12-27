@@ -41,7 +41,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param energy         what is seen of the Focus he is about to spend; clients draw it as fire ({@code client/fx/LimbFire})
  * @param flashShown     what is seen of his gauge of Black Flash; clients draw it as bolts on his fists ({@code client/fx/FlashSigns})
  * @param zone           his Zone after a Black Flash and how long it still lasts: everybody near sees that on him
- * @param skillKey       his next move may be a skill of cursed energy; clients draw it on his forearms ({@code client/fx/SkillKeySign})
+ * @param skillKey       his next move may be a skill of cursed energy; clients draw it as a faint fire of his body ({@code client/fx/BurningBody})
  * @param own            the numbers of the HUD; empty for other players
  * @param progress       CE steps, feats and the book's flags; empty for other players
  */

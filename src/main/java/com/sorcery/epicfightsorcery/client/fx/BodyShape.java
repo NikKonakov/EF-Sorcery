@@ -89,6 +89,17 @@ record BodyShape(Vec3 feet, List<Matrix4f> parts) {
         return armored ? ARMOR : CLOTHES;
     }
 
+    /** Energy that covers his whole body. @param opaque from 0, not to be seen, to 1 */
+    void cover(Brush brush, LivingEntity body, EffectColors colors, int brighter, double opaque) {
+        for (int which = 0; which < PARTS.size(); which++) {
+            Part part = PARTS.get(which);
+            double out = outside(body, part);
+            brush.seenThrough(place(which, (part.from() + part.end()) / 2.0),
+                new Vector3f((float) (part.across() + out), (float) ((part.end() - part.from()) / 2.0), (float) (part.depth() + out)).mul(2.0F * scale(which)),
+                turned(which), colors, brighter, opaque);
+        }
+    }
+
     /** A line round his whole body. @param wide blocks */
     void rim(Brush brush, LivingEntity body, double wide, int color) {
         for (int which = 0; which < PARTS.size(); which++) {

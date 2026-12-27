@@ -87,6 +87,8 @@ final class RubbleEnergy implements DrawnEffect {
     private final double squareEdge;
     private RubbleStone.Stage stage = RubbleStone.Stage.TORN;
     private float chargedAt = Float.MAX_VALUE;
+    /** He has been seen to pay for it. */
+    private boolean isPaidFor;
     private float lostLast;
     private float brokenAt = Float.MAX_VALUE;
     private Vec3 middle;
@@ -252,7 +254,13 @@ final class RubbleEnergy implements DrawnEffect {
         }
         chargedAt = Math.min(chargedAt, seconds);
         if (stage == RubbleStone.Stage.CHARGED) {
-            BurningBody.uses(stone.owner(), false);
+            if (isPaidFor) {
+                BurningBody.isStillUsing(stone.owner());
+            } else {
+                isPaidFor = true;
+                BurningBody.uses(stone.owner(), false);
+            }
+            VioletLimbs.work(stone.owner());
         }
         double charged = stage == RubbleStone.Stage.FLYING ? 1.0 : Math.min(1.0, (seconds - chargedAt) / (isChunk ? FILLS_THE_CHUNK : FILLS_THE_BLOCK));
         double wide = isChunk ? 0.050 : 0.036;

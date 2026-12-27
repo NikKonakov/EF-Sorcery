@@ -16,7 +16,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * A parry has moved cursed energy into the Focus: small violet blocks rise from both raised forearms, more of them for more energy.
- * They are the blocks of the skill key ({@link SkillKeySign}), but they come once and are gone.
+ * They are the blocks of the skill key ({@link VioletLimbs}), but they come once and are gone.
  */
 final class FilledForearms implements DrawnEffect {
 

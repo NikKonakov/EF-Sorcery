@@ -7,12 +7,14 @@ import com.sorcery.epicfightsorcery.client.book.SorceryBookScreen;
 import com.sorcery.epicfightsorcery.client.charge.ChargeKey;
 import com.sorcery.epicfightsorcery.client.fx.Afterimage;
 import com.sorcery.epicfightsorcery.client.fx.BlackFlashView;
+import com.sorcery.epicfightsorcery.client.fx.SpendingFlash;
 import com.sorcery.epicfightsorcery.client.testui.TestUiClient;
 import com.sorcery.epicfightsorcery.client.ui.ArrangeScreen;
 import com.sorcery.epicfightsorcery.client.ui.HudPositions;
 import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiKeys;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.EnergyShown;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.DefenseMove;
@@ -403,6 +405,7 @@ final class ClientCheckStory {
 
     private void skillsOfTheEnergy() {
         check.command("sorcery style " + FightingStyle.DIVERGENT.commandWord());
+        spendingIsSeen();
         energyBlock();
         cursedJump();
         pierce();
@@ -413,7 +416,43 @@ final class ClientCheckStory {
         ricochet();
     }
 
-    /** The wall stands before his guard, and a blow knocks some of it out. */
+    /** The moment of spending: his body is blue as a special takes the Focus, then comes the violet line, and a skill has the line alone. It is short, so the ticks are slow. */
+    private void spendingIsSeen() {
+        meets();
+        check.hold(ChargeKey.CHARGE);
+        check.pause(SECOND / 2);
+        check.command("tick rate 4");
+        check.hold(ATTACK);
+        check.pictureOf("spending-focus-lights-him", 2 * SECOND, SpendingFlash::isBodySeen);
+        check.pictureOf("spending-line-of-a-special", SECOND, () -> SpendingFlash.isLineSeen() && !SpendingFlash.isBodySeen());
+        check.letGo(ATTACK);
+        check.command("tick rate 20");
+        check.pause(3 * SECOND);
+        check.until("his next blow carries the Focus", 2 * SECOND, () -> SorceryPlayers.view(GAME.player).energy() == EnergyShown.NEXT_BLOW);
+        check.tap(ATTACK);
+        check.waits(SECOND, SpendingFlash::isBodySeen);
+        check.run("an ordinary attack with Focus does not light him", () -> {
+            if (SpendingFlash.isBodySeen()) {
+                check.problem("his body is blue in an ordinary attack");
+            }
+        });
+        check.letGo(ChargeKey.CHARGE);
+        check.pause(2 * SECOND);
+        stands(0);
+        check.hold(SkillKeyClient.KEY);
+        check.hold(GAME.options.keyUp);
+        check.pause(2);
+        check.command("tick rate 4");
+        check.pause(2);
+        check.tap(EpicFightInputAction.DODGE.keyMapping());
+        check.pictureOf("spending-line-of-a-dash", 2 * SECOND, SpendingFlash::isLineSeen);
+        check.command("tick rate 20");
+        check.letGo(GAME.options.keyUp);
+        check.letGo(SkillKeyClient.KEY);
+        check.pause(2 * SECOND);
+    }
+
+    /** The wall stands before his guard, and a blow knocks some of it out. While the key is only held his arms are plain. */
     private void energyBlock() {
         meets();
         check.hold(SkillKeyClient.KEY);
@@ -700,7 +739,7 @@ final class ClientCheckStory {
         perfectDodge();
     }
 
-    /** With the skill key a dodge aside: he is gone for a blink, and his image stays. The ticks are slow while it does. */
+    /** With the skill key a dodge aside: he is gone for a blink, and his image stays. As he is there again, his legs are violet and the bright line is round him. The ticks are slow while it does. */
     private void quickDodge() {
         check.hold(SkillKeyClient.KEY);
         check.hold(GAME.options.keyLeft);
@@ -709,6 +748,7 @@ final class ClientCheckStory {
         check.pause(2);
         check.tap(EpicFightInputAction.DODGE.keyMapping());
         check.pictureOf("quick-dodge", 2 * SECOND, Afterimage::isSeen);
+        check.pictureOf("quick-dodge-there-again", 2 * SECOND, SpendingFlash::isLineSeen);
         check.pictures("quick-dodge-later");
         check.command("tick rate 20");
         check.letGo(GAME.options.keyLeft);

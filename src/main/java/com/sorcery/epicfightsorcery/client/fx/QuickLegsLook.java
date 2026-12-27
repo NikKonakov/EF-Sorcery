@@ -89,12 +89,19 @@ final class QuickLegsLook implements DrawnEffect {
         if (over == Float.MAX_VALUE && (dashes ? !inADash : seconds > WAITS)) {
             over = seconds;
         }
-        if (over == Float.MAX_VALUE && dashes) {
+        boolean unseen = VanishView.isUnseen(patch);
+        if (unseen) {
+            // In a dodge aside nobody sees him for a blink, and nothing is to show the way he goes. Only his image stays where he was.
+            right.breaksOff();
+            left.breaksOff();
+            hips.breaksOff();
+            lastPrint = player.getPosition(partialTick);
+        } else if (over == Float.MAX_VALUE && dashes) {
             goesOn(seconds, partialTick);
         }
         // From his own eyes all of it lies behind him and under him.
         double strength = Math.min(1.0, seconds / COAT_COMES) * Mth.clamp(1.0 - (seconds - over) / COAT_GOES, 0.0, 1.0);
-        if (strength > 0.0 && !LimbPlace.isHisOwnView(player) && !VanishView.isUnseen(patch)) {
+        if (strength > 0.0 && !LimbPlace.isHisOwnView(player) && !unseen && !BurningBody.keepsVioletBack(player) && !BlackFlashView.hidesEnergy(player, partialTick)) {
             Pose pose = patch.getAnimator().getPose(partialTick);
             for (Limb leg : new Limb[] {Limb.RIGHT_LEG, Limb.LEFT_LEG}) {
                 LimbCoat.draw(brush, patch, pose, leg.lower(), leg.length(), true, (int) (seconds * PICTURES_A_SECOND), strength, partialTick);

@@ -154,6 +154,7 @@ final class TestTools {
                 button("All off", "Nothing of this page is drawn: the fight without effects", EffectSwitches.HITS.button().problem(), () -> EffectSwitches.areAll(false), () -> EffectSwitches.switchAll(false))))
             .row("Blows", List.of(EffectSwitches.HITS.button(), EffectSwitches.FIRE.button(), EffectSwitches.TIMED_HIT.button(), EffectSwitches.DODGE.button()))
             .row("Energy", List.of(EffectSwitches.AURA.button(), EffectSwitches.AURA_IN_MOVES.button(), EffectSwitches.BODY_FIRE.button(), EffectSwitches.FOCUS_FLARE.button()))
+            .row("Spending", List.of(EffectSwitches.BRIGHT_LINE.button(), EffectSwitches.FOCUS_BODY.button(), EffectSwitches.SKILL_LIMBS.button()))
             .row("Skills", List.of(EffectSwitches.SKILL_KEY.button(), EffectSwitches.OUTBURST.button(), EffectSwitches.THORNS.button(), EffectSwitches.BREAK_FREE.button()))
             .row("", List.of(EffectSwitches.QUICK_LEGS.button(), EffectSwitches.REDIRECT.button(), EffectSwitches.REBOUND.button(), EffectSwitches.BORROWED_TIME.button()))
             .row("", List.of(EffectSwitches.PIERCE.button(), EffectSwitches.RICOCHET.button(), EffectSwitches.RUBBLE.button(), EffectSwitches.AFTERIMAGE.button()))

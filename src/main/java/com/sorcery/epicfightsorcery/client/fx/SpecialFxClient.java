@@ -55,7 +55,7 @@ public final class SpecialFxClient {
 
     /** The moments in which a player pays for a skill of cursed energy, and burns for it ({@link BurningBody}). */
     private static final Set<FxMoment> SPENDS_ENERGY = EnumSet.of(FxMoment.SKILL_BEGINS, FxMoment.THORNS, FxMoment.BROKE_FREE, FxMoment.QUICK_LEGS, FxMoment.BLOW_LED_AWAY,
-        FxMoment.PIERCED, FxMoment.SHOT_TURNS_ROUND);
+        FxMoment.PIERCED, FxMoment.SHOT_TURNS_ROUND, FxMoment.CAME_BACK);
 
     public SpecialFxClient(IEventBus modEventBus) {
         SpecialFx.onClient(SpecialFxClient::draw);
@@ -64,7 +64,7 @@ public final class SpecialFxClient {
         NeoForge.EVENT_BUS.addListener(StoppedShot::onImpact);
         NeoForge.EVENT_BUS.addListener(Afterimage::onRenderLevel);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
-            SkillKeySign.onClientTick();
+            VioletLimbs.onClientTick();
             AuraInMoves.onClientTick();
             BurningBody.onClientTick();
             EnergyWall.onClientTick();
@@ -76,6 +76,7 @@ public final class SpecialFxClient {
             BlowLedAway.forgetAll();
             AuraInMoves.forgetAll();
             BurningBody.forgetAll();
+            VioletLimbs.forgetAll();
             EnergyWall.forgetAll();
             Afterimage.forgetAll();
             ZoneWings.forgetAll();
@@ -92,6 +93,11 @@ public final class SpecialFxClient {
         }
         if (SPENDS_ENERGY.contains(payload.moment())) {
             BurningBody.uses(level.getEntity(payload.playerId()), payload.moment() == FxMoment.SKILL_BEGINS);
+        }
+        switch (payload.moment()) {
+            case SKILL_BEGINS, PIERCED -> VioletLimbs.strikes(level.getEntity(payload.playerId()), payload.moment() == FxMoment.SKILL_BEGINS);
+            case THORNS, BLOW_LED_AWAY, SHOT_TURNS_ROUND -> VioletLimbs.work(level.getEntity(payload.playerId()));
+            default -> {}
         }
         switch (payload.moment()) {
             case FOCUS_FILLED -> FilledForearms.at(level.getEntity(payload.playerId()), payload.strength(), payload.seed());
@@ -132,6 +138,7 @@ public final class SpecialFxClient {
                 boolean paid = payload.strength() > 0.0F;
                 if (paid) {
                     BurningBody.uses(player, false);
+                    VioletLimbs.work(player);
                 }
                 if (!paid || !EnergyWall.holds(player)) {
                     BlockedBlow.at(player, struck(level, payload), payload.seed());
@@ -147,7 +154,14 @@ public final class SpecialFxClient {
                 StoppedShot.at(level, level.getEntity(payload.playerId()), payload.targets().getFirst(), payload.strength() > 0.0F, new Vec3(payload.x(), payload.y(), payload.z()),
                     goes.lengthSqr() > 0.0 ? goes : Vec3.ZERO, payload.seed());
             }
-            case OWES_BLOWS -> DebtSigns.of(level.getEntity(payload.playerId()), struck(level, payload), payload.blow(), payload.strength(), payload.durationTicks());
+            case OWES_BLOWS -> {
+                Entity debtor = level.getEntity(payload.playerId());
+                // It is said again as long as the debt stands: only its beginning is a payment, and not that he comes into view with one.
+                if (payload.blow() > 0 && EffectSwitches.BORROWED_TIME.isOn() && debtor != null && !DebtSigns.owes(debtor) && BurningBody.isKnown(debtor)) {
+                    BurningBody.uses(debtor, false);
+                }
+                DebtSigns.of(debtor, struck(level, payload), payload.blow(), payload.strength(), payload.durationTicks());
+            }
         }
     }
 

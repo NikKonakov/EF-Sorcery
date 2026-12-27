@@ -48,6 +48,11 @@ final class Wake {
         }
     }
 
+    /** It is not to be seen for a while: what comes after that begins anew, with nothing between the two places. */
+    void breaksOff() {
+        last = null;
+    }
+
     /** @return whether anything of it is still seen */
     boolean draw(Brush brush, float seconds) {
         while (!pieces.isEmpty() && seconds - pieces.getFirst().seconds() >= LASTS) {

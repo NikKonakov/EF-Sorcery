@@ -4,7 +4,7 @@ import com.sorcery.epicfightsorcery.client.VanishView;
 import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
 import com.sorcery.epicfightsorcery.data.EnergyShown;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.fist.BlowPause;
+import com.sorcery.epicfightsorcery.energy.CursedJump;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -32,6 +32,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * When the Focus is called the same fire flares up in blue, large for a blink and then small. In the middle of a special it burns on
  * until the special has grown stronger, and only then it turns violet: so everybody sees both moments.
  * <p>
+ * The moment of spending itself is a bright line round him, and his whole body is blue when a special takes the Focus ({@link SpendingFlash}).
+ * <p>
  * It stays fainter than the fire of the limb that strikes ({@link BurningLimbs}), and most of it stands behind him, so that he, the
  * blow and the enemy stay in sight. From his own eyes nothing of it is drawn.
  */
@@ -44,12 +46,6 @@ final class BurningBody implements DrawnEffect {
     private static final double FAINT = 0.50;
     private static final double FAINT_COMES = 0.12;
     private static final double FAINT_GOES = 0.20;
-    /** It burns on for so many seconds after the last blow could first meet somebody. */
-    private static final float BURNS_AFTER = 0.12F;
-    /** The word that a skill begins may come so many seconds before its clip. */
-    private static final float WAITS = 0.30F;
-    /** Seconds for a skill that happens at once and has no blow of its own. */
-    private static final float AT_ONCE = 0.45F;
     private static final double PICTURES_A_SECOND = 20.0;
     /** Seconds in which the blue fire comes, in which it goes, and for which it burns when no special is to grow stronger. */
     private static final double FLARES_UP = 0.05;
@@ -72,6 +68,14 @@ final class BurningBody implements DrawnEffect {
     /** A part so near to the middle of the picture of him has no side of its own. */
     private static final double IN_THE_MIDDLE = 0.10;
     private static final double RIM = 0.022;
+    /** The bright line: how much wider than the thin one it begins, and the white in it, which begins and ends narrower. */
+    private static final double BRIGHT_WIDER = 0.040;
+    private static final double WHITE_RIM = 0.012;
+    private static final double WHITE_WIDER = 0.026;
+    /** From here down the bright line is as thin as the one that stays. */
+    private static final double HARDLY_BRIGHT = 0.05;
+    /** How much of him the blue covers at most. His face and his clothes are still to be guessed. */
+    private static final double COVERS = 0.82;
     /** Where in {@link BodyShape#PARTS} the hips are, from which left and right are told. */
     private static final int MIDDLE = 2;
 
@@ -97,6 +101,12 @@ final class BurningBody implements DrawnEffect {
 
     /** Whoever burns now, by network id. */
     private static final Map<Integer, BurningBody> BURNING = new HashMap<>();
+    /** Whoever is near enough to be drawn, and for how many ticks. What he was doing when he came into view has not begun now. */
+    private static final Map<Integer, Integer> IN_SIGHT = new HashMap<>();
+    /** The debt of borrowed time is told again after fewer ticks than this. */
+    private static final int KNOWN_AFTER = 30;
+    /** A Focus that waits goes to the special he is in only after so many seconds of it: until then the server may not have said yet that the special takes none. */
+    private static final float IS_SURELY_FOR_IT = 0.10F;
 
     private final AbstractClientPlayer player;
     private final LivingEntityPatch<?> patch;
@@ -104,11 +114,18 @@ final class BurningBody implements DrawnEffect {
     private final Vec3[] before = new Vec3[TONGUES.size()];
     private double strength;
     private float last;
-    /** A skill was used, and is not yet taken up by a picture. */
-    private boolean skill;
-    private boolean hasBlow;
-    /** When the skill began; below 0 = none. */
-    private float skillFrom = -1.0F;
+    private final SkillInUse skill;
+    private final SpendingFlash spending = new SpendingFlash();
+    /** A skill was paid for, and no picture has shown it yet. */
+    private boolean pays;
+    /** In the last picture: had a special grown stronger, and had it taken the Focus? */
+    private boolean isStronger;
+    private boolean tookTheFocus;
+    /** The Focus was still on its way to the special when his body became blue. */
+    private boolean isOnItsWay;
+    /** The clip of the special he is in, and since when. */
+    @Nullable private Object specialClip;
+    private float specialFrom;
     /** In this special a blow of his has begun: what follows it without one is only its end. */
     private boolean struck;
     private boolean flash;
@@ -125,19 +142,27 @@ final class BurningBody implements DrawnEffect {
     private BurningBody(AbstractClientPlayer player, LivingEntityPatch<?> patch) {
         this.player = player;
         this.patch = patch;
+        this.skill = new SkillInUse(patch);
     }
 
     static void onClientTick() {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.player == null) {
-            BURNING.clear();
+            forgetAll();
             return;
         }
+        IN_SIGHT.keySet().removeIf(id -> minecraft.level.getEntity(id) == null);
         for (AbstractClientPlayer player : minecraft.level.players()) {
+            boolean comesIntoView = player.distanceToSqr(minecraft.player) > FARTHEST * FARTHEST ? IN_SIGHT.remove(player.getId()) == null
+                : IN_SIGHT.merge(player.getId(), 1, Integer::sum) == 1;
             if (SorceryPlayers.view(player).energy() == EnergyShown.SPECIAL) {
-                of(player, EffectSwitches.BODY_FIRE);
-            } else if (isHolding(player)) {
-                of(player, EffectSwitches.KEY_FIRE);
+                BurningBody body = of(player, EffectSwitches.BODY_FIRE, EffectSwitches.BRIGHT_LINE, EffectSwitches.FOCUS_BODY);
+                if (body != null && comesIntoView) {
+                    body.isStronger = true;
+                    body.tookTheFocus = true;
+                }
+            } else if (isHolding(player) || mayTakeTheFocus(player)) {
+                of(player, EffectSwitches.KEY_FIRE, EffectSwitches.BRIGHT_LINE, EffectSwitches.FOCUS_BODY);
             }
         }
     }
@@ -147,17 +172,42 @@ final class BurningBody implements DrawnEffect {
         return EffectSwitches.KEY_FIRE.isOn() && (SorceryPlayers.view(player).skillKey() || waitsInHisFists(player));
     }
 
+    /** The Focus waits, and a special that takes it is to be seen. */
+    private static boolean mayTakeTheFocus(AbstractClientPlayer player) {
+        return (EffectSwitches.BRIGHT_LINE.isOn() || EffectSwitches.FOCUS_BODY.isOn()) && waitsInHisFists(player);
+    }
+
     private static boolean waitsInHisFists(AbstractClientPlayer player) {
         return SorceryPlayers.view(player).energy() == EnergyShown.NEXT_BLOW;
     }
 
     /** He has used a skill of cursed energy. @param hasBlow it comes with a blow of his own, and he burns until that is over */
     static void uses(@Nullable Entity somebody, boolean hasBlow) {
-        BurningBody body = somebody instanceof AbstractClientPlayer player ? of(player, EffectSwitches.BODY_FIRE) : null;
+        BurningBody body = somebody instanceof AbstractClientPlayer player ? of(player, EffectSwitches.BODY_FIRE, EffectSwitches.BRIGHT_LINE) : null;
         if (body != null) {
-            body.skill = true;
-            body.hasBlow = hasBlow;
+            body.skill.begins(hasBlow);
+            // The charge of a cursed jump costs nothing yet: he pays as he leaves the ground.
+            body.pays |= !(hasBlow && CursedJump.isCharging(body.patch));
         }
+    }
+
+    /** The skill he has paid for still works. */
+    static void isStillUsing(@Nullable Entity somebody) {
+        BurningBody body = somebody == null ? null : BURNING.get(somebody.getId());
+        if (body != null && body.player == somebody) {
+            body.skill.begins(false);
+        }
+    }
+
+    /** Has this one been in view for a while, so that what this client hears of him now is new? */
+    static boolean isKnown(Entity somebody) {
+        return IN_SIGHT.getOrDefault(somebody.getId(), 0) > KNOWN_AFTER;
+    }
+
+    /** Nothing violet may be on him now: his Focus is to be seen first, or there was a Black Flash in this special. */
+    static boolean keepsVioletBack(Entity somebody) {
+        BurningBody body = BURNING.get(somebody.getId());
+        return body != null && body.player == somebody && (body.flash || body.spending.isBlueFirst(body.last));
     }
 
     /** He has called the Focus. */
@@ -170,13 +220,13 @@ final class BurningBody implements DrawnEffect {
 
     /** The fire of this player, a new one if he has none; null when he is not to burn. */
     @Nullable
-    private static BurningBody of(AbstractClientPlayer player, ClientSwitch asked) {
+    private static BurningBody of(AbstractClientPlayer player, ClientSwitch... forOneOf) {
         BurningBody burns = BURNING.get(player.getId());
         if (burns != null && burns.player == player) {
             return burns;
         }
         AbstractClientPlayer viewer = Minecraft.getInstance().player;
-        if (!asked.isOn() || viewer == null || player.distanceToSqr(viewer) > FARTHEST * FARTHEST || !DrawnEffects.isThere(player)) {
+        if (Arrays.stream(forOneOf).noneMatch(ClientSwitch::isOn) || viewer == null || player.distanceToSqr(viewer) > FARTHEST * FARTHEST || !DrawnEffects.isThere(player)) {
             return null;
         }
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(player, LivingEntityPatch.class);
@@ -191,28 +241,44 @@ final class BurningBody implements DrawnEffect {
     /** The world is left. */
     static void forgetAll() {
         BURNING.clear();
+        IN_SIGHT.clear();
     }
 
     @Override
     public boolean draw(Brush brush, float seconds, float partialTick) {
         double passed = Math.max(0.0, seconds - last);
         last = seconds;
+        if (VanishView.isUnseen(patch)) {
+            spending.waits(seconds, passed);
+        }
         // A Black Flash has no violet in it, and none comes back after it.
         boolean special = SorceryPlayers.view(player).energy() == EnergyShown.SPECIAL;
-        flash = BlackFlashView.isHeldBy(player, partialTick) || flash && special;
+        boolean inASpecial = isInASpecial(seconds);
+        flash = BlackFlashView.isHeldBy(player, partialTick) || flash && (special || inASpecial);
         boolean there = DrawnEffects.isThere(player);
-        skill &= !flash && EffectSwitches.BODY_FIRE.isOn();
+        if (flash) {
+            skill.forgetsANewOne();
+            pays = false;
+            spending.stops();
+        }
         focus &= !flash && EffectSwitches.FOCUS_FLARE.isOn();
-        boolean burns = there && !flash && EffectSwitches.BODY_FIRE.isOn() && (usesASkill(seconds) | (special && isStillToStrike()));
+        boolean strongerNow = special && isStillToStrike();
+        boolean spends = there && !flash && (skill.goesOn(seconds) | strongerNow);
         struck &= special;
+        boolean waits = there && !flash && mayTakeTheFocus(player);
+        if (there && !flash) {
+            spending(seconds, special, strongerNow, waits && inASpecial);
+        }
+        boolean burns = spends && EffectSwitches.BODY_FIRE.isOn() && !(special && spending.isBlueFirst(seconds));
         strength = flash ? 0.0 : Mth.clamp(strength + (burns ? passed / CATCHES : -passed / GOES_OUT), 0.0, 1.0);
-        boolean flares = there && !flash && EffectSwitches.FOCUS_FLARE.isOn() && isCalled(seconds, special);
+        boolean flares = there && !flash && EffectSwitches.FOCUS_FLARE.isOn() && (isCalled(seconds, special) | spending.isBlueFirst(seconds));
         blue = flash ? 0.0 : Mth.clamp(blue + (flares ? passed / FLARES_UP : -passed / FLARE_GOES_OUT), 0.0, 1.0);
         boolean holds = there && !flash && isHolding(player);
         faint = flash ? 0.0 : Mth.clamp(faint + (holds ? passed / FAINT_COMES : -passed / FAINT_GOES), 0.0, 1.0);
         faintIsBlue = holds ? waitsInHisFists(player) : faintIsBlue;
-        if (!there || !burns && !flares && !special && !holds && strength <= 0.0 && blue <= 0.0 && faint <= 0.0) {
+        if (!there || !burns && !flares && !special && !flash && !holds && !waits && spending.isOver(seconds) && strength <= 0.0 && blue <= 0.0 && faint <= 0.0) {
             BURNING.remove(player.getId(), this);
+            isSeen(false, false);
             return false;
         }
         double focusFire = blue * BLUE * (1.0 + FLARES_BY * Math.max(0.0, 1.0 - (seconds - flaredAt) / SHRINKS_IN));
@@ -220,12 +286,13 @@ final class BurningBody implements DrawnEffect {
         double spent = Math.max(strength, focusFire);
         double fire = Math.max(held, spent);
         // Whoever has vanished is not given away by his fire.
-        if (fire > 0.0 && !VanishView.isUnseen(patch) && !BlackFlashView.hidesEnergy(player, partialTick) && !LimbPlace.isHisOwnView(player)) {
+        if ((fire > 0.0 || !spending.isOver(seconds)) && !isHidden(player, patch) && !BlackFlashView.hidesEnergy(player, partialTick) && !LimbPlace.isHisOwnView(player)) {
             // Where one goes over into the other the larger one is seen: two fires in one place would flicker.
             boolean violet = held > spent ? !faintIsBlue : strength >= focusFire;
             BodyShape body = BodyShape.of(patch, partialTick);
+            boolean isBright = shines(brush, body, seconds);
             // The line has to lie over what he wears and so is never thin: a faint one would look like a strong one.
-            if (spent > held) {
+            if (spent > held && !isBright) {
                 body.rim(brush, player, RIM * Math.min(1.3, spent), (violet ? EffectColors.CURSED_ENERGY : EffectColors.FOCUS).at(3));
             }
             if (Minecraft.getInstance().options.particles().get() != ParticleStatus.MINIMAL) {
@@ -233,8 +300,77 @@ final class BurningBody implements DrawnEffect {
             }
         } else {
             Arrays.fill(before, null);
+            isSeen(false, false);
         }
         return true;
+    }
+
+    /** Whoever has vanished or is invisible is given away by nothing that is drawn on him. */
+    static boolean isHidden(AbstractClientPlayer player, LivingEntityPatch<?> patch) {
+        return VanishView.isUnseen(patch) || player.isInvisible() && player != Minecraft.getInstance().player;
+    }
+
+    /**
+     * Is this the moment in which he spends something?
+     *
+     * @param tookIt      a special of his has taken the Focus
+     * @param strongerNow it has, and its last blow is still to come
+     * @param waits       the Focus waits while he is in a special
+     */
+    private void spending(float seconds, boolean tookIt, boolean strongerNow, boolean waits) {
+        boolean isComing = waits && !tookTheFocus && seconds - specialFrom >= IS_SURELY_FOR_IT && isBeforeItsLastBlow();
+        if ((tookIt || isComing) && !tookTheFocus && (EffectSwitches.FOCUS_BODY.isOn() || EffectSwitches.BRIGHT_LINE.isOn())) {
+            spending.takesTheFocus(seconds);
+        }
+        // One that is on its way arrives, even when the blow is over by then: that is not a second Focus.
+        isOnItsWay = !tookIt && waits && (isComing || isOnItsWay);
+        tookTheFocus = tookIt || isOnItsWay;
+        if (strongerNow && !isStronger) {
+            spending.growsStronger(seconds);
+        } else if (pays) {
+            spending.spends(seconds);
+        }
+        isStronger = strongerNow;
+        pays = false;
+    }
+
+    private boolean isInASpecial(float seconds) {
+        Object clip = patch.getAnimator().getPlayerFor(null).getRealAnimation().get();
+        Object now = clip instanceof SpecialAnimation ? clip : null;
+        if (now != specialClip) {
+            specialClip = now;
+            specialFrom = seconds;
+        }
+        return now != null;
+    }
+
+    /** The Focus that waits goes to the special he is in only as long as its last blow is still to come. After that it is for his next one. */
+    private boolean isBeforeItsLastBlow() {
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        return playing.getRealAnimation().get() instanceof SpecialAnimation clip && SkillInUse.isBefore(playing, clip);
+    }
+
+    /** The bright line and the blue body of this picture. @return whether the bright line takes the place of the thin one */
+    private boolean shines(Brush brush, BodyShape body, float seconds) {
+        double covers = EffectSwitches.FOCUS_BODY.isOn() ? spending.body(seconds) : 0.0;
+        if (covers > 0.0) {
+            body.cover(brush, player, EffectColors.FOCUS, spending.isFull(seconds) ? 1 : 0, COVERS * covers);
+        }
+        double violet = EffectSwitches.BRIGHT_LINE.isOn() ? spending.violetLine(seconds) : 0.0;
+        double bright = EffectSwitches.BRIGHT_LINE.isOn() ? Math.max(violet, spending.blueLine(seconds)) : 0.0;
+        boolean isBright = bright > HARDLY_BRIGHT;
+        if (isBright) {
+            body.rim(brush, player, RIM + BRIGHT_WIDER * bright, (violet > 0.0 ? EffectColors.CURSED_ENERGY : EffectColors.FOCUS).at(2));
+            body.rim(brush, player, WHITE_RIM + WHITE_WIDER * bright, EffectColors.WHITE.at(4));
+        }
+        isSeen(isBright, covers > 0.0);
+        return isBright;
+    }
+
+    private void isSeen(boolean line, boolean blue) {
+        if (player == Minecraft.getInstance().player) {
+            SpendingFlash.isSeen(line, blue);
+        }
     }
 
     /** The Focus was called, and what it is for has not begun yet. */
@@ -261,31 +397,7 @@ final class BurningBody implements DrawnEffect {
             return !struck;
         }
         struck = true;
-        return isBefore(playing, attack);
-    }
-
-    /** Is the last blow of this clip not over yet? */
-    private static boolean isBefore(AnimationPlayer playing, AttackAnimation attack) {
-        // In the struck pose the clip hardly goes on: that is no part of the blow any more.
-        float stands = BlowPause.of(attack).map(BlowPause::standsAt).orElse(Float.MAX_VALUE);
-        return playing.getAnimation().get().isLinkAnimation() || playing.getElapsedTime() < Math.min(stands, attack.phases[attack.phases.length - 1].contact + BURNS_AFTER);
-    }
-
-    private boolean usesASkill(float seconds) {
-        if (skill) {
-            skill = false;
-            skillFrom = seconds;
-        }
-        if (skillFrom < 0.0F) {
-            return false;
-        }
-        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
-        boolean goesOn = !hasBlow ? seconds - skillFrom < AT_ONCE
-            : seconds - skillFrom < WAITS || playing.getRealAnimation().get() instanceof AttackAnimation attack && isBefore(playing, attack);
-        if (!goesOn) {
-            skillFrom = -1.0F;
-        }
-        return goesOn;
+        return SkillInUse.isBefore(playing, attack);
     }
 
     private void tongues(Brush brush, BodyShape body, float seconds, double passed, double fire, boolean violet) {

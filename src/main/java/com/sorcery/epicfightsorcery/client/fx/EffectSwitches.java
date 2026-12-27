@@ -47,7 +47,10 @@ public final class EffectSwitches {
     /** Off for every player: to compare. So it is not one of {@link #ALL}. */
     public static final ClientSwitch SMALL_OWN_WINGS = ClientSwitch.offUntilAsked("smallwings", "Small own wings", "The bolts of the Zone on your own back are smaller, so that they hide less of the enemy; other players still see them whole");
 
-    public static final ClientSwitch SKILL_KEY = ClientSwitch.of("skillkey", "Skill key", "Violet forearms while the skill key is on and the bar holds the price of a skill");
+    public static final ClientSwitch SKILL_KEY = ClientSwitch.of("skillkey", "Skill key", "While the skill key is on and the bar holds the price of a skill, violet blocks rise from your own arms in first person. With Limbs at work off, the forearms are violet for everybody");
+    public static final ClientSwitch SKILL_LIMBS = ClientSwitch.of("skilllimbs", "Limbs at work", "Violet are only the arms or the legs with which a skill works, and only while it does. Off, both forearms are violet for as long as the skill key is held");
+    public static final ClientSwitch BRIGHT_LINE = ClientSwitch.of("brightline", "Bright line", "At the moment in which he spends cursed energy or a special takes the Focus a white line jumps out round the player, and then it is the thin one of the burning body");
+    public static final ClientSwitch FOCUS_BODY = ClientSwitch.of("focusbody", "Focus lights him", "The whole player is blue for a blink as a special takes the Focus, so that an enemy sees what comes. Not for an ordinary attack with Focus");
     public static final ClientSwitch OUTBURST = ClientSwitch.of("outburst", "Outburst", "A ring of violet slabs that runs out of the floor to the edge of its reach. Only the picture, like all of this row: the skills themselves are on the tab More");
     public static final ClientSwitch THORNS = ClientSwitch.of("thorns", "Thorns", "Violet thorns that shoot out of the guard at whoever struck it");
     public static final ClientSwitch BREAK_FREE = ClientSwitch.of("breakfree", "Breaking free", "Hoops round the body that burst, and a violet line for as long as no blow stuns him");
@@ -88,7 +91,7 @@ public final class EffectSwitches {
     public static final ClientSwitch FLASH_READY = ClientSwitch.of("flashready", "Full gauge", "The gauge of Black Flash is full: air is drawn in and cut off, then two dry knocks. Off, the game's own heartbeat");
 
     /** Every one of them, for the two buttons that switch all at once. */
-    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, BODY_FIRE, KEY_FIRE, FOCUS_FLARE, AFTERIMAGE, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, SPECIAL_NOT_READY, SPARK_TICK, ENERGY_KEY_SOUND, FLASH_READY, FLASH_HIT, CATCH_SOUND, PARRY_SLIP, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_SPARKS, FLASH_GAUGE, FLASH_SIDES, ZONE_WIRE, ZONE_WINGS, SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR, PLAIN_BLOCK, ENERGY_WALL, PLAIN_PARRY, BURNING_NAMES);
+    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, BODY_FIRE, KEY_FIRE, FOCUS_FLARE, AFTERIMAGE, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, SPECIAL_NOT_READY, SPARK_TICK, ENERGY_KEY_SOUND, FLASH_READY, FLASH_HIT, CATCH_SOUND, PARRY_SLIP, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_SPARKS, FLASH_GAUGE, FLASH_SIDES, ZONE_WIRE, ZONE_WINGS, SKILL_KEY, SKILL_LIMBS, BRIGHT_LINE, FOCUS_BODY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR, PLAIN_BLOCK, ENERGY_WALL, PLAIN_PARRY, BURNING_NAMES);
 
     /** Whether all of them are on, or all of them off. */
     public static boolean areAll(boolean on) {
