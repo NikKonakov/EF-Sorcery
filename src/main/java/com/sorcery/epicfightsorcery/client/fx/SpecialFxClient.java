@@ -67,6 +67,7 @@ public final class SpecialFxClient {
             BlowLedAway.forgetAll();
             AuraInMoves.forgetAll();
             ZoneWings.forgetAll();
+            RubbleEnergy.forgetAll();
         });
         modEventBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
             event.registerEntityRenderer(SorceryEntities.RUBBLE_STONE.get(), RubbleStoneRenderer::new));

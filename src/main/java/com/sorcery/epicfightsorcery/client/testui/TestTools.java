@@ -137,7 +137,7 @@ final class TestTools {
             .row("Energy", List.of(EffectSwitches.AURA.button(), EffectSwitches.AURA_IN_MOVES.button(), EffectSwitches.ENERGY_EDGE.button(), EffectSwitches.NEW_STEP.button()))
             .row("Skills", List.of(EffectSwitches.SKILL_KEY.button(), EffectSwitches.OUTBURST.button(), EffectSwitches.THORNS.button(), EffectSwitches.BREAK_FREE.button()))
             .row("", List.of(EffectSwitches.QUICK_LEGS.button(), EffectSwitches.REDIRECT.button(), EffectSwitches.REBOUND.button(), EffectSwitches.BORROWED_TIME.button()))
-            .row("", List.of(EffectSwitches.PIERCE.button(), EffectSwitches.RICOCHET.button()))
+            .row("", List.of(EffectSwitches.PIERCE.button(), EffectSwitches.RICOCHET.button(), EffectSwitches.RUBBLE.button()))
             .row("Yourself", List.of(EffectSwitches.HEART.button(), EffectSwitches.COLORS.button(), EffectSwitches.SIDE.button(), EffectSwitches.PUSH.button()))
             .row("Black Flash", List.of(EffectSwitches.FLASH.button(), EffectSwitches.FLASH_VIEW.button(), EffectSwitches.FLASH_GAUGE.button(), EffectSwitches.ZONE_WINGS.button()))
             .row("Others", List.of(EffectSwitches.CURSED_MOBS.button(), EffectSwitches.DUST.button(), EffectSwitches.SMALL_OWN_WINGS.button()))

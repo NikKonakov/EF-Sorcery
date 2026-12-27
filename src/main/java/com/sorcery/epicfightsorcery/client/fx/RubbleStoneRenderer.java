@@ -26,15 +26,15 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * Draws the stone of the Rubble as plain blocks of the ground it came from: in his hands where the clip carries it, and turning over in the air once
- * it is thrown. The cursed energy in it is no part of this class.
+ * it is thrown. The cursed energy in it is drawn by {@link RubbleEnergy}.
  */
 final class RubbleStoneRenderer extends EntityRenderer<RubbleStone> {
 
     /** One cube of the stone, in the size the clip is drawn in: its middle to his right, up and back, its edge, and degrees it is turned about the upright. */
     private record Cube(float right, float up, float back, float edge, float turned, boolean isEarth) {}
 
-    private static final float EDGE_OF_THE_BLOCK = 0.90F;
-    private static final float EDGE_IN_THE_CHUNK = 1.0F;
+    static final float EDGE_OF_THE_BLOCK = 0.90F;
+    static final float EDGE_IN_THE_CHUNK = 1.0F;
     /** Epic Fight draws a player so much smaller than his model, and the stone with him. */
     private static final float DRAWN = 0.9375F;
 
@@ -65,15 +65,26 @@ final class RubbleStoneRenderer extends EntityRenderer<RubbleStone> {
 
     @Override
     public void render(RubbleStone stone, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        RubbleEnergy.isSeen(stone);
         pose.pushPose();
-        if (stone.stage() == RubbleStone.Stage.FLYING) {
-            turnsOver(pose, stone.getYRot(), stone.form().tilt(stone.flightSeconds(partialTick)));
-            draw(stone, pose, buffers, light);
-        } else if (isCarried(stone, partialTick, pose)) {
+        if (puts(pose, stone, partialTick)) {
             draw(stone, pose, buffers, light);
         }
         pose.popPose();
         super.render(stone, yaw, partialTick, pose, buffers, light);
+    }
+
+    /**
+     * Turns and moves a drawing that begins at the stone's position to where the stone is seen: x to the right, y up, z back, its middle at 0.
+     *
+     * @return false when there is nothing to see
+     */
+    static boolean puts(PoseStack pose, RubbleStone stone, float partialTick) {
+        if (stone.stage() != RubbleStone.Stage.FLYING) {
+            return isCarried(stone, partialTick, pose);
+        }
+        turnsOver(pose, stone.getYRot(), stone.form().tilt(stone.flightSeconds(partialTick)));
+        return true;
     }
 
     /** Puts the drawing into his hands. @return false when he is in no such move as far as this side knows: then there is nothing to see */

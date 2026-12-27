@@ -26,6 +26,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
@@ -146,8 +147,8 @@ public final class Rubble {
         dust(player.level(), place, ground);
     }
 
-    /** The block before his feet he tears at; where none can be copied there, the one he stands on. */
-    private static BlockPos groundAt(ServerPlayer player, float yaw, RubbleForm form) {
+    /** The block before his feet he tears at; where none can be copied there, the one he stands on. Both sides ask: a client draws where it was. */
+    public static BlockPos groundAt(Entity player, float yaw, RubbleForm form) {
         Level level = player.level();
         BlockPos under = player.getOnPos();
         Vec3 place = player.position().add(SpecialPaths.ahead(yaw).scale(form.tornAhead()));
@@ -372,7 +373,7 @@ public final class Rubble {
         stone.discard();
     }
 
-    /** The game's own dust and sound of a broken block, as a stand-in until the effect of this skill is drawn. */
+    /** The game's own dust and sound of a broken block. The pieces that lie about and the energy in them are drawn by {@code client/fx/RubbleEnergy}. */
     private static void dust(Level level, BlockPos place, BlockState ground) {
         level.levelEvent(null, LevelEvent.PARTICLES_DESTROY_BLOCK, place, Block.getId(ground));
     }
