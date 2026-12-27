@@ -95,7 +95,7 @@ public final class FlashCheck {
             }
             return;
         }
-        if (cast.flash != null || cast.part == SpecialCast.Part.MISSED || !(SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip)) {
+        if (cast.flash != null || cast.part == SpecialCast.Part.MISSED || !Strengthened.hasEnergyForABlackFlash(player, cast) || !(SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip)) {
             return;
         }
         Phase blow = BlackFlash.blowThatDelivers(player, clip).orElse(null);

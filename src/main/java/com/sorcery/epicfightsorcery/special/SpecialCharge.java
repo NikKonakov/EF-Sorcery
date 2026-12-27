@@ -5,8 +5,10 @@ import com.sorcery.epicfightsorcery.ce.FocusSignals;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
+import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -17,7 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
  * ({@link SpecialBlows#beganWithEnergy}). Whoever builds another shape for a special with
  * energy asks that answer and not the key.
  * <p>
- * Server only.
+ * For the server, except {@link #holdsForABlackFlash}.
  */
 public final class SpecialCharge {
     private SpecialCharge() {}
@@ -38,8 +40,11 @@ public final class SpecialCharge {
 
     /** What the Focus has to hold for this special with energy, 0 to 1. */
     static float needed(ServerPlayer player, SpecialMove move) {
-        return move.isLeap() ? SorceryConfig.SPECIAL.chaseLimits().focusShare()
-            : DivergentFistRules.focusNeeded(SorceryPlayers.get(player).getStyleStep(), SorceryConfig.divergentTuning());
+        return needed(SorceryPlayers.get(player).getStyleStep(), move);
+    }
+
+    private static float needed(StyleStep step, SpecialMove move) {
+        return move.isLeap() ? SorceryConfig.SPECIAL.chaseLimits().focusShare() : DivergentFistRules.focusNeeded(step, SorceryConfig.divergentTuning());
     }
 
     /** The same for a special that has begun: Focus pressed since then costs more ({@link LatePress#times}). */
@@ -50,6 +55,21 @@ public final class SpecialCharge {
     /** What this leap of the Trickster takes from the Focus, 0 to 1. */
     static float leapTakes(SpecialCast cast) {
         return Math.min(1.0F, SorceryConfig.SPECIAL.chaseLimits().focusShare() * LatePress.times(cast));
+    }
+
+    /**
+     * On both sides, for what the screen says: does the Focus hold what this move needs to be a Black Flash? The energy key is not looked at.
+     *
+     * @param move null for the last hit of a series, whose energy is timed; in the Zone that is free
+     */
+    public static boolean holdsForABlackFlash(SorceryView view, @Nullable SpecialMove move) {
+        if (move == null) {
+            return view.inZone() && SorceryConfig.FLASH.strengthenedFree.get()
+                || SpecialRules.holds(view.focus(), DivergentFistRules.focusNeeded(view.styleStep(), SorceryConfig.divergentTuning()));
+        }
+        // Push Off itself is never one: the long rush after it is.
+        float needed = move == SpecialMove.CHASE_OFF ? Chasing.neededForTheRush() : needed(view.styleStep(), move);
+        return SpecialRules.carriesEnergy(true, view.styleStep(), SorceryConfig.SPECIAL.energyFrom(), view.focus(), needed);
     }
 
     /** The special runs: would the Focus still be enough for this, with the energy key on? What its own blow has filled does not count. */

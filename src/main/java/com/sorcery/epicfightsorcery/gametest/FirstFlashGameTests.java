@@ -71,7 +71,7 @@ public final class FirstFlashGameTests {
         enemy.setHealth((float) HEALTH);
     }
 
-    /** At Mastery a delivering special can be it. The step is open from that blow on, and the title waits until the Zone is over. */
+    /** At Mastery a delivering special with Focus can be it, and none without. The step is open from that blow on, and the title waits until the Zone is over. */
     @GameTest(template = "empty")
     public static void itComesWithASpecialAndOpensTheStep(GameTestHelper helper) {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, LENGTH, null);
@@ -83,13 +83,14 @@ public final class FirstFlashGameTests {
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
         patch.toEpicFightMode(false);
 
+        TestSwitch.FIRST_FLASH.flip(player);
         Mob plain = DropkickChaseGameTests.husk(helper, 1.0);
         isTough(plain);
         SpecialMoveGameTests.play(patch, SpecialMove.LIVER_BLOW, time -> { });
         boolean early = data.getStyleStep() != StyleStep.MASTERY || plain.hasEffect(SorceryEffects.BLACK_FLASH_MARK);
         plain.discard();
 
-        TestSwitch.FIRST_FLASH.flip(player);
+        data.setFocus(1.0F);
         SpecialCooldowns.clear(player);
         player.setPos(SpecialMoveGameTests.RUNWAY);
         player.setYRot(0.0F);
@@ -114,7 +115,7 @@ public final class FirstFlashGameTests {
         FlashGauge.forget(player);
         data.reset();
         SpecialMoveGameTests.runway(helper, Blocks.AIR, LENGTH, null);
-        helper.assertTrue(!early, "a special at Mastery was a Black Flash without a chance");
+        helper.assertTrue(!early, "a special without Focus was the first Black Flash");
         helper.assertTrue(opened && usedUp && zone && !saidInTheZone,
             "opened: " + opened + ", switch used up: " + usedUp + ", in the Zone: " + zone + ", title in the middle of it: " + saidInTheZone);
         helper.succeed();

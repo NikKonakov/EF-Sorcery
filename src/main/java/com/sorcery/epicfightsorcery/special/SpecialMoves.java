@@ -309,7 +309,7 @@ public final class SpecialMoves {
             FightLog.note(player, "The Focus is on its way.");
         } else if (!cast.withEnergy && FocusCharge.asksEnergy(player)) {
             FightLog.note(player, SpecialCharge.whyPlain(player));
-            // With a full gauge it is a Black Flash, whatever the Focus holds.
+            // Without its energy most are no Black Flash either, so with a full gauge he has to hear of it all the more.
             cast.saidTooLittle = !Strengthened.leavesItToTheBlackFlash(player, cast) && SpecialCharge.tellsOfTooLittle(player, SpecialCharge.needed(player, move), 0.0F);
         } else if (move == SpecialMove.CHASE_OFF && cast.withEnergy && !cast.flipsFar && !cast.laysDown) {
             FightLog.note(player, "The long rush will not follow: it needs the Focus of two leaps.");
@@ -327,6 +327,7 @@ public final class SpecialMoves {
         SpecialCast before = castOf(patch.getOriginal());
         SpecialCast cast = after(before, move);
         cast.withEnergy = true;
+        cast.energyCameAfterTheBlow = before.energyCameAfterTheBlow;
         cast.focusSpent = true;
         cast.form = form;
         cast.target = enemy;
@@ -348,6 +349,7 @@ public final class SpecialMoves {
         ServerPlayer player = patch.getOriginal();
         SpecialCast before = castOf(player);
         SpecialCast cast = after(before, move);
+        cast.answersACaughtBlow = true;
         cast.near = clip;
         cast.leavesOut = clip.get().leavesOut();
         // The energy key counts from before the stance, and from while he waited.

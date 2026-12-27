@@ -104,16 +104,25 @@ public final class Strengthened {
     }
 
     /**
-     * The gauge is full, and this is a move that delivers the Black Flash, or it has delivered it already: the Black Flash comes, and the Focus stays for the
-     * next special. So nothing of the energy goes into this one, neither a new part nor a late impact. The Trickster's push-off is left out: the long rush
+     * The gauge is full, and this is a move that delivers the Black Flash and has its energy ({@link #hasEnergyForABlackFlash}), or it has delivered it
+     * already: the Black Flash comes, and the Focus stays for the next special. So nothing of the energy goes into this one, neither a new part nor a late impact. The Trickster's push-off is left out: the long rush
      * is there only because its energy is there; what it would pay when it lands it keeps too, once that blow was a Black Flash.
      */
     static boolean leavesItToTheBlackFlash(ServerPlayer player, SpecialCast cast) {
         if (cast.flash != null) {
             return true;
         }
-        return cast.move != null && cast.move != SpecialMove.CHASE_OFF && !isOffForTest(player) && FlashGauge.isLockedBeforeThisBlow(player) && !Zone.isFull(player)
+        return cast.move != null && cast.move != SpecialMove.CHASE_OFF && !isOffForTest(player) && hasEnergyForABlackFlash(player, cast) && FlashGauge.isLockedBeforeThisBlow(player) && !Zone.isFull(player)
             && SorceryPlayers.fightingStyleInUse(player).filter(style -> FlashMove.canDeliver(cast.move, style)).isPresent();
+    }
+
+    /**
+     * Only a strengthened special is a Black Flash (the author: "not just an ordinary move"), but for the answer out of a stance that waits for a blow: there
+     * he has spent his strength already, and it comes by itself. Everywhere else Focus counts here for as long as it still counts for the
+     * blow itself; pressed after that blow it brings what follows, and a blow that follows is no Black Flash. The long rush is there only because of its energy.
+     */
+    static boolean hasEnergyForABlackFlash(ServerPlayer player, SpecialCast cast) {
+        return BlackFlash.comesWithoutFocusForTest(player) || cast.answersACaughtBlow || cast.move != null && cast.move.waitsForABlow() || cast.withEnergy && (cast.part == SpecialCast.Part.RUSH || !cast.energyCameAfterTheBlow);
     }
 
     /** The same just before a blow takes this one's health: is the new part of any use against him? If not, the form steps back here. */
@@ -229,8 +238,11 @@ public final class Strengthened {
             cast.form.on = true;
             cast.form.pressedLate = true;
             cast.withEnergy = true;
+            cast.energyCameAfterTheBlow = cast.hits > 0 && !isBeforeTheLastBlow(cast, time);
             FightLog.note(player, "The Focus is there, and it still counts.");
-            cast.form.isPressedLate(patch, cast);
+            if (!leavesItToTheBlackFlash(player, cast)) {
+                cast.form.isPressedLate(patch, cast);
+            }
         } else if ((cast.askedInTime || !LatePress.opensTheNextLeap(player, cast)) && isBeforeItsBlow(cast, time) && SpecialCharge.couldStillCarryEnergy(player, cast, SpecialCharge.needed(player, cast))) {
             cast.withEnergy = true;
             FightLog.note(player, "The Focus is there: the special has energy, and no new part.");
@@ -295,7 +307,7 @@ public final class Strengthened {
         }
         float time = SpecialMoves.timeIn(patch, SpecialMoves.clipOf(cast));
         if (cast.withEnergy) {
-            boolean stillCounts = cast.form != null ? cast.form.pressedLate && isInTime(patch, cast, time, 0) : !cast.askedInTime && isBeforeItsBlow(cast, time);
+            boolean stillCounts = cast.form != null ? cast.form.pressedLate && (isInTime(patch, cast, time, 0) || leavesItToTheBlackFlash(player, cast) && isBeforeItsBlow(cast, time)) : !cast.askedInTime && isBeforeItsBlow(cast, time);
             return stillCounts ? FocusCue.TAKEN : FocusCue.NONE;
         }
         boolean isComing = cast.focusComesIn != SpecialCast.NOT_CALLED;

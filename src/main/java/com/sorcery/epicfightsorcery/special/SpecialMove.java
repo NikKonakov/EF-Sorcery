@@ -170,6 +170,11 @@ public enum SpecialMove {
         return this == ANSWER_STANCE ? RETURN_BLOW : this;
     }
 
+    /** Does he stand and wait for the enemy's blow? With none, or a late one, he has lost time. Its answer is a Black Flash without Focus too. */
+    public boolean waitsForABlow() {
+        return this == ANSWER_STANCE || this == COUNTER_BARRAGE || this == BRACE_ANSWER;
+    }
+
     /** True for the leaps of the Trickster's chase ({@link ChaseRules}). */
     public boolean isLeap() {
         return switch (this) {

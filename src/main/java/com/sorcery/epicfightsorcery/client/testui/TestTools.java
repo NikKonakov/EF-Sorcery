@@ -215,6 +215,7 @@ final class TestTools {
             .row("Black Flash", List.of(
                 forSorcerers(serverSwitch("Black Flash", TestSwitch.BLACK_FLASH)),
                 forSorcerers(serverSwitch("Full gauge", TestSwitch.ENDLESS_FLASH)),
+                forSorcerers(serverSwitch("Needs Focus", TestSwitch.FLASH_FOCUS)),
                 forSorcerers(serverSwitch("Series end", TestSwitch.SERIES_FLASH)),
                 forSorcerers(serverSwitch("First flash", TestSwitch.FIRST_FLASH)),
                 forSorcerers(serverSwitch("At a shooter", TestSwitch.SHOT_FLASH))))

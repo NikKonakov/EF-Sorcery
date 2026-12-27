@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.hud;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.book.BookMove;
+import com.sorcery.epicfightsorcery.client.FlashReady;
 import com.sorcery.epicfightsorcery.client.HeldKeys;
 import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
 import com.sorcery.epicfightsorcery.client.ui.FlashSign;
@@ -42,6 +43,9 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  * The line whose move the special key gives at this moment is lit; the last hit's line while that hit is going on. It is a
  * sign beside the gauge and replaces nothing of it.
  * <p>
+ * Each of them needs Focus, but for the answers out of a stance. A line whose move has too little of it is dark, its mark too, and as long as
+ * that is so for every special that needs it a line over them says what is missing: the gauge runs down meanwhile.
+ * <p>
  * It is a narrow column at the right edge, and a name that is too long for it goes on in the next line (the author, playing:
  * the text has to wrap and stand at the right, "so that it does not cover half the screen"). It takes a fifth of the picture's
  * width at most.
@@ -76,14 +80,23 @@ public final class FlashMovesSign {
     private static final int GROUND = 0xD7120C1C;
     private static final int NAME = 0xFFFFFFFF;
     private static final int NAME_DIM = 0xFFB8B8C0;
+    /** A line with too little Focus. */
+    private static final int NAME_DARK = 0xFF6E6E78;
     /** Tunes how much of an icon is left on a line that is not lit. */
     private static final float DIM = 0.55F;
 
     /** Everything on a line but the name: the room at both ends, the mark, the icon. */
     private static final int BESIDE_THE_NAME = 2 * EDGE + FlashSign.WIDTH + MARK_GAP + ICON + NAME_GAP;
 
-    /** @param move the special of this line; null for the last hit of the series */
-    private record Row(@Nullable SpecialMove move, Component name) {}
+    /**
+     * @param move     the special of this line; null for the last hit of the series
+     * @param isNotice it is no move: it says that the Focus is missing
+     */
+    private record Row(@Nullable SpecialMove move, Component name, boolean isNotice) {
+        Row(@Nullable SpecialMove move, Component name) {
+            this(move, name, false);
+        }
+    }
 
     static void register() {
         UiBuilder.element("flash_moves")
@@ -117,6 +130,9 @@ public final class FlashMovesSign {
         FightingStyle style = style();
         // Under the name the special's slot shows: the answer stance is a second way into Return Blow, named once.
         List<SpecialMove> specials = Arrays.stream(SpecialMove.values()).filter(move -> FlashMove.leadsToOne(move, style)).map(SpecialMove::strikesAs).distinct().toList();
+        if (isThere() && specials.stream().filter(move -> !move.waitsForABlow()).noneMatch(FlashMovesSign::hasFocusFor)) {
+            rows.add(new Row(null, Component.translatable("ui.epicfight_sorcery.flash_moves.needs_focus"), true));
+        }
         for (SpecialMove move : specials) {
             // Push Off itself is never one: the long rush after it is, and that takes the energy key.
             String key = move == SpecialMove.CHASE_OFF ? "ui.epicfight_sorcery.flash_moves.long_rush" : BookMove.nameKey(move.id());
@@ -124,6 +140,18 @@ public final class FlashMovesSign {
         }
         rows.add(new Row(null, Component.translatable("ui.epicfight_sorcery.flash_moves.series_end")));
         return rows;
+    }
+
+    /** Return Blow comes out of the answer stance too, and then without Focus: as long as the key gives the stance, its line is about that. */
+    @Nullable
+    private static SpecialMove moveOf(Row row, @Nullable LocalPlayerPatch patch) {
+        return row.move() == null || patch == null ? row.move()
+            : SpecialPress.moveShown(patch, HeldKeys.now()).filter(move -> move.strikesAs() == row.move()).orElse(row.move());
+    }
+
+    private static boolean hasFocusFor(@Nullable SpecialMove move) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player != null && FlashReady.hasFocusFor(player, move);
     }
 
     /** As wide as its widest line of a name, and no wider than its share of the picture. */
@@ -157,17 +185,20 @@ public final class FlashMovesSign {
             Row row = rows.get(i);
             List<FormattedCharSequence> lines = font.split(row.name(), room);
             int height = heightOf(lines.size(), font);
-            boolean lit = sample ? i == 0 : patch != null && isLit(row, patch);
+            boolean ready = sample || row.isNotice() || hasFocusFor(moveOf(row, patch));
+            boolean lit = sample ? i == 0 : ready && !row.isNotice() && patch != null && isLit(row, patch);
             if (lit) {
                 graphics.fill(0, top, size.width(), top + height, GROUND);
             }
             // The mod's one mark for a move that can be a Black Flash, as on the Moves page of the book. Mark and icon stand beside the name's first line.
-            FlashSign.draw(graphics, EDGE, top + (LINE - FlashSign.HEIGHT) / 2, true);
+            if (!row.isNotice()) {
+                FlashSign.draw(graphics, EDGE, top + (LINE - FlashSign.HEIGHT) / 2, ready);
+            }
             int icon = EDGE + FlashSign.WIDTH + MARK_GAP;
-            drawIcon(graphics, row, icon, top + (LINE - ICON) / 2, lit);
+            drawIcon(graphics, row, icon, top + (LINE - ICON) / 2, lit || row.isNotice());
             int text = top + (lines.size() == 1 ? (LINE - font.lineHeight) / 2 + 1 : NAME_EDGE + 1);
             for (FormattedCharSequence line : lines) {
-                graphics.drawString(font, line, icon + ICON + NAME_GAP, text, lit ? NAME : NAME_DIM, true);
+                graphics.drawString(font, line, icon + ICON + NAME_GAP, text, lit || row.isNotice() ? NAME : ready ? NAME_DIM : NAME_DARK, true);
                 text += font.lineHeight;
             }
             top += height;

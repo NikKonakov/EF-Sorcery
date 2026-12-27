@@ -60,7 +60,7 @@ public final class SpecialSlotIcon {
     private static final double FLASH_WHITE = 0.6;
     /** The frame of the window lies so far outside of the icon. */
     private static final int FRAME_OVER = 3;
-    /** The frame around a special that would be a Black Flash. */
+    /** The frame around a special that would be a Black Flash if he pressed now. */
     private static final int FLASH_BLACK = 0xFF07050D;
     private static final int FLASH_RED = 0xFFD3122A;
 
@@ -115,9 +115,10 @@ public final class SpecialSlotIcon {
             x - SIGN_OVER, y - SIGN_OVER);
     }
 
-    /** His gauge is full and locked, and this special would be a Black Flash. */
+    /** His gauge is full and locked, the energy key is on, and this special would be a Black Flash. */
     private static boolean isABlackFlashNow(Player player, SpecialMove move, FightingStyle style) {
-        return SorceryPlayers.view(player).flash().isLocked(player.level().getGameTime()) && FlashMove.canDeliver(move, style);
+        return SorceryPlayers.view(player).flash().isLocked(player.level().getGameTime()) && FlashMove.canDeliver(move, style)
+            && FlashReady.comesNow(player, move);
     }
 
     /** A black frame with a red line in it, around the window of the style. */

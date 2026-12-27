@@ -129,7 +129,7 @@ public final class FlashConfig {
             .define("lockFreesDeliveringMoves", true));
         builder.pop();
 
-        builder.comment("The blow itself. While the gauge is locked, the next delivering special that takes health is a Black Flash. By what that special is for:",
+        builder.comment("The blow itself. While the gauge is locked, the next delivering special with Focus that takes health is a Black Flash. By what that special is for:",
             "one that ends a series throws him far and hurts more; one in the middle of a series keeps him near, and the attack key goes after him;",
             "one that opens a fight breaks the ground, and the next blow comes by itself. How long the picture stands is hitStop.blackFlashStopSeconds.").push("strike");
         extraHits = file.track(builder

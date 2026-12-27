@@ -112,6 +112,10 @@ public final class SpecialCast {
     long beganAt;
     /** Game time of the last press for which the Focus was too low. */
     long refusedPress = -1L;
+    /** These are the blows after a caught one: {@link #move} is no stance any more ({@link SpecialMoves#answersWith}). */
+    boolean answersACaughtBlow;
+    /** Focus was pressed when the blow had landed: it is for what follows, and that is no Black Flash. */
+    boolean energyCameAfterTheBlow;
     /** What this move becomes with Focus ({@link Strengthened}); null for one that has no such form. */
     @Nullable StrengthenedForm form;
     boolean focusSpent;

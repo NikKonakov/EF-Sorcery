@@ -57,7 +57,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The Black Flash in the game ({@code special/BlackFlash}): with a full gauge the next delivering special is one, and it does to the
+ * The Black Flash in the game ({@code special/BlackFlash}): with a full gauge the next delivering special with Focus is one, and it does to the
  * enemy what fits that special. The sizes are checked by {@code FlashStrikeTest}; here Epic Fight plays the clips and deals the blows.
  * <p>
  * The whole move runs within one tick of the world, so whatever is counted in ticks is counted by the test itself.
@@ -111,8 +111,9 @@ public final class BlackFlashGameTests {
         SpecialMoveGameTests.runway(helper, Blocks.AIR, LENGTH, null);
     }
 
-    /** The gauge is full, and the lock has begun a moment ago. */
+    /** The gauge is full, the lock has begun a moment ago, and there is Focus for it. The energy key is held in every test. */
     private static void fills(ServerPlayer player) {
+        SorceryPlayers.get(player).setFocus(1.0F);
         SorceryPlayers.get(player).setFlow(1.0F);
         FlashGauge.tick(player);
         FlashGauge.tick(player);

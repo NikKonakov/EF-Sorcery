@@ -74,8 +74,8 @@ import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The Black Flash in the game. While his gauge is full and locked, the next blow of a delivering move ({@link FlashMove}) that takes
- * health is one ({@link FlashStep} says when the very first one comes, which asks no gauge), and only the first enemy that blow meets gets it. What it does is decided by {@link FlashStrike}; in the order in which it is seen:
+ * The Black Flash in the game. While his gauge is full and locked, the next blow of a delivering move ({@link FlashMove}) that has its energy
+ * ({@link Strengthened#hasEnergyForABlackFlash}; it takes nothing from the Focus) and takes health is one ({@link FlashStep} says when the very first one comes, which asks no gauge), and only the first enemy that blow meets gets it. What it does is decided by {@link FlashStrike}; in the order in which it is seen:
  * <ol>
  *   <li>{@link #lands}: the gauge is spent, the energy goes in with the fist, the rests of his dash and his specials are over, the Zone
  *       is on its way ({@link Zone}), and the
@@ -130,6 +130,8 @@ public final class BlackFlash {
 
     /** Testers whose answer to a shot is never one. By their ids, so that a death does not bring it back. */
     private static final Set<UUID> SHOT_OFF_FOR_TEST = new HashSet<>();
+    /** Testers whose specials are one without Focus too. */
+    private static final Set<UUID> WITHOUT_FOCUS_FOR_TEST = new HashSet<>();
 
     /** Called by {@link SpecialMoves#init}. */
     static void init() {
@@ -181,6 +183,17 @@ public final class BlackFlash {
         }
     }
 
+    /** For {@code testui/TestSwitch}. */
+    public static boolean comesWithoutFocusForTest(ServerPlayer player) {
+        return WITHOUT_FOCUS_FOR_TEST.contains(player.getUUID());
+    }
+
+    public static void toggleFocusForTest(ServerPlayer player) {
+        if (!WITHOUT_FOCUS_FOR_TEST.remove(player.getUUID())) {
+            WITHOUT_FOCUS_FOR_TEST.add(player.getUUID());
+        }
+    }
+
     /** Would this blow of his be one, if it takes health from him now? */
     private static boolean isReadyFor(ServerPlayer player, SpecialCast cast, LivingEntity target, SpecialHit hit) {
         if (hit == SpecialHit.COUNTER_SHOT && !cast.hooksTheShooter) {
@@ -188,7 +201,7 @@ public final class BlackFlash {
             return false;
         }
         Optional<FightingStyle> style = Optional.ofNullable(EpicFightCapabilities.getServerPlayerPatch(player)).flatMap(SpecialPress::styleInHand);
-        if (style.isEmpty() || HitSplash.isStriking()) {
+        if (style.isEmpty() || HitSplash.isStriking() || !Strengthened.hasEnergyForABlackFlash(player, cast)) {
             return false;
         }
         // The step from which it works is a part of the first question.

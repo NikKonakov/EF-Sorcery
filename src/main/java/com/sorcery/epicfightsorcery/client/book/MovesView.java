@@ -302,7 +302,8 @@ final class MovesView {
 
     private HintBox flashHint(GuideMove move) {
         // With both, the Black Flash comes in place of the new part. The long rush is there only because it has been paid.
-        String text = move.isHit() ? "flash.series" : move.special() == SpecialMove.CHASE_OFF ? "flash.rush" : this.isWithFocus() ? "flash.focus" : "flash.desc";
+        String text = move.isHit() ? "flash.series" : move.special() == SpecialMove.CHASE_OFF ? "flash.rush"
+            : move.special().waitsForABlow() ? "flash.stance" : this.isWithFocus() ? "flash.focus" : "flash.desc";
         return this.flashIsOpen
             ? this.hintOf(Component.translatable(StylePage.LADDER.getLast().nameKey()), TEXT + text, ChargeKey.CHARGE.getTranslatedKeyMessage())
             : new HintBox(this.font, this.accent).add(LivingMarks.line(this.font, LivingMarks.IN_A_NAME, LivingMarks.FIRST_OF_HINT_NAME), 0);

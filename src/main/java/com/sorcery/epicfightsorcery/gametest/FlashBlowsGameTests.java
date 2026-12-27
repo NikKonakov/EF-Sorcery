@@ -1,9 +1,12 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryEffects;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseState;
@@ -13,6 +16,7 @@ import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -36,6 +40,8 @@ public final class FlashBlowsGameTests {
 
     /** Longer than a second impact waits. */
     private static final int AFTERWARDS = 40;
+    /** Seconds in a stance, while it listens. */
+    private static final float WAITS = 0.60F;
 
     /** What hurts one enemy, one line for each tick in which something does. */
     static final class Hurts {
@@ -97,9 +103,14 @@ public final class FlashBlowsGameTests {
     }
 
     private static Hurts plays(FormFight fight, SpecialMove special, Mob enemy) {
+        return plays(fight, special, enemy, () -> {});
+    }
+
+    private static Hurts plays(FormFight fight, SpecialMove special, Mob enemy, Runnable eachTick) {
         return Hurts.of(enemy, hurts -> fight.starts(special).goesOn(FormFight.TICKS + AFTERWARDS, tick -> {
             DivergentFist.tickWaiting(fight.player, fight.player.level().getGameTime());
             hurts.tickIsOver();
+            eachTick.run();
             // What begins by itself after it is another blow.
         }, () -> SpecialMoveGameTests.plays(fight.patch, SorcerySpecials.DROPKICK_CHASE)
             || SpecialMoveGameTests.plays(fight.patch, SorceryStyleHits.of(SorceryPlayers.get(fight.player).getFightingStyle()).combo().getFirst())));
@@ -112,6 +123,97 @@ public final class FlashBlowsGameTests {
             FormFight fight = fight(helper, move.style()).withAFullGauge();
             Hurts hurts = plays(fight, move.special(), fight.with(EntityType.HUSK, move.ahead(), 0.0));
             fight.isOver(move.special() + ": " + hurts + ", gauge " + SorceryPlayers.get(fight.player).getFlow(), hurts.isOneBlackFlash() && fight.impacts() == 0, wrong);
+        }
+        FormFight.done(helper, wrong);
+    }
+
+    /**
+     * Without Focus a full gauge gives the plain special, which has no energy, and the gauge stays full. With the switch of the test menu off the gauge
+     * alone is enough, as it once was.
+     */
+    @GameTest(template = "empty")
+    public static void withoutFocusItIsThePlainSpecialAndTheGaugeStaysFull(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (Move move : MOVES) {
+            for (boolean asked : new boolean[] {true, false}) {
+                FormFight fight = fight(helper, move.style()).withAFullGauge();
+                SorceryPlayers.get(fight.player).setFocus(0.0F);
+                if (!asked) {
+                    TestSwitch.FLASH_FOCUS.flip(fight.player);
+                }
+                Mob husk = fight.with(EntityType.HUSK, move.ahead(), 0.0);
+                Hurts hurts = plays(fight, move.special(), husk);
+                float gauge = SorceryPlayers.get(fight.player).getFlow();
+                if (!asked) {
+                    TestSwitch.FLASH_FOCUS.flip(fight.player);
+                }
+                boolean plain = hurts.energies() == 0 && husk.getHealth() < husk.getMaxHealth() && gauge >= 1.0F && !husk.hasEffect(SorceryEffects.BLACK_FLASH_MARK);
+                fight.isOver(move.special() + ", Focus asked for " + asked + ": " + hurts + ", gauge " + gauge, asked ? plain : hurts.isOneBlackFlash() && gauge < 0.5F, wrong);
+            }
+        }
+        FormFight.done(helper, wrong);
+    }
+
+    /** The answer to a blow he has waited for is one without Focus too: Base's stance, the Brawler's and the Powerhouse's. The energy comes with its last blow. */
+    @GameTest(template = "empty")
+    public static void theAnswerOutOfAStanceNeedsNoFocus(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        Map<FightingStyle, SpecialMove> stances = Map.of(FightingStyle.DIVERGENT, SpecialMove.ANSWER_STANCE, FightingStyle.STEP_IN, SpecialMove.COUNTER_BARRAGE,
+            FightingStyle.BRACED, SpecialMove.BRACE_ANSWER);
+        stances.forEach((style, stance) -> {
+            FormFight fight = fight(helper, style).withAFullGauge();
+            // A stand-in cannot be hurt for real, but what is asked before the damage is asked all the same.
+            fight.player.getAbilities().invulnerable = false;
+            SorceryPlayers.get(fight.player).setFocus(0.0F);
+            Mob husk = fight.with(EntityType.HUSK, 1.2, 0.0);
+            boolean[] struck = {false};
+            Hurts hurts = plays(fight, stance, husk, () -> {
+                if (!struck[0] && CounterGameTests.timeIn(fight.patch) >= WAITS) {
+                    struck[0] = true;
+                    CounterGameTests.hits(fight.patch, husk);
+                }
+            });
+            float gauge = SorceryPlayers.get(fight.player).getFlow();
+            fight.isOver(stance + ": " + hurts + ", gauge " + gauge, struck[0] && hurts.isOneBlackFlash() && gauge < 0.5F && fight.impacts() == 0, wrong);
+        });
+        FormFight.done(helper, wrong);
+    }
+
+    /** The energy key pressed together with the special: the Focus comes a moment later ({@code strengthened.focusWindUpSeconds}), and each of them still waits longer with its blow. */
+    @GameTest(template = "empty")
+    public static void focusPressedWithTheSpecialIsThereBeforeItsBlow(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (Move move : MOVES) {
+            FormFight fight = fight(helper, move.style()).withAFullGauge();
+            TestPlayers.letTheEnergyKeyGo(fight.player);
+            SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.25);
+            FocusCharge.setKeyHeld(fight.player, true);
+            Hurts hurts = plays(fight, move.special(), fight.with(EntityType.HUSK, move.ahead(), 0.0));
+            SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.0);
+            fight.isOver(move.special() + ": " + hurts + ", gauge " + SorceryPlayers.get(fight.player).getFlow(), hurts.isOneBlackFlash() && fight.impacts() == 0 && fight.focus() == 1.0F, wrong);
+        }
+        FormFight.done(helper, wrong);
+    }
+
+    /** Focus pressed before the blow makes it a Black Flash. Pressed when it has landed it brings the second hook, and that is none. */
+    @GameTest(template = "empty")
+    public static void focusPressedAfterTheBlowBringsNoBlackFlash(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (boolean after : new boolean[] {false, true}) {
+            FormFight fight = fight(helper, FightingStyle.STEP_IN).withAFullGauge();
+            TestPlayers.letTheEnergyKeyGo(fight.player);
+            Mob husk = fight.with(EntityType.HUSK, 1.0, 0.0);
+            boolean[] pressed = {false};
+            fight.starts(SpecialMove.LIVER_BLOW).goesOn(FormFight.TICKS, tick -> {
+                if (!pressed[0] && (after ? husk.getHealth() < husk.getMaxHealth() : tick == 2)) {
+                    pressed[0] = true;
+                    FocusCharge.setKeyHeld(fight.player, true);
+                }
+            });
+            float gauge = SorceryPlayers.get(fight.player).getFlow();
+            boolean marked = husk.hasEffect(SorceryEffects.BLACK_FLASH_MARK);
+            boolean right = after ? !marked && gauge >= 1.0F && fight.focus() < 0.999F : marked && gauge < 0.5F && fight.focus() == 1.0F;
+            fight.isOver("pressed after the blow " + after + ": a Black Flash " + marked + ", gauge " + gauge, pressed[0] && right, wrong);
         }
         FormFight.done(helper, wrong);
     }
