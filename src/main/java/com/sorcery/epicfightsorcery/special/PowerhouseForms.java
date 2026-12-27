@@ -338,7 +338,10 @@ final class PowerhouseForms {
      * off among them. The series goes on with the whole heap.
      */
     static final class RakesThemTogether extends StrengthenedForm {
-        /** Whom it takes along, in the order in which the arm has met them. */
+        /**
+         * Whom it takes along, in the order in which the arm has met them. In the middle of a series the one it is about comes first: the first place is
+         * straight in front of him, and there the next hit cannot go past.
+         */
         private final List<LivingEntity> heap = new ArrayList<>();
         private static final float TICK = 0.05F;
 
@@ -384,7 +387,7 @@ final class PowerhouseForms {
             float seconds = sweep.clock(patch).after(BlowOutcome.HIT).secondsBetween(time, BracedSpecials.RAKE_BITES) + BracedSpecials.RAKE_CLOSES;
             HoldStun.halfABlow(patch.getOriginal(), target, seconds);
             Stuns.whip(target, seconds, SorceryStyleHits.SHAKEN);
-            heap.add(target);
+            heap.add(cast.extendsTheSeries && Chasing.hasStruckLast(patch.getOriginal(), target) ? 0 : heap.size(), target);
             return true;
         }
 
