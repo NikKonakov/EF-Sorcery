@@ -247,4 +247,16 @@ public final class FlashModel {
     private static float atLeastNothing(float value) {
         return Float.isNaN(value) ? 0.0F : Math.max(0.0F, value);
     }
+
+    /**
+     * Where the clip of an ordinary attack is in the picture of a Black Flash: it goes on to the struck picture and not past it. Where it is
+     * further already, with a late tap or a late message, it stands at once.
+     *
+     * @param before   seconds on its timeline a tick ago
+     * @param after    where it would be now
+     * @param standsAt the struck picture
+     */
+    public static float clipStands(float before, float after, float standsAt) {
+        return Math.max(before, Math.min(after, standsAt));
+    }
 }

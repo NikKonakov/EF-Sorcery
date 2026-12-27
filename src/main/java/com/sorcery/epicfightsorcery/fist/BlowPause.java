@@ -174,7 +174,7 @@ public final class BlowPause {
         }
         if (FlashHold.standsInABlow(patch.getOriginal())) {
             // The picture of a Black Flash: it lets go of the pose it has held, and the clip goes on from there.
-            return Pair.of(before, before);
+            return Pair.of(before, FlashHold.clipOf(patch.getOriginal(), before, after));
         }
         BlowPauseRules rules = rules(patch);
         boolean inTheAir = !patch.getOriginal().onGround() && !patch.getOriginal().isPassenger();

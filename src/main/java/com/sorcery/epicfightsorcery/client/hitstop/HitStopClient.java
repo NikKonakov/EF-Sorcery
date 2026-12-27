@@ -2,10 +2,12 @@ package com.sorcery.epicfightsorcery.client.hitstop;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.fx.StyleHits;
+import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
 import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
 import com.sorcery.epicfightsorcery.hitstop.HoldTimeline;
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.special.TurnRound;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -13,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -214,6 +217,10 @@ public final class HitStopClient {
         Entity target = level.getEntity(payload.targetId());
         if (target != null) {
             Vec3 shift = target instanceof LivingEntity living ? shift(living, now, partialTick) : Vec3.ZERO;
+            if (payload.look().kind() == HitKind.BLACK_FLASH && !payload.heavy()) {
+                // With an ordinary attack it is heard when the arm is there. The thunder of a special comes from the server ({@code special/BlackFlash}).
+                level.playLocalSound(target.getX(), target.getY(), target.getZ(), SorcerySounds.FLASH_HIT.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
+            }
             StyleHits.landed(payload, held, level.getEntity(payload.attackerId()), target, target.getPosition(partialTick).add(shift), partialTick);
         }
     }

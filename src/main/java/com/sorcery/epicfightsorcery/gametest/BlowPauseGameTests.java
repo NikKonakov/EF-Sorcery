@@ -336,7 +336,7 @@ public final class BlowPauseGameTests {
     private static String faultsOfTheStand(ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit, SkillContainer dodge) {
         ServerPlayer player = patch.getOriginal();
         float before = playing(patch).getElapsedTime();
-        FlashHold hold = FlashHold.begins(player, 0.8F, true);
+        FlashHold hold = FlashHold.begins(player, 0.8F, true, 0.0F);
         player.setData(SorceryAttachments.FLASH_HOLD, hold);
         for (int tick = 0; tick < 16; tick++) {
             patch.preTick();

@@ -158,7 +158,7 @@ public final class HitStop {
         boolean firstOfSwing = flash || patch.getCurrentlyActuallyHitEntities().isEmpty();
         // Not for Epic Fight's own clips: a sword cuts all the way through its swing.
         From from = clip.registryName().getNamespace().equals(EpicFightSorcery.MOD_ID)
-            ? new From(attack.getId(), Math.round(StruckPicture.of(attack, strike, patch.getArmature()) * 1000.0F)) : From.AT_ONCE;
+            ? pictureOf(patch, attack, strike) : From.AT_ONCE;
         Optional<FightingStyle> style = SorcererFist.styleOf(weapon);
         if (SpecialBlows.hitOfBlow().filter(SpecialHit::holdsNoPicture).isPresent()) {
             // It is drawn all the same.
@@ -166,6 +166,32 @@ public final class HitStop {
         } else {
             play(player, player, target, new Look(style, kind, charged, false), firstOfSwing, strengthOf(style, clip, kind), from);
         }
+    }
+
+    private static From pictureOf(ServerPlayerPatch patch, AttackAnimation attack, int strike) {
+        return new From(attack.getId(), Math.round(StruckPicture.of(attack, strike, patch.getArmature()) * 1000.0F));
+    }
+
+    /**
+     * When the blow he is in arrives, for what comes with its energy: the fist has touched, and the arm may still be on its way. The
+     * strike of the clip that has begun last is the one that touched.
+     */
+    public static From arrives(ServerPlayer player) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        if (patch == null) {
+            return From.AT_ONCE;
+        }
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        AssetAccessor<? extends StaticAnimation> clip = playing.getRealAnimation();
+        if (!(clip.get() instanceof AttackAnimation attack) || !clip.registryName().getNamespace().equals(EpicFightSorcery.MOD_ID)) {
+            return From.AT_ONCE;
+        }
+        float clipTime = playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime();
+        int strike = 0;
+        while (strike + 1 < attack.phases.length && attack.phases[strike + 1].preDelay <= clipTime) {
+            strike++;
+        }
+        return pictureOf(patch, attack, strike);
     }
 
     /** Called by {@code technique/DivergentFist} when a second impact has landed. */
@@ -180,18 +206,23 @@ public final class HitStop {
      * Called by {@code technique/DivergentFist} when the energy of a timed hit has landed with the fist. Both
      * stand for a moment, so that the hand feels it was in time. With lag the tap can arrive when he is in his
      * next blow already: then only the target is held, as for a second impact, or that blow's wind-up would hitch.
+     * It begins with the picture of the punch itself, not before the arm is there.
      *
      * @param stillInTheBlow he is still in the clip of the blow that was timed
      */
     public static void timedHitLanded(ServerPlayer player, LivingEntity target, boolean stillInTheBlow) {
         Optional<FightingStyle> style = SorceryPlayers.fightingStyleInUse(player);
-        play(player, player, target, new Look(style, HitKind.TIMED, false, false), stillInTheBlow, styleStrength(style), From.AT_ONCE);
+        play(player, player, target, new Look(style, HitKind.TIMED, false, false), stillInTheBlow, styleStrength(style), stillInTheBlow ? arrives(player) : From.AT_ONCE);
     }
 
-    /** Called by {@code special/BlackFlash} when one came with an ordinary attack. With lag only the target is held, as for a timed hit. */
-    public static void flashLandedWithTheFist(ServerPlayer player, LivingEntity target, boolean stillInTheBlow) {
+    /**
+     * Called by {@code special/BlackFlash} when one came with an ordinary attack. With lag only the target is held, as for a timed hit.
+     *
+     * @param from when the picture of the two begins
+     */
+    public static void flashLandedWithTheFist(ServerPlayer player, LivingEntity target, boolean stillInTheBlow, From from) {
         Optional<FightingStyle> style = SorceryPlayers.fightingStyleInUse(player);
-        play(player, player, target, new Look(style, HitKind.BLACK_FLASH, false, false), stillInTheBlow, 1.0F, From.AT_ONCE);
+        play(player, player, target, new Look(style, HitKind.BLACK_FLASH, false, false), stillInTheBlow, 1.0F, from);
     }
 
     /**

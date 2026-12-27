@@ -254,4 +254,12 @@ class FlashModelTest {
         assertEquals(0.0F, FlashModel.withinStage(1.0F / 3.0F), 0.001F);
         assertEquals(1.0F, FlashModel.withinStage(1.0F), CLOSE);
     }
+
+    @Test
+    void inThePictureTheClipGoesOnUntilTheArmIsThere() {
+        assertEquals(0.45F, FlashModel.clipStands(0.40F, 0.45F, 0.48F));
+        assertEquals(0.48F, FlashModel.clipStands(0.45F, 0.50F, 0.48F));
+        assertEquals(0.48F, FlashModel.clipStands(0.48F, 0.53F, 0.48F));
+        assertEquals(0.60F, FlashModel.clipStands(0.60F, 0.65F, 0.48F), "a tap that came late");
+    }
 }

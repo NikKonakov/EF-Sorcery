@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
+import com.sorcery.epicfightsorcery.flash.FlashHold;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,8 @@ final class BlackFlashMark implements DrawnEffect {
 
     /** The marks that are seen now, by the network id of whoever carries one. */
     private static final Map<Integer, BlackFlashMark> SEEN = new HashMap<>();
+    /** What the server has said of somebody whose blow is not seen yet: with an ordinary attack it says so at the touch, and the arm comes after it. */
+    private static final Map<Integer, Integer> SAID = new HashMap<>();
 
     private final LivingEntity body;
     private float ends;
@@ -46,6 +49,15 @@ final class BlackFlashMark implements DrawnEffect {
             return;
         }
         BlackFlashMark mark = SEEN.get(body.getId());
+        if (mark == null && FlashHold.isHeld(body)) {
+            SAID.put(body.getId(), ticks);
+            return;
+        }
+        start(body, ticks);
+    }
+
+    private static void start(LivingEntity body, int ticks) {
+        BlackFlashMark mark = SEEN.get(body.getId());
         if (mark == null || mark.body != body) {
             mark = new BlackFlashMark(body);
             if (!DrawnEffects.start(mark, 0.0F)) {
@@ -60,10 +72,15 @@ final class BlackFlashMark implements DrawnEffect {
 
     /** The blow has landed; how long he is marked the server says when he is let go. */
     static void begins(@Nullable LivingEntity body) {
-        BlackFlashMark known = body == null ? null : SEEN.get(body.getId());
-        if (known == null) {
-            on(body, UNTIL_THE_SERVER_SAYS);
-            BlackFlashMark mark = body == null ? null : SEEN.get(body.getId());
+        if (body == null || !EffectSwitches.FLASH.isOn()) {
+            return;
+        }
+        Integer said = SAID.remove(body.getId());
+        if (said != null) {
+            start(body, said);
+        } else if (SEEN.get(body.getId()) == null) {
+            start(body, UNTIL_THE_SERVER_SAYS);
+            BlackFlashMark mark = SEEN.get(body.getId());
             if (mark != null) {
                 mark.guessed = true;
             }
@@ -72,6 +89,7 @@ final class BlackFlashMark implements DrawnEffect {
 
     static void forgetAll() {
         SEEN.clear();
+        SAID.clear();
     }
 
     @Override

@@ -16,6 +16,7 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.RunAim;
+import com.sorcery.epicfightsorcery.fist.StruckPicture;
 import com.sorcery.epicfightsorcery.flash.FirstFlash;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
@@ -29,6 +30,7 @@ import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
+import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEffects;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
@@ -59,6 +61,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.player.ComboAttackEvent;
@@ -145,7 +148,7 @@ public final class BlackFlash {
             target.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(target, payload.seconds()));
         }
         if (payload.move().isEmpty() && context.player().level().getEntity(payload.attackerId()) instanceof LivingEntity attacker) {
-            attacker.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(attacker, payload.seconds(), payload.inABlow()));
+            attacker.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(attacker, payload.seconds(), payload.inABlow(), payload.standsAt() / 1000.0F));
         }
         if (context.player().getId() == payload.attackerId()) {
             // The rests of his dash and dodges are counted on his own computer too. Those of the specials come with a message of their own.
@@ -274,7 +277,7 @@ public final class BlackFlash {
         // Before the enemy's clip begins, which asks how long it has to wait.
         target.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(target, seconds));
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(target,
-            new FlashLandedPayload(player.getId(), target.getId(), Optional.of(move), Math.round(seconds * 1000.0F), false));
+            new FlashLandedPayload(player.getId(), target.getId(), Optional.of(move), Math.round(seconds * 1000.0F), false, 0));
         isHeard(player, target);
 
         cast.struck.add(new HeavyImpact.Struck(target, hit, HeavyImpact.wayOf(patch, cast, target, hit), move, player.level().getGameTime()));
@@ -321,7 +324,7 @@ public final class BlackFlash {
     }
 
     /**
-     * Everybody near hears a Black Flash where it lands, over the blow's own sound: thunder that breaks apart. Most of it is over in half
+     * Everybody near hears the Black Flash of a special where it lands, over the blow's own sound: thunder that breaks apart. Most of it is over in half
      * a second, and what is left of it lies quietly in the time the picture stands.
      */
     private static void isHeard(ServerPlayer player, LivingEntity target) {
@@ -331,8 +334,9 @@ public final class BlackFlash {
     /**
      * Server. A Black Flash that comes with an ordinary attack whose energy was timed ({@code technique/TimedHit}): the very first one, with any of
      * them, and later ones with the last hit of a series ({@link #mayEndTheSeries}). The enemy stays where he stands, as after a special out of
-     * the middle of a series, and the next series can begin. As long as the picture
-     * of the two stands the clip of his attack stands too ({@code fist/BlowPause}) and goes on from the same pose. Neither of them can be
+     * the middle of a series, and the next series can begin. The picture of the two begins when his arm is there and not at the touch, which
+     * is up to a tenth of a second earlier ({@code fist/StruckPicture}). As long as it stands the clip of his attack stands too
+     * ({@code fist/BlowPause}) and goes on from the same pose. Neither of them can be
      * hurt meanwhile, and he begins no new attack ({@link #beforePunch}), no special ({@link SpecialPress#moveNow}) and no other skill
      * ({@link #nothingBeginsInThePicture}).
      *
@@ -342,7 +346,9 @@ public final class BlackFlash {
      */
     public static void landsWithTheFist(ServerPlayer player, LivingEntity target, boolean stillInTheBlow, boolean first) {
         StrikeTuning tuning = SorceryConfig.FLASH.strikeTuning();
-        float seconds = freezeSeconds();
+        HitStopPayload.From arrives = stillInTheBlow ? HitStop.arrives(player) : HitStopPayload.From.AT_ONCE;
+        // The two are held from the touch on, and the picture is seen for its whole time after the arm is there.
+        float seconds = freezeSeconds() > 0.0F ? freezeSeconds() + secondsUntil(player, arrives) : 0.0F;
         if (first) {
             FlashStep.opens(player, FlashMove.Situation.SERIES, seconds);
         } else {
@@ -355,12 +361,12 @@ public final class BlackFlash {
         }
         SpecialCooldowns.clear(player);
         StyleDefense.restsAreOver(player);
-        player.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(player, seconds, stillInTheBlow));
+        player.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(player, seconds, stillInTheBlow, arrives.seconds()));
         target.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(target, seconds));
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(target,
-            new FlashLandedPayload(player.getId(), target.getId(), Optional.empty(), Math.round(seconds * 1000.0F), stillInTheBlow));
-        isHeard(player, target);
-        HitStop.flashLandedWithTheFist(player, target, stillInTheBlow);
+            new FlashLandedPayload(player.getId(), target.getId(), Optional.empty(), Math.round(seconds * 1000.0F), stillInTheBlow, arrives.milliseconds()));
+        // It is heard together with the picture ({@code client/hitstop/HitStopClient}).
+        HitStop.flashLandedWithTheFist(player, target, stillInTheBlow, arrives);
         if (target.isAlive()) {
             int ticks = FlashStrike.recoveryTicks(false, false, tuning) + Math.round(seconds * FlashModel.TICKS);
             // The last hit of a series has pushed him already, and under the picture that stands he would slide away.
@@ -377,6 +383,18 @@ public final class BlackFlash {
             }
         }
         FightLog.add(player, "Black Flash: a timed hit", "The energy adds " + Math.round(energy * 10.0F) / 10.0F + " before armor. He staggers where he stands.");
+    }
+
+    /** Real seconds until his clip shows this picture; 0 when it is past it. */
+    private static float secondsUntil(ServerPlayer player, HitStopPayload.From picture) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        if (picture.isAtOnce() || patch == null) {
+            return 0.0F;
+        }
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        float speed = Math.max(0.5F, playing.getAnimation().get().getPlaySpeed(patch, playing.getAnimation().get()));
+        // The touch is in the hit window, and from its opening it is never longer than that.
+        return Math.clamp(picture.seconds() - playing.getElapsedTime(), 0.0F, StruckPicture.LATEST) / speed;
     }
 
     /** After a starter and an extender the fight goes on with him, so he does not fall: nobody can hit whoever lies. */
