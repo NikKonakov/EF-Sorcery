@@ -135,6 +135,11 @@ public final class SorcerySounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SECOND_IMPACT_FOCUS = sound("second_impact.focus");
     /** The energy key goes on and the next blow will carry nothing: a quiet dull knock in place of silence, for him alone. */
     public static final DeferredHolder<SoundEvent, SoundEvent> FOCUS_REFUSED = sound("focus.refused");
+    /**
+     * The special key is pressed and that special still waits for its cooldown: two dull knocks, the second lower, for him alone. Kin to
+     * the knock of the energy key, and told from it by its rhythm: one knock is "no Focus", two are "the special is not ready".
+     */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPECIAL_NOT_READY = sound("special.not_ready");
 
     // The voice of cursed energy, the same wherever it is spent (sound/EnergyVoice): two low tones that grind on each other, in smoke.
     // Lower than the bowl of the Focus and without its ring: the author wants the two to be told apart.

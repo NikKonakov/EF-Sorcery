@@ -878,6 +878,7 @@
   "epicfight_sorcery.configuration.backKick": "Back Kick",
   "epicfight_sorcery.configuration.backKickAside": "Back Kick",
   "epicfight_sorcery.configuration.backKickStamina": "Base: Back Kick, stamina it costs",
+  "epicfight_sorcery.configuration.notReadySoundSeconds": "Sound of a special that is not ready: no more often than every (seconds)",
   "epicfight_sorcery.configuration.finalBlowFeintSeconds": "Brawler: open after breaking Final Blow off (seconds)",
   "epicfight_sorcery.configuration.finalBlowBreakOffSeconds": "Brawler: Final Blow, the block key breaks it off until (seconds before the blow)",
   "epicfight_sorcery.configuration.twoHandPushReach": "Base: Two-Hand Push, reach (blocks)",
@@ -1115,6 +1116,7 @@
   "subtitles.epicfight_sorcery.battle_mode.ready": "Stance ready",
   "subtitles.epicfight_sorcery.focus.on": "Focus gathers",
   "subtitles.epicfight_sorcery.focus.refused": "Focus does not answer",
+  "subtitles.epicfight_sorcery.special.not_ready": "Special is not ready",
   "subtitles.epicfight_sorcery.energy.voice": "Cursed energy stirs",
   "subtitles.epicfight_sorcery.flash.hit": "Black Flash lands",
   "subtitles.epicfight_sorcery.flash.ready": "Black Flash is ready"

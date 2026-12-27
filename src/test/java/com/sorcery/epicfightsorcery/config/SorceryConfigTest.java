@@ -378,6 +378,8 @@ class SorceryConfigTest {
         keys.put("special.axeKickRadius", null);
         keys.put("special.axeKickMissHurts", 1.0);
         keys.put("special.backKickStamina", null);
+        // A press for a special that waits is heard, twice a second at most.
+        keys.put("special.notReadySoundSeconds", 0.5);
         keys.put("special.finalBlowBreakOffSeconds", null);
         keys.put("special.finalBlowFeintSeconds", 0.4);
         keys.put("special.returnCatchUpBlocks", null);

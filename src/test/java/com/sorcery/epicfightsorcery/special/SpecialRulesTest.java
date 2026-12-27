@@ -599,4 +599,21 @@ double share = damage / (punchesPerSecond * seconds);
         assertTrue(SpecialRules.isGone(false, false, true), "the server knows that the hit has met nobody");
         assertFalse(SpecialRules.isGone(false, false, false));
     }
+
+    /**
+     * The author: a sound when he tries to use a special that is on cooldown. It means that and nothing else, so it stays away where
+     * something else keeps the special from beginning, and a key that is hammered does not rattle.
+     */
+    @Test
+    void aSpecialThatWaitsIsHeardOnlyWhereTheCooldownIsInTheWay() {
+        long pause = 10;
+        assertTrue(SpecialRules.tellsItIsNotReady(true, false, true, -1, pause), "the first press for a special that waits");
+        assertFalse(SpecialRules.tellsItIsNotReady(false, false, true, -1, pause), "a special that is ready, or a key that asks for none");
+        assertFalse(SpecialRules.tellsItIsNotReady(true, true, true, -1, pause), "a press while a special of his own still runs");
+        assertFalse(SpecialRules.tellsItIsNotReady(true, false, false, -1, pause), "a press while a stun, a dodge or the picture of a Black Flash holds him");
+        assertFalse(SpecialRules.tellsItIsNotReady(true, false, true, 9, pause), "a second press within the pause");
+        assertTrue(SpecialRules.tellsItIsNotReady(true, false, true, 10, pause), "a press when the pause is over");
+        assertTrue(SpecialRules.tellsItIsNotReady(true, false, true, 3, 0), "no pause at all");
+        assertTrue(SpecialRules.tellsItIsNotReady(true, false, true, -500, pause), "a new player object counts its ticks from the start again");
+    }
 }

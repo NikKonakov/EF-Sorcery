@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import java.util.Arrays;
 import java.util.Optional;
@@ -95,7 +96,10 @@ public final class SpecialPress {
         return staminaFor(patch, move) <= 0.0F || patch.hasStamina(staminaFor(patch, move));
     }
 
-    /** Both sides. Is this press gone, or does Epic Fight keep it for 8 ticks and try again? The rules are in {@link SpecialRules#isGone}. */
+    /**
+     * Both sides. Is this press gone, or does Epic Fight keep it for 8 ticks and try again? The rules are in {@link SpecialRules#isGone}.
+     * A press for a special that waits for its cooldown is also heard by whoever pressed ({@link #tellsItIsNotReady}).
+     */
     static void forgetsAPressForNothing(SkillCastEvent event) {
         if (!(event.getSkillContainer().getSkill() instanceof StyleSpecialSkill) || event.getArguments() == null
                 || StyleDefense.takesTheSpecialKey(event.getPlayerPatch())) {
@@ -103,10 +107,40 @@ public final class SpecialPress {
         }
         PlayerPatch<?> patch = event.getPlayerPatch();
         ChaseRules.Held held = ChaseRules.Held.read(event.getArguments().getInt(StyleSpecialSkill.HELD));
-        boolean waits = moveAsked(patch, held).filter(move -> !SpecialCooldowns.isReady(patch.getOriginal(), move)).isPresent();
-        if (SpecialRules.isGone(patch.isLogicalClient(), waits || patch.getEntityState().getLevel() < AFTER_THE_BLOW && Chasing.willHaveToWait(patch, held),
+        // What the key gives now has to wait, or what it will give once the hit he is in has landed.
+        boolean waits = moveAsked(patch, held).filter(move -> !SpecialCooldowns.isReady(patch.getOriginal(), move)).isPresent()
+            || patch.getEntityState().getLevel() < AFTER_THE_BLOW && Chasing.willHaveToWait(patch, held);
+        tellsItIsNotReady(patch, waits);
+        if (SpecialRules.isGone(patch.isLogicalClient(), waits,
                 patch.getEntityState().canUseSkill() && moveNow(patch, held).isEmpty() && Chasing.isInASeries(patch))) {
             event.cancel();
+        }
+    }
+
+    /** The tick of his own life at which the player of this client last heard that a special is not ready. Only his own presses are counted here. */
+    private static int notReadyHeardAt = Integer.MIN_VALUE;
+
+    /**
+     * The player's own client. He pressed for a special that waits, or early for one that will have to: two dull knocks, for him alone, where the
+     * cooldown is what keeps the special from beginning ({@link SpecialRules#tellsItIsNotReady}). The client plays it, because only it sees every press: one that gives nothing is
+     * never sent to the server. No client-only class is used, so a dedicated server may load this.
+     */
+    private static void tellsItIsNotReady(PlayerPatch<?> patch, boolean waits) {
+        Player player = patch.getOriginal();
+        if (!player.isLocalPlayer()) {
+            return;
+        }
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        // Out of the landing of a leap the next leap may begin, so there the cooldown alone is in its way.
+        boolean inASpecial = !playing.isEnd() && playing.getRealAnimation().get() instanceof SpecialAnimation
+            && goesOnNow(patch) != GoesOn.LEAP && !patch.getEntityState().canUseSkill();
+        boolean free = !FlashHold.isHeld(player) && !waitsForTheLanding(patch)
+            && (patch.getEntityState().canUseSkill() || patch.getEntityState().getLevel() > 0);
+        // A new player object, after a death or in another world, counts its ticks from the start again.
+        long since = notReadyHeardAt == Integer.MIN_VALUE ? -1 : (long) player.tickCount - notReadyHeardAt;
+        if (SpecialRules.tellsItIsNotReady(waits, inASpecial, free, since, Math.round(SorceryConfig.SPECIAL.notReadySoundSeconds.get() * 20.0))) {
+            notReadyHeardAt = player.tickCount;
+            player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), SorcerySounds.SPECIAL_NOT_READY.get(), player.getSoundSource(), 1.0F, 1.0F, false);
         }
     }
 

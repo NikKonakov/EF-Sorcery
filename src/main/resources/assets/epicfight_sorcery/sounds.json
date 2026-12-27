@@ -368,6 +368,12 @@
       "epicfight_sorcery:focus/refused"
     ]
   },
+  "special.not_ready": {
+    "subtitle": "subtitles.epicfight_sorcery.special.not_ready",
+    "sounds": [
+      "epicfight_sorcery:special/not_ready"
+    ]
+  },
   "energy.voice_hold": {
     "subtitle": "subtitles.epicfight_sorcery.energy.voice",
     "sounds": [

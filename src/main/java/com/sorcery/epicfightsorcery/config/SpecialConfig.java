@@ -61,6 +61,7 @@ public final class SpecialConfig {
     public final ModConfigSpec.DoubleValue axeRadius;
     public final ModConfigSpec.DoubleValue axeMissHurts;
     public final ModConfigSpec.DoubleValue backKickStamina;
+    public final ModConfigSpec.DoubleValue notReadySoundSeconds;
     public final ModConfigSpec.DoubleValue finalBlowBreakOffSeconds;
     public final ModConfigSpec.DoubleValue finalBlowFeintSeconds;
     private final ModConfigSpec.DoubleValue returnCatchUp;
@@ -162,6 +163,10 @@ public final class SpecialConfig {
             cooldowns.put(move, file.track(builder.defineInRange(cooldownKey(move), SpecialCooldown.DEFAULT_SECONDS, 0.0, 60.0)));
         }
         builder.pop();
+        notReadySoundSeconds = file.track(builder
+            .comment("A press of the special key for a special that still waits for its cooldown is heard by the player as two dull knocks. So many seconds",
+                "pass at least before it is heard again, or a key that is hammered in a series would rattle. 0 = at every such press.")
+            .defineInRange("notReadySoundSeconds", 0.5, 0.0, 5.0));
         waveRadius = file.track(builder
             .comment("Blocks from the middle of the Powerhouse's blows on the floor (standing, and the elbow drop) within which their splash reaches enemies.")
             .defineInRange("waveRadius", 3.0, 0.0, 16.0));

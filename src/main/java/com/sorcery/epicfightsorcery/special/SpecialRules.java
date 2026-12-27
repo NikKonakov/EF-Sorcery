@@ -191,6 +191,21 @@ public final class SpecialRules {
     }
 
     /**
+     * Does a press of the special key tell him that the special is not ready? Only when its cooldown is what keeps it from beginning, so that
+     * the sound means one thing: not in the middle of a special of his own, not while something else holds him, and not more often than
+     * the pause, or a key that is hammered would rattle.
+     *
+     * @param waits      the special this key asks for waits for its cooldown, or will have to when the hit he is in has landed
+     * @param inASpecial a special of his own still runs and lets nothing follow yet: the key gives nothing because he is busy
+     * @param free       he could begin a move now: he is free, or in a blow of his own
+     * @param ticksSince ticks since it was last heard; anything below 0 means never, or by a player object from before
+     * @param pauseTicks the shortest time between two of them
+     */
+    public static boolean tellsItIsNotReady(boolean waits, boolean inASpecial, boolean free, long ticksSince, long pauseTicks) {
+        return waits && !inASpecial && free && (ticksSince < 0 || ticksSince >= pauseTicks);
+    }
+
+    /**
      * Every ordinary special of a style, each once: what the key gives standing, out of a run and in the air, with any
      * movement key, then what it gives after a hit ({@link FollowUps}). A move that is put aside is not among them, nor is Base's
      * stance: its blows are those of Return Blow ({@link SpecialMove#strikesAs}). A leap
