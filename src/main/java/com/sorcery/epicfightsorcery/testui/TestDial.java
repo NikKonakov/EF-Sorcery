@@ -28,6 +28,8 @@ public enum TestDial {
         Unit.SECONDS, () -> List.of(SorceryConfig.DIVERGENT.holdAfterHitSeconds), 0.0, 2.0, 0.1),
     HIT_BOX("hitbox", "Hit box size", "How far round the fist or the foot an ordinary hit meets somebody, in every style. F3 + B shows the boxes. Of the specials only the Lariat follows",
         Unit.TIMES, () -> List.of(SorceryConfig.STYLE.hitBoxTimes), 0.75, 1.5, 0.05),
+    TRICKSTER_BESIDE("beside", "Trickster, beside", "How far beside your line of sight all four hits of the Trickster's series still meet somebody. His steps end beside him. 0 = he walks past, as before",
+        Unit.BLOCKS, () -> List.of(SorceryConfig.STYLE.foldingMeetsBeside), 0.0, 1.2, 0.1),
     THROW("throw", "Throw distance", "How far the last hit of a series, the Zone and every special send an enemy",
         Unit.TIMES, SorceryConfig::throwDistances, 0.0, 2.0, 0.1),
     LARIAT("lariat", "Lariat flight", "How far the Powerhouse flies in his Lariat. Before this wind-up it was 2.3 blocks",

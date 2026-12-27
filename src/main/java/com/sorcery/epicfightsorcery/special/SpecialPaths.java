@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -114,6 +115,15 @@ public final class SpecialPaths {
      */
     public static MoveCoordSetter endsInFront(float until, float standOff) {
         return way(until, standOff, () -> 0.0F, true, false, null);
+    }
+
+    /**
+     * The same, and an enemy beside the line is in the way too: he does not walk past whom the next blows are meant for.
+     *
+     * @param beside blocks from the line to that one's middle; asked while the clip plays, because it is a config value. 0 = the way is as drawn
+     */
+    public static MoveCoordSetter endsBeside(float until, float standOff, DoubleSupplier beside) {
+        return way(until, standOff, () -> 0.0F, true, false, null, beside);
     }
 
     /**
@@ -473,6 +483,12 @@ public final class SpecialPaths {
 
     private static MoveCoordSetter way(float hitTime, float standOff, Supplier<Float> most, boolean staysThere,
                                        boolean keepsTheStepBack, @Nullable OffTheFloor jump) {
+        return way(hitTime, standOff, most, staysThere, keepsTheStepBack, jump, null);
+    }
+
+    /** @param beside so far to a side of the line an enemy is still in the way; null = whoever is in the way of his body, also a pet or a villager */
+    private static MoveCoordSetter way(float hitTime, float standOff, Supplier<Float> most, boolean staysThere,
+                                   boolean keepsTheStepBack, @Nullable OffTheFloor jump, @Nullable DoubleSupplier beside) {
         return (self, patch, sheet) -> {
             TransformSheet path = self.getCoord().copyAll();
             if (!self.isLinkAnimation()) {
@@ -486,8 +502,8 @@ public final class SpecialPaths {
                 // A jump is not cut short by somebody who was dead before it: he counts only when it is over.
                 AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
                 boolean landed = jump != null && playing.getAnimation().get() == self && playing.getElapsedTime() >= jump.until();
-                Ahead somebody = first(patch.getOriginal(), from, patch.getYRot(), way + standOff,
-                    other -> other.isAlive() || keepsTheStepBack || landed);
+                Ahead somebody = first(patch.getOriginal(), from, patch.getYRot(), way + standOff, beside == null ? CORRIDOR : beside.getAsDouble(),
+                    other -> (other.isAlive() || keepsTheStepBack || landed) && (beside == null || isWorthAChase(patch, other)));
                 double distance = somebody == null ? Double.POSITIVE_INFINITY : somebody.blocks();
                 float share = SpecialRules.shareOfTheWay((float) distance, way, standOff);
                 float extra = share < 1.0F || !(further > 0.0F) ? 0.0F : SpecialRules.extraWay((float) distanceToFirst(patch.getOriginal(), from,
@@ -514,7 +530,7 @@ public final class SpecialPaths {
      * Is this somebody to leap after? A monster, a player, or whoever the player aims at. It runs on
      * the player's own client, which does not know whom a mob is angry at.
      */
-    static boolean isWorthAChase(LivingEntityPatch<?> patch, LivingEntity other) {
+    public static boolean isWorthAChase(LivingEntityPatch<?> patch, LivingEntity other) {
         return other instanceof Enemy || other instanceof Player || other == patch.getTarget();
     }
 
@@ -618,6 +634,13 @@ public final class SpecialPaths {
     /** The yaw at which one looks at the other. */
     public static float yawTo(Entity from, Entity to) {
         return (float) Math.toDegrees(Mth.atan2(to.getZ() - from.getZ(), to.getX() - from.getX())) - 90.0F;
+    }
+
+    /** Blocks from the middle of this one to the line on which the mover goes. */
+    public static double aside(LivingEntity mover, float yaw, LivingEntity other) {
+        Vec3 ahead = ahead(yaw);
+        Vec3 to = other.position().subtract(mover.position());
+        return Math.abs(to.x * ahead.z - to.z * ahead.x);
     }
 
     /** Blocks along the line to the nearest living thing on it that counts; infinite when nobody is there. */

@@ -273,6 +273,7 @@ class SorceryConfigTest {
         keys.put("style.hitPauseSeconds", 0.5);
         keys.put("style.hitsReachDownToBlocks", 0.1);
         keys.put("style.hitBoxTimes", 1.0);
+        keys.put("style.tricksterMeetsBesideBlocks", 0.9);
         keys.put("style.lightFliesAtMostTimes", 1.5);
         keys.put("style.killingBlowThrowsTimes", 1.5);
         // The author: "a little endlag after the end of the combo". The length is a first guess.

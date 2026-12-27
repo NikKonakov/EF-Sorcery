@@ -43,6 +43,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
@@ -883,6 +884,85 @@ public final class StyleHitGameTests {
             places.add(player.getZ() - SpecialMoveGameTests.RUNWAY.z);
         }
         return places;
+    }
+
+    /**
+     * The Trickster's four hits in a row at somebody who stands beside his line of sight (the author, Dec 27: "if the enemy is clearly to the left, it is quite
+     * easy to miss"). All four meet him, to the left and to the right. With the setting at 0 the steps carry him past, as before, and somebody further
+     * aside than the setting says does not stop him.
+     */
+    @GameTest(template = "empty")
+    public static void theTricksterDoesNotWalkPastWhoStandsBesideHim(GameTestHelper helper) {
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_beside", FightingStyle.FOLDING);
+        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+        double before = SorceryConfig.STYLE.foldingMeetsBeside.get();
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 12, null);
+        try {
+            for (double ahead : new double[] {1.0, 1.5}) {
+                for (double aside : new double[] {0.8, 0.0, -0.8}) {
+                    SorceryConfig.STYLE.foldingMeetsBeside.set(0.9);
+                    for (boolean looksAtHim : new boolean[] {false, true}) {
+                        String met = series(helper, patch, aside, ahead, looksAtHim);
+                        if (!met.equals("1111")) {
+                            wrong.add(aside + " to the left and " + ahead + " ahead, his target " + looksAtHim + ", the four hits met him " + met);
+                        }
+                    }
+                    SorceryConfig.STYLE.foldingMeetsBeside.set(0.0);
+                    String without = series(helper, patch, aside, ahead, false);
+                    if (aside != 0.0 && without.endsWith("11")) {
+                        wrong.add("switched off, " + aside + " to the left and " + ahead + " ahead they met him " + without);
+                    }
+                }
+                SorceryConfig.STYLE.foldingMeetsBeside.set(0.9);
+                String far = series(helper, patch, 1.35, ahead, false);
+                if (far.endsWith("1") || far.charAt(2) == '1') {
+                    wrong.add("too far aside, 1.35 to the left and " + ahead + " ahead, they met him " + far);
+                }
+            }
+        } finally {
+            SorceryConfig.STYLE.foldingMeetsBeside.set(before);
+            SpecialMoveGameTests.runway(helper, Blocks.AIR, 12, null);
+            SorceryPlayers.get(player).reset();
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Plays the Trickster's series along the runway, each hit as soon as the window of the one before has closed. A 1 for every hit that hurt him, a 0 for the others. */
+    private static String series(GameTestHelper helper, ServerPlayerPatch patch, double left, double ahead, boolean looksAtHim) {
+        ServerPlayer player = patch.getOriginal();
+        Vec3 place = SpecialMoveGameTests.RUNWAY.add(left, 0.0, ahead);
+        Mob husk = stands(helper, ahead);
+        husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000.0);
+        husk.setHealth(1000.0F);
+        player.setPos(SpecialMoveGameTests.RUNWAY);
+        player.setOnGround(true);
+        patch.setModelYRot(0.0F, false);
+        // Epic Fight tells the server whom the player has looked at, and keeps that one for a while.
+        patch.setAttackTarget(looksAtHim ? husk : null);
+        StringBuilder met = new StringBuilder();
+        for (AnimationAccessor<ComboAttackAnimation> hit : SorceryStyleHits.of(FightingStyle.FOLDING).combo()) {
+            // A blow moves him: he stands where he stood again.
+            husk.setPos(place);
+            float health = husk.getHealth();
+            patch.preTick();
+            patch.playAnimationSynchronized(hit, 0.0F);
+            AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+            SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
+            float closes = hit.get().phases[0].contact + TICK;
+            for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && SpecialMoveGameTests.plays(patch, hit)
+                    && (playing.getAnimation().get().isLinkAnimation() || playing.getElapsedTime() < closes); tick++) {
+                patch.preTick();
+                if (SpecialMoveGameTests.plays(patch, hit)) {
+                    traveller.go(patch, hit.get());
+                }
+            }
+            met.append(husk.getHealth() < health ? '1' : '0');
+        }
+        patch.setAttackTarget(null);
+        husk.discard();
+        return met.toString();
     }
 
     /**

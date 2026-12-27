@@ -26,6 +26,7 @@ public final class StyleConfig {
     public final ModConfigSpec.DoubleValue hitPauseSeconds;
     public final ModConfigSpec.DoubleValue hitsDownTo;
     public final ModConfigSpec.DoubleValue hitBoxTimes;
+    public final ModConfigSpec.DoubleValue foldingMeetsBeside;
     public final ModConfigSpec.DoubleValue lightFlyTimes;
     public final ModConfigSpec.DoubleValue killingBlowTimes;
     public final ModConfigSpec.DoubleValue seriesEndlagSeconds;
@@ -148,6 +149,9 @@ public final class StyleConfig {
             "1.0 = as drawn. Larger, a hit also meets who stands a little beside the fist; behind the fighter it never meets more than at 1.0. Of the specials only the Powerhouse's Lariat follows it.",
             "The Zone and all others have areas of their own.")
             .defineInRange("hitBoxTimes", 1.0, 0.75, 1.5));
+        foldingMeetsBeside = file.track(builder.comment("The Trickster's series, blocks: somebody whose middle is up to so far beside his line of sight is met by all four hits. His steps",
+            "end beside such a one instead of carrying him past, and the third hit reaches so far to the left. 0 = as before, his steps carry him past such a one.")
+            .defineInRange("tricksterMeetsBesideBlocks", 0.9, 0.0, 1.2));
         lightFlyTimes = file.track(builder.comment("Nobody whom a blow throws flies more than so many times as far as a zombie, however light he is: slimes, silverfish, chickens.",
             "Epic Fight alone sends the smallest slime twenty times as far. A blow after which the attack goes on throws nobody further than a zombie.")
             .defineInRange("lightFliesAtMostTimes", 1.5, 1.0, 20.0));
