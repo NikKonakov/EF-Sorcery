@@ -13,7 +13,8 @@ import net.minecraft.resources.ResourceLocation;
  * that every effect of a frame is drawn in one go, however many there are.
  * <p>
  * It is pixel art without half transparent pixels: an effect goes away by getting smaller and by tearing into pixels, never by
- * fading. So nothing has to be sorted by its distance, and it looks like a part of the game's world.
+ * fading. So nothing has to be sorted by its distance, and it looks like a part of the game's world. Only an afterimage is seen through
+ * ({@link #SEEN_THROUGH}).
  */
 final class EffectSheet extends RenderType {
 
@@ -25,14 +26,20 @@ final class EffectSheet extends RenderType {
      * How the sheet is drawn: with the shader of the game's particles, which shader packs know too, seen from both sides, and
      * hidden by what stands before it.
      */
-    static final RenderType RENDER_TYPE = create(EpicFightSorcery.MOD_ID + ":effects", DefaultVertexFormat.PARTICLE, VertexFormat.Mode.QUADS, 1536, false, false,
-        CompositeState.builder()
-            .setShaderState(new ShaderStateShard(GameRenderer::getParticleShader))
-            .setTextureState(new TextureStateShard(FILE, false, false))
-            .setTransparencyState(NO_TRANSPARENCY)
-            .setCullState(NO_CULL)
-            .setLightmapState(LIGHTMAP)
-            .createCompositeState(false));
+    static final RenderType RENDER_TYPE = drawn("effects", false);
+    /** The same for what the world is seen through; the game puts the nearest side last. */
+    static final RenderType SEEN_THROUGH = drawn("effects_seen_through", true);
+
+    private static RenderType drawn(String name, boolean isSeenThrough) {
+        return create(EpicFightSorcery.MOD_ID + ":" + name, DefaultVertexFormat.PARTICLE, VertexFormat.Mode.QUADS, 1536, false, isSeenThrough,
+            CompositeState.builder()
+                .setShaderState(new ShaderStateShard(GameRenderer::getParticleShader))
+                .setTextureState(new TextureStateShard(FILE, false, false))
+                .setTransparencyState(isSeenThrough ? TRANSLUCENT_TRANSPARENCY : NO_TRANSPARENCY)
+                .setCullState(NO_CULL)
+                .setLightmapState(LIGHTMAP)
+                .createCompositeState(false));
+    }
 
     /** A place in the sheet, in shares of its width and height. */
     record Cell(float left, float top, float right, float bottom) {

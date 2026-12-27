@@ -64,8 +64,13 @@ record BodyShape(Vec3 feet, List<Matrix4f> parts) {
 
     /** The middle of a part, so many blocks along its joint. */
     Vec3 place(int part, double along) {
+        return place(part, 0.0, along);
+    }
+
+    /** @param across so many blocks to the side of its middle, along its own x */
+    Vec3 place(int part, double across, double along) {
         double leans = LimbPlace.leans(PARTS.get(part).joint()) * along;
-        return feet.add(new Vec3(parts.get(part).transformPosition(new Vector3f(0.0F, (float) along, (float) leans))));
+        return feet.add(new Vec3(parts.get(part).transformPosition(new Vector3f((float) across, (float) along, (float) leans))));
     }
 
     Quaternionf turned(int part) {

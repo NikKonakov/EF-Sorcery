@@ -138,7 +138,7 @@ final class TestTools {
             .row("Energy", List.of(EffectSwitches.AURA.button(), EffectSwitches.AURA_IN_MOVES.button(), EffectSwitches.BODY_FIRE.button(), EffectSwitches.ENERGY_EDGE.button()))
             .row("Skills", List.of(EffectSwitches.SKILL_KEY.button(), EffectSwitches.OUTBURST.button(), EffectSwitches.THORNS.button(), EffectSwitches.BREAK_FREE.button()))
             .row("", List.of(EffectSwitches.QUICK_LEGS.button(), EffectSwitches.REDIRECT.button(), EffectSwitches.REBOUND.button(), EffectSwitches.BORROWED_TIME.button()))
-            .row("", List.of(EffectSwitches.PIERCE.button(), EffectSwitches.RICOCHET.button(), EffectSwitches.RUBBLE.button()))
+            .row("", List.of(EffectSwitches.PIERCE.button(), EffectSwitches.RICOCHET.button(), EffectSwitches.RUBBLE.button(), EffectSwitches.AFTERIMAGE.button()))
             .row("Yourself", List.of(EffectSwitches.HEART.button(), EffectSwitches.COLORS.button(), EffectSwitches.SIDE.button(), EffectSwitches.PUSH.button()))
             .row("Black Flash", List.of(EffectSwitches.FLASH.button(), EffectSwitches.FLASH_VIEW.button(), EffectSwitches.FLASH_SPARKS.button(), EffectSwitches.ZONE_WINGS.button()))
             .row("", List.of(EffectSwitches.FLASH_GAUGE.button(), EffectSwitches.FLASH_SIDES.button()))

@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.client.SkillKeyClient;
 import com.sorcery.epicfightsorcery.client.book.BookKeys;
 import com.sorcery.epicfightsorcery.client.book.SorceryBookScreen;
 import com.sorcery.epicfightsorcery.client.charge.ChargeKey;
+import com.sorcery.epicfightsorcery.client.fx.Afterimage;
 import com.sorcery.epicfightsorcery.client.fx.BlackFlashView;
 import com.sorcery.epicfightsorcery.client.testui.TestUiClient;
 import com.sorcery.epicfightsorcery.client.ui.ArrangeScreen;
@@ -106,6 +107,7 @@ final class ClientCheckStory {
         }
         story.timedHit();
         story.answerStance();
+        story.vanishes();
         story.guards();
         story.placesOfTheCamera();
         story.skillsOfTheEnergy();
@@ -285,6 +287,27 @@ final class ClientCheckStory {
         check.pictures("answer-stance-catches");
         check.until("the hit of answer-stance", 2 * SECOND, this::isStruck);
         burst("answer-stance");
+        check.pause(2 * SECOND);
+    }
+
+    /** The Brawler runs at an enemy and is gone. His image stands for a moment only, so the ticks are slow while it does. */
+    private void vanishes() {
+        check.command("sorcery style " + FightingStyle.STEP_IN.commandWord());
+        meets(A_RUN_AWAY);
+        check.hold(ChargeKey.CHARGE);
+        check.hold(GAME.options.keyUp);
+        check.hold(GAME.options.keySprint);
+        check.pause(12);
+        check.letGo(GAME.options.keySprint);
+        check.hold(ATTACK);
+        check.pause(LONG_PRESS);
+        check.letGo(ATTACK);
+        check.letGo(GAME.options.keyUp);
+        check.command("tick rate 4");
+        check.pictureOf("afterimage", 2 * SECOND, Afterimage::isSeen);
+        check.pictures("afterimage-later");
+        check.command("tick rate 20");
+        check.letGo(ChargeKey.CHARGE);
         check.pause(2 * SECOND);
     }
 

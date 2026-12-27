@@ -68,6 +68,7 @@ public final class SpecialFxClient {
         DefenseStep.onClient(DodgeCast::remember);
         NeoForge.EVENT_BUS.addListener(SwitchedSounds::onSound);
         NeoForge.EVENT_BUS.addListener(StoppedShot::onImpact);
+        NeoForge.EVENT_BUS.addListener(Afterimage::onRenderLevel);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
             SkillKeySign.onClientTick();
             AuraInMoves.onClientTick();
@@ -80,6 +81,7 @@ public final class SpecialFxClient {
             BlowLedAway.forgetAll();
             AuraInMoves.forgetAll();
             BurningBody.forgetAll();
+            Afterimage.forgetAll();
             ZoneWings.forgetAll();
             RubbleEnergy.forgetAll();
         });

@@ -55,9 +55,14 @@ final class Brush {
     /** One of the game's own blocks, smaller. */
     private record Small(BlockState state, Level level, Vec3 middle, double size, Quaternionf turned, int light) {}
 
-    private final VertexConsumer corners;
+    /** A block of an effect through which the world is seen. @param opaque from 0, not to be seen, to 1 */
+    private record SeenThrough(Vec3 middle, Vector3f size, Quaternionf turned, EffectColors colors, int brighter, double opaque) {}
+
+    private VertexConsumer corners;
+    private int alpha = 0xFF;
     /** They have another picture than everything else here, so they are drawn together at the end. */
     private final List<Small> gameBlocks = new ArrayList<>();
+    private final List<SeenThrough> seenThrough = new ArrayList<>();
     private final Vec3 eye;
     private final Vec3 ahead;
     private final Vec3 up;
@@ -181,7 +186,16 @@ final class Brush {
      */
     void block(Vec3 middle, double size, double height, Quaternionf turned, IntUnaryOperator colors, int light) {
         box(middle, new Vector3f((float) size, (float) height, (float) size), turned,
-            looks -> colors.applyAsInt(looks.y > 0.5F ? 4 : new Vec3(looks).dot(right) < 0.0 ? 3 : 2), light, false);
+            looks -> colors.applyAsInt(brightnessOf(looks)), light, false);
+    }
+
+    private int brightnessOf(Vector3f looks) {
+        return looks.y > 0.5F ? 4 : new Vec3(looks).dot(right) < 0.0 ? 3 : 2;
+    }
+
+    /** A block through which the world is seen. @param size along its own x, y and z @param opaque from 0, not to be seen, to 1 */
+    void seenThrough(Vec3 middle, Vector3f size, Quaternionf turned, EffectColors colors, int brighter, double opaque) {
+        seenThrough.add(new SeenThrough(middle, size, turned, colors, brighter, opaque));
     }
 
     /** A block of the game with its own picture, such as a piece of the stone that breaks. @param light of the place it is in, as the game packs it */
@@ -189,11 +203,22 @@ final class Brush {
         gameBlocks.add(new Small(state, level, middle, size, turned, light));
     }
 
-    /** Draws the blocks of the game. Call it once, after everything else of this picture was handed to the game. */
+    /** Draws the blocks of the game, and after them what is seen through. Call it once, after everything else of this picture was handed to the game. */
     void finish(MultiBufferSource.BufferSource buffers) {
-        if (gameBlocks.isEmpty()) {
-            return;
+        if (!gameBlocks.isEmpty()) {
+            gameBlocks(buffers);
         }
+        if (!seenThrough.isEmpty()) {
+            corners = buffers.getBuffer(EffectSheet.SEEN_THROUGH);
+            for (SeenThrough block : seenThrough) {
+                alpha = (int) Math.round(255.0 * block.opaque());
+                box(block.middle(), block.size(), block.turned(), looks -> block.colors().at(brightnessOf(looks) + block.brighter()), LightTexture.FULL_BRIGHT, false);
+            }
+            buffers.endBatch(EffectSheet.SEEN_THROUGH);
+        }
+    }
+
+    private void gameBlocks(MultiBufferSource.BufferSource buffers) {
         PoseStack pose = new PoseStack();
         for (Small block : gameBlocks) {
             pose.pushPose();
@@ -431,6 +456,6 @@ final class Brush {
 
     private void corner(Vec3 place, float u, float v, int color, int light) {
         corners.addVertex((float) (place.x - eye.x), (float) (place.y - eye.y), (float) (place.z - eye.z))
-            .setUv(u, v).setColor(0xFF000000 | color).setLight(light);
+            .setUv(u, v).setColor(alpha << 24 | color & 0xFFFFFF).setLight(light);
     }
 }
