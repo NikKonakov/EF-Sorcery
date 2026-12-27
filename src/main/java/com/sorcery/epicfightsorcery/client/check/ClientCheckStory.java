@@ -79,6 +79,7 @@ final class ClientCheckStory {
     private final ClientCheck check;
     /** The health of the enemy when a blow began. */
     private float healthBefore;
+    private float zoneBefore;
 
     private ClientCheckStory(ClientCheck check) {
         this.check = check;
@@ -422,10 +423,20 @@ final class ClientCheckStory {
         check.until("the Zone", 3 * SECOND, () -> SorceryPlayers.view(GAME.player).inZone());
         check.pause(SECOND);
         check.pictures("zone");
+        meets();
+        check.run("remembers the Zone", () -> zoneBefore = secondsOfTheZone());
+        check.hold(ChargeKey.CHARGE);
+        special("black-flash-in-the-zone", 6 * SECOND);
+        check.letGo(ChargeKey.CHARGE);
+        check.until("the longer Zone after a second Black Flash", 3 * SECOND, () -> secondsOfTheZone() > zoneBefore);
         check.command("sorcery test gauge");
-        check.pause(3 * SECOND);
+        check.until("the end of the Zone", 40 * SECOND, () -> !SorceryPlayers.view(GAME.player).inZone());
         check.command("sorcery test camera");
         check.command(CLEAR);
+    }
+
+    private static float secondsOfTheZone() {
+        return SorceryPlayers.view(GAME.player).zone().secondsLeft(GAME.level.getGameTime());
     }
 
     private void moves() {
