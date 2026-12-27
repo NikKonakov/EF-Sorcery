@@ -257,6 +257,8 @@ public final class UntouchableGameTests {
         table.put(SorcerySpecials.RETURN_BLOW_AFTER_THE_CATCH, Untouchable.withSomebodyThereFrom(0.0F));
         table.put(SorcerySpecials.SLIDE_KICK, Untouchable.ALL_OF_IT);
         table.put(SorcerySpecials.COUNTER_ANSWER, Untouchable.ALL_OF_IT);
+        table.put(SorcerySpecials.COUNTER_LUNGE, Untouchable.ALL_OF_IT);
+        table.put(SorcerySpecials.COUNTER_BEHIND_HOOK, Untouchable.ALL_OF_IT);
         table.put(SorcerySpecials.BRACE_ANSWER_STRIKE, Untouchable.ALL_OF_IT);
         table.put(SorcerySpecials.DROPKICK_CHASE, Untouchable.ALL_OF_IT);
         table.put(SorcerySpecials.GROUND_WAVE, Untouchable.ALL_OF_IT);

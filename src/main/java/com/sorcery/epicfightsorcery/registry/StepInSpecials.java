@@ -276,12 +276,12 @@ public final class StepInSpecials {
 
     /**
      * He has come out behind whoever shot, with the right fist far behind him, and one long step takes the whole body through it. Drawn for somebody 3.5
-     * blocks away; the step alone is made longer or shorter.
+     * blocks away; the step alone is made longer or shorter. It is the second part of the answer: nothing gets at him before the blow has landed or gone past.
      */
     static SpecialAnimation lungeFromBehind(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.COUNTER_LUNGE, SHOT_LUNGE_STEPS, 0.420F, 0.500F, 0.880F, 0.940F);
         return stopsAtEdges(new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.COUNTER_SHOT), SpecialAims::strikeInTheRush,
-            strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolR))),
+            strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolR))).untouchable(Untouchable.ALL_OF_IT),
             SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(SHOT_LUNGE_STEPS, timing.strikes()), SHOT_LUNGE_ARRIVES, LUNGE_STANDS_OFF, () -> LEAPS_FURTHER));
     }
 
@@ -292,7 +292,7 @@ public final class StepInSpecials {
     static SpecialAnimation hookFromBehind(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.COUNTER_BEHIND_HOOK, SHOT_HOOK_WAITS, 0.330F, 0.410F, 0.860F, 0.980F);
         return stopsAtEdges(new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.COUNTER_SHOT), SpecialAims::strikeInTheRush,
-            strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolL))),
+            strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolL))).untouchable(Untouchable.ALL_OF_IT),
             SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(SHOT_HOOK_STEPS, timing.strikes()), SHOT_HOOK_ARRIVES, HOOK_STANDS_OFF, () -> LEAPS_FURTHER));
     }
 

@@ -34,6 +34,7 @@ import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationPlayer;
+import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -73,6 +74,9 @@ public final class ShotAnswerGameTests {
         private boolean wasHit;
         private Vec3 cameOut = Vec3.ZERO;
         private float gaugeLeft;
+        /** Ticks between the moment he has come out and his blow, and in how many of them something could have broken it off. */
+        private int onHisWay;
+        private int couldBeStopped;
 
         private Run(GameTestHelper helper, StyleStep step) {
             this.helper = helper;
@@ -141,6 +145,13 @@ public final class ShotAnswerGameTests {
                     hooked = true;
                     traveller.go(patch, SorcerySpecials.COUNTER_BEHIND_HOOK.get());
                 }
+                if ((lunged || hooked) && taken() == 0.0F && !SpecialMoves.moveRunning(player).isEmpty()) {
+                    onHisWay++;
+                    EntityState state = patch.getEntityState();
+                    boolean open = SpecialMoveGameTests.stunsHim(patch) || patch.tryHurt(player.damageSources().generic(), 1.0F).resultType.dealtDamage()
+                        || !state.movementLocked() || state.canUseSkill() || state.canBasicAttack();
+                    couldBeStopped += open ? 1 : 0;
+                }
                 wasABlackFlash |= shooter != null && FlashHold.isHeld(shooter);
                 SpecialMoves.tick(patch);
                 slipped |= SpecialMoveGameTests.plays(patch, SorcerySpecials.COUNTER_SLIPS_A_SHOT);
@@ -208,6 +219,20 @@ public final class ShotAnswerGameTests {
             check("from " + away, !run.wasHit && run.slipped && run.gone && run.lunged && run.came() > away + 3.2 && run.came() < away + 3.8
                 && run.taken() > 0.0F && run.shooter.getZ() - SpecialMoveGameTests.RUNWAY.z < away - 1.0 && run.focus() < 0.002F, run, wrong);
         }
+        succeed(helper, wrong);
+    }
+
+    /** From the moment he has come out until the blow has landed nothing breaks it off: no blow at him, and none of his own keys. With a full gauge neither. */
+    @GameTest(template = "empty")
+    public static void onceHeHasComeOutTheBlowComes(GameTestHelper helper) {
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, LONG, null);
+        List<String> wrong = new ArrayList<>();
+        Run lunge = new Run(helper, StyleStep.MASTERY).shooterAt(8.0, 0.0).play(0.5);
+        check("the lunge, open in " + lunge.couldBeStopped + " of " + lunge.onHisWay + " ticks", lunge.lunged && lunge.onHisWay > 4 && lunge.couldBeStopped == 0
+            && lunge.taken() > 0.0F, lunge, wrong);
+        Run hook = withAFullGauge(helper, StyleStep.BLACK_FLASH, true);
+        check("the hook, open in " + hook.couldBeStopped + " of " + hook.onHisWay + " ticks", hook.hooked && hook.onHisWay > 4 && hook.couldBeStopped == 0
+            && hook.taken() > 0.0F, hook, wrong);
         succeed(helper, wrong);
     }
 
