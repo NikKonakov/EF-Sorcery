@@ -90,6 +90,15 @@ public final class RunAim {
      * @param reach blocks up to which the hit reaches somebody straight ahead
      */
     static Optional<LivingEntity> picks(ServerPlayer player, double reach) {
+        Optional<LivingEntity> enemy = whomItGoesAt(player, reach);
+        if (given == null) {
+            enemy.ifPresent(other -> FightLog.note(player, "The hit out of a sprint goes at " + other.getName().getString() + "."));
+        }
+        return enemy;
+    }
+
+    /** The same as a question: nothing is written down. */
+    static Optional<LivingEntity> whomItGoesAt(ServerPlayer player, double reach) {
         if (isOffForTest(player) || asksForEnergy(player)) {
             return Optional.empty();
         }
@@ -101,10 +110,8 @@ public final class RunAim {
             return Optional.empty();
         }
         double blocks = SorceryConfig.STYLE.sprintAimBlocks.get();
-        Optional<LivingEntity> enemy = player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(blocks),
+        return player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(blocks),
             other -> mayBeAimedAt(player, other)).stream().min(Comparator.comparingDouble(other -> Math.abs(aside(player, other))));
-        enemy.ifPresent(other -> FightLog.note(player, "The hit out of a sprint goes at " + other.getName().getString() + "."));
-        return enemy;
     }
 
     private static boolean mayBeAimedAt(ServerPlayer player, LivingEntity other) {

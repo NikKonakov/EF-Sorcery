@@ -9,16 +9,19 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.fist.RamFromAfar;
 import com.sorcery.epicfightsorcery.fist.RunAim;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialRules;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
@@ -27,6 +30,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
+import yesman.epicfight.registry.entries.EpicFightSkills;
+import yesman.epicfight.skill.SkillContainer;
+import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -115,6 +123,58 @@ public final class RunAimGameTests {
         leave(helper, patch);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /** A click out of a run. Right in front of somebody the Powerhouse gives his ordinary first hit, and further away the ram; the others always give theirs. */
+    @GameTest(template = "empty")
+    public static void theRamComesOnlyFromAfar(GameTestHelper helper) {
+        ServerPlayerPatch patch = runner(helper, "sorcery_test_ram_from_afar", FightingStyle.BRACED);
+        ServerPlayer player = patch.getOriginal();
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            SorceryPlayers.get(player).setFightingStyle(style);
+            boolean rams = style != FightingStyle.BRACED;
+            clicksOutOfTheRun(helper, patch, style, new Vec3(0.0, 0.0, 1.8), rams, "somebody right in front of him", wrong);
+            clicksOutOfTheRun(helper, patch, style, new Vec3(0.0, 0.0, 4.0), true, "somebody four blocks away", wrong);
+            clicksOutOfTheRun(helper, patch, style, null, true, "nobody there", wrong);
+        }
+        SorceryPlayers.get(player).setFightingStyle(FightingStyle.BRACED);
+        RamFromAfar.toggleForTest(player);
+        clicksOutOfTheRun(helper, patch, FightingStyle.BRACED, new Vec3(0.0, 0.0, 1.8), true, "the switch is off", wrong);
+        RamFromAfar.toggleForTest(player);
+        patch.toVanillaMode(false);
+        leave(helper, patch);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static void clicksOutOfTheRun(GameTestHelper helper, ServerPlayerPatch patch, FightingStyle style, @Nullable Vec3 enemy, boolean outOfTheRun,
+                                          String when, List<String> wrong) {
+        ServerPlayer player = patch.getOriginal();
+        patch.toEpicFightMode(false);
+        SkillContainer punches = patch.getSkill(SkillSlots.COMBO_ATTACKS);
+        if (!punches.hasSkill()) {
+            punches.setSkill(EpicFightSkills.COMBO_ATTACKS.get());
+        }
+        punches.getDataManager().setData(EpicFightSkillDataKeys.COMBO_COUNTER, 0);
+        patch.playAnimationInstantly(Animations.BIPED_IDLE);
+        player.setPos(RUNWAY);
+        player.setOnGround(true);
+        player.setSprinting(true);
+        for (int tick = 0; tick <= SpecialRules.SPRINT_TICKS; tick++) {
+            patch.preTickServer();
+            patch.preTick();
+        }
+        Mob mob = enemy == null ? null : stands(helper, EntityType.HUSK, enemy);
+        punches.requestCasting(patch, new CompoundTag());
+        SorceryStyleHits.Hits hits = SorceryStyleHits.of(style);
+        if (!SpecialMoveGameTests.plays(patch, outOfTheRun ? hits.sprint() : hits.combo().getFirst())) {
+            wrong.add(style.id() + ", " + when + ": plays " + patch.getServerAnimator().animationPlayer.getRealAnimation().registryName());
+        }
+        player.setSprinting(false);
+        if (mob != null) {
+            mob.discard();
+        }
     }
 
     /** The one nearest to where he looks, though another one stands nearer to him; and the one at the side when he is alone. */

@@ -188,6 +188,16 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
         }
     }
 
+    /** Server, before the clip begins: is somebody so near that it would begin at the last of its later beginnings? */
+    boolean wouldBeginLatest(ServerPlayerPatch patch) {
+        if (this.run == null || this.run.later().isEmpty()) {
+            return false;
+        }
+        float yaw = RunAim.whomItGoesAt(patch.getOriginal(), this.run.reach(wholeClock()))
+            .map(there -> TurnRound.yawTo(patch.getOriginal().position(), there.position())).orElseGet(patch::getYRot);
+        return this.run.leavesOut(patch, yaw, wholeClock()) == this.run.later().getFirst().skips();
+    }
+
     /** Epic Fight writes "begin later" as a negative blend. */
     @Override
     public void setLinkAnimation(AssetAccessor<? extends DynamicAnimation> from, Pose startPose, boolean isOnSameLayer, float blend,

@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.defense.PerfectDodges;
 import com.sorcery.epicfightsorcery.energy.CursedRun;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.energy.Rubble;
+import com.sorcery.epicfightsorcery.fist.RamFromAfar;
 import com.sorcery.epicfightsorcery.fist.RunAim;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashStep;
@@ -109,6 +110,8 @@ public enum TestSwitch {
         player -> !CeGuard.isOffForTest(player), CeGuard::toggleForTest, CeGuard::isOffForTest),
     RUN_AIM("aim", "Run hit aims", "The ordinary hit out of a run turns to the enemy in front of you, the one nearest to your crosshair. Off: it goes where you look",
         player -> !RunAim.isOffForTest(player), RunAim::toggleForTest, RunAim::isOffForTest),
+    RAM_FROM_AFAR("ram", "Ram only from afar", "With an enemy nearer than two and a half blocks the Powerhouse's key gives his ordinary hit out of a run too. Off: the ram at every distance",
+        player -> !RamFromAfar.isOffForTest(player), RamFromAfar::toggleForTest, RamFromAfar::isOffForTest),
     SHOT_FLASH("shotflash", "Black Flash at a shooter", "With Focus and a full gauge the Brawler's answer to a shot is a Black Flash: a left hook in the face. Off: the long lunge, and the gauge stays full",
         player -> !BlackFlash.isShotOffForTest(player), BlackFlash::toggleShotForTest, BlackFlash::isShotOffForTest);
 
