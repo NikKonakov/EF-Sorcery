@@ -20,6 +20,9 @@ public final class ZoneGlideRules {
     /** The last picture in which the blow may still take over by itself, a tick and a hair before the clip would be over. */
     public static final float STRIKES_AT_LAST = ENDS - 0.053F;
 
+    /** Until this moment of the clip of the slide he still runs: his left foot lets go of the floor right after it. */
+    static final float SLIDE_STILL_RUNS = 0.500F;
+
     /** However short the setting, the stance is seen for a moment. */
     static final float SHORTEST_STANCE = 0.10F;
 

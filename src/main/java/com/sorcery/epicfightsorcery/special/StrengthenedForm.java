@@ -86,6 +86,11 @@ abstract class StrengthenedForm {
         return beforeTheLastBlow;
     }
 
+    /** Does {@link #isInTime} alone say until when a press counts, and not the start that every slow move has ({@link WhenFocusCounts})? */
+    boolean hasItsOwnTime() {
+        return false;
+    }
+
     /**
      * Would the new part do nothing to him, as to a golem that nothing holds or throws? Asked just before the blow takes his health: then the form
      * steps back, and the blow carries the energy as it does without a form.

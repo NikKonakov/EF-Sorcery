@@ -30,6 +30,8 @@ public final class ZoneState {
     private int opensTicks;
     private int ticksLeft;
     private int standsTicks;
+    /** It stands because he winds up for such a move, and not because a picture does: then the next Black Flash goes on getting ready. */
+    private boolean windsUp;
     private int whole;
     private int lasted;
     private int flashes;
@@ -107,6 +109,7 @@ public final class ZoneState {
             ticksLeft = ZoneModel.afterNextFlash(ticksLeft, situation, used.add(move), tuning);
             whole = ZoneModel.whole(whole, ticksLeft);
             standsTicks = Math.max(standsTicks, afterTicks);
+            windsUp = false;
             return;
         }
         opensTicks = ZoneModel.openTicks(situation, tuning);
@@ -127,7 +130,13 @@ public final class ZoneState {
     public void waits(int ticks) {
         if (isIn()) {
             standsTicks = Math.max(standsTicks, ticks);
+            windsUp = true;
         }
+    }
+
+    /** Its clock stands for the picture of a Black Flash, and everything else of the Zone with it. */
+    public boolean standsForAPicture() {
+        return standsTicks > 0 && !windsUp;
     }
 
     /** The clock runs again. @param gone ticks it has stood for nothing: they are taken off now, and the Zone ends in the next tick when it had no more */

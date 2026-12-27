@@ -2,21 +2,29 @@ package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
-import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.Zone;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.testui.TestPanel;
+import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.testui.Testers;
 import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The Brawler's special out of a run in the Zone (the author, Dec 27): he stops, stamps, charges in a stance, bursts forward off the front leg and glides over the
  * floor. The player steers him meanwhile, and the fist at the end is the next Black Flash: it closes the gap that the one before has opened, and it lengthens the
- * Zone. It is there only while that Black Flash is ready and the special has Focus. At any other time the key gives the slide or the vanishing sprint.
+ * Zone. In the Zone the special with Focus is always this one, also when Focus is pressed a moment after it; when the Black Flash is not ready as the fist lands, it is a
+ * heavy blow with the energy of every special. Outside the Zone the key gives the slide or the vanishing sprint.
  * <p>
  * In the stance everything breaks him off, and that is its risk. So the Zone's clock stands meanwhile, but only for a stance that ends in the burst: one that is
  * broken off has cost its time.
@@ -37,6 +45,8 @@ public final class ZoneGlide extends StrengthenedForm {
     private static final double FOOT_AHEAD = 0.4;
     private static final double STAMP_BREAKS = 1.0;
     private static final double BURST_BREAKS = 1.5;
+    /** Seconds of blending out of the first steps of the slide. */
+    private static final float TURNS_BLEND = 0.05F;
 
     private enum Stage { STANDS, GLIDES, STRIKES }
 
@@ -44,6 +54,8 @@ public final class ZoneGlide extends StrengthenedForm {
     private boolean stamped;
     private boolean theZoneWaits;
     private int stoodTicks;
+    /** The game time at which a late press has made it of the slide. */
+    private long turnedAt = Long.MIN_VALUE;
 
     private ZoneGlide() {}
 
@@ -65,39 +77,79 @@ public final class ZoneGlide extends StrengthenedForm {
         CLOCK_RUNS_FOR_TEST.toggle(player);
     }
 
-    /** Would the slide be this one now, if it had Focus? Not when the Zone would be over before its blow. */
+    /**
+     * Would the slide be this one now, if it had Focus? Everywhere in the Zone, so that he can rely on it (the author, playing: "the glide in the Zone does not
+     * work", it was the plain slide): the next Black Flash need not be ready yet, it goes on getting ready in the stance. Not when the Zone would be over before
+     * the blow.
+     */
     static boolean comes(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
-        if (isOffForTest(player) || !player.onGround() || !Zone.isIn(player)) {
-            return false;
-        }
-        Lengths lengths = SorceryConfig.SPECIAL.lengths(SpecialPhases.ZONE_GLIDE);
-        float runs = (doesTheClockRunForTest(player) ? lengths.windUp() : 0.0F) + lengths.attack() + SPARE_SECONDS;
-        return Zone.lastsFor(player, ZoneGlideRules.ticks(runs)) && BlackFlash.staysReadyFor(player, ZoneGlideRules.ticks(lengths.windUp() + lengths.attack() + SPARE_SECONDS));
+        return !isOffForTest(player) && Zone.lastsFor(player, ZoneGlideRules.ticks(secondsOfTheZone(doesTheClockRunForTest(player))));
     }
 
-    /** The form of this special, when it is this one. */
+    /** The player's own client, for what the screen says: a press on the run with Focus would be this one. */
+    public static boolean isShown(Player player) {
+        SorceryView view = SorceryPlayers.view(player);
+        TestPanel.Snapshot switches = player.getData(SorceryAttachments.CLIENT_TEST_PANEL);
+        return view.fightingStyle() == FightingStyle.STEP_IN && !TestSwitch.ZONE_GLIDE.isChangedIn(switches)
+            && view.zone().secondsLeft(player.level().getGameTime()) >= secondsOfTheZone(TestSwitch.ZONE_WAITS.isChangedIn(switches));
+    }
+
+    /** Both sides. So much of the Zone it needs from the press on. @param clockRuns the Zone does not wait in the stance */
+    public static float secondsOfTheZone(boolean clockRuns) {
+        Lengths lengths = SorceryConfig.SPECIAL.lengths(SpecialPhases.ZONE_GLIDE);
+        return (clockRuns ? lengths.windUp() : 0.0F) + lengths.attack() + SPARE_SECONDS;
+    }
+
+    /** The form of this special, when it is this one, or can still become it with Focus pressed right after the special key. */
     static Optional<StrengthenedForm> of(ServerPlayerPatch patch, SpecialCast cast) {
-        return cast.move == SpecialMove.SLIDE && Strengthened.hasEnergyForABlackFlash(patch.getOriginal(), cast) && comes(patch) ? Optional.of(new ZoneGlide()) : Optional.empty();
+        return cast.move == SpecialMove.SLIDE && comes(patch) ? Optional.of(new ZoneGlide()) : Optional.empty();
     }
 
     @Override
     void takesOver(ServerPlayerPatch patch, SpecialCast cast) {
-        ServerPlayer player = patch.getOriginal();
+        if (!on) {
+            return;
+        }
         clip = SorcerySpecials.ZONE_GLIDE;
         cast.part = SpecialCast.Part.NEW;
+        begins(patch.getOriginal());
+    }
+
+    private void begins(ServerPlayer player) {
         theZoneWaits = !doesTheClockRunForTest(player);
         if (theZoneWaits) {
             // The burst or the end of the special lets it go on; a little more than the stance, so that a slow tick does not.
             Zone.waits(player, ZoneGlideRules.ticks(SorceryConfig.SPECIAL.lengths(SpecialPhases.ZONE_GLIDE).windUp() + 1.0F));
         }
-        FightLog.note(player, "In the Zone, and the next Black Flash is ready: a stance and a glide in place of the slide." + (theZoneWaits ? " The Zone waits." : ""));
+        FightLog.note(player, "In the Zone: a stance and a glide in place of the slide." + (theZoneWaits ? " The Zone waits." : ""));
     }
 
-    /** It looks different from the first picture on. */
+    /** Two keys are seldom pressed in the same moment. As long as the slide is still a run, the Focus makes the glide of it. */
     @Override
     boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
-        return false;
+        return !on && cast.part == SpecialCast.Part.MOVE && timeWhenItComes(player, cast) <= ZoneGlideRules.SLIDE_STILL_RUNS
+            && Zone.lastsFor(player, ZoneGlideRules.ticks(secondsOfTheZone(doesTheClockRunForTest(player))));
+    }
+
+    @Override
+    boolean hasItsOwnTime() {
+        return true;
+    }
+
+    @Override
+    void isPressedLate(ServerPlayerPatch patch, SpecialCast cast) {
+        ServerPlayer player = patch.getOriginal();
+        turnedAt = now(player);
+        plays(patch, cast, SorcerySpecials.ZONE_GLIDE, TURNS_BLEND);
+        player.setSprinting(false);
+        begins(player);
+    }
+
+    /** A blow that is no Black Flash, because the next one was not ready yet or the Zone has had all of its own: it carries the energy as every special does. */
+    @Override
+    boolean isUselessOn(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target) {
+        return !BlackFlash.isLandingOn(patch.getOriginal(), target);
     }
 
     /** Its blow has not come yet. */
@@ -108,10 +160,11 @@ public final class ZoneGlide extends StrengthenedForm {
 
     @Override
     void tick(ServerPlayerPatch patch, SpecialCast cast, float time) {
-        if (cast.part != SpecialCast.Part.NEW) {
+        ServerPlayer player = patch.getOriginal();
+        // In the tick in which the slide has turned into it, the time is still the one of the slide.
+        if (cast.part != SpecialCast.Part.NEW || turnedAt == now(player)) {
             return;
         }
-        ServerPlayer player = patch.getOriginal();
         switch (stage) {
             case STANDS -> {
                 stoodTicks++;

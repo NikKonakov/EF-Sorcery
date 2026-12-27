@@ -18,6 +18,7 @@ import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialPress;
+import com.sorcery.epicfightsorcery.special.ZoneGlide;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -45,6 +46,9 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  * <p>
  * Each of them needs Focus, but for the answers out of a stance. A line whose move has too little of it is dark, its mark too, and as long as
  * that is so for every special that needs it a line over them says what is missing: the gauge runs down meanwhile.
+ * <p>
+ * In the Zone the Brawler's glide has a line of its own over them, lit while he runs and the key gives it, and that line is there also before the next
+ * Black Flash is ready: nothing on the screen had said that the key gives another move there.
  * <p>
  * It is a narrow column at the right edge, and a name that is too long for it goes on in the next line (the author, playing:
  * the text has to wrap and stand at the right, "so that it does not cover half the screen"). It takes a fifth of the picture's
@@ -103,11 +107,18 @@ public final class FlashMovesSign {
             .name("ui.epicfight_sorcery.flash_moves")
             .size(FlashMovesSign::size)
             .place(UiPlace.bottomRight(FROM_RIGHT, FROM_BOTTOM))
-            .shownWhen(FlashMovesSign::isThere)
+            .shownWhen(() -> isThere() || isTheGlideThere())
             .above(VanillaGuiLayers.HOTBAR)
             .stepsAsideForF3()
             .draw(FlashMovesSign::draw)
             .register();
+    }
+
+    /** In the Zone his special out of a run is the glide, if he has the Focus. */
+    private static boolean isTheGlideThere() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();
+        return player != null && patch != null && SHOWN.isOn() && SpecialPress.styleInHand(patch).isPresent() && ZoneGlide.isShown(player);
     }
 
     /** His gauge is full and locked, and he fights with the bare hands of a style. */
@@ -127,6 +138,16 @@ public final class FlashMovesSign {
 
     private static List<Row> rows() {
         List<Row> rows = new ArrayList<>();
+        if (isTheGlideThere()) {
+            if (!isThere() && !hasFocusFor(SpecialMove.SLIDE)) {
+                rows.add(new Row(null, Component.translatable("ui.epicfight_sorcery.flash_moves.needs_focus"), true));
+            }
+            // For this line the slide means the glide: outside the Zone the slide has none.
+            rows.add(new Row(SpecialMove.SLIDE, Component.translatable("ui.epicfight_sorcery.flash_moves.zone_glide")));
+            if (!isThere()) {
+                return rows;
+            }
+        }
         FightingStyle style = style();
         // Under the name the special's slot shows: the answer stance is a second way into Return Blow, named once.
         List<SpecialMove> specials = Arrays.stream(SpecialMove.values()).filter(move -> FlashMove.leadsToOne(move, style)).map(SpecialMove::strikesAs).distinct().toList();
@@ -176,7 +197,7 @@ public final class FlashMovesSign {
         Font font = Minecraft.getInstance().font;
         List<Row> rows = rows();
         // On F7 it is drawn as a sample also while the gauge is not full: the first line is lit then, to show both.
-        boolean sample = !isThere();
+        boolean sample = !isThere() && !isTheGlideThere();
         LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();
         // The names break where they broke when the size was taken: no line of a name is wider than the room left here.
         int room = size.width() - BESIDE_THE_NAME;
@@ -192,7 +213,7 @@ public final class FlashMovesSign {
             }
             // The mod's one mark for a move that can be a Black Flash, as on the Moves page of the book. Mark and icon stand beside the name's first line.
             if (!row.isNotice()) {
-                FlashSign.draw(graphics, EDGE, top + (LINE - FlashSign.HEIGHT) / 2, ready);
+                FlashSign.draw(graphics, EDGE, top + (LINE - FlashSign.HEIGHT) / 2, ready && (sample || isThere()));
             }
             int icon = EDGE + FlashSign.WIDTH + MARK_GAP;
             drawIcon(graphics, row, icon, top + (LINE - ICON) / 2, lit || row.isNotice());
@@ -213,7 +234,7 @@ public final class FlashMovesSign {
             graphics.setColor(DIM, DIM, DIM, DIM);
         }
         if (row.move() != null) {
-            graphics.blit(SpecialIcons.of(row.move()), x, y, ICON, ICON, 0.0F, 0.0F, 1, 1, 1, 1);
+            graphics.blit(row.move() == SpecialMove.SLIDE ? SpecialIcons.zoneGlide() : SpecialIcons.of(row.move()), x, y, ICON, ICON, 0.0F, 0.0F, 1, 1, 1, 1);
         } else {
             graphics.pose().pushPose();
             graphics.pose().translate(x, y, 0.0F);

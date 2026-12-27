@@ -148,6 +148,17 @@ class ZoneStateTest {
     }
 
     @Test
+    void inAWindUpItsClockStandsAndTheNextOneGoesOnGettingReady() {
+        ZoneState zone = begun(Optional.empty());
+        zone.waits(20);
+        assertTrue(zone.standsTicks() > 0);
+        assertFalse(zone.standsForAPicture(), "no picture stands, he winds up");
+        zone.goesOn(0);
+        zone.flashLanded(Optional.empty(), 10, T);
+        assertTrue(zone.standsForAPicture());
+    }
+
+    @Test
     void blowsEndItAndTheEndIsNoticedOnce() {
         ZoneState zone = begun(Optional.empty());
         for (int blow = 0; blow < 9; blow++) {

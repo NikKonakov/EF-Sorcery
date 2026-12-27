@@ -139,7 +139,7 @@ public enum TestSwitch {
         player -> !KneeBlows.isOffForTest(player), KneeBlows::toggleForTest, KneeBlows::isOffForTest),
     SOFT_LANDING("softlanding", "Soft landing", "The height of your own cursed jump does not hurt when you come down. A fall to a lower place still does. Off: it hurts as any fall",
         CursedJumpFall::isOn, CursedJumpFall::turnForTest, CursedJumpFall::isTurnedForTest),
-    ZONE_GLIDE("glide", "Zone glide", "In the Zone, with the next Black Flash ready and Focus, the Brawler's special out of a run is a stance and a long glide, and its blow is the Black Flash. Off: the slide or the vanishing sprint, as outside the Zone",
+    ZONE_GLIDE("glide", "Zone glide", "In the Zone, with Focus, the Brawler's special out of a run is a stance and a long glide, and its blow is the next Black Flash when that is ready. Off: the slide or the vanishing sprint, as outside the Zone",
         player -> !ZoneGlide.isOffForTest(player), ZoneGlide::toggleForTest, ZoneGlide::isOffForTest),
     ZONE_WAITS("glidezone", "Zone waits in the stance", "While the Brawler charges for that glide the Zone loses no time. A stance that is broken off gives nothing. Off: the time runs",
         player -> !ZoneGlide.doesTheClockRunForTest(player), ZoneGlide::toggleClockForTest, ZoneGlide::doesTheClockRunForTest),

@@ -29,6 +29,11 @@ public final class SpecialIcons {
         };
     }
 
+    /** The icon of the glide that the slide with Focus is in the state after a Black Flash ({@link ZoneGlide}). */
+    public static ResourceLocation zoneGlide() {
+        return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "textures/gui/skills/weapon_innate/with_focus/zone_glide.png");
+    }
+
     /** The icon of the style's Zone, of the same size. It is no special move, but the special key gives it out of a block. */
     public static ResourceLocation zone(FightingStyle style) {
         return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, ZONE_FOLDER + style.commandWord() + ".png");

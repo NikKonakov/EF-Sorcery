@@ -857,6 +857,8 @@ final class ClientCheckStory {
         check.hold(GAME.options.keyUp);
         check.hold(GAME.options.keySprint);
         check.pause(6);
+        // The slot and the list at the right say that the key gives the glide now.
+        check.picture("zone-glide-is-shown");
         check.letGo(GAME.options.keySprint);
         check.hold(ATTACK);
         check.pause(LONG_PRESS);

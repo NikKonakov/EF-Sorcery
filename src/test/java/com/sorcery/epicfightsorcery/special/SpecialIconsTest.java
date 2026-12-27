@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -56,6 +57,16 @@ class SpecialIconsTest {
             SpecialMove twin = seen.put(Arrays.hashCode(pixels), move);
             assertTrue(twin == null, move + " looks like " + twin);
         }
+    }
+
+    @Test
+    void theGlideInTheZoneHasAPictureOfItsOwn() throws IOException {
+        BufferedImage glide = read(SpecialIcons.zoneGlide(), "the glide");
+        assertEquals(SIZE, glide.getWidth());
+        assertEquals(SIZE, glide.getHeight());
+        int[] pixels = glide.getRGB(0, 0, SIZE, SIZE, null, 0, SIZE);
+        assertFalse(Arrays.equals(pixels, picture(SpecialMove.SLIDE).getRGB(0, 0, SIZE, SIZE, null, 0, SIZE)), "it looks like the slide");
+        assertFalse(Arrays.equals(pixels, read(SpecialIcons.withFocus(SpecialMove.SLIDE), "the sprint").getRGB(0, 0, SIZE, SIZE, null, 0, SIZE)), "it looks like the sprint");
     }
 
     @Test

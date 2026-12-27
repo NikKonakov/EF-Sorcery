@@ -226,9 +226,9 @@ public final class Strengthened {
     static void tick(ServerPlayerPatch patch, SpecialCast cast, float time) {
         ServerPlayer player = patch.getOriginal();
         if (LatePress.isNew(player, cast) && cast.focusComesIn == SpecialCast.NOT_CALLED) {
-            int comesIn = notAfterTheBlackFlash(patch, cast, time, FocusCharge.ticksUntilTheFocusComes(player));
+            int comesIn = notTooLateForTheForm(patch, cast, time, notAfterTheBlackFlash(patch, cast, time, FocusCharge.ticksUntilTheFocusComes(player)));
             boolean turns = takesAPressNow(patch, cast, time, comesIn);
-            if (WhenFocusCounts.isTooLate(player, cast, time, LatePress.at(player))) {
+            if (isTooLate(player, cast, time, LatePress.at(player), turns)) {
                 WhenFocusCounts.refuses(player, cast);
             } else if (LatePress.isForTheNextLeapToo(player, cast)) {
                 // This one has its energy already.
@@ -299,6 +299,16 @@ public final class Strengthened {
         return true;
     }
 
+    /** A press that is in time is not lost because the Focus needs a moment: for a form with a time of its own it comes at once then. @return the ticks it really takes */
+    private static int notTooLateForTheForm(ServerPlayerPatch patch, SpecialCast cast, float time, int comesIn) {
+        return comesIn > 0 && cast.form != null && cast.form.hasItsOwnTime() && !takesAPressNow(patch, cast, time, comesIn) && takesAPressNow(patch, cast, time, 0) ? 0 : comesIn;
+    }
+
+    /** @param turns the press would still make it a strengthened one */
+    private static boolean isTooLate(ServerPlayer player, SpecialCast cast, float time, long pressedAt, boolean turns) {
+        return !(turns && cast.form.hasItsOwnTime()) && WhenFocusCounts.isTooLate(player, cast, time, pressedAt);
+    }
+
     /** Could the Focus still make the special that runs a strengthened one? @param comesIn ticks until it is there */
     private static boolean takesAPressNow(ServerPlayerPatch patch, SpecialCast cast, float time, int comesIn) {
         return cast.form != null && !cast.form.on && isInTime(patch, cast, time, comesIn);
@@ -342,10 +352,10 @@ public final class Strengthened {
             return stillCounts ? FocusCue.TAKEN : FocusCue.NONE;
         }
         boolean isComing = cast.focusComesIn != SpecialCast.NOT_CALLED;
-        int comesIn = notAfterTheBlackFlash(patch, cast, time, isComing ? cast.focusComesIn : SorceryConfig.STRENGTHENED.focusComesTicks());
+        int comesIn = notTooLateForTheForm(patch, cast, time, notAfterTheBlackFlash(patch, cast, time, isComing ? cast.focusComesIn : SorceryConfig.STRENGTHENED.focusComesTicks()));
         boolean turns = takesAPressNow(patch, cast, time, comesIn);
         boolean joins = LatePress.mayJoinTheBlow(player, cast, time + comesIn * TICK);
-        if (!isComing && (LatePress.isOffForTest(player) || WhenFocusCounts.isTooLate(player, cast, time, StrengthenedForm.now(player))) || !turns && !joins) {
+        if (!isComing && (LatePress.isOffForTest(player) || isTooLate(player, cast, time, StrengthenedForm.now(player), turns)) || !turns && !joins) {
             return FocusCue.NONE;
         }
         return FocusCue.of(true, isComing, SpecialCharge.couldStillCarryEnergy(player, cast, turns ? cast.form.needs(player, cast) : SpecialCharge.needed(player, cast)));

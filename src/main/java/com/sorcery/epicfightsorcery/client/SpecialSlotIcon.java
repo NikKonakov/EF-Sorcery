@@ -36,6 +36,8 @@ import yesman.epicfight.skill.SkillContainer;
  * <p>
  * While the gauge of Black Flash is locked, a special that would be one stands in a frame of black and red.
  * <p>
+ * In the state after a Black Flash the Brawler's special on the run shows its glide in place of the slide, as long as the Focus is enough for it.
+ * <p>
  * While he blocks, the key is the Zone and no special, and so is the slot ({@link #drawZone}).
  */
 public final class SpecialSlotIcon {
@@ -101,13 +103,14 @@ public final class SpecialSlotIcon {
         }
         // None for the moment between a weapon leaving the hand and the slot being emptied: the skill's own icon.
         Optional<SpecialMove> shown = SpecialPress.moveShown(slot.getExecutor(), HeldKeys.now());
-        ResourceLocation icon = shown.map(SpecialIcons::of).orElseGet(slot.getSkill()::getSkillTexture);
+        Player player = slot.getExecutor().getOriginal();
+        ResourceLocation icon = shown.map(move -> FlashReady.isTheZoneGlide(player, move) ? SpecialIcons.zoneGlide() : SpecialIcons.of(move)).orElseGet(slot.getSkill()::getSkillTexture);
         Optional<Cooling> onSlot = cooling.stream().filter(one -> shown.filter(one.move()::equals).isPresent()).findFirst();
         boolean waits = onSlot.filter(Cooling::waits).isPresent();
         // In the block and after a parry the key is the Zone or the counter, and not this move.
         boolean works = !slot.isDisabled() && !StyleDefense.takesTheSpecialKey(slot.getExecutor()) && SpecialPress.moveNow(slot.getExecutor(), HeldKeys.now()).isPresent();
         drawWindow(graphics, style, SpecialWindow.stateOf(since, works), icon, works, waits, x - SIGN_OVER, y - SIGN_OVER);
-        if (works && shown.filter(move -> isABlackFlashNow(slot.getExecutor().getOriginal(), move, style)).isPresent()) {
+        if (works && shown.filter(move -> isABlackFlashNow(player, move, style)).isPresent()) {
             drawBlackFlashFrame(graphics, x - SIGN_OVER, y - SIGN_OVER);
         }
         onSlot.ifPresent(one -> SpecialCooldownView.drawOnSlot(graphics, one.since(), one.left(), x - SIGN_OVER, y - SIGN_OVER));
@@ -117,7 +120,7 @@ public final class SpecialSlotIcon {
 
     /** His gauge is full and locked, the energy key is on, and this special would be a Black Flash. */
     private static boolean isABlackFlashNow(Player player, SpecialMove move, FightingStyle style) {
-        return SorceryPlayers.view(player).flash().isLocked(player.level().getGameTime()) && FlashMove.canDeliver(move, style)
+        return SorceryPlayers.view(player).flash().isLocked(player.level().getGameTime()) && (FlashMove.canDeliver(move, style) || FlashReady.isTheZoneGlide(player, move))
             && FlashReady.comesNow(player, move);
     }
 

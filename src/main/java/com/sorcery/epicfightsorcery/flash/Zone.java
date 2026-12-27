@@ -100,7 +100,7 @@ public final class Zone {
     static void tells(ServerPlayer player, FlashState gauge) {
         ZoneState zone = stateOf(player);
         FlashModel.Refill refill = !zone.isIn() || isFilledByBlowsForTest(player) ? FlashModel.Refill.BY_BLOWS
-            : zone.standsTicks() > 0 ? FlashModel.Refill.STANDS : FlashModel.Refill.BY_TIME;
+            : zone.standsForAPicture() ? FlashModel.Refill.STANDS : FlashModel.Refill.BY_TIME;
         gauge.zoneIs(zone.isIn(), zone.isAsleep(), zone.isFull(SorceryConfig.FLASH.zoneTuning()), refill);
     }
 
