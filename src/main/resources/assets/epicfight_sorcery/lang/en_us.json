@@ -731,6 +731,7 @@
   "epicfight_sorcery.configuration.rush": "CE Rush",
   "epicfight_sorcery.configuration.sparkKills": "Kills at Spark needed",
   "epicfight_sorcery.configuration.speedMultiplier": "Speed multiplier",
+  "epicfight_sorcery.configuration.energy": "Blocks with the skill key",
   "epicfight_sorcery.configuration.pays": "Energy pays for the block",
   "epicfight_sorcery.configuration.shareForFullStamina": "Energy worth a full stamina bar (share)",
   "epicfight_sorcery.configuration.steps": "Style ladder",
