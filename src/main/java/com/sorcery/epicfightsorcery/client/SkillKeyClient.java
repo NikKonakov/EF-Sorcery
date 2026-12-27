@@ -58,21 +58,27 @@ public final class SkillKeyClient {
             shown = new SkillKeyState();
             return;
         }
-        // isDown() is false while a screen is open, so opening the inventory lets the key go.
-        // A Human has no cursed energy to spend, so their presses are not sent at all.
-        boolean held = KEY.isDown() && SorceryPlayers.view(player).isSorcerer();
+        boolean held = look(player);
         if (TOLD.changes(player, held)) {
             PacketDistributor.sendToServer(new SkillKeyPayload(held));
         }
+    }
+
+    private static boolean look(LocalPlayer player) {
+        // isDown() is false while a screen is open, so opening the inventory lets the key go.
+        // A Human has no cursed energy to spend, so their presses are not sent at all.
+        boolean held = KEY.isDown() && SorceryPlayers.view(player).isSorcerer();
         if (held && !shown.isHeld()) {
             shown.down(SorceryConfig.ENERGY.keyToggle.get());
         } else if (!held && shown.isHeld()) {
             shown.up();
         }
+        return held;
     }
 
-    /** Is his next move a skill, as far as his own client knows? The jump asks: it is the client that jumps. */
-    public static boolean isOn() {
+    /** Is his next move a skill, as far as his own client knows? The jump asks: it is the client that jumps, in the very tick in which the key goes down. */
+    public static boolean isOn(LocalPlayer player) {
+        look(player);
         return shown.isOn(SorceryConfig.ENERGY.keyToggle.get());
     }
 }

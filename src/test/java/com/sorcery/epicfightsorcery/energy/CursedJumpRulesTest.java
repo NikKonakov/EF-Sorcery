@@ -77,9 +77,30 @@ class CursedJumpRulesTest {
 
     @Test
     void withoutTheSkillKeyTheJumpIsTheGamesOwn() {
-        assertEquals(Now.AS_PRESSED, this.key.tick(true, false, true));
-        assertEquals(Now.AS_PRESSED, this.key.tick(true, true, true), "the key was down before the skill key");
+        for (int tick = 0; tick <= JumpKeyState.TAP; tick++) {
+            assertEquals(Now.AS_PRESSED, this.key.tick(true, false, true));
+        }
+        assertEquals(Now.AS_PRESSED, this.key.tick(true, true, true), "the key was down long before the skill key");
+        assertEquals(Now.AS_PRESSED, this.key.tick(true, true, true));
         assertEquals(Now.AS_PRESSED, this.key.tick(false, true, true));
+    }
+
+    /** Nobody presses two keys in the same twentieth of a second. */
+    @Test
+    void withTheJumpKeyALittleSoonerHeJumpsAndChargesOnTheGroundAgain() {
+        assertEquals(Now.AS_PRESSED, this.key.tick(true, false, true));
+        for (int tick = 0; tick < 12; tick++) {
+            assertEquals(Now.AS_PRESSED, this.key.tick(true, true, false), "he is in the air");
+        }
+        assertEquals(Now.CHARGE, hold(JumpKeyState.TAP + 1));
+    }
+
+    @Test
+    void oneTapMakesNoChargeOfTheNextJump() {
+        hold(2);
+        this.key.tick(false, true, true);
+        assertEquals(Now.AS_PRESSED, this.key.tick(false, false, true));
+        assertEquals(Now.AS_PRESSED, this.key.tick(true, false, true));
     }
 
     @Test

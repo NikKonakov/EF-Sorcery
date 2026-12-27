@@ -2,7 +2,8 @@ package com.sorcery.epicfightsorcery.energy;
 
 /**
  * The jump key on the player's own client while his skill key is on: a tap is the plain jump, held it charges the cursed one ({@link CursedJump}). Which of the
- * two it is shows only after a moment, so the plain jump comes when the key is let go. Without the skill key nothing here touches the jump. Plain Java.
+ * two it is shows only after a moment, so the plain jump comes when the key is let go. Two keys that go down together never do so in the same tick: if the jump key
+ * was a little sooner, he jumps and charges when he stands again. Without the skill key nothing here touches the jump. Plain Java.
  */
 public final class JumpKeyState {
 
@@ -27,7 +28,11 @@ public final class JumpKeyState {
 
     private Phase phase = Phase.NONE;
     private boolean wasDown;
+    private boolean wasSkill;
+    /** The jump key that is down now belongs to the skill key. */
+    private boolean together;
     private int ticks;
+    private int sincePressed;
 
     /**
      * Once a tick, as the game reads its keys.
@@ -37,11 +42,14 @@ public final class JumpKeyState {
      * @param may   a charge could begin now: he stands on the ground, is free and has the energy
      */
     public Now tick(boolean down, boolean skill, boolean may) {
-        boolean pressed = down && !this.wasDown;
+        this.sincePressed = down && !this.wasDown ? 0 : Math.min(this.sincePressed + 1, TAP + 1);
+        boolean oneCameDown = down && skill && !(this.wasDown && this.wasSkill);
+        this.together = down && skill && (this.together || oneCameDown && this.sincePressed <= TAP);
         this.wasDown = down;
+        this.wasSkill = skill;
         switch (this.phase) {
             case NONE -> {
-                if (!pressed || !skill || !may) {
+                if (!this.together || !may) {
                     return Now.AS_PRESSED;
                 }
                 this.phase = Phase.WAITS;
@@ -84,5 +92,7 @@ public final class JumpKeyState {
     public void reset() {
         this.phase = Phase.NONE;
         this.wasDown = false;
+        this.wasSkill = false;
+        this.together = false;
     }
 }

@@ -34,7 +34,7 @@ public final class CursedJumpKey {
             return;
         }
         Input input = event.getInput();
-        switch (KEY.tick(input.jumping, SkillKeyClient.isOn(), CursedJump.couldBegin(patch))) {
+        switch (KEY.tick(input.jumping, SkillKeyClient.isOn(player), CursedJump.couldBegin(patch))) {
             case AS_PRESSED -> {
             }
             case HOLD_BACK -> input.jumping = false;
