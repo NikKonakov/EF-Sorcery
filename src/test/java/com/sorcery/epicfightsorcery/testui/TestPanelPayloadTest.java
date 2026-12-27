@@ -27,6 +27,7 @@ class TestPanelPayloadTest {
             .section("Cursed energy").fightRow("CE", "57.0 / 100.0").row("Reserve", "30.0")
             .section("Focus").row("Focus", "85%")
             .switches(5)
+            .changed(6)
             .build();
         TestPanel.Snapshot received = throughTheWire(new TestPanelPayload(snapshot)).snapshot();
         assertEquals(snapshot, received);
@@ -74,6 +75,7 @@ class TestPanelPayloadTest {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         buffer.writeBoolean(true);
         buffer.writeVarInt(0); // no switch is on
+        buffer.writeVarInt(0); // and none is changed
         buffer.writeVarInt(TestPanel.MAX_SECTIONS_IN_PACKET + 1);
         assertThrows(DecoderException.class, () -> TestPanelPayload.STREAM_CODEC.decode(buffer));
     }

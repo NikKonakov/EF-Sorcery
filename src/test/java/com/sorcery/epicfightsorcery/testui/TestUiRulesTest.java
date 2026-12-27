@@ -1,8 +1,10 @@
 package com.sorcery.epicfightsorcery.testui;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** The yes-or-no rules of the test UI, without a running game. */
@@ -42,5 +44,15 @@ class TestUiRulesTest {
             }
         }
         assertTrue(sent == 20 / TestUiRules.SEND_EVERY_TICKS, "expected " + (20 / TestUiRules.SEND_EVERY_TICKS) + " packets a second, got " + sent);
+    }
+
+    @Test
+    void whoComesBackGetsTheSwitchesHeLeftWithAndNoneIsPressedTwice() {
+        // Left with three switched; the server's memory is new, so all are as usual and all are pressed again.
+        assertEquals(List.of("zone", "gauge", "flash"), TestUiRules.toSwitchAgain(List.of("zone", "gauge", "flash"), List.of()));
+        // The endless meters come through a death by themselves: a second press would switch them off.
+        assertEquals(List.of("zone"), TestUiRules.toSwitchAgain(List.of("zone", "gauge"), List.of("gauge", "enemy")));
+        assertEquals(List.of("zone"), TestUiRules.toSwitchAgain(List.of("zone", "zone"), List.of()));
+        assertEquals(List.of(), TestUiRules.toSwitchAgain(List.of(), List.of("zone")));
     }
 }

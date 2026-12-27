@@ -112,7 +112,7 @@ public final class SorceryAttachments {
     /**
      * {@code epicfight_sorcery:show_all_style_goals}: on the server, whether this player's book
      * is told to show the goal of every step of the style ladder ({@code /sorcery test goals},
-     * a test tool). Unsaved and not copied on death: it is off again after a relog or a respawn.
+     * a test tool). Unsaved and not copied on death: {@code testui/KeptSwitches} presses the switch again after a relog or a respawn.
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> SHOW_ALL_STYLE_GOALS =
         REGISTRY.register("show_all_style_goals", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
@@ -140,8 +140,8 @@ public final class SorceryAttachments {
 
     /**
      * {@code epicfight_sorcery:skill_trials}: on the server, which skills of cursed energy this player tries though the server
-     * has them switched off ({@code energy/SkillTrials}, a test tool). Unsaved, so it is off after a relog; after a death it is
-     * carried over there.
+     * has them switched off ({@code energy/SkillTrials}, a test tool). Unsaved: {@code testui/KeptSwitches} presses the switches
+     * again after a relog; after a death it is carried over there.
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Set<EnergySkill>>> SKILL_TRIALS =
         REGISTRY.register("skill_trials", () -> AttachmentType.<Set<EnergySkill>>builder(() -> EnumSet.noneOf(EnergySkill.class)).build());
@@ -398,7 +398,7 @@ public final class SorceryAttachments {
 
     /**
      * {@code epicfight_sorcery:no_cooldowns_for_test}: on the server, whether no special of this player has to wait
-     * ({@code /sorcery test cooldowns}, a test tool; {@code special/SpecialCooldowns}). Unsaved, so it is off after a relog; after a death it is carried over there.
+     * ({@code /sorcery test cooldowns}, a test tool; {@code special/SpecialCooldowns}). Unsaved: {@code testui/KeptSwitches} presses the switch again after a relog; after a death it is carried over there.
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> NO_COOLDOWNS_FOR_TEST =
         REGISTRY.register("no_cooldowns_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
@@ -442,6 +442,17 @@ public final class SorceryAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> DEBUG_MODE =
         REGISTRY.register("debug_mode", () -> AttachmentType.builder(() -> Boolean.FALSE)
             .serialize(Codec.BOOL)
+            .copyOnDeath()
+            .build());
+
+    /**
+     * {@code epicfight_sorcery:test_switches}: on the server, the words of the test switches that are not as usual for this
+     * player, so that they are his again after he left the world or died ({@code testui/KeptSwitches}). Saved with the player
+     * and kept after death; a player who never switched one has no value here.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<List<String>>> TEST_SWITCHES =
+        REGISTRY.register("test_switches", () -> AttachmentType.<List<String>>builder(() -> List.of())
+            .serialize(Codec.STRING.listOf())
             .copyOnDeath()
             .build());
 
@@ -517,7 +528,7 @@ public final class SorceryAttachments {
 
     /**
      * {@code epicfight_sorcery:endless}: on the server, which meters of this player never run out
-     * ({@code testui/Endless}, a test tool). Unsaved, so it is off after a relog; after a death it is carried over there.
+     * ({@code testui/Endless}, a test tool). Unsaved: {@code testui/KeptSwitches} presses the switches again after a relog; after a death it is carried over there.
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Set<Endless.Meter>>> ENDLESS =
         REGISTRY.register("endless", () -> AttachmentType.<Set<Endless.Meter>>builder(() -> EnumSet.noneOf(Endless.Meter.class)).build());

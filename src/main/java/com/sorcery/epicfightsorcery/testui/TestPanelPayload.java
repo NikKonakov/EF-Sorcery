@@ -30,6 +30,7 @@ public record TestPanelPayload(TestPanel.Snapshot snapshot) implements CustomPac
     private void write(FriendlyByteBuf buffer) {
         buffer.writeBoolean(snapshot.on());
         buffer.writeVarLong(snapshot.switches());
+        buffer.writeVarLong(snapshot.changed());
         buffer.writeVarInt(snapshot.sections().size());
         for (TestPanel.Section section : snapshot.sections()) {
             buffer.writeUtf(section.title(), TestPanel.MAX_TEXT);
@@ -57,6 +58,7 @@ public record TestPanelPayload(TestPanel.Snapshot snapshot) implements CustomPac
     private static TestPanelPayload read(FriendlyByteBuf buffer) {
         boolean on = buffer.readBoolean();
         long switches = buffer.readVarLong();
+        long changed = buffer.readVarLong();
         int sectionCount = count(buffer.readVarInt(), TestPanel.MAX_SECTIONS_IN_PACKET, "groups");
         List<TestPanel.Section> sections = new ArrayList<>(sectionCount);
         for (int s = 0; s < sectionCount; s++) {
@@ -74,7 +76,7 @@ public record TestPanelPayload(TestPanel.Snapshot snapshot) implements CustomPac
         EnemyState enemy = !buffer.readBoolean() ? null : new EnemyState(buffer.readUtf(TestPanel.MAX_TEXT),
             buffer.readEnum(EnemyState.Kind.class), buffer.readVarInt(), buffer.readEnum(EnemyState.Kind.class), buffer.readVarInt(),
             buffer.readFloat(), buffer.readFloat(), buffer.readBoolean());
-        return new TestPanelPayload(new TestPanel.Snapshot(on, sections, switches, enemy));
+        return new TestPanelPayload(new TestPanel.Snapshot(on, sections, switches, changed, enemy));
     }
 
     /** A count from the wire that is outside what the writer can send means a broken packet. */

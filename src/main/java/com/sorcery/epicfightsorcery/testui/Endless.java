@@ -26,8 +26,9 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * runs as in a real fight and takes its price: a blow with energy still needs the energy key, and
  * a hit taken still counts as one. No rule asks this class anything.
  * <p>
- * It works only in debug mode and is not saved: a switch forgotten from yesterday would make
- * today's test of a fight worthless. While one is on, a red sign says so ({@code client/testui/TestSignHud}).
+ * It works only in debug mode. It is not saved here; a tester has it again in his next world like every switch
+ * ({@link KeptSwitches}, the author: "the settings have to be kept"). A switch forgotten from yesterday would make today's
+ * test of a fight worthless, so while one is on a red sign says so ({@code client/testui/TestSignHud}).
  */
 public final class Endless {
     private Endless() {}

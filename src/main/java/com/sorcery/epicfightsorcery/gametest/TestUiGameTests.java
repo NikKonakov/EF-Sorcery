@@ -20,6 +20,8 @@ import com.sorcery.epicfightsorcery.special.LeapsGoOn;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.testui.KeptSwitches;
 import com.sorcery.epicfightsorcery.testui.TestDial;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
@@ -115,6 +117,43 @@ public final class TestUiGameTests {
         TestSwitch.OUTBURST.flip(player);
         TestUi.setOn(player, false);
         helper.assertTrue(!TestSwitch.VOICES.isOn(player) && TestSwitch.OUTBURST.isOn(player), "a switch stays as pressed when debug mode goes off");
+        helper.succeed();
+    }
+
+    /**
+     * What a tester switched is his again when he is back in the world. The server's memory of a switch is gone with his
+     * entity, as here; the list of what was switched is saved with him.
+     */
+    @GameTest(template = "empty")
+    public static void whoComesBackHasTheSwitchesHeLeftWith(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-test-kept-switches");
+        TestUi.setOn(player, true);
+        TestUi.resetSwitches(player);
+        TestSwitch.ZONE.flip(player);
+        TestSwitch.NO_COOLDOWNS.flip(player);
+        KeptSwitches.remember(player);
+        // As for a new entity: what the features keep in memory is not there.
+        player.removeData(SorceryAttachments.NO_ZONE_FOR_TEST);
+        player.removeData(SorceryAttachments.NO_COOLDOWNS_FOR_TEST);
+        helper.assertTrue(!TestSwitch.ZONE.isChanged(player) && !TestSwitch.NO_COOLDOWNS.isChanged(player), "the memory of the switches was not taken away");
+        KeptSwitches.giveBack(player);
+        helper.assertTrue(TestSwitch.ZONE.isChanged(player) && TestSwitch.NO_COOLDOWNS.isOn(player),
+            "back in the world the Zone is " + (TestSwitch.ZONE.isOn(player) ? "on" : "off") + " and the cooldowns are " + (TestSwitch.NO_COOLDOWNS.isOn(player) ? "off" : "on"));
+        // One that came through by itself is not pressed a second time.
+        KeptSwitches.giveBack(player);
+        helper.assertTrue(TestSwitch.ZONE.isChanged(player) && TestSwitch.NO_COOLDOWNS.isOn(player), "a switch that was still his went back");
+        // A reset is kept too: nothing follows him into the next world.
+        TestUi.resetSwitches(player);
+        helper.assertTrue(!player.hasData(SorceryAttachments.TEST_SWITCHES), "after a reset the list of his switches is still written down");
+        KeptSwitches.giveBack(player);
+        helper.assertTrue(!TestSwitch.ZONE.isChanged(player) && !TestSwitch.NO_COOLDOWNS.isChanged(player), "after a reset a switch came back");
+        // And one he switches back by hand leaves nothing written either.
+        TestSwitch.ZONE.flip(player);
+        KeptSwitches.remember(player);
+        TestSwitch.ZONE.flip(player);
+        KeptSwitches.remember(player);
+        helper.assertTrue(!player.hasData(SorceryAttachments.TEST_SWITCHES), "with every switch as usual a list is still written down");
+        TestUi.setOn(player, false);
         helper.succeed();
     }
 

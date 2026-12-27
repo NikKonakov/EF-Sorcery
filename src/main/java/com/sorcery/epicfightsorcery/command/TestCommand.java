@@ -34,6 +34,7 @@ final class TestCommand {
                 return testMode(context, player, !TestUi.isOn(player));
             })
             .then(Commands.literal("off").executes(context -> testMode(context, context.getSource().getPlayerOrException(), false)))
+            .then(targeted(Commands.literal("reset"), TestCommand::reset))
             .then(targeted(Commands.literal("guard"), TestCommand::guard))
             .then(freeze())
             .then(set());
@@ -93,6 +94,13 @@ final class TestCommand {
     private static int testMode(CommandContext<CommandSourceStack> context, ServerPlayer target, boolean on) {
         TestUi.setOn(target, on);
         say(context, on ? "Test mode is on. F7 has the test menu." : "Test mode is off, and every test switch with it.");
+        return 1;
+    }
+
+    /** {@code /sorcery test reset}: every switch as a player has it, and test mode stays. What he switched is kept for his next world otherwise. */
+    private static int reset(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        TestUi.resetSwitches(target);
+        say(context, "Every test switch is as usual again for " + name(target) + ".");
         return 1;
     }
 

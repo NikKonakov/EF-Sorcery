@@ -182,6 +182,22 @@ public enum TestSwitch {
         return bits;
     }
 
+    /** The switches of a player that are not as usual, one bit for each: the client shows by it that something is switched. */
+    static long changedOf(ServerPlayer player) {
+        long bits = 0;
+        for (TestSwitch each : values()) {
+            if (each.isChanged(player)) {
+                bits |= each.bit();
+            }
+        }
+        return bits;
+    }
+
+    /** Whether it is not as usual in what the server sent last. */
+    public boolean isChangedIn(TestPanel.Snapshot snapshot) {
+        return (snapshot.changed() & this.bit()) != 0;
+    }
+
     /** Whether it is on in what the server sent last. */
     public boolean isOnIn(TestPanel.Snapshot snapshot) {
         return (snapshot.switches() & this.bit()) != 0;
@@ -189,6 +205,10 @@ public enum TestSwitch {
 
     /** There are more than 32 of them, so an int is too small. */
     private long bit() {
+        if (this.ordinal() >= Long.SIZE) {
+            // One number carries a bit for each switch. A further one would silently share the bit of the first.
+            throw new IllegalStateException("There are more test switches than one number has bits: " + this);
+        }
         return 1L << this.ordinal();
     }
 }

@@ -1,5 +1,8 @@
 package com.sorcery.epicfightsorcery.testui;
 
+import java.util.Collection;
+import java.util.List;
+
 /**
  * The few yes-or-no rules of the test UI, as plain Java, so a unit test proves them without a
  * running game.
@@ -39,6 +42,18 @@ public final class TestUiRules {
      */
     public static boolean shows(boolean debugModeOn, boolean builtJar) {
         return debugModeOn && !builtJar;
+    }
+
+    /**
+     * Which switches to press again for a player who is back in the world: the ones written down as not usual that are
+     * usual now, each once and in the order they were written. One that is still as he left it is not touched, or it would
+     * go back.
+     *
+     * @param kept       the words written down with the player
+     * @param changedNow the words of the switches that are not as usual right now
+     */
+    public static List<String> toSwitchAgain(List<String> kept, Collection<String> changedNow) {
+        return kept.stream().distinct().filter(word -> !changedNow.contains(word)).toList();
     }
 
     /**

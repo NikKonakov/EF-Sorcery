@@ -42,6 +42,7 @@ public final class TestUi {
         NeoForge.EVENT_BUS.addListener(TestUi::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(TestUi::onChangedDimension);
         Endless.init();
+        KeptSwitches.init();
         CoreTestPanelRows.register();
     }
 
@@ -66,13 +67,19 @@ public final class TestUi {
      */
     public static void setOn(ServerPlayer player, boolean on) {
         if (!on) {
-            for (TestSwitch each : TestSwitch.values()) {
-                if (each.isChanged(player)) {
-                    each.flip(player);
-                }
-            }
+            resetSwitches(player);
         }
         player.setData(SorceryAttachments.DEBUG_MODE, on);
+    }
+
+    /** Every switch for testing is as usual again for this player, and none is kept for his next world ({@link KeptSwitches}). */
+    public static void resetSwitches(ServerPlayer player) {
+        for (TestSwitch each : TestSwitch.values()) {
+            if (each.isChanged(player)) {
+                each.flip(player);
+            }
+        }
+        KeptSwitches.forget(player);
     }
 
     /** True when debug mode works for this player right now (the panel, the fight log, no limits on a real fight): switched on, and not in a built jar. */
@@ -99,6 +106,7 @@ public final class TestUi {
         Endless.fill(player);
         EnemyWatch.tick(player);
         if (TestUiRules.sendsNow(player.tickCount, clientHasIt)) {
+            KeptSwitches.remember(player);
             PacketDistributor.sendToPlayer(player, new TestPanelPayload(TestPanelSources.snapshot(player)));
             if (!clientHasIt) {
                 player.setData(SorceryAttachments.TEST_PANEL_SENT, true);

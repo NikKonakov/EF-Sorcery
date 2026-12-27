@@ -154,6 +154,9 @@ final class TestTools {
             .row("", List.of(EffectSwitches.ENERGY_EDGE.button(), EffectSwitches.NEW_STEP.button(), EffectSwitches.DUST.button(), EffectSwitches.SMALL_OWN_WINGS.button()))
             .row("Book", List.of(EffectSwitches.BURNING_NAMES.button()))
             .tab("more", "More")
+            .row("All", List.of(
+                button("Reset all", withCommand("Every switch the server keeps is as a player has it: this page, the endless meters and the cooldowns. Otherwise they are kept when you leave the world", "test reset"),
+                    () -> TestPanelHud.received().changed() == 0 ? "Every switch is as usual" : noCommands(), () -> false, () -> run("test reset"))))
             .row("Windows", List.of(
                 window("Values", "Every value the mod keeps about you", HudSpots.PANEL),
                 window("Fight log", "The last hits, blocks and stuns", HudSpots.LOG),
