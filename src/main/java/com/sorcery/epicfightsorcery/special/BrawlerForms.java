@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.registry.StepInSpecials;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.List;
@@ -63,12 +64,17 @@ final class BrawlerForms {
         @Override
         final boolean lands(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, SpecialHit hit, boolean blockBroken) {
             if (met != null) {
-                return false;
+                return cast.part == SpecialCast.Part.NEW && target == met && landsAgain(patch, cast, hit);
             }
             met = target;
             landedAt = now(patch.getOriginal());
             lay = Stuns.isKnockedDown(target);
             return carriesTheEnergy() && begins(patch, cast, blockBroken);
+        }
+
+        /** A blow of the new part has landed on him. @return true when the form has done to him what the blow does */
+        boolean landsAgain(ServerPlayerPatch patch, SpecialCast cast, SpecialHit hit) {
+            return false;
         }
 
         /** The blow has landed with Focus. @return true when the form has done to him what the blow does */
@@ -252,7 +258,104 @@ final class BrawlerForms {
     // Rising Knee
     // =====================================================================
 
-    /** From the knee to the end of the series light blows do not break him off ({@link SpecialProtection#isSteady}). It is about him, so a golem changes nothing. */
+    /**
+     * Three quick blows follow at the same enemy: the hook under the ribs, the fist from above, the one under the chin. None of them throws him, and the next
+     * hit of the series finds him there. It needs somebody who can be held.
+     */
+    static final class ThreeBlows extends AboutOne {
+        /** Blocks to the enemy's middle up to which the blows follow; somebody has taken him away when he is further off. */
+        private static final double IS_NEAR = 2.5;
+        /** Blocks he gives way after the knee, so that there is room for the hook. */
+        private static final float MAKES_ROOM = 0.15F;
+        /** Seconds from any picture in which the knee is up into the first one of the blows. */
+        private static final float LATE_BLEND = 0.05F;
+
+        private boolean asked;
+
+        @Override
+        boolean isUselessOn(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target) {
+            return !HoldStun.canBeHeld(target) || Stuns.isKnockedDown(target);
+        }
+
+        @Override
+        boolean mayStillCome(ServerPlayer player, SpecialCast cast) {
+            ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+            if (asked || patch == null || !(SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation knee)) {
+                return false;
+            }
+            // The clip creeps through the impact and stands in the struck pose, so its own seconds say nothing of how long the knee stays up.
+            float time = Math.max(0.0F, SpecialMoves.timeIn(patch, SpecialMoves.clipOf(cast)));
+            return time < StepInSpecials.KNEE_COMES_DOWN && knee.clock(patch).after(BlowOutcome.HIT).secondsBetween(time, StepInSpecials.KNEE_COMES_DOWN) > comesIn / 20.0F;
+        }
+
+        @Override
+        float untilTheNewPart(ServerPlayerPatch patch, SpecialCast cast, float time) {
+            if (cast.part != SpecialCast.Part.MOVE || !carriesTheEnergy() || !(SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation knee)) {
+                return 0.0F;
+            }
+            SpecialAnimation blows = SorcerySpecials.KNEE_BLOWS.get();
+            return knee.clock(patch).after(BlowOutcome.HIT).secondsBetween(time, Math.max(time, StepInSpecials.BLOWS_FOLLOW))
+                + blows.clock(patch).after(BlowOutcome.MISSED).secondsUntil(blows.phases[0].contact);
+        }
+
+        @Override
+        void beginsLate(ServerPlayerPatch patch, SpecialCast cast) {
+            HoldStun.halfABlow(patch.getOriginal(), met, untilTheNewPart(patch, cast, Math.max(0.0F, SpecialMoves.timeIn(patch, SpecialMoves.clipOf(cast)))));
+        }
+
+        @Override
+        void tick(ServerPlayerPatch patch, SpecialCast cast, float time) {
+            ServerPlayer player = patch.getOriginal();
+            // The impact of the knee is over once nobody hangs on it any more.
+            if (!carriesTheEnergy() || asked || met == null || cast.part != SpecialCast.Part.MOVE || !cast.struck.isEmpty() || time < StepInSpecials.BLOWS_FOLLOW - 0.001F) {
+                return;
+            }
+            asked = true;
+            // Held up to the limit by the knee itself he must get his turn: the blows would only push him about.
+            if (!isThere(player) || player.distanceTo(met) > IS_NEAR || isUselessOn(patch, cast, met) || !(pays(player, cast, price(player, cast)) > 0.0F)) {
+                return;
+            }
+            cast.target = met;
+            cast.isForHimAlone = true;
+            // Out of the picture in which the two clips meet nothing has to be blended.
+            plays(patch, cast, SorcerySpecials.KNEE_BLOWS, time < StepInSpecials.BLOWS_FOLLOW + 0.05F ? null : LATE_BLEND);
+            patch.setModelYRot(SpecialPaths.yawTo(player, met), true);
+            SpecialEffects.pushNear(met, MAKES_ROOM, player.position());
+            FightLog.note(player, "Three blows at " + met.getName().getString() + " follow.");
+        }
+
+        /** His body goes the way of each fist, and he is driven to where the next one meets him; the last leaves him in front for the next hit of the series. */
+        @Override
+        boolean landsAgain(ServerPlayerPatch patch, SpecialCast cast, SpecialHit hit) {
+            if (Stuns.isKnockedDown(met)) {
+                return true; // Somebody else has felled him.
+            }
+            ServerPlayer player = patch.getOriginal();
+            float next = SpecialBlows.untilNextBlow(patch, cast, hit);
+            if (next > 0.0F) {
+                HoldStun.goesOn(player, met, next);
+            }
+            boolean isHeld = Stuns.whip(met, hit.stunSeconds(), switch (hit) {
+                case KNEE_HOOK -> SorceryStyleHits.WHIRLED_TO_HIS_LEFT;
+                case KNEE_FIST_DOWN -> SorceryStyleHits.DRIVEN_TO_HIS_KNEES;
+                default -> SorceryStyleHits.HEAD_THROWN_BACK;
+            });
+            Vec3 way = SpecialPaths.ahead(patch.getYRot());
+            if (!(met instanceof Player)) {
+                // The pictures are drawn for somebody who looks at the fists.
+                met.lookAt(EntityAnchorArgument.Anchor.FEET, met.position().subtract(way));
+            }
+            if (isHeld) {
+                SpecialEffects.pushNear(met, SorceryConfig.SPECIAL.push(hit), met.position().subtract(way));
+            }
+            if (!(next > 0.0F)) {
+                HoldStun.seriesOver(met);
+            }
+            return true;
+        }
+    }
+
+    /** From the knee to the end of the series light blows do not break him off ({@link SpecialProtection#isSteady}). It is about him, so a golem changes nothing. The test menu alone has it ({@link KneeBlows}). */
     static final class StaysSteady extends AboutOne {
         /** After the last hit no series goes on, and there is nothing to be steady for. Steady already, he gets no more of it. */
         @Override
@@ -544,11 +647,16 @@ final class BrawlerForms {
         }
     }
 
+    /** The same for this player: the test menu may have the older form of the knee. */
+    static Optional<StrengthenedForm> of(ServerPlayer player, SpecialMove move) {
+        return move == SpecialMove.KNEE_UP && KneeBlows.isOffForTest(player) ? Optional.of(new StaysSteady()) : of(move);
+    }
+
     /** The form of this move with Focus; empty for a move of another style. */
     static Optional<StrengthenedForm> of(SpecialMove move) {
         return switch (move) {
             case FINAL_BLOW -> Optional.of(new BurstsThrough());
-            case KNEE_UP -> Optional.of(new StaysSteady());
+            case KNEE_UP -> Optional.of(new ThreeBlows());
             case RISING_UPPERCUT -> Optional.of(new KicksAtTheTop(false));
             case LIVER_BLOW -> Optional.of(new HooksTwice());
             case AIR_KICK -> Optional.of(new LungesAfterHim());

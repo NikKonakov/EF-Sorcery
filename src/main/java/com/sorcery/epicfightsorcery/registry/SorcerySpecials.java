@@ -224,6 +224,8 @@ public final class SorcerySpecials {
     /** The Brawler's knee from below, and whoever it has met: the head flies back, then he reels on the spot. */
     public static AnimationAccessor<SpecialAnimation> KNEE_UP;
     static AnimationAccessor<MissAnimation> kneeMiss;
+    /** With Focus after that knee: three blows, across, down and up. */
+    public static AnimationAccessor<SpecialAnimation> KNEE_BLOWS;
     public static AnimationAccessor<WhipAnimation> REELS_FROM_THE_KNEE;
     /** {@link #DIES_THROWN} for a blow that is held as long as a special. */
     public static AnimationAccessor<LongHitAnimation> DIES_FOLDED;
@@ -579,6 +581,7 @@ public final class SorcerySpecials {
         sideSweepRakeRight = builder.nextAccessor("biped/skill/planted_b_clear_rake_r", clip -> BracedSpecials.rakesThemTogether(clip, false));
         sideSweepRakeLeft = builder.nextAccessor("biped/skill/planted_b_clear_rake_l", clip -> BracedSpecials.rakesThemTogether(clip, true));
         AIR_KICK_LUNGE = builder.nextAccessor("biped/skill/compact_b_airborne_kick_lunge", StepInSpecials::airKickLunge);
+        KNEE_BLOWS = builder.nextAccessor("biped/skill/compact_b_knee_blows", StepInSpecials::kneeBlows);
         SPRINT_START = builder.nextAccessor("biped/skill/compact_b_sprint_start", StepInSpecials::sprinterStart);
         SPRINT_GONE = builder.nextAccessor("biped/skill/compact_b_sprint_gone", clip -> StepInSpecials.nobodyHitsHim(0.0F, clip));
         SPRINT_BEHIND = builder.nextAccessor("biped/skill/compact_b_sprint_behind", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));

@@ -45,6 +45,8 @@ public enum SpecialPhases {
     LIVER_BLOW("liverBlowAside", new Lengths(0.46F, 0.05F, 0.25F, 0.60F, 0.95F)),
     /** The leg goes up out of the step, and he stands on the other one until it is down again. */
     KNEE_UP("kneeUp", new Lengths(0.30F, 0.05F, 0.25F, 0.50F, 0.95F)),
+    /** With Focus: the three blows after it. They begin out of the knee, so there is no wind-up; the attack is all of them. */
+    KNEE_BLOWS("kneeBlows", new Lengths(0.0F, 0.83F, 0.22F, 0.50F, 0.95F)),
     /** To the side: slip, wheel and kick in one. The landing is the same after a hit and a block. */
     CARTWHEEL_KICK("cartwheelKick", new Lengths(0.45F, 0.08F, 0.45F, 0.50F, 1.05F)),
     /**

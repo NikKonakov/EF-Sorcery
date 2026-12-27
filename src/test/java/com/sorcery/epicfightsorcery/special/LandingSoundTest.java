@@ -20,6 +20,7 @@ class LandingSoundTest {
     @Test
     void theShortBlowsInsideASeriesHaveNoWeight() {
         assertFalse(SpecialHit.LIVER_BLOW.soundsHeavy());
+        assertFalse(SpecialHit.KNEE_CHIN.soundsHeavy());
         assertFalse(SpecialHit.KNEE_UP.soundsHeavy());
         assertTrue(SpecialHit.DROPKICK.soundsHeavy());
         assertTrue(SpecialHit.FLYING_KICK.soundsHeavy());

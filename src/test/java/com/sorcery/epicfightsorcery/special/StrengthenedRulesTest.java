@@ -53,6 +53,7 @@ class StrengthenedRulesTest {
     @Test
     void aFollowUpAndAStanceHaveTheirOwnRule() {
         assertEquals(StrengthenedRules.Kind.WITH_A_FOLLOW_UP, StrengthenedRules.kindOf(SpecialMove.AXE_KICK, 1.5, 0.7));
+        assertEquals(StrengthenedRules.Kind.WITH_A_FOLLOW_UP, StrengthenedRules.kindOf(SpecialMove.KNEE_UP, 0.3, 0.7), "three blows follow it");
         assertEquals(StrengthenedRules.Kind.WAITS, StrengthenedRules.kindOf(SpecialMove.COUNTER_BARRAGE, 0.1, 0.7));
         assertEquals(StrengthenedRules.Kind.WITH_A_FOLLOW_UP, StrengthenedRules.kindOf(SpecialMove.CHASE_UP, 0.5, 0.7), "the next leap");
         assertEquals(StrengthenedRules.Kind.FAST, StrengthenedRules.kindOf(SpecialMove.CHASE_HEADBUTT, 0.5, 0.7), "nothing comes after it");

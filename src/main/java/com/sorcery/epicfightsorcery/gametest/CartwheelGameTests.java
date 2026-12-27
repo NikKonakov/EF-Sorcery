@@ -22,6 +22,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.registry.SpecialClips;
 import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
 import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.KneeBlows;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -46,6 +47,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -207,6 +210,9 @@ public final class CartwheelGameTests {
         /** @param eachTick hears the number of the tick after the player's part of it */
         private Wheel play(Consumer<Integer> eachTick) {
             // The way of the Brawler's moves is in a track that a dedicated server does not load; that of the others is in the body's own.
+            if (kick == Kick.KNEE_UP) {
+                return SpecialMoveGameTests.withItsWay(SorcerySpecials.KNEE_UP, () -> SpecialMoveGameTests.withItsWay(SorcerySpecials.KNEE_BLOWS, () -> goThrough(eachTick)));
+            }
             return kick.style == FightingStyle.STEP_IN ? SpecialMoveGameTests.withItsWay(kick.clips(toTheLeft).kick(), () -> goThrough(eachTick))
                 : goThrough(eachTick);
         }
@@ -227,7 +233,8 @@ public final class CartwheelGameTests {
 
         private void oneTick(int tick, Consumer<Integer> eachTick) {
             SpecialClips.Side clips = kick.clips(toTheLeft);
-            List<AnimationAccessor<? extends ActionAnimation>> his = List.of(clips.kick(), clips.miss().clip());
+            List<AnimationAccessor<? extends ActionAnimation>> his = kick == Kick.KNEE_UP ? List.of(clips.kick(), clips.miss().clip(), SorcerySpecials.KNEE_BLOWS)
+                : List.of(clips.kick(), clips.miss().clip());
             float health = enemy == null ? 0.0F : enemy.getHealth();
             patch.preTick();
             if (TurnRound.hasTurned(patch) && turnedTo == null) {
@@ -945,6 +952,28 @@ public final class CartwheelGameTests {
         succeed(helper, wrong);
     }
 
+    /**
+     * The same with Focus, for the three blows after the knee: held for almost as long as anybody may be, he gets either the knee alone, and nothing is taken, or all four, and no push of
+     * the game's own sends him off between them.
+     */
+    @GameTest(template = "empty")
+    public static void theThreeBlowsKeepTheLimitOfAHold(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        int most = (int) Math.round(SorceryConfig.DIVERGENT.holdMostInARowSeconds.get() * 20.0);
+        List<String> wrong = new ArrayList<>();
+        for (int left : new int[] {10, 24, 30, 40}) {
+            Wheel wheel = new Wheel(helper, Kick.KNEE_UP, false, 1.0).withEnergy(StyleStep.MASTERY);
+            long now = helper.getLevel().getGameTime();
+            wheel.enemy.getData(SorceryAttachments.HOLD_RULES).contact(now - most + left, new UUID(0L, 1L), most - left, new HoldRules.Limits(most, 200));
+            wheel.play();
+            int impacts = DivergentFist.waiting(wheel.player);
+            boolean alone = wheel.blows == 1 && wheel.focus() > 0.999F;
+            boolean all = wheel.blows == 4 && wheel.focus() < 0.002F;
+            check((alone || all) && impacts == 0 && !wheel.knockedDown && wheel.flew().length() < 2.0, wheel, wrong);
+        }
+        succeed(helper, wrong);
+    }
+
     // =====================================================================
     // The cartwheel, put aside
     // =====================================================================
@@ -1133,8 +1162,8 @@ public final class CartwheelGameTests {
     // =====================================================================
 
     /**
-     * The same blow at every step. From Mastery on, with the key held, the Focus goes: the hook comes a second time and meets his back. The knee comes
-     * here without a series that could go on, so it has nothing to be steady for and sends a late impact.
+     * The same blow at every step. From Mastery on, with the key held, the Focus goes: the hook comes a second time and meets his back. After the knee
+     * three blows follow, without a series that could go on too.
      */
     @GameTest(template = "empty")
     public static void fromMasteryOnTheLiverBlowAndTheKneeCarryTheFocus(GameTestHelper helper) {
@@ -1146,8 +1175,8 @@ public final class CartwheelGameTests {
                 int impacts = DivergentFist.waiting(wheel.player);
                 boolean spent = step.isAtLeast(StyleStep.MASTERY);
                 boolean twice = spent && kick == Kick.LIVER_BLOW;
-                boolean right = wheel.blows == (twice ? 2 : 1) && wheel.folded && wheel.arched == twice && (spent ? wheel.focus() < 0.002F : wheel.focus() > 0.999F)
-                    && impacts == (spent && !twice ? 1 : 0);
+                boolean right = wheel.blows == (twice ? 2 : spent ? 4 : 1) && wheel.folded && wheel.arched == twice && (spent ? wheel.focus() < 0.002F : wheel.focus() > 0.999F)
+                    && impacts == 0;
                 check(right, wheel, wrong);
                 if (!right) {
                     wrong.add("at " + step + ", impacts on their way: " + impacts);
@@ -1209,7 +1238,64 @@ public final class CartwheelGameTests {
         FlashGauge.tick(player);
     }
 
-    /** From the knee with Focus to the end of the series a light blow does not stun him, one that throws him does. Afterwards any blow does. */
+    /**
+     * Out of a hit of the series: the knee, three blows, and the next hit of the series finds him standing in front. Light blows stun the Brawler as ever after that. The first two never
+     * kill: whom they have left half a heart dies of the last one.
+     */
+    @GameTest(template = "empty")
+    public static void theKneeWithFocusGoesOnWithThreeBlows(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.withItsWay(SorcerySpecials.KNEE_UP, () -> SpecialMoveGameTests.withItsWay(SorcerySpecials.KNEE_BLOWS, () -> {
+            for (boolean asLightAsAZombie : new boolean[] {false, true}) {
+                Wheel wheel = new Wheel(helper, Kick.KNEE_UP, false, 1.0).inASeries(0);
+                if (asLightAsAZombie) {
+                    // What he weighs goes by his health, and the pushes of the three by his weight. He is not to die of them.
+                    wheel.enemy.getAttribute(Attributes.MAX_HEALTH).setBaseValue(20.0);
+                    wheel.enemy.setHealth(20.0F);
+                    wheel.enemy.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 1000, 3));
+                }
+                boolean first = wheel.hits(0);
+                wheel.withEnergy(StyleStep.MASTERY);
+                wheel.begin();
+                boolean second = wheel.hits(1);
+                boolean stands = wheel.standsInFrontOfHim();
+                boolean steady = SpecialProtection.isSteady(wheel.player);
+                int impacts = DivergentFist.waiting(wheel.player);
+                // The knee, the three and the hit after them.
+                boolean right = first && second && wheel.blows == 5 && !wheel.knockedDown && stands && !steady && impacts == 0 && wheel.focus() < 0.3F;
+                check(right, wheel, wrong);
+                if (!right) {
+                    wrong.add("light " + asLightAsAZombie + ": the hits " + first + " and " + second + ", " + wheel.blows + " blows, down " + wheel.knockedDown + ", in front of him " + stands
+                        + ", steady " + steady + ", late impacts " + impacts + ", " + wheel.lastHit);
+                }
+            }
+
+            Wheel last = new Wheel(helper, Kick.KNEE_UP, false, 1.0).inASeries(0);
+            boolean landed = last.hits(0);
+            last.withEnergy(StyleStep.MASTERY);
+            boolean[] weak = {false};
+            float[] diedAt = {-1.0F};
+            last.play(tick -> {
+                if (!weak[0] && last.blows == 1) {
+                    weak[0] = true;
+                    last.enemy.setHealth(1.2F);
+                }
+                if (diedAt[0] < 0.0F && last.enemy.isDeadOrDying()) {
+                    diedAt[0] = last.patch.getAnimator().getPlayerFor(null).getElapsedTime();
+                }
+            });
+            boolean ofTheLast = weak[0] && diedAt[0] > 0.7F && diedAt[0] < 0.95F;
+            check(landed && ofTheLast, last, wrong);
+            if (!landed || !ofTheLast) {
+                wrong.add("with half a heart left: the hit " + landed + ", weak " + weak[0] + ", died at " + diedAt[0] + " of the three blows");
+            }
+            return null;
+        }));
+        succeed(helper, wrong);
+    }
+
+    /** The older form, kept in the test menu: from the knee with Focus to the end of the series a light blow does not stun him, one that throws him does. Afterwards any blow does. */
     @GameTest(template = "empty")
     public static void theKneeWithFocusKeepsHimSteadyUntilTheSeriesIsOver(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
@@ -1219,6 +1305,7 @@ public final class CartwheelGameTests {
             boolean first = wheel.hits(0);
             boolean stunnedBefore = SpecialMoveGameTests.stunsHim(wheel.patch);
             wheel.withEnergy(StyleStep.MASTERY);
+            KneeBlows.toggleForTest(wheel.player);
             wheel.begin();
             boolean second = wheel.hits(1);
             boolean steady = SpecialProtection.isSteady(wheel.player) && !SpecialMoveGameTests.stunsHim(wheel.patch);
@@ -1227,6 +1314,7 @@ public final class CartwheelGameTests {
             for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE; tick++) {
                 wheel.oneTick(tick, none -> { });
             }
+            KneeBlows.toggleForTest(wheel.player);
             boolean over = !SpecialProtection.isSteady(wheel.player) && SpecialMoveGameTests.stunsHim(wheel.patch);
             int impacts = DivergentFist.waiting(wheel.player);
             boolean right = first && second && stunnedBefore && steady && thrown && over && impacts == 0 && wheel.focus() < 0.3F;

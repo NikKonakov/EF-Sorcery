@@ -32,10 +32,10 @@ public final class StrengthenedRules {
      */
     public static Kind kindOf(SpecialMove move, double windUpSeconds, double slowFrom) {
         return switch (move) {
-            case AXE_KICK, BACK_KICK, RISING_UPPERCUT, LIVER_BLOW, AIR_KICK, CHASE_OFF, CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_STORM -> Kind.WITH_A_FOLLOW_UP;
+            case AXE_KICK, BACK_KICK, RISING_UPPERCUT, LIVER_BLOW, KNEE_UP, AIR_KICK, CHASE_OFF, CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_STORM -> Kind.WITH_A_FOLLOW_UP;
             case ANSWER_STANCE, COUNTER_BARRAGE, BRACE_ANSWER -> Kind.WAITS;
             // The author, of the Hammer: "it is in the series".
-            case RETURN_BLOW, KNEE_UP, HAMMER, SHOULDER_SHOVE, SIDE_SWEEP, CHASE_ROUND, CHASE_HEADBUTT -> Kind.FAST;
+            case RETURN_BLOW, HAMMER, SHOULDER_SHOVE, SIDE_SWEEP, CHASE_ROUND, CHASE_HEADBUTT -> Kind.FAST;
             default -> windUpSeconds >= slowFrom ? Kind.SLOW : Kind.FAST;
         };
     }

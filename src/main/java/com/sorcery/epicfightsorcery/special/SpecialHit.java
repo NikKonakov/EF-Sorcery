@@ -66,6 +66,10 @@ public enum SpecialHit {
      * ({@link #staggersWhoeverBlocks}).
      */
     KNEE_UP("kneeUp", 2.7, 0.3, SpecialHit.STAGGER_SECONDS, SpecialHit.BREAKS),
+    /** With Focus after that knee: the left hook under the ribs, the right fist from above on the head, the left one under the chin ({@link BrawlerForms}). The push takes him to where the next one meets him. */
+    KNEE_HOOK("kneeHook", 0.7, 0.8, SpecialHit.STAGGER_SECONDS),
+    KNEE_FIST_DOWN("kneeFistDown", 0.8, 0.4, SpecialHit.STAGGER_SECONDS),
+    KNEE_CHIN("kneeChin", 1.4, 0.0, SpecialHit.STAGGER_SECONDS),
     /**
      * The leg of the cartwheel at the side of the head: he tips over sideways and flies about three blocks the way the Brawler went
      * ({@link #throwsToHisSide}). A block stops it, because he comes at it out of a dodge.
@@ -195,7 +199,7 @@ public enum SpecialHit {
     public FightingStyle style() {
         return switch (this) {
             case TWO_HAND_PUSH, FLYING_KICK, AXE_KICK, AXE_SPLASH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_STRAIGHT, BACK_KICK, CRASH_RAM -> FightingStyle.DIVERGENT;
-            case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, LIVER_BLOW, KNEE_UP, CARTWHEEL_KICK, COUNTER_HOOK, COUNTER_PUNCH, COUNTER_LAST,
+            case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, LIVER_BLOW, KNEE_UP, KNEE_HOOK, KNEE_FIST_DOWN, KNEE_CHIN, CARTWHEEL_KICK, COUNTER_HOOK, COUNTER_PUNCH, COUNTER_LAST,
                  COUNTER_SHOT, RISING_UPPERCUT, AIR_KICK, AIR_KICK_FISTS -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_STOMP, ELBOW_DROP, ELBOW_SPLASH, AIR_LARIAT, SHOULDER_SHOVE,
                  SIDE_SWEEP, BRACE_ANSWER -> FightingStyle.BRACED;
@@ -327,7 +331,7 @@ public enum SpecialHit {
     /** A blow that only leads to the one that counts: it carries no energy, fills nothing, and is no landed leap yet. */
     public boolean leadsOn() {
         return this == CHASE_STORM_KICK || this == CHASE_TOP_KICK || this == ELBOW_STOMP
-            || this == COUNTER_HOOK || this == COUNTER_PUNCH;
+            || this == COUNTER_HOOK || this == COUNTER_PUNCH || this == KNEE_HOOK || this == KNEE_FIST_DOWN;
     }
 
     /**
@@ -366,7 +370,7 @@ public enum SpecialHit {
      * for the next hit, so the blow makes a series longer and does not end it.
      */
     public boolean leavesHimStanding() {
-        return this == LIVER_BLOW || this == KNEE_UP;
+        return this == LIVER_BLOW || this == KNEE_UP || this == KNEE_HOOK || this == KNEE_FIST_DOWN || this == KNEE_CHIN;
     }
 
     /** The push goes ahead and to the side the Brawler wheels to; the target tips over that way, in a fall drawn for it. */
@@ -443,7 +447,7 @@ public enum SpecialHit {
     public Throw whenItKills() {
         return switch (this) {
             case RETURN_STRAIGHT, LIVER_BLOW -> Throw.INTO_THE_BODY;
-            case KNEE_UP, RISING_UPPERCUT, CHASE_UP -> Throw.FROM_BELOW;
+            case KNEE_UP, KNEE_CHIN, RISING_UPPERCUT, CHASE_UP -> Throw.FROM_BELOW;
             case AXE_KICK, GROUND_BLOW, DROPKICK_CHASE, HAMMER, ELBOW_DROP, CHASE_DOWN, CHASE_STORM_HEEL -> Throw.FROM_ABOVE;
             default -> isSplash() ? Throw.FROM_ABOVE : Throw.AHEAD;
         };

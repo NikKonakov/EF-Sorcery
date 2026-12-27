@@ -79,7 +79,7 @@ public final class Strengthened {
         LatePress.begins(player, cast);
         cast.everyLatePressCostsMore = WhenFocusCounts.isOffForTest(player);
         cast.form = cast.move == null || isOffForTest(player) ? null
-            : BaseForms.of(cast.move).or(() -> BrawlerForms.of(cast.move)).or(() -> PowerhouseForms.of(cast)).or(() -> TricksterForms.of(player, cast.move)).orElse(null);
+            : BaseForms.of(cast.move).or(() -> BrawlerForms.of(player, cast.move)).or(() -> PowerhouseForms.of(cast)).or(() -> TricksterForms.of(player, cast.move)).orElse(null);
         if (cast.form != null) {
             cast.form.on = cast.withEnergy;
             cast.form.takesOver(patch, cast);

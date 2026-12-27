@@ -86,6 +86,17 @@ public final class StepInSpecials {
     /** In {@link SorcerySpecials#KNEE_UP}: the knee is highest, and its attack is over. */
     private static final float KNEE_HIGHEST = 0.325F;
     static final float KNEED = 0.350F;
+    /** In the same clip: {@link SorcerySpecials#KNEE_BLOWS} goes on from this picture; and until the second one it still looks about the same, so they can begin later. */
+    public static final float BLOWS_FOLLOW = 0.400F;
+    public static final float KNEE_COMES_DOWN = 0.600F;
+    /** In {@link SorcerySpecials#KNEE_BLOWS}: the hook, the fist from above and the one under the chin arrive, and how far from the enemy's middle he is drawn then. */
+    private static final float KNEE_HOOK = 0.220F;
+    private static final float KNEE_FIST_DOWN = 0.520F;
+    private static final float KNEE_CHIN = 0.800F;
+    private static final List<SpecialPaths.Beside> KNEE_BLOW_PLACES = List.of(new SpecialPaths.Beside(KNEE_HOOK, 0.70F, 0.0F),
+        new SpecialPaths.Beside(KNEE_FIST_DOWN, 1.10F, 0.0F), new SpecialPaths.Beside(KNEE_CHIN, 1.45F, 0.0F));
+    /** Seconds before and after its moment in which one of the first two can meet him. */
+    private static final float KNEE_BLOW_WINDOW = 0.030F;
 
     /** Seconds from any picture of any stance into the slip. Shorter, and an arm that is stretched out would jump. */
     private static final float ANSWER_BLEND = 0.08F;
@@ -197,6 +208,24 @@ public final class StepInSpecials {
         return stopsAtEdges(struck(StruckPicture.at(KNEE_HIGHEST), new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.KNEE_UP), SpecialAims::strikeTheOneInFront,
             strike(timing, 0.0F, 0.0F, timing.strikes(), foot(body().legR)))),
             SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.020F, 0.170F), KNEE_HIGHEST, KNEES_FROM, () -> HOOK_FURTHER));
+    }
+
+    /**
+     * With Focus after that knee: the raised leg stamps down ahead and the left hook goes round under the ribs, the right fist comes over the top onto the
+     * head, and out of that crouch the left one goes up under the chin. He steps after the enemy, whom each blow drives back a little.
+     */
+    static SpecialAnimation kneeBlows(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.KNEE_BLOWS, KNEE_CHIN + KNEE_BLOW_WINDOW, 0.950F, 1.300F);
+        float second = (KNEE_HOOK + KNEE_FIST_DOWN) / 2.0F;
+        float third = (KNEE_FIST_DOWN + KNEE_CHIN) / 2.0F;
+        SpecialAnimation blows = struck(StruckPicture.at(KNEE_CHIN), new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.KNEE_HOOK, SpecialHit.KNEE_FIST_DOWN, SpecialHit.KNEE_CHIN), SpecialAims::strikeTheSameAgain,
+            new Phase(0.0F, 0.0F, KNEE_HOOK - KNEE_BLOW_WINDOW, KNEE_HOOK + KNEE_BLOW_WINDOW, second, second, InteractionHand.MAIN_HAND, fist(body().toolL)),
+            new Phase(second, second, KNEE_FIST_DOWN - KNEE_BLOW_WINDOW, KNEE_FIST_DOWN + KNEE_BLOW_WINDOW, third, third, InteractionHand.MAIN_HAND, fist(body().toolR)),
+            strike(timing, third, third, KNEE_CHIN - KNEE_BLOW_WINDOW, fist(body().toolL))));
+        // None of the three is where the fist is furthest ahead.
+        blows.phases[0].addProperty(StruckPicture.OF_STRIKE, StruckPicture.at(KNEE_HOOK));
+        blows.phases[1].addProperty(StruckPicture.OF_STRIKE, StruckPicture.at(KNEE_FIST_DOWN));
+        return stopsAtEdges(blows, SpecialPaths.goesAlongWith(KNEE_BLOW_PLACES, 0.0F, () -> HOOK_FURTHER, KNEE_CHIN));
     }
 
     /**

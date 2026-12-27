@@ -164,7 +164,7 @@ public final class BrawlerFormGameTests {
     @GameTest(template = "empty")
     public static void againstAGolemTheLateImpactComes(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        for (SpecialMove move : List.of(SpecialMove.FINAL_BLOW, SpecialMove.RISING_UPPERCUT)) {
+        for (SpecialMove move : List.of(SpecialMove.FINAL_BLOW, SpecialMove.RISING_UPPERCUT, SpecialMove.KNEE_UP)) {
             ServerPlayer player = ready(helper, "sorcery_test_golem_brawler");
             Mob golem = tough(helper, EntityType.IRON_GOLEM, 1.3, 0.0);
             play(patchOf(helper, player), move, time -> { });
@@ -311,6 +311,26 @@ public final class BrawlerFormGameTests {
             }
         } finally {
             SorceryConfig.STRENGTHENED.lungeBlocks.set(before);
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, LONG, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Three blows out of the knee, also when Focus is pressed only after it, and he keeps his feet. A golem has the knee alone, and a late press takes nothing then. */
+    @GameTest(template = "empty")
+    public static void threeBlowsFollowTheKnee(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, LONG, null);
+        for (boolean late : new boolean[] {false, true}) {
+            Seen seen = onTheRunway(helper, SpecialMove.KNEE_UP, SorcerySpecials.KNEE_UP, SorcerySpecials.KNEE_BLOWS, late, 0.0, EntityType.HUSK);
+            if (seen.blows() != 4 || !seen.second() || seen.down() || seen.focus() > most(late) || seen.impacts() != 0) {
+                wrong.add("late " + late + ": " + seen);
+            }
+        }
+        Seen golem = onTheRunway(helper, SpecialMove.KNEE_UP, SorcerySpecials.KNEE_UP, SorcerySpecials.KNEE_BLOWS, true, 0.0, EntityType.IRON_GOLEM);
+        if (golem.blows() != 1 || golem.second() || golem.focus() < 1.0F - CLOSE || golem.impacts() != 0) {
+            wrong.add("a golem, late: " + golem);
         }
         SpecialMoveGameTests.runway(helper, Blocks.AIR, LONG, null);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));

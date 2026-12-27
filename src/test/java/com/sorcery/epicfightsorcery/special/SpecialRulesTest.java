@@ -274,6 +274,9 @@ class SpecialRulesTest {
         // A quarter round the enemy, so the blow comes a seventh of a second later.
         assertWorth(LATER_BESIDE, stepIn, secondsOfAHit(SpecialPhases.LIVER_BLOW) + impact(SpecialHit.LIVER_BLOW), SpecialHit.LIVER_BLOW);
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.KNEE_UP) + impact(SpecialHit.KNEE_UP), SpecialHit.KNEE_UP);
+        // With Focus: 0.10 from the knee to where the three blows go on. The energy itself is not counted.
+        assertWorth(stepIn, SpecialPhases.KNEE_UP.defaults().windUp() + impact(SpecialHit.KNEE_UP) + 0.10 + secondsOfAHit(SpecialPhases.KNEE_BLOWS),
+            SpecialHit.KNEE_UP, SpecialHit.KNEE_HOOK, SpecialHit.KNEE_FIST_DOWN, SpecialHit.KNEE_CHIN);
         assertWorth(stepIn, secondsOfAHit(SpecialPhases.CARTWHEEL_KICK) + impact(SpecialHit.CARTWHEEL_KICK), SpecialHit.CARTWHEEL_KICK);
         // From the enemy's blow on. The wait before it is the risk of this one.
         SpecialHit[] answer = new SpecialHit[19];

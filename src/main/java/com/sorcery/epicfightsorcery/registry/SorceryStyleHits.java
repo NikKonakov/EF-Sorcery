@@ -185,10 +185,15 @@ public final class SorceryStyleHits {
     public static AnimationAccessor<WhipAnimation> SHAKEN;
     /** Whom the side sweep shoves aside for the next hit: he whips that way as after a hook, and the push takes him there. */
     public static AnimationAccessor<WhipAnimation> WHIRLED_TO_HIS_LEFT;
+    /** Whom the blows after the Brawler's knee have met, from above and from below: the pictures of the Powerhouse's series on the spot. */
+    public static AnimationAccessor<WhipAnimation> DRIVEN_TO_HIS_KNEES;
+    public static AnimationAccessor<WhipAnimation> HEAD_THROWN_BACK;
     public static AnimationAccessor<WhipAnimation> WHIRLED_TO_HIS_RIGHT;
     /** Ids without a file of their own: Epic Fight's stagger, and the pictures of {@link #whips} without their half block. */
     private static final String SHAKEN_ID = "biped/skill/shaken";
     private static final String WHIRLED_TO_HIS_LEFT_ID = "biped/skill/whirled_left";
+    private static final String DRIVEN_TO_HIS_KNEES_ID = "biped/skill/driven_to_his_knees";
+    private static final String HEAD_THROWN_BACK_ID = "biped/skill/head_thrown_back";
     private static final String WHIRLED_TO_HIS_RIGHT_ID = "biped/skill/whirled_right";
     /** Blocks of that drag, and between him and the enemy's middle when the elbow is at him. */
     private static final float DRAG_BLOCKS = 1.88F;
@@ -348,6 +353,10 @@ public final class SorceryStyleHits {
             .setResourceLocation(EpicFightSorcery.MOD_ID, "biped/skill/whip_left"));
         WHIRLED_TO_HIS_RIGHT = builder.nextAccessor(WHIRLED_TO_HIS_RIGHT_ID, clip -> new WhipAnimation(clip, 0.0F)
             .setResourceLocation(EpicFightSorcery.MOD_ID, "biped/skill/whip_right"));
+        DRIVEN_TO_HIS_KNEES = builder.nextAccessor(DRIVEN_TO_HIS_KNEES_ID, clip -> new WhipAnimation(clip, 0.0F)
+            .setResourceLocation(EpicFightSorcery.MOD_ID, "biped/skill/whip_down"));
+        HEAD_THROWN_BACK = builder.nextAccessor(HEAD_THROWN_BACK_ID, clip -> new WhipAnimation(clip, 0.0F)
+            .setResourceLocation(EpicFightSorcery.MOD_ID, "biped/skill/whip_up"));
     }
 
     /** A hit that begins in the middle of another one: no blend, no wind-up, and the elbow is out from its first picture on. */

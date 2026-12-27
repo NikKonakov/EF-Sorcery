@@ -33,6 +33,11 @@ public final class WhenFocusCounts {
         return StrengthenedRules.kindOf(move, windUp(move), SorceryConfig.STRENGTHENED.slowFromSeconds.get());
     }
 
+    /** With the older form of the Rising Knee nothing follows it ({@link KneeBlows}). */
+    private static StrengthenedRules.Kind kindOf(ServerPlayer player, SpecialMove move) {
+        return move == SpecialMove.KNEE_UP && KneeBlows.isOffForTest(player) ? StrengthenedRules.Kind.FAST : kindOf(move);
+    }
+
     private static double windUp(SpecialMove move) {
         return SorceryConfig.SPECIAL.lengths(move.phases()).windUp();
     }
@@ -64,7 +69,7 @@ public final class WhenFocusCounts {
 
     /** Real seconds after its blow in which a press still brings what follows it. A move with no follow-up has none: its blow is over. */
     static double lateSeconds(ServerPlayer player, SpecialCast cast) {
-        return isOffForTest(player) || cast.move == null || kindOf(cast.move) == StrengthenedRules.Kind.WITH_A_FOLLOW_UP ? SorceryConfig.STRENGTHENED.lateSeconds.get() : 0.0;
+        return isOffForTest(player) || cast.move == null || kindOf(player, cast.move) == StrengthenedRules.Kind.WITH_A_FOLLOW_UP ? SorceryConfig.STRENGTHENED.lateSeconds.get() : 0.0;
     }
 
     /** The leap that has begun, or would begin now, follows one that had hit before he called the Focus for it. */

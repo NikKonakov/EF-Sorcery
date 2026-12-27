@@ -92,7 +92,7 @@ public final class SpecialProtection {
     }
 
     /**
-     * Do light blows not break him off, from the Brawler's Rising Knee with Focus to the end of the series ({@link BrawlerForms.Steady})? Their damage
+     * Do light blows not break him off, from the Brawler's Rising Knee with Focus to the end of the series, in its older form ({@link BrawlerForms.Steady})? Their damage
      * counts, but he neither flinches nor is pushed. A blow that throws, or that breaks his guard, still does what it does.
      */
     public static boolean isSteady(LivingEntity who) {
