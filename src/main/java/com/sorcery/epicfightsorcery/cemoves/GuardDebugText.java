@@ -21,8 +21,8 @@ public final class GuardDebugText {
 
     /**
      * The answer of {@code /sorcery test guard}: can this player raise a guard right now, and
-     * will CE Guard pay for the block. Lines 1 to 3 are what Epic Fight needs for any block,
-     * lines 4 to 6 are what CE Guard needs on top.
+     * will cursed energy pay for the block. Lines 1 to 3 are what Epic Fight needs for any block,
+     * lines 4 to 6 are what the energy needs on top.
      *
      * @param guardSkillId the id of the skill in Epic Fight's guard slot, or null when it is empty
      * @param held what the main hand holds, in words ("nothing", "Bread")
@@ -30,7 +30,7 @@ public final class GuardDebugText {
      *        the reason it cannot, as a short sentence
      */
     public static List<String> checklist(String playerName, boolean battleMode, String guardSkillId, String held,
-            String handProblem, boolean sorcerer, boolean ceGuardOpen, float focus) {
+            String handProblem, boolean sorcerer, boolean skillKey, float energy) {
         List<String> lines = new ArrayList<>();
         lines.add("Guard check for " + playerName);
 
@@ -62,44 +62,39 @@ public final class GuardDebugText {
 
         lines.add(sorcerer
             ? OK + "4. Path: Sorcerer"
-            : NO + "4. Path: Human. CE Guard is for Sorcerers: /sorcery path sorcerer");
-        lines.add(ceGuardOpen
-            ? OK + "5. CE Guard step: open"
-            : NO + "5. CE Guard step: not open. Earn the feat, or type /sorcery trial ce_guard");
-        boolean hasFocus = focus > 0.0F;
-        lines.add(hasFocus
-            ? OK + "6. Focus: " + percent(focus)
-            : NO + "6. Focus: 0%, nothing to pay with. Type /sorcery focus 100");
+            : NO + "4. Path: Human. Only a Sorcerer has cursed energy: /sorcery path sorcerer");
+        lines.add(skillKey
+            ? OK + "5. Skill key: on"
+            : NO + "5. Skill key: up. Hold it while you block (mouse button 5, unless you changed it)");
+        boolean hasEnergy = energy > 0.0F;
+        lines.add(hasEnergy
+            ? OK + "6. Cursed energy: " + percent(energy)
+            : NO + "6. Cursed energy: 0%, nothing to pay with. Hits fill it");
 
-        lines.add(sorcerer && ceGuardOpen && hasFocus
-            ? "=> CE Guard will pay for the next block from the Focus."
-            : "=> CE Guard will not pay for a block yet. Stamina pays.");
+        lines.add(sorcerer && skillKey && hasEnergy
+            ? "=> Cursed energy pays for the next block."
+            : "=> Stamina pays for the next block.");
         return lines;
     }
 
     /**
      * One line of the fight log's file for a block that cost stamina: who paid how much.
      *
-     * @param cost the stamina Epic Fight asked for the block
-     * @param focusBefore the Focus before the block, 0 to 1
-     * @param focusAfter the Focus after it
+     * @param skillKey the skill key was on
+     * @param cost what the block cost, in stamina
+     * @param energyBefore the cursed energy before the block, as a share of the full bar
+     * @param energyAfter the same after it
      * @param staminaLeftToPay what the stamina bar still pays
      */
-    public static String payment(boolean sorcerer, boolean ceGuardOpen, float cost, float focusBefore,
-            float focusAfter, float staminaLeftToPay) {
+    public static String payment(boolean skillKey, float cost, float energyBefore, float energyAfter, float staminaLeftToPay) {
         String start = "Block cost " + twoDecimals(cost) + " stamina. ";
-        if (!sorcerer) {
-            return start + "A Human has no CE Guard: stamina pays all of it.";
+        if (energyAfter < energyBefore) {
+            return start + "Cursed energy paid " + twoDecimals(cost - staminaLeftToPay)
+                + " (" + percent(energyBefore) + " -> " + percent(energyAfter) + "), stamina pays " + twoDecimals(staminaLeftToPay) + ".";
         }
-        if (!ceGuardOpen) {
-            return start + "CE Guard is not open yet: stamina pays all of it.";
-        }
-        if (!(focusBefore > 0.0F)) {
-            return start + "CE Guard: the Focus is empty, stamina pays all of it.";
-        }
-        return start + "CE Guard: the Focus paid " + twoDecimals(cost - staminaLeftToPay)
-            + " (Focus " + percent(focusBefore) + " -> " + percent(focusAfter) + "), stamina pays "
-            + twoDecimals(staminaLeftToPay) + ".";
+        return start + (!skillKey ? "The skill key was up: stamina pays all of it."
+            : energyBefore > 0.0F ? "Energy for the block is switched off: stamina pays all of it."
+            : "No cursed energy left: stamina pays all of it.");
     }
 
     /**

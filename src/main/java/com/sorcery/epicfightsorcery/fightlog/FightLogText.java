@@ -249,13 +249,13 @@ public final class FightLogText {
      * A block was paid for.
      *
      * @param cost        the block's price in stamina
-     * @param focusBefore the Focus before the block, 0 to 1
-     * @param focusAfter  and after it
+     * @param energyBefore the cursed energy before the block, as a share of the full bar
+     * @param energyAfter  and after it
      */
-    public static String blockPaid(float cost, float focusBefore, float focusAfter) {
+    public static String blockPaid(float cost, float energyBefore, float energyAfter) {
         String start = "Block cost " + oneDecimal(cost) + " stamina, ";
-        return focusBefore > focusAfter
-            ? start + "Focus paid " + percent(focusBefore - focusAfter) + "%"
+        return energyBefore > energyAfter
+            ? start + "energy paid " + percent(energyBefore - energyAfter) + "%"
             : start + "stamina paid all";
     }
 

@@ -1,9 +1,10 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
+import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.energy.SkillKey;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
@@ -39,17 +40,17 @@ public final class GuardDebug {
      * Kept in {@code SorceryAttachments.LAST_BLOCK}.
      *
      * @param cost             the stamina Epic Fight asked for the block
-     * @param focusBefore     the Focus before the block, 0 to 1
-     * @param focusAfter      the Focus after it
+     * @param energyBefore     the cursed energy before the block, as a share of the full bar
+     * @param energyAfter      the same after it
      * @param staminaLeftToPay what the stamina bar still paid
      * @param gameTime         the level's game time of the block
      */
-    public record LastBlock(float cost, float focusBefore, float focusAfter, float staminaLeftToPay, long gameTime) {}
+    public record LastBlock(float cost, float energyBefore, float energyAfter, float staminaLeftToPay, long gameTime) {}
 
     /** Called by {@link CeGuard} after a block was paid for. */
-    static void blockPaid(ServerPlayer player, float cost, float focusBefore, float focusAfter, float staminaLeftToPay) {
+    static void blockPaid(ServerPlayer player, float cost, float energyBefore, float energyAfter, float staminaLeftToPay) {
         player.setData(SorceryAttachments.LAST_BLOCK,
-            Optional.of(new LastBlock(cost, focusBefore, focusAfter, staminaLeftToPay, player.level().getGameTime())));
+            Optional.of(new LastBlock(cost, energyBefore, energyAfter, staminaLeftToPay, player.level().getGameTime())));
     }
 
     /**
@@ -108,7 +109,7 @@ public final class GuardDebug {
         panel.row("Guard skill", skill == null ? "none" : String.valueOf(skill.getRegistryName()))
             .row("Can block now", canBlock)
             .row("Guard is up", guardUp ? "yes" : "no")
-            .row("Next block is paid by", "stamina");
+            .row("Next block is paid by", CeGuard.energyPays(player) ? "cursed energy, then stamina" : "stamina");
         if (skill instanceof CeGuardSkill) {
             parryRows(player, panel, guardUp);
         }
@@ -117,11 +118,11 @@ public final class GuardDebug {
             panel.row("Last block", "none yet");
         } else {
             float secondsAgo = Math.max(0L, player.level().getGameTime() - block.gameTime()) / 20.0F;
-            // The block's price is in stamina; the Focus's share of it is what the stamina bar did not pay.
+            // The block's price is in stamina; the energy's share of it is what the stamina bar did not pay.
             panel.row("Last block", String.format(Locale.ROOT, "cost %.1f stamina, %.1f s ago", block.cost(), secondsAgo))
-                .row("Paid by", String.format(Locale.ROOT, "Focus %.1f (%s -> %s), stamina %.1f",
-                    block.cost() - block.staminaLeftToPay(), TestPanel.percent(block.focusBefore()),
-                    TestPanel.percent(block.focusAfter()), block.staminaLeftToPay()));
+                .row("Paid by", String.format(Locale.ROOT, "energy %.1f (%s -> %s), stamina %.1f",
+                    block.cost() - block.staminaLeftToPay(), TestPanel.percent(block.energyBefore()),
+                    TestPanel.percent(block.energyAfter()), block.staminaLeftToPay()));
         }
     }
 
@@ -170,7 +171,7 @@ public final class GuardDebug {
         }
 
         return GuardDebugText.checklist(name, patch.isEpicFightMode(), skillId, held, handProblem,
-            data.isSorcerer(), data.hasCeStep(CeStep.CE_GUARD), data.getFocus());
+            data.isSorcerer(), SkillKey.isOn(player), CursedEnergy.shareLeft(player));
     }
 
     /**

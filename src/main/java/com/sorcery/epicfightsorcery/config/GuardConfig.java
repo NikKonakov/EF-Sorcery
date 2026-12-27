@@ -28,13 +28,17 @@ public final class GuardConfig {
     public final ModConfigSpec.BooleanValue hotbarEmptySlot;
     public final ModConfigSpec.BooleanValue hotbarFistsInBattle;
 
+    // ---- cursed energy pays for the block ----
+    public final ModConfigSpec.BooleanValue energyPays;
+    public final ModConfigSpec.DoubleValue energyForFullStamina;
+
     // ---- CE track feats ----
     public final ModConfigSpec.DoubleValue featHpFraction;
 
     GuardConfig(ConfigFile file) {
         ModConfigSpec.Builder builder = file.builder();
 
-        builder.comment("CE Guard: when a Sorcerer blocks with Epic Fight's guard, the Focus pays the stamina the block costs.").push("guard");
+        builder.comment("CE Guard: a Sorcerer's own block and parry with Epic Fight's guard.").push("guard");
         builder.comment("A hit in the first moment of a Sorcerer's block is parried: it costs nothing and the attacker staggers.").push("parry");
         parryWindowSeconds = file.track(builder
             .comment("Seconds after the guard goes up in which a hit is parried. 0.4 is the window of Epic Fight's Parrying skill.",
@@ -57,6 +61,15 @@ public final class GuardConfig {
             .comment("A parry of a real opponent's hit fills the Focus by the piece focus.gain.parry. It takes no cursed energy",
                 "and gives none. Until Dec 25 it moved cursed energy from the pool into the Focus. false = it fills nothing.")
             .define("chargesFocus", true));
+        builder.pop();
+        builder.comment("With the skill key on (mouse button 5 by default), cursed energy pays the stamina a blocked blow costs. Stamina pays only what the energy does not cover.").push("energy");
+        energyPays = file.track(builder
+            .comment("false = stamina pays for every block.")
+            .define("pays", true));
+        energyForFullStamina = file.track(builder
+            .comment("The share of the full energy bar that pays for as much as a whole stamina bar: 1 = both bars are worth the same, 0.5 = the energy lasts twice as long.",
+                "Playtest value: first guess.")
+            .defineInRange("shareForFullStamina", 1.0, 0.05, 10.0));
         builder.pop();
         builder.push("shots");
         shotsWavedAside = file.track(builder

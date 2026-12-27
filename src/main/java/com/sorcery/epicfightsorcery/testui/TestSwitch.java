@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.testui;
 
+import com.sorcery.epicfightsorcery.cemoves.CeGuard;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.PerfectDodges;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
@@ -96,6 +97,8 @@ public enum TestSwitch {
     RICOCHET("ricochet", EnergySkill.RICOCHET, "With the skill key a parried arrow flies into the nearest enemy"),
     ANSWER_STANCE("stance", "Answer stance", "Sneaking and with the special key Base waits for a blow, stops it and answers it. Off: the key gives what it gives without sneaking",
         player -> !AnswerStance.isOffForTest(player), AnswerStance::toggleForTest, AnswerStance::isOffForTest),
+    BLOCK_ENERGY("blockpay", "Energy for the block", "With the skill key cursed energy pays for a blow you block, and stamina only for what is left. Off: stamina pays for every block",
+        player -> !CeGuard.isOffForTest(player), CeGuard::toggleForTest, CeGuard::isOffForTest),
     RUN_AIM("aim", "Run hit aims", "The ordinary hit out of a run turns to the enemy in front of you, the one nearest to your crosshair. Off: it goes where you look",
         player -> !RunAim.isOffForTest(player), RunAim::toggleForTest, RunAim::isOffForTest),
     SHOT_FLASH("shotflash", "Black Flash at a shooter", "With Focus and a full gauge the Brawler's answer to a shot is a Black Flash: a left hook in the face. Off: the long lunge, and the gauge stays full",

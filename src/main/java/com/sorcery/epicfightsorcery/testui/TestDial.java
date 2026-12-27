@@ -38,6 +38,8 @@ public enum TestDial {
         Unit.SECONDS, () -> List.of(SorceryConfig.GUARD.parryWindowSeconds), 0.05, 1.0, 0.05),
     PARRY_SHOTS("parryshots", "Parry time, arrows", "The same for arrows and everything thrown, without the skill key. Too early = the arm still blocks it, for stamina. 0 = no parry of arrows",
         Unit.SECONDS, () -> List.of(SorceryConfig.GUARD.shotsParryWindowSeconds), 0.0, 1.0, 0.05),
+    BLOCK_ENERGY("blockenergy", "Energy for blocks", "How much of the energy bar a block with the skill key takes. x1 = a full energy bar stops as much as a full stamina bar. Lower = the energy lasts longer",
+        Unit.TIMES, () -> List.of(SorceryConfig.GUARD.energyForFullStamina), 0.2, 3.0, 0.1),
     TIMED_HIT("timed", "Timed hit time", "How long after the fist touches a tap of the energy key still makes a timed hit. Step Mastery only",
         Unit.SECONDS, () -> List.of(SorceryConfig.TIMED_HIT.tapSeconds), 0.0, 0.5, 0.05),
     ZONE_SIZE("zone", "Zone size", "How far round you the Zone reaches",

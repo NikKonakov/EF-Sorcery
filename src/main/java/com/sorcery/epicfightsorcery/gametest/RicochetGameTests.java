@@ -71,6 +71,7 @@ public final class RicochetGameTests {
             SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
             SorceryPlayers.get(player).setFocus(0.0F);
             SkillKey.setHeld(player, true);
+            DefenseGameTests.staminaPaysForBlocks(player);
         }
 
         /** A second enemy: so far to his left and ahead. */

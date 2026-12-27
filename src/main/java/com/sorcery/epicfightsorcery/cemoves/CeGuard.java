@@ -1,16 +1,22 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
+import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.ForearmBlock;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.energy.BorrowedTime;
+import com.sorcery.epicfightsorcery.energy.SkillKey;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.feat.Feats;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import yesman.epicfight.api.event.EpicFightEventHooks;
@@ -23,9 +29,10 @@ import yesman.epicfight.skill.guard.GuardSkill;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * CE Guard, the second step of the cursed energy track (roadmap step 6.1). A block costs stamina
- * until cursed energy pays for it (a later step: while the aura of the body burns). The feat
- * that opens this step is blocking a hit worth more than half of your health.
+ * CE Guard, the second step of the cursed energy track (roadmap step 6.1). While the skill key is
+ * on, cursed energy pays the stamina a block costs, and stamina only what the energy does not cover.
+ * Every Sorcerer can do it from the start. The feat of the step is blocking a hit worth more than
+ * half of your health.
  * <p>
  * This class only listens to Epic Fight and checks who is asking; the numbers are in
  * {@link CeGuardRules}. Everything here runs on the server.
@@ -44,6 +51,9 @@ public final class CeGuard {
      */
     private static final int AFTER_THE_GUARD = -100;
 
+    /** Testers whose blocks stamina pays, skill key or not. By their ids, so that a death does not change it. */
+    private static final Set<UUID> OFF_FOR_TEST = new HashSet<>();
+
     /** Called once from the mod constructor. Both hooks belong to Epic Fight's own event system. */
     public static void init() {
         EpicFightEventHooks.Player.CONSUME_SKILL.registerEvent(CeGuard::onConsumeSkill);
@@ -61,7 +71,7 @@ public final class CeGuard {
      * <p>
      * A block is recognised by three things together: the skill is a guard (parry and impact
      * guard extend {@link GuardSkill}), it asks for stamina, and the player is holding that guard
-     * right now. Raising the guard costs 0 stamina, so only a blocked hit is noted.
+     * right now. Raising the guard costs 0 stamina, so only a blocked hit is paid for.
      */
     private static void onConsumeSkill(SkillConsumeEvent event) {
         if (!(event.getEntityPatch() instanceof ServerPlayerPatch playerPatch)
@@ -71,26 +81,53 @@ public final class CeGuard {
             return;
         }
         ServerPlayer player = playerPatch.getOriginal();
+        // The price of his style is in it already (StyleDefense listens before this).
         float cost = event.getAmount();
-        // Nothing but stamina pays: the Focus is kept for blows.
-        // Cursed energy will pay while the aura of the strengthened body burns; that step puts its payer here,
-        // and CeGuardRules.payFromFocus and GuardDebugText.payment wait for it.
-        float focus = SorceryPlayers.get(player).getFocus();
-        if (cost > 0.0F) {
-            // Remembered for the test panel.
-            GuardDebug.blockPaid(player, cost, focus, focus, cost);
+        if (!(cost > 0.0F)) {
+            return;
         }
+        float before = CursedEnergy.shareLeft(player);
+        CeGuardRules.Payment payment = energyPays(player)
+            ? CeGuardRules.pay(cost, before, playerPatch.getMaxStamina(), SorceryConfig.GUARD.energyForFullStamina.get().floatValue())
+            : new CeGuardRules.Payment(0.0F, cost);
+        if (payment.energyPaid() > 0.0F) {
+            // The one moment in which cursed energy stops a blow: what is to be seen of it begins here.
+            CursedEnergy.take(player, payment.energyPaid());
+            event.setAmount(payment.staminaCost());
+        }
+        float after = before - payment.energyPaid();
+        // Remembered for the test panel.
+        GuardDebug.blockPaid(player, cost, before, after, payment.staminaCost());
         // Only for a player with debug mode on.
-        if (cost > 0.0F && FightLog.reaches(player)) {
-            FightLog.add(player, FightLogText.blockPaid(cost, focus, focus),
-                "Block cost " + cost + " stamina. Stamina pays all of it: the Focus no longer pays for a block.");
+        if (FightLog.reaches(player)) {
+            FightLog.add(player, FightLogText.blockPaid(cost, before, after),
+                GuardDebugText.payment(SkillKey.isOn(player), cost, before, after, payment.staminaCost()));
+        }
+    }
+
+    /**
+     * Server. Does cursed energy pay for the next blow he blocks? It pays while the skill key is on and there is some left. Not on borrowed time:
+     * the bar is his clock then, and a block that emptied it would kill him.
+     */
+    static boolean energyPays(ServerPlayer player) {
+        return !BorrowedTime.debtOf(player).runs() && SorceryConfig.GUARD.energyPays.get() && !isOffForTest(player) && SkillKey.isOn(player) && CursedEnergy.shareLeft(player) > 0.0F;
+    }
+
+    /** For {@code testui/TestSwitch}. */
+    public static boolean isOffForTest(ServerPlayer player) {
+        return OFF_FOR_TEST.contains(player.getUUID());
+    }
+
+    public static void toggleForTest(ServerPlayer player) {
+        if (!OFF_FOR_TEST.remove(player.getUUID())) {
+            OFF_FOR_TEST.add(player.getUUID());
         }
     }
 
     /**
      * Epic Fight fires this for every hit that is about to reach a living entity. A guard that
-     * blocks the hit cancels the event and sets its result to BLOCKED; by then the Focus payment
-     * above has already happened, so the block that earns the feat is never paid by the Focus.
+     * blocks the hit cancels the event and sets its result to BLOCKED; by then the block
+     * is paid for.
      * A parry comes here too, with nothing paid: it is a block of its first moment, so a parried
      * hit that is big enough earns the feat as well.
      * <p>

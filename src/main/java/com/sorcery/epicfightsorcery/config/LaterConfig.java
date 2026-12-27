@@ -9,8 +9,6 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * Read a value as {@code SorceryConfig.LATER.name.get()}, only while a world is running.
  */
 public final class LaterConfig {
-    // ---- CE Guard (step 6.1; not in the design doc's key list yet) ----
-    public final ModConfigSpec.DoubleValue guardStaminaPerFullFocus;
     public final ModConfigSpec.DoubleValue rushFeatWindowSeconds;
     public final ModConfigSpec.IntValue rushFeatMinEnemies;
 
@@ -31,12 +29,6 @@ public final class LaterConfig {
 
         builder.comment("Numbers of things that are planned and not built. Nothing here changes the game yet.",
             "Each part keeps the name it will have when its feature is there.").push(SorceryConfig.NOT_USED_YET);
-        builder.comment("CE Guard: the Focus pays the stamina a block costs. Every style has a price of its own for a block since Dec 25.").push("guard");
-        guardStaminaPerFullFocus = file.track(builder
-            .comment("Stamina a full Focus can pay for. A player has 15 stamina by default, so 3.0 is a fifth of the bar.",
-                "0 switches CE Guard's payment off. Playtest value: first guess.")
-            .defineInRange("staminaPerFullFocus", 3.0, 0.0, 1000.0));
-        builder.pop();
         builder.push("rush");
         builder.push("feat");
         rushFeatWindowSeconds = file.track(builder

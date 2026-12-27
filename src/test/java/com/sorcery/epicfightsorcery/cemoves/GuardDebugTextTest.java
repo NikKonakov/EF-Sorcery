@@ -16,13 +16,13 @@ class GuardDebugTextTest {
     private static final String SKILL = "epicfight:guard";
 
     @Test
-    void everythingInPlaceSaysYouCanBlockAndCeGuardPays() {
+    void everythingInPlaceSaysYouCanBlockAndEnergyPays() {
         List<String> lines = GuardDebugText.checklist("Steve", true, SKILL, "nothing", null, true, true, 1.0F);
 
         assertEquals("Guard check for Steve", lines.get(0));
         assertTrue(lines.contains("=> You can block: hold the right mouse button and face the attacker."));
-        assertTrue(lines.contains("=> CE Guard will pay for the next block from the Focus."));
-        assertTrue(lines.contains("[ok] 6. Focus: 100%"));
+        assertTrue(lines.contains("=> Cursed energy pays for the next block."));
+        assertTrue(lines.contains("[ok] 6. Cursed energy: 100%"));
         assertFalse(String.join("\n", lines).contains("[NO]"));
     }
 
@@ -53,42 +53,40 @@ class GuardDebugTextTest {
     }
 
     @Test
-    void aHumanWithASwordCanBlockButCeGuardDoesNotPay() {
+    void aHumanWithASwordCanBlockAndPaysWithStamina() {
         List<String> lines = GuardDebugText.checklist("Steve", true, SKILL, "Iron Sword", null, false, false, 1.0F);
 
         assertTrue(lines.contains("=> You can block: hold the right mouse button and face the attacker."));
-        assertTrue(lines.contains("=> CE Guard will not pay for a block yet. Stamina pays."));
+        assertTrue(lines.contains("=> Stamina pays for the next block."));
     }
 
     @Test
-    void anEmptyFocusOrAClosedStepMeansStaminaPays() {
+    void withoutEnergyOrWithTheKeyUpStaminaPays() {
         List<String> empty = GuardDebugText.checklist("Steve", true, SKILL, "nothing", null, true, true, 0.0F);
-        assertTrue(empty.contains("[NO] 6. Focus: 0%, nothing to pay with. Type /sorcery focus 100"));
-        assertTrue(empty.contains("=> CE Guard will not pay for a block yet. Stamina pays."));
+        assertTrue(empty.contains("[NO] 6. Cursed energy: 0%, nothing to pay with. Hits fill it"));
+        assertTrue(empty.contains("=> Stamina pays for the next block."));
 
-        List<String> closed = GuardDebugText.checklist("Steve", true, SKILL, "nothing", null, true, false, 1.0F);
-        assertTrue(closed.contains("[NO] 5. CE Guard step: not open. Earn the feat, or type /sorcery trial ce_guard"));
-        assertTrue(closed.contains("=> CE Guard will not pay for a block yet. Stamina pays."));
+        List<String> keyUp = GuardDebugText.checklist("Steve", true, SKILL, "nothing", null, true, false, 1.0F);
+        assertTrue(keyUp.contains("[NO] 5. Skill key: up. Hold it while you block (mouse button 5, unless you changed it)"));
+        assertTrue(keyUp.contains("=> Stamina pays for the next block."));
     }
 
     @Test
     void aPaymentLineShowsWhoPaidWhat() {
-        assertEquals(
-            "Block cost 0.60 stamina. CE Guard: the Focus paid 0.60 (Focus 100% -> 80%), stamina pays 0.00.",
-            GuardDebugText.payment(true, true, 0.6F, 1.0F, 0.8F, 0.0F));
-        assertEquals(
-            "Block cost 0.60 stamina. CE Guard: the Focus paid 0.30 (Focus 10% -> 0%), stamina pays 0.30.",
-            GuardDebugText.payment(true, true, 0.6F, 0.1F, 0.0F, 0.3F));
+        assertEquals("Block cost 3.00 stamina. Cursed energy paid 3.00 (100% -> 80%), stamina pays 0.00.",
+            GuardDebugText.payment(true, 3.0F, 1.0F, 0.8F, 0.0F));
+        assertEquals("Block cost 3.00 stamina. Cursed energy paid 1.50 (10% -> 0%), stamina pays 1.50.",
+            GuardDebugText.payment(true, 3.0F, 0.1F, 0.0F, 1.5F));
     }
 
     @Test
-    void aPaymentLineSaysWhyTheFocusPaidNothing() {
-        assertEquals("Block cost 0.60 stamina. A Human has no CE Guard: stamina pays all of it.",
-            GuardDebugText.payment(false, false, 0.6F, 1.0F, 1.0F, 0.6F));
-        assertEquals("Block cost 0.60 stamina. CE Guard is not open yet: stamina pays all of it.",
-            GuardDebugText.payment(true, false, 0.6F, 1.0F, 1.0F, 0.6F));
-        assertEquals("Block cost 0.60 stamina. CE Guard: the Focus is empty, stamina pays all of it.",
-            GuardDebugText.payment(true, true, 0.6F, 0.0F, 0.0F, 0.6F));
+    void aPaymentLineSaysWhyTheEnergyPaidNothing() {
+        assertEquals("Block cost 0.60 stamina. The skill key was up: stamina pays all of it.",
+            GuardDebugText.payment(false, 0.6F, 1.0F, 1.0F, 0.6F));
+        assertEquals("Block cost 0.60 stamina. No cursed energy left: stamina pays all of it.",
+            GuardDebugText.payment(true, 0.6F, 0.0F, 0.0F, 0.6F));
+        assertEquals("Block cost 0.60 stamina. Energy for the block is switched off: stamina pays all of it.",
+            GuardDebugText.payment(true, 0.6F, 1.0F, 1.0F, 0.6F));
     }
 
     @Test

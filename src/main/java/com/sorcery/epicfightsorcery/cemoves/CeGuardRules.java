@@ -1,52 +1,47 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
-import com.sorcery.epicfightsorcery.data.CeStep;
-import com.sorcery.epicfightsorcery.data.SorceryData;
-
 /**
  * The rules of CE Guard (roadmap step 6.1) as plain calculations, with no Epic Fight classes, so
  * that the unit tests can run them without starting the game. {@link CeGuard} connects them to
  * Epic Fight's events.
  * <p>
  * What CE Guard is in this mod: in Epic Fight a block already stops all of the hit's damage, and
- * what the block costs is stamina. A guard breaks when the stamina runs out. So CE Guard lets the
- * Focus pay that stamina: every block draws on the Focus first, and the guard breaks only when
- * the Focus and the stamina are both used up.
+ * what the block costs is stamina. A guard breaks when the stamina runs out. With the skill key on,
+ * cursed energy pays that stamina first, and the guard breaks only when the energy and the stamina
+ * together do not cover the blow.
  */
 public final class CeGuardRules {
     private CeGuardRules() {}
 
     /**
-     * What one block costs after the Focus has paid its share.
+     * What one block costs after cursed energy has paid its share.
      *
-     * @param focusLeft  the Focus after the block, from 0 to 1
-     * @param staminaCost the stamina the player still pays; 0 when the Focus covered it all
+     * @param energyPaid  what the energy bar pays, as a share of the full bar
+     * @param staminaCost the stamina the player still pays; 0 when the energy covered it all
      */
-    public record Payment(float focusLeft, float staminaCost) {}
+    public record Payment(float energyPaid, float staminaCost) {}
 
     /**
-     * Splits the stamina cost of one block between the Focus and the stamina bar. The Focus
-     * pays first.
+     * Splits the stamina cost of one block between cursed energy and the stamina bar. The energy
+     * pays first, down to its last drop.
      *
-     * @param staminaCost          what Epic Fight wants for this block
-     * @param focus               the Focus now, from 0 (empty) to 1 (full)
-     * @param staminaPerFullFocus how much stamina a full Focus can pay for (config
-     *                             {@code notUsedYet.guard.staminaPerFullFocus}); 0 switches the payment off
-     * @param ceStrength           the armor rule: 1 in light armor, down to 0.3 in heavy armor. A
-     *                             weaker Focus pays for less stamina
+     * @param staminaCost         what the block costs
+     * @param energy              the energy now, as a share of the full bar
+     * @param maxStamina          the player's full stamina bar
+     * @param energyForAllStamina the share of the full energy bar that pays for as much as a full
+     *                            stamina bar (config {@code guard.energy.shareForFullStamina})
      */
-    public static Payment pay(float staminaCost, float focus, float staminaPerFullFocus, float ceStrength) {
+    public static Payment pay(float staminaCost, float energy, float maxStamina, float energyForAllStamina) {
         // "x > 0 ? x : 0" also turns NaN ("not a number") into 0, which Math.max would pass on.
         float cost = staminaCost > 0.0F ? staminaCost : 0.0F;
-        float held = focus > 0.0F ? focus : 0.0F;
-        // Stamina that one full Focus is worth right now.
-        float worth = staminaPerFullFocus * ceStrength;
+        float held = energy > 0.0F ? energy : 0.0F;
+        // Stamina that one full energy bar is worth.
+        float worth = energyForAllStamina > 0.0F ? maxStamina / energyForAllStamina : 0.0F;
         if (cost == 0.0F || held == 0.0F || !(worth > 0.0F)) {
-            return new Payment(held, cost);
+            return new Payment(0.0F, cost);
         }
         float covered = Math.min(cost, held * worth);
-        float focusLeft = Math.max(0.0F, held - covered / worth);
-        return new Payment(focusLeft, cost - covered);
+        return new Payment(Math.min(held, covered / worth), cost - covered);
     }
 
     /**
@@ -71,19 +66,5 @@ public final class CeGuardRules {
      */
     public static boolean isFeatHit(float damage, float maxHealth, float hpFraction) {
         return maxHealth > 0.0F && damage > maxHealth * hpFraction;
-    }
-
-    /**
-     * Lets a player's Focus pay for a block and returns the stamina that is left to pay. Changes
-     * nothing, and returns the full cost, for a Human and for a Sorcerer who has not opened CE
-     * Guard yet.
-     */
-    public static float payFromFocus(SorceryData data, float staminaCost, float staminaPerFullFocus, float ceStrength) {
-        if (!data.isSorcerer() || !data.hasCeStep(CeStep.CE_GUARD)) {
-            return staminaCost;
-        }
-        Payment payment = pay(staminaCost, data.getFocus(), staminaPerFullFocus, ceStrength);
-        data.setFocus(payment.focusLeft());
-        return payment.staminaCost();
     }
 }

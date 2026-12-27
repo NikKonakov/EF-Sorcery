@@ -14,13 +14,20 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.energy.Debt;
+import com.sorcery.epicfightsorcery.energy.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.SkillKey;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
+import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -35,6 +42,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.data.reloader.SkillReloadListener;
 import yesman.epicfight.api.utils.AttackResult;
+import yesman.epicfight.registry.entries.EpicFightSkillDataKeys;
 import yesman.epicfight.registry.entries.EpicFightSkills;
 import yesman.epicfight.server.commands.PlayerSkillCommand;
 import yesman.epicfight.skill.Skill;
@@ -107,8 +115,7 @@ public final class CeGuardGameTests {
     /**
      * A bare-handed Sorcerer and a zombie in front of him. In the first moment of the block the
      * hit is parried: it is stopped, neither Focus nor stamina pays, and the zombie staggers and
-     * slides away. After the window the same hit is a plain block that costs stamina (the Focus pays for no block, also with CE Guard open),
-     * holds the
+     * slides away. After the window the same hit is a plain block that costs stamina (the Focus pays for no block), holds the
      * zombie for a moment ({@link HoldStunGameTests}) and does not push it. A guard raised again at once has no window, and neither has one that
      * came up by itself while the button stayed down.
      */
@@ -190,6 +197,88 @@ public final class CeGuardGameTests {
         second.discard();
         data.reset();
         SorcererSkills.settle(player);
+        helper.succeed();
+    }
+
+    /** What a blow on the raised guard took: energy and stamina, in points, and whether the guard broke. */
+    private record Price(float energy, float stamina, boolean broke) {
+        private boolean is(float energy, float stamina, boolean broke) {
+            return Math.abs(this.energy - energy) < 0.01F && Math.abs(this.stamina - stamina) < 0.01F && this.broke == broke;
+        }
+    }
+
+    /** One blow of a zombie on a fresh guard: with that much energy and stamina, the skill key up or on, as a block or as a parry. */
+    private static Price price(GameTestHelper helper, String what, float energy, float stamina) {
+        ServerPlayer player = testPlayer(helper, "sorcery_block_energy");
+        SorceryData data = SorceryPlayers.get(player);
+        data.awaken();
+        SorcererSkills.settle(player);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        // Every blow of a series on the guard costs more than the one before it.
+        slotOf(helper, player).getDataManager().setData(EpicFightSkillDataKeys.PENALTY, 0.0F);
+        if (EnergySkill.THORNS.isOnFor(player) != what.equals("thorns too")) {
+            EnergySkill.THORNS.turn(player);
+        }
+        if (what.equals("switched off")) {
+            TestSwitch.BLOCK_ENERGY.flip(player);
+        }
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+        raiseGuard(helper, player);
+        if (!what.equals("a parry")) {
+            player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime() - 100, 0, true);
+        }
+        if (what.equals("borrowed time")) {
+            player.setData(SorceryAttachments.DEBT, Debt.of(zombie.getId(), 3));
+        }
+        data.setCursedEnergy(energy);
+        patch.setStamina(stamina);
+        SkillKey.setHeld(player, !what.equals("key up"));
+        helper.assertTrue(!patch.tryHurt(player.damageSources().mobAttack(zombie), 3.0F).resultType.dealtDamage(), what + ": the blow got through");
+        // As Epic Fight tells it: a guard that breaks leaves him staggering.
+        Price seen = new Price(energy - data.getCursedEnergy(), stamina - patch.getStamina(), patch.getEntityState().hurt());
+        SkillKey.setHeld(player, false);
+        player.removeData(SorceryAttachments.DEBT);
+        zombie.discard();
+        patch.resetHolding();
+        data.reset();
+        SorcererSkills.settle(player);
+        return seen;
+    }
+
+    /**
+     * With the skill key on cursed energy pays the stamina of a block, a full bar for a full bar; what it does not cover stays with the
+     * stamina, and the guard breaks only when both together are too little. The Thorns take their own price on top. A parry is free, and with the
+     * key up, no energy, on borrowed time or with the switch off everything is as before.
+     */
+    @GameTest(template = "empty")
+    public static void withTheSkillKeyCursedEnergyPaysForTheBlock(GameTestHelper helper) {
+        ServerPlayer somebody = testPlayer(helper, "sorcery_block_energy");
+        float full = SorceryConfig.ceTuning().capacity();
+        float stamina = patchOf(helper, somebody).getMaxStamina();
+        Price plain = price(helper, "key up", full, stamina);
+        float cost = plain.stamina();
+        helper.assertTrue(cost > 0.1F && cost < stamina / 2.0F && plain.is(0.0F, cost, false), "a plain block took " + plain);
+        float energy = cost / stamina * SorceryConfig.GUARD.energyForFullStamina.get().floatValue() * full;
+        float thorns = EnergySkill.THORNS.price() * full;
+
+        List<String> wrong = new ArrayList<>();
+        Map<String, Price[]> cases = new LinkedHashMap<>();
+        cases.put("a full bar", new Price[] {price(helper, "key on", full, stamina), new Price(energy, 0.0F, false)});
+        cases.put("no stamina left", new Price[] {price(helper, "key on", full, 0.0F), new Price(energy, 0.0F, false)});
+        cases.put("energy for half of the blow", new Price[] {price(helper, "key on", energy / 2.0F, stamina), new Price(energy / 2.0F, cost / 2.0F, false)});
+        cases.put("energy for half of the blow and no stamina", new Price[] {price(helper, "key on", energy / 2.0F, 0.0F), new Price(energy / 2.0F, 0.0F, true)});
+        cases.put("no energy", new Price[] {price(helper, "key on", 0.0F, stamina), new Price(0.0F, cost, false)});
+        cases.put("neither", new Price[] {price(helper, "key on", 0.0F, 0.0F), new Price(0.0F, 0.0F, true)});
+        cases.put("with the Thorns", new Price[] {price(helper, "thorns too", full, stamina), new Price(energy + thorns, 0.0F, false)});
+        cases.put("a parry", new Price[] {price(helper, "a parry", full, stamina), new Price(0.0F, 0.0F, false)});
+        cases.put("on borrowed time", new Price[] {price(helper, "borrowed time", full, stamina), new Price(0.0F, cost, false)});
+        cases.put("the switch off", new Price[] {price(helper, "switched off", full, stamina), new Price(0.0F, cost, false)});
+        cases.forEach((what, both) -> {
+            if (!both[0].is(both[1].energy(), both[1].stamina(), both[1].broke())) {
+                wrong.add(what + ": took " + both[0] + " and not " + both[1]);
+            }
+        });
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 

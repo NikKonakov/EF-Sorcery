@@ -113,7 +113,7 @@ public class EpicFightSorcery {
         // Milestone M7: the Sorcery book. Only its row on the test panel; its packets are in SorceryPayloads.
         SorceryBook.init();
 
-        // Milestone M6: CE Guard (step 6.1), the Focus pays the stamina of an Epic Fight block.
+        // Milestone M6: CE Guard (step 6.1), cursed energy pays the stamina of an Epic Fight block.
         CeGuard.init();
         // A Sorcerer can hold Epic Fight's guard with bare hands or a plain item. The bare hands show the block of
         // their fighting style, a plain item that of the plain style.

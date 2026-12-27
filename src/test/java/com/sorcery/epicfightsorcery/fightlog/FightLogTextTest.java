@@ -114,7 +114,7 @@ class FightLogTextTest {
 
     @Test
     void aBlockSaysWhoPaid() {
-        assertEquals("Block cost 2.0 stamina, Focus paid 20%", FightLogText.blockPaid(2.0F, 0.5F, 0.3F));
+        assertEquals("Block cost 2.0 stamina, energy paid 20%", FightLogText.blockPaid(2.0F, 0.5F, 0.3F));
         assertEquals("Block cost 2.0 stamina, stamina paid all", FightLogText.blockPaid(2.0F, 0.0F, 0.0F));
         assertEquals("Blocked Zombie: 3.0", FightLogText.blocked("Zombie", 3.0F, ""));
         assertEquals("Training dummy: stun ended after 0.9 s", FightLogText.stunEnded("Training dummy", 18));

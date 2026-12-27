@@ -5,7 +5,7 @@ import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.OncePerSwing;
-import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.defense.GuardZone;
+import com.sorcery.epicfightsorcery.energy.SkillKey;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
@@ -154,14 +155,17 @@ public final class SoundGameTests {
         assertHeard(helper, plain, SorcerySounds.BLOCK_PLAIN, "a plain block");
         assertNotHeard(helper, plain, EpicFightSounds.CLASH, "a plain block");
 
-        // With CE Guard open and a full Focus too: the Focus pays for no block, so nothing sounds
-        // like energy. That sound waits for the block that cursed energy pays for.
-        data.unlockCeStep(CeStep.CE_GUARD);
-        data.setFocus(1.0F);
-        List<SoundEvent> withCeGuard = blocked(helper, player, patch, zombie);
-        helper.assertTrue(data.getFocus() == 1.0F, "the Focus paid for a block: " + data.getFocus());
-        assertHeard(helper, withCeGuard, SorcerySounds.BLOCK_PLAIN, "a block with CE Guard open");
-        assertNotHeard(helper, withCeGuard, SorcerySounds.BLOCK_CHARGED, "a block with CE Guard open");
+        // With the skill key cursed energy pays, and that is heard. With an empty bar stamina pays, and it is the plain sound again.
+        SkillKey.setHeld(player, true);
+        data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+        List<SoundEvent> withEnergy = blocked(helper, player, patch, zombie);
+        assertHeard(helper, withEnergy, SorcerySounds.BLOCK_CHARGED, "a block that energy pays for");
+        assertNotHeard(helper, withEnergy, SorcerySounds.BLOCK_PLAIN, "a block that energy pays for");
+        data.setCursedEnergy(0.0F);
+        List<SoundEvent> without = blocked(helper, player, patch, zombie);
+        assertHeard(helper, without, SorcerySounds.BLOCK_PLAIN, "a block with the skill key and no energy");
+        assertNotHeard(helper, without, SorcerySounds.BLOCK_CHARGED, "a block with the skill key and no energy");
+        SkillKey.setHeld(player, false);
 
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         assertHeard(helper, blocked(helper, player, patch, zombie), EpicFightSounds.CLASH, "a block with a sword");

@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.command.MenuAnswerPayload;
 import com.sorcery.epicfightsorcery.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -9,10 +10,12 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.energy.SkillKey;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.LeapsGoOn;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
@@ -36,10 +39,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.ServerOpList;
 import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.food.FoodConstants;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -143,6 +148,38 @@ public final class TestUiGameTests {
             helper.runAfterDelay(3, () -> {
                 helper.assertTrue(data.getFocus() < 0.5F && data.getCursedEnergy() < SorceryConfig.ceTuning().capacity() / 2.0F
                     && player.getHealth() < player.getMaxHealth() && player.getFoodData().getFoodLevel() < FoodConstants.MAX_FOOD, "with test mode off a meter is still filled");
+                helper.succeed();
+            });
+        });
+    }
+
+    /** A tester with endless energy who blocks with the skill key: no block takes stamina, and a moment later his energy is full again. */
+    @GameTest(template = "empty", batch = RealEventGameTests.BATCH, timeoutTicks = 200)
+    public static void withEndlessEnergyNoBlockTakesStamina(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.join(helper);
+        SorceryData data = SorceryPlayers.get(player);
+        ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        data.awaken();
+        SorcererSkills.settle(player);
+        TestUi.setOn(player, true);
+        TestSwitch.ENDLESS_ENERGY.flip(player);
+        helper.runAfterDelay(RealEventGameTests.SPAWN_PROTECTION_TICKS, () -> {
+            CeGuardGameTests.raiseGuard(helper, player);
+            player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime() - 100, 0, true);
+            SkillKey.setHeld(player, true);
+            Mob zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+            Vec3 ahead = player.position().add(player.getLookAngle().multiply(1.0, 0.0, 1.0).normalize());
+            zombie.moveTo(ahead.x, ahead.y, ahead.z);
+            patch.setStamina(patch.getMaxStamina());
+            float full = SorceryConfig.ceTuning().capacity();
+            boolean stopped = !patch.tryHurt(player.damageSources().mobAttack(zombie), 3.0F).resultType.dealtDamage();
+            float energy = data.getCursedEnergy();
+            float stamina = patch.getStamina();
+            zombie.discard();
+            helper.assertTrue(stopped && energy < full && stamina == patch.getMaxStamina(), "stopped " + stopped + ", energy " + energy + ", stamina " + stamina);
+            helper.runAfterDelay(2, () -> {
+                helper.assertTrue(data.getCursedEnergy() == full, "the energy is not full again: " + data.getCursedEnergy());
+                TestUi.setOn(player, false);
                 helper.succeed();
             });
         });

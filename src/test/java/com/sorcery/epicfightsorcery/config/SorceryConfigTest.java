@@ -472,7 +472,9 @@ class SorceryConfigTest {
         // "over half your health" for guard.feat.hpFraction.
         keys.put("awakening.hpFraction", 0.5);
         // Added by step 6.1 (CE Guard). Not in the design doc's section 12 yet; a first guess.
-        keys.put("notUsedYet.guard.staminaPerFullFocus", null);
+        keys.put("guard.energy.shareForFullStamina", null);
+        // The author's word: with the skill key cursed energy pays for the block.
+        keys.put("guard.energy.pays", true);
         // Added with the parry of CE Guard; first guesses.
         keys.put("guard.parry.windowSeconds", null);
         keys.put("guard.parry.restSeconds", null);

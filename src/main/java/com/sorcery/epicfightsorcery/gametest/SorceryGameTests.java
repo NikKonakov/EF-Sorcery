@@ -100,8 +100,8 @@ public final class SorceryGameTests {
      */
     @GameTest(template = "empty")
     public static void ceGuardConfigIsLoaded(GameTestHelper helper) {
-        double staminaPerFullFocus = SorceryConfig.LATER.guardStaminaPerFullFocus.get();
-        helper.assertTrue(staminaPerFullFocus >= 0.0, "notUsedYet.guard.staminaPerFullFocus is negative: " + staminaPerFullFocus);
+        double energy = SorceryConfig.GUARD.energyForFullStamina.get();
+        helper.assertTrue(energy > 0.0, "guard.energy.shareForFullStamina is not above 0: " + energy);
         double hpFraction = SorceryConfig.GUARD.featHpFraction.get();
         helper.assertTrue(hpFraction >= 0.0 && hpFraction <= 1.0, "guard.feat.hpFraction is outside 0 to 1: " + hpFraction);
         helper.succeed();

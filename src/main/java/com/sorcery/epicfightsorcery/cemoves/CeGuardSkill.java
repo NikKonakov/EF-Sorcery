@@ -78,7 +78,7 @@ import yesman.epicfight.world.capabilities.item.WeaponCategory;
  * block, and {@link #guard} looks for a parry before calling it.
  * <p>
  * The rules of the window are in {@link ParryTimer}. Who has this skill, and why it cannot be
- * swapped, is in {@link SorcererSkills}. What the Focus pays is in {@link CeGuard}, which
+ * swapped, is in {@link SorcererSkills}. What cursed energy pays is in {@link CeGuard}, which
  * listens to every guard skill and so to this one too.
  */
 public final class CeGuardSkill extends ParryingSkill {
@@ -222,10 +222,10 @@ public final class CeGuardSkill extends ParryingSkill {
             guard.run();
             return;
         }
-        // CeGuard takes the price out of the Focus while the guard runs, so a Focus that shrank has paid.
+        // CeGuard takes the price out of the energy while the guard runs, so energy that shrank has paid.
         SorceryData data = SorceryPlayers.get(patch.getOriginal());
-        float before = data.getFocus();
-        BlockSound.during(patch.getOriginal(), guard, () -> data.getFocus() < before);
+        float before = data.getCursedEnergy();
+        BlockSound.during(patch.getOriginal(), guard, () -> data.getCursedEnergy() < before);
         Entity offender = getOffender(event.getDamageSource());
         if (offender != null && event.isCanceled()) {
             if (broke[0]) {

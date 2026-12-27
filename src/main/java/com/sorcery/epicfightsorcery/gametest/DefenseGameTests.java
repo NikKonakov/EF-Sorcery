@@ -656,6 +656,7 @@ public final class DefenseGameTests {
                 zombie.getAttribute(Attributes.ARMOR).setBaseValue(0.0);
                 SorceryPlayers.get(player).setCursedEnergy(which[1] ? full : 0.0F);
                 raiseGuardForAPlainBlock(helper, patch);
+                staminaPaysForBlocks(player);
                 SkillKey.setHeld(player, which[0]);
                 float before = SorceryPlayers.get(player).getCursedEnergy();
                 SpecialFxPayload shownBefore = SpecialFx.lastSent();
@@ -688,6 +689,7 @@ public final class DefenseGameTests {
         Mob shooter = toughMob(helper, EntityType.SKELETON, 0.0, 4.0);
         Projectile arrow = shot(helper, EntityType.ARROW, shooter, player, 2.0);
         raiseGuardForAPlainBlock(helper, patch);
+        staminaPaysForBlocks(player);
         SkillKey.setHeld(player, true);
         patch.tryHurt(player.damageSources().arrow((AbstractArrow) arrow, shooter), 3.0F);
         helper.assertTrue(shooter.getHealth() == TOUGH && SorceryPlayers.get(player).getCursedEnergy() == full,
@@ -1179,6 +1181,13 @@ public final class DefenseGameTests {
         CeGuardGameTests.raiseGuard(helper, player);
         int window = (int) Math.round(SorceryConfig.GUARD.parryWindowSeconds.get() * 20.0);
         player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime() - window, 0, true);
+    }
+
+    /** For a test that counts the energy of something else: the block itself takes none ({@code CeGuardGameTests} is about that). */
+    static void staminaPaysForBlocks(ServerPlayer player) {
+        if (TestSwitch.BLOCK_ENERGY.isOn(player)) {
+            TestSwitch.BLOCK_ENERGY.flip(player);
+        }
     }
 
     private static AttackResult.ResultType blow(ServerPlayerPatch patch, Mob zombie) {

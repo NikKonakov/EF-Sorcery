@@ -188,7 +188,7 @@ public final class CursedEnergy {
     // =====================================================================
 
     /**
-     * The one place where cursed energy is paid. Takes the whole price or nothing, and stops the pool from
+     * How a skill of cursed energy is paid. Takes the whole price or nothing, and stops the pool from
      * refilling by itself for {@code energySkills.refillPauseSeconds}. It costs the same in creative, so that a
      * tester sees the bar move.
      *
@@ -203,12 +203,33 @@ public final class CursedEnergy {
         if (!data.isSorcerer() || !CeModel.canPay(before, price)) {
             return false;
         }
-        data.setCursedEnergy(CeModel.afterPaying(before, price));
+        take(player, data, price);
         if (price > 0.0F) {
-            player.setData(SorceryAttachments.ENERGY_PAID_AT, player.level().getGameTime());
             FightLog.note(player, what + " took " + NumberText.oneDecimal(price) + " CE, " + NumberText.oneDecimal(data.getCursedEnergy()) + " left.");
         }
         return true;
+    }
+
+    /**
+     * Takes a share of the full pool that the caller has found in it ({@link #shareLeft}), as the block does, which takes what there is
+     * and leaves the rest to stamina. The refill waits as after every payment. The caller writes the fight log.
+     */
+    public static void take(ServerPlayer player, float share) {
+        take(player, SorceryPlayers.get(player), CeModel.priceOf(share, SorceryConfig.ceTuning()));
+    }
+
+    private static void take(ServerPlayer player, SorceryData data, float price) {
+        data.setCursedEnergy(CeModel.afterPaying(data.getCursedEnergy(), price));
+        if (price > 0.0F) {
+            player.setData(SorceryAttachments.ENERGY_PAID_AT, player.level().getGameTime());
+        }
+    }
+
+    /** How full the pool is, 0 to 1. Always 0 for a Human. */
+    public static float shareLeft(ServerPlayer player) {
+        SorceryData data = SorceryPlayers.get(player);
+        float full = SorceryConfig.ceTuning().capacity();
+        return data.isSorcerer() && full > 0.0F ? Math.clamp(data.getCursedEnergy() / full, 0.0F, 1.0F) : 0.0F;
     }
 
     /**
