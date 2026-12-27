@@ -805,7 +805,7 @@
   "epicfight_sorcery.configuration.dodgeProtectedSeconds": "Dodge: protected (seconds)",
   "epicfight_sorcery.configuration.dodgeBackAfterSeconds": "Dodge: until it is back (seconds)",
   "epicfight_sorcery.configuration.dashBackAfterSeconds": "Dash: until it is back (seconds)",
-  "epicfight_sorcery.configuration.dashBlocks": "Dash: how far (blocks)",
+  "epicfight_sorcery.configuration.dashForwardBlocks": "Dash: how far (blocks)",
   "epicfight_sorcery.configuration.dodgeSlantBlocks": "Dodge forward and aside: how far each way (blocks)",
   "epicfight_sorcery.configuration.dodgeAsideBlocks": "Dodge aside: how far (blocks)",
   "epicfight_sorcery.configuration.dodgeBackBlocks": "Dodge back: how far (blocks)",

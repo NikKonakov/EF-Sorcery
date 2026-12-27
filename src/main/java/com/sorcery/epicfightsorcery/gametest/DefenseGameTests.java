@@ -29,6 +29,7 @@ import com.sorcery.epicfightsorcery.energy.Redirect;
 import com.sorcery.epicfightsorcery.energy.SkillKey;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules.Finisher;
+import com.sorcery.epicfightsorcery.fist.SprintHit;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
@@ -1578,7 +1579,9 @@ public final class DefenseGameTests {
             float whole = SpecialMoveGameTests.wayOf(patch, dash, dash.get().getTotalTime());
             zombie.discard();
             leave(patch);
-            if (Math.abs(first - drawnAhead(dash.get(), 0.05F)) > 0.02F || whole < 0.7F || whole > 1.0F) {
+            // He goes as much faster as his dash is longer than its drawing.
+            double longer = SorceryConfig.STYLE.defense(style).blocks(DefenseMove.DASH) / DefenseNumbers.drawnDashBlocks(style);
+            if (Math.abs(first - drawnAhead(dash.get(), 0.05F) * longer) > 0.02 || whole < 0.7F || whole > 1.0F) {
                 wrong.add(style.id() + ", a zombie 1.9 blocks away: " + first + " in the first tick and " + whole + " in all");
             }
         }
@@ -1588,7 +1591,8 @@ public final class DefenseGameTests {
 
     /**
      * Everybody dodges about as far, and Folding furthest. Every dash and dodge, the second ones too, goes as many
-     * blocks as the config says and has nearly all of its way behind it when he is free. The start value is the length it was drawn with.
+     * blocks as the config says and has nearly all of its way behind it when he is free. The start value is the length it was drawn with,
+     * but for the first dash, which goes as far as the hit out of a run.
      */
     @GameTest(template = "empty")
     public static void everyDodgeGoesAsFarAsTheConfigSays(GameTestHelper helper) {
@@ -1616,6 +1620,29 @@ public final class DefenseGameTests {
         helper.succeed();
     }
 
+    /**
+     * The author: "there is a choice, either to attack or just to make a small tactical manoeuvre and come closer. So they should have the same distance." In every
+     * style the dash goes as far as the ordinary hit out of a run does until its blow is over, with nobody in the way.
+     */
+    @GameTest(template = "empty")
+    public static void theDashGoesAsFarAsTheHitOutOfARun(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_defense_as_far", style);
+            AnimationAccessor<DefenseStep> dash = SorceryDefense.of(style).step(DefenseMove.DASH);
+            // The run is reckoned at its full speed from the press on, a fifth of a block more than he really goes: hence the room below.
+            double dashes = blocks(SpecialMoveGameTests.placeOf(patch, dash, dash.get().getTotalTime()), DefenseMove.DASH);
+            if (!(SorceryStyleHits.of(style).sprint().get() instanceof SprintHit hit)) {
+                wrong.add(style.id() + " has no charge for its hit out of a run");
+            } else if (Math.abs(dashes - hit.blocksOfItsRun(patch)) > 0.25) {
+                wrong.add(style.id() + ": the dash goes " + dashes + " blocks, the hit out of a run " + hit.blocksOfItsRun(patch));
+            }
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
     private static void goesAsFarAs(ServerPlayerPatch patch, DefenseStep clip, ModConfigSpec.DoubleValue setting, List<String> wrong) {
         DefenseMove move = clip.move();
         Vec3f whole = clip.getCoord().getInterpolatedTranslation(clip.getTotalTime());
@@ -1623,7 +1650,8 @@ public final class DefenseGameTests {
         if (move.isSlant() && Math.abs(Math.abs(whole.x) + whole.z) > 0.02) {
             wrong.add(clip.getRegistryName() + " is drawn " + -whole.z + " blocks forward and " + Math.abs(whole.x) + " aside");
         }
-        if (Math.abs(drawn - setting.getDefault()) > 0.02) {
+        boolean firstDash = move == DefenseMove.DASH && setting == SorceryConfig.STYLE.defenseBlocks(clip.style(), move);
+        if (Math.abs(drawn - (firstDash ? DefenseNumbers.drawnDashBlocks(clip.style()) : setting.getDefault())) > 0.02) {
             wrong.add(clip.getRegistryName() + " is drawn " + drawn + " blocks long");
         }
         double before = setting.get();

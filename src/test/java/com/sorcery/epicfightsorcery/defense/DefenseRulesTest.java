@@ -56,8 +56,10 @@ class DefenseRulesTest {
                 "a full bar of 15 has to pay for three moves: " + style.id());
             for (DefenseMove move : DefenseMove.values()) {
                 float further = folding.blocks(move) - numbers.blocks(move);
-                if (style == FightingStyle.STEP_IN && move == DefenseMove.DASH) {
-                    assertTrue(further < 0.0F, "the strongest single dash is Step-in's");
+                if (move == DefenseMove.DASH) {
+                    // As far as the hit out of a run, and only the rock's is short.
+                    assertTrue(style == FightingStyle.BRACED ? further > 0.0F : further == 0.0F, "the dash of " + style.id() + " goes " + numbers.blocks(move));
+                    assertTrue(numbers.blocks(move) >= DefenseNumbers.drawnDashBlocks(style), "no dash is shorter than drawn: " + style.id());
                     continue;
                 }
                 assertTrue(style == FightingStyle.FOLDING || numbers.blocks(move) == plain.blocks(move) && further >= 0.0F,

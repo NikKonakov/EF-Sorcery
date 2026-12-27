@@ -62,7 +62,7 @@ final class TestCommand {
         return freeze;
     }
 
-    /** {@code /sorcery test length usual|hit|dash}: how far the dash and the hit out of a run go. For the world, like every setting. */
+    /** {@code /sorcery test length usual|old|short}: how far the dash and the hit out of a run go. For the world, like every setting. */
     private static LiteralArgumentBuilder<CommandSourceStack> length() {
         LiteralArgumentBuilder<CommandSourceStack> length = Commands.literal("length").executes(context -> {
             say(context, "The lengths of the dash and the run hit: " + RunLengths.now().map(RunLengths::word).orElse("numbers of your own") + ".");
@@ -72,9 +72,9 @@ final class TestCommand {
             length.then(Commands.literal(each.word()).executes(context -> {
                 each.use();
                 say(context, switch (each) {
-                    case USUAL -> "The dash and the run hit are as long as usual.";
-                    case SHORT_HIT -> "The run hit is as short as the dash now.";
-                    case LONG_DASH -> "The dash is as long as the run hit now.";
+                    case USUAL -> "The dash goes as far as the run hit.";
+                    case OLD_DASH -> "The dash is as short as before now.";
+                    case BOTH_SHORT -> "The dash and the run hit are both short now.";
                 });
                 return 1;
             }));

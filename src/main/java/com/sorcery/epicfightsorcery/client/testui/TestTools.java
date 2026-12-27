@@ -109,9 +109,9 @@ final class TestTools {
             .tab("config", "Config")
             .row("Freeze", List.of(freeze("Short", HitStopSet.SHORT), freeze("Medium", HitStopSet.MEDIUM), freeze("Long", HitStopSet.LONG)))
             .row("Dash, run hit", List.of(
-                lengths("As usual", "The dash and the hit out of a run go as far as in the mod", RunLengths.USUAL),
-                lengths("Short hit", "The hit out of a run goes only as far as the dash. Changes Base and the Trickster, whose feet slide a little", RunLengths.SHORT_HIT),
-                lengths("Long dash", "The dash goes as far as the hit out of a run. Changes Base and the Trickster, whose feet slide a little", RunLengths.LONG_DASH)));
+                lengths("As usual", "The dash goes as far as the hit out of a run: strike, or only come closer", RunLengths.USUAL),
+                lengths("Old dash", "The dash as short as before: Base 3 blocks, the Brawler 4, the Trickster 3.6. The hit out of a run goes on further", RunLengths.OLD_DASH),
+                lengths("Both short", "The hit out of a run goes only as far as the old dash. The feet slide a little", RunLengths.BOTH_SHORT)));
         for (TestDial each : TestDial.values()) {
             grid.row(dial(each));
         }

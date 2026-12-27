@@ -3,22 +3,23 @@ package com.sorcery.epicfightsorcery.testui;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.defense.DefenseMove;
+import com.sorcery.epicfightsorcery.defense.DefenseNumbers;
 import java.util.Optional;
 import java.util.function.ToDoubleFunction;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * An experiment of the author ("for the sake of interest: could the dash forward and the attack out of a dash have the same length?"): three
- * answers to try in the test menu on F7 and with {@code /sorcery test length}. Each writes the same two settings of every style, how far
- * the dash goes and how far the ordinary hit out of a run, so there is no rule of its own in the fight. The Brawler and the Powerhouse have
- * both alike as it is. The clips stay the same, so the feet of a style whose way is changed slide a little.
+ * The dash forward and the ordinary hit out of a run go equally far (the author: "there is a choice, either to attack or just to come closer. So they
+ * should have the same distance"). The way it was before, and both short, are one press away in the test menu on F7 and with
+ * {@code /sorcery test length}. Each writes the same two settings of every style, so there is no rule of its own in the fight. The Powerhouse has the
+ * same two in all of them, and the clips stay the same: the feet of a style whose way is not the drawn one slide a little.
  */
 public enum RunLengths {
     USUAL("usual", RunLengths::usualDash, RunLengths::usualHit),
-    /** The hit out of a run goes as far as the dash. */
-    SHORT_HIT("hit", RunLengths::usualDash, RunLengths::usualDash),
-    /** The dash goes as far as the hit out of a run. */
-    LONG_DASH("dash", RunLengths::usualHit, RunLengths::usualHit);
+    /** The dash goes only as far as it is drawn, as before Dec 27. */
+    OLD_DASH("old", RunLengths::drawnDash, RunLengths::usualHit),
+    /** Both go only as far as the old dash. */
+    BOTH_SHORT("short", RunLengths::drawnDash, RunLengths::drawnDash);
 
     private static final double SAME = 1.0E-4;
 
@@ -90,6 +91,10 @@ public enum RunLengths {
 
     private static double usualDash(FightingStyle style) {
         return dashOf(style).getDefault();
+    }
+
+    private static double drawnDash(FightingStyle style) {
+        return DefenseNumbers.drawnDashBlocks(style);
     }
 
     private static double usualHit(FightingStyle style) {

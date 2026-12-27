@@ -433,9 +433,11 @@ public final class StyleConfig {
             file.track(builder.comment("Seconds until the dash is back, from its end on. 0 = at once. The Trickster can't dodge in that time either, but for the second one right after it.")
                 .defineInRange("dashBackAfterSeconds", ConfigFile.asWritten(first.dashRestSeconds()), 0.0, 30.0)),
             file.track(builder.comment("How many blocks the dash goes. With an enemy in the way it ends in front of him, whatever this says; only Braced goes on through.",
-                    "The start value of these four is what the move was drawn with; far from it the feet slide.")
-                .defineInRange("dashBlocks", ConfigFile.asWritten(first.dashBlocks()), 0.5, 8.0)),
-            file.track(builder.comment("How many blocks the dodge forward and aside goes forward; it goes as far aside. Price, rest and protection are those of a dodge aside.")
+                    "It starts as far as the hit out of a run (sprint.chargeBlocks), so that from there he can strike or only come closer.")
+                // Not "dashBlocks": a file with the shorter dashes of before would keep them.
+                .defineInRange("dashForwardBlocks", ConfigFile.asWritten(first.dashBlocks()), 0.5, 8.0)),
+            file.track(builder.comment("How many blocks the dodge forward and aside goes forward; it goes as far aside. Price, rest and protection are those of a dodge aside.",
+                    "The start value of these three is what the move was drawn with; far from it the feet slide.")
                 .defineInRange("dodgeSlantBlocks", ConfigFile.asWritten(first.slantBlocks()), 0.2, 6.0)),
             file.track(builder.comment("How many blocks a dodge to the left or right goes.")
                 .defineInRange("dodgeAsideBlocks", ConfigFile.asWritten(first.asideBlocks()), 0.2, 6.0)),

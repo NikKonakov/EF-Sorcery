@@ -215,6 +215,11 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
         return this.run == null ? wholeClock() : this.run.clock(wholeClock(), leftOut(patch));
     }
 
+    /** Blocks from the press to the end of the blow with nobody in the way; 0 when he has no run of his own. */
+    public float blocksOfItsRun(LivingEntityPatch<?> patch) {
+        return this.run == null ? 0.0F : this.run.blocks(clock(patch));
+    }
+
     /** With nothing left out at the beginning. */
     private PhaseClock wholeClock() {
         Phase strike = this.phases[0];

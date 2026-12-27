@@ -308,7 +308,7 @@ class SorceryConfigTest {
         keys.put("style.guardZone.zoneRestSeconds", 3.0);
         for (String style : List.of("divergent", "itadori", "todo", "mahito")) {
             for (String key : List.of("blockCost", "guardWalk", "dashStamina", "dodgeStamina", "dashProtectedSeconds",
-                "dodgeProtectedSeconds", "dodgeBackAfterSeconds", "dashBackAfterSeconds", "dashBlocks", "dodgeSlantBlocks", "dodgeAsideBlocks", "dodgeBackBlocks",
+                "dodgeProtectedSeconds", "dodgeBackAfterSeconds", "dashBackAfterSeconds", "dashForwardBlocks", "dodgeSlantBlocks", "dodgeAsideBlocks", "dodgeBackBlocks",
                 "answerStunSeconds", "answerPushBlocks")) {
                 keys.put("style." + style + ".defense." + key, null);
             }

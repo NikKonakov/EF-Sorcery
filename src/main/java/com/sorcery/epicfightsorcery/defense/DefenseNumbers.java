@@ -35,21 +35,36 @@ public record DefenseNumbers(float blockCost, float guardWalk, float dashStamina
     private static final float REST = 4.5F;
     private static final float REST_OF_THE_QUICK = 4.0F;
     private static final float REST_OF_THE_ROCK = 5.0F;
+    /**
+     * Blocks of the hit out of a run in every style but Braced, whose ram goes 3.0 like his dash. The author, Dec 27: "there is a choice, either to attack or
+     * just to make a small tactical manoeuvre and come closer. So they should have the same distance." {@code gametest/DefenseGameTests} holds the two together.
+     */
+    private static final float A_RUN_HIT = 4.05F;
 
     /**
      * First guesses for the playtest. The blocks are the author's:
-     * about the same for everyone, more for Folding, who also has a second dodge, and the strongest single dash for Step-in. They are what the clips are drawn with.
+     * about the same for everyone, and more for Folding, who also has a second dodge. They are what the clips are drawn with, all but the dash:
+     * that one goes as far as the style's hit out of a run ({@link #drawnDashBlocks}).
      */
     public static DefenseNumbers defaultsOf(FightingStyle style) {
         return switch (style) {
             // Shield and answer: the cheapest block, the hardest answer.
-            case DIVERGENT -> new DefenseNumbers(0.6F, 0.5F, 2.0F, 2.0F, 0.0F, 0.38F, REST, REST, 3.0F, 1.31F, 1.6F, 1.6F, 1.4F, 0.4F);
+            case DIVERGENT -> new DefenseNumbers(0.6F, 0.5F, 2.0F, 2.0F, 0.0F, 0.38F, REST, REST, A_RUN_HIT, 1.31F, 1.6F, 1.6F, 1.4F, 0.4F);
             // Always at the enemy: walks on behind the guard, and pays for it. One mighty dash, and then none for a while.
-            case STEP_IN -> new DefenseNumbers(1.5F, 1.0F, 3.0F, 2.0F, 0.2F, 0.35F, REST_OF_THE_QUICK, REST_OF_THE_QUICK, 4.0F, 1.31F, 1.6F, 1.6F, 0.0F, 0.0F);
+            case STEP_IN -> new DefenseNumbers(1.5F, 1.0F, 3.0F, 2.0F, 0.2F, 0.35F, REST_OF_THE_QUICK, REST_OF_THE_QUICK, A_RUN_HIT, 1.31F, 1.6F, 1.6F, 0.0F, 0.0F);
             // The rock: he stands, and makes room.
             case BRACED -> new DefenseNumbers(0.8F, 0.0F, 3.0F, 4.0F, 0.0F, 0.41F, REST_OF_THE_ROCK, REST_OF_THE_ROCK, 3.0F, 1.31F, 1.6F, 1.6F, 1.0F, 3.5F);
             // Out of reach: the worst block, the longest protection, and two moves before each rest.
-            case FOLDING -> new DefenseNumbers(1.3F, 0.5F, 3.0F, 4.0F, 0.38F, 0.47F, REST_OF_THE_QUICK, REST_OF_THE_QUICK, 3.6F, 1.63F, 1.6F, 2.8F, 0.0F, 0.0F);
+            case FOLDING -> new DefenseNumbers(1.3F, 0.5F, 3.0F, 4.0F, 0.38F, 0.47F, REST_OF_THE_QUICK, REST_OF_THE_QUICK, A_RUN_HIT, 1.63F, 1.6F, 2.8F, 0.0F, 0.0F);
+        };
+    }
+
+    /** How far the clip of the dash is drawn, which was how far it went until Dec 27. Until it is drawn anew the feet slide by the rest. */
+    public static double drawnDashBlocks(FightingStyle style) {
+        return switch (style) {
+            case DIVERGENT, BRACED -> 3.0;
+            case STEP_IN -> 4.0;
+            case FOLDING -> 3.6;
         };
     }
 

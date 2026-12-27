@@ -85,8 +85,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *   <li><b>For every style, the perfect dodge:</b> a dodge at the last moment gives back what it cost ({@link PerfectDodges}).</li>
  *   <li><b>Plain, shield and answer:</b> his guard stays up during the dash.</li>
  *   <li><b>Step-in, always at the enemy:</b> he walks on behind the guard, he has two dodges aside
- *       ({@link SideDodges}), and no dodge breaks the series. His dash is the strongest single one
- *       and has to come back; under the foot that pushes him off the floor breaks, which is only a picture.</li>
+ *       ({@link SideDodges}), and no dodge breaks the series. The start of his dash is protected,
+ *       and it has to come back; under the foot that pushes him off the floor breaks, which is only a picture.</li>
  *   <li><b>Braced, the rock:</b> after a block he shoves away whoever stands in front of him. No blow stops his dash,
  *       and it shoves people aside.</li>
  *   <li><b>Folding, out of reach:</b> a blocked blow takes him back with it, his dash goes round the enemy, and after a

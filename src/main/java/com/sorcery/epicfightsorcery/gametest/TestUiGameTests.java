@@ -272,7 +272,7 @@ public final class TestUiGameTests {
         });
     }
 
-    /** The experiment with equal lengths: the settings take it, the dash and the hit out of a run are alike then, and the reset gives it back. */
+    /** The dash is as long as the hit out of a run, as short as before or both are short: the settings take each, and the reset gives the first one back. */
     @GameTest(template = "empty", batch = RealEventGameTests.BATCH)
     public static void theDashAndTheRunHitCanBeEquallyLong(GameTestHelper helper) {
         Map<ModConfigSpec.ConfigValue<?>, Object> before = new LinkedHashMap<>();
@@ -288,7 +288,7 @@ public final class TestUiGameTests {
                 for (FightingStyle style : FightingStyle.values()) {
                     double dash = SorceryConfig.STYLE.defense(style).blocks(DefenseMove.DASH);
                     double hit = SorceryConfig.STYLE.sprintOf(style).blocks().get();
-                    if (each != RunLengths.USUAL && Math.abs(dash - hit) > 1.0E-3) {
+                    if ((each != RunLengths.OLD_DASH || style == FightingStyle.BRACED) && Math.abs(dash - hit) > 1.0E-3) {
                         wrong.add(each + ", " + style.id() + ": the dash goes " + dash + " and the hit " + hit);
                     }
                 }
