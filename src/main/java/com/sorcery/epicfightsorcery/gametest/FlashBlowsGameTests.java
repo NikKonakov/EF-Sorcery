@@ -12,6 +12,8 @@ import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.special.StrengthenedRules;
+import com.sorcery.epicfightsorcery.special.WhenFocusCounts;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
@@ -216,6 +218,65 @@ public final class FlashBlowsGameTests {
             fight.isOver("pressed after the blow " + after + ": a Black Flash " + marked + ", gauge " + gauge, pressed[0] && right, wrong);
         }
         FormFight.done(helper, wrong);
+    }
+
+    /**
+     * The Focus needs a quarter of a second to come. In a move that takes it until its blow lands, a press in that last quarter counts for the Black Flash
+     * all the same, up to the tick before the blow. In the tick after it there is none.
+     */
+    @GameTest(template = "empty")
+    public static void focusPressedJustBeforeTheBlowIsNotTooLateForTheBlackFlash(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.25);
+        try {
+            for (Move move : MOVES) {
+                if (WhenFocusCounts.kindOf(move.special()) == StrengthenedRules.Kind.SLOW) {
+                    continue;
+                }
+                int lands = flashesAt(helper, move, 1, wrong);
+                if (lands < 3) {
+                    wrong.add(move.special() + ": pressed at its beginning it lands in tick " + lands);
+                    continue;
+                }
+                for (int before = Math.min(LAST_QUARTER, lands - 1); before >= 2; before--) {
+                    if (flashesAt(helper, move, lands - before, wrong) == 0) {
+                        wrong.add(move.special() + ", pressed " + before + " ticks before its blow in tick " + lands + ": no Black Flash");
+                    }
+                }
+                int after = flashesAt(helper, move, lands, wrong);
+                if (after != 0) {
+                    wrong.add(move.special() + ", pressed after its blow: a Black Flash in tick " + after);
+                }
+            }
+        } finally {
+            SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.0);
+        }
+        FormFight.done(helper, wrong);
+    }
+
+    /** Ticks: a little more than the Focus needs to come. */
+    private static final int LAST_QUARTER = 6;
+
+    /** The energy key goes down at the end of this tick of the special. @return the tick in which it is a Black Flash; 0 when it is none, and then the gauge has to be full still */
+    private static int flashesAt(GameTestHelper helper, Move move, int pressedIn, List<String> wrong) {
+        FormFight fight = fight(helper, move.style()).withAFullGauge();
+        TestPlayers.letTheEnergyKeyGo(fight.player);
+        Mob husk = fight.with(EntityType.HUSK, move.ahead(), 0.0);
+        int[] flash = {0};
+        fight.starts(move.special()).goesOn(FormFight.TICKS, tick -> {
+            if (tick == pressedIn) {
+                FocusCharge.setKeyHeld(fight.player, true);
+            }
+            if (flash[0] == 0 && SorceryPlayers.get(fight.player).getFlow() < 0.5F) {
+                flash[0] = tick;
+            }
+        });
+        float gauge = SorceryPlayers.get(fight.player).getFlow();
+        boolean marked = husk.hasEffect(SorceryEffects.BLACK_FLASH_MARK);
+        // A Black Flash leaves the Focus alone.
+        fight.isOver(move.special() + ", pressed in tick " + pressedIn + ": a Black Flash in tick " + flash[0] + ", marked " + marked + ", gauge " + gauge,
+            flash[0] == 0 ? !marked && gauge >= 1.0F : marked && fight.focus() == 1.0F, wrong);
+        return flash[0];
     }
 
     /** The very first one is not known before it lands, so its blow has taken Focus for a second impact already: it comes back. */

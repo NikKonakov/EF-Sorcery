@@ -47,7 +47,8 @@ public final class StrengthenedConfig {
         builder.comment("Specials with Focus: the same move, and a new part. All of these are first guesses; nobody has played them yet.").push("strengthened");
         focusWindUpSeconds = file.track(builder
             .comment("Seconds from a press of the energy key until the Focus is there for a special. A special that begins sooner becomes the strengthened one",
-                "only then, and one that looks different from the start waits for it. 0 = at once. A blow and the timed hit do not wait.")
+                "only then, and one that looks different from the start waits for it. 0 = at once. A blow and the timed hit do not wait,",
+                "and with a full gauge the Focus is never later than the blow that is a Black Flash.")
             .defineInRange("focusWindUpSeconds", 0.25, 0.0, 1.0));
         lateCostsTimes = file.track(builder
             .comment("Focus pressed after the blow, for what follows it, costs so many times the usual price. So far only the Trickster's leaps have a price that",

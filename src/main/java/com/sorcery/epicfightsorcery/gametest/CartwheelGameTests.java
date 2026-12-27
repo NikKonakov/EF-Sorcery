@@ -687,6 +687,50 @@ public final class CartwheelGameTests {
         succeed(helper, wrong);
     }
 
+    /** The whole way of a player: a hit of the series with Focus held, then the special key with a side key. With a full gauge that is a Black Flash, after every hit and to both sides. */
+    @GameTest(template = "empty")
+    public static void withFocusHeldInTheSeriesItIsABlackFlash(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (int number = 0; number < 4; number++) {
+            int hit = number;
+            for (Held held : List.of(Held.LEFT, Held.RIGHT)) {
+                boolean toTheLeft = held == Held.LEFT;
+                SpecialMoveGameTests.withItsWay(SpecialClips.sideOf(SpecialMove.LIVER_BLOW, toTheLeft).kick(), () -> {
+                    Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, hit == 3 ? 0.9 : 1.2).withEnergy(StyleStep.BLACK_FLASH);
+                    wheel.patch.toEpicFightMode(false);
+                    wheel.inASeries(hit);
+                    SorceryData data = SorceryPlayers.get(wheel.player);
+                    SpecialSlot.settle(wheel.player);
+                    boolean landed = wheel.hits(hit);
+                    // The hits before it have moved him, and in the game the player goes after his fist.
+                    wheel.enemy.setPos(PLACE.add(0.0, 0.0, 1.2));
+                    FlashGauge.forget(wheel.player);
+                    data.setFlow(1.0F);
+                    FlashGauge.tick(wheel.player);
+                    FlashGauge.tick(wheel.player);
+                    float focus = data.getFocus();
+                    boolean taken = false;
+                    for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE; tick++) {
+                        wheel.standsOnTheFloor();
+                        taken = taken || press(wheel, held);
+                        wheel.oneTick(tick, none -> { });
+                    }
+                    boolean marked = wheel.enemy.hasEffect(SorceryEffects.BLACK_FLASH_MARK);
+                    if (!landed || !taken || !marked || data.getFlow() >= 0.5F || data.getFocus() < focus) {
+                        wrong.add("hit " + (hit + 1) + " landed " + landed + ", " + held + " taken " + taken + ", a Black Flash " + marked + ", gauge " + data.getFlow()
+                            + ", Focus " + focus + " and then " + data.getFocus() + ", " + wheel);
+                    }
+                    wheel.patch.toVanillaMode(false);
+                    FlashGauge.forget(wheel.player);
+                    wheel.leave();
+                    return null;
+                });
+            }
+        }
+        succeed(helper, wrong);
+    }
+
     /**
      * To both sides: somebody right in front of him, a step away, and as far as he goes after him. The hook comes from straight beside him, he gives way along
      * the new line by about half a block, and the player's body has turned to him.

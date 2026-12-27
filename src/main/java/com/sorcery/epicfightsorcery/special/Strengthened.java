@@ -106,11 +106,30 @@ public final class Strengthened {
      * is there only because its energy is there; what it would pay when it lands it keeps too, once that blow was a Black Flash.
      */
     static boolean leavesItToTheBlackFlash(ServerPlayer player, SpecialCast cast) {
-        if (cast.flash != null) {
-            return true;
-        }
-        return cast.move != null && cast.move != SpecialMove.CHASE_OFF && !isOffForTest(player) && hasEnergyForABlackFlash(player, cast) && FlashGauge.isLockedBeforeThisBlow(player) && !Zone.isFull(player)
+        return cast.flash != null || !isOffForTest(player) && hasEnergyForABlackFlash(player, cast) && wouldBeABlackFlash(player, cast);
+    }
+
+    /** The gauge is full, and this move delivers the Black Flash: only its energy is asked for now. */
+    private static boolean wouldBeABlackFlash(ServerPlayer player, SpecialCast cast) {
+        return cast.move != null && cast.move != SpecialMove.CHASE_OFF && FlashGauge.isLockedBeforeThisBlow(player) && !Zone.isFull(player)
             && SorceryPlayers.fightingStyleInUse(player).filter(style -> FlashMove.canDeliver(cast.move, style)).isPresent();
+    }
+
+    /**
+     * A press counts for a Black Flash until its blow lands. The Focus needs a moment to come ({@code strengthened.focusWindUpSeconds}), and in a quick
+     * move the blow can be sooner: then it comes at once, and the flash is seen without the Focus before it.
+     *
+     * @param comesIn ticks until it is there
+     * @return the ticks it really takes
+     */
+    private static int notAfterTheBlackFlash(ServerPlayerPatch patch, SpecialCast cast, float time, int comesIn) {
+        if (comesIn <= 0 || cast.flash != null || cast.lastBlowDone || !wouldBeABlackFlash(patch.getOriginal(), cast)
+                || !(SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip)) {
+            return comesIn;
+        }
+        // One tick to spare: what comes in a tick is there for the blows of the next.
+        return BlackFlash.blowThatDelivers(patch.getOriginal(), clip).filter(blow -> time < blow.contact
+            && clip.secondsUntil(patch, SpecialMoves.shorterWindUp(patch, clip), time, blow.preDelay) <= (comesIn + 1) * TICK).isPresent() ? 0 : comesIn;
     }
 
     /**
@@ -207,7 +226,7 @@ public final class Strengthened {
     static void tick(ServerPlayerPatch patch, SpecialCast cast, float time) {
         ServerPlayer player = patch.getOriginal();
         if (LatePress.isNew(player, cast) && cast.focusComesIn == SpecialCast.NOT_CALLED) {
-            int comesIn = FocusCharge.ticksUntilTheFocusComes(player);
+            int comesIn = notAfterTheBlackFlash(patch, cast, time, FocusCharge.ticksUntilTheFocusComes(player));
             boolean turns = takesAPressNow(patch, cast, time, comesIn);
             if (WhenFocusCounts.isTooLate(player, cast, time, LatePress.at(player))) {
                 WhenFocusCounts.refuses(player, cast);
@@ -224,6 +243,7 @@ public final class Strengthened {
                 }
             }
         }
+        cast.focusComesIn = notAfterTheBlackFlash(patch, cast, time, cast.focusComesIn);
         // A key that was down when he began may be let go meanwhile.
         if (hasTheFocusCome(player, cast) && (cast.askedInTime || FocusCharge.asksEnergy(player))) {
             focusIsThere(patch, cast, time, takesAPressNow(patch, cast, time, 0));
@@ -315,7 +335,7 @@ public final class Strengthened {
             return stillCounts ? FocusCue.TAKEN : FocusCue.NONE;
         }
         boolean isComing = cast.focusComesIn != SpecialCast.NOT_CALLED;
-        int comesIn = isComing ? cast.focusComesIn : SorceryConfig.STRENGTHENED.focusComesTicks();
+        int comesIn = notAfterTheBlackFlash(patch, cast, time, isComing ? cast.focusComesIn : SorceryConfig.STRENGTHENED.focusComesTicks());
         boolean turns = takesAPressNow(patch, cast, time, comesIn);
         boolean joins = LatePress.mayJoinTheBlow(player, cast, time + comesIn * TICK);
         if (!isComing && (LatePress.isOffForTest(player) || WhenFocusCounts.isTooLate(player, cast, time, StrengthenedForm.now(player))) || !turns && !joins) {
