@@ -122,7 +122,7 @@ final class WeightlessAura implements DrawnEffect {
         // Up to then faster and faster, from then on as fast as it has got.
         double turned = TURNS * seconds + TURNS_FASTER * (faster * faster + 2.0 * FASTER_FOR * (seconds - faster));
         double closer = 1.0 - 0.3 * faster / FASTER_FOR;
-        int ground = floor.getMapColor(player.level(), below).col;
+        int ground = GroundColor.of(player.level(), below, floor);
         int light = LevelRenderer.getLightColor(player.level(), player.blockPosition());
         double pull = Math.pow(Math.clamp(gathered, 0.0, 1.0), 2.6);
 

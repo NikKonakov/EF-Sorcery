@@ -124,7 +124,7 @@ final class BlackFlashEnd {
             BlockPos block = BlockPos.containing(floor.subtract(0.0, 0.1, 0.0));
             this.middle = floor.add(0.0, 0.03, 0.0);
             this.blocks = blocks;
-            this.ground = FloorWave.blockAt(level, block).getMapColor(level, block).col;
+            this.ground = GroundColor.of(level, block, FloorWave.blockAt(level, block));
             this.light = LevelRenderer.getLightColor(level, block.above());
             RandomSource random = RandomSource.create();
             for (int i = 0; i < SLABS; i++) {

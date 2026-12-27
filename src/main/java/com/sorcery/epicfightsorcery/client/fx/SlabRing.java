@@ -62,7 +62,7 @@ final class SlabRing implements DrawnEffect {
                 BlockState ground = FloorWave.blockAt(level, below);
                 if (isFloor(level, foot)) {
                     slabs.add(new Slab(foot, out, RUNS * radius / reach, 0.20 + 0.10 * random.nextDouble(), (0.34 + 0.10 * radius / reach) * (0.8 + 0.4 * random.nextDouble()),
-                        i % GROUND_EVERY == 0 ? ground.getMapColor(level, below).col : -1, LevelRenderer.getLightColor(level, below.above())));
+                        i % GROUND_EVERY == 0 ? GroundColor.of(level, below, ground) : -1, LevelRenderer.getLightColor(level, below.above())));
                 }
             }
         }

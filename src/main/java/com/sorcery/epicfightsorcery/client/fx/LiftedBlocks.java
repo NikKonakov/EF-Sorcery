@@ -149,7 +149,7 @@ final class LiftedBlocks implements DrawnEffect {
         BlockPos below = BlockPos.containing(from.x, from.y - 0.2, from.z);
         BlockState floor = FloorWave.blockAt(player.level(), below);
         this.stands = player.onGround() && !floor.isAir();
-        this.ground = floor.getMapColor(player.level(), below).col;
+        this.ground = GroundColor.of(player.level(), below, floor);
         this.light = LevelRenderer.getLightColor(player.level(), player.blockPosition());
         int energy = FlyingPiece.asMany(inFull ? use.blocks : use.blocks / 2);
         for (int i = 0; i < energy; i++) {

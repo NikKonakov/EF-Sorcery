@@ -347,8 +347,8 @@ final class RubbleEnergy implements DrawnEffect {
         BlockPos place = BlockPos.containing(middle);
         light = LevelRenderer.getLightColor(stone.level(), place);
         BlockState ground = stone.ground();
-        int top = ground.getMapColor(stone.level(), place).col;
-        int under = ground.is(BlockTags.DIRT) ? Blocks.DIRT.defaultBlockState().getMapColor(stone.level(), place).col : top;
+        int top = GroundColor.of(stone.level(), place, ground);
+        int under = ground.is(BlockTags.DIRT) ? GroundColor.of(stone.level(), place, Blocks.DIRT.defaultBlockState()) : top;
         boolean flew = stage == RubbleStone.Stage.FLYING;
         if (stage != RubbleStone.Stage.TORN) {
             thrown = Scatter.of(middle, floorUnder(middle), flew ? way.reverse().add(0.0, 0.8, 0.0).normalize() : UP, isChunk ? 34 : 20, flew ? 5.0 : 2.0, 0.11, 0.7, EffectColors.CURSED_ENERGY, random);
