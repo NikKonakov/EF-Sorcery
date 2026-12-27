@@ -18,6 +18,7 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.energy.JumpAtEnemy;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.feat.Feats;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -834,6 +835,8 @@ public final class FightRulesGameTests {
             "nobody is behind a punch of battle mode");
         helper.assertTrue(MeleeHits.epicFightAttacker(new DealDamageEvent.Post(
             patch, zombie, EpicFightDamageSources.fromVanillaDamageSource(shot), 1.0F)) == null, "an arrow counts as a blow of battle mode");
+        helper.assertTrue(MeleeHits.epicFightAttacker(new DealDamageEvent.Post(patch, zombie, JumpAtEnemy.source(player), 1.0F)) == null,
+            "the end of a cursed jump at an enemy counts as a blow of battle mode");
 
         arrow.discard();
         zombie.discard();

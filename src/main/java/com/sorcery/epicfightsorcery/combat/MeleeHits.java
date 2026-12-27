@@ -34,21 +34,21 @@ public final class MeleeHits {
 
     /**
      * True for a punch or a swing of this player, in battle mode or outside it. False for an
-     * arrow or a thrown trident, for thorns, and for the second impact: those two have a damage
-     * type of their own.
+     * arrow or a thrown trident, for thorns, for the second impact and for what a skill of cursed energy
+     * hurts with: those have a damage type of their own.
      */
     public static boolean isBlowOf(DamageSource source, Player player) {
         return source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() == player;
     }
 
     /**
-     * The player who touched the target himself, or null. Epic Fight posts its hooks also for
-     * the arrows and tridents of a player; their direct entity is the projectile.
+     * The player whose blow it was, or null. Epic Fight posts its hooks also for the arrows and tridents of a
+     * player, and for damage in his name that is no blow, like that of the {@code energy/JumpAtEnemy}.
      */
     @Nullable
     public static ServerPlayer epicFightAttacker(DealDamageEvent event) {
         return event.getEntityPatch().getOriginal() instanceof ServerPlayer player
-            && event.getDamageSource().getDirectEntity() == player ? player : null;
+            && isBlowOf(event.getDamageSource(), player) ? player : null;
     }
 
     /**
