@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,6 +39,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
@@ -194,6 +196,40 @@ public final class EnergySkillGameTests {
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /**
+     * The author, playing: "a slime comes, and my whole screen is full of these signs". A slime hurts by its touch in every tick, and a
+     * stopped blow gives no rest. One enemy adds one blow a second and not more, each of two enemies his own; and a real slime that lies
+     * on a real player for two seconds adds one or two.
+     */
+    @GameTest(template = "empty", batch = RealEventGameTests.BATCH, timeoutTicks = 200)
+    public static void aSlimeAddsOneBlowASecondToTheDebt(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.join(helper);
+        SorceryPlayers.get(player).awaken();
+        tries(player, EnergySkill.BORROWED_TIME);
+        int seconds = 2;
+        helper.runAfterDelay(RealEventGameTests.SPAWN_PROTECTION_TICKS, () -> {
+            Slime slime = helper.spawn(EntityType.SLIME, new BlockPos(1, 1, 1));
+            slime.setSize(2, true);
+            SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
+            boolean borrowed = BorrowedTime.borrows(player, player.damageSources().mobAttack(slime));
+            int owed = BorrowedTime.debtOf(player).hitsLeft();
+            for (int tick = 1; tick <= seconds * 20; tick++) {
+                helper.runAfterDelay(tick, () -> {
+                    slime.moveTo(player.getX(), player.getY(), player.getZ());
+                    // The call the game makes in every tick for whoever he touches.
+                    slime.playerTouch(player);
+                });
+            }
+            helper.runAfterDelay(seconds * 20 + 1, () -> {
+                int more = BorrowedTime.debtOf(player).hitsLeft() - owed;
+                player.removeData(SorceryAttachments.DEBT);
+                slime.discard();
+                helper.assertTrue(borrowed && more >= 1 && more <= seconds, "borrowed " + borrowed + ", in " + seconds + " seconds the slime added " + more + " blows to " + owed);
+                helper.succeed();
+            });
+        });
     }
 
     /** Less than a second of time in the bar, nobody alive behind the blow, a fall, a shot, an explosion, a Human: the blow kills as ever and nothing runs down. */

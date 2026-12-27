@@ -89,6 +89,7 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue cursedJumpHeight;
     public final ModConfigSpec.DoubleValue cursedJumpAhead;
     public final ModConfigSpec.IntValue borrowedTimeHits;
+    public final ModConfigSpec.DoubleValue borrowedTimeSameEnemySeconds;
     public final ModConfigSpec.DoubleValue borrowedTimeHealth;
     public final ModConfigSpec.DoubleValue borrowedTimeRestSeconds;
 
@@ -340,6 +341,9 @@ public final class EnergySkillsConfig {
         borrowedTimeHits = file.track(builder
             .comment("Blows of his own hand on the one who struck him that pay the debt. Every blow he takes meanwhile adds one.")
             .defineInRange("borrowedTimeHits", 3, 1, 20));
+        borrowedTimeSameEnemySeconds = file.track(builder
+            .comment("Seconds in which one enemy adds one blow to the debt and not more. A slime hurts by its touch, in every tick. 0 = every blow counts.")
+            .defineInRange("borrowedTimeSameEnemySeconds", 1.0, 0.0, 10.0));
         borrowedTimeHealth = file.track(builder
             .comment("The health he keeps when the debt is paid, in points: 4 = two hearts.")
             .defineInRange("borrowedTimeHealth", 4.0, 1.0, 1000.0));

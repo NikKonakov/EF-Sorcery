@@ -33,7 +33,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * first, he dies of that blow after all. Then the skill rests for a long time.
  * <p>
  * He is not out of reach meanwhile (the author: "nobody runs untouchable into a crowd and comes back alive"): a blow of an
- * enemy does not kill him, but every one adds a blow to what he owes. Owed three, took one, owes four.
+ * enemy does not kill him, but it adds a blow to what he owes. Owed three, took one, owes four. One enemy adds one a second at most.
  * <p>
  * Only a blow by the own hand of somebody who is still alive starts a debt, somebody he can strike back: a fall, lava, a
  * shot and an explosion kill as ever. The totem of undying goes first, because the game asks it before anybody dies.
@@ -114,7 +114,7 @@ public final class BorrowedTime {
                 || !EnergySkill.BORROWED_TIME.canPay(player)) {
             return false;
         }
-        player.setData(SorceryAttachments.DEBT, Debt.of(creditor.getId(), SorceryConfig.ENERGY_SKILLS.borrowedTimeHits.get()));
+        player.setData(SorceryAttachments.DEBT, Debt.of(creditor.getId(), SorceryConfig.ENERGY_SKILLS.borrowedTimeHits.get(), player.level().getGameTime()));
         player.setData(SorceryAttachments.BORROWED_AT, player.level().getGameTime());
         player.setHealth(STANDS_WITH);
         shows(player, creditor);
@@ -125,7 +125,7 @@ public final class BorrowedTime {
 
     /**
      * While the debt hangs no blow kills him: he is as good as dead already, and his health stays where it is. But every
-     * blow of an enemy, by hand or shot, adds one to what he owes. Fire, a fall and the like add nothing. What ignores every
+     * blow of an enemy, by hand or shot, adds one to what he owes, though not more than one a second for each of them. Fire, a fall and the like add nothing. What ignores every
      * protection still kills.
      */
     private static void beforeHeIsHurt(LivingIncomingDamageEvent event) {
@@ -136,13 +136,17 @@ public final class BorrowedTime {
         }
     }
 
-    /** Server. Something struck him while he owes. If somebody alive is behind it, one blow more is owed. */
+    /** Server. Something struck him while he owes. If somebody alive is behind it, one blow more is owed, unless he has added one just before. */
     public static void struck(ServerPlayer player, DamageSource blow) {
         Debt debt = debtOf(player);
         if (!debt.runs() || !(blow.getEntity() instanceof LivingEntity striker) || striker == player) {
             return;
         }
-        player.setData(SorceryAttachments.DEBT, debt.struck());
+        Debt after = debt.struck(striker.getId(), player.level().getGameTime(), EnergyRules.ticks(SorceryConfig.ENERGY_SKILLS.borrowedTimeSameEnemySeconds.get()));
+        if (after == debt) {
+            return;
+        }
+        player.setData(SorceryAttachments.DEBT, after);
         if (player.level().getEntity(debt.creditor()) instanceof LivingEntity creditor) {
             shows(player, creditor);
         }

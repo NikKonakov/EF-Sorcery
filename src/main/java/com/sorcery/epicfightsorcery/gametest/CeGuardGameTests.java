@@ -232,7 +232,7 @@ public final class CeGuardGameTests {
             player.getData(SorceryAttachments.PARRY_TIMER).raised(player.level().getGameTime() - 100, 0, true);
         }
         if (what.equals("borrowed time")) {
-            player.setData(SorceryAttachments.DEBT, Debt.of(zombie.getId(), 3));
+            player.setData(SorceryAttachments.DEBT, Debt.of(zombie.getId(), 3, player.level().getGameTime()));
         }
         data.setCursedEnergy(energy);
         patch.setStamina(stamina);

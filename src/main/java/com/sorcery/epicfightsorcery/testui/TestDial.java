@@ -50,6 +50,8 @@ public enum TestDial {
         Unit.SECONDS, () -> List.of(SorceryConfig.ENERGY_SKILLS.cursedRunSeconds), 0.5, 10.0, 0.5),
     RUN_REST("runrest", "Cursed sprint rest", "How long after a cursed sprint until the next one",
         Unit.SECONDS, () -> List.of(SorceryConfig.ENERGY_SKILLS.cursedRunRestSeconds), 0.0, 20.0, 1.0),
+    DEBT_PAUSE("debtpause", "Borrowed time, same enemy", "How often one enemy can add a blow to the debt of Borrowed time. 1 s = at most one a second, however often he strikes. 0 = every blow counts",
+        Unit.SECONDS, () -> List.of(SorceryConfig.ENERGY_SKILLS.borrowedTimeSameEnemySeconds), 0.0, 3.0, 0.25),
     FOCUS_COMES("focuscomes", "Focus wind-up", "How long after the press of the energy key a special becomes the strengthened one. A blue aura shows it. 0 = at once. The timed hit does not wait",
         Unit.SECONDS, () -> List.of(SorceryConfig.STRENGTHENED.focusWindUpSeconds), 0.0, 1.0, 0.05),
     LATE_COSTS("latecosts", "Late Focus costs", "What Focus costs when it is pressed after the blow, for what follows it. x1 = twice the usual price, x0.5 = the usual one. So far only the Trickster's leaps feel it",

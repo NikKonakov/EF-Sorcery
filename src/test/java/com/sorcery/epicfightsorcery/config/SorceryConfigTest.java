@@ -147,6 +147,7 @@ class SorceryConfigTest {
         keys.put("energySkills.borrowedTime.borrowedTimeOn", false);
         keys.put("energySkills.borrowedTime.borrowedTimePrice", 0.1);
         keys.put("energySkills.borrowedTime.borrowedTimeHits", 3);
+        keys.put("energySkills.borrowedTime.borrowedTimeSameEnemySeconds", 1.0);
         keys.put("energySkills.borrowedTime.borrowedTimeHealth", 4.0);
         keys.put("energySkills.borrowedTime.borrowedTimeRestSeconds", 120.0);
         keys.put("energySkills.cursedJump.cursedJumpOn", true);

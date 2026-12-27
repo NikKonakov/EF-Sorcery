@@ -663,6 +663,7 @@
   "epicfight_sorcery.configuration.borrowedTimeOn": "Borrowed time: Sorcerers have it",
   "epicfight_sorcery.configuration.borrowedTimePrice": "Borrowed time: the bar runs down (share a second)",
   "epicfight_sorcery.configuration.borrowedTimeHits": "Borrowed time: blows that pay the debt",
+  "epicfight_sorcery.configuration.borrowedTimeSameEnemySeconds": "Borrowed time: the same enemy adds one blow in (seconds)",
   "epicfight_sorcery.configuration.borrowedTimeHealth": "Borrowed time: health he keeps (points)",
   "epicfight_sorcery.configuration.borrowedTimeRestSeconds": "Borrowed time: until the next time (seconds)",
   "epicfight_sorcery.configuration.blow": "A blow that lands",
