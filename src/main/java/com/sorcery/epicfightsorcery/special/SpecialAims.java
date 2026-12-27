@@ -186,6 +186,10 @@ public final class SpecialAims {
             }
             SpecialBlows.during(patch, hit, SorceryConfig.BALANCE.damage(hit), null, first, () -> hit(patch, clip, phase, other));
         }
+        if (hit.takesThemFromAnywhere() && !cast.spared.isEmpty()) {
+            // It need not have met anybody.
+            cast.lastBlow = hit;
+        }
     }
 
     /**

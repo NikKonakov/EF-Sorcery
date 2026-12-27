@@ -327,6 +327,11 @@ public enum SpecialHit {
         return leadsOn() || this == SLIDE_TOUCH || this == RETURN_RIGHT_JAB || this == RETURN_LEFT_JAB;
     }
 
+    /** Whomever the blows before it have spared dies of it wherever he is by then, also when it meets nobody: the move goes on past them ({@link LastBlowKills}). */
+    public boolean takesThemFromAnywhere() {
+        return this == CHASE_TOP;
+    }
+
     /** A blow that goes round him, or that comes from beside the enemy: everybody it meets flies away from him, and not the way he faced at the start. */
     public boolean goesRound() {
         return this == CHASE_TOP || this == BACK_KICK;

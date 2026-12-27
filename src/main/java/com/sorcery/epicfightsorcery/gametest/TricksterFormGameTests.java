@@ -35,8 +35,11 @@ import java.util.function.IntConsumer;
 import java.util.stream.Stream;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -61,6 +64,8 @@ public final class TricksterFormGameTests {
     private TricksterFormGameTests() {}
 
     private static final float CLOSE = 0.002F;
+    /** What a blow that is not the last one leaves him. */
+    private static final float HALF_A_HEART = 1.0F;
     /** So near every kick and the forehead meet somebody, though no clip moves the stand-in. */
     private static final double NEAR = 0.8;
 
@@ -102,6 +107,48 @@ public final class TricksterFormGameTests {
         fight.goesAlong(SorcerySpecials.CHASE_TOP_TRAVELS, () -> fight.starts(SpecialMove.CHASE_TOP), tick -> { });
         fight.isOver("he comes " + ahead(fight) + " blocks far", ahead(fight) > 2.5 && fight.losses.stream().noneMatch(List::isEmpty) && !fight.fell.get(0)
             && paysForOneLeap(fight, 0), wrong);
+        FormFight.done(helper, wrong);
+    }
+
+    /** What the last kick of the top comes to. */
+    private enum LastKick { LANDS, MEETS_NOBODY, MEETS_A_GUARD, DOES_NOT_COME }
+
+    /**
+     * The author: "If I hit an enemy who would die now, he is marked, and the final blow finishes him, wherever he is by then", and: "they always die". The
+     * first turn on the way leaves him half a heart, and he is ten blocks aside when the last kick comes. Only when he is broken off before it he lives.
+     */
+    @GameTest(template = "empty")
+    public static void theLastKickOfTheTopTakesWhomItHasMarkedFromAnywhere(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (LastKick kick : LastKick.values()) {
+            FormFight fight = fight(helper);
+            Mob marked = fight.with(EntityType.HUSK, 1.2, 0.0);
+            Mob other = fight.with(EntityType.HUSK, 2.4, 0.4);
+            boolean[] isAway = {false};
+            fight.goesAlong(SorcerySpecials.CHASE_TOP_TRAVELS, () -> fight.starts(SpecialMove.CHASE_TOP), tick -> {
+                if (tick == 1) {
+                    marked.setHealth(HALF_A_HEART + 0.01F);
+                } else if (!isAway[0] && marked.getHealth() <= HALF_A_HEART && marked.isAlive()) {
+                    isAway[0] = true;
+                    marked.setNoGravity(true);
+                    marked.setPos(RUNWAY.add(10.0, 0.0, 0.0));
+                    marked.setDeltaMovement(Vec3.ZERO);
+                    other.setNoGravity(true);
+                    if (kick == LastKick.MEETS_A_GUARD) {
+                        other.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+                        other.startUsingItem(InteractionHand.OFF_HAND);
+                    } else if (kick == LastKick.DOES_NOT_COME) {
+                        fight.patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+                    }
+                }
+                if (isAway[0]) {
+                    other.setPos(kick == LastKick.MEETS_NOBODY ? RUNWAY.add(-10.0, 0.0, 0.0) : fight.player.position().add(0.0, 0.0, 0.9));
+                    other.setDeltaMovement(Vec3.ZERO);
+                }
+            });
+            fight.isOver("the last kick " + kick + ", he was spared " + isAway[0] + ", dead " + marked.isDeadOrDying(),
+                isAway[0] && marked.isDeadOrDying() == (kick != LastKick.DOES_NOT_COME) && other.isAlive(), wrong);
+        }
         FormFight.done(helper, wrong);
     }
 

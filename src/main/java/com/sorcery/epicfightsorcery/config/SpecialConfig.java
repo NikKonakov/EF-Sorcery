@@ -181,7 +181,8 @@ public final class SpecialConfig {
             .defineInRange("topRadius", 1.4, 0.5, 8.0));
         lastBlowReach = file.track(builder
             .comment("In a special of several blows only the last one kills; the others leave half a heart. When it lands on somebody, everybody else they have left with that",
-                "dies of it too, up to so many blocks from the player, if he sees them and they do not block. 0 = only whom the blow itself meets.")
+                "dies of it too, up to so many blocks from the player, if he sees them and they do not block. 0 = only whom the blow itself meets.",
+                "The Trickster's spinning top goes on past them, so its last kick takes them wherever they are, whether it lands or not.")
             .defineInRange("lastBlowTakesOthersBlocks", 3.5, 0.0, 16.0));
         closeReach = file.track(builder
             .comment("Blocks from where the Brawler begins his Liver Blow or his Rising Knee to the edge of an enemy's body in front of him within which it reaches.",

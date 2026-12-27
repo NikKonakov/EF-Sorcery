@@ -16,7 +16,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 /**
  * In a special of several blows only the last one kills: the blows before it ({@link SpecialHit#leavesHimAlive})
  * take no more than down to half a heart, and go on landing. Whoever they have spared so dies of the last blow, whatever he wears. And when it
- * lands on anybody, everybody else near him whom they have spared dies with that one ({@link #takesTheOthers}).
+ * lands on anybody, everybody else near him whom they have spared dies with that one ({@link #takesTheOthers}); after the spinning top everybody, wherever
+ * he is by then and whether it lands or not ({@link SpecialHit#takesThemFromAnywhere}).
  * <p>
  * Only the player's own blows are held back. Fire, another player and the second impact of an earlier punch still kill in between.
  */
@@ -52,12 +53,14 @@ final class LastBlowKills {
     /**
      * Server, in the tick of the last blow, once it has landed on somebody (the author: "not only the enemy who struck me, but all for whom
      * the condition holds"). Everybody else whom the blows before it have left half a heart is struck by it too, if he is near and seen and
-     * holds no block against the player. It is the same blow in every way, so he dies of it and flies away from the player. Nobody healthier is touched.
+     * holds no block against the player. The top goes on through the crowd and leaves them behind, so of its last kick they die at any distance, behind
+     * any wall or guard, and also when it meets nobody (the author: "yes, they always die"). It is the same blow in every way, so he dies of it and flies away from the player. Nobody healthier is touched.
      */
     static void takesTheOthers(ServerPlayerPatch patch, SpecialCast cast) {
         SpecialHit last = cast.lastBlow;
         cast.lastBlow = null;
         double reach = SorceryConfig.SPECIAL.lastBlowReach.get();
+        boolean fromAnywhere = last != null && last.takesThemFromAnywhere();
         if (last == null || !(reach > 0.0) || !(SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip)) {
             return;
         }
@@ -69,7 +72,7 @@ final class LastBlowKills {
         Vec3 from = player.position();
         for (LivingEntity other : List.copyOf(cast.spared)) {
             if (other.isAlive() && other.level() == player.level() && other.getHealth() + other.getAbsorptionAmount() <= SpecialRules.HALF_A_HEART
-                    && other.distanceTo(player) <= reach && player.hasLineOfSight(other) && !SpecialBlows.isGuardingAgainst(other, player)) {
+                    && (fromAnywhere || other.distanceTo(player) <= reach && player.hasLineOfSight(other) && !SpecialBlows.isGuardingAgainst(other, player))) {
                 cast.takenAlong.add(other);
                 SpecialBlows.during(patch, last, SorceryConfig.BALANCE.damage(last), from, false, () -> SpecialAims.hit(patch, clip, phase, other));
             }
