@@ -58,7 +58,7 @@ public final class EarlyPunch {
             return KeptClick.longerBy(special.waitsForThePicture(patch), epicFightsTicks);
         }
         if (key == SkillSlots.WEAPON_INNATE && playing.getRealAnimation().get() instanceof DefenseStep dodge && dodge.move().side() != 0) {
-            return KeptClick.ticks(dodge.free() - (playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime()), 1.0F, epicFightsTicks);
+            return KeptClick.ticks(dodge.free() - (playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime()), dodge.pace(), epicFightsTicks);
         }
         if (key != SkillSlots.COMBO_ATTACKS) {
             return epicFightsTicks;

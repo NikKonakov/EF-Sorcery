@@ -3,7 +3,6 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.sorcery.epicfightsorcery.client.VanishView;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.energy.CursedRun;
-import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,7 +19,7 @@ import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
-/** Quick legs, the dash or the cursed run: his legs are violet, blocks stay hanging behind both ankles and his hips, and every step leaves a print that burns out and is heard. */
+/** Quick legs, the dash, the dodge aside or the cursed run: his legs are violet, blocks stay hanging behind both ankles and his hips, and every step leaves a print that burns out and is heard. */
 final class QuickLegsLook implements DrawnEffect {
 
     /** The message may come before the clip or the speed: so long it is waited for them. */
@@ -79,7 +78,7 @@ final class QuickLegsLook implements DrawnEffect {
         if (!DrawnEffects.isThere(player)) {
             return false;
         }
-        boolean inADash = patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof DefenseStep step && step == SorceryDefense.quickDash(step.style()).get();
+        boolean inADash = patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof DefenseStep step && step.isQuick();
         if (CursedRun.isRunning(player)) {
             inADash = true;
             stride = RUN_STRIDE;

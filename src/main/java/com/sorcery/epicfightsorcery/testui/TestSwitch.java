@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.defense.PerfectDodges;
 import com.sorcery.epicfightsorcery.defense.SideDodges;
 import com.sorcery.epicfightsorcery.energy.CursedRun;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.QuickLegs;
 import com.sorcery.epicfightsorcery.energy.Rubble;
 import com.sorcery.epicfightsorcery.fist.RamFromAfar;
 import com.sorcery.epicfightsorcery.fist.RunAim;
@@ -72,7 +73,9 @@ public enum TestSwitch {
     OUTBURST("outburst", EnergySkill.OUTBURST, "With the skill key the Zone out of the block reaches further, and everybody falls"),
     THORNS("thorns", EnergySkill.THORNS, "With the skill key a blow you block or parry gives a part of itself back to whoever struck"),
     BREAK_FREE("free", EnergySkill.BREAK_FREE, "The dodge key in a stun or on the floor puts you back into the fight, for cursed energy"),
-    QUICK_LEGS("legs", EnergySkill.QUICK_LEGS, "With the skill key a dash goes farther and is over sooner"),
+    QUICK_LEGS("legs", EnergySkill.QUICK_LEGS, "With the skill key a dash goes farther and is over sooner, and a dodge aside is over sooner"),
+    QUICK_DODGES("quickdodge", "Quick dodges", "With the skill key a dodge to the left or right is over sooner, so you can strike back sooner. Part of Quick legs. Off: only the dash is quick",
+        QuickLegs::hasQuickDodges, QuickLegs::turnDodgesForTest, QuickLegs::areDodgesTurnedForTest),
     CURSED_RUN("run", "Cursed run", "Run and hold the skill key: you are faster for two seconds. It comes in the place of the quick dash. Off: the quick dash",
         CursedRun::isChosen, CursedRun::turnForTest, CursedRun::isTurnedForTest),
     REDIRECT("redirect", EnergySkill.REDIRECT, "With the skill key a parry leads the blow into the enemy beside the attacker. An idea that is kept, off in the game"),

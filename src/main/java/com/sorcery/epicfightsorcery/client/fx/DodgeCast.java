@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.client.VanishView;
+import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
@@ -107,8 +108,12 @@ final class DodgeCast implements DrawnEffect {
 
     @Override
     public boolean draw(Brush brush, float sinceTheMessage, float partialTick) {
-        if (player.isRemoved() || !player.isAlive() || player.level() != Minecraft.getInstance().level || VanishView.isUnseen(patch)) {
+        if (player.isRemoved() || !player.isAlive() || player.level() != Minecraft.getInstance().level) {
             return false;
+        }
+        if (VanishView.isUnseen(patch)) {
+            // Out of a quick dodge aside he is back at once, and only then the cast has somebody to break away from.
+            return DefenseStep.isOutOfSight(patch);
         }
         if (thick == 0.0) {
             // Once: a cast that changed its look while the camera swings would flicker.

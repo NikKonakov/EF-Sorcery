@@ -4,9 +4,12 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
+import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.types.DodgeAnimation;
 import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.EntityState.StateFactor;
@@ -22,6 +25,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *       protects from the first picture to the last. The second one of a pair begins a moment without protection.</li>
  *   <li>He does not slide over an edge.</li>
  *   <li>A speed effect does not make it longer: it ends where the drawing puts the feet.</li>
+ *   <li>It can be the quick one of the style ({@link #playsFaster}), for cursed energy.</li>
  * </ul>
  */
 public final class DefenseStep extends DodgeAnimation {
@@ -38,6 +42,13 @@ public final class DefenseStep extends DodgeAnimation {
     private final FightingStyle style;
     private final DefenseMove move;
     private final float free;
+    /** How many times as fast as it is drawn it plays. */
+    private Supplier<Float> pace = () -> 1.0F;
+    private boolean quick;
+
+    /** In the quick step aside nobody sees him from the push of his legs until just before he lands: seconds of the clip. */
+    private static final float GONE_FROM = 0.08F;
+    private static final float GONE_UNTIL = 0.27F;
 
     /** @param free seconds in the clip from which he can punch, block, walk and dodge again; the way is done by then */
     public DefenseStep(AnimationAccessor<? extends DefenseStep> accessor, FightingStyle style, DefenseMove move, float free) {
@@ -55,6 +66,30 @@ public final class DefenseStep extends DodgeAnimation {
         clientSide = handler;
     }
 
+    /** Makes this step the quick one ({@code energy/QuickLegs}). Asked while it plays. */
+    public DefenseStep playsFaster(Supplier<Float> times) {
+        this.pace = times;
+        this.quick = true;
+        this.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) -> speed * times.get());
+        return this;
+    }
+
+    public boolean isQuick() {
+        return this.quick;
+    }
+
+    /** Is he in a quick dodge aside, and in that part of it in which he is not drawn ({@code client/VanishView})? He goes the way as in any dodge. */
+    public static boolean isOutOfSight(LivingEntityPatch<?> patch) {
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        return playing != null && playing.getAnimation().get() instanceof DefenseStep step && step.quick && step.move.side() != 0
+            && playing.getElapsedTime() >= GONE_FROM && playing.getElapsedTime() < GONE_UNTIL;
+    }
+
+    /** How many seconds of the clip go by in one second. */
+    public float pace() {
+        return this.pace.get();
+    }
+
     public FightingStyle style() {
         return this.style;
     }
@@ -70,15 +105,24 @@ public final class DefenseStep extends DodgeAnimation {
 
     /**
      * He is free, and still gathers himself: do his legs wait at this moment of the clip although a movement key is held? Only in a dodge of
-     * the plain style. A walk would cut the drawing off as soon as he is free, and he would stand upright at once.
+     * the plain style, and in a quick dodge as long as it protects him. A walk would cut the drawing off as soon as he is free, and he would stand
+     * upright at once.
      */
     public boolean holdsTheLegsAt(float time) {
-        return this.style == FightingStyle.DIVERGENT && this.move.isDodge() && time >= this.free && time < SorceryConfig.STYLE.divergentDodgeWalksFrom.get();
+        if (!this.move.isDodge() || time < this.free) {
+            return false;
+        }
+        return this.quick && time < this.protectedUntil() || this.style == FightingStyle.DIVERGENT && time < SorceryConfig.STYLE.divergentDodgeWalksFrom.get();
     }
 
     /** Do blows still miss him at this moment of the clip? Asked on both sides. */
     public boolean protectsAt(LivingEntityPatch<?> patch, float time) {
-        return time < SorceryConfig.STYLE.defense(this.style).protectedSeconds(this.move) && time >= StyleDefense.protectedFrom(patch);
+        return time < this.protectedUntil() && time >= StyleDefense.protectedFrom(patch);
+    }
+
+    /** In seconds of the clip. A quick dodge protects for as long as the plain one, so more of its clip; the quick dash, which goes farther, only for as much of the clip. */
+    private float protectedUntil() {
+        return SorceryConfig.STYLE.defense(this.style).protectedSeconds(this.move) * (this.move.isDodge() ? this.pace() : 1.0F);
     }
 
     @Override

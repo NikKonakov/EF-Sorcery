@@ -600,8 +600,11 @@ public final class StyleDefense {
         boolean asBefore = SideDodges.isOffForTest(patch.getOriginal());
         DefenseMove goes = SideDodges.wayOf(style, move, stateOf(patch.getOriginal()).missing(now(patch.getOriginal())), asBefore);
         if (!goes.isSlant()) {
-            // With the skill key on and the price in the bar the dash is the quick one.
-            return goes == DefenseMove.DASH && mayBeQuick && QuickLegs.takes(patch.getOriginal()) ? SorceryDefense.quickDash(style)
+            // With the skill key on and the price in the bar the dash is the quick one, and so is the dodge aside.
+            if (mayBeQuick && goes == DefenseMove.DASH && QuickLegs.takes(patch.getOriginal())) {
+                return SorceryDefense.quickDash(style);
+            }
+            return mayBeQuick && goes.side() != 0 && QuickLegs.takesDodge(patch.getOriginal()) ? SorceryDefense.quickDodge(style, goes)
                 : aside(style, goes, asBefore);
         }
         double blocks = SorceryConfig.STYLE.defense(style).blocks(move);

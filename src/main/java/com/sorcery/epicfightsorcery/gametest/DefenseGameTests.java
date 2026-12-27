@@ -1558,6 +1558,95 @@ public final class DefenseGameTests {
     }
 
     /**
+     * Quick legs aside: with the skill key on and the price in the bar the dodge to the left or right is the quick one. The same way and at least
+     * the same protection as the plain one, and he may punch sooner. The dodge back stays plain, and so does every dodge of whoever has the
+     * cursed run or no quick dodges.
+     */
+    @GameTest(template = "empty")
+    public static void withEnergyTheDodgeAsideIsOverSoonerAndProtectsAsLong(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        float full = SorceryConfig.ceTuning().capacity();
+        float price = EnergySkill.QUICK_LEGS.price() * full;
+        for (FightingStyle style : FightingStyle.values()) {
+            for (DefenseMove move : List.of(DefenseMove.LEFT, DefenseMove.RIGHT)) {
+                int[] freeAfter = new int[2];
+                int[] missedBlows = new int[2];
+                for (int quick = 0; quick < 2; quick++) {
+                    AnimationAccessor<DefenseStep> expected = quick == 1 ? SorceryDefense.quickDodge(style, move) : SorceryDefense.of(style).step(move);
+                    ServerPlayerPatch patch = withEnergyAndTheKey(helper, style, quick == 1);
+                    boolean begins = dodgeKey(patch, move) && plays(patch, expected);
+                    float paid = full - SorceryPlayers.get(patch.getOriginal()).getCursedEnergy();
+                    double goes = blocks(SpecialMoveGameTests.placeOf(patch, expected, expected.get().getTotalTime()), move);
+                    double wanted = SorceryConfig.STYLE.defense(style).blocks(move);
+                    if (!begins || Math.abs(paid - (quick == 1 ? price : 0.0F)) > 0.01F || Math.abs(goes - wanted) > 0.05) {
+                        wrong.add(style.id() + " " + move + ", quick " + quick + ": begins " + begins + " (plays " + playing(patch) + "), paid " + paid
+                            + " of " + price + ", goes " + goes + " of " + wanted + " blocks");
+                    }
+                    Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, -1.0);
+                    DamageSource blow = zombie.damageSources().mobAttack(zombie);
+                    boolean free = false;
+                    boolean safe = true;
+                    for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, expected); tick++) {
+                        free |= patch.getEntityState().canBasicAttack();
+                        freeAfter[quick] += free ? 0 : 1;
+                        safe &= !patch.tryHurt(blow, 3.0F).resultType.dealtDamage();
+                        missedBlows[quick] += safe ? 1 : 0;
+                        patch.preTick();
+                    }
+                    zombie.discard();
+                    SkillKey.setHeld(patch.getOriginal(), false);
+                    leave(patch);
+                }
+                // A tick less may come out of the rounding, and the drawing of Folding ends about where his long protection does.
+                if (freeAfter[1] >= freeAfter[0] || missedBlows[1] < missedBlows[0] - 1) {
+                    wrong.add(style.id() + " " + move + ": free after " + freeAfter[1] + " ticks, plain " + freeAfter[0] + "; safe for " + missedBlows[1] + ", plain " + missedBlows[0]);
+                }
+            }
+            ServerPlayerPatch back = withEnergyAndTheKey(helper, style, true);
+            if (!dodgeKey(back, DefenseMove.BACK) || !plays(back, SorceryDefense.of(style).step(DefenseMove.BACK))) {
+                wrong.add(style.id() + ": the dodge back plays " + playing(back));
+            }
+            SkillKey.setHeld(back.getOriginal(), false);
+            leave(back);
+            if (style == FightingStyle.STEP_IN) {
+                // His second one goes straight aside also with "forward and aside", so it is quick too.
+                ServerPlayerPatch two = withEnergyAndTheKey(helper, style, true);
+                boolean first = dodgeKey(two, DefenseMove.LEFT);
+                two.setStamina(two.getMaxStamina());
+                two.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+                two.preTick();
+                if (!first || !dodgeKey(two, DefenseMove.SLANT_RIGHT) || !plays(two, SorceryDefense.quickDodge(style, DefenseMove.RIGHT))) {
+                    wrong.add(style.id() + ": the second one, forward and aside, plays " + playing(two));
+                }
+                SkillKey.setHeld(two.getOriginal(), false);
+                leave(two);
+            }
+            for (TestSwitch without : List.of(TestSwitch.QUICK_DODGES, TestSwitch.CURSED_RUN)) {
+                ServerPlayerPatch plain = withEnergyAndTheKey(helper, style, true);
+                without.flip(plain.getOriginal());
+                boolean isPlain = dodgeKey(plain, DefenseMove.LEFT) && plays(plain, SorceryDefense.of(style).step(DefenseMove.LEFT));
+                if (!isPlain || SorceryPlayers.get(plain.getOriginal()).getCursedEnergy() < full) {
+                    wrong.add(style.id() + " with the switch " + without + " turned plays " + playing(plain) + " and has "
+                        + SorceryPlayers.get(plain.getOriginal()).getCursedEnergy() + " energy");
+                }
+                without.flip(plain.getOriginal());
+                SkillKey.setHeld(plain.getOriginal(), false);
+                leave(plain);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** A fighter of this style with a full bar. */
+    private static ServerPlayerPatch withEnergyAndTheKey(GameTestHelper helper, FightingStyle style, boolean keyOn) {
+        ServerPlayerPatch patch = fighter(helper, "sorcery_quick_dodge", style);
+        SorceryPlayers.get(patch.getOriginal()).setCursedEnergy(SorceryConfig.ceTuning().capacity());
+        SkillKey.setHeld(patch.getOriginal(), keyOn);
+        return patch;
+    }
+
+    /**
      * What the author asked for after he had played them: a dash is under way at once, and with somebody near it is as
      * quick and only ends sooner.
      */

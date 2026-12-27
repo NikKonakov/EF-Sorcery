@@ -34,6 +34,8 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue quickLegsPrice;
     public final ModConfigSpec.DoubleValue quickLegsBlocks;
     public final ModConfigSpec.DoubleValue quickLegsSpeed;
+    public final ModConfigSpec.BooleanValue quickLegsDodges;
+    public final ModConfigSpec.DoubleValue quickLegsDodgeSpeed;
     public final ModConfigSpec.BooleanValue quickLegsRun;
     public final ModConfigSpec.DoubleValue cursedRunSpeed;
     public final ModConfigSpec.DoubleValue cursedRunSpeedBraced;
@@ -160,7 +162,7 @@ public final class EnergySkillsConfig {
             .comment("false = Sorcerers do not have this skill.")
             .define("quickLegsOn", true));
         quickLegsPrice = file.track(builder
-            .comment("Its price for one dash or one run, as a share of the full bar.")
+            .comment("Its price for one dash, one dodge aside or one run, as a share of the full bar.")
             .defineInRange("quickLegsPrice", 0.15, 0.0, 1.0));
         quickLegsBlocks = file.track(builder
             .comment("How many times as far as the style's plain dash it goes: 1.6 = a dash of 4 blocks becomes one of 6.4.")
@@ -168,8 +170,15 @@ public final class EnergySkillsConfig {
         quickLegsSpeed = file.track(builder
             .comment("How many times as fast as the plain dash it plays: 1.4 = a dash of 0.4 seconds is over in under 0.3.")
             .defineInRange("quickLegsSpeed", 1.4, 1.0, 4.0));
+        quickLegsDodges = file.track(builder
+            .comment("Whether the skill makes the dodge straight to the left or right quick too. The same way, stamina, rest and protection as the plain dodge, only over sooner.",
+                "The dodges back and on the slant stay plain, and so do all of them with the cursed run.")
+            .define("quickLegsDodges", true));
+        quickLegsDodgeSpeed = file.track(builder
+            .comment("How many times as fast as the plain dodge the quick one plays: 1.7 = he can strike back about 0.15 seconds sooner.")
+            .defineInRange("quickLegsDodgeSpeed", 1.7, 1.0, 4.0));
         quickLegsRun = file.track(builder
-            .comment("Which form of the skill everybody has: false = the quick dash, true = the cursed run. The run: whoever runs and holds the skill key is faster for a moment.",
+            .comment("Which form of the skill everybody has: false = the quick dash and dodges, true = the cursed run. The run: whoever runs and holds the skill key is faster for a moment.",
                 "It ends at a blow that hurts him, at whatever he does himself, when the key comes up or he stops. It does not come in the Zone after a Black Flash.")
             .define("quickLegsRun", false));
         cursedRunSpeed = file.track(builder

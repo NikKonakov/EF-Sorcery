@@ -74,10 +74,11 @@ public final class SorceryAnimations {
             SorceryDefense.buildQuickDashes(builder);
             SorceryDefense.buildRicochets(builder);
             SorceryBodyClips.buildRubble(builder);
-            // For the test menu: the stances as they began before. Last again.
+            // For the test menu: the stances as they began before.
             SorcerySpecials.buildShortEntries(builder);
             // For the test menu too: the Brawler's dodge aside as it was.
             SorceryDefense.buildAsideAndAhead(builder);
+            SorceryDefense.buildQuickDodges(builder);
         });
     }
 

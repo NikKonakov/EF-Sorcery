@@ -11,11 +11,8 @@ import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.sound.EnergyVoice;
 import com.sorcery.epicfightsorcery.text.NumberText;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
-import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -44,8 +41,7 @@ public final class CursedRun {
 
     private static final ResourceLocation FASTER = ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "cursed_run");
 
-    /** Testers with the other form than the server's. By their ids, so that a death does not change it. */
-    private static final Set<UUID> TURNED_FOR_TEST = new HashSet<>();
+    private static final TriedForm FORM = new TriedForm(() -> SorceryConfig.ENERGY_SKILLS.quickLegsRun.get());
 
     /** The clip with which he broke his run off, as long as it plays. Server thread only; whoever is gone is forgotten. */
     private static final Map<ServerPlayer, Object> BLOW_OUT_OF_IT = new WeakHashMap<>();
@@ -66,18 +62,16 @@ public final class CursedRun {
 
     /** Server. Is the run the form of Quick legs this player has, and not the quick dash? */
     public static boolean isChosen(ServerPlayer player) {
-        return SorceryConfig.ENERGY_SKILLS.quickLegsRun.get() != isTurnedForTest(player);
+        return FORM.isOn(player);
     }
 
     /** For {@code testui/TestSwitch}. */
     public static boolean isTurnedForTest(ServerPlayer player) {
-        return TURNED_FOR_TEST.contains(player.getUUID());
+        return FORM.isTurned(player);
     }
 
     public static void turnForTest(ServerPlayer player) {
-        if (!TURNED_FOR_TEST.remove(player.getUUID())) {
-            TURNED_FOR_TEST.add(player.getUUID());
-        }
+        FORM.turn(player);
     }
 
     /** Both sides. */

@@ -141,7 +141,7 @@ public final class SorceryDefense {
     private static final float SLANT_VIEW_FROM = 0.04F;
     private static final float SLANT_VIEW_BEFORE_FREE = 0.04F;
 
-    /** The end of the id of a style's quick dash, after the name of its dash. */
+    /** The end of the id of a style's quick dash or quick dodge, after the name of the plain one. */
     private static final String QUICK = "_quick";
 
     private static final Map<FightingStyle, Clips> CLIPS = new EnumMap<>(FightingStyle.class);
@@ -149,13 +149,14 @@ public final class SorceryDefense {
     private static AnimationAccessor<DefenseStep> dashRound;
     private static final Map<DefenseMove, AnimationAccessor<DefenseStep>> ASIDE_AND_AHEAD = new EnumMap<>(DefenseMove.class);
     private static final Map<FightingStyle, AnimationAccessor<DefenseStep>> QUICK_DASH = new EnumMap<>(FightingStyle.class);
+    private static final Map<FightingStyle, Map<DefenseMove, AnimationAccessor<DefenseStep>>> QUICK_DODGES = new EnumMap<>(FightingStyle.class);
     /** A style's four clips of the Ricochet: left arm ahead, left arm to the side, then the same of the right one. */
     private static final Map<FightingStyle, List<AnimationAccessor<GuardAnimation>>> SENDS_BACK = new EnumMap<>(FightingStyle.class);
-    /** What {@link #put} knows of a style's dash, kept for {@link #buildQuickDashes}. */
-    private static final Map<FightingStyle, DashParts> DASH_PARTS = new EnumMap<>(FightingStyle.class);
+    /** What {@link #put} knows of a style's steps, kept for those that Quick legs has once more. */
+    private static final Map<FightingStyle, Map<DefenseMove, StepParts>> STEP_PARTS = new EnumMap<>(FightingStyle.class);
 
-    /** @param file the dash's drawing, without the folder of all clips */
-    private record DashParts(String file, float free, float lands, float standOff) {}
+    /** @param file the step's drawing, without the folder of all clips */
+    private record StepParts(String file, float free, float lands, float standOff) {}
 
     /** The clips of a style. Filled while mods are constructed, long before a moveset is built. */
     public static Clips of(FightingStyle style) {
@@ -193,12 +194,33 @@ public final class SorceryDefense {
      * an id of its own and no file of its own: it reads the drawing of the style's dash.
      */
     static void buildQuickDashes(AnimationBuilder builder) {
-        DASH_PARTS.forEach((style, dash) -> QUICK_DASH.put(style, builder.nextAccessor(dash.file() + QUICK, clip -> {
-            DefenseStep quick = QuickLegs.quick(step(clip, style, DefenseMove.DASH, dash.free(), dash.lands(), dash.standOff(),
-                () -> SorceryConfig.STYLE.defense(style).blocks(DefenseMove.DASH) * QuickLegs.farther()));
-            quick.setResourceLocation(EpicFightSorcery.MOD_ID, dash.file());
+        STEP_PARTS.keySet().forEach(style -> QUICK_DASH.put(style, onceMore(builder, style, DefenseMove.DASH, QuickLegs::faster, QuickLegs::farther)));
+    }
+
+    /** The style's dodge straight aside with cursed energy: the same drawing and the same way, over sooner. */
+    public static AnimationAccessor<DefenseStep> quickDodge(FightingStyle style, DefenseMove aside) {
+        return QUICK_DODGES.get(style).get(aside);
+    }
+
+    /** Called like {@link #buildQuickDashes}, after every other clip. */
+    static void buildQuickDodges(AnimationBuilder builder) {
+        for (FightingStyle style : STEP_PARTS.keySet()) {
+            Map<DefenseMove, AnimationAccessor<DefenseStep>> aside = new EnumMap<>(DefenseMove.class);
+            for (DefenseMove move : List.of(DefenseMove.LEFT, DefenseMove.RIGHT)) {
+                aside.put(move, onceMore(builder, style, move, QuickLegs::dodgesFaster, () -> 1.0F));
+            }
+            QUICK_DODGES.put(style, aside);
+        }
+    }
+
+    private static AnimationAccessor<DefenseStep> onceMore(AnimationBuilder builder, FightingStyle style, DefenseMove move, Supplier<Float> faster, Supplier<Float> farther) {
+        StepParts plain = STEP_PARTS.get(style).get(move);
+        return builder.nextAccessor(plain.file() + QUICK, clip -> {
+            DefenseStep quick = step(clip, style, move, plain.free(), plain.lands(), plain.standOff(), () -> SorceryConfig.STYLE.defense(style).blocks(move) * farther.get())
+                .playsFaster(faster);
+            quick.setResourceLocation(EpicFightSorcery.MOD_ID, plain.file());
             return quick;
-        })));
+        });
     }
 
     /**
@@ -331,7 +353,11 @@ public final class SorceryDefense {
     private static void put(AnimationBuilder builder, FightingStyle style, AnimationAccessor<ComboAttackAnimation> answer, float punishLands,
                             float zoneStands, SorceryStyleHits.Limb zoneLimb, Times free, Times lands, float standOff, float slantTurns) {
         String name = "biped/skill/" + SorceryStandardMotions.filePrefix(style) + "_b_";
-        DASH_PARTS.put(style, new DashParts(name + fileOf(DefenseMove.DASH), free.of(DefenseMove.DASH), lands.of(DefenseMove.DASH), standOff));
+        Map<DefenseMove, StepParts> parts = new EnumMap<>(DefenseMove.class);
+        for (DefenseMove move : DefenseMove.values()) {
+            parts.put(move, new StepParts(name + fileOf(move), free.of(move), lands.of(move), standOff));
+        }
+        STEP_PARTS.put(style, parts);
         Map<DefenseMove, AnimationAccessor<DefenseStep>> steps = new EnumMap<>(DefenseMove.class);
         for (DefenseMove move : DefenseMove.values()) {
             steps.put(move, builder.nextAccessor(name + fileOf(move), clip ->

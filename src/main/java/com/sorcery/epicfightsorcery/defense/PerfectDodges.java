@@ -3,11 +3,9 @@ package com.sorcery.epicfightsorcery.defense;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.energy.QuickLegs;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import java.util.Locale;
@@ -105,7 +103,7 @@ public final class PerfectDodges {
         PerfectDodgeRules.Tuning tuning = SorceryConfig.PERFECT_DODGE.tuning();
         PerfectDodgeLimit limit = limitOf(player);
         FightingStyle style = step.style();
-        float speed = step == SorceryDefense.quickDash(style).get() ? QuickLegs.faster() : 1.0F;
+        float speed = step.pace();
         float sinceItBegan = timeInTheClip > 0.0F ? DefenseStep.BLEND + timeInTheClip / speed : 0.0F;
         if (limit.isOffForTest() || !limit.isHisOwn() || limit.gaveBackInThisMove() || !PerfectDodgeRules.counts(blow) || !step.protectsAt(patch, timeInTheClip)
                 || !PerfectDodgeRules.isInTime(style, sinceItBegan, tuning)) {

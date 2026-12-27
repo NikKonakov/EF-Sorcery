@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.mixin.client.CameraInvoker;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.VanishRules;
@@ -21,7 +22,8 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
- * What is seen when the Brawler vanishes, out of a run or from a shot ({@link Vanishing}). Nobody draws him while he is gone. His own player's camera is not
+ * What is seen when the Brawler vanishes, out of a run or from a shot ({@link Vanishing}). Nobody draws him while he is gone,
+ * and nobody draws whoever is in the middle of a quick dodge aside ({@link DefenseStep#isOutOfSight}). His own player's camera is not
  * cut to the other place: it glides after him in a quarter of a second, and with an enemy there it turns to that enemy meanwhile,
  * or the next punch would go away from him.
  * <p>
@@ -60,7 +62,7 @@ public final class VanishView {
 
     /** Is nobody to see this one right now? What burns on him is not drawn then either. */
     public static boolean isUnseen(LivingEntityPatch<?> patch) {
-        return Vanishing.isGone(patch) || !(patch.getOriginal() instanceof LocalPlayer) && Vanishing.isStillOnHisWay(patch);
+        return Vanishing.isGone(patch) || DefenseStep.isOutOfSight(patch) || !(patch.getOriginal() instanceof LocalPlayer) && Vanishing.isStillOnHisWay(patch);
     }
 
     /** Does the own player's camera still glide after him? What hangs on it moves with it, and that is no speed of a fist. */
