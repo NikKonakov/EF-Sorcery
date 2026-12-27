@@ -27,6 +27,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
+import com.sorcery.epicfightsorcery.testui.RunLengths;
 import com.sorcery.epicfightsorcery.testui.TestDial;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.text.NumberText;
@@ -105,7 +106,11 @@ final class TestTools {
                 command("Shoots", "A dummy that never dies and shoots arrows straight ahead (how often: Config, Dummy shot pace). It faces you: step aside", "dummy shooter", () -> false),
                 command("Remove", "Takes the dummies near you away", "dummy remove", () -> false)))
             .tab("config", "Config")
-            .row("Freeze", List.of(freeze("Short", HitStopSet.SHORT), freeze("Medium", HitStopSet.MEDIUM), freeze("Long", HitStopSet.LONG)));
+            .row("Freeze", List.of(freeze("Short", HitStopSet.SHORT), freeze("Medium", HitStopSet.MEDIUM), freeze("Long", HitStopSet.LONG)))
+            .row("Dash, run hit", List.of(
+                lengths("As usual", "The dash and the hit out of a run go as far as in the mod", RunLengths.USUAL),
+                lengths("Short hit", "The hit out of a run goes only as far as the dash. Changes Base and the Trickster, whose feet slide a little", RunLengths.SHORT_HIT),
+                lengths("Long dash", "The dash goes as far as the hit out of a run. Changes Base and the Trickster, whose feet slide a little", RunLengths.LONG_DASH)));
         for (TestDial each : TestDial.values()) {
             grid.row(dial(each));
         }
@@ -304,6 +309,10 @@ final class TestTools {
     private static ButtonGrid.Button freeze(String words, HitStopSet set) {
         return command(words, "How long the picture stands still at a hit. Works from the next hit on", "test freeze " + set.word(),
             () -> SorceryConfig.HIT_STOP.hitStopSet().filter(set::equals).isPresent());
+    }
+
+    private static ButtonGrid.Button lengths(String words, String hint, RunLengths which) {
+        return command(words, hint, "test length " + which.word(), () -> RunLengths.now().filter(which::equals).isPresent());
     }
 
     private static ButtonGrid.Button style(FightingStyle style) {

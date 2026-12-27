@@ -56,6 +56,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery test enemy [player]                      a window says what the enemy does, and whether he is stunned
  * /sorcery test set <word> <number>|usual           a number to tune while playing, the same as on the tab "Config" of the test menu (testui/TestDial);
  *                                                   set usual: all of them as the mod has them
+ * /sorcery test length usual|hit|dash               the dash forward and the hit out of a run equally long, an experiment (testui/RunLengths)
  * /sorcery test guard [player]                      can the player block now, and will CE Guard pay
  * /sorcery test lightning                           opens the book's Style page and lets one black lightning after the other strike.
  *                                                   A command of the game client, registered in client/book/CrackCommand
@@ -138,6 +139,7 @@ public final class SorceryCommand {
             lines.add("Development run only: /sorcery dummy, dummy mortal|cursed|shooter|remove: a training dummy; flying after dummy, mortal or cursed: it can be thrown");
             lines.add("/sorcery test: test mode on or off; test focus|energy|stamina|health|food: that meter never runs out; test cooldowns: no special has to wait");
             lines.add("/sorcery test set <" + Arrays.stream(TestDial.values()).map(TestDial::word).collect(Collectors.joining("|")) + "> <number|usual>: a number to tune while playing; set usual: all of them");
+            lines.add("/sorcery test length usual|hit|dash: the dash forward and the hit out of a run as they are, both short, or both long");
             lines.add("/sorcery test goals|voices|charged|perfect|stance|aim|ram|enemy|guard|lightning|blocks; test off: everything for testing off; test reset: every switch as usual");
             lines.add("/sorcery test camera, camera left|right|body|close|shoulder|high, camera behind|beside|above <blocks>: the camera over the shoulder; test show <word>: something the client draws on or off");
         }

@@ -183,11 +183,12 @@ public enum TestDial {
         SorceryConfig.SPEC.save();
     }
 
-    /** All of them, and the freeze at a hit, as the mod has them. */
+    /** All of them, the freeze at a hit and the lengths of the dash and the hit out of a run, as the mod has them. */
     public static void setAllUsual() {
         for (TestDial each : values()) {
             each.settings().forEach(setting -> setting.set(setting.getDefault()));
         }
+        RunLengths.USUAL.put();
         // Writes the file.
         SorceryConfig.useHitStopSet(HitStopSet.START);
     }
@@ -199,7 +200,8 @@ public enum TestDial {
                 return false;
             }
         }
-        return SorceryConfig.HIT_STOP.hitStopSet().filter(HitStopSet.START::equals).isPresent();
+        return RunLengths.now().filter(RunLengths.USUAL::equals).isPresent()
+            && SorceryConfig.HIT_STOP.hitStopSet().filter(HitStopSet.START::equals).isPresent();
     }
 
     /**

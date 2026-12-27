@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
+import com.sorcery.epicfightsorcery.testui.RunLengths;
 import com.sorcery.epicfightsorcery.testui.TestDial;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.testui.TestUi;
@@ -37,6 +38,7 @@ final class TestCommand {
             .then(targeted(Commands.literal("reset"), TestCommand::reset))
             .then(targeted(Commands.literal("guard"), TestCommand::guard))
             .then(freeze())
+            .then(length())
             .then(set());
         for (TestSwitch each : TestSwitch.values()) {
             test.then(targeted(Commands.literal(each.word()), (context, target) -> flip(context, target, each)));
@@ -58,6 +60,26 @@ final class TestCommand {
             }));
         }
         return freeze;
+    }
+
+    /** {@code /sorcery test length usual|hit|dash}: how far the dash and the hit out of a run go. For the world, like every setting. */
+    private static LiteralArgumentBuilder<CommandSourceStack> length() {
+        LiteralArgumentBuilder<CommandSourceStack> length = Commands.literal("length").executes(context -> {
+            say(context, "The lengths of the dash and the run hit: " + RunLengths.now().map(RunLengths::word).orElse("numbers of your own") + ".");
+            return 1;
+        });
+        for (RunLengths each : RunLengths.values()) {
+            length.then(Commands.literal(each.word()).executes(context -> {
+                each.use();
+                say(context, switch (each) {
+                    case USUAL -> "The dash and the run hit are as long as usual.";
+                    case SHORT_HIT -> "The run hit is as short as the dash now.";
+                    case LONG_DASH -> "The dash is as long as the run hit now.";
+                });
+                return 1;
+            }));
+        }
+        return length;
     }
 
     /**

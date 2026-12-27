@@ -1,0 +1,98 @@
+package com.sorcery.epicfightsorcery.testui;
+
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.defense.DefenseMove;
+import java.util.Optional;
+import java.util.function.ToDoubleFunction;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * An experiment of the author ("for the sake of interest: could the dash forward and the attack out of a dash have the same length?"): three
+ * answers to try in the test menu on F7 and with {@code /sorcery test length}. Each writes the same two settings of every style, how far
+ * the dash goes and how far the ordinary hit out of a run, so there is no rule of its own in the fight. The Brawler and the Powerhouse have
+ * both alike as it is. The clips stay the same, so the feet of a style whose way is changed slide a little.
+ */
+public enum RunLengths {
+    USUAL("usual", RunLengths::usualDash, RunLengths::usualHit),
+    /** The hit out of a run goes as far as the dash. */
+    SHORT_HIT("hit", RunLengths::usualDash, RunLengths::usualDash),
+    /** The dash goes as far as the hit out of a run. */
+    LONG_DASH("dash", RunLengths::usualHit, RunLengths::usualHit);
+
+    private static final double SAME = 1.0E-4;
+
+    private final String word;
+    private final ToDoubleFunction<FightingStyle> dash;
+    private final ToDoubleFunction<FightingStyle> hit;
+
+    RunLengths(String word, ToDoubleFunction<FightingStyle> dash, ToDoubleFunction<FightingStyle> hit) {
+        this.word = word;
+        this.dash = dash;
+        this.hit = hit;
+    }
+
+    /** What is typed after {@code /sorcery test length}. */
+    public String word() {
+        return this.word;
+    }
+
+    /** Blocks the dash of this style goes then. */
+    public double dashBlocks(FightingStyle style) {
+        return this.dash.applyAsDouble(style);
+    }
+
+    /** Blocks its hit out of a run goes then. */
+    public double hitBlocks(FightingStyle style) {
+        return this.hit.applyAsDouble(style);
+    }
+
+    /** Which of them the settings are now; none when somebody has put numbers of his own there. */
+    public static Optional<RunLengths> now() {
+        for (RunLengths each : values()) {
+            if (each.isNow()) {
+                return Optional.of(each);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private boolean isNow() {
+        for (FightingStyle style : FightingStyle.values()) {
+            if (Math.abs(dashOf(style).get() - this.dashBlocks(style)) > SAME || Math.abs(hitOf(style).get() - this.hitBlocks(style)) > SAME) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Writes them into the settings and into the file. */
+    public void use() {
+        this.put();
+        SorceryConfig.SPEC.save();
+    }
+
+    /** The same without the file. Public for the GameTests. */
+    public void put() {
+        for (FightingStyle style : FightingStyle.values()) {
+            dashOf(style).set(this.dashBlocks(style));
+            hitOf(style).set(this.hitBlocks(style));
+        }
+    }
+
+    private static ModConfigSpec.DoubleValue dashOf(FightingStyle style) {
+        return SorceryConfig.STYLE.defenseBlocks(style, DefenseMove.DASH);
+    }
+
+    private static ModConfigSpec.DoubleValue hitOf(FightingStyle style) {
+        return SorceryConfig.STYLE.sprintOf(style).blocks();
+    }
+
+    private static double usualDash(FightingStyle style) {
+        return dashOf(style).getDefault();
+    }
+
+    private static double usualHit(FightingStyle style) {
+        return hitOf(style).getDefault();
+    }
+}

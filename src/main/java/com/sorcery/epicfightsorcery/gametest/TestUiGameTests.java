@@ -24,6 +24,7 @@ import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import com.sorcery.epicfightsorcery.testui.KeptSwitches;
 import com.sorcery.epicfightsorcery.testui.RestsOffForTest;
+import com.sorcery.epicfightsorcery.testui.RunLengths;
 import com.sorcery.epicfightsorcery.testui.TestDial;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
@@ -269,6 +270,39 @@ public final class TestUiGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /** The experiment with equal lengths: the settings take it, the dash and the hit out of a run are alike then, and the reset gives it back. */
+    @GameTest(template = "empty", batch = RealEventGameTests.BATCH)
+    public static void theDashAndTheRunHitCanBeEquallyLong(GameTestHelper helper) {
+        Map<ModConfigSpec.ConfigValue<?>, Object> before = new LinkedHashMap<>();
+        SorceryConfig.all().forEach(each -> before.put(each, each.get()));
+        List<String> wrong = new ArrayList<>();
+        try {
+            TestDial.setAllUsual();
+            for (RunLengths each : RunLengths.values()) {
+                each.put();
+                if (RunLengths.now().filter(each::equals).isEmpty() || TestDial.areAllUsual() != (each == RunLengths.USUAL)) {
+                    wrong.add(each + " was written, and it is " + RunLengths.now());
+                }
+                for (FightingStyle style : FightingStyle.values()) {
+                    double dash = SorceryConfig.STYLE.defense(style).blocks(DefenseMove.DASH);
+                    double hit = SorceryConfig.STYLE.sprintOf(style).blocks().get();
+                    if (each != RunLengths.USUAL && Math.abs(dash - hit) > 1.0E-3) {
+                        wrong.add(each + ", " + style.id() + ": the dash goes " + dash + " and the hit " + hit);
+                    }
+                }
+            }
+            TestDial.setAllUsual();
+            if (RunLengths.now().filter(RunLengths.USUAL::equals).isEmpty()) {
+                wrong.add("after a reset it is " + RunLengths.now());
+            }
+        } finally {
+            before.forEach(TestUiGameTests::putBack);
+            SorceryConfig.SPEC.save();
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
     }
 
     /**
