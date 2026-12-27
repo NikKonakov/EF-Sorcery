@@ -11,10 +11,14 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEffects;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.registry.SpecialClips;
+import com.sorcery.epicfightsorcery.special.ChaseRules;
+import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
@@ -288,6 +292,73 @@ public final class PowerhouseFormGameTests {
         isShotAt(gone, gone.with(EntityType.HUSK, 6.0, 0.0), 12, true, answered);
         gone.isOver("whoever shot is gone, answered " + answered[0], answered[0] && gone.focus() > 1.0F - CLOSE, wrong);
         FormFight.done(helper, wrong);
+    }
+
+    /** When the energy key goes down for the stance: long before it, with it, while he waits, when he has caught the blow already. */
+    private enum Pressed { BEFORE, WITH_IT, WAITING, AFTER_THE_CATCH }
+
+    /** Tick of the blow or the shot: he has set himself, and the Focus of a press in the stance has had its quarter of a second. */
+    private static final int STRUCK = 14;
+
+    /**
+     * With his own keys, with the time the Focus needs, and with a blow that Epic Fight works out. A blow from close by is answered by the blow he always
+     * has, and its energy follows as the second impact; a shot is answered by the crack. So it is whenever he has pressed, only a shot leaves no time
+     * after it. Without the key both are ordinary, and the Focus stays.
+     */
+    @GameTest(template = "empty")
+    public static void hisOwnKeysStrengthenTheAnswerOutOfTheStance(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.25);
+        for (boolean shot : new boolean[] {false, true}) {
+            for (Pressed when : Pressed.values()) {
+                if (!shot || when != Pressed.AFTER_THE_CATCH) {
+                    answersOutOfTheStance(helper, shot, when, wrong);
+                }
+            }
+            answersOutOfTheStance(helper, shot, null, wrong);
+        }
+        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.0);
+        FormFight.done(helper, wrong);
+    }
+
+    /** @param when null: the energy key stays up */
+    private static void answersOutOfTheStance(GameTestHelper helper, boolean shot, @Nullable Pressed when, List<String> wrong) {
+        FormFight fight = fight(helper);
+        fight.player.getAbilities().invulnerable = false;
+        fight.player.setData(SorceryAttachments.CHASE, new ChaseState());
+        TestPlayers.weighsLikeAPlayer(fight.player);
+        SpecialCooldowns.clear(fight.player);
+        fight.patch.setStamina(fight.patch.getMaxStamina());
+        TestPlayers.letTheEnergyKeyGo(fight.player);
+        Mob enemy = fight.with(EntityType.HUSK, shot ? 6.0 : 1.2, 0.0);
+        if (when == Pressed.BEFORE) {
+            FocusCharge.setKeyHeld(fight.player, true);
+            FocusCharge.theFocusHasCome(fight.player);
+        } else if (when == Pressed.WITH_IT) {
+            FocusCharge.setKeyHeld(fight.player, true);
+        }
+        boolean began = ChaseGameTests.press(fight.patch, ChaseRules.Held.SNEAK);
+        boolean[] answered = {false};
+        fight.goesOn(TICKS, tick -> {
+            if (when == Pressed.WAITING && tick == 6 || when == Pressed.AFTER_THE_CATCH && tick == STRUCK + 3) {
+                FocusCharge.setKeyHeld(fight.player, true);
+            }
+            if (tick == STRUCK && shot) {
+                Arrow arrow = EntityType.ARROW.create(helper.getLevel());
+                arrow.setOwner(enemy);
+                arrow.setPos(RUNWAY.add(0.0, 1.2, 0.5));
+                CounterGameTests.hits(fight.patch, fight.player.damageSources().arrow(arrow, enemy));
+            } else if (tick == STRUCK) {
+                CounterGameTests.hits(fight.patch, enemy);
+            }
+            answered[0] |= plays(fight.patch, SorcerySpecials.BRACE_ANSWER_STRIKE);
+        });
+        boolean withFocus = when != null;
+        // The crack hurts once and is the energy itself; the fist hurts once, and its energy is still on its way.
+        boolean right = began && answered[0] == (withFocus || !shot) && fight.losses.getFirst().size() == (answered[0] ? 1 : 0)
+            && fight.impacts() == (withFocus && !shot ? 1 : 0) && (withFocus ? fight.focus() < CLOSE : fight.focus() > 1.0F - CLOSE);
+        fight.isOver((shot ? "a shot" : "a blow") + ", the key " + (withFocus ? when : "up") + ", began " + began + ", answered " + answered[0], right, wrong);
+        TestPlayers.letTheEnergyKeyGo(fight.player);
     }
 
     /** With Focus he waits longer, and at the end of that time he still answers; without a shot he keeps all of it. */
