@@ -212,7 +212,7 @@ public final class EnergySkillsConfig {
             .comment("Its price with one block, as a share of the full bar: 0.33 = a third. It goes when the charge begins.")
             .defineInRange("rubblePrice", 0.33, 0.0, 1.0));
         rubbleChunkPriceTimes = file.track(builder
-            .comment("How many times that price the big chunk costs: 1.5 = half of the bar. Until it is decided how the chunk is won, only the test menu gives it.")
+            .comment("How many times that price the big chunk costs: 1.5 = half of the bar. Until it can be won in play, only the test menu gives it.")
             .defineInRange("rubbleChunkPriceTimes", 1.5, 0.0, 10.0));
         rubbleSpeed = file.track(builder
             .comment("How fast the stone flies, in blocks a second. With 16 it comes about 15 blocks far on level ground.")

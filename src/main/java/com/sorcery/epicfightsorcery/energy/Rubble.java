@@ -88,7 +88,7 @@ public final class Rubble {
     // The form
     // =====================================================================
 
-    /** Which form this player throws. One block for everybody: how the big chunk is won is not decided yet, and only a tester has it. */
+    /** Which form this player throws. One block for everybody: the big chunk is to be won by hits with one block (roadmap question 315), and until that is built only a tester has it. */
     public static RubbleForm formOf(ServerPlayer player) {
         return isChunkForTest(player) ? RubbleForm.CHUNK : RubbleForm.BLOCK;
     }
