@@ -24,6 +24,9 @@ repositories {
     }
 }
 
+// The test server has a folder of its own: it neither sees nor changes the settings you play with.
+val gameTestFolder = layout.projectDirectory.dir("run/game-tests")
+
 neoForge {
     version = neoforgeVersion
 
@@ -47,6 +50,7 @@ neoForge {
         create("gameTestServer") {
             type.set("gameTestServer")
             systemProperty("neoforge.enabledGameTestNamespaces", modId)
+            gameDirectory.set(gameTestFolder)
         }
         // A game window that plays by itself for a minute and closes: client/check/ClientCheck.
         // CI starts it on a screen that exists only in memory: ./gradlew runClientCheck
@@ -102,6 +106,16 @@ dependencies {
     // Damage numbers that float up from a mob when it is hit, for testing damage on any target
     // (asked for by the author on 2026-12-22). No library needed. Version published 2026-12-08.
     runtimeOnly("maven.modrinth:KjuuviMx:zwci7CZj") // Floating Damage Indicators 4.1.4+mc1.21.1 neoforge
+}
+
+// The game reads a config file again, in another thread, a moment after each time it was written. A
+// test that writes a setting could then find the one from before. The test server does without that.
+tasks.matching { it.name == "runGameTestServer" }.configureEach {
+    val loaderSettings = gameTestFolder.file("config/fml.toml").asFile
+    doFirst {
+        loaderSettings.parentFile.mkdirs()
+        loaderSettings.writeText("disableConfigWatcher = true\n")
+    }
 }
 
 tasks.processResources {

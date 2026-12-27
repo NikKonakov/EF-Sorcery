@@ -499,6 +499,7 @@ Options that are not set up, because each is the author's decision:
 
 - `static-checks` reads files; it does not run the game. It knows the usual patterns of this repository (`DeferredRegister`, `nextAccessor`, `fromNamespaceAndPath`). An id that the code builds from parts at run time is not followed. The unit tests `BookLangTest` and `DataFilesTest` cover the book's keys and the Cursed mobs' files; a run-time key that neither test lists is checked by nobody.
 - `server-start` uses NeoForge's game test server. It needs no EULA file and stops by itself. It loads the same dev-only mods as `runServer`.
+- It has a folder of its own, `run/game-tests`, and `build.gradle.kts` turns the loader's file watcher off there (`disableConfigWatcher` in `fml.toml`). The watcher reads a config file again in another thread after each write, and a test that had just written a setting could find the one from before: one red run on Dec 27, in a commit that changed no setting.
 - A check proves that something is not broken in a known way. It does not prove that a feature works.
 
 **Sources**

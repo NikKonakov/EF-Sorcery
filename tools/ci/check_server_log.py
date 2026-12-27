@@ -19,7 +19,7 @@ With --client it reads the log of "./gradlew runClientCheck" by the same rules. 
 place of the GameTests it looks for the line with which that run ends
 (client/check/ClientCheck): without it the game stopped in the middle.
 
-Usage:  python3 tools/ci/check_server_log.py run/logs/latest.log
+Usage:  python3 tools/ci/check_server_log.py run/game-tests/logs/latest.log
         python3 tools/ci/check_server_log.py --client run/client-check/logs/latest.log
 """
 import os
@@ -107,7 +107,7 @@ def judge(log_text, client=False):
 def main():
     arguments = [argument for argument in sys.argv[1:] if argument != "--client"]
     client = "--client" in sys.argv
-    path = Path(arguments[0] if arguments else "run/logs/latest.log")
+    path = Path(arguments[0] if arguments else "run/game-tests/logs/latest.log")
     if not path.is_file():
         print("::error::%s does not exist: the game did not get far enough to write a log. Read the step above." % path)
         return 1

@@ -121,7 +121,7 @@ jobs:
       # A server can start and still log errors, for example a loot table it could not read.
       - name: Read the server log
         if: always()
-        run: python3 tools/ci/check_server_log.py run/logs/latest.log
+        run: python3 tools/ci/check_server_log.py run/game-tests/logs/latest.log
 
       - name: Upload the server log
         if: always()
@@ -129,8 +129,8 @@ jobs:
         with:
           name: server-log
           path: |
-            run/logs/
-            run/crash-reports/
+            run/game-tests/logs/
+            run/game-tests/crash-reports/
           if-no-files-found: ignore
           retention-days: 14
 
