@@ -60,6 +60,8 @@ public enum TestDial {
         Unit.TIMES, () -> List.of(SorceryConfig.STRENGTHENED.startShare), 0.0, 3.0, 0.25),
     JUMP_HEIGHT("jumpheight", "Cursed jump height", "How high the cursed jump goes. x1 = five blocks with a full charge, two with the shortest",
         Unit.TIMES, () -> List.of(SorceryConfig.ENERGY_SKILLS.cursedJumpHeight, SorceryConfig.ENERGY_SKILLS.cursedJumpShortHeight), 0.6, 2.0, 0.1),
+    JUMP_AHEAD("jumpahead", "Cursed jump distance", "How far ahead the cursed jump takes you by itself. x1 = one and a half blocks with a full charge, x3 = four and a half. Holding forward adds about three, sprinting about four",
+        Unit.TIMES, () -> List.of(SorceryConfig.ENERGY_SKILLS.cursedJumpAhead), 0.0, 5.0, 0.5),
     JUMP_CHARGE("jumpcharge", "Cursed jump charge", "How long you hold the jump key until the charge is full",
         Unit.SECONDS, () -> List.of(SorceryConfig.ENERGY_SKILLS.cursedJumpFullSeconds), 0.2, 3.0, 0.1),
     JUMP_PRICE("jumpprice", "Cursed jump price", "How much energy the cursed jump takes. x1 = a quarter of the bar for a full charge, a tenth for the shortest",
