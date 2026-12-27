@@ -692,7 +692,7 @@ final class ClientCheckStory {
         zoneGlide();
         check.command("sorcery test gauge");
         // In the Zone the next Black Flash is ready by itself after a rest: then the list of the moves that would be one stands over the special's icon.
-        check.until("the next Black Flash is ready in the Zone", 6 * SECOND, () -> SorceryPlayers.view(GAME.player).flash().isLocked(GAME.level.getGameTime()));
+        nextBlackFlashIsReady();
         check.pause(5);
         check.picture("flash-moves");
         nearDeathInTheZone();
@@ -765,10 +765,13 @@ final class ClientCheckStory {
         check.pause(3 * SECOND);
     }
 
-    /** In a new Zone the Brawler's special out of a run: he stands and charges, bursts forward and glides, and his fist is the Black Flash. */
+    private void nextBlackFlashIsReady() {
+        check.until("the next Black Flash is ready in the Zone", 6 * SECOND, () -> SorceryPlayers.view(GAME.player).flash().isLocked(GAME.level.getGameTime()));
+    }
+
+    /** Still in the Zone, the Brawler's special out of a run: he stands and charges, bursts forward and glides, and his fist is the next Black Flash. */
     private void zoneGlide() {
-        check.command("sorcery test zone");
-        check.command("sorcery test zone");
+        nextBlackFlashIsReady();
         meets(A_RUN_AWAY);
         check.run("remembers his health", this::remember);
         check.hold(ChargeKey.CHARGE);
