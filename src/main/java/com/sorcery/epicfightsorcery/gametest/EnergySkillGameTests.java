@@ -28,6 +28,8 @@ import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
@@ -209,26 +211,30 @@ public final class EnergySkillGameTests {
         SorceryPlayers.get(player).awaken();
         tries(player, EnergySkill.BORROWED_TIME);
         int seconds = 2;
-        helper.runAfterDelay(RealEventGameTests.SPAWN_PROTECTION_TICKS, () -> {
-            Slime slime = helper.spawn(EntityType.SLIME, new BlockPos(1, 1, 1));
-            slime.setSize(2, true);
+        int begins = RealEventGameTests.SPAWN_PROTECTION_TICKS;
+        AtomicReference<Slime> slime = new AtomicReference<>();
+        AtomicInteger owed = new AtomicInteger();
+        // All of it is planned before the test runs: the game cannot take that many new steps in the middle of one.
+        helper.runAfterDelay(begins, () -> {
+            slime.set(helper.spawn(EntityType.SLIME, new BlockPos(1, 1, 1)));
+            slime.get().setSize(2, true);
             SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
-            boolean borrowed = BorrowedTime.borrows(player, player.damageSources().mobAttack(slime));
-            int owed = BorrowedTime.debtOf(player).hitsLeft();
-            for (int tick = 1; tick <= seconds * 20; tick++) {
-                helper.runAfterDelay(tick, () -> {
-                    slime.moveTo(player.getX(), player.getY(), player.getZ());
-                    // The call the game makes in every tick for whoever he touches.
-                    slime.playerTouch(player);
-                });
-            }
-            helper.runAfterDelay(seconds * 20 + 1, () -> {
-                int more = BorrowedTime.debtOf(player).hitsLeft() - owed;
-                player.removeData(SorceryAttachments.DEBT);
-                slime.discard();
-                helper.assertTrue(borrowed && more >= 1 && more <= seconds, "borrowed " + borrowed + ", in " + seconds + " seconds the slime added " + more + " blows to " + owed);
-                helper.succeed();
+            helper.assertTrue(BorrowedTime.borrows(player, player.damageSources().mobAttack(slime.get())), "the killing blow gave him no time");
+            owed.set(BorrowedTime.debtOf(player).hitsLeft());
+        });
+        for (int tick = 1; tick <= seconds * 20; tick++) {
+            helper.runAfterDelay(begins + tick, () -> {
+                slime.get().moveTo(player.getX(), player.getY(), player.getZ());
+                // The call the game makes in every tick for whoever he touches.
+                slime.get().playerTouch(player);
             });
+        }
+        helper.runAfterDelay(begins + seconds * 20 + 1, () -> {
+            int more = BorrowedTime.debtOf(player).hitsLeft() - owed.get();
+            player.removeData(SorceryAttachments.DEBT);
+            slime.get().discard();
+            helper.assertTrue(more >= 1 && more <= seconds, "in " + seconds + " seconds the slime added " + more + " blows to " + owed);
+            helper.succeed();
         });
     }
 
