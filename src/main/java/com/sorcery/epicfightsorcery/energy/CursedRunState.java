@@ -1,11 +1,13 @@
 package com.sorcery.epicfightsorcery.energy;
 
 /**
- * When one player's cursed sprint may begin and how long it goes on, counted in ticks of the player. Plain Java, so a unit test can
+ * When one player's cursed sprint may begin and how far it goes: its way is counted in blocks, its rest in ticks of the player. Plain Java, so a unit test can
  * run through it. Kept in {@code SorceryAttachments.CURSED_RUN}: unsaved, so a new body begins rested. {@link CursedRun} asks it.
  */
 public final class CursedRunState {
-    private int left;
+    private double blocksLeft;
+    private double x;
+    private double z;
     private int rest;
     private int calm;
     /** For how many ticks the skill key has been on. */
@@ -15,7 +17,6 @@ public final class CursedRunState {
 
     /** A tick goes by, before anything else is asked in it. @param keyOn whether the skill key is on */
     public void tick(boolean keyOn) {
-        this.left = Math.max(0, this.left - 1);
         this.rest = Math.max(0, this.rest - 1);
         this.calm = Math.max(0, this.calm - 1);
         this.held = keyOn ? this.held + 1 : 0;
@@ -31,8 +32,11 @@ public final class CursedRunState {
         return this.held > waitTicks && this.rest == 0 && this.calm == 0 && !this.keySpent;
     }
 
-    public void begin(int ticks) {
-        this.left = ticks;
+    /** @param blocks how far this run goes at most, from where he is now */
+    public void begin(double blocks, double nowX, double nowZ) {
+        this.blocksLeft = blocks;
+        this.x = nowX;
+        this.z = nowZ;
         this.keySpent = true;
     }
 
@@ -41,13 +45,23 @@ public final class CursedRunState {
         this.keySpent = true;
     }
 
-    public boolean hasTimeLeft() {
-        return this.left > 0;
+    /**
+     * Once a tick while he runs: where he is now. Every block over the floor counts, with his feet on it or in the air, so nobody gets
+     * farther by jumping; the way up or down does not, so stairs cost nothing more. On slow ground the run lasts longer and goes as far.
+     */
+    public void goesTo(double nowX, double nowZ) {
+        this.blocksLeft = Math.max(0.0, this.blocksLeft - Math.hypot(nowX - this.x, nowZ - this.z));
+        this.x = nowX;
+        this.z = nowZ;
+    }
+
+    public double blocksLeft() {
+        return this.blocksLeft;
     }
 
     /** The run is over, whatever ended it, and the rest begins. */
     public void end(int restTicks) {
-        this.left = 0;
+        this.blocksLeft = 0.0;
         this.rest = restTicks;
     }
 

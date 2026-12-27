@@ -78,7 +78,7 @@ public enum TestSwitch {
     QUICK_LEGS("legs", EnergySkill.QUICK_LEGS, "With the skill key a dash goes farther and is over sooner"),
     QUICK_DODGES("quickdodge", "Cursed dodges", "With the skill key a dodge to the left or right is over sooner, so you can strike back sooner",
         QuickLegs::hasQuickDodges, QuickLegs::turnDodgesForTest, QuickLegs::areDodgesTurnedForTest),
-    CURSED_RUN("sprint", "Cursed sprint", "Run and hold the skill key: you are faster for two seconds. Key and dodge key right after it are the cursed dash instead",
+    CURSED_RUN("sprint", "Cursed sprint", "Run and hold the skill key: you are faster for sixteen blocks. Key and dodge key right after it are the cursed dash instead",
         CursedRun::isOn, CursedRun::turnForTest, CursedRun::isTurnedForTest),
     REDIRECT("redirect", EnergySkill.REDIRECT, "With the skill key a parry leads the blow into the enemy beside the attacker. An idea that is kept, off in the game"),
     TIMED_HIT("timed", "Timed hit", "On the step Mastery a tap of the energy key as the fist lands puts the energy in at once",

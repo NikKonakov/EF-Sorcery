@@ -613,7 +613,7 @@
   "epicfight_sorcery.configuration.cursedRunWaitSeconds": "Cursed sprint: the key is held before (seconds)",
   "epicfight_sorcery.configuration.cursedRunSpeed": "Cursed sprint: faster than the plain run (times)",
   "epicfight_sorcery.configuration.cursedRunSpeedBraced": "Cursed sprint: the same for Powerhouse (times)",
-  "epicfight_sorcery.configuration.cursedRunSeconds": "Cursed sprint: lasts at most (seconds)",
+  "epicfight_sorcery.configuration.cursedRunBlocks": "Cursed sprint: goes at most (blocks)",
   "epicfight_sorcery.configuration.cursedRunRestSeconds": "Cursed sprint: rest until the next (seconds)",
   "epicfight_sorcery.configuration.cursedRunCalmSeconds": "Cursed sprint: none this soon after a blow (seconds)",
   "epicfight_sorcery.configuration.redirect": "Redirect",

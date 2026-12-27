@@ -30,7 +30,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The cursed sprint, a part of the cursed dash (the author: "you run, you press the strengthening key, you run faster"): whoever runs
- * and holds the skill key is faster for a moment. It takes the price of the cursed dash once, at the start. The quick dash and the quick dodges
+ * and holds the skill key is faster for a stretch of way, counted in blocks and not in time (the author: "by the distance, not by the time"). It takes the price of the cursed dash once, at the start. The quick dash and the quick dodges
  * are there at the same time (the author: no either-or for now); one of them out of a sprint ends it ({@link QuickLegs}).
  * Both begin with the same key while he runs, so the sprint waits a moment: key and dodge key right after it are the dash alone, for one price.
  * <p>
@@ -103,7 +103,8 @@ public final class CursedRun {
         boolean runs = player.isSprinting() && player.isAlive() && !player.isInWater() && !player.isPassenger() && !player.isFallFlying();
         boolean may = isOn(player) && QuickLegs.isAPartFor(player) && !Zone.isIn(player);
         if (running) {
-            String why = busy ? "he did something else" : !runs ? "he stopped" : !keyOn ? "the key came up" : !may ? "it does not come now" : !state.hasTimeLeft() ? "its time was over" : null;
+            state.goesTo(player.getX(), player.getZ());
+            String why = busy ? "he did something else" : !runs ? "he stopped" : !keyOn ? "the key came up" : !may ? "it does not come now" : state.blocksLeft() <= 0.0 ? "that was its way" : null;
             if (why != null) {
                 if (busy) {
                     BLOW_OUT_OF_IT.put(player, clipOf(patch));
@@ -114,7 +115,7 @@ public final class CursedRun {
         }
         if (may && runs && keyOn && !busy && player.onGround() && state.mayBegin(ticks(SorceryConfig.ENERGY_SKILLS.cursedRunWaitSeconds.get())) && EnergySkill.QUICK_LEGS.pay(player)) {
             BLOW_OUT_OF_IT.remove(player);
-            state.begin(ticks(SorceryConfig.ENERGY_SKILLS.cursedRunSeconds.get()));
+            state.begin(SorceryConfig.ENERGY_SKILLS.cursedRunBlocks.get(), player.getX(), player.getZ());
             setFaster(player, true);
             SpecialFx.quickLegs(player);
             EnergyVoice.flaresUp(player);
@@ -181,8 +182,9 @@ public final class CursedRun {
 
     /** For the test panel: how it stands with this part of the skill. */
     static String panelWords(ServerPlayer player) {
-        int rest = player.getData(SorceryAttachments.CURSED_RUN).restLeft();
-        return isRunning(player) ? "he runs"
+        CursedRunState state = player.getData(SorceryAttachments.CURSED_RUN);
+        int rest = state.restLeft();
+        return isRunning(player) ? "he runs, " + NumberText.oneDecimal((float) state.blocksLeft()) + " blocks to go"
             : rest > 0 ? "rests for " + NumberText.oneDecimal((float) rest / CeTuning.TICKS_PER_SECOND) + " s"
             : Zone.isIn(player) ? "does not come in the Zone"
             : !EnergySkill.QUICK_LEGS.canPay(player) ? "too little energy" : "ready; run and hold the skill key";

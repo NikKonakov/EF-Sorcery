@@ -30,8 +30,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the cursed sprint ({@code energy/CursedRun}): when it comes, how fast and how long it is, and what ends it. A stand-in player does not tick,
- * so each tick is done by hand. That it looks and feels like a run shows only in the game.
+ * GameTests of the cursed sprint ({@code energy/CursedRun}): when it comes, how fast it is and how far it goes, and what ends it. A stand-in player does not tick
+ * or move, so each tick and each step is done by hand. That it looks and feels like a run shows only in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
 // Without this line NeoForge would look for the structure "cursedrungametests.empty" instead of "empty".
@@ -77,17 +77,25 @@ public final class CursedRunGameTests {
         return inTicks(SorceryConfig.ENERGY_SKILLS.cursedRunWaitSeconds.get()) + 1;
     }
 
+    /** So many ticks of a run in which he covers this way each time. To and fro, because every block counts and the place for a test is small. */
+    private static void runs(ServerPlayer player, int count, double blocksATick) {
+        for (int tick = 0; tick < count; tick++) {
+            player.setPos(player.getX() + (tick % 2 == 0 ? blocksATick : -blocksATick), player.getY(), player.getZ());
+            CursedRun.tick(player);
+        }
+    }
+
     private static int inTicks(double seconds) {
         return (int) Math.round(seconds * 20.0);
     }
 
-    /** Every style: paid once, faster by the setting for its time, then a rest, and the key has to come up before the next. */
+    /** Every style: paid once, faster by the setting for its way, then a rest, and the key has to come up before the next. */
     @GameTest(template = "empty")
-    public static void whoRunsWithTheSkillKeyIsFasterForAWhile(GameTestHelper helper) {
+    public static void whoRunsWithTheSkillKeyIsFasterForSomeBlocks(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float full = SorceryConfig.ceTuning().capacity();
         float price = EnergySkill.QUICK_LEGS.price() * full;
-        int lasts = inTicks(SorceryConfig.ENERGY_SKILLS.cursedRunSeconds.get());
+        double step = SorceryConfig.ENERGY_SKILLS.cursedRunBlocks.get() / 40.0;
         int rests = inTicks(SorceryConfig.ENERGY_SKILLS.cursedRunRestSeconds.get());
         for (FightingStyle style : FightingStyle.values()) {
             ServerPlayerPatch patch = runner(helper, style);
@@ -99,10 +107,10 @@ public final class CursedRunGameTests {
             ticks(player, untilItBegins());
             boolean begins = CursedRun.isRunning(player);
             double faster = player.getAttributeValue(Attributes.MOVEMENT_SPEED) / plain;
-            ticks(player, lasts - 1);
+            runs(player, 39, step);
             boolean stillRuns = CursedRun.isRunning(player);
             float paid = full - SorceryPlayers.get(player).getCursedEnergy();
-            ticks(player, 1);
+            runs(player, 1, 1.1 * step);
             boolean over = !CursedRun.isRunning(player) && player.getAttributeValue(Attributes.MOVEMENT_SPEED) == plain;
             ticks(player, rests + 5);
             boolean notWithTheSamePress = !CursedRun.isRunning(player);
@@ -123,7 +131,7 @@ public final class CursedRunGameTests {
             if (!notWithoutTheKey || !begins || Math.abs(faster - CursedRun.timesAsFast(style)) > CLOSE || !stillRuns || Math.abs(paid - price) > 0.01F || !over
                     || !notWithTheSamePress || !again || !endsWithTheKey || !restsNow || !rested) {
                 wrong.add(style.id() + ": not without the key " + notWithoutTheKey + ", begins " + begins + ", faster by " + faster + ", still runs " + stillRuns
-                    + ", paid " + paid + " of " + price + ", over in time " + over + ", not with the same press " + notWithTheSamePress + ", again " + again
+                    + ", paid " + paid + " of " + price + ", over at the end of its way " + over + ", not with the same press " + notWithTheSamePress + ", again " + again
                     + ", ends with the key " + endsWithTheKey + ", rests " + restsNow + ", is rested " + rested);
             }
             leave(patch);
@@ -185,6 +193,49 @@ public final class CursedRunGameTests {
             }
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * The author: "if he jumps, perhaps this distance will not be counted". The way through the air counts like the way over the floor, the way
+     * up does not count, and slow ground takes no part of it: it lasts as long as he needs for it.
+     */
+    @GameTest(template = "empty")
+    public static void theWayOfTheCursedRunCountsInAJumpToo(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        double way = SorceryConfig.ENERGY_SKILLS.cursedRunBlocks.get();
+        for (boolean jumps : new boolean[] {false, true}) {
+            ServerPlayerPatch patch = runner(helper, FightingStyle.STEP_IN);
+            ServerPlayer player = patch.getOriginal();
+            double floor = player.getY();
+            SkillKey.setHeld(player, true);
+            ticks(player, untilItBegins());
+            if (jumps) {
+                player.setOnGround(false);
+                player.setPos(player.getX(), floor + 1.2, player.getZ());
+            }
+            runs(player, 20, way / 40.0);
+            // Half of it is gone. Now he hardly moves, for ten seconds.
+            runs(player, 200, way / 4000.0);
+            player.setPos(player.getX(), floor, player.getZ());
+            runs(player, 17, way / 40.0);
+            boolean stillRuns = CursedRun.isRunning(player);
+            runs(player, 2, way / 40.0);
+            boolean over = !CursedRun.isRunning(player);
+            player.setOnGround(true);
+            leave(patch);
+            if (!stillRuns || !over) {
+                wrong.add((jumps ? "in the air" : "on the floor") + ": still runs before the end of its way " + stillRuns + ", over after it " + over);
+            }
+        }
+        ServerPlayerPatch patch = runner(helper, FightingStyle.STEP_IN);
+        patch.getOriginal().setOnGround(false);
+        SkillKey.setHeld(patch.getOriginal(), true);
+        ticks(patch.getOriginal(), untilItBegins() + 1);
+        boolean outOfTheAir = CursedRun.isRunning(patch.getOriginal());
+        patch.getOriginal().setOnGround(true);
+        leave(patch);
+        helper.assertTrue(wrong.isEmpty() && !outOfTheAir, String.join("; ", wrong) + "; begins in the air: " + outOfTheAir);
         helper.succeed();
     }
 

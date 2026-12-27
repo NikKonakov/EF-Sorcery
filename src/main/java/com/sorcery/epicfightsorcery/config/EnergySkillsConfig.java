@@ -42,7 +42,7 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue cursedRunWaitSeconds;
     public final ModConfigSpec.DoubleValue cursedRunSpeed;
     public final ModConfigSpec.DoubleValue cursedRunSpeedBraced;
-    public final ModConfigSpec.DoubleValue cursedRunSeconds;
+    public final ModConfigSpec.DoubleValue cursedRunBlocks;
     public final ModConfigSpec.DoubleValue cursedRunRestSeconds;
     public final ModConfigSpec.DoubleValue cursedRunCalmSeconds;
 
@@ -197,7 +197,7 @@ public final class EnergySkillsConfig {
             .comment("How many times as fast as the plain dodge the quick one plays: 1.7 = he can strike back about 0.15 seconds sooner.")
             .defineInRange("quickLegsDodgeSpeed", 1.7, 1.0, 4.0));
         cursedRunOn = file.track(builder
-            .comment("Whether the skill has the cursed sprint too, beside the quick dash and dodges: whoever runs and holds the skill key is faster for a moment.",
+            .comment("Whether the skill has the cursed sprint too, beside the quick dash and dodges: whoever runs and holds the skill key is faster for some blocks.",
                 "It ends at a blow that hurts him, at whatever he does himself, when the key comes up or he stops. It does not come in the Zone after a Black Flash.")
             .define("cursedRunOn", true));
         cursedRunWaitSeconds = file.track(builder
@@ -209,9 +209,9 @@ public final class EnergySkillsConfig {
         cursedRunSpeedBraced = file.track(builder
             .comment("The same for the style Powerhouse, which stays the slowest.")
             .defineInRange("cursedRunSpeedBraced", 1.25, 1.0, 4.0));
-        cursedRunSeconds = file.track(builder
-            .comment("Seconds one cursed sprint lasts at most.")
-            .defineInRange("cursedRunSeconds", 2.0, 0.1, 60.0));
+        cursedRunBlocks = file.track(builder
+            .comment("Blocks one cursed sprint goes at most, over the floor. The way through the air counts too.")
+            .defineInRange("cursedRunBlocks", 16.0, 1.0, 1000.0));
         cursedRunRestSeconds = file.track(builder
             .comment("Seconds from the end of one cursed sprint to the next.")
             .defineInRange("cursedRunRestSeconds", 8.0, 0.0, 600.0));
