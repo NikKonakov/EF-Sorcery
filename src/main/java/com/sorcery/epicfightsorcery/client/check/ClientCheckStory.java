@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.client.book.SorceryBookScreen;
 import com.sorcery.epicfightsorcery.client.charge.ChargeKey;
 import com.sorcery.epicfightsorcery.client.fx.Afterimage;
 import com.sorcery.epicfightsorcery.client.fx.BlackFlashView;
+import com.sorcery.epicfightsorcery.client.fx.QuickLegsLook;
 import com.sorcery.epicfightsorcery.client.fx.SpendingFlash;
 import com.sorcery.epicfightsorcery.client.testui.TestUiClient;
 import com.sorcery.epicfightsorcery.client.ui.ArrangeScreen;
@@ -395,6 +396,8 @@ final class ClientCheckStory {
     private static final double A_THROW_AWAY = 8.0;
     private static final double FLOOR = -60.0;
     private static final double A_HIGH_JUMP = 4.6;
+    /** Higher than any jump without energy. */
+    private static final double A_PLAIN_JUMP = 1.4;
     /** Where the quick dash has to take him from the middle of the first block: the plain one ends before the fifth. */
     private static final double A_LONG_DASH = 6.0;
     /** An archer who does not shoot; the helmet is for the sun. The arrow is his, so the parry sends it back to him. */
@@ -805,7 +808,7 @@ final class ClientCheckStory {
         check.pause(2 * SECOND);
     }
 
-    /** He runs and holds the skill key, and presses the dodge key as he runs: first the cursed sprint, then the quick dash out of it. */
+    /** He runs and holds the skill key: the cursed sprint. Out of it the cursed jump, and out of the next one the quick dash. */
     private void cursedSprint() {
         stands(0);
         check.hold(GAME.options.keyUp);
@@ -815,6 +818,19 @@ final class ClientCheckStory {
         check.until("the cursed sprint begins", SECOND, () -> CursedRun.isRunning(GAME.player));
         check.pause(SECOND / 2);
         check.pictures("cursed-sprint");
+        // Out of the sprint into the jump, with the movement key still down: the trail has to go with him.
+        check.hold(GAME.options.keyJump);
+        check.until("the cursed jump charges out of a sprint", SECOND, () -> CursedJump.isCharging(EpicFightCapabilities.getCachedLocalPlayerPatch()));
+        check.pause(SECOND / 2);
+        check.letGo(GAME.options.keyJump);
+        check.pictureOf("cursed-jump-out-of-a-sprint", 2 * SECOND, () -> GAME.player.getY() > FLOOR + A_PLAIN_JUMP && QuickLegsLook.isTrailSeen());
+        check.until("he has landed", 3 * SECOND, () -> GAME.player.onGround());
+        check.letGo(SkillKeyClient.KEY);
+        check.pause(10 * SECOND);
+        stands(0);
+        check.hold(SkillKeyClient.KEY);
+        check.until("the cursed sprint begins once more", SECOND, () -> CursedRun.isRunning(GAME.player) && QuickLegsLook.isTrailSeen());
+        check.pictures("cursed-sprint-again");
         check.tap(EpicFightInputAction.DODGE.keyMapping());
         check.until("a quick dash comes out of the cursed sprint", SECOND, () -> isInAQuick(DefenseMove.DASH));
         check.letGo(GAME.options.keySprint);

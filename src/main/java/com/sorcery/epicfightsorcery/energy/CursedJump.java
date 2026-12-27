@@ -92,7 +92,7 @@ public final class CursedJump {
         return isPlaying(patch, SorceryBodyClips.JUMP_CHARGE);
     }
 
-    /** From the push to the ground again: his legs carry the energy ({@code client/fx/QuickLegsLook}). */
+    /** From the push to the ground again. Only the server may go by it: with a movement key held a client soon plays Epic Fight's run in its place. */
     public static boolean isInTheAir(LivingEntityPatch<?> patch) {
         return isPlaying(patch, SorceryBodyClips.JUMP);
     }
@@ -173,7 +173,7 @@ public final class CursedJump {
         player.setDeltaMovement(ahead.x, CursedJumpRules.speedFor(height), ahead.z);
         player.hasImpulse = true;
         tellHisClient(player);
-        SpecialFx.quickLegs(player);
+        SpecialFx.leapsUp(player);
         EnergyVoice.burstsOut(player);
         FightLog.note(player, "Cursed jump: " + Math.round(100.0 * state.charge()) + "% charged, " + NumberText.oneDecimal((float) height) + " blocks high.");
     }

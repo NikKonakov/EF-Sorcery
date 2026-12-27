@@ -179,6 +179,11 @@ public final class SpecialFx {
         ofTheBody(player, FxMoment.QUICK_LEGS, 0);
     }
 
+    /** Server. The same energy in his legs, but it carries him up: until he is on the ground again. The clip of the jump cannot tell the clients that ({@code client/fx/QuickLegsLook}). */
+    public static void leapsUp(ServerPlayer player) {
+        ofTheBody(player, FxMoment.QUICK_LEGS, new Vec3(0.0, 1.0, 0.0), 0);
+    }
+
     /** Server. A parry of this player has led the blow of one enemy into another, and those two fight each other for so many ticks. */
     public static void blowLedAway(ServerPlayer player, Entity striker, Entity other, int ticks) {
         if (!ChargeEffects.hidden(player)) {
@@ -270,9 +275,14 @@ public final class SpecialFx {
 
     /** A moment that needs no place: it happens at his own body, and where his fists are each client knows better. */
     private static void ofTheBody(ServerPlayer player, FxMoment moment, int ticks) {
+        ofTheBody(player, moment, Vec3.ZERO, ticks);
+    }
+
+    /** @param way where it takes him, as a vector of length 1 */
+    private static void ofTheBody(ServerPlayer player, FxMoment moment, Vec3 way, int ticks) {
         if (!ChargeEffects.hidden(player)) {
             send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
-                player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, ticks,
+                player.getX(), player.getY(), player.getZ(), (float) way.x, (float) way.y, (float) way.z, 0.0F, 0.0F, 0.0F, 0.0F, ticks,
                 player.level().getGameTime(), player.getRandom().nextInt()));
         }
     }

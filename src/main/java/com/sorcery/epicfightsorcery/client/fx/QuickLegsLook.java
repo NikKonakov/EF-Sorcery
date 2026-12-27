@@ -2,12 +2,12 @@ package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.client.VanishView;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
-import com.sorcery.epicfightsorcery.energy.CursedJump;
 import com.sorcery.epicfightsorcery.energy.CursedRun;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -21,7 +21,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /** The cursed dash and its dodge aside, the cursed sprint and the cursed jump: his legs are violet, blocks stay hanging behind both ankles and his hips, and every step leaves a print that burns out and is heard. */
-final class QuickLegsLook implements DrawnEffect {
+public final class QuickLegsLook implements DrawnEffect {
 
     /** The message may come before the clip or the speed: so long it is waited for them. */
     private static final float WAITS = 0.25F;
@@ -30,6 +30,8 @@ final class QuickLegsLook implements DrawnEffect {
     private static final int PICTURES_A_SECOND = 20;
     private static final double CRACKS_LAST = 0.8;
     private static final double CRACKS_WIDE = 0.93;
+    /** A jump that ends in no ground, such as over the void or in creative flight, leaves no trail for longer. */
+    private static final float LONGEST_JUMP = 5.0F;
     /** Blocks from one print to the next, and how long one is seen. */
     private static final double STRIDE = 1.15;
     /** The cursed sprint is long: with a print every second step it does not crackle. */
@@ -39,11 +41,15 @@ final class QuickLegsLook implements DrawnEffect {
     /** Where the hips are, in blocks over his feet. */
     private static final double HIPS = 0.6;
 
+    /** Whether the trail behind the player at this computer goes on. Only the check of the game asks. */
+    private static boolean trailGoesOn;
+
     private record Print(Vec3 place, Scatter thrown, float seconds) {}
 
     private final LivingEntity player;
     private final LivingEntityPatch<?> patch;
     private final RandomSource random;
+    private final boolean jumps;
     private final Wake right = new Wake(0.10);
     private final Wake left = new Wake(0.10);
     private final Wake hips = new Wake(0.05);
@@ -57,17 +63,24 @@ final class QuickLegsLook implements DrawnEffect {
     private Vec3 lastPrint;
     private double stride = STRIDE;
 
-    static void at(@Nullable Entity player, int seed) {
+    /** @param jumps his legs carry him up, until he is on the ground again */
+    static void at(@Nullable Entity player, boolean jumps, int seed) {
         LivingEntityPatch<?> patch = player == null || !EffectSwitches.QUICK_LEGS.isOn() ? null : EpicFightCapabilities.getEntityPatch(player, LivingEntityPatch.class);
         if (patch != null) {
-            DrawnEffects.start(new QuickLegsLook(patch, RandomSource.create(seed)), 0.0F);
+            DrawnEffects.start(new QuickLegsLook(patch, jumps, RandomSource.create(seed)), 0.0F);
         }
     }
 
-    private QuickLegsLook(LivingEntityPatch<?> patch, RandomSource random) {
+    /** For the check of the game. */
+    public static boolean isTrailSeen() {
+        return trailGoesOn;
+    }
+
+    private QuickLegsLook(LivingEntityPatch<?> patch, boolean jumps, RandomSource random) {
         this.player = patch.getOriginal();
         this.patch = patch;
         this.random = random;
+        this.jumps = jumps;
         this.from = player.position().add(0.0, 0.02, 0.0);
         this.lastPrint = from;
         Vec3 back = Vec3.directionFromRotation(0.0F, player.getYRot() + 180.0F);
@@ -84,7 +97,8 @@ final class QuickLegsLook implements DrawnEffect {
             inADash = true;
             stride = RUN_STRIDE;
         }
-        inADash |= CursedJump.isInTheAir(patch);
+        // Not by the clip of the jump: with a movement key held Epic Fight puts its run in the place of that clip a moment after the push.
+        inADash |= jumps && seconds < LONGEST_JUMP && (!player.onGround() || seconds < WAITS) && !player.isInWater() && !player.isPassenger();
         dashes |= inADash;
         if (over == Float.MAX_VALUE && (dashes ? !inADash : seconds > WAITS)) {
             over = seconds;
@@ -98,6 +112,9 @@ final class QuickLegsLook implements DrawnEffect {
             lastPrint = player.getPosition(partialTick);
         } else if (over == Float.MAX_VALUE && dashes) {
             goesOn(seconds, partialTick);
+        }
+        if (player == Minecraft.getInstance().player) {
+            trailGoesOn = over == Float.MAX_VALUE && dashes && !unseen;
         }
         // From his own eyes all of it lies behind him and under him.
         double strength = Math.min(1.0, seconds / COAT_COMES) * Mth.clamp(1.0 - (seconds - over) / COAT_GOES, 0.0, 1.0);
