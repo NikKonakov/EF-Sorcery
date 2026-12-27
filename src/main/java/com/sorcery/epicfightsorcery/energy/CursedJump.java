@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.energy.CursedJumpState.Phase;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.flash.FlashHold;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
@@ -83,7 +84,7 @@ public final class CursedJump {
         Player player = patch.getOriginal();
         return EnergySkill.CURSED_JUMP.has(player) && EnergySkill.CURSED_JUMP.seemsPayable(player, (float) SorceryConfig.ENERGY_SKILLS.cursedJumpLeastPrice.get().doubleValue())
             && player.isAlive() && player.onGround() && !player.isSpectator() && !player.isPassenger() && !player.isInWater() && !player.isInLava() && !player.getAbilities().flying
-            && !patch.getEntityState().inaction() && !patch.isHoldingAny() && !player.isUsingItem();
+            && !patch.getEntityState().inaction() && !patch.isHoldingAny() && !player.isUsingItem() && !FlashHold.isHeld(player);
     }
 
     public static boolean isCharging(LivingEntityPatch<?> patch) {

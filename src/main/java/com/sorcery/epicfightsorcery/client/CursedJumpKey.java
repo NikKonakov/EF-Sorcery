@@ -4,9 +4,11 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.energy.CursedJump;
 import com.sorcery.epicfightsorcery.energy.CursedJumpPayload;
 import com.sorcery.epicfightsorcery.energy.JumpKeyState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -24,7 +26,8 @@ public final class CursedJumpKey {
     private static final JumpKeyState KEY = new JumpKeyState();
 
     public CursedJumpKey() {
-        NeoForge.EVENT_BUS.addListener(CursedJumpKey::onInput);
+        // Early: whoever has to stand in the picture of a Black Flash does not jump either ({@code LegsInThePause}).
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, CursedJumpKey::onInput);
     }
 
     private static void onInput(MovementInputUpdateEvent event) {
@@ -34,7 +37,9 @@ public final class CursedJumpKey {
             return;
         }
         Input input = event.getInput();
-        switch (KEY.tick(input.jumping, SkillKeyClient.isOn(player), CursedJump.couldBegin(patch))) {
+        // The key itself: while he charges Epic Fight takes the jump out of the input, and that is not a key that came up.
+        boolean down = Minecraft.getInstance().options.keyJump.isDown();
+        switch (KEY.tick(down, SkillKeyClient.isOn(player), CursedJump.couldBegin(patch))) {
             case AS_PRESSED -> {
             }
             case HOLD_BACK -> input.jumping = false;
