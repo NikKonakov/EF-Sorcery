@@ -120,11 +120,14 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
         return movesOf(style).stream().filter(counts).mapToDouble(number).average().orElseThrow();
     }
 
-    /** The hits and the specials of the guide, each once, and the leaps it only names. */
+    /**
+     * The hits and the specials of the guide, each once, and the leaps it only names. A second way into a special brings no blows of its own
+     * ({@link SpecialMove#strikesAs}), so it does not count again.
+     */
     static List<BookMove> movesOf(FightingStyle style) {
         Set<String> seen = new HashSet<>();
         return Stream.concat(MovesPage.of(style).stream().filter(move -> move.group() != Group.ENERGY), MovesPage.leapsWithoutALine(style))
-                .filter(move -> seen.add(move.id())).toList();
+                .filter(move -> seen.add(move.id())).filter(move -> move.group() == Group.HITS || specialOf(move).strikesAs() == specialOf(move)).toList();
     }
 
     // ------------------------------------------------------------------ Damage
@@ -211,6 +214,7 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
             // Three steps.
             case TWO_HAND_PUSH -> 2.86 + PUSH_REACH + HALF_A_BODY;
             case RETURN_BLOW -> 2.2 + RETURN_CATCHES_UP;
+            case ANSWER_STANCE -> CounterRules.REACH;
             // The roll, and the leg behind him.
             case BACK_KICK -> 0.46 + BACK_KICK_ROLLS_FURTHER + 0.76;
             case FINAL_BLOW -> 1.6 + ARMS_LENGTH;
@@ -255,7 +259,7 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
             case TWO_HAND_PUSH -> CROWD - 1;
             // Shoulder to shoulder in front of him.
             case GUARD_CRASH, AIR_LARIAT -> 3.0;
-            case FLYING_KICK, RETURN_BLOW, BACK_KICK, FINAL_BLOW, SLIDE, LIVER_BLOW, KNEE_UP, CARTWHEEL_KICK, RISING_UPPERCUT, AIR_KICK, DROPKICK, SHOULDER_SHOVE,
+            case FLYING_KICK, RETURN_BLOW, ANSWER_STANCE, BACK_KICK, FINAL_BLOW, SLIDE, LIVER_BLOW, KNEE_UP, CARTWHEEL_KICK, RISING_UPPERCUT, AIR_KICK, DROPKICK, SHOULDER_SHOVE,
                  BRACE_ANSWER, CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_STORM, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_HEADBUTT -> 1.0;
         };
     }

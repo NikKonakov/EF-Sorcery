@@ -106,6 +106,15 @@ class FollowUpsTest {
         }
     }
 
+    /** Base waits for a blow with "sneak" held, inside the series; after its last hit the key has no row, and Return Blow comes. */
+    @Test
+    void sneakGivesTheBaseItsStance() {
+        assertEquals(Optional.of(SpecialMove.ANSWER_STANCE), FollowUps.of(FightingStyle.DIVERGENT, Opening.COMBO, Held.SNEAK));
+        ChaseState state = new ChaseState();
+        state.hitOpens(FightingStyle.DIVERGENT, Opening.LAST);
+        assertEquals(SpecialMove.RETURN_BLOW, state.choice().with(Held.SNEAK));
+    }
+
     /** Whoever holds a key without a row gets the move without a key; with no such move either, the key gives nothing new. */
     @Test
     void aKeyWithoutARowGivesTheMoveWithoutAKey() {

@@ -24,6 +24,11 @@ public enum SpecialMove {
     /** Plain style, after a hit of its series: a short block, then the answer: right jab, left jab, and a right hook that throws the enemy to his left. */
     RETURN_BLOW("return_blow", SpecialPhases.RETURN_BLOW, 0.15F, 0.50F, SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_STRAIGHT),
     /**
+     * Plain style, with "sneak" held, standing or after a hit of its series: he waits behind his raised forearms. A blow from the front that he catches
+     * there costs him nothing, and the three blows of {@link #RETURN_BLOW} follow by themselves ({@link AnswerStance}).
+     */
+    ANSWER_STANCE("answer_stance", SpecialPhases.ANSWER_STANCE, SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_STRAIGHT),
+    /**
      * Plain style, after a hit of its series with "left" or "right" held: a roll to that side, both hands on the floor with the back up and to
      * the enemy, and hands and one leg push the other heel into his chest. It costs stamina.
      */
@@ -155,6 +160,14 @@ public enum SpecialMove {
     /** What one enemy gets who takes the whole move, blow by blow. */
     public List<SpecialHit> hits() {
         return hits;
+    }
+
+    /**
+     * The special whose blows it strikes: itself, but for the answer stance, which is a second way into Return Blow. So the two have one rest, one
+     * icon and one count of kills.
+     */
+    public SpecialMove strikesAs() {
+        return this == ANSWER_STANCE ? RETURN_BLOW : this;
     }
 
     /** True for the leaps of the Trickster's chase ({@link ChaseRules}). */

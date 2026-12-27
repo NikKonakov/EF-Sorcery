@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.flash.FlashStep;
 import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.AnswerStance;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.Strengthened;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
@@ -80,7 +81,9 @@ public enum TestSwitch {
     RUBBLE("rubble", EnergySkill.RUBBLE, "With the skill key the special from standing tears a stone out of the ground and throws it. Not for the Trickster"),
     RUBBLE_CHUNK("chunk", "The big chunk", "The Rubble is its strengthened form, a chunk of two by two blocks. Off: one block",
         Rubble::isChunkForTest, Rubble::toggleChunkForTest),
-    RICOCHET("ricochet", EnergySkill.RICOCHET, "With the skill key a parried arrow flies into the nearest enemy");
+    RICOCHET("ricochet", EnergySkill.RICOCHET, "With the skill key a parried arrow flies into the nearest enemy"),
+    ANSWER_STANCE("stance", "Answer stance", "Sneaking and with the special key Base waits for a blow, stops it and answers it. Off: the key gives what it gives without sneaking",
+        player -> !AnswerStance.isOffForTest(player), AnswerStance::toggleForTest, AnswerStance::isOffForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

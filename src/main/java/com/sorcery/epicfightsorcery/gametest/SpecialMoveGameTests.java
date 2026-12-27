@@ -402,7 +402,8 @@ public final class SpecialMoveGameTests {
 
     static List<AnimationAccessor<SpecialAnimation>> everySpecialClip() {
         List<AnimationAccessor<SpecialAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.TWO_HAND_PUSH, SorcerySpecials.TWO_HAND_PUSH_NEAR,
-            SorcerySpecials.FLYING_KICK, SorcerySpecials.AXE_KICK, SorcerySpecials.RETURN_BLOW, SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
+            SorcerySpecials.FLYING_KICK, SorcerySpecials.AXE_KICK, SorcerySpecials.RETURN_BLOW, SorcerySpecials.RETURN_BLOW_AFTER_THE_CATCH,
+            SorcerySpecials.GUARD_CRASH, SorcerySpecials.FINAL_BLOW, SorcerySpecials.SLIDE, SorcerySpecials.SLIDE_KICK, SorcerySpecials.GROUND_BLOW,
             SorcerySpecials.GROUND_WAVE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.HAMMER,
             SorcerySpecials.SHOULDER_SHOVE, SorcerySpecials.SIDE_SWEEP_RIGHT, SorcerySpecials.SIDE_SWEEP_LEFT, SorcerySpecials.BRACE_ANSWER_STRIKE,
             SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
@@ -2656,8 +2657,8 @@ public final class SpecialMoveGameTests {
     public static void everySpecialStandsForHalfASecondAndOnlyAHitFreesHimInThePose(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (SpecialMove move : SpecialMove.values()) {
-            if (move == SpecialMove.COUNTER_BARRAGE) {
-                continue; // It begins with a stance and strikes only when somebody struck at him: CounterGameTests.
+            if (move == SpecialMove.COUNTER_BARRAGE || move == SpecialMove.ANSWER_STANCE) {
+                continue; // They begin with a stance and strike only when somebody struck at him: CounterGameTests, AnswerStanceGameTests.
             }
             ServerPlayer player = sorcerer(helper, "sorcery_test_special_phases", styleOf(move));
             ServerPlayerPatch patch = patchOf(helper, player);

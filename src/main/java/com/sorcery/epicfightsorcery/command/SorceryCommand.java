@@ -47,6 +47,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery test goals [player]                      the book shows the goal of every step of the style ladder
  * /sorcery test voices [player]                     every Cursed mob the player kills says a line
  * /sorcery test perfect [player]                    a dodge at the last moment gives back what it cost; on in the game, off to compare
+ * /sorcery test stance [player]                     Base waits for a blow and answers it; on in the game, off to compare
  * /sorcery test enemy [player]                      a window says what the enemy does, and whether he is stunned
  * /sorcery test set <word> <number>|usual           a number to tune while playing, the same as on the tab "Config" of the test menu (testui/TestDial);
  *                                                   set usual: all of them as the mod has them
@@ -132,7 +133,7 @@ public final class SorceryCommand {
             lines.add("Development run only: /sorcery dummy, dummy mortal|cursed|remove: a training dummy");
             lines.add("/sorcery test: test mode on or off; test focus|energy|stamina|health|food: that meter never runs out; test cooldowns: no special has to wait");
             lines.add("/sorcery test set <" + Arrays.stream(TestDial.values()).map(TestDial::word).collect(Collectors.joining("|")) + "> <number|usual>: a number to tune while playing; set usual: all of them");
-            lines.add("/sorcery test goals|voices|charged|perfect|enemy|guard|lightning|blocks; test off: everything for testing off");
+            lines.add("/sorcery test goals|voices|charged|perfect|stance|enemy|guard|lightning|blocks; test off: everything for testing off");
             lines.add("/sorcery test camera, camera left|right|body|close|shoulder|high, camera behind|beside|above <blocks>: the camera over the shoulder; test show <word>: something the client draws on or off");
         }
         say(context, String.join("\n", lines));

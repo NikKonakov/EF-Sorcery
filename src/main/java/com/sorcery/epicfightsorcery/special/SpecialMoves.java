@@ -177,7 +177,8 @@ public final class SpecialMoves {
     }
 
     /** Server. Begins the move that fits. Nothing happens when there is none. */
-    static void start(ServerPlayerPatch patch, ChaseRules.Held held) {
+    static void start(ServerPlayerPatch patch, ChaseRules.Held pressed) {
+        ChaseRules.Held held = AnswerStance.keyThatCounts(patch.getOriginal(), pressed);
         SideAfterDodge.Aim aim = SideAfterDodge.of(patch, held).orElse(null);
         SpecialPress.moveNow(patch, held).filter(move -> paysFor(patch, move))
             .ifPresent(move -> start(patch, move, aim == null ? held == ChaseRules.Held.LEFT : aim.toTheLeft(), aim));
@@ -293,29 +294,60 @@ public final class SpecialMoves {
      * @param from seconds of its clip that are left out
      */
     static void goesOnAs(ServerPlayerPatch patch, SpecialMove move, LivingEntity enemy, float from, StrengthenedForm form) {
-        ServerPlayer player = patch.getOriginal();
-        SpecialCast before = castOf(player);
-        HeavyImpact.throwThem(patch, before);
-        WindUpSound.stop(player, before);
-        SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE);
-        cast.waves.addAll(before.waves);
-        cast.sentAway.addAll(before.sentAway);
+        SpecialCast before = castOf(patch.getOriginal());
+        SpecialCast cast = after(before, move);
         cast.withEnergy = true;
         cast.focusSpent = true;
         cast.form = form;
         cast.target = enemy;
         cast.isForHimAlone = true;
-        cast.tookOff = player.position();
         cast.toTheLeft = before.toTheLeft && SpecialClips.leftOf(move).isPresent();
         cast.extendsTheSeries = move == before.move && before.extendsTheSeries;
-        cast.nextOfTheSeries = before.nextOfTheSeries;
         cast.leavesOut = from;
+        follows(patch, before, cast, enemy);
+    }
+
+    /**
+     * The stance that runs has caught a blow, and this move is the answer: from here on it is that move and nothing else, with its blows for whoever they
+     * meet, its form with Focus and its kills. Its rest began with the stance.
+     *
+     * @param clip     the clip of that move that goes on where the stance has ended; it says itself how much of the drawing it leaves out
+     * @param attacker whose blow it was
+     */
+    static void answersWith(ServerPlayerPatch patch, SpecialMove move, AnimationAccessor<SpecialAnimation> clip, LivingEntity attacker) {
+        ServerPlayer player = patch.getOriginal();
+        SpecialCast before = castOf(player);
+        SpecialCast cast = after(before, move);
+        cast.near = clip;
+        cast.leavesOut = clip.get().leavesOut();
+        // The energy key counts from before the stance, and from while he waited.
+        cast.withEnergy = before.withEnergy && SpecialCharge.couldCarryEnergy(player, move, 0.0F) || SpecialCharge.carriesEnergy(player, move);
+        Strengthened.begins(patch, cast);
+        cast.somebodyThere = SpecialPaths.whoIsAhead(player, SpecialPaths.yawTo(player, attacker), SOMEBODY_IS_NEAR).isPresent();
+        follows(patch, before, cast, attacker);
+    }
+
+    /** What a move that follows by itself takes over from the one before. */
+    private static SpecialCast after(SpecialCast before, SpecialMove move) {
+        SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE);
+        cast.waves.addAll(before.waves);
+        cast.sentAway.addAll(before.sentAway);
+        cast.nextOfTheSeries = before.nextOfTheSeries;
+        return cast;
+    }
+
+    /** It takes the place of the one before, turned to this enemy. */
+    private static void follows(ServerPlayerPatch patch, SpecialCast before, SpecialCast cast, LivingEntity enemy) {
+        ServerPlayer player = patch.getOriginal();
+        HeavyImpact.throwThem(patch, before);
+        WindUpSound.stop(player, before);
+        cast.tookOff = player.position();
         player.setData(SorceryAttachments.SPECIAL_CAST, cast);
         tellOutcome(player, BlowOutcome.MISSED);
-        patch.playAnimationSynchronized(clipOf(cast), -from);
+        patch.playAnimationSynchronized(clipOf(cast), -cast.leavesOut);
         patch.setModelYRot(SpecialPaths.yawTo(player, enemy), true);
         patch.removeHurtEntities();
-        FightLog.note(player, "Special move: " + move.id() + " follows by itself.");
+        FightLog.note(player, "Special move: " + cast.move.id() + " follows by itself.");
     }
 
     /** From here on it is a leap of the chase, with its number and its price. */
@@ -407,6 +439,10 @@ public final class SpecialMoves {
             } else if (player.isAlive()) {
                 beginAnswer(patch, cast, cast.target);
             }
+            return;
+        }
+        if (cast.move == SpecialMove.ANSWER_STANCE) {
+            AnswerStance.tick(patch, cast, time);
             return;
         }
 
@@ -560,7 +596,8 @@ public final class SpecialMoves {
             case KICK -> SorcerySpecials.SLIDE_KICK;
             case RUSH -> SorcerySpecials.CHASE_RUSH;
             case RUN -> SorcerySpecials.DROPKICK_CHASE;
-            case ANSWER -> cast.move == SpecialMove.COUNTER_BARRAGE ? SorcerySpecials.COUNTER_ANSWER : SorcerySpecials.BRACE_ANSWER_STRIKE;
+            case ANSWER -> cast.move == SpecialMove.COUNTER_BARRAGE ? SorcerySpecials.COUNTER_ANSWER
+                : cast.move == SpecialMove.ANSWER_STANCE ? SorcerySpecials.ANSWER_CATCH : SorcerySpecials.BRACE_ANSWER_STRIKE;
             case DROP -> AirDrop.clipOf(cast);
             case DRIVES_DOWN -> SorcerySpecials.CHASE_HEADBUTT_KILL;
             case NEW -> cast.form.clip;

@@ -118,7 +118,7 @@ class MovesPageTest {
         }
     }
 
-    /** The word on the page and the cooldown are one thing: what prolongs a combo has to rest. The two that wait for a blow rest too. */
+    /** The word on the page and the cooldown are one thing: what prolongs a combo has to rest. Those that wait for a blow rest too. */
     @Test
     void theExtendersAreTheSpecialsWithACooldown() {
         for (FightingStyle style : FightingStyle.values()) {

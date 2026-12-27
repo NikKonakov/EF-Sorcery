@@ -176,7 +176,7 @@ public final class MovesPage {
         if (SpecialCooldown.waitsForABlow(move)) {
             return Group.COUNTERS;
         }
-        return SpecialCooldown.MOVES.contains(move) ? Group.EXTENDERS : Group.ENDERS;
+        return SpecialCooldown.rests(move) ? Group.EXTENDERS : Group.ENDERS;
     }
 
     /** The moves of one part of the page. */

@@ -42,6 +42,10 @@ class SpecialIconsTest {
     void everyMoveHasAPictureOfItsOwn() throws IOException {
         Map<Integer, SpecialMove> seen = new HashMap<>();
         for (SpecialMove move : SpecialMove.values()) {
+            if (move.strikesAs() != move) {
+                assertEquals(SpecialIcons.of(move.strikesAs()), SpecialIcons.of(move), move + " is a second way into another special and shows its picture");
+                continue;
+            }
             BufferedImage icon = picture(move);
             assertEquals(SIZE, icon.getWidth(), move.id());
             assertEquals(SIZE, icon.getHeight(), move.id());
@@ -70,7 +74,7 @@ class SpecialIconsTest {
         // From the project folder, where Gradle runs the tests: a list of files is not to be had from the classpath.
         ResourceLocation any = SpecialIcons.of(SpecialMove.values()[0]);
         Path folder = Path.of("src", "main", "resources", "assets", any.getNamespace(), any.getPath()).getParent();
-        Set<String> moves = Arrays.stream(SpecialMove.values()).map(move -> move.id() + ".png").collect(Collectors.toSet());
+        Set<String> moves = Arrays.stream(SpecialMove.values()).map(move -> move.strikesAs().id() + ".png").collect(Collectors.toSet());
         try (Stream<Path> files = Files.list(folder)) {
             assertEquals(moves, files.map(file -> file.getFileName().toString()).collect(Collectors.toSet()));
         }

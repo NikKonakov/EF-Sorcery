@@ -95,18 +95,19 @@ public final class NeutralKeyGameTests {
         return zombie;
     }
 
-    /** The two that wait for a blow. */
+    /** The three that wait for a blow. */
     private static Optional<SpecialMove> theirs(FightingStyle style, Held held) {
         return held != Held.SNEAK ? Optional.empty() : switch (style) {
             case STEP_IN -> Optional.of(SpecialMove.COUNTER_BARRAGE);
             case BRACED -> Optional.of(SpecialMove.BRACE_ANSWER);
-            case DIVERGENT, FOLDING -> Optional.empty();
+            case DIVERGENT -> Optional.of(SpecialMove.ANSWER_STANCE);
+            case FOLDING -> Optional.empty();
         };
     }
 
     /**
      * Every style, every movement key: the slot shows the move, the press begins it, and while it has to wait the same key gives the special without
-     * a key. Only "sneak" has a move of its own, in two styles: whoever walks round his enemy or away from him gets the special he always has.
+     * a key. Only "sneak" has a move of its own, in three styles: whoever walks round his enemy or away from him gets the special he always has.
      */
     @GameTest(template = "empty")
     public static void aKeyHasItsMoveFromStandingAndIsNeverADeadKey(GameTestHelper helper) {
@@ -123,7 +124,7 @@ public final class NeutralKeyGameTests {
                 Optional<SpecialMove> shown = SpecialPress.moveShown(patch, held);
                 boolean pressed = ChaseGameTests.press(patch, held);
                 Optional<SpecialMove> began = SpecialMoves.moveRunning(player);
-                boolean waits = expected.filter(SpecialCooldown.MOVES::contains).isPresent();
+                boolean waits = expected.filter(SpecialCooldown::rests).isPresent();
                 Optional<SpecialMove> again = SpecialPress.moveShown(patch, held);
                 patch.setStamina(0.0F);
                 Optional<SpecialMove> tired = SpecialPress.moveShown(patch, held);

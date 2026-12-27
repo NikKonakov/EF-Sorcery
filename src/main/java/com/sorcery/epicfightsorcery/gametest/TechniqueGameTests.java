@@ -90,7 +90,7 @@ public final class TechniqueGameTests {
     }
 
     /** Opens a real fight between the stand-in player and a mob, as a mob's attack does in a game. */
-    private static void openFight(GameTestHelper helper, ServerPlayer player, LivingEntity mob) {
+    static void openFight(GameTestHelper helper, ServerPlayer player, LivingEntity mob) {
         player.getData(SorceryAttachments.COMBAT_STATE).opponentAttacked(mob.getUUID());
         helper.assertTrue(FeatGrants.mayEarn(player) && FeatGrants.counts(player, mob),
             "the stand-in player cannot earn anything on this server (creative mode or peaceful?), so this test proves nothing");

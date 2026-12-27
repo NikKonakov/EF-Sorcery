@@ -152,6 +152,10 @@ public final class SpecialProtection {
             Counter.isStruckAt(patch, cast, event);
             return;
         }
+        if (cast.move == SpecialMove.ANSWER_STANCE && cast.part != SpecialCast.Part.OVER) {
+            AnswerStance.isStruckAt(patch, cast, event);
+            return;
+        }
         if (!shortBlockUp(patch)) {
             return;
         }

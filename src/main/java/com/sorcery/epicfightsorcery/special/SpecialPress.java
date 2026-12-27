@@ -62,7 +62,8 @@ public final class SpecialPress {
     }
 
     /** The special this movement key asks for now, also when its cooldown is not over. Then the key gives nothing, and no other special in its place. */
-    private static Optional<SpecialMove> moveAsked(PlayerPatch<?> patch, ChaseRules.Held held) {
+    private static Optional<SpecialMove> moveAsked(PlayerPatch<?> patch, ChaseRules.Held pressed) {
+        ChaseRules.Held held = AnswerStance.keyThatCounts(patch.getOriginal(), pressed);
         Optional<SpecialMove> afterADodge = SideAfterDodge.of(patch, held).map(SideAfterDodge.Aim::move);
         if (afterADodge.isPresent()) {
             return afterADodge;

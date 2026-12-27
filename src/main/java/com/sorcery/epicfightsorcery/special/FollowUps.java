@@ -34,6 +34,8 @@ public final class FollowUps {
         // Base answers behind his forearms. The last hit has kicked the enemy away, and the first step goes after him.
         new Row(FightingStyle.DIVERGENT, Opening.COMBO, Held.NONE, SpecialMove.RETURN_BLOW),
         new Row(FightingStyle.DIVERGENT, Opening.LAST, Held.NONE, SpecialMove.RETURN_BLOW),
+        // The second way into it: he waits for the blow that he answers.
+        new Row(FightingStyle.DIVERGENT, Opening.COMBO, Held.SNEAK, SpecialMove.ANSWER_STANCE),
         // Rolls to that side and kicks backwards. Not after the last hit: whoever that one has kicked away is out of reach.
         new Row(FightingStyle.DIVERGENT, Opening.COMBO, Held.LEFT, SpecialMove.BACK_KICK),
         new Row(FightingStyle.DIVERGENT, Opening.COMBO, Held.RIGHT, SpecialMove.BACK_KICK),

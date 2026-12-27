@@ -24,6 +24,7 @@ import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.SpecialTiming;
+import com.sorcery.epicfightsorcery.special.StanceAnimation;
 import com.sorcery.epicfightsorcery.special.TurnRound;
 import com.sorcery.epicfightsorcery.special.Untouchable;
 import java.util.List;
@@ -34,11 +35,13 @@ import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
 import yesman.epicfight.api.animation.property.MoveCoordFunctions;
+import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation.JointColliderPair;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
 import yesman.epicfight.api.collider.Collider;
 import yesman.epicfight.api.collider.MultiOBBCollider;
 import yesman.epicfight.api.utils.math.ValueModifier;
+import yesman.epicfight.gameasset.Armatures;
 
 /**
  * The special moves of the plain style ({@link com.sorcery.epicfightsorcery.data.FightingStyle#DIVERGENT}, Base for the player): how each clip is put together, and the
@@ -79,6 +82,18 @@ public final class PlainSpecials {
     public static final float CRASH_MISSED = 1.800F;
     /** In {@link SorcerySpecials#GUARD_CRASH}: the forearms open and whoever they carried flies ahead. */
     public static final float CRASH_THROWS = 1.887F;
+    /** In {@link SorcerySpecials#ANSWER_STANCE}: it catches a blow from here to there. */
+    private static final float STANCE_LISTENS = 0.150F;
+    private static final float STANCE_CLOSES = 1.200F;
+    /**
+     * In {@link SorcerySpecials#ANSWER_CATCH}: the blows take over. Its picture at 0.350 is that of the three blows at {@link #BLOWS_BEGIN}, and the blend
+     * between the two clips is the way there. The picture then waits for the blows, which come from the server.
+     */
+    public static final float CATCH_GOES_ON = 0.300F;
+    private static final float BLOWS_BEGIN = 0.5167F;
+    private static final float BLOWS_BLEND = 0.05F;
+    /** Blocks behind its first picture at which the drawing of the three blows has him at {@link #BLOWS_BEGIN}. */
+    private static final float GIVEN_BACK = 0.16F;
     /** The foot of the flying kick is at the height of a chest, and it meets a wolf too. */
     private static final Collider WIDE_FOOT = new MultiOBBCollider(3, 0.65D, 0.4D, 0.65D, 0.0D, 0.3D, 0.0D);
 
@@ -88,17 +103,54 @@ public final class PlainSpecials {
      * the enemy away, so the first step goes after him.
      */
     static SpecialAnimation returnBlow(AnimationAccessor<SpecialAnimation> clip) {
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.RETURN_BLOW, 0.500F, 0.600F, 1.600F, 1.700F, 1.950F);
-        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.catchesUpAndEndsInFront(new SpecialPaths.OffTheFloor(0.440F, 0.650F),
-            0.700F, 1.20F, timing.stands(), 0.95F, SorceryConfig.SPECIAL::returnCatchUp);
-        return new SpecialAnimation(BLEND, clip, timing,
+        return returnBlow(clip, BLEND, 0.0F, 0.60F, 0.440F, 0.0F, Untouchable.withSomebodyThereFrom(0.500F));
+    }
+
+    /**
+     * The same drawing out of {@link #answerCatch}, from the first wind-up on. He has given back by {@link #GIVEN_BACK} there, as he does behind the short block
+     * of the whole clip, so from here on he goes that much further. In the blend he stays where he is: the way of the part that is left out is not made up. He is turned to
+     * whoever struck and stays so, wherever he looks.
+     */
+    static SpecialAnimation returnBlowAfterTheCatch(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialAnimation blows = returnBlow(clip, BLOWS_BLEND, BLOWS_BEGIN, 0.0F, BLOWS_BEGIN, GIVEN_BACK, Untouchable.withSomebodyThereFrom(0.0F));
+        blows.addProperty(ActionAnimationProperty.MOVE_ON_LINK, false);
+        return blows;
+    }
+
+    /**
+     * @param skips     seconds of the drawing that are left out at its beginning
+     * @param turns     until here he still turns to where he looks; 0 when he is turned to somebody already
+     * @param steps     from here on the front foot is in the air, and what he goes further than drawn begins
+     * @param givenBack blocks he stands behind the first picture of the drawing when the clip begins
+     */
+    private static SpecialAnimation returnBlow(AnimationAccessor<SpecialAnimation> clip, float blend, float skips, float turns, float steps, float givenBack,
+                                               Untouchable when) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.RETURN_BLOW, 0.500F, 0.600F, 1.600F, 1.700F, 1.950F).skipping(skips);
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.catchesUpAndEndsInFront(new SpecialPaths.OffTheFloor(steps, 0.650F),
+            0.700F, 1.20F + givenBack, timing.stands(), 0.95F + givenBack, SorceryConfig.SPECIAL::returnCatchUp);
+        return new SpecialAnimation(blend, clip, timing,
             List.of(SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_STRAIGHT), null,
-            new Phase(0.0F, 0.60F, 0.667F, 0.780F, 0.800F, 0.800F, InteractionHand.MAIN_HAND, fist(body().toolR)),
+            new Phase(0.0F, turns, 0.667F, 0.780F, 0.800F, 0.800F, InteractionHand.MAIN_HAND, fist(body().toolR)),
             new Phase(0.800F, 0.800F, 0.967F, 1.080F, 1.100F, 1.100F, InteractionHand.MAIN_HAND, fist(body().toolL)),
-            strike(timing, 1.100F, 1.100F, 1.500F, fist(body().toolR))).untouchable(Untouchable.withSomebodyThereFrom(0.500F))
+            strike(timing, 1.100F, 1.100F, 1.500F, fist(body().toolR))).untouchable(when)
             .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+    }
+
+    /** His forearms go up and he waits. With no blow by {@link #STANCE_CLOSES} they sink, and he tips forward onto the front foot and catches himself. */
+    static StanceAnimation answerStance(AnimationAccessor<StanceAnimation> clip) {
+        StanceAnimation stance = new StanceAnimation(BLEND, clip,
+            SpecialTiming.of(SpecialPhases.ANSWER_STANCE, STANCE_LISTENS, STANCE_LISTENS, STANCE_CLOSES, 1.250F, 1.700F).movingOn());
+        stance.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        return stance;
+    }
+
+    /** The blow presses his forearms down and pushes him onto the rear foot. It plays as drawn. */
+    static ActionAnimation answerCatch(AnimationAccessor<ActionAnimation> clip) {
+        ActionAnimation gives = new ActionAnimation(0.0F, clip, Armatures.BIPED);
+        gives.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        return gives;
     }
 
     /**

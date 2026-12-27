@@ -13,6 +13,8 @@ import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 /** Where a move stands is asked from the rules of the fight. So the tests name a move only where its place is the author's own word. */
@@ -31,7 +33,10 @@ class MoveOrderTest {
     void everyMoveStandsOnceInEveryOrder() {
         for (FightingStyle style : FightingStyle.values()) {
             List<GuideMove> moves = moves(style);
-            assertEquals(new HashSet<>(SpecialRules.all(style)), new HashSet<>(moves.stream().filter(move -> !move.isHit()).map(GuideMove::special).toList()), style.name());
+            // A second way into a special has a line of its own, though it is none in the list of the style.
+            Set<SpecialMove> specials = moves.stream().filter(move -> !move.isHit()).map(GuideMove::special).collect(Collectors.toSet());
+            assertEquals(style == FightingStyle.DIVERGENT, specials.remove(SpecialMove.ANSWER_STANCE), style.name());
+            assertEquals(new HashSet<>(SpecialRules.all(style)), specials, style.name());
             assertEquals(MovesPage.part(MovesPage.of(style), Group.HITS), moves.stream().filter(GuideMove::isHit).map(GuideMove::line).toList());
             for (MoveOrder order : MoveOrder.values()) {
                 List<GuideMove> shown = order.sections(moves).stream().map(Section::moves).flatMap(List::stream).toList();
@@ -74,7 +79,7 @@ class MoveOrderTest {
     void extendersAndCountersAreTheMovesWithACooldown() {
         for (FightingStyle style : FightingStyle.values()) {
             for (GuideMove move : moves(style)) {
-                boolean rests = !move.isHit() && SpecialCooldown.MOVES.contains(move.special());
+                boolean rests = !move.isHit() && SpecialCooldown.rests(move.special());
                 assertEquals(rests, move.purpose() == MoveTrait.EXTENDER || move.purpose() == MoveTrait.COUNTER, move.line().id());
             }
         }

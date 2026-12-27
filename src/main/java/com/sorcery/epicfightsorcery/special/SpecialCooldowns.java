@@ -64,7 +64,7 @@ public final class SpecialCooldowns {
 
     /** Both sides. The cooldown of this special; empty when it does not have to wait. */
     public static Optional<SpecialCooldown> of(Player player, SpecialMove move) {
-        return of(player).stream().filter(one -> one.move() == move).findFirst();
+        return of(player).stream().filter(one -> one.move() == move.strikesAs()).findFirst();
     }
 
     /** Both sides. May this special be used again? */
@@ -73,7 +73,8 @@ public final class SpecialCooldowns {
     }
 
     /** Server. This special begins now. Nothing happens for one that has no cooldown, and for a tester who does without. */
-    public static void begins(ServerPlayer player, SpecialMove move) {
+    public static void begins(ServerPlayer player, SpecialMove begun) {
+        SpecialMove move = begun.strikesAs();
         int ticks = ticksOf(move);
         if (ticks > 0 && !isOffForTest(player)) {
             keep(player, Stream.concat(of(player).stream().filter(one -> one.move() != move), Stream.of(new SpecialCooldown(move, now(player), ticks))).toList());

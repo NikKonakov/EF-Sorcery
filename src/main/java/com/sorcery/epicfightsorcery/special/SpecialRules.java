@@ -110,7 +110,7 @@ public final class SpecialRules {
     }
 
     /**
-     * What a movement key makes of the special from standing. "Sneak" gives the two styles that wait for a blow their stance, from
+     * What a movement key makes of the special from standing. "Sneak" gives the three styles that wait for a blow their stance, from
      * neutral and while a series runs, and it is the only key that does. In a fight he walks round the enemy and away from him all the time, and then he
      * wants the special he always has: so "back" means nothing, and the side keys only while a series runs.
      */
@@ -119,9 +119,9 @@ public final class SpecialRules {
         return toTheSide || asksForTheStance(style, held) ? FollowUps.of(style, ChaseRules.Opening.COMBO, held) : Optional.empty();
     }
 
-    /** Is this the key with which this style stands and lets the enemy strike first? Two styles have such a move. */
+    /** Is this the key with which this style stands and lets the enemy strike first? Every style but the Trickster has such a move. */
     static boolean asksForTheStance(FightingStyle style, ChaseRules.Held held) {
-        return held == ChaseRules.Held.SNEAK && (style == FightingStyle.STEP_IN || style == FightingStyle.BRACED);
+        return held == ChaseRules.Held.SNEAK && style != FightingStyle.FOLDING;
     }
 
     /**
@@ -192,7 +192,8 @@ public final class SpecialRules {
 
     /**
      * Every ordinary special of a style, each once: what the key gives standing, out of a run and in the air, with any
-     * movement key, then what it gives after a hit ({@link FollowUps}). A move that is put aside is not among them. A leap
+     * movement key, then what it gives after a hit ({@link FollowUps}). A move that is put aside is not among them, nor is Base's
+     * stance: its blows are those of Return Blow ({@link SpecialMove#strikesAs}). A leap
      * of the Trickster's chase that only follows another leap is not listed either.
      * The style ladder asks: Rhythm wants kills with each of these ({@code fist/SpecialKills}).
      */
@@ -204,6 +205,7 @@ public final class SpecialRules {
             }
         }
         FollowUps.TABLE.stream().filter(row -> row.style() == style).forEach(row -> moves.add(row.move()));
+        moves.removeIf(move -> move.strikesAs() != move);
         return List.copyOf(moves);
     }
 

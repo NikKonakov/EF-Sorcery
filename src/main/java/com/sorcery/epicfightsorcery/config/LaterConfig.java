@@ -14,10 +14,6 @@ public final class LaterConfig {
     public final ModConfigSpec.DoubleValue rushFeatWindowSeconds;
     public final ModConfigSpec.IntValue rushFeatMinEnemies;
 
-    // ---- Base's answer stance (special/AnswerStanceRules): the clip of its pose is not in the mod ----
-    public final ModConfigSpec.DoubleValue answerStanceWaitSeconds;
-    public final ModConfigSpec.DoubleValue answerStanceOpenSeconds;
-
     // ---- technique ladder gates ----
     public final ModConfigSpec.IntValue ladderControlSparkKills;
     public final ModConfigSpec.IntValue ladderControlCombatMinutes;
@@ -50,15 +46,6 @@ public final class LaterConfig {
             .comment("CE Rush feat: how many enemies must be near.")
             .defineInRange("minEnemies", 3, 1, 100));
         builder.pop();
-        builder.pop();
-
-        builder.comment("Base raises his forearms and waits for a blow. The clip of that pose is not in the mod, so no key gives it.").push("answerStance");
-        answerStanceWaitSeconds = file.track(builder
-            .comment("He waits so long for a blow, at most. First guess.")
-            .defineInRange("waitSeconds", 1.0, 0.05, 10.0));
-        answerStanceOpenSeconds = file.track(builder
-            .comment("Nobody struck: so long he stands open after he has lowered his arms. First guess.")
-            .defineInRange("openSeconds", 0.5, 0.0, 10.0));
         builder.pop();
 
         builder.comment("Gates of the technique ladder (Spark, Control, Mastery, Maximum). The bare hands use the",

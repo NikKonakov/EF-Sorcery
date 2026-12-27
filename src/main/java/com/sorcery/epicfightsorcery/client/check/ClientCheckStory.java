@@ -55,6 +55,8 @@ final class ClientCheckStory {
     /** In reach of every first hit. He does not walk and lives through everything. */
     private static final String ENEMY = "summon epicfight_sorcery:cursed_husk 0.5 -60 %s {NoAI:1b,Rotation:[180f,0f],PersistenceRequired:1b,"
         + "attributes:[{id:\"minecraft:generic.max_health\",base:500}],Health:500f}";
+    /** The enemy here never strikes by himself. */
+    private static final String HE_STRIKES = "damage @s 2 minecraft:mob_attack by @e[type=epicfight_sorcery:cursed_husk,limit=1]";
     private static final float LOOKS_DOWN = 5.0F;
     private static final double NEAR = 2.1;
     /** He walks while he holds the key for the special, and would stand in the enemy otherwise. */
@@ -90,6 +92,7 @@ final class ClientCheckStory {
             story.fightsAs(style);
         }
         story.timedHit();
+        story.answerStance();
         story.placesOfTheCamera();
         story.skillsOfTheEnergy();
         story.blackFlash();
@@ -245,6 +248,25 @@ final class ClientCheckStory {
         check.until("the hit of timed-hit", 3 * SECOND, this::isStruck);
         check.tap(ChargeKey.CHARGE);
         burst("timed-hit");
+        check.pause(2 * SECOND);
+    }
+
+    /** Base waits behind his forearms, the enemy strikes, and the three blows follow by themselves. */
+    private void answerStance() {
+        meets();
+        check.run("remembers his health", this::remember);
+        check.hold(GAME.options.keyShift);
+        check.pause(2);
+        check.hold(ATTACK);
+        check.pause(LONG_PRESS);
+        check.letGo(ATTACK);
+        check.letGo(GAME.options.keyShift);
+        check.pictures("answer-stance-waits");
+        check.command(HE_STRIKES);
+        check.pause(2);
+        check.pictures("answer-stance-catches");
+        check.until("the hit of answer-stance", 2 * SECOND, this::isStruck);
+        burst("answer-stance");
         check.pause(2 * SECOND);
     }
 
@@ -453,7 +475,7 @@ final class ClientCheckStory {
         meets();
         stands(90); // Now the enemy is at his left side.
         check.pause(5);
-        check.command("damage @s 2 minecraft:mob_attack by @e[type=epicfight_sorcery:cursed_husk,limit=1]");
+        check.command(HE_STRIKES);
         check.pause(3);
         check.picture("side-of-a-blow");
         check.command("time set midnight");

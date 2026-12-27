@@ -51,47 +51,55 @@ public final class CounterGameTests {
     private static final float TOO_LATE = 1.40F;
 
     private static ServerPlayerPatch itadori(GameTestHelper helper, String name) {
-        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, SpecialMoveGameTests.sorcerer(helper, name, FightingStyle.STEP_IN));
+        return whoCanBeHurt(helper, name, FightingStyle.STEP_IN);
+    }
+
+    static ServerPlayerPatch whoCanBeHurt(GameTestHelper helper, String name, FightingStyle style) {
+        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, SpecialMoveGameTests.sorcerer(helper, name, style));
         // A stand-in cannot be hurt for real, but what is asked before the damage is asked all the same.
         patch.getOriginal().getAbilities().invulnerable = false;
         return patch;
     }
 
-    private static void leave(ServerPlayerPatch patch) {
+    static void leave(ServerPlayerPatch patch) {
         SorceryPlayers.get(patch.getOriginal()).reset();
     }
 
-    private static Mob tough(GameTestHelper helper, double ahead) {
+    static Mob tough(GameTestHelper helper, double ahead) {
         Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, ahead);
         zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
         zombie.setHealth(200.0F);
         return zombie;
     }
 
-    private static void tick(ServerPlayerPatch patch) {
+    static void tick(ServerPlayerPatch patch) {
         patch.preTick();
         SpecialMoves.tick(patch);
     }
 
-    private static float timeIn(ServerPlayerPatch patch) {
+    static float timeIn(ServerPlayerPatch patch) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         return playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime();
     }
 
     /** He goes into the stance and has waited in it for so long. */
     private static void waits(ServerPlayerPatch patch, float until) {
+        waits(patch, SpecialMove.COUNTER_BARRAGE, until);
+    }
+
+    static void waits(ServerPlayerPatch patch, SpecialMove stance, float until) {
         patch.preTick();
-        SpecialMoves.start(patch, SpecialMove.COUNTER_BARRAGE);
+        SpecialMoves.start(patch, stance);
         for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && timeIn(patch) < until; tick++) {
             tick(patch);
         }
     }
 
-    private static boolean hits(ServerPlayerPatch patch, DamageSource blow) {
+    static boolean hits(ServerPlayerPatch patch, DamageSource blow) {
         return patch.tryHurt(blow, 3.0F).resultType.dealtDamage();
     }
 
-    private static boolean hits(ServerPlayerPatch patch, Mob attacker) {
+    static boolean hits(ServerPlayerPatch patch, Mob attacker) {
         return hits(patch, attacker.damageSources().mobAttack(attacker));
     }
 

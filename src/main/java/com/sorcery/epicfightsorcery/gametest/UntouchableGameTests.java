@@ -254,6 +254,7 @@ public final class UntouchableGameTests {
     public static void onlyTheClipsWithASecondPartHaveOne(GameTestHelper helper) {
         Map<AnimationAccessor<SpecialAnimation>, Untouchable> table = new LinkedHashMap<>();
         table.put(SorcerySpecials.RETURN_BLOW, Untouchable.withSomebodyThereFrom(0.5F));
+        table.put(SorcerySpecials.RETURN_BLOW_AFTER_THE_CATCH, Untouchable.withSomebodyThereFrom(0.0F));
         table.put(SorcerySpecials.SLIDE_KICK, Untouchable.ALL_OF_IT);
         table.put(SorcerySpecials.COUNTER_ANSWER, Untouchable.ALL_OF_IT);
         table.put(SorcerySpecials.BRACE_ANSWER_STRIKE, Untouchable.ALL_OF_IT);

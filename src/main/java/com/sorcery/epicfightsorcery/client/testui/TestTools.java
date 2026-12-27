@@ -159,8 +159,9 @@ final class TestTools {
                     () -> isOn(TestSwitch.VOICES), () -> run("test " + TestSwitch.VOICES.word())),
                 button("Dig blocks", withCommand("The left button breaks blocks in battle mode", "test blocks"),
                     TestTools::noCommands, BattleDig::isOn, BattleDig::flip)))
-            .row("Dodge", List.of(
-                forSorcerers(serverSwitch("Perfect dodge", TestSwitch.PERFECT_DODGE))))
+            .row("Defense", List.of(
+                forSorcerers(serverSwitch("Perfect dodge", TestSwitch.PERFECT_DODGE)),
+                forSorcerers(serverSwitch("Answer stance", TestSwitch.ANSWER_STANCE))))
             .row("Skill key", List.of(
                 forSorcerers(serverSwitch("Outburst", TestSwitch.OUTBURST)),
                 forSorcerers(serverSwitch("Thorns", TestSwitch.THORNS)),

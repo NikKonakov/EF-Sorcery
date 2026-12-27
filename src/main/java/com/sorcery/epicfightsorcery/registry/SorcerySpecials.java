@@ -55,6 +55,12 @@ public final class SorcerySpecials {
     private SorcerySpecials() {}
 
     public static AnimationAccessor<SpecialAnimation> RETURN_BLOW;
+    /** Base waits behind his forearms for a blow; when none comes he lowers them and stands open. */
+    public static AnimationAccessor<StanceAnimation> ANSWER_STANCE;
+    /** He has caught one: it presses his forearms down and him onto the rear foot. Its end is the picture out of which he strikes. */
+    public static AnimationAccessor<ActionAnimation> ANSWER_CATCH;
+    /** Then the drawing of {@link #RETURN_BLOW} from that picture on: the three blows without the short block before them. */
+    public static AnimationAccessor<SpecialAnimation> RETURN_BLOW_AFTER_THE_CATCH;
     /** Base, standing: one long bound, and both palms send everybody in front of him away. */
     public static AnimationAccessor<SpecialAnimation> TWO_HAND_PUSH;
     /** The same with somebody right there: he gathers and steps in once. From the stamp on it is the same drawing. */
@@ -297,6 +303,8 @@ public final class SorcerySpecials {
     // And files of ours that two clips play.
     private static final String FLIPPED_FILE = "biped/skill/flipped_over_an_arm";
     private static final String DIES_FLIPPED_ID = "biped/skill/dies_flipped_over_an_arm";
+    private static final String RETURN_BLOW_FILE = "biped/skill/divergent_fist_b_three_blows";
+    private static final String RETURN_BLOW_AFTER_ID = "biped/skill/divergent_fist_b_three_blows_after_the_catch";
     private static final String CHASE_MISS_FILE = "biped/skill/chase_b_forward_miss";
     private static final String CHASE_FORWARD_MISS_ID = "biped/skill/chase_b_forward_leap_miss";
     private static final String CHASE_FORWARD_FILE = "biped/skill/chase_b_forward";
@@ -314,7 +322,7 @@ public final class SorcerySpecials {
     /** Called once, after every other clip of the mod, so that none of their ids moves. */
     static void build(AnimationBuilder builder) {
         // --- Plain style ---
-        RETURN_BLOW = builder.nextAccessor("biped/skill/divergent_fist_b_three_blows", PlainSpecials::returnBlow);
+        RETURN_BLOW = builder.nextAccessor(RETURN_BLOW_FILE, PlainSpecials::returnBlow);
         GUARD_CRASH = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_charge", PlainSpecials::guardCrash);
         // The arms fly open and he falls forward over his feet until he catches himself.
         GUARD_CRASH_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_charge_miss", clip ->
@@ -580,5 +588,11 @@ public final class SorcerySpecials {
             FoldingSpecials.leapToTheNext(clip).setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_FORWARD_FILE));
         DRIVEN_DOWN_ALIVE = builder.nextAccessor(DRIVEN_DOWN_ALIVE_ID, clip -> HeavyImpact.foldsFirst(SpecialFalls.staysAtTheFist(
             SpecialFalls.bounced(clip).setResourceLocation(EpicFightSorcery.MOD_ID, DRIVEN_FILE)), SpecialFalls.HANGS_AT_THE_BROW, SpecialHit.CHASE_HEADBUTT));
+
+        // --- Plain style, with "sneak" held ---
+        ANSWER_STANCE = builder.nextAccessor("biped/skill/divergent_fist_b_answer_stance", PlainSpecials::answerStance);
+        ANSWER_CATCH = builder.nextAccessor("biped/skill/divergent_fist_b_answer_catch", PlainSpecials::answerCatch);
+        RETURN_BLOW_AFTER_THE_CATCH = builder.nextAccessor(RETURN_BLOW_AFTER_ID, clip ->
+            PlainSpecials.returnBlowAfterTheCatch(clip).setResourceLocation(EpicFightSorcery.MOD_ID, RETURN_BLOW_FILE));
     }
 }

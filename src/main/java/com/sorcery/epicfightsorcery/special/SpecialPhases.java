@@ -23,6 +23,8 @@ public enum SpecialPhases {
     AXE_KICK("axeKick", new Lengths(0.55F, 0.12F, 0.40F, 0.60F, 0.95F)),
     /** Not named "returnBlow" or "returnSeries" in the config: a file with the times of before would play its last wind-up too fast. */
     RETURN_BLOW("returnHeavy", new Lengths(0.60F, 1.00F, 0.30F, 0.50F, 0.80F)),
+    /** The stance before it. Its attack is the time in which he catches a blow; the endlag comes when nobody struck. */
+    ANSWER_STANCE("answerStance", new Lengths(0.20F, 1.05F, 0.50F, 0.50F, 0.50F)),
     /**
      * Roll, hands on the floor and kick in one. On his feet again after a hit; after a miss he lies on his belly. Not "backKick", and below not "liverBlow"
      * and "sideSweep": a file with the times of the ones that hardly left the line would play these too fast.
@@ -152,7 +154,7 @@ public enum SpecialPhases {
 
     /** False for a movement that strikes nobody or cannot fail: it has one endlag, whatever comes of it. */
     public boolean canFail() {
-        return this != GROUND_WAVE && this != COUNTER_STANCE && this != VANISHING_SPRINT;
+        return this != GROUND_WAVE && this != COUNTER_STANCE && this != ANSWER_STANCE && this != VANISHING_SPRINT;
     }
 
     /** True for a move out of a sprint that covers ground ({@code attackBlocks} in the config). */

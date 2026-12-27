@@ -57,6 +57,7 @@ public final class SpecialClips {
             case FLYING_KICK -> new Clips(SorcerySpecials.FLYING_KICK, SorcerySpecials.FLYING_KICK_MISS, PlainSpecials.FLYING_KICKED);
             case AXE_KICK -> new Clips(SorcerySpecials.AXE_KICK, SorcerySpecials.AXE_KICK_MISS, PlainSpecials.AXE_KICKED);
             case RETURN_BLOW -> new Clips(SorcerySpecials.RETURN_BLOW);
+            case ANSWER_STANCE -> new Clips(SorcerySpecials.ANSWER_STANCE);
             case BACK_KICK -> new Clips(SorcerySpecials.backKickRight, SorcerySpecials.backKickLeft);
             case GUARD_CRASH -> new Clips(SorcerySpecials.GUARD_CRASH, SorcerySpecials.GUARD_CRASH_MISS, PlainSpecials.CRASH_MISSED);
             case FINAL_BLOW -> new Clips(SorcerySpecials.FINAL_BLOW);

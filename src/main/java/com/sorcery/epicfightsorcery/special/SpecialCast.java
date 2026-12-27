@@ -27,7 +27,7 @@ public final class SpecialCast {
         MOVE,
         /** The slide touched somebody: the kick. */
         KICK,
-        /** The Powerhouse was braced, or the Brawler in his stance, and somebody has struck at him: the answer. */
+        /** The Powerhouse was braced, or the Brawler in his stance, and somebody has struck at him: the answer. For Base's stance: he has caught the blow ({@link AnswerStance}). */
         ANSWER,
         /** The Trickster has pushed off the enemy with energy, and the long rush carries him back. */
         RUSH,
@@ -139,7 +139,10 @@ public final class SpecialCast {
     boolean outOfARun;
     /** The Trickster stands on the floor when his storm of kicks begins: a clip of its own, in which he hops up to the first kick. */
     boolean hopsUp;
-    /** Somebody is near: another drawing of the same move. Base pushes with one step in place of three, and out of a run he gathers in place of running. With Focus also the drawing for whom the Trickster has chosen ({@link TricksterForms}). */
+    /**
+     * Another clip of the same move. Somebody is near: Base pushes with one step in place of three, and out of a run he gathers in place of running. Or
+     * Return Blow goes on out of the caught blow of his stance. With Focus also the drawing for whom the Trickster has chosen ({@link TricksterForms}).
+     */
     @Nullable AnimationAccessor<SpecialAnimation> near;
     /** The cartwheel in the middle of a series: the enemy staggers beside him, and this ordinary hit comes next ({@link FollowUps#extendsTheSeries}). */
     boolean extendsTheSeries;

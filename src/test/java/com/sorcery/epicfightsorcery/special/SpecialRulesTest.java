@@ -27,7 +27,7 @@ class SpecialRulesTest {
     private static final float CLOSE = 0.0001F;
 
     /**
-     * The author: "sneak" gives two styles their counter, from standing and while a series runs, and "back" never does. A side key gives every style
+     * The author: "sneak" gives three styles their counter, from standing and while a series runs, and "back" never does. A side key gives every style
      * its move for the side while a series runs. From standing it has nothing of its own, because in a fight he walks to the side and back all the time.
      */
     @Test
@@ -41,7 +41,8 @@ class SpecialRulesTest {
             };
             Optional<SpecialMove> plain = SpecialRules.pick(style, Situation.STANDING);
             Optional<SpecialMove> stance = style == FightingStyle.STEP_IN ? Optional.of(SpecialMove.COUNTER_BARRAGE)
-                : style == FightingStyle.BRACED ? Optional.of(SpecialMove.BRACE_ANSWER) : plain;
+                : style == FightingStyle.BRACED ? Optional.of(SpecialMove.BRACE_ANSWER)
+                : style == FightingStyle.DIVERGENT ? Optional.of(SpecialMove.ANSWER_STANCE) : plain;
             for (Situation situation : Situation.values()) {
                 for (ChaseRules.Held held : ChaseRules.Held.values()) {
                     Optional<SpecialMove> expected = situation != Situation.STANDING ? SpecialRules.pick(style, situation) : switch (held) {
