@@ -512,6 +512,8 @@ final class BrawlerForms {
             }
             // Has the first hook filled the gauge, then the second one is a Black Flash, and the Focus stays.
             if (Strengthened.leavesItToTheBlackFlash(player, cast) || pays(player, cast, price(player, cast)) > 0.0F) {
+                // For the second hook a press after the first one is a press before its blow.
+                cast.energyCameAfterTheBlow &= !Strengthened.makesTheSecondHookABlackFlash(player, cast);
                 SpecialMoves.goesOnAs(patch, SpecialMove.LIVER_BLOW, met, 0.0F, new FromBehind());
             }
         }

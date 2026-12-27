@@ -128,6 +128,8 @@ public final class BlackFlash {
 
     /** Testers whose answer to a shot is never one. */
     private static final Testers SHOT_OFF_FOR_TEST = new Testers();
+    /** Testers whose second Liver Blow is none when Focus was pressed only after the first. */
+    private static final Testers SECOND_HOOK_OFF_FOR_TEST = new Testers();
     /** Testers whose specials are one without Focus too. */
     private static final Testers WITHOUT_FOCUS_FOR_TEST = new Testers();
 
@@ -168,6 +170,15 @@ public final class BlackFlash {
      */
     static boolean comesFromBehind(ServerPlayer player, SpecialCast cast) {
         return !SHOT_OFF_FOR_TEST.has(player) && Strengthened.leavesItToTheBlackFlash(player, cast);
+    }
+
+    /** For {@code testui/TestSwitch}. */
+    public static boolean isSecondHookOffForTest(ServerPlayer player) {
+        return SECOND_HOOK_OFF_FOR_TEST.has(player);
+    }
+
+    public static void toggleSecondHookForTest(ServerPlayer player) {
+        SECOND_HOOK_OFF_FOR_TEST.toggle(player);
     }
 
     /** For {@code testui/TestSwitch}. */

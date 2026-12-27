@@ -34,6 +34,7 @@ import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
 import com.sorcery.epicfightsorcery.special.TurnRound;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -1226,6 +1227,63 @@ public final class CartwheelGameTests {
             if (!right) {
                 wrong.add("gauge full before " + before + ": a Black Flash " + marked + " at hook " + flashAt[0] + " of " + blows[0] + ", Focus then " + focus[0]
                     + ", late impacts " + impacts);
+            }
+        }
+        succeed(helper, wrong);
+    }
+
+    /**
+     * The gauge is full, and Focus is pressed only when the first hook has landed: the second one comes, is the Black Flash and takes the Focus. With the switch
+     * of the test menu off it takes the Focus too and is an ordinary hook, and the gauge stays full. Without a full gauge it is ordinary as well.
+     */
+    @GameTest(template = "empty")
+    public static void focusAfterTheFirstHookMakesTheSecondTheBlackFlash(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        List<String> wrong = new ArrayList<>();
+        for (String how : List.of("as usual", "switched off", "gauge not full")) {
+            Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, false, 1.2).withEnergy(StyleStep.BLACK_FLASH);
+            TestPlayers.letTheEnergyKeyGo(wheel.player);
+            wheel.patch.toEpicFightMode(false);
+            FlashGauge.forget(wheel.player);
+            boolean isFull = !how.equals("gauge not full");
+            boolean isOff = how.equals("switched off");
+            if (isFull) {
+                fillTheGauge(wheel.player);
+            } else {
+                SorceryPlayers.get(wheel.player).setFlow(0.0F);
+            }
+            if (isOff) {
+                TestSwitch.SECOND_HOOK.flip(wheel.player);
+            }
+            int[] blows = {0};
+            float[] health = {wheel.enemy.getHealth()};
+            boolean[] marked = {false, false};
+            wheel.play(tick -> {
+                if (wheel.enemy.getHealth() < health[0]) {
+                    health[0] = wheel.enemy.getHealth();
+                    blows[0]++;
+                    if (blows[0] <= 2) {
+                        marked[blows[0] - 1] = wheel.enemy.hasEffect(SorceryEffects.BLACK_FLASH_MARK) || isFull && SorceryPlayers.get(wheel.player).getFlow() < 0.5F;
+                    }
+                    if (blows[0] == 1) {
+                        FocusCharge.setKeyHeld(wheel.player, true);
+                    }
+                }
+            });
+            float gauge = SorceryPlayers.get(wheel.player).getFlow();
+            float focus = wheel.focus();
+            int impacts = DivergentFist.waiting(wheel.player);
+            if (isOff) {
+                TestSwitch.SECOND_HOOK.flip(wheel.player);
+            }
+            wheel.patch.toVanillaMode(false);
+            FlashGauge.forget(wheel.player);
+            boolean flashes = isFull && !isOff;
+            boolean right = blows[0] == 2 && !marked[0] && marked[1] == flashes && focus < 0.5F && impacts == 0 && (!isFull || flashes == gauge < 0.5F);
+            check(right, wheel, wrong);
+            if (!right) {
+                wrong.add(how + ": " + blows[0] + " hooks, a Black Flash with the first " + marked[0] + ", with the second " + marked[1] + ", gauge " + gauge
+                    + ", Focus " + focus + ", late impacts " + impacts);
             }
         }
         succeed(helper, wrong);

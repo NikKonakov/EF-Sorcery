@@ -197,13 +197,17 @@ public final class FlashBlowsGameTests {
         FormFight.done(helper, wrong);
     }
 
-    /** Focus pressed before the blow makes it a Black Flash. Pressed when it has landed it brings the second hook, and that is none. */
+    /**
+     * Focus pressed before the blow makes it a Black Flash. Pressed when it has landed it brings the second hook, and with the switch of the test menu off that
+     * is none. How it is with the switch on, {@code CartwheelGameTests} shows, where he goes round the enemy.
+     */
     @GameTest(template = "empty")
     public static void focusPressedAfterTheBlowBringsNoBlackFlash(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (boolean after : new boolean[] {false, true}) {
             FormFight fight = fight(helper, FightingStyle.STEP_IN).withAFullGauge();
             TestPlayers.letTheEnergyKeyGo(fight.player);
+            TestSwitch.SECOND_HOOK.flip(fight.player);
             Mob husk = fight.with(EntityType.HUSK, 1.0, 0.0);
             boolean[] pressed = {false};
             fight.starts(SpecialMove.LIVER_BLOW).goesOn(FormFight.TICKS, tick -> {
@@ -212,6 +216,7 @@ public final class FlashBlowsGameTests {
                     FocusCharge.setKeyHeld(fight.player, true);
                 }
             });
+            TestSwitch.SECOND_HOOK.flip(fight.player);
             float gauge = SorceryPlayers.get(fight.player).getFlow();
             boolean marked = husk.hasEffect(SorceryEffects.BLACK_FLASH_MARK);
             boolean right = after ? !marked && gauge >= 1.0F && fight.focus() < 0.999F : marked && gauge < 0.5F && fight.focus() == 1.0F;
@@ -261,6 +266,8 @@ public final class FlashBlowsGameTests {
     private static int flashesAt(GameTestHelper helper, Move move, int pressedIn, List<String> wrong) {
         FormFight fight = fight(helper, move.style()).withAFullGauge();
         TestPlayers.letTheEnergyKeyGo(fight.player);
+        // This is about the first blow of each.
+        TestSwitch.SECOND_HOOK.flip(fight.player);
         Mob husk = fight.with(EntityType.HUSK, move.ahead(), 0.0);
         int[] flash = {0};
         fight.starts(move.special()).goesOn(FormFight.TICKS, tick -> {
@@ -271,6 +278,7 @@ public final class FlashBlowsGameTests {
                 flash[0] = tick;
             }
         });
+        TestSwitch.SECOND_HOOK.flip(fight.player);
         float gauge = SorceryPlayers.get(fight.player).getFlow();
         boolean marked = husk.hasEffect(SorceryEffects.BLACK_FLASH_MARK);
         // A Black Flash leaves the Focus alone.

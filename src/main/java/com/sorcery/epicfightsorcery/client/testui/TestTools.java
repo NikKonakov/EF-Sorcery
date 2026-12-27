@@ -174,7 +174,8 @@ final class TestTools {
                 forSorcerers(serverSwitch("Needs Focus", TestSwitch.FLASH_FOCUS)),
                 forSorcerers(serverSwitch("Series end", TestSwitch.SERIES_FLASH)),
                 forSorcerers(serverSwitch("First flash", TestSwitch.FIRST_FLASH)),
-                forSorcerers(serverSwitch("At a shooter", TestSwitch.SHOT_FLASH))))
+                forSorcerers(serverSwitch("At a shooter", TestSwitch.SHOT_FLASH)),
+                forSorcerers(serverSwitch("Second hook", TestSwitch.SECOND_HOOK))))
             .row("Zone", List.of(
                 forSorcerers(serverSwitch("Zone", TestSwitch.ZONE)),
                 forSorcerers(serverSwitch("Zone rest", TestSwitch.ZONE_REST)),

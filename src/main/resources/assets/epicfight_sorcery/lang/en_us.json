@@ -251,6 +251,7 @@
   "book.epicfight_sorcery.moves.flash.stance": "At a full gauge its answer is a Black Flash, without Focus too",
   "book.epicfight_sorcery.moves.flash.focus": "At a full gauge it is a Black Flash instead, and the Focus stays",
   "book.epicfight_sorcery.moves.flash.series": "At a full gauge the last hit of the series is a Black Flash, if you tap %s as it lands",
+  "book.epicfight_sorcery.moves.flash.hook": "At a full gauge this hook is a Black Flash with Focus. Press Focus after it, and the second hook is one, but it takes the Focus",
   "book.epicfight_sorcery.moves.flash.rush": "At a full gauge the Long Rush out of it, with Focus, is a Black Flash",
   "book.epicfight_sorcery.moves.side_or_dodge": "after a hit or a side dodge",
   "book.epicfight_sorcery.moves.order.when": "When",

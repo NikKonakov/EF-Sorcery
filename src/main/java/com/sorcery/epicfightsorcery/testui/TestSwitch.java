@@ -156,7 +156,9 @@ public enum TestSwitch {
     STANCE_IN_FIGHT("fightstance", "Stance in a fight", "He gets into his stance each time you enter battle mode, also in the middle of a fight, where it gives and costs nothing. Off: in a fight only when it has Focus to give",
         player -> !FocusCharge.isStanceHiddenInAFightForTest(player), FocusCharge::toggleStanceInAFightForTest, FocusCharge::isStanceHiddenInAFightForTest),
     SERIES_ANEW("seriesanew", "Series from the start", "After a special that goes on with your series the series begins again with its first hit. Off: the hit comes that would have come without it",
-        player -> !SeriesAnew.isOffForTest(player), SeriesAnew::toggleForTest, SeriesAnew::isOffForTest);
+        player -> !SeriesAnew.isOffForTest(player), SeriesAnew::toggleForTest, SeriesAnew::isOffForTest),
+    SECOND_HOOK("secondhook", "Black Flash with the second hook", "Focus pressed after the Brawler's Liver Blow brings the second hook, and with a full gauge that one is a Black Flash and takes the Focus. Off: it is an ordinary hook, and the gauge stays full",
+        player -> !BlackFlash.isSecondHookOffForTest(player), BlackFlash::toggleSecondHookForTest, BlackFlash::isSecondHookOffForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

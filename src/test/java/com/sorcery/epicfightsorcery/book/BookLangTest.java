@@ -123,7 +123,7 @@ class BookLangTest {
             }
         }
         for (String text : List.of("hit", "special", "hold", "keys", "bare", "battle", "when", "side_or_dodge", "this_style", "attacks", "wind_up",
-                "hands_full", "empty_slot", "empty_slot_in_battle", "sort", "focus", "focus.impact", "focus.hold", "focus.press", "focus.on", "press", "press.slow", "flash", "flash.desc", "flash.focus", "flash.rush", "flash.stance")) {
+                "hands_full", "empty_slot", "empty_slot_in_battle", "sort", "focus", "focus.impact", "focus.hold", "focus.press", "focus.on", "press", "press.slow", "flash", "flash.desc", "flash.focus", "flash.hook", "flash.rush", "flash.stance")) {
             keys.add("book.epicfight_sorcery.moves." + text); // client/book/MovesView and MoveOrderMenu
         }
         keys.add("book.epicfight_sorcery.moves.in_the_zone");

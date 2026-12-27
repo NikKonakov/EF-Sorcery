@@ -135,10 +135,19 @@ public final class Strengthened {
     /**
      * Only a strengthened special is a Black Flash (the author: "not just an ordinary move"), but for the answer out of a stance that waits for a blow: there
      * he has spent his strength already, and it comes by itself. Everywhere else Focus counts here for as long as it still counts for the
-     * blow itself; pressed after that blow it brings what follows, and a blow that follows is no Black Flash. The long rush is there only because of its energy.
+     * blow itself; pressed after that blow it brings what follows, and a blow that follows is no Black Flash, but for the second Liver Blow
+     * ({@link #makesTheSecondHookABlackFlash}). The long rush is there only because of its energy.
      */
     static boolean hasEnergyForABlackFlash(ServerPlayer player, SpecialCast cast) {
         return BlackFlash.comesWithoutFocusForTest(player) || cast.answersACaughtBlow || cast.move != null && cast.move.waitsForABlow() || cast.withEnergy && (cast.part == SpecialCast.Part.RUSH || !cast.energyCameAfterTheBlow);
+    }
+
+    /**
+     * He has called the Focus only after the first Liver Blow, and paid for the second: with a full gauge that one is the Black Flash (the author, Dec 27, of
+     * this follow-up alone). He has seen the first one land by then, so unlike every other Black Flash this one takes its Focus.
+     */
+    static boolean makesTheSecondHookABlackFlash(ServerPlayer player, SpecialCast cast) {
+        return cast.move == SpecialMove.LIVER_BLOW && !BlackFlash.isSecondHookOffForTest(player) && wouldBeABlackFlash(player, cast);
     }
 
     /** The same just before a blow takes this one's health: is the new part of any use against him? If not, the form steps back here. */
