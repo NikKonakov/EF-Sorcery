@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.testui;
 import com.sorcery.epicfightsorcery.client.BrawlerColour;
 import com.sorcery.epicfightsorcery.client.ShoulderCamera;
 import com.sorcery.epicfightsorcery.client.ShoulderView;
+import com.sorcery.epicfightsorcery.client.StanceEntries;
 import com.sorcery.epicfightsorcery.client.StillInTheStance;
 import com.sorcery.epicfightsorcery.client.ZoneMusic;
 import com.sorcery.epicfightsorcery.client.book.SorceryBookScreen;
@@ -191,7 +192,8 @@ final class TestTools {
                 forSorcerers(serverSwitch("Perfect dodge", TestSwitch.PERFECT_DODGE)),
                 forSorcerers(serverSwitch("Answer stance", TestSwitch.ANSWER_STANCE)),
                 forSorcerers(serverSwitch("Energy block", TestSwitch.BLOCK_ENERGY)),
-                StillInTheStance.SWITCH.button()))
+                StillInTheStance.SWITCH.button(),
+                StanceEntries.SWITCH.button()))
             .row("Skill key", List.of(
                 forSorcerers(serverSwitch("Outburst", TestSwitch.OUTBURST)),
                 forSorcerers(serverSwitch("Thorns", TestSwitch.THORNS)),

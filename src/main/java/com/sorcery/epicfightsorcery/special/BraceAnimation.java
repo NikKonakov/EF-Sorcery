@@ -2,11 +2,15 @@ package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
+import javax.annotation.Nullable;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.EntityState;
+import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.gameasset.Armatures;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * The Powerhouse stands braced and waits for a blow. It is no attack: when nobody strikes he gets up and is free. How long he gets up depends on whether he
@@ -17,6 +21,8 @@ public class BraceAnimation extends ActionAnimation implements StandsStill {
 
     private final float from;
     private final float until;
+    @Nullable
+    private AnimationAccessor<? extends StaticAnimation> shortEntry;
 
     /**
      * @param from  he has set himself: from here on a blow is answered
@@ -36,6 +42,18 @@ public class BraceAnimation extends ActionAnimation implements StandsStill {
                 : now < until ? SpecialRules.speedOfTheWait(now, from, until, SorceryConfig.SPECIAL.braceWaitSeconds.get().floatValue())
                 : SpecialTiming.outcomeOf(patch) == BlowOutcome.MISSED
                     ? SpecialRules.speedOfTheWait(now, until, free, SorceryConfig.SPECIAL.braceOpenSeconds.get().floatValue()) : 1.0F);
+    }
+
+    /** @param clip the way into the stance as it was before it was drawn, for {@link StanceEntry} */
+    public BraceAnimation withShortEntry(AnimationAccessor<? extends StaticAnimation> clip) {
+        this.shortEntry = clip;
+        return this;
+    }
+
+    @Override
+    public Pose getPoseByTime(LivingEntityPatch<?> patch, float time, float partialTicks) {
+        Pose before = StanceEntry.asBefore(this, shortEntry, patch, time, partialTicks);
+        return before != null ? before : super.getPoseByTime(patch, time, partialTicks);
     }
 
     /** Would a blow be answered at this moment of the clip? */

@@ -57,6 +57,9 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> RETURN_BLOW;
     /** Base waits behind his forearms for a blow; when none comes he lowers them and stands open. */
     public static AnimationAccessor<StanceAnimation> ANSWER_STANCE;
+    /** The first pictures of {@link #ANSWER_STANCE} and of {@link #BRACE} as they were before the way into them was drawn: for the test menu only. */
+    static AnimationAccessor<ActionAnimation> ANSWER_STANCE_SHORT_ENTRY;
+    static AnimationAccessor<ActionAnimation> BRACE_SHORT_ENTRY;
     /** He has caught one: it presses his forearms down and him onto the rear foot. Its end is the picture out of which he strikes. */
     public static AnimationAccessor<ActionAnimation> ANSWER_CATCH;
     /** Then the drawing of {@link #RETURN_BLOW} from that picture on: the three blows without the short block before them. */
@@ -454,7 +457,8 @@ public final class SorcerySpecials {
         SIDE_SWEEP_LEFT = builder.nextAccessor("biped/skill/planted_b_clear_l", clip -> BracedSpecials.sweepsOneSide(clip, true));
         SIDE_SWEEP_RIGHT_MISS = builder.nextAccessor("biped/skill/planted_b_clear_r_miss", clip -> BracedSpecials.dragsHimRound(clip, false));
         SIDE_SWEEP_LEFT_MISS = builder.nextAccessor("biped/skill/planted_b_clear_l_miss", clip -> BracedSpecials.dragsHimRound(clip, true));
-        BRACE = builder.nextAccessor("biped/skill/planted_b_brace", clip -> new BraceAnimation(BLEND, clip, BracedSpecials.BRACE_IS_SET, BracedSpecials.BRACE_LETS_GO, 1.450F));
+        BRACE = builder.nextAccessor("biped/skill/planted_b_brace", clip -> new BraceAnimation(BLEND, clip, BracedSpecials.BRACE_IS_SET, BracedSpecials.BRACE_LETS_GO, 1.450F)
+            .withShortEntry(BRACE_SHORT_ENTRY));
         BRACE_ANSWER_STRIKE = builder.nextAccessor("biped/skill/planted_b_brace_answer", BracedSpecials::braceAnswerStrike);
         BRACE_ANSWER_MISS = builder.nextAccessor("biped/skill/planted_b_brace_answer_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.BRACE_ANSWER, 1.000F, 1.090F)));
@@ -597,5 +601,12 @@ public final class SorcerySpecials {
         ANSWER_CATCH = builder.nextAccessor("biped/skill/divergent_fist_b_answer_catch", PlainSpecials::answerCatch);
         RETURN_BLOW_AFTER_THE_CATCH = builder.nextAccessor(RETURN_BLOW_AFTER_ID, clip ->
             PlainSpecials.returnBlowAfterTheCatch(clip).setResourceLocation(EpicFightSorcery.MOD_ID, RETURN_BLOW_FILE));
+    }
+
+    /** Called once, after every other clip of the mod, for the same reason. */
+    static void buildShortEntries(AnimationBuilder builder) {
+        // The same kind of clip as the stance, or a dedicated server, on which the tests compare the two, would not read the picture.
+        ANSWER_STANCE_SHORT_ENTRY = builder.nextAccessor("biped/skill/divergent_fist_b_answer_stance_short_entry", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));
+        BRACE_SHORT_ENTRY = builder.nextAccessor("biped/skill/planted_b_brace_short_entry", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));
     }
 }

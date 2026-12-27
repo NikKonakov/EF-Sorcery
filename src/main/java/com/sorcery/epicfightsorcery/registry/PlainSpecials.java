@@ -141,7 +141,8 @@ public final class PlainSpecials {
     /** His forearms go up and he waits. With no blow by {@link #STANCE_CLOSES} they sink, and he tips forward onto the front foot and catches himself. */
     static StanceAnimation answerStance(AnimationAccessor<StanceAnimation> clip) {
         return new StanceAnimation(BLEND, clip,
-            SpecialTiming.of(SpecialPhases.ANSWER_STANCE, STANCE_LISTENS, STANCE_LISTENS, STANCE_CLOSES, 1.250F, 1.700F).movingOn());
+            SpecialTiming.of(SpecialPhases.ANSWER_STANCE, STANCE_LISTENS, STANCE_LISTENS, STANCE_CLOSES, 1.250F, 1.700F).movingOn())
+            .withShortEntry(SorcerySpecials.ANSWER_STANCE_SHORT_ENTRY);
     }
 
     /** The blow presses his forearms down and pushes him onto the rear foot. It plays as drawn. */

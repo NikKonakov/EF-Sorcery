@@ -576,11 +576,15 @@ final class PowerhouseForms {
                 return;
             }
             stillWaits = stillWaits < 0.0F ? SorceryConfig.STRENGTHENED.stanceWaitsSeconds.get().floatValue() : stillWaits;
-            float lasts = SorceryConfig.SPECIAL.braceWaitSeconds.get().floatValue();
+            // Only the stand itself comes again, not how he stamped himself into it.
+            float again = BracedSpecials.BRACE_STANDS;
+            float lasts = SorceryConfig.SPECIAL.braceWaitSeconds.get().floatValue()
+                * (BracedSpecials.BRACE_LETS_GO - again) / (BracedSpecials.BRACE_LETS_GO - BracedSpecials.BRACE_IS_SET);
             if (stillWaits > 0.0F && lasts > 0.0F) {
                 patch.playAnimationSynchronized(SorcerySpecials.BRACE,
-                    -VanishRules.waitsOnFrom(stillWaits, BracedSpecials.BRACE_IS_SET, BracedSpecials.BRACE_LETS_GO, lasts));
-                stillWaits = Math.max(0.0F, stillWaits - lasts);
+                    -VanishRules.waitsOnFrom(stillWaits, again, BracedSpecials.BRACE_LETS_GO, lasts));
+                // The blend back into the stand takes about a tick more than was left of the round before, and it is a part of the wait too.
+                stillWaits = Math.max(0.0F, stillWaits - lasts - A_TICK);
             }
         }
 

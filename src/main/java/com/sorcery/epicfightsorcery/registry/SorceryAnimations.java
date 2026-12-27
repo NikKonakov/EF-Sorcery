@@ -74,6 +74,8 @@ public final class SorceryAnimations {
             SorceryDefense.buildQuickDashes(builder);
             SorceryDefense.buildRicochets(builder);
             SorceryBodyClips.buildRubble(builder);
+            // For the test menu: the stances as they began before. Last again.
+            SorcerySpecials.buildShortEntries(builder);
         });
     }
 

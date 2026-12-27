@@ -82,6 +82,8 @@ public final class BracedSpecials {
     public static final float ANSWER_LANDS = 0.690F;
     /** In {@link SorcerySpecials#BRACE}: he has set himself, and he lets go. */
     public static final float BRACE_IS_SET = 0.260F;
+    /** In the same clip: he has stamped, risen again and stands. From here on nothing but his breath moves. */
+    public static final float BRACE_STANDS = 0.665F;
     public static final float BRACE_LETS_GO = 1.200F;
     /** In the clip of the sweep: with Focus the hand bites here, and the rake goes on from this picture. */
     public static final float RAKE_BITES = 0.750F;
