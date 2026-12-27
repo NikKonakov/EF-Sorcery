@@ -148,6 +148,8 @@ public final class SorceryDefense {
     private static final Map<DefenseMove, AnimationAccessor<DefenseStep>> SECOND = new EnumMap<>(DefenseMove.class);
     private static AnimationAccessor<DefenseStep> dashRound;
     private static final Map<FightingStyle, AnimationAccessor<DefenseStep>> QUICK_DASH = new EnumMap<>(FightingStyle.class);
+    /** A style's four clips of the Ricochet: left arm ahead, left arm to the side, then the same of the right one. */
+    private static final Map<FightingStyle, List<AnimationAccessor<GuardAnimation>>> SENDS_BACK = new EnumMap<>(FightingStyle.class);
     /** What {@link #put} knows of a style's dash, kept for {@link #buildQuickDashes}. */
     private static final Map<FightingStyle, DashParts> DASH_PARTS = new EnumMap<>(FightingStyle.class);
 
@@ -180,6 +182,26 @@ public final class SorceryDefense {
             quick.setResourceLocation(EpicFightSorcery.MOD_ID, dash.file());
             return quick;
         })));
+    }
+
+    /**
+     * The parry that sends a shot into an enemy ({@code energy/Ricochet}): the style's own parry, and then his palm drives after it.
+     *
+     * @param rightArm which arm does it
+     * @param aside    the enemy stands out to the side of that arm; else ahead of him
+     */
+    public static AnimationAccessor<GuardAnimation> sendsBack(FightingStyle style, boolean rightArm, boolean aside) {
+        return SENDS_BACK.get(style).get((rightArm ? 2 : 0) + (aside ? 1 : 0));
+    }
+
+    /** Called by the mod's one animation builder after every other clip, so that no other clip's id moves. Without the pause of a parry, as every stopped shot. */
+    static void buildRicochets(AnimationBuilder builder) {
+        for (FightingStyle style : CLIPS.keySet()) {
+            String name = "biped/skill/" + SorceryStandardMotions.filePrefix(style) + "_b_return_";
+            SENDS_BACK.put(style, List.of(
+                builder.nextAccessor(name + "l", clip -> stoppedBlow(clip)), builder.nextAccessor(name + "l_side", clip -> stoppedBlow(clip)),
+                builder.nextAccessor(name + "r", clip -> stoppedBlow(clip)), builder.nextAccessor(name + "r_side", clip -> stoppedBlow(clip))));
+        }
     }
 
     /** What Folding does when he dashes or dodges again right after a dash or a dodge, and does not go {@link #dashRound round} anybody. On the slant it is the one aside. */

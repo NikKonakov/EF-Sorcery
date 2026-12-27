@@ -108,7 +108,7 @@ public final class DefenseGameTests {
     private static final int MORE_TICKS_THAN_ANY_CLIP = 60;
     private static final float TICK = 0.05F;
     /** Health of a mob that is to live through everything. */
-    private static final float TOUGH = 200.0F;
+    static final float TOUGH = 200.0F;
     /** A crowd: Epic Fight lets nothing hit him for so long after a blocked blow. */
     private static final int TICKS_BETWEEN_BLOWS = 10;
 
@@ -1127,7 +1127,7 @@ public final class DefenseGameTests {
     }
 
     /** Somebody with his guard up, on a floor wide enough for a dodge. @param parry the next hit is parried, else it is a plain block */
-    private static ServerPlayerPatch shotAt(GameTestHelper helper, FightingStyle style, boolean parry) {
+    static ServerPlayerPatch shotAt(GameTestHelper helper, FightingStyle style, boolean parry) {
         ServerPlayerPatch patch = fighter(helper, "sorcery_defense_shot", style);
         ServerPlayer player = patch.getOriginal();
         floor(player, true);
@@ -1142,7 +1142,7 @@ public final class DefenseGameTests {
     }
 
     /** @param ahead blocks in front of the player; it flies at him */
-    private static Projectile shot(GameTestHelper helper, EntityType<? extends Projectile> type, Mob shooter, ServerPlayer player, double ahead) {
+    static Projectile shot(GameTestHelper helper, EntityType<? extends Projectile> type, Mob shooter, ServerPlayer player, double ahead) {
         Projectile shot = type.create(helper.getLevel());
         shot.setOwner(shooter);
         shot.setPos(player.position().add(0.0, 1.2, ahead));
@@ -1152,12 +1152,12 @@ public final class DefenseGameTests {
     }
 
     /** One tick of the player's, in which he looks for shots. */
-    private static void looksOut(ServerPlayer player) {
+    static void looksOut(ServerPlayer player) {
         NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
     }
 
     /** The game's own question before a shot hits. @return true if it does not hit */
-    private static boolean impact(Projectile shot, ServerPlayer player) {
+    static boolean impact(Projectile shot, ServerPlayer player) {
         return EventHooks.onProjectileImpact(shot, new EntityHitResult(player));
     }
 
@@ -1210,7 +1210,7 @@ public final class DefenseGameTests {
         helper.succeed();
     }
 
-    private static Mob toughZombie(GameTestHelper helper, double ahead) {
+    static Mob toughZombie(GameTestHelper helper, double ahead) {
         return toughMob(helper, EntityType.ZOMBIE, 0.0, ahead);
     }
 

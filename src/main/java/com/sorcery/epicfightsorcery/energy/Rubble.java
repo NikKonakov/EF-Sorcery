@@ -88,7 +88,7 @@ public final class Rubble {
     // The form
     // =====================================================================
 
-    /** Which form this player throws. One block for everybody: the big chunk is to be won by hits with one block (roadmap question 315), and until that is built only a tester has it. */
+    /** Which form this player throws. One block for everybody: the big chunk is to be won by hits with one block (roadmap question 317), and until that is built only a tester has it. */
     public static RubbleForm formOf(ServerPlayer player) {
         return isChunkForTest(player) ? RubbleForm.CHUNK : RubbleForm.BLOCK;
     }
@@ -323,7 +323,7 @@ public final class Rubble {
     }
 
     /** Not himself, not his own animals and friends, and no player he must not hurt. */
-    private static boolean mayHurt(ServerPlayer player, LivingEntity other) {
+    static boolean mayHurt(ServerPlayer player, LivingEntity other) {
         return other != player && other.isAlive() && !other.isSpectator() && !other.isAlliedTo(player) && other.getVehicle() != player
             && !(other instanceof TamableAnimal pet && pet.isOwnedBy(player)) && !(other instanceof Player rival && !player.canHarmPlayer(rival));
     }

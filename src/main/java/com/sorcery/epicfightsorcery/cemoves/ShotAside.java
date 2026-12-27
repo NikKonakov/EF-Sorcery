@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.cemoves;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
+import com.sorcery.epicfightsorcery.energy.Ricochet;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
@@ -20,6 +21,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -39,6 +41,8 @@ import yesman.epicfight.world.entity.DodgeLocationIndicator;
  * The stopping itself is that of every blow: the shot runs through Epic Fight's guard ({@link CeGuardSkill#guard}) as if it had hit. So a
  * parry is free and fills the Focus, a block costs stamina, and without stamina the guard breaks. From the side and from behind he is hit
  * as before. With a weapon in hand, and for the kinds of shot in {@link SorceryTags#NOT_WAVED_ASIDE}, all is as it was.
+ * <p>
+ * With the skill key on, a parried shot flies into the nearest enemy instead ({@link Ricochet}).
  * <p>
  * It happens in two steps. A few ticks before the shot would hit it goes through the guard and his movement begins ({@link #lookOut}): the
  * clips need that time to get the arm up or him out of the line. When it is there it does not hit him ({@link #beforeItHits}), and if his arm
@@ -91,7 +95,7 @@ final class ShotAside {
     static void init() {
         EpicFightEventHooks.Entity.HIT_BY_PROJECTILE.registerEvent(ShotAside::beforeItHits);
         NeoForge.EVENT_BUS.addListener(ShotAside::lookOut);
-        NeoForge.EVENT_BUS.addListener(ShotAside::beforeItHitsWhereHeWas);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, ShotAside::itHitsNothing);
     }
 
     /** Is this the shot that goes through his guard now? */
@@ -117,15 +121,15 @@ final class ShotAside {
             return;
         }
         for (Projectile shot : player.level().getEntitiesOfClass(Projectile.class, player.getBoundingBox().inflate(SEES))) {
-            if (!STOPPED.containsKey(shot) && isGuardedFrom(patch, shot) && isThereIn(shot, player) <= readyIn(patch)) {
+            if (!STOPPED.containsKey(shot) && isGuardedFrom(patch, shot) && isThereIn(shot, player) <= readyIn(patch, shot)) {
                 meets(patch, shot);
             }
         }
     }
 
-    private static int readyIn(ServerPlayerPatch patch) {
+    private static int readyIn(ServerPlayerPatch patch, Projectile shot) {
         boolean dodges = StyleDodgeSkill.styleOf(patch).filter(StyleDefense::dodgesShots).isPresent();
-        return dodges && isParriedNow(patch.getOriginal()) ? DODGES_IN : READY_IN;
+        return dodges && isParriedNow(patch.getOriginal()) && !Ricochet.comes(patch.getOriginal(), shot) ? DODGES_IN : READY_IN;
     }
 
     private static boolean isParriedNow(ServerPlayer player) {
@@ -157,7 +161,7 @@ final class ShotAside {
     private static boolean isGuardedFrom(ServerPlayerPatch patch, Projectile shot) {
         ServerPlayer player = patch.getOriginal();
         if (!SorceryConfig.GUARD.shotsWavedAside.get() || !(patch.getHoldingSkill() instanceof CeGuardSkill) || player.getAbilities().invulnerable
-                || shot.getOwner() == player || shot.getType().is(SorceryTags.NOT_WAVED_ASIDE) || StyleDodgeSkill.styleOf(patch).isEmpty()) {
+                || shot.getOwner() == player || Ricochet.isHeld(shot) || shot.getType().is(SorceryTags.NOT_WAVED_ASIDE) || StyleDodgeSkill.styleOf(patch).isEmpty()) {
             return false;
         }
         // "From the front" is measured by where he looks.
@@ -178,7 +182,7 @@ final class ShotAside {
         } finally {
             met = null;
         }
-        boolean passes = StyleDefense.letsTheShotPass(patch);
+        boolean passes = !Ricochet.hasTaken(shot) && StyleDefense.letsTheShotPass(patch);
         STOPPED.put(shot, new Stopped(player.getUUID(), parried, passes));
         if (parried && passes) {
             // Otherwise when it meets the arm.
@@ -205,13 +209,21 @@ final class ShotAside {
         }
         event.cancel();
         if (!stopped.passes() && SENT_OFF.put(shot, true) == null) {
-            goesOff(shot, patch, stopped.parried());
+            Optional<Vec3> arm = Ricochet.turnsRound(patch, shot);
+            if (arm.isPresent()) {
+                // From here on it is a shot of his own, which others may stop.
+                STOPPED.remove(shot);
+                SENT_OFF.remove(shot);
+                ParrySign.show(player, shot, arm.get());
+            } else {
+                goesOff(shot, patch, stopped.parried());
+            }
         }
     }
 
-    /** A dodge leaves something behind by which Epic Fight sees that a blow would have met him. A shot he has parried flies on through it. */
-    private static void beforeItHitsWhereHeWas(ProjectileImpactEvent event) {
-        if (STOPPED.containsKey(event.getProjectile()) && event.getRayTraceResult() instanceof EntityHitResult hit
+    /** A dodge leaves something behind by which Epic Fight sees that a blow would have met him. A shot he has parried flies on through it. And one that turns round at an arm hits nothing at all. */
+    private static void itHitsNothing(ProjectileImpactEvent event) {
+        if (Ricochet.isHeld(event.getProjectile()) || STOPPED.containsKey(event.getProjectile()) && event.getRayTraceResult() instanceof EntityHitResult hit
                 && hit.getEntity() instanceof DodgeLocationIndicator) {
             event.setCanceled(true);
         }

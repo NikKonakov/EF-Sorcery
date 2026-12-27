@@ -41,6 +41,10 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue redirectSeconds;
     public final ModConfigSpec.DoubleValue redirectStunSeconds;
 
+    public final ModConfigSpec.BooleanValue ricochetOn;
+    public final ModConfigSpec.DoubleValue ricochetPrice;
+    public final ModConfigSpec.DoubleValue ricochetReach;
+
     public final ModConfigSpec.BooleanValue pierceOn;
     public final ModConfigSpec.DoubleValue piercePrice;
     public final ModConfigSpec.DoubleValue pierceShare;
@@ -76,7 +80,7 @@ public final class EnergySkillsConfig {
 
         builder.comment("The skills of cursed energy: what the violet bar is spent on. Every price is a share of the full bar, 0 to 1.",
             "All numbers are first values and not balanced yet. With too little energy a skill does not come, and nothing is taken.",
-            "Outburst, Thorns, Quick legs, Pierce, the Rubble and the Redirect come only while the skill key is held (mouse button 5 by default): it is a key of its own,",
+            "Outburst, Thorns, Quick legs, Ricochet, Pierce, the Rubble and the Redirect come only while the skill key is held (mouse button 5 by default): it is a key of its own,",
             "not the energy key, and with energyKey.toggle a press switches it on and the next press off.").push("energySkills");
         refillPauseSeconds = file.track(builder
             .comment("Seconds after a payment in which the bar does not refill by itself. Hits still fill it.")
@@ -178,6 +182,19 @@ public final class EnergySkillsConfig {
         redirectStunSeconds = file.track(builder
             .comment("Seconds the one who took the blow staggers.")
             .defineInRange("redirectStunSeconds", 0.6, 0.0, 10.0));
+        builder.pop();
+
+        builder.comment("Ricochet: a parry of an arrow, or of something thrown like a snowball, with the skill key on sends it into the nearest enemy in front of him.",
+            "It is as fast as it came. Such a parry does not fill the Focus. With nobody there the shot goes aside and nothing is paid.").push("ricochet");
+        ricochetOn = file.track(builder
+            .comment("false = Sorcerers do not have this skill.")
+            .define("ricochetOn", true));
+        ricochetPrice = file.track(builder
+            .comment("Its price for one shot that flies back, as a share of the full bar: 0.1 = a tenth.")
+            .defineInRange("ricochetPrice", 0.1, 0.0, 1.0));
+        ricochetReach = file.track(builder
+            .comment("Blocks to the farthest enemy it is sent to.")
+            .defineInRange("ricochetReach", 16.0, 0.0, 64.0));
         builder.pop();
 
         builder.comment("Pierce: an ordinary attack with the skill key on goes through the enemy it hits, and the enemies beside him take a small share of it.",

@@ -449,6 +449,13 @@ public final class StyleDefense {
         return Optional.of(clips.wave(onTheRight));
     }
 
+    /** Server. He meets this shot with an arm: with the right one? It is that of the side the shot comes to; straight at him, the other one than last time. */
+    public static boolean isMetOnTheRight(ServerPlayerPatch patch, Projectile shot) {
+        DefenseState state = stateOf(patch.getOriginal());
+        state.meetsAShot(onHisRight(patch, shot));
+        return state.isShotOnTheRight();
+    }
+
     /** Does this style parry a shot with a dodge? */
     public static boolean dodgesShots(FightingStyle style) {
         return SorceryConfig.GUARD.shotsParryDodges.get() && (style == FightingStyle.DIVERGENT || style == FightingStyle.STEP_IN);

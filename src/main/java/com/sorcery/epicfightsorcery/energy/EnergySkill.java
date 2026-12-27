@@ -26,6 +26,8 @@ public enum EnergySkill {
     QUICK_LEGS("Quick legs", SorceryConfig.ENERGY_SKILLS.quickLegsOn, SorceryConfig.ENERGY_SKILLS.quickLegsPrice),
     /** Kept as an idea, off in the game: a parry with energy leads the blow into the enemy beside the attacker ({@link Redirect}). */
     REDIRECT("Redirect", SorceryConfig.ENERGY_SKILLS.redirectOn, SorceryConfig.ENERGY_SKILLS.redirectPrice),
+    /** A parry of a shot sends it into the nearest enemy ({@link Ricochet}). The price is for one shot that flies back. */
+    RICOCHET("Ricochet", SorceryConfig.ENERGY_SKILLS.ricochetOn, SorceryConfig.ENERGY_SKILLS.ricochetPrice),
     /** An ordinary attack goes through its target and scratches the enemies beside him ({@link Pierce}). The price is for one point of the blow's damage. */
     PIERCE("Pierce", SorceryConfig.ENERGY_SKILLS.pierceOn, SorceryConfig.ENERGY_SKILLS.piercePrice),
     /** He tears a stone out of the ground and throws it, from standing in place of the special ({@link Rubble}). The price is for one block. */

@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.GuardPunish;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.energy.Redirect;
+import com.sorcery.epicfightsorcery.energy.Ricochet;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
@@ -29,11 +30,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.CreativeModeTab;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.types.GuardAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.event.EntityEventListener;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
@@ -237,7 +240,10 @@ public final class CeGuardSkill extends ParryingSkill {
             repel(attacker, player, punishes ? 0.0F : SorceryConfig.GUARD.parryPushBlocks.get().floatValue());
         }
 
-        AnimationAccessor<? extends StaticAnimation> clip = StyleDefense.stopsFromFar(patch, offender, true).orElse(null);
+        // And a shot into the nearest enemy.
+        Optional<AnimationAccessor<GuardAnimation>> sendsBack = offender instanceof Projectile shot && ShotAside.isMet(shot) ? Ricochet.takes(patch, shot) : Optional.empty();
+
+        AnimationAccessor<? extends StaticAnimation> clip = sendsBack.isPresent() ? sendsBack.get() : StyleDefense.stopsFromFar(patch, offender, true).orElse(null);
         if (clip == null) {
             clip = getGuardMotion(container, patch, item, BlockType.ADVANCED_GUARD);
         }
@@ -250,6 +256,8 @@ public final class CeGuardSkill extends ParryingSkill {
         if (led) {
             // One parry is blue or violet, not both.
             FightLog.note(player, "This parry led the blow away with cursed energy: it does not fill the Focus.");
+        } else if (sendsBack.isPresent()) {
+            FightLog.note(player, "This parry sends the shot back with cursed energy: it does not fill the Focus.");
         } else {
             fillFocus(player, event.getDamageSource().getEntity(), Optional.ofNullable(clip).map(AnimationAccessor::registryName));
         }

@@ -391,7 +391,7 @@ public final class EnergySkillGameTests {
                 wrong.add("the switch of " + skill.shownName() + " did not give it to him");
             }
         }
-        for (TestSwitch each : List.of(TestSwitch.OUTBURST, TestSwitch.THORNS, TestSwitch.BREAK_FREE, TestSwitch.QUICK_LEGS, TestSwitch.PIERCE, TestSwitch.RUBBLE)) {
+        for (TestSwitch each : List.of(TestSwitch.OUTBURST, TestSwitch.THORNS, TestSwitch.BREAK_FREE, TestSwitch.QUICK_LEGS, TestSwitch.RICOCHET, TestSwitch.PIERCE, TestSwitch.RUBBLE)) {
             if (each.flip(player) || EnergySkill.valueOf(each.name()).has(player)) {
                 wrong.add("the switch of " + each.shownName() + " did not take it from him");
             }
@@ -403,7 +403,7 @@ public final class EnergySkillGameTests {
             wrong.add("with test mode off he still has a skill he only tried");
         }
         if (!EnergySkill.OUTBURST.has(player) || !EnergySkill.THORNS.has(player) || !EnergySkill.BREAK_FREE.has(player)
-                || !EnergySkill.QUICK_LEGS.has(player) || !EnergySkill.PIERCE.has(player) || !EnergySkill.RUBBLE.has(player)) {
+                || !EnergySkill.QUICK_LEGS.has(player) || !EnergySkill.RICOCHET.has(player) || !EnergySkill.PIERCE.has(player) || !EnergySkill.RUBBLE.has(player)) {
             wrong.add("with test mode off a skill he took away for the test is still gone");
         }
         zombie.discard();
