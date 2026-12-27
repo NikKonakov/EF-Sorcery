@@ -112,8 +112,8 @@ public final class SorceryWeaponHits {
             // Level with both hands, a short poke with the butt end, down from above.
             WeaponKind.MACE, new Series(stance(builder, "biped/living/planted_b_mace_idle"), List.of(
                 hit(builder, "biped/combat/planted_b_mace_auto_1", clip -> next(clip, MACE_SPEED, 0.980F, blade(0.600F, 0.710F, 0.980F))),
-                hit(builder, "biped/combat/planted_b_mace_auto_2", clip -> next(clip, MACE_SPEED, 0.680F, butt(0.460F, 0.580F, 0.680F))),
-                hit(builder, "biped/combat/planted_b_mace_auto_3", clip -> last(clip, MACE_SPEED, 1.040F, thrown(blade(0.500F, 0.620F, 1.040F))))))));
+                hit(builder, "biped/combat/planted_b_mace_auto_2", clip -> next(clip, MACE_SPEED, 0.680F, butt(0.470F, 0.600F, 0.680F))),
+                hit(builder, "biped/combat/planted_b_mace_auto_3", clip -> last(clip, MACE_SPEED, 1.140F, thrown(blade(0.590F, 0.710F, 1.140F))))))));
 
         DAGGERS_RUSH = hit(builder, "biped/combat/loose_b_dual_dagger_rush", clip -> new RushBehind.Rush(BLEND, clip)
             .addProperty(AttackAnimationProperty.BASIS_ATTACK_SPEED, DAGGER_SPEED));
