@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.sound;
 
+import com.sorcery.epicfightsorcery.ce.ChargeEffects;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -7,7 +8,7 @@ import net.minecraft.sounds.SoundEvent;
 /**
  * The voice of cursed energy: one sound in several shapes, heard wherever energy is spent, so that a player knows it from the bowl
  * of the Focus (the author: "the Focus and the energy have to differ"). It lies over the sound the move has anyway and takes
- * nothing away from it. The breath under a foot of the quick dash is played by the clients, where its print is drawn
+ * nothing away from it. Every skill of cursed energy that takes its price is heard with it, in the shape that fits what the energy does. The breath under a foot of the quick dash is played by the clients, where its print is drawn
  * ({@code client/fx/QuickLegsLook}).
  * <p>
  * Server only. Each method is one moment, called after the rule has taken its price.
@@ -23,17 +24,31 @@ public final class EnergyVoice {
         play(player, SorcerySounds.ENERGY_VOICE_HOLD.get(), UNDER_A_GUARD);
     }
 
-    /** Energy goes into his legs: the quick dash begins. */
+    /** Energy takes hold of something: a shot stands at his palm before it flies back. */
+    public static void takesHold(ServerPlayer player) {
+        play(player, SorcerySounds.ENERGY_VOICE_HOLD.get(), 1.0F);
+    }
+
+    /** Energy goes into something: into his legs for the quick dash, into the stone over his head, through one enemy into those beside him, into the sweep that will be an Outburst. */
     public static void flaresUp(ServerPlayer player) {
         play(player, SorcerySounds.ENERGY_VOICE_FLARE.get(), 1.0F);
     }
 
-    /** Energy bursts out of him, as in the way into the plain style's stance. */
+    /** Energy bursts out of him: an Outburst lands, he breaks free. */
     public static void burstsOut(ServerPlayer player) {
         play(player, SorcerySounds.ENERGY_VOICE_BURST.get(), 1.0F);
     }
 
+    /** The same burst in the way into the plain style's stance. */
+    public static void burstsOutInTheStance(ServerPlayer player) {
+        play(player, SorcerySounds.ENERGY_VOICE_STANCE.get(), 1.0F);
+    }
+
     private static void play(ServerPlayer player, SoundEvent sound, float volume) {
+        // The pictures of these moments are held back for an invisible player, and the voice would give him away as well.
+        if (ChargeEffects.hidden(player)) {
+            return;
+        }
         player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), sound, player.getSoundSource(), volume, 1.0F);
     }
 }

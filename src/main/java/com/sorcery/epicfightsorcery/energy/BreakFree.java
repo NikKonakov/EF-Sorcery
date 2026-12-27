@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.sound.EnergyVoice;
 import com.sorcery.epicfightsorcery.text.NumberText;
 import java.util.stream.Stream;
 import net.minecraft.server.level.ServerPlayer;
@@ -141,6 +142,7 @@ public final class BreakFree {
             player.addEffect(new MobEffectInstance(EpicFightMobEffects.STUN_IMMUNITY, steady, 0, false, false, false));
         }
         SpecialFx.brokeFree(player, steady);
+        EnergyVoice.burstsOut(player);
         if (lies) {
             patch.playAnimationSynchronized(SorceryBodyClips.KIP_UP, 0.0F);
         } else {

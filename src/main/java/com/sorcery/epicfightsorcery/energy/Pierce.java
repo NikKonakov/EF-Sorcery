@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.OrdinaryHit;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import com.sorcery.epicfightsorcery.sound.EnergyVoice;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.text.NumberText;
 import java.util.ArrayList;
@@ -118,6 +119,7 @@ public final class Pierce {
             .filter(other -> Prick.hurts(player, other, DAMAGE_TYPE, share)).toList();
         if (!scratched.isEmpty() && EnergySkill.PIERCE.pay(player, counted)) {
             SpecialFx.pierced(player, target, scratched);
+            EnergyVoice.flaresUp(player);
             FightLog.note(player, "Pierce: " + NumberText.oneDecimal(share) + " to each of " + scratched.size() + " beside " + target.getName().getString() + ".");
         }
         return scratched;

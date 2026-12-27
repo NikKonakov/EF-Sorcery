@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
+import com.sorcery.epicfightsorcery.sound.EnergyVoice;
 import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialEffects;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
@@ -170,6 +171,7 @@ public final class Rubble {
             return;
         }
         stone.charges();
+        EnergyVoice.flaresUp(player);
     }
 
     /** Server, asked by the clip. It leaves his hands, toward the place he looks at. */

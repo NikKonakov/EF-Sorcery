@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.energy.Outburst;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import com.sorcery.epicfightsorcery.sound.EnergyVoice;
 import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
 import com.sorcery.epicfightsorcery.special.SpecialProtection;
 import java.util.List;
@@ -86,6 +87,7 @@ public final class GuardZone extends ComboAttackAnimation {
             List<Entity> met = List.copyOf(met(player));
             if (StyleDefense.outburstLands(player.getOriginal())) {
                 SpecialFx.outburst(player.getOriginal(), met, Outburst.reach());
+                EnergyVoice.burstsOut(player.getOriginal());
             }
             return met;
         }

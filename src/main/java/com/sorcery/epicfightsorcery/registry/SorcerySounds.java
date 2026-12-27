@@ -131,14 +131,16 @@ public final class SorcerySounds {
 
     // The voice of cursed energy, the same wherever it is spent (sound/EnergyVoice): two low tones that grind on each other, in smoke.
     // Lower than the bowl of the Focus and without its ring: the author wants the two to be told apart.
-    /** At a guard: it is there at once and sinks. */
+    /** At a guard, or as it holds a shot: it is there at once and sinks. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_HOLD = sound("energy.voice_hold");
-    /** It flares up, as the quick dash begins. */
+    /** It flares up, as the quick dash begins or energy goes into a stone, through an enemy or into the sweep of an Outburst. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_FLARE = sound("energy.voice_flare");
     /** A short breath under a foot, where a print of energy stays. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_PUFF = sound("energy.voice_puff");
-    /** It bursts out, as in the way into the plain style's stance. */
+    /** It bursts out: an Outburst lands, he breaks free. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_BURST = sound("energy.voice_burst");
+    /** The same burst in the way into the plain style's stance. Its own name, because a game with the voice switched off plays the bowl of the Focus there. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_STANCE = sound("energy.voice_stance");
 
     /** The gauge of Black Flash has locked and its moves are ready: air is drawn in and cut off, then two dry knocks. For him alone. The author's pick. */
     public static final DeferredHolder<SoundEvent, SoundEvent> FLASH_READY = sound("flash.ready");

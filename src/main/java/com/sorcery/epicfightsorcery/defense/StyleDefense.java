@@ -18,6 +18,7 @@ import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.sound.BlowSounds;
+import com.sorcery.epicfightsorcery.sound.EnergyVoice;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.Chasing;
 import com.sorcery.epicfightsorcery.special.SpecialEffects;
@@ -335,6 +336,7 @@ public final class StyleDefense {
             answer(patch, SorceryDefense.of(style).zone(), outburst ? "Outburst" : "Zone", opening);
             if (outburst) {
                 SpecialFx.skillBegins(player);
+                EnergyVoice.flaresUp(player);
             }
         }
     }

@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
+import com.sorcery.epicfightsorcery.sound.EnergyVoice;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -178,6 +179,7 @@ public final class Ricochet {
         becomesHis(shot, player);
         HELD.add(held);
         SpecialFx.shotTurnsRound(player, shot, held.target, arm, middleOf(held.target).subtract(arm).normalize(), held.speed);
+        EnergyVoice.takesHold(player);
         turns(held);
         return Optional.of(arm);
     }

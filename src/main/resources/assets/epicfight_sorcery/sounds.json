@@ -380,6 +380,12 @@
       "epicfight_sorcery:energy/voice_burst"
     ]
   },
+  "energy.voice_stance": {
+    "subtitle": "subtitles.epicfight_sorcery.energy.voice",
+    "sounds": [
+      "epicfight_sorcery:energy/voice_burst"
+    ]
+  },
   "flash.ready": {
     "subtitle": "subtitles.epicfight_sorcery.flash.ready",
     "sounds": [

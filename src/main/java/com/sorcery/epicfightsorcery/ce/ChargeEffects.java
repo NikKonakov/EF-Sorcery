@@ -50,7 +50,7 @@ public final class ChargeEffects {
             case CRACK -> sound(player, SoundEvents.BONE_BLOCK_HIT);
             case ENERGY -> {
                 // Cursed energy and not the Focus, so its voice and not the bowl.
-                EnergyVoice.burstsOut(player);
+                EnergyVoice.burstsOutInTheStance(player);
                 SpecialFx.energyBreaksOut(player);
             }
         }

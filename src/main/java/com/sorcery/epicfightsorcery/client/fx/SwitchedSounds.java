@@ -36,8 +36,9 @@ final class SwitchedSounds {
         added(EffectSwitches.ENERGY_VOICE, SorcerySounds.ENERGY_VOICE_HOLD.getId());
         added(EffectSwitches.ENERGY_VOICE, SorcerySounds.ENERGY_VOICE_FLARE.getId());
         added(EffectSwitches.ENERGY_VOICE, SorcerySounds.ENERGY_VOICE_PUFF.getId());
+        added(EffectSwitches.ENERGY_VOICE, SorcerySounds.ENERGY_VOICE_BURST.getId());
         // Without the voice, the way into the plain style's stance has the bowl of the Focus.
-        replaces(EffectSwitches.ENERGY_VOICE, SorcerySounds.ENERGY_VOICE_BURST.getId(), SorcerySounds.FOCUS_ON::getId);
+        replaces(EffectSwitches.ENERGY_VOICE, SorcerySounds.ENERGY_VOICE_STANCE.getId(), SorcerySounds.FOCUS_ON::getId);
         added(EffectSwitches.FOCUS_AGAIN, SorcerySounds.SECOND_IMPACT_FOCUS.getId());
         replaces(EffectSwitches.CATCH_SOUND, SorcerySounds.BLOCK_ANSWER_CATCH.getId(), SorcerySounds.BLOCK_PLAIN::getId);
         replaces(EffectSwitches.GUARD_GLASS, SorcerySounds.BLOCK_BROKEN.getId(), () -> EpicFightSounds.NEUTRALIZE_MOBS.get().getLocation());

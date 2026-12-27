@@ -254,7 +254,7 @@ public final class SoundGameTests {
                 case BRACED -> SorcerySounds.ZONE_CLAP;
                 case FOLDING -> () -> SoundEvents.BONE_BLOCK_HIT;
                 // Cursed energy bursts out of the plain style: its voice, not the bowl of the Focus.
-                default -> SorcerySounds.ENERGY_VOICE_BURST;
+                default -> SorcerySounds.ENERGY_VOICE_STANCE;
             };
             data.setFightingStyle(style);
             data.setFocus(0.0F);
