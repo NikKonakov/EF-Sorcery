@@ -99,6 +99,13 @@ public final class SorcerySounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> PARRY_HIT = sound("parry.hit");
     /** The same, small and dry, for an arrow or another shot. */
     public static final DeferredHolder<SoundEvent, SoundEvent> PARRY_SHOT = sound("parry.shot");
+    /**
+     * The Trickster's parry of what comes from far: he gets out of its line and nothing meets his arm, so nothing rings. Air that rushes past,
+     * its pitch rising until it is cut off, and a soft snap of cloth. Unlike the clicks of a perfect dodge, so the two are told apart by ear.
+     */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PARRY_SLIP = sound("parry.slip");
+    /** The same for a shot. An event of its own, so that the test menu can bring back the sound that belongs to a parried shot. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PARRY_SLIP_SHOT = sound("parry.slip_shot");
 
     /** Epic Fight's own Step, when a Sorcerer has it on. The dash and the dodges of his style have the sounds of the feet below. */
     public static final DeferredHolder<SoundEvent, SoundEvent> DASH_STEP = sound("dash.step");

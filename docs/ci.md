@@ -384,6 +384,7 @@ The mod's own sounds have `gametest/SoundGameTests.java`, which listens to NeoFo
 - `everyStyleHasItsSetOfSounds`: the 24 ordinary hits, light set or heavy set, the last hit of a series heavier.
 - `aBlockSoundsLikeWhatStopsTheBlow`: bare arms, bare arms with the Focus paying, a sword.
 - `aParryHasItsOwnSound`: the ringing one for a blow, the small one for a shot, and no block's sound with it.
+- `theTrickstersParryFromFarDoesNotRing`: a shot that flies on past the Trickster and a blow from beyond his reach are heard as air that rushes past; an enemy within his reach still rings, and so does the shot Base steps aside from.
 - `aSecondImpactSoundsLikeItsEnergy`: a whole Focus, half of it, a smaller part.
 - `theWayIntoTheStanceIsHeard`: the Powerhouse's clap, the crack of the Trickster's neck and the energy of the plain style are heard in their stance, and not when a blow has broken the way into it off before.
 - `theStanceHasItsDrum`: the drum at the start, "ready" only when the stance is complete.

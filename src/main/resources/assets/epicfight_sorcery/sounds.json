@@ -276,6 +276,18 @@
       "epicfight_sorcery:parry/shot"
     ]
   },
+  "parry.slip": {
+    "subtitle": "subtitles.epicfight_sorcery.parry_slip",
+    "sounds": [
+      "epicfight_sorcery:parry/slip"
+    ]
+  },
+  "parry.slip_shot": {
+    "subtitle": "subtitles.epicfight_sorcery.parry_slip",
+    "sounds": [
+      "epicfight_sorcery:parry/slip"
+    ]
+  },
   "dash.step": {
     "subtitle": "subtitles.epicfight_sorcery.dash.step",
     "sounds": [

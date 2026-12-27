@@ -41,6 +41,8 @@ final class SwitchedSounds {
         replaces(EffectSwitches.ENERGY_VOICE, SorcerySounds.ENERGY_VOICE_STANCE.getId(), SorcerySounds.FOCUS_ON::getId);
         added(EffectSwitches.FOCUS_AGAIN, SorcerySounds.SECOND_IMPACT_FOCUS.getId());
         replaces(EffectSwitches.CATCH_SOUND, SorcerySounds.BLOCK_ANSWER_CATCH.getId(), SorcerySounds.BLOCK_PLAIN::getId);
+        replaces(EffectSwitches.PARRY_SLIP, SorcerySounds.PARRY_SLIP.getId(), SorcerySounds.PARRY_HIT::getId);
+        replaces(EffectSwitches.PARRY_SLIP, SorcerySounds.PARRY_SLIP_SHOT.getId(), SorcerySounds.PARRY_SHOT::getId);
         replaces(EffectSwitches.GUARD_GLASS, SorcerySounds.BLOCK_BROKEN.getId(), () -> EpicFightSounds.NEUTRALIZE_MOBS.get().getLocation());
         added(EffectSwitches.FINAL_CHARGE, SorcerySounds.WINDUP_FINAL_CHARGE.getId());
         added(EffectSwitches.FINAL_HEART, SorcerySounds.WINDUP_FINAL_HEART.getId());

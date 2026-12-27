@@ -58,11 +58,12 @@ public final class EffectSwitches {
     public static final ClientSwitch HEAVY_HITS = ClientSwitch.of("heavyhits", "Heavy styles louder", "The ordinary hits of Base and Powerhouse at full loudness. Off, the quieter files");
     public static final ClientSwitch REFUSED = ClientSwitch.of("refused", "Refused key", "A quiet dull knock when the energy key goes on and the next blow will carry nothing");
     public static final ClientSwitch CATCH_SOUND = ClientSwitch.of("catchsound", "Answer stance: catch", "A blow that Base's answer stance catches is heard as the knock of the block with the dry grind of his soles. Off, the knock of a block alone");
+    public static final ClientSwitch PARRY_SLIP = ClientSwitch.of("parryslip", "Trickster: parry slips", "The Trickster's parry of a shot, or of a blow from far, is heard as air that rushes past him. Off, the ring of a parry");
     public static final ClientSwitch FLASH_HIT = ClientSwitch.of("flashhit", "Black Flash: hit", "A Black Flash that lands is heard: a dry crack, and thunder that breaks apart, with a heavy low end. Off, only the blow's own sound");
     public static final ClientSwitch FLASH_READY = ClientSwitch.of("flashready", "Full gauge", "The gauge of Black Flash is full: air is drawn in and cut off, then two dry knocks. Off, the game's own heartbeat");
 
     /** Every one of them, for the two buttons that switch all at once. */
-    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, FLASH_READY, FLASH_HIT, CATCH_SOUND, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_GAUGE, ZONE_WINGS,
+    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, FLASH_READY, FLASH_HIT, CATCH_SOUND, PARRY_SLIP, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_GAUGE, ZONE_WINGS,
         SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR);
 
     /** Whether all of them are on, or all of them off. */

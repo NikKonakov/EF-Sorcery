@@ -246,11 +246,14 @@ public final class CeGuardSkill extends ParryingSkill {
         Optional<AnimationAccessor<GuardAnimation>> sendsBack = offender instanceof Projectile shot && ShotAside.isMet(shot) ? Ricochet.takes(patch, shot) : Optional.empty();
 
         AnimationAccessor<? extends StaticAnimation> clip = sendsBack.isPresent() ? sendsBack.get() : StyleDefense.stopsFromFar(patch, offender, true).orElse(null);
+        // From far the Trickster's clip takes him out of the line of a blow. Near an enemy every style meets it with a forearm, and a shot
+        // that comes as far as this ends at his guard.
+        boolean slipsPast = offender instanceof LivingEntity && clip != null && StyleDefense.getsOutOfTheLine(patch);
         if (clip == null) {
             clip = getGuardMotion(container, patch, item, BlockType.ADVANCED_GUARD);
         }
         if (!ShotAside.isMet(offender)) {
-            ParrySign.show(player, offender, patch.getYRot());
+            ParrySign.show(player, offender, patch.getYRot(), slipsPast);
         }
         if (clip != null) {
             patch.playAnimationSynchronized(clip, 0.0F);

@@ -472,9 +472,17 @@ public final class StyleDefense {
         return SorceryConfig.GUARD.shotsParryDodges.get() && (style == FightingStyle.DIVERGENT || style == FightingStyle.STEP_IN);
     }
 
+    /**
+     * Is his style the one whose parry of what comes from far is drawn as getting out of its line, with no arm in its way? Then that parry
+     * is heard as a dodge, not as a blow that meets an arm.
+     */
+    public static boolean getsOutOfTheLine(ServerPlayerPatch patch) {
+        return StyleDodgeSkill.styleOf(patch).filter(FightingStyle.FOLDING::equals).isPresent();
+    }
+
     /** Does he get out of the way of a shot, so that it flies on past him? Otherwise his arm meets it. */
     public static boolean letsTheShotPass(ServerPlayerPatch patch) {
-        return StyleDodgeSkill.styleOf(patch).filter(FightingStyle.FOLDING::equals).isPresent() || stepOf(patch).isPresent();
+        return getsOutOfTheLine(patch) || stepOf(patch).isPresent();
     }
 
     /** How clearly it is on his right, from -1 to 1: where it comes from, and for a shot from ahead on which side of his middle it would hit. */

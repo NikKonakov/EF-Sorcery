@@ -47,8 +47,10 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -204,6 +206,48 @@ public final class SoundGameTests {
         zombie.discard();
         data.reset();
         SorcererSkills.settle(player);
+        helper.succeed();
+    }
+
+    /**
+     * The Trickster gets out of the line of what comes from far, and nothing meets his arm: that parry is heard as air that rushes past, with
+     * no ring. An enemy within his reach he still meets with a forearm, and that rings. Base steps aside from a parried shot, and his rings too.
+     */
+    @GameTest(template = "empty")
+    public static void theTrickstersParryFromFarDoesNotRing(GameTestHelper helper) {
+        for (FightingStyle style : List.of(FightingStyle.FOLDING, FightingStyle.DIVERGENT)) {
+            ServerPlayerPatch patch = DefenseGameTests.shotAt(helper, style, true);
+            ServerPlayer player = patch.getOriginal();
+            Mob archer = DefenseGameTests.toughZombie(helper, 6.0);
+            Projectile arrow = DefenseGameTests.shot(helper, EntityType.ARROW, archer, player, 5.0);
+            // He sees it come, and then it is there.
+            List<SoundEvent> shot = heard(() -> {
+                DefenseGameTests.looksOut(player);
+                DefenseGameTests.impact(arrow, player);
+            });
+            boolean slips = style == FightingStyle.FOLDING;
+            String who = (slips ? "the Trickster's" : "Base's") + " parried shot";
+            assertHeard(helper, shot, slips ? SorcerySounds.PARRY_SLIP_SHOT : SorcerySounds.PARRY_SHOT, who);
+            assertNotHeard(helper, shot, slips ? SorcerySounds.PARRY_SHOT : SorcerySounds.PARRY_SLIP_SHOT, who);
+            assertNotHeard(helper, shot, SorcerySounds.DODGE_PERFECT, who);
+            arrow.discard();
+            archer.discard();
+            DefenseGameTests.leave(patch);
+        }
+
+        ServerPlayerPatch patch = DefenseGameTests.shotAt(helper, FightingStyle.FOLDING, true);
+        ServerPlayer player = patch.getOriginal();
+        Mob far = DefenseGameTests.toughZombie(helper, 6.0);
+        List<SoundEvent> fromFar = parried(helper, player, patch, player.damageSources().mobAttack(far));
+        assertHeard(helper, fromFar, SorcerySounds.PARRY_SLIP, "the Trickster's parry of a blow from far");
+        assertNotHeard(helper, fromFar, SorcerySounds.PARRY_HIT, "the Trickster's parry of a blow from far");
+        far.discard();
+        Mob near = DefenseGameTests.toughZombie(helper, 2.0);
+        List<SoundEvent> close = parried(helper, player, patch, player.damageSources().mobAttack(near));
+        assertHeard(helper, close, SorcerySounds.PARRY_HIT, "the Trickster's parry of an enemy within his reach");
+        assertNotHeard(helper, close, SorcerySounds.PARRY_SLIP, "the Trickster's parry of an enemy within his reach");
+        near.discard();
+        DefenseGameTests.leave(patch);
         helper.succeed();
     }
 

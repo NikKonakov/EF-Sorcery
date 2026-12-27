@@ -209,7 +209,7 @@ final class ShotAside {
         STOPPED.put(shot, new Stopped(player.getUUID(), parried, passes));
         if (parried && passes) {
             // Otherwise when it meets the arm.
-            ParrySign.show(player, shot, patch.getYRot());
+            ParrySign.show(player, shot, patch.getYRot(), StyleDefense.getsOutOfTheLine(patch));
         }
     }
 
