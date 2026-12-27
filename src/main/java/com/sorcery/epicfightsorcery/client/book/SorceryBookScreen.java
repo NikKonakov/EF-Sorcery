@@ -16,7 +16,6 @@ import com.sorcery.epicfightsorcery.book.StyleProgress.SpecialGoal;
 import com.sorcery.epicfightsorcery.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.book.network.ChoosePathPayload;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
-import com.sorcery.epicfightsorcery.client.book.backdrop.EnergyFlame;
 import com.sorcery.epicfightsorcery.client.book.backdrop.PathAura;
 import com.sorcery.epicfightsorcery.client.book.backdrop.PathBackdrop;
 import com.sorcery.epicfightsorcery.client.book.backdrop.StyleBackdrop;
@@ -71,13 +70,6 @@ public class SorceryBookScreen extends Screen {
     private static final int OTHER_CARD_CLOSES = 800;
     private static final int CONFIRM_WIDTH = 170;
 
-    /** The middle of the Cursed Energy page's fire, from the page's corner, and how far its arms reach. */
-    static final int CORE_X = PANEL_WIDTH / 2;
-    static final int CORE_Y = 98;
-    /** The ways around the fire begin this far from its middle. */
-    static final int CORE = 40;
-    static final int ARMS_X = 122;
-    static final int ARMS_Y = 70;
     /** How far the diagram of the Style page reaches from its first step. */
     static final int SPIRAL_X = 112;
     static final int SPIRAL_Y = 60;
@@ -126,8 +118,10 @@ public class SorceryBookScreen extends Screen {
     private Long awakeningAt;
     /** Set when the widgets must be rebuilt; done in {@link #tick()}, never in the middle of a click. */
     private boolean needsRebuild;
-    /** The diagram of the Cursed Energy or the Style page; null on the other tabs and for a Human. */
+    /** The diagram of the Style page; null on the other tabs and for a Human. */
     private StepDiagramView diagram;
+    /** The Cursed Energy page; null on the other tabs and for a Human. */
+    private EnergyView energy;
     /** The guide to the moves; null while the Style page shows its steps, on the other tabs and for a Human. */
     private MovesView moves;
     /** Kept while the page is made anew. */
@@ -248,6 +242,8 @@ public class SorceryBookScreen extends Screen {
             this.focusShown.isBack(SorceryConfig.ENERGY.keyToggle.get());
         }
         this.diagram = this.shown.isSorcerer() && this.moves == null && this.styles == null ? this.createDiagram() : null;
+        this.energy = this.tab == BookTab.CE && this.shown.isSorcerer()
+                ? new EnergyView(this.font, this.look().accent(), EnergyPage.nodes(this.shown.ceSteps()), this.left, this.top) : null;
         List<SpecialGoal> asked = this.shown.style().specials();
         this.killsLeft = stylePage && lastStyleView == StyleView.STEPS && !asked.isEmpty()
                 ? new KillsLeftView(this.font, this.look().accent(), this.shown.fightingStyle(), asked, this.left + MARGIN, this.top + STYLE_PLATE_Y) : null;
@@ -592,6 +588,8 @@ public class SorceryBookScreen extends Screen {
                 this.changeHint().drawAt(graphics, this.left + StylesView.PLATE_X, this.changeButton.getY() - CHANGE_HINT_ROOM, this.width, this.height);
             } else if (this.diagram != null) {
                 this.diagram.drawHint(graphics, mouseX, mouseY, this.width, this.height);
+            } else if (this.energy != null) {
+                this.energy.drawHint(graphics, mouseX, mouseY, this.width, this.height);
             }
             if (this.killsLeft != null) {
                 this.killsLeft.drawHint(graphics, mouseX, mouseY, this.width, this.height);
@@ -677,11 +675,10 @@ public class SorceryBookScreen extends Screen {
             this.drawSorcererOnly(graphics);
             return;
         }
-        this.drawDiagram(graphics, mouseX, mouseY);
-
-        ClientEnergy energy = ClientEnergy.now();
-        graphics.drawManaged(() -> EnergyFlame.draw(graphics::fill, this.left + CORE_X, this.top + CORE_Y,
-                energy.fullness(), energy.focus(), Util.getMillis()));
+        // After a click on the tab, init() makes the page at the next tick. Until then there is none.
+        if (this.energy != null) {
+            this.energy.draw(graphics, mouseX, mouseY);
+        }
     }
 
     // ------------------------------------------------------------------ Diagrams
@@ -689,17 +686,12 @@ public class SorceryBookScreen extends Screen {
     /** The diagram of the open tab, or null when the tab has none. */
     private StepDiagramView createDiagram() {
         return switch (this.tab) {
-            case CE -> {
-                List<StepNode> nodes = EnergyPage.nodes(this.shown.ceSteps());
-                yield new StepDiagramView(this.font, this.look().accent(), nodes, SunArms.place(StepNode.parents(nodes),
-                        this.left + CORE_X, this.top + CORE_Y, CORE, ARMS_X, ARMS_Y));
-            }
             case STYLE -> {
                 List<StepNode> nodes = StylePage.nodes(this.shown.style());
                 yield new StepDiagramView(this.font, this.look().accent(), nodes, SpiralTree.place(StepNode.parents(nodes),
                         this.left + StyleBackdrop.CENTER_X, this.top + StyleBackdrop.CENTER_Y, SPIRAL_X, SPIRAL_Y));
             }
-            case PATH, FEATS -> null;
+            case PATH, CE, FEATS -> null;
         };
     }
 

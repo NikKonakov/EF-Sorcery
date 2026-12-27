@@ -4,7 +4,7 @@ import java.util.Random;
 
 /**
  * The Cursed Energy page: low violet and blue flames at the foot of the page throw embers. The fire
- * in the middle is {@link EnergyFlame}'s.
+ * over them is {@link EnergyFlame}'s.
  */
 public final class EnergyBackdrop extends Backdrop {
 

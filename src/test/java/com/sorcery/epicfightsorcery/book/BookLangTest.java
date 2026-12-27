@@ -85,6 +85,15 @@ class BookLangTest {
         for (String line : List.of("count", "goal_and_count", "minutes", "kills_left", "kills_with_it")) {
             keys.add("book.epicfight_sorcery.style." + line); // client/book/StepHint and KillsLeftView
         }
+        for (String line : List.of("here", "skills", "hold", "press", "then", "without")) {
+            keys.add("book.epicfight_sorcery.energy." + line); // client/book/EnergyView
+        }
+        // The names of energy/EnergySkill. That class reads the config, so it is not used here.
+        for (String skill : List.of("outburst", "thorns", "break_free", "quick_legs", "redirect", "ricochet", "pierce", "rubble", "rebound", "borrowed_time")) {
+            keys.add(BookText.skillKey(skill));
+            keys.add(BookText.skillHowKey(skill));
+        }
+        keys.add(BookText.skillHowKey("cursed_run"));
         keys.add("toast.epicfight_sorcery.feat");
         for (RelicOutcome outcome : RelicOutcome.values()) {
             keys.add(outcome.messageKey());

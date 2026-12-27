@@ -11,8 +11,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
- * Draws a diagram of steps and the hint on the cursor, for the Style page and the Cursed Energy page.
- * What they say was decided in {@code book/StylePage} and {@code book/EnergyPage}; nothing here knows what a hidden goal is.
+ * Draws a diagram of steps and the hint on the cursor, for the Style page.
+ * What they say was decided in {@code book/StylePage}; nothing here knows what a hidden goal is.
  */
 final class StepDiagramView {
 

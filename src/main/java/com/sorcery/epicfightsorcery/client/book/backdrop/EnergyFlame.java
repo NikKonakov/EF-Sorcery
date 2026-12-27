@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.client.book.backdrop;
 import java.util.Random;
 
 /**
- * The player's cursed energy as a fire, in the middle of the Cursed Energy page. The more energy,
+ * The player's cursed energy as a fire, on the Cursed Energy page. The more energy,
  * the higher and wider it burns; with none left it is a small flame that is nearly out. It stands
  * in a flat ring that fills with the Focus.
  * <p>

@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import java.util.Locale;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -45,6 +46,21 @@ public enum EnergySkill {
         this.shownName = shownName;
         this.on = on;
         this.price = price;
+    }
+
+    /** The end of its keys in the lang file: the book names it ({@code client/book/EnergyView}). */
+    public String id() {
+        return this.name().toLowerCase(Locale.ROOT);
+    }
+
+    /** The end of the key that says what sets it off: Quick legs has two forms. */
+    public String howId() {
+        return this == QUICK_LEGS && SorceryConfig.ENERGY_SKILLS.quickLegsRun.get() ? "cursed_run" : this.id();
+    }
+
+    /** Does it need the skill key ({@link SkillKey}), or does it come by itself or with another one? */
+    public boolean comesWithTheKey() {
+        return this != BREAK_FREE && this != REBOUND && this != BORROWED_TIME;
     }
 
     /** As a tester reads it in the fight log and on the test panel. */

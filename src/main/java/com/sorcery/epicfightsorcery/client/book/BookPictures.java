@@ -58,7 +58,7 @@ final class BookPictures {
 
     private static final ResourceLocation NODES = picture("textures/gui/book/nodes.png");
     private static final int NODES_WIDTH = 128;
-    private static final int NODES_HEIGHT = 58;
+    private static final int NODES_HEIGHT = 87;
     private static final int PANE = 29;
     private static final int GLOW = 41;
     /** The small panes lie under the glow, the hovered one to the right. */
@@ -131,6 +131,12 @@ final class BookPictures {
             case LOCKED -> 2;
         };
         graphics.blit(NODES, x - PANE / 2, y - PANE / 2, column * (float) PANE, hovered ? PANE : 0.0F, PANE, PANE,
+                NODES_WIDTH, NODES_HEIGHT);
+    }
+
+    /** The pane of a stage of cursed energy: violet when it is open, else grey. {@code x} and {@code y} are its middle. */
+    static void stagePane(GuiGraphics graphics, int x, int y, boolean open, boolean hovered) {
+        graphics.blit(NODES, x - PANE / 2, y - PANE / 2, ((open ? 0 : 1) + (hovered ? 2 : 0)) * (float) PANE, 2.0F * PANE, PANE, PANE,
                 NODES_WIDTH, NODES_HEIGHT);
     }
 

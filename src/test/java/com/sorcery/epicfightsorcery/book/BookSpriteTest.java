@@ -39,7 +39,7 @@ class BookSpriteTest {
         assertSize("window_parts", 68, 7 * 9 + 2 * 10);
         assertSize("tabs", 3 * 36, 7 * 34);
         assertSize("path_cards", 6 * 97, 3 * 122);
-        assertSize("nodes", 128, 58);
+        assertSize("nodes", 128, 87);
         // Three arrows, and under them four rows of medals beside the signs.
         assertSize("style_triangle", 224, 3 * 56 + 4 * 48);
     }

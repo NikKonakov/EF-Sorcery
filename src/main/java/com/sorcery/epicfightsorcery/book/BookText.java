@@ -89,6 +89,16 @@ public final class BookText {
         return deedKey(step.id());
     }
 
+    /** @param id of a skill of cursed energy, {@code energy/EnergySkill.id} */
+    public static String skillKey(String id) {
+        return "book.epicfight_sorcery.energy_skill." + id;
+    }
+
+    /** What sets a skill of cursed energy off. */
+    public static String skillHowKey(String id) {
+        return skillKey(id) + ".how";
+    }
+
     private BookText() {
     }
 }
