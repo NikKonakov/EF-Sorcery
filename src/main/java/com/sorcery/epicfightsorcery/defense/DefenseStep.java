@@ -66,11 +66,14 @@ public final class DefenseStep extends DodgeAnimation {
         clientSide = handler;
     }
 
-    /** Makes this step the quick one ({@code energy/QuickLegs}). Asked while it plays. */
+    /**
+     * Makes this step the quick one ({@code energy/QuickLegs}). Asked while it plays. A dodge is quick until he is free; how he gathers himself after it
+     * takes as long as in the plain one, so that the drawing does not end before its protection.
+     */
     public DefenseStep playsFaster(Supplier<Float> times) {
         this.pace = times;
         this.quick = true;
-        this.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) -> speed * times.get());
+        this.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) -> this.isQuickAt(now) ? speed * times.get() : speed);
         return this;
     }
 
@@ -85,9 +88,18 @@ public final class DefenseStep extends DodgeAnimation {
             && playing.getElapsedTime() >= GONE_FROM && playing.getElapsedTime() < GONE_UNTIL;
     }
 
-    /** How many seconds of the clip go by in one second. */
+    /** How many seconds of the clip go by in one second, until he is free. */
     public float pace() {
         return this.pace.get();
+    }
+
+    private boolean isQuickAt(float time) {
+        return !this.move.isDodge() || time < this.free;
+    }
+
+    /** How long this step has played when it is at this moment of the clip. */
+    float secondsUntil(float time) {
+        return this.isQuickAt(time) ? time / this.pace() : this.free / this.pace() + time - this.free;
     }
 
     public FightingStyle style() {
@@ -122,7 +134,11 @@ public final class DefenseStep extends DodgeAnimation {
 
     /** In seconds of the clip. A quick dodge protects for as long as the plain one, so more of its clip; the quick dash, which goes farther, only for as much of the clip. */
     private float protectedUntil() {
-        return SorceryConfig.STYLE.defense(this.style).protectedSeconds(this.move) * (this.move.isDodge() ? this.pace() : 1.0F);
+        float seconds = SorceryConfig.STYLE.defense(this.style).protectedSeconds(this.move);
+        if (!this.move.isDodge()) {
+            return seconds;
+        }
+        return this.isQuickAt(seconds * this.pace()) ? seconds * this.pace() : this.free + seconds - this.free / this.pace();
     }
 
     @Override

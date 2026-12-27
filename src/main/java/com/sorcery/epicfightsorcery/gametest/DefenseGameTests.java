@@ -1597,7 +1597,7 @@ public final class DefenseGameTests {
                     SkillKey.setHeld(patch.getOriginal(), false);
                     leave(patch);
                 }
-                // A tick less may come out of the rounding, and the drawing of Folding ends about where his long protection does.
+                // A tick less may come out of the rounding.
                 if (freeAfter[1] >= freeAfter[0] || missedBlows[1] < missedBlows[0] - 1) {
                     wrong.add(style.id() + " " + move + ": free after " + freeAfter[1] + " ticks, plain " + freeAfter[0] + "; safe for " + missedBlows[1] + ", plain " + missedBlows[0]);
                 }

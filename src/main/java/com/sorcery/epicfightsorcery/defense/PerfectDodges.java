@@ -103,8 +103,7 @@ public final class PerfectDodges {
         PerfectDodgeRules.Tuning tuning = SorceryConfig.PERFECT_DODGE.tuning();
         PerfectDodgeLimit limit = limitOf(player);
         FightingStyle style = step.style();
-        float speed = step.pace();
-        float sinceItBegan = timeInTheClip > 0.0F ? DefenseStep.BLEND + timeInTheClip / speed : 0.0F;
+        float sinceItBegan = timeInTheClip > 0.0F ? DefenseStep.BLEND + step.secondsUntil(timeInTheClip) : 0.0F;
         if (limit.isOffForTest() || !limit.isHisOwn() || limit.gaveBackInThisMove() || !PerfectDodgeRules.counts(blow) || !step.protectsAt(patch, timeInTheClip)
                 || !PerfectDodgeRules.isInTime(style, sinceItBegan, tuning)) {
             return false;
