@@ -404,6 +404,8 @@ The mod's own sounds have `gametest/SoundGameTests.java`, which listens to NeoFo
 
 The step in a walk and run of the styles is played by the client. `FootfallsTest` counts one for each foot of a round, at four speeds, forward and backward, and reads the clips: whoever redraws one gets the new numbers from its message.
 
+The sound of a perfect dodge is played by the client too, with the picture, so no test hears it. `aBlowOfBattleModeMakesTheDodgePerfect` in `gametest/DefenseGameTests.java` proves the message both hang on.
+
 The unit test `SoundFilesTest` reads the files: mono, a subtitle for every event, no file that nothing plays.
 
 The test panel keeps its GameTests in `gametest/TestUiGameTests.java`:

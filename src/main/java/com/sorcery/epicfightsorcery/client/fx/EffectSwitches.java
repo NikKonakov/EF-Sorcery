@@ -4,8 +4,8 @@ import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
 import java.util.List;
 
 /**
- * The switches of the effects on the tab "Effects" of the test menu, one for each group. They stand apart from the effects
- * because the menu makes its buttons before the game can load a class that draws.
+ * The switches of the effects on the tab "Effects" of the test menu, one for each group, and one for a sound that a client plays
+ * with its picture. They stand apart from the effects because the menu makes its buttons before the game can load a class that draws.
  */
 public final class EffectSwitches {
     private EffectSwitches() {}
@@ -16,6 +16,7 @@ public final class EffectSwitches {
     public static final ClientSwitch AURA_IN_MOVES = ClientSwitch.of("aurause", "Aura in moves", "Blocks lift off round him as he calls the Focus, begins a special with Focus or an Outburst, and run into the limb that strikes. Off, the fire of the Focus is there at once");
     public static final ClientSwitch TIMED_HIT = ClientSwitch.of("glass", "Timed hit", "A lock closes round the fist and the glass in it breaks; off, a timed hit looks like another blow with Focus. Only the picture: the move itself is on the tab More");
     public static final ClientSwitch DODGE = ClientSwitch.of("dodge", "Perfect dodge", "He stays standing in white where he was, the blow goes through that and it runs back into him. Only the picture: his stamina and his dodge come back all the same");
+    public static final ClientSwitch DODGE_SOUND = ClientSwitch.of("dodgesound", "Perfect dodge: sound", "The plates of a perfect dodge are heard: dry ticks as the blow goes through them and a soft knock as they come home. Only the sound: the picture has its own switch");
     public static final ClientSwitch CURSED_MOBS = ClientSwitch.of("curse", "Cursed mobs", "Red blocks that rise from a Cursed mob, and the glow of its eyes");
     public static final ClientSwitch HEART = ClientSwitch.of("heart", "Heartbeat", "At low health the edge of the picture closes in with every beat");
     public static final ClientSwitch COLORS = ClientSwitch.of("fade", "Fading colours", "Near death the world loses its colours, the effects keep theirs");
@@ -49,7 +50,7 @@ public final class EffectSwitches {
     public static final ClientSwitch DUST = ClientSwitch.offUntilAsked("dust", "Dust", "Epic Fight's grey smoke over a floor that cracks widely, as it was before. Off, only stones fly");
 
     /** Every one of them, for the two buttons that switch all at once. */
-    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, TIMED_HIT, DODGE, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_GAUGE, ZONE_WINGS,
+    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, TIMED_HIT, DODGE, DODGE_SOUND, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_GAUGE, ZONE_WINGS,
         SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR);
 
     /** Whether all of them are on, or all of them off. */

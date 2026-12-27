@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -14,7 +15,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -88,7 +91,10 @@ public final class SpecialFxClient {
             case FLASH_BREAKS_GROUND -> BlackFlashEnd.breaksTheGround(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach());
             case FLASH_MARKS -> BlackFlashMark.on(struck(level, payload), payload.durationTicks());
             case NEW_STEP -> NewStepArrows.at(level.getEntity(payload.playerId()));
-            case DODGED_IN_TIME -> DodgeCast.at(level.getEntity(payload.playerId()), struck(level, payload));
+            case DODGED_IN_TIME -> {
+                DodgeCast.at(level.getEntity(payload.playerId()), struck(level, payload));
+                platesAreHeard(level, level.getEntity(payload.playerId()));
+            }
             case BURSTS_THROUGH -> BurstThrough.at(new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()),
                 payload.reach(), payload.endWidth(), payload.seed());
             case STEADY -> SteadyLook.on(level.getEntity(payload.playerId()), payload.durationTicks());
@@ -106,6 +112,16 @@ public final class SpecialFxClient {
             case PIERCED -> PierceRays.at(level, payload.targets(), payload.seed());
             case SHOT_TURNS_ROUND -> ShotSentBack.at(level, payload.targets(), new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.reach(), payload.seed());
             case OWES_BLOWS -> DebtSigns.of(level.getEntity(payload.playerId()), struck(level, payload), payload.blow(), payload.strength(), payload.durationTicks());
+        }
+    }
+
+    /**
+     * A perfect dodge is heard where the player is, by everybody whose game was told of it. The client plays it and not the server,
+     * so that it comes with the picture, at the same moment and for the same dodges, and so that the test menu can switch it.
+     */
+    private static void platesAreHeard(ClientLevel level, @Nullable Entity player) {
+        if (player != null && EffectSwitches.DODGE_SOUND.isOn()) {
+            level.playLocalSound(player.getX(), player.getY(), player.getZ(), SorcerySounds.DODGE_PERFECT.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
         }
     }
 

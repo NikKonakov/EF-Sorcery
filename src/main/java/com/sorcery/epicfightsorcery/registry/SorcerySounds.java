@@ -99,6 +99,12 @@ public final class SorcerySounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> DODGE_QUICK_LAND = sound("dodge.quick_land");
     public static final DeferredHolder<SoundEvent, SoundEvent> DODGE_MASSIVE_PUSH = sound("dodge.massive_push");
     public static final DeferredHolder<SoundEvent, SoundEvent> DODGE_MASSIVE_LAND = sound("dodge.massive_land");
+    /**
+     * A perfect dodge, the author's pick of two: the blow rattles through the white plates, five dry ticks that come ever sooner,
+     * and a soft knock as they come home to him. One for all styles; as loud as the feet of the dodge and far below a parry, because
+     * the Trickster hears it at every blow he dodges. The clients play it with the picture ({@code client/fx/SpecialFxClient}).
+     */
+    public static final DeferredHolder<SoundEvent, SoundEvent> DODGE_PERFECT = sound("dodge.perfect");
 
     /** The stance on entering battle mode begins. Drawn for its usual 1.5 seconds. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BATTLE_MODE_ENTER = sound("battle_mode.enter");
