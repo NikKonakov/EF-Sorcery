@@ -11,6 +11,7 @@ import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.EntityState.StateFactor;
 import yesman.epicfight.api.animation.types.LinkAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.api.utils.datastructure.ParameterizedHashMap;
 import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
@@ -58,14 +59,23 @@ public class BraceAnimation extends ActionAnimation implements StandsStill {
         return before != null ? before : super.getPoseByTime(patch, time, partialTicks);
     }
 
-    /**
-     * While he blends into the stand he may do what its first picture lets him. Epic Fight asks for the last tick of a blend with the time of the clip
-     * already and counts it twice: a round that begins late in the clip ({@link PowerhouseForms}, his longer wait) was free for that tick.
-     */
     @Override
-    public Object getModifiedLinkState(StateFactor<?> factor, Object value, LivingEntityPatch<?> patch, float time) {
+    public ParameterizedHashMap<StateFactor<?>> getStatesMap(LivingEntityPatch<?> patch, float time) {
+        return super.getStatesMap(patch, notPastItsBeginning(patch, time));
+    }
+
+    @Override
+    public <T> T getState(StateFactor<T> factor, LivingEntityPatch<?> patch, float time) {
+        return super.getState(factor, patch, notPastItsBeginning(patch, time));
+    }
+
+    /**
+     * In the last tick of a blend Epic Fight counts the moment from which the clip goes on twice. A round of the longer wait that begins late in the clip
+     * ({@link PowerhouseForms}) was past its end so, and he was free for that tick. As long as he blends, no moment after its first picture counts.
+     */
+    private float notPastItsBeginning(LivingEntityPatch<?> patch, float time) {
         return patch.getAnimator().getPlayerFor(null).getAnimation().get() instanceof LinkAnimation link && link.getRealAnimation().get() == this
-            ? getState(factor, patch, link.getNextStartTime()) : value;
+            ? Math.min(time, link.getNextStartTime()) : time;
     }
 
     /** Would a blow be answered at this moment of the clip? */
