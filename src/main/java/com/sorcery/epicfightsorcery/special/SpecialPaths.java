@@ -636,6 +636,14 @@ public final class SpecialPaths {
         return Optional.ofNullable(first(mover, start, yaw, reach, LivingEntity::isAlive));
     }
 
+    /** Is this one in front of that place, no further beside the line than this? */
+    static Optional<Ahead> isAhead(LivingEntity who, Vec3 start, float yaw, double beside) {
+        Vec3 ahead = ahead(yaw);
+        Vec3 to = who.position().subtract(start);
+        double along = to.x * ahead.x + to.z * ahead.z;
+        return along > 0.0 && Math.abs(to.x * ahead.z - to.z * ahead.x) < beside ? Optional.of(new Ahead(who, along)) : Optional.empty();
+    }
+
     /** The same, for a blow that also meets somebody so many blocks beside the line. */
     public static Optional<Ahead> whoIsAheadOrBeside(LivingEntity mover, float yaw, double reach, double beside) {
         return Optional.ofNullable(first(mover, mover.position(), yaw, reach, beside, LivingEntity::isAlive));

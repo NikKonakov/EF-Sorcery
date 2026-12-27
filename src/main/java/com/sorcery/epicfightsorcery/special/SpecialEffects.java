@@ -1,6 +1,8 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
+import com.sorcery.epicfightsorcery.combat.KillingBlowRules;
 import com.sorcery.epicfightsorcery.combat.Pushes;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -32,6 +34,8 @@ public final class SpecialEffects {
 
     /** The Air Kick throws somebody who is up already as far as one who stands. Calculated for two or three blocks of height. */
     private static final float PUSH_IN_THE_AIR = 0.55F;
+    /** Blocks: the floor is looked for so far under somebody in the air. */
+    private static final double DEPTH = 8.0;
 
     /** For so long whoever bounces off the floor can do nothing: the Trickster stands up in it, and his next punch still finds him. */
     static final float BOUNCES_SECONDS = 1.2F;
@@ -197,14 +201,29 @@ public final class SpecialEffects {
     static void throwAway(LivingEntity target, HurtableEntityPatch<?> patch, SpecialHit hit, float blocks, Vec3 from, boolean staysNear) {
         // A push is measured over the floor, which takes most of it at once. In the air nothing does.
         push(target, blocks * (hit.throwsOutOfTheAir() && HeavyImpact.isInTheAir(target) ? PUSH_IN_THE_AIR : 1.0F), from, staysNear);
-        // Weight and resistance count for the way up as Epic Fight counts them for the way back.
-        double lift = FightingStyleRules.liftSpeed(SorceryConfig.SPECIAL.lift(hit), target.getGravity())
-            * Math.min(1.0, FightingStyleRules.REFERENCE_WEIGHT / patch.getWeight())
-            * (1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+        double lift = liftSpeed(target, patch, hit);
         if (lift > 0.0) {
             target.setDeltaMovement(target.getDeltaMovement().with(Direction.Axis.Y, Math.max(lift, target.getDeltaMovement().y)));
             target.hurtMarked = true;
         }
+    }
+
+    /**
+     * The same, but he comes down so many blocks away, whether he is light, stands or is in the air already. A heavy one goes less far.
+     */
+    static void throwSoFar(ServerPlayer player, LivingEntity target, HurtableEntityPatch<?> patch, SpecialHit hit, float blocks, Vec3 from) {
+        double above = target.onGround() ? 0.0 : FloorWave.floorUnder(player, target.position(), DEPTH).map(floor -> target.getY() - floor.y).orElse(DEPTH);
+        double up = liftSpeed(target, patch, hit);
+        target.setDeltaMovement(Vec3.ZERO);
+        push(target, KillingBlowRules.pushFor(blocks, up, target.getGravity(), above), from, true);
+        target.setDeltaMovement(target.getDeltaMovement().with(Direction.Axis.Y, up));
+        target.hurtMarked = true;
+    }
+
+    /** Weight and resistance count for the way up as Epic Fight counts them for the way back. */
+    private static double liftSpeed(LivingEntity target, HurtableEntityPatch<?> patch, SpecialHit hit) {
+        return FightingStyleRules.liftSpeed(SorceryConfig.SPECIAL.lift(hit), target.getGravity()) * Math.min(1.0, FightingStyleRules.REFERENCE_WEIGHT / patch.getWeight())
+            * (1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
     }
 
     /** Throws him straight up, so many blocks high whatever he weighs. */

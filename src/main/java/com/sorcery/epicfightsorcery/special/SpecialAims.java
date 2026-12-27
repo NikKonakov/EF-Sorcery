@@ -273,8 +273,10 @@ public final class SpecialAims {
         SpecialCast cast = castOf(patch);
         ServerPlayer player = patch.getOriginal();
         Vec3 from = cast.tookOff == null ? player.position() : cast.tookOff;
-        SpecialPaths.whoIsAhead(player, from, patch.getYRot(), RUSH_FINDS).filter(there -> player.hasLineOfSight(there.who()))
-            .filter(there -> cast.part != SpecialCast.Part.NEW || there.who() == cast.target).ifPresent(there -> {
+        // Somebody else who gets between them at the last moment does not take the blow from the one it is for.
+        Optional<SpecialPaths.Ahead> ahead = cast.part != SpecialCast.Part.NEW ? SpecialPaths.whoIsAhead(player, from, patch.getYRot(), RUSH_FINDS)
+            : Optional.ofNullable(cast.target).filter(LivingEntity::isAlive).flatMap(him -> SpecialPaths.isAhead(him, from, patch.getYRot(), RUSH_REACH));
+        ahead.filter(there -> player.hasLineOfSight(there.who())).ifPresent(there -> {
             double left = there.blocks() - player.position().subtract(from).dot(SpecialPaths.ahead(patch.getYRot()));
             boolean lastTick = patch.getAnimator().getPlayerFor(null).getElapsedTime() >= phase.contact - ONE_TICK;
             boolean onHisWay = cast.lastPlace != null && player.position().distanceTo(cast.lastPlace) > STILL_RUSHING;

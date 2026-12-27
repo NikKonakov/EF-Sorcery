@@ -25,6 +25,7 @@ import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -190,6 +191,12 @@ public final class BrawlerFormGameTests {
      */
     private static Seen onTheRunway(GameTestHelper helper, SpecialMove move, AnimationAccessor<SpecialAnimation> first, AnimationAccessor<SpecialAnimation> next,
                                     boolean late, double from, EntityType<? extends Mob> type) {
+        return onTheRunway(helper, move, first, next, late, from, type, mob -> { });
+    }
+
+    /** @param before what is done to the enemy before anything begins */
+    private static Seen onTheRunway(GameTestHelper helper, SpecialMove move, AnimationAccessor<SpecialAnimation> first, AnimationAccessor<SpecialAnimation> next,
+                                    boolean late, double from, EntityType<? extends Mob> type, Consumer<Mob> before) {
         ServerPlayer player = ready(helper, "sorcery_test_" + move.id() + "_focus");
         ServerPlayerPatch patch = patchOf(helper, player);
         if (late) {
@@ -200,6 +207,7 @@ public final class BrawlerFormGameTests {
         Mob mob = tough(helper, type, 0.0, 0.0);
         mob.goalSelector.removeAllGoals(goal -> true);
         mob.targetSelector.removeAllGoals(goal -> true);
+        before.accept(mob);
         mob.setPos(RUNWAY.add(0.0, 0.0, 1.1));
         mob.setOnGround(true);
         // Only the blows are to be counted, and not the fall after them.
@@ -275,7 +283,7 @@ public final class BrawlerFormGameTests {
         }
     }
 
-    /** Out of a jump: the kick, the landing, the lunge, and both fists meet him; a golem too, who has not moved. Whoever has flown too far is left alone. */
+    /** Out of a jump: the kick, the landing, the lunge, and both fists meet him, also a child, whom an ordinary kick takes further than any lunge goes; a golem too, who has not moved. Whoever has flown too far is left alone. */
     @GameTest(template = "empty")
     public static void heLungesAfterWhomTheAirKickHasSentOff(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -287,6 +295,10 @@ public final class BrawlerFormGameTests {
                     wrong.add(String.format(Locale.ROOT, "%s, late %s: %s", type, late, seen));
                 }
             }
+        }
+        Seen child = onTheRunway(helper, SpecialMove.AIR_KICK, SorcerySpecials.AIR_KICK, SorcerySpecials.AIR_KICK_LUNGE, false, 1.0, EntityType.HUSK, mob -> mob.setBaby(true));
+        if (child.blows() != 2 || !child.second() || child.focus() > most(false)) {
+            wrong.add("a child: " + child);
         }
         double before = SorceryConfig.STRENGTHENED.lungeBlocks.get();
         SorceryConfig.STRENGTHENED.lungeBlocks.set(1.0);

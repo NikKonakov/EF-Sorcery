@@ -152,6 +152,11 @@ public final class Strengthened {
         return cast.form != null && cast.form.keepsThemNear();
     }
 
+    /** See {@link StrengthenedForm#throwsSoFar}. */
+    static float throwsSoFar(SpecialCast cast, LivingEntity target) {
+        return cast.form != null && cast.form.carriesTheEnergy() ? cast.form.throwsSoFar(target) : 0.0F;
+    }
+
     /** See {@link StrengthenedForm#shareOfTheOthers}. */
     static float shareOfTheOthers(ServerPlayer player, SpecialCast cast) {
         return carriesTheEnergy(player, cast) ? cast.form.shareOfTheOthers() : 0.0F;

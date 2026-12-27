@@ -63,6 +63,11 @@ abstract class StrengthenedForm {
         return false;
     }
 
+    /** Blocks that the blow throws him, whatever he weighs and wherever he is, so that the new part finds him; 0 = as without Focus. */
+    float throwsSoFar(LivingEntity target) {
+        return 0.0F;
+    }
+
     /** Is the energy of this special in the new part, and not in the blow? */
     final boolean carriesTheEnergy() {
         return on && !stepsBack;

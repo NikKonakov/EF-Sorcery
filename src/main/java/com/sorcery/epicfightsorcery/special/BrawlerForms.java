@@ -447,8 +447,15 @@ final class BrawlerForms {
         /** How much higher or lower the enemy may be, and how deep the floor may lie where the lunge ends. */
         private static final double LEVEL = 2.0;
         private static final double FLOOR = 2.5;
+        /** Blocks the kick sends him off. An ordinary one takes somebody light, or off the floor already, further than any lunge goes. */
+        private static final float SENT_OFF = 4.5F;
 
         private boolean asked;
+
+        @Override
+        float throwsSoFar(LivingEntity target) {
+            return target == met ? SENT_OFF : 0.0F;
+        }
 
         @Override
         boolean mayStillCome(ServerPlayer player, SpecialCast cast) {
@@ -490,7 +497,11 @@ final class BrawlerForms {
             ServerPlayer player = patch.getOriginal();
             if (cast.part == SpecialCast.Part.NEW) {
                 if (time <= StepInSpecials.LUNGE_TAKES_OFF) {
+                    // He still flies: as long as the feet are on the floor the Brawler keeps him in front.
                     cast.tookOff = player.position();
+                    if (isThere(player)) {
+                        patch.setModelYRot(SpecialPaths.yawTo(player, met), true);
+                    }
                 }
                 return;
             }

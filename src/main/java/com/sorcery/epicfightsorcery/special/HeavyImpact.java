@@ -236,7 +236,12 @@ public final class HeavyImpact {
                 pushesInFrontOfHim(patch, cast, target);
             } else {
                 LandingSound.tearsOff(cast, target, 0.0F);
-                SpecialEffects.throwAway(target, thrown, struck.hit(), SorceryConfig.SPECIAL.push(struck.hit()), struck.pushedFrom(), false);
+                float inReach = Strengthened.throwsSoFar(cast, target);
+                if (inReach > 0.0F) {
+                    SpecialEffects.throwSoFar(patch.getOriginal(), target, thrown, struck.hit(), inReach, struck.pushedFrom());
+                } else {
+                    SpecialEffects.throwAway(target, thrown, struck.hit(), SorceryConfig.SPECIAL.push(struck.hit()), struck.pushedFrom(), false);
+                }
             }
         }
     }
