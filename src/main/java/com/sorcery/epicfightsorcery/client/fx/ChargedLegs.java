@@ -11,7 +11,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Quaternionf;
 import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
@@ -33,12 +32,6 @@ final class ChargedLegs implements DrawnEffect {
     private static final double FLASH_COVERS = 0.55;
     /** The white lies over the violet and not under it. */
     private static final double FLASH_OVER = 0.024;
-
-    private static final int SPARKS_A_HEEL = 5;
-    private static final double SPARK = 0.055;
-    private static final double SPARKS_A_SECOND = 2.2;
-    /** How far behind the middle of the sole the heel is. */
-    private static final double HEEL = 0.10;
 
     /** The parts of {@link BodyShape#PARTS} that are his legs: first the lower ones. */
     private static final List<Integer> LOWER = List.of(9, 10);
@@ -138,7 +131,7 @@ final class ChargedLegs implements DrawnEffect {
                 tongues(brush, body, seconds, passed);
             }
             if (charges) {
-                LOWER.forEach(leg -> sparks(brush, body, leg, seconds));
+                LOWER.forEach(leg -> HeelSparks.draw(brush, body, player, leg, charge.level(), 1.0, seconds));
             }
         }
         return true;
@@ -186,24 +179,6 @@ final class ChargedLegs implements DrawnEffect {
                     brush.flame(EffectSheet.flame(true, picture + i * 3 + leg * 5), brush.nearer(foot, tongue.before() ? 0.16 : -0.08), size, size * 1.2, top);
                 }
             }
-        }
-    }
-
-    /** Small blocks that jump off the heel; the fuller the charge, the higher. */
-    private void sparks(Brush brush, BodyShape body, int leg, float seconds) {
-        BodyShape.Part part = BodyShape.PARTS.get(leg);
-        double back = Math.toRadians(player.getYRot()) - Math.PI / 2.0;
-        // Boots reach further back than the skin.
-        Vec3 heel = body.place(leg, part.to()).add(new Vec3(Math.cos(back), 0.0, Math.sin(back)).scale(HEEL + BodyShape.outside(player, part)));
-        for (int i = 0; i < SPARKS_A_HEEL; i++) {
-            double runs = seconds * SPARKS_A_SECOND + (double) i / SPARKS_A_HEEL + 0.1 * (leg % 2);
-            double way = runs % 1.0;
-            // Only to the back and the sides: before the heel is his foot.
-            double angle = back + Math.sin(i * 2.4 + 1.3 * (int) runs) * 1.4;
-            double out = 0.05 + 0.16 * way;
-            double up = 0.02 + (0.26 + 0.45 * charge.level()) * way - 0.10 * way * way;
-            brush.block(heel.add(out * Math.cos(angle), up, out * Math.sin(angle)), SPARK * Math.sqrt(1.0 - way),
-                new Quaternionf().rotationXYZ(seconds * 6.0F + i, i, 0.0F), EffectColors.CURSED_ENERGY);
         }
     }
 }

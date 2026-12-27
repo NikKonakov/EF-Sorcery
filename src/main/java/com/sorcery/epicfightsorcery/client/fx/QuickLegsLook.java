@@ -5,7 +5,9 @@ import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.energy.CursedRun;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -27,6 +29,8 @@ public final class QuickLegsLook implements DrawnEffect {
     private static final float WAITS = 0.25F;
     private static final double COAT_COMES = 0.08;
     private static final double COAT_GOES = 0.30;
+    /** In a jump the legs burn only as he leaps up: after that a lit shoe says that a push off the air is left ({@link LitSoles}). */
+    private static final double LEGS_OF_A_JUMP = 0.45;
     private static final int PICTURES_A_SECOND = 20;
     private static final double CRACKS_LAST = 0.8;
     private static final double CRACKS_WIDE = 0.93;
@@ -43,6 +47,8 @@ public final class QuickLegsLook implements DrawnEffect {
 
     /** Whether the trail behind the player at this computer goes on. Only the check of the game asks. */
     private static boolean trailGoesOn;
+    /** Who has a trail now, by network id. */
+    private static final Set<Integer> TRAILING = new HashSet<>();
 
     private record Print(Vec3 place, Scatter thrown, float seconds) {}
 
@@ -59,6 +65,9 @@ public final class QuickLegsLook implements DrawnEffect {
     private boolean dashes;
     /** When his dash was over, or no time as yet. */
     private float over = Float.MAX_VALUE;
+    /** Of the violet on his legs, 0 to 1. */
+    private double strength;
+    private float last;
     private int steps;
     private Vec3 lastPrint;
     private double stride = STRIDE;
@@ -76,6 +85,15 @@ public final class QuickLegsLook implements DrawnEffect {
         return trailGoesOn;
     }
 
+    static boolean isTrailing(Entity player) {
+        return TRAILING.contains(player.getId());
+    }
+
+    /** The world is left. */
+    static void forgetAll() {
+        TRAILING.clear();
+    }
+
     private QuickLegsLook(LivingEntityPatch<?> patch, boolean jumps, RandomSource random) {
         this.player = patch.getOriginal();
         this.patch = patch;
@@ -90,6 +108,7 @@ public final class QuickLegsLook implements DrawnEffect {
     @Override
     public boolean draw(Brush brush, float seconds, float partialTick) {
         if (!DrawnEffects.isThere(player)) {
+            TRAILING.remove(player.getId());
             return false;
         }
         boolean inADash = patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof DefenseStep step && step.isQuick();
@@ -102,6 +121,7 @@ public final class QuickLegsLook implements DrawnEffect {
         dashes |= inADash;
         if (over == Float.MAX_VALUE && (dashes ? !inADash : seconds > WAITS)) {
             over = seconds;
+            TRAILING.remove(player.getId());
         }
         boolean unseen = VanishView.isUnseen(patch);
         if (unseen) {
@@ -111,13 +131,18 @@ public final class QuickLegsLook implements DrawnEffect {
             hips.breaksOff();
             lastPrint = player.getPosition(partialTick);
         } else if (over == Float.MAX_VALUE && dashes) {
+            TRAILING.add(player.getId());
             goesOn(seconds, partialTick);
         }
         if (player == Minecraft.getInstance().player) {
             trailGoesOn = over == Float.MAX_VALUE && dashes && !unseen;
         }
+        double passed = Math.max(0.0, seconds - last);
+        last = seconds;
+        // Also when he runs off an edge in the sprint.
+        boolean areDark = seconds >= LEGS_OF_A_JUMP && (jumps && EffectSwitches.AIR_PUSHES.isOn() || LitSoles.areSeen(player));
+        strength = Mth.clamp(strength + (over == Float.MAX_VALUE && !areDark ? passed / COAT_COMES : -passed / COAT_GOES), 0.0, 1.0);
         // From his own eyes all of it lies behind him and under him.
-        double strength = Math.min(1.0, seconds / COAT_COMES) * Mth.clamp(1.0 - (seconds - over) / COAT_GOES, 0.0, 1.0);
         if (strength > 0.0 && !LimbPlace.isHisOwnView(player) && !unseen && !BurningBody.keepsVioletBack(player) && !BlackFlashView.hidesEnergy(player, partialTick)) {
             Pose pose = patch.getAnimator().getPose(partialTick);
             for (Limb leg : new Limb[] {Limb.RIGHT_LEG, Limb.LEFT_LEG}) {

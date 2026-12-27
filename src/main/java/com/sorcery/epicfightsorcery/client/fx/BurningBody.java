@@ -408,8 +408,8 @@ final class BurningBody implements DrawnEffect {
         int picture = (int) (seconds * PICTURES_A_SECOND);
         Vec3 right = brush.right();
         Vec3 middle = body.place(MIDDLE, 0.10);
-        // His legs say how far a jump is charged. A fire on them would say more than is true.
-        legs = Mth.clamp(legs + (ChargedLegs.areSeen(player) ? -passed / LEGS_GO : passed / LEGS_COME), 0.0, 1.0);
+        // His legs say how far a jump is charged, or which pushes off the air are left. A fire on them would say more than is true.
+        legs = Mth.clamp(legs + (ChargedLegs.areSeen(player) || LitSoles.areSeen(player) ? -passed / LEGS_GO : passed / LEGS_COME), 0.0, 1.0);
         for (int i = 0; i < TONGUES.size(); i++) {
             Tongue tongue = TONGUES.get(i);
             Vec3 place = body.place(tongue.part(), tongue.along());

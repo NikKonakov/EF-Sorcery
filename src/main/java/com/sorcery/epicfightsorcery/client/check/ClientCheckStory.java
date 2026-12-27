@@ -577,6 +577,7 @@ final class ClientCheckStory {
         check.command("tick rate 5");
         check.tap(GAME.options.keyJump);
         check.until("a tap is the plain jump, and two pushes are left", SECOND, () -> !GAME.player.onGround() && CursedJump.pushesLeft(GAME.player) == 2);
+        check.pictureOf("air-push-both-shoes-lit", SECOND, () -> true);
         check.until("the plain jump is over its top", SECOND, () -> GAME.player.getDeltaMovement().y < 0.0);
         check.hold(GAME.options.keyJump);
         check.until("the first push", SECOND, () -> plays(SorceryBodyClips.AIR_PUSH_RIGHT) && GAME.player.getDeltaMovement().y > 0.2);

@@ -66,6 +66,8 @@ public final class SpecialFxClient {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
             VioletLimbs.onClientTick();
             ChargedLegs.onClientTick();
+            LitSoles.onClientTick();
+            AimedJumpLook.onClientTick();
             AuraInMoves.onClientTick();
             BurningBody.onClientTick();
             EnergyWall.onClientTick();
@@ -79,6 +81,9 @@ public final class SpecialFxClient {
             BurningBody.forgetAll();
             VioletLimbs.forgetAll();
             ChargedLegs.forgetAll();
+            LitSoles.forgetAll();
+            AimedJumpLook.forgetAll();
+            QuickLegsLook.forgetAll();
             EnergyWall.forgetAll();
             Afterimage.forgetAll();
             ZoneWings.forgetAll();
@@ -132,6 +137,7 @@ public final class SpecialFxClient {
             case THORNS -> ThornsOut.at(level.getEntity(payload.playerId()), struck(level, payload), payload.seed());
             case BROKE_FREE -> BreakFreeLook.at(level.getEntity(payload.playerId()), payload.durationTicks(), payload.seed());
             case QUICK_LEGS -> QuickLegsLook.at(level.getEntity(payload.playerId()), payload.dirY() > 0.0F, payload.seed());
+            case AIR_PUSH -> AirPush.at(level.getEntity(payload.playerId()), payload.blow() == 0);
             case BLOW_LED_AWAY -> BlowLedAway.at(level.getEntity(payload.playerId()), struck(level, payload),
                 payload.targets().size() < 2 ? null : level.getEntity(payload.targets().get(1)), payload.durationTicks(), payload.seed());
             case CAME_BACK -> WallThrowsBack.at(level, struck(level, payload), new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.seed());
