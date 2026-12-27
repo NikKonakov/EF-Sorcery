@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
-import javax.annotation.Nullable;
+import com.sorcery.epicfightsorcery.combat.FloorWave;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
@@ -13,7 +13,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.config.ClientConfig;
 import yesman.epicfight.registry.entries.EpicFightParticles;
-import yesman.epicfight.world.level.block.FractureBlockState;
 
 /**
  * Stones of the floor's own colour that fly out of a wide crack and fall. They stand in for Epic Fight's cloud over it: that one has
@@ -44,8 +43,8 @@ final class FlyingStones {
             double out = reach * Mth.lerp(random.nextDouble(), NEAREST, FARTHEST);
             Vec3 way = new Vec3(Math.cos(angle), 0.0, Math.sin(angle));
             BlockPos under = BlockPos.containing(inTheFloor.add(way.scale(out)));
-            BlockState stone = stoneOf(level, under);
-            if (stone == null || !stone.shouldSpawnTerrainParticles()) {
+            BlockState stone = FloorWave.blockAt(level, under);
+            if (stone.isAir() || !stone.shouldSpawnTerrainParticles()) {
                 continue;
             }
             Particle flies = Minecraft.getInstance().particleEngine.createParticle(new BlockParticleOption(ParticleTypes.BLOCK, stone).setPos(under),
@@ -58,13 +57,5 @@ final class FlyingStones {
                 flies.setLifetime(24 + random.nextInt(16));
             }
         }
-    }
-
-    /** The block that is really there, also where the floor is broken up already; null when nobody knows it. */
-    @Nullable
-    private static BlockState stoneOf(ClientLevel level, BlockPos place) {
-        BlockState state = level.getBlockState(place);
-        BlockState real = state instanceof FractureBlockState broken ? broken.getOriginalBlockState(place) : state;
-        return real == null || real.isAir() ? null : real;
     }
 }

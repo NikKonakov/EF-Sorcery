@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
+import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.client.VanishView;
 import com.sorcery.epicfightsorcery.data.EnergyShown;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -146,7 +147,7 @@ final class LiftedBlocks implements DrawnEffect {
         this.ahead = Vec3.directionFromRotation(0.0F, player.getYRot());
         this.right = ahead.cross(UP);
         BlockPos below = BlockPos.containing(from.x, from.y - 0.2, from.z);
-        BlockState floor = player.level().getBlockState(below);
+        BlockState floor = FloorWave.blockAt(player.level(), below);
         this.stands = player.onGround() && !floor.isAir();
         this.ground = floor.getMapColor(player.level(), below).col;
         this.light = LevelRenderer.getLightColor(player.level(), player.blockPosition());

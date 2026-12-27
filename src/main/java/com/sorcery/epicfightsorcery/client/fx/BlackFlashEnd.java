@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
+import com.sorcery.epicfightsorcery.combat.FloorWave;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -123,7 +124,7 @@ final class BlackFlashEnd {
             BlockPos block = BlockPos.containing(floor.subtract(0.0, 0.1, 0.0));
             this.middle = floor.add(0.0, 0.03, 0.0);
             this.blocks = blocks;
-            this.ground = level.getBlockState(block).getMapColor(level, block).col;
+            this.ground = FloorWave.blockAt(level, block).getMapColor(level, block).col;
             this.light = LevelRenderer.getLightColor(level, block.above());
             RandomSource random = RandomSource.create();
             for (int i = 0; i < SLABS; i++) {

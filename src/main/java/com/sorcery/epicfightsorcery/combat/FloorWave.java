@@ -22,6 +22,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -32,6 +33,7 @@ import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.server.SPCreateTerrainFracture;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageSource;
+import yesman.epicfight.world.level.block.FractureBlockState;
 
 /**
  * A blow that spreads over the floor: whom it reaches, the cracks one sees, and one hit without a limb.
@@ -118,6 +120,13 @@ public final class FloorWave {
         BlockHitResult floor = player.level().clip(new ClipContext(place.add(0.0, 0.1, 0.0), place.subtract(0.0, depth, 0.0),
             ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         return floor.getType() == HitResult.Type.MISS ? Optional.empty() : Optional.of(floor.getLocation());
+    }
+
+    /** The block that is really there. While a floor is cracked a client has Epic Fight's stand-in in its place, which has no colour and is no whole block. */
+    public static BlockState blockAt(Level level, BlockPos place) {
+        BlockState state = level.getBlockState(place);
+        BlockState real = state instanceof FractureBlockState broken ? broken.getOriginalBlockState(place) : state;
+        return real == null ? state : real;
     }
 
     /**

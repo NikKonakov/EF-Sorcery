@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
+import com.sorcery.epicfightsorcery.combat.FloorWave;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -58,7 +59,7 @@ final class SlabRing implements DrawnEffect {
                 Vec3 out = new Vec3(Math.cos(angle), 0.0, Math.sin(angle));
                 Vec3 foot = floor.add(out.scale(radius + 0.2 * random.nextDouble() - 0.1));
                 BlockPos below = BlockPos.containing(foot.x, foot.y - 0.2, foot.z);
-                BlockState ground = level.getBlockState(below);
+                BlockState ground = FloorWave.blockAt(level, below);
                 if (isFloor(level, foot)) {
                     slabs.add(new Slab(foot, out, RUNS * radius / reach, 0.20 + 0.10 * random.nextDouble(), (0.34 + 0.10 * radius / reach) * (0.8 + 0.4 * random.nextDouble()),
                         i % GROUND_EVERY == 0 ? ground.getMapColor(level, below).col : -1, LevelRenderer.getLightColor(level, below.above())));

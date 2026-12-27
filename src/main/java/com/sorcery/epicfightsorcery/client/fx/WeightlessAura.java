@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
+import com.sorcery.epicfightsorcery.combat.FloorWave;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -108,7 +109,7 @@ final class WeightlessAura implements DrawnEffect {
         }
         Vec3 feet = player.getPosition(partialTick);
         BlockPos below = BlockPos.containing(feet.x, feet.y - 0.2, feet.z);
-        BlockState floor = player.level().getBlockState(below);
+        BlockState floor = FloorWave.blockAt(player.level(), below);
         boolean stands = player.onGround() && !floor.isAir();
         if (stands) {
             onTheFloor(brush, feet, seconds);

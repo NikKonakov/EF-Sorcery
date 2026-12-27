@@ -157,7 +157,7 @@ public final class Rubble {
     }
 
     private static boolean canBeCopied(Level level, BlockPos place) {
-        BlockState state = level.getBlockState(place);
+        BlockState state = FloorWave.blockAt(level, place);
         return state.getRenderShape() == RenderShape.MODEL && !state.hasBlockEntity() && state.isCollisionShapeFullBlock(level, place);
     }
 
