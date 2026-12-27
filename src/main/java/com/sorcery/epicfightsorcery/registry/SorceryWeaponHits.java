@@ -141,7 +141,7 @@ public final class SorceryWeaponHits {
                 hit(builder, "biped/combat/loose_b_dual_dagger_auto_1", clip -> next(clip, DAGGER_SPEED, 0.460F, blade(0.280F, 0.390F, 0.460F))),
                 hit(builder, "biped/combat/loose_b_dual_dagger_auto_2", clip -> next(clip, DAGGER_SPEED, 0.320F,
                     strike(0.0F, 0.120F, 0.230F, 0.320F, Float.MAX_VALUE, InteractionHand.OFF_HAND, held(true)))),
-                hit(builder, "biped/combat/loose_b_dual_dagger_auto_3", clip -> next(clip, DAGGER_SPEED, 0.696F, 0.400F, foot(FightingStyle.FOLDING, 0.190F, 0.330F, 0.400F)
+                hit(builder, "biped/combat/loose_b_dual_dagger_auto_3", clip -> next(clip, DAGGER_SPEED, 0.646F, 0.350F, foot(FightingStyle.FOLDING, 0.190F, 0.330F, 0.350F)
                     .addProperty(AttackPhaseProperty.STUN_TYPE, StunType.LONG))),
                 DAGGERS_RUSH))));
     }

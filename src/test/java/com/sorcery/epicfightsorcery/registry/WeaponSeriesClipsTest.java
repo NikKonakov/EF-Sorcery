@@ -37,7 +37,7 @@ class WeaponSeriesClipsTest {
         List.of(new Hit("loose_b_spear_auto_1", 0.740), new Hit("loose_b_spear_auto_2", 1.033), new Hit("loose_b_spear_auto_3", 0.850),
             new Hit("loose_b_spear_auto_4", 0.0)),
         List.of(new Hit("loose_b_long_auto_1", 0.700), new Hit("loose_b_long_auto_2", 0.720), new Hit("loose_b_long_auto_3", 0.0)),
-        List.of(new Hit("loose_b_dual_dagger_auto_1", 0.460), new Hit("loose_b_dual_dagger_auto_2", 0.320), new Hit("loose_b_dual_dagger_auto_3", 0.400),
+        List.of(new Hit("loose_b_dual_dagger_auto_1", 0.460), new Hit("loose_b_dual_dagger_auto_2", 0.320), new Hit("loose_b_dual_dagger_auto_3", 0.350),
             new Hit("loose_b_dual_dagger_rush", 0.0)));
 
     /** Each joint with its matrix in the picture nearest to this second. */

@@ -41,11 +41,11 @@ public final class RushBehind {
     private RushBehind() {}
 
     /** Seconds in the clip of the rush at which he is gone. The clip is a little longer, or nobody would ask any more. */
-    private static final float GOES = 0.300F;
+    private static final float GOES = 0.340F;
     /** Blocks from the middle of the enemy to where he comes out: from there the drawn step brings both blades to him. */
     private static final double COMES_OUT = 1.7;
     /** Seconds of the rush, the moment he is gone and the wind-up behind the enemy: an enemy held for the next hit is held until then. */
-    private static final float UNTIL_HE_STRIKES = 0.72F;
+    private static final float UNTIL_HE_STRIKES = 0.76F;
     /** Blocks between the two at most. The kick throws him less far; an enderman or a player with a pearl may be anywhere. */
     private static final double REACHES = 6.0;
     private static final float ROUNDING = 0.001F;
