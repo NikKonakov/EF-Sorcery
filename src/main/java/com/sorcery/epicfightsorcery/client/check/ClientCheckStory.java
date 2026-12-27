@@ -53,6 +53,7 @@ final class ClientCheckStory {
     private static final double NEAR = 2.1;
     /** He walks while he holds the key for the special, and would stand in the enemy otherwise. */
     private static final double A_WALK_AWAY = 4.9;
+    private static final double A_RUN_AWAY = 9.5;
     /** The attack key held for so long is the special. */
     private static final int LONG_PRESS = 14;
     private static final int BOOK_TABS = 4;
@@ -157,6 +158,8 @@ final class ClientCheckStory {
             specialOnAWay(name + "-special-" + way.getName().replace("key.", ""), way);
             check.letGo(ChargeKey.CHARGE);
         }
+        outOfARun(name + "-special-run");
+        outOfAJump(name + "-special-air");
         meets();
         check.hold(ChargeKey.CHARGE);
         special(name + "-special", 4 * SECOND);
@@ -193,6 +196,33 @@ final class ClientCheckStory {
         check.waits(2 * SECOND, this::isStruck);
         burst(name);
         check.pause(SECOND);
+    }
+
+    /** He starts far away, so that he runs when the special begins. */
+    private void outOfARun(String name) {
+        meets(A_RUN_AWAY);
+        check.hold(ChargeKey.CHARGE);
+        check.hold(GAME.options.keyUp);
+        check.hold(GAME.options.keySprint);
+        check.pause(6);
+        check.letGo(GAME.options.keySprint);
+        specialOnAWay(name, GAME.options.keyUp);
+        check.letGo(ChargeKey.CHARGE);
+        check.pause(SECOND);
+    }
+
+    private void outOfAJump(String name) {
+        meets();
+        check.hold(ChargeKey.CHARGE);
+        check.run("remembers his health", this::remember);
+        check.tap(GAME.options.keyJump);
+        check.hold(ATTACK);
+        check.pause(LONG_PRESS);
+        check.letGo(ATTACK);
+        check.waits(2 * SECOND, this::isStruck);
+        burst(name);
+        check.letGo(ChargeKey.CHARGE);
+        check.pause(2 * SECOND);
     }
 
     /** The energy key right after an ordinary blow has landed. */
