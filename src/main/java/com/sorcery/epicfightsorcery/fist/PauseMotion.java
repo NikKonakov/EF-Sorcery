@@ -24,9 +24,17 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
  * @param calms      seconds in which the swing dies away to a third
  * @param leans      degrees the chest leans on with the blow
  * @param breathes   degrees of a breath
+ * @param rises      blocks the hips come up again until he is done. Above 0 he has just landed: the knees give once more, a little,
+ *                   as the last of the landing, and at most one foot steps
  */
 public record PauseMotion(float overshoots, float within, float gathers, float from, float until,
-                          float sinks, float spring, float calms, float leans, float breathes) {
+                          float sinks, float spring, float calms, float leans, float breathes, float rises) {
+
+    /** Like most: the hips end at the height of the pose. */
+    private PauseMotion(float overshoots, float within, float gathers, float from, float until,
+                        float sinks, float spring, float calms, float leans, float breathes) {
+        this(overshoots, within, gathers, from, until, sinks, spring, calms, leans, breathes, 0.0F);
+    }
 
     /** The hips lead, the chest follows after so many seconds, then head and free arm. */
     private static final float CHEST_FOLLOWS = 0.03F;
@@ -38,6 +46,9 @@ public record PauseMotion(float overshoots, float within, float gathers, float f
     /** The knees do not give all at once: a straight leg would snap. */
     private static final float KNEES_GIVE_WITHIN = 0.12F;
     private static final float LONGEST_BREATH = 1.8F;
+    /** Seconds of the one step out of a landing ({@link #rises}). */
+    private static final float STEPS_FROM = 0.14F;
+    private static final float STEPS_UNTIL = 0.42F;
 
     /** Brawler: a quick spring, and he is ready for the next step before anybody else. */
     private static final PauseMotion STEP_IN = new PauseMotion(0.12F, 0.07F, 0.32F, 0.15F, 0.44F, 0.115F, 0.36F, 0.26F, 3.0F, 1.2F);
@@ -47,6 +58,12 @@ public record PauseMotion(float overshoots, float within, float gathers, float f
     private static final PauseMotion DIVERGENT = new PauseMotion(0.05F, 0.07F, 0.30F, 0.09F, 0.34F, 0.055F, 0.48F, 0.24F, 2.5F, 1.5F);
     /** Trickster: the turn runs on and swings out loosely. */
     private static final PauseMotion FOLDING = new PauseMotion(0.17F, 0.12F, 0.26F, 0.20F, 0.55F, 0.080F, 0.62F, 0.50F, 3.0F, 2.0F);
+
+    /**
+     * Trickster, landed after a leap that has hit: what is left of the fall goes into his knees, and out of it he comes up, once and without a halt,
+     * for as long as the pose lasts. Nothing swings out.
+     */
+    static final PauseMotion LANDS = new PauseMotion(0.0F, 0.12F, 0.45F, 0.05F, 0.85F, 0.03F, 0.0F, 0.0F, 0.0F, 1.0F, 0.07F);
 
     public static PauseMotion of(FightingStyle style) {
         return switch (style) {
@@ -114,18 +131,31 @@ public record PauseMotion(float overshoots, float within, float gathers, float f
 
     /** The part of the way the feet have gone, and how high one of them is on it: 0 at both ends, 1 in the middle. */
     public float step(float stood) {
-        return this.gathers * ease(stood, this.from + 0.02F, this.until);
+        return this.gathers * onTheWay(stood);
     }
 
     public float foot(float stood) {
-        float way = ease(stood, this.from + 0.02F, this.until);
+        float way = onTheWay(stood);
         return 4.0F * way * (1.0F - way);
+    }
+
+    /** Out of a landing it is one quick step, and it does not take as long as he comes up. */
+    private float onTheWay(float stood) {
+        return this.rises > 0.0F ? ease(stood, STEPS_FROM, STEPS_UNTIL) : ease(stood, this.from + 0.02F, this.until);
     }
 
     /** Blocks the hips are lower than drawn (above 0) or higher. */
     public float sink(float stood) {
+        if (this.rises > 0.0F) {
+            return this.sinks * swing(stood);
+        }
         return stood <= 0.0F ? 0.0F
             : (float) (ease(stood, 0.0F, KNEES_GIVE_WITHIN) * this.sinks * Math.sin(2.0 * Math.PI * stood / this.spring) * Math.exp(-stood / this.calms));
+    }
+
+    /** Blocks he has come up by out of a landing. */
+    public float rises(float stood) {
+        return this.rises * ease(stood, this.from, this.until);
     }
 
     /** From 0 to 1, as the knees give: from then on no leg is straight, however it is drawn. */

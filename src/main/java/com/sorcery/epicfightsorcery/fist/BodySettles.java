@@ -33,6 +33,8 @@ public final class BodySettles {
     /** Blocks a foot is raised in its small step, for a way of at least {@link #A_STEP}. */
     private static final float RAISED = 0.05F;
     private static final float A_STEP = 0.15F;
+    /** Blocks between a foot and its place in the stance from which on it steps after a landing. */
+    private static final float STANDS_WIDE = 0.60F;
     /** Blocks from the shoulder to a fist right in front of it: such an arm would spin around itself. */
     private static final float SHORT_ARM = 0.12F;
     /** His eyes are on the enemy. The head swings with a blow by up to 62 degrees; from here on the blow itself went another way. */
@@ -82,23 +84,33 @@ public final class BodySettles {
      * @param upright 1 = the chest can still lean on, less when it is bent deep already
      * @param hands   1 = the hands help to keep the balance, 0 = they stay up: he has just parried
      * @param wild    how far he threw himself into it, for {@link PauseBalance#of}. The pose alone does not say it: a leg that kicked is down again
+     * @param hips    how high his hips are, in blocks
      */
-    public record Blow(boolean[] arms, float turned, float upright, float hands, float wild) {
+    public record Blow(boolean[] arms, float turned, float upright, float hands, float wild, float hips) {
         /** The same behind a guard that is still up. */
         public Blow overTheGuard() {
-            return new Blow(arms, turned, upright, 0.0F, PauseBalance.KNOCKED_ASIDE);
+            return new Blow(arms, turned, upright, 0.0F, PauseBalance.KNOCKED_ASIDE, hips);
         }
 
         /** The same when a leg struck and not a fist. */
         public Blow withALeg() {
-            return new Blow(arms, turned, upright, hands, PauseBalance.THREW_A_LEG);
+            return new Blow(arms, turned, upright, hands, PauseBalance.THREW_A_LEG, hips);
+        }
+
+        /** The same when he has landed after it and stands: then no arm is out for the blow, and both come down. */
+        public Blow landed() {
+            return new Blow(new boolean[2], turned, upright, hands, PauseBalance.HAS_LANDED, hips);
+        }
+
+        boolean hasLanded() {
+            return wild == PauseBalance.HAS_LANDED;
         }
     }
 
     /** Reads the struck pose, as that of a punch. */
     public static Blow blow(Pose struck, Armature body) {
         if (!isWhole(struck)) {
-            return new Blow(new boolean[] {true, true}, 0.0F, 1.0F, 1.0F, PauseBalance.STRUCK_WITH_A_FIST);
+            return new Blow(new boolean[] {true, true}, 0.0F, 1.0F, 1.0F, PauseBalance.STRUCK_WITH_A_FIST, 0.0F);
         }
         float right = reach(struck, body, "_R");
         float left = reach(struck, body, "_L");
@@ -106,7 +118,7 @@ public final class BodySettles {
         float aside = (float) Math.atan2(-looks.x, -looks.z);
         float bent = Math.clamp((BENDS_FREELY - axis(FeetOnTheFloor.bound(struck, body, "Chest"), 1).y) / (BENDS_FREELY - BENT_DEEP), 0.0F, 1.0F);
         return new Blow(new boolean[] {right > left - BOTH_ARMS, left > right - BOTH_ARMS}, Math.abs(aside) < LOOKS_ASIDE ? 0.0F : aside,
-            1.0F - (1.0F - STILL_LEANS) * bent, 1.0F, PauseBalance.STRUCK_WITH_A_FIST);
+            1.0F - (1.0F - STILL_LEANS) * bent, 1.0F, PauseBalance.STRUCK_WITH_A_FIST, at(FeetOnTheFloor.bound(struck, body, "Root")).y);
     }
 
     /** How far the fist is out: ahead, where he looks, counts whole, up counts half. */
@@ -134,7 +146,7 @@ public final class BodySettles {
      */
     public static void settle(Pose pose, Pose stance, Armature body, Blow blow, FightingStyle style, float stood, float letsGo) {
         boolean[] struck = blow.arms();
-        PauseMotion motion = PauseMotion.of(style);
+        PauseMotion motion = blow.hasLanded() ? PauseMotion.LANDS : PauseMotion.of(style);
         Leg[] legs = {new Leg(pose, stance, body, "_R"), new Leg(pose, stance, body, "_L")};
         Quaternionf looks = rotation(turned(FeetOnTheFloor.bound(pose, body, "Head")));
         Quaternionf[] points = new Quaternionf[SIDES.length];
@@ -177,8 +189,16 @@ public final class BodySettles {
             swing(pose, body, SIDES[side], goes.transform(ahead(struck[side] ? new Vector3f(balance.struck()).lerp(free, inTheAir) : free).mul(blow.hands() * letsGo)));
         }
         lower(pose, body, motion.sink(stood) * letsGo * moves);
+        if (blow.hasLanded()) {
+            // Up is up: on the way back he never comes down again to where the clip still is.
+            lower(pose, body, -above(blow.hips() + motion.rises(stood) - at(FeetOnTheFloor.bound(pose, body, "Root")).y - motion.sink(stood) * letsGo));
+        }
         Leg steps = legs[0].way.length() > legs[1].way.length() ? legs[0] : legs[1];
         for (Leg leg : legs) {
+            // Out of a landing the feet stay where they came down, but legs far apart cannot carry him up: then one of them steps.
+            if (blow.hasLanded() && (leg != steps || leg.way.length() < STANDS_WIDE)) {
+                continue;
+            }
             leg.goTo(motion.step(stood) * (1.0F - inTheAir), leg == steps ? motion.foot(stood) * letsGo * (1.0F - inTheAir) : 0.0F);
         }
         // A leg that would have to grow: he sinks as much deeper.
@@ -271,6 +291,11 @@ public final class BodySettles {
             place.y += (there.translation().y - place.y) * part;
             place.z += (there.translation().z - place.z) * part;
         }
+    }
+
+    /** So many blocks when it is more than none, beginning softly. */
+    private static float above(float blocks) {
+        return blocks <= -GIVES_WAY ? 0.0F : blocks >= GIVES_WAY ? blocks : (blocks + GIVES_WAY) * (blocks + GIVES_WAY) / (4.0F * GIVES_WAY);
     }
 
     private static void lower(Pose pose, Armature body, float blocks) {

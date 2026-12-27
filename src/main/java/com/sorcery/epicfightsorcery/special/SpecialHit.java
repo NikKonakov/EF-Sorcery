@@ -267,6 +267,17 @@ public enum SpecialHit {
         return isHeavy() && !leavesHimStanding() || this == DROPKICK || this == CHASE_RUSH;
     }
 
+    /**
+     * A blow of the Trickster's out of a leap or off his hands: he stands only once he is down, and then the blow is over. Not the long rush, which freezes
+     * in the pose it strikes with.
+     */
+    boolean isOutOfALeap() {
+        return switch (this) {
+            case CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_STORM_HEEL, CHASE_ROUND, CHASE_OFF, CHASE_LOW, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> true;
+            default -> false;
+        };
+    }
+
     /** Is it heard when somebody flies off from it? The heavy ones, whose fall waits for their impact, have their own place for that. */
     boolean throwsLoudly() {
         return this == DROPKICK || this == BRACE_ANSWER || this == SHOULDER_SHOVE || this == CHASE_RUSH;

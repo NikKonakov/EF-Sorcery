@@ -81,6 +81,17 @@ class PauseBalanceTest {
         assertTrue(onTwoFeet(FightingStyle.STEP_IN, 0.34F).weight().z < 0.01F, "once, and he is back");
     }
 
+    /** The author, of the Trickster's backflip: "he sways again". He has landed there, and stands. */
+    @Test
+    void whoeverHasLandedDoesNotSway() {
+        for (float stood = 0.0F; stood <= PauseBalance.OVER; stood += 0.05F) {
+            PauseBalance landed = PauseBalance.of(FightingStyle.FOLDING, stood, 0.0F, 1.0F, PauseBalance.HAS_LANDED);
+            for (Vector3f part : new Vector3f[] {landed.weight(), landed.hips(), landed.chest(), landed.head(), landed.struck(), landed.right(), landed.left()}) {
+                assertEquals(0.0F, part.length(), 1.0E-6F, "after " + stood);
+            }
+        }
+    }
+
     @Test
     void onlyAKickThrowsFoldingAllTheWay() {
         float first = 0.12F;

@@ -127,6 +127,12 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         PhasedClip.hold(this, phases[0].antic, timing.stands(), timing.onHisFeet(), waits);
     }
 
+    /** The leaps of the Trickster. Whoever misses has a clip of his own ({@link MissAnimation}), and there he may lose his balance. */
+    @Override
+    public boolean endsInALanding() {
+        return hits.getLast().isOutOfALeap();
+    }
+
     @Override
     public PhaseClock clock(LivingEntityPatch<?> patch) {
         return clock(patch, patch.getAnimator().getVariables().getOrDefault(RunUp.LEFT_OUT, getAccessor()));

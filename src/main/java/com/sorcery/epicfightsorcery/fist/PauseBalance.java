@@ -14,7 +14,8 @@ import org.joml.Vector3f;
  *   <li>Step-in lets the weight run over the front foot once and springs back.</li>
  *   <li>Braced gives once, heavily, and stays down.</li>
  *   <li>Folding goes too far forward, comes back too far, and rows with the arm that did not strike. How far depends on how far he threw
- *       himself, "wild": after a kick all the way, after a punch half of it, or the fist he has just put out would fall down again.</li>
+ *       himself, "wild": after a kick all the way, after a punch half of it, or the fist he has just put out would fall down again. After a leap
+ *       that has hit he does nothing of it: he has landed, and comes up ({@link PauseMotion#LANDS}).</li>
  * </ul>
  * Nothing at the first moment, so the blow runs into it without a jump, and nothing after {@link #OVER}, except in Braced, who
  * keeps it until he lets go. Plain Java, tested by {@code PauseBalanceTest}; {@link BodySettles} puts it on a body.
@@ -33,6 +34,8 @@ public record PauseBalance(Vector3f weight, Vector3f hips, Vector3f chest, Vecto
     static final float THREW_A_LEG = 1.0F;
     static final float STRUCK_WITH_A_FIST = 0.5F;
     static final float KNOCKED_ASIDE = 0.33F;
+    /** The blow of a special is behind him, and he has landed: he stands. The author, of the backflip: "he sways again". */
+    static final float HAS_LANDED = 0.0F;
 
     /** Seconds after which he has his balance back. Between {@link #CALMS} and here the last of it fades. */
     static final float OVER = 0.5F;

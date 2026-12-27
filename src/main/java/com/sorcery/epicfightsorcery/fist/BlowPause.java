@@ -254,20 +254,31 @@ public final class BlowPause {
             return;
         }
         FightingStyle style = PauseMotion.styleOf(this.clip.getRegistryName().getPath());
-        PauseMotion motion = PauseMotion.of(style);
+        PauseMotion motion = hasLanded() ? PauseMotion.LANDS : PauseMotion.of(style);
         Armature armature = patch.getArmature();
         if (this.onHisFeet) {
             FeetOnTheFloor.plant(body, armature, rules.footing(time));
             Pose stance = SorceryFightingStyles.living(style).idle().get().getRawPose(0.0F);
             if (BodySettles.isWhole(body) && BodySettles.isWhole(stance)) {
                 BodySettles.Blow blow = BodySettles.blow(this.clip.getRawPose(this.stands), armature);
-                BodySettles.settle(body, stance, armature, this.overTheGuard ? blow.overTheGuard() : this.withALeg ? blow.withALeg() : blow,
-                    style, stood, rules.letsGo(time));
+                BodySettles.settle(body, stance, armature, asItWas(blow), style, stood, rules.letsGo(time));
                 return;
             }
         }
         // Sitting, lying, or on a server that knows only the arm that strikes: the chest alone.
         BodySettles.leanOn(body, motion.lean(stood) * rules.letsGo(time));
+    }
+
+    /** Is the pose not the blow but the landing after it? */
+    private boolean hasLanded() {
+        return this.clip instanceof PhasedClip phased && phased.endsInALanding();
+    }
+
+    private BodySettles.Blow asItWas(BodySettles.Blow blow) {
+        if (hasLanded()) {
+            return blow.landed();
+        }
+        return this.overTheGuard ? blow.overTheGuard() : this.withALeg ? blow.withALeg() : blow;
     }
 
     /** Client, the player himself. Do his legs wait although a movement key is held? */

@@ -94,6 +94,26 @@ class PauseMotionTest {
         }
     }
 
+    /** After a leap his knees give once, a little, and then he only comes up: no second dip, and no halt before the pose is over. */
+    @Test
+    void outOfALandingHeComesUpOnce() {
+        PauseMotion motion = PauseMotion.LANDS;
+        float height = 0.0F;
+        float lowest = 0.0F;
+        boolean rises = false;
+        for (float stood = PICTURE; stood < 0.7F; stood += PICTURE) {
+            float now = motion.rises(stood) - motion.sink(stood);
+            assertTrue(Math.abs(now - height) < 0.02F, "a jump at " + stood);
+            assertTrue(!rises || now > height, "he does not come up at " + stood);
+            rises |= now > height;
+            lowest = Math.min(lowest, now);
+            height = now;
+        }
+        assertTrue(rises && lowest < -0.01F && lowest > -0.05F, "his knees give by " + lowest);
+        assertTrue(height > 0.05F, "he comes up by " + height);
+        assertEquals(0.0F, motion.foot(0.6F), 1.0E-4F);
+    }
+
     @Test
     void aClipSaysByItsNameWhoseItIs() {
         assertEquals(FightingStyle.STEP_IN, PauseMotion.styleOf("biped/combat/compact_b_auto_1"));

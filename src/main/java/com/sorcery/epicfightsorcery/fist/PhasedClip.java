@@ -25,6 +25,11 @@ public interface PhasedClip {
     /** Its clock for this fighter now: the config and the outcome can change while it plays. */
     PhaseClock clock(LivingEntityPatch<?> patch);
 
+    /** Is the pose at the end that of somebody who has landed after his blow, and not the blow itself? */
+    default boolean endsInALanding() {
+        return false;
+    }
+
     /** The moment in the clip from which it allows everything, for a clip that stands at {@code stands}. */
     static float opensAt(float stands) {
         return BlowPauseRules.freeAt(stands, stands + A_MOMENT);
