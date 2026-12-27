@@ -26,8 +26,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * The whole body of a player burns while a move of his spends cursed energy: small violet tongues at its edge and a line
  * round it. From the start of a special with Focus or of a skill until its last blow is over.
  * <p>
- * While he only holds a key of his energy it burns very faintly, so that the moment of spending still stands out: violet for the skill
- * key, blue for the Focus that waits in his fists. As with the signs on his arms, nothing burns when his bars are too low for it.
+ * While he only holds a key of his energy it burns very faintly, without the line, so that the moment of spending still stands out: violet for the
+ * skill key, blue for the Focus that waits in his fists. As with the signs on his arms, nothing burns when his bars are too low for it.
  * <p>
  * When the Focus is called the same fire flares up in blue, large for a blink and then small. In the middle of a special it burns on
  * until the special has grown stronger, and only then it turns violet: so everybody sees both moments.
@@ -41,7 +41,7 @@ final class BurningBody implements DrawnEffect {
     private static final double CATCHES = 0.08;
     private static final double GOES_OUT = 0.30;
     /** How strongly it burns while a key is held, beside 1 while energy is spent. */
-    private static final double FAINT = 0.40;
+    private static final double FAINT = 0.50;
     private static final double FAINT_COMES = 0.12;
     private static final double FAINT_GOES = 0.20;
     /** It burns on for so many seconds after the last blow could first meet somebody. */
@@ -217,13 +217,17 @@ final class BurningBody implements DrawnEffect {
         }
         double focusFire = blue * BLUE * (1.0 + FLARES_BY * Math.max(0.0, 1.0 - (seconds - flaredAt) / SHRINKS_IN));
         double held = faint * FAINT;
-        double fire = Math.max(held, Math.max(strength, focusFire));
+        double spent = Math.max(strength, focusFire);
+        double fire = Math.max(held, spent);
         // Whoever has vanished is not given away by his fire.
         if (fire > 0.0 && !VanishView.isUnseen(patch) && !BlackFlashView.hidesEnergy(player, partialTick) && !LimbPlace.isHisOwnView(player)) {
             // Where one goes over into the other the larger one is seen: two fires in one place would flicker.
-            boolean violet = held > Math.max(strength, focusFire) ? !faintIsBlue : strength >= focusFire;
+            boolean violet = held > spent ? !faintIsBlue : strength >= focusFire;
             BodyShape body = BodyShape.of(patch, partialTick);
-            body.rim(brush, player, RIM * Math.min(1.3, fire), (violet ? EffectColors.CURSED_ENERGY : EffectColors.FOCUS).at(3));
+            // The line has to lie over what he wears and so is never thin: a faint one would look like a strong one.
+            if (spent > held) {
+                body.rim(brush, player, RIM * Math.min(1.3, spent), (violet ? EffectColors.CURSED_ENERGY : EffectColors.FOCUS).at(3));
+            }
             if (Minecraft.getInstance().options.particles().get() != ParticleStatus.MINIMAL) {
                 tongues(brush, body, seconds, passed, fire, violet);
             }
