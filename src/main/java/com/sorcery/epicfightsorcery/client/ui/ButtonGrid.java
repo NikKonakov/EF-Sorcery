@@ -362,6 +362,8 @@ public final class ButtonGrid {
         // The names of all rows, also of those that are not there now: the buttons do not move aside for them.
         int left = PAD + rows.stream().mapToInt(row -> row.nameWidth(width)).max().orElse(0) + 2 * PAD;
         List<Row> shown = this.there(rows);
+        // Once for all rows: every number is written out to be measured, and this runs several times a frame.
+        int numbers = dialNumbers(rows, width);
         for (int i = 0; i < shown.size(); i++) {
             UiDial dial = shown.get(i).dial();
             if (dial == null) {
@@ -370,7 +372,7 @@ public final class ButtonGrid {
             }
             int x = left;
             for (Button button : dial.buttons()) {
-                x += button == dial.back ? dialNumbers(rows, width) : 0;
+                x += button == dial.back ? numbers : 0;
                 int wide = button == dial.bar ? UiDial.BAR : SIGN_WIDTH;
                 placed.add(new Placed(button, new HudBox(x, rowTop(first + i), wide, BUTTON_HEIGHT)));
                 x += wide + GAP;
@@ -394,18 +396,24 @@ public final class ButtonGrid {
     }
 
     UiSize size(ToIntFunction<String> width) {
-        return this.size(this.open(), width);
+        // The right edge is measured once and handed on: it places every button of every tab, and the F7 screen asks for the
+        // size several times a frame.
+        int right = this.right(width);
+        return new UiSize(right + PAD, this.heightWith(this.open(), this.linesFor(right, width)));
     }
 
-    private UiSize size(Tab tab, ToIntFunction<String> width) {
-        // One line has its room also while there is no problem: a window that grows can push its buttons up under the mouse.
-        int lines = this.problem == null ? 0 : Math.max(1, this.problemLines(width).size());
-        return new UiSize(this.right(width) + PAD, rowTop(this.height(tab)) - GAP + PAD + (lines == 0 ? 0 : lines * LINE + GAP));
+    /** How many lines the problem has room for: one also while there is none, or a window that grows could push its buttons up under the mouse. */
+    private int linesFor(int right, ToIntFunction<String> width) {
+        return this.problem == null ? 0 : Math.max(1, this.problemLines(right, width).size());
+    }
+
+    private int heightWith(Tab tab, int lines) {
+        return rowTop(this.height(tab)) - GAP + PAD + (lines == 0 ? 0 : lines * LINE + GAP);
     }
 
     /** The highest tab: the window is as large on the screen as if that one were open, or another tab could shrink it under the mouse. */
-    private int highest(ToIntFunction<String> width) {
-        return this.tabs.stream().mapToInt(tab -> this.size(tab, width).height()).max().orElse(this.size(width).height());
+    private int highest(int lines) {
+        return this.tabs.stream().mapToInt(tab -> this.heightWith(tab, lines)).max().orElse(this.heightWith(null, lines));
     }
 
     /** The same for all tabs. */
@@ -416,11 +424,16 @@ public final class ButtonGrid {
 
     /** The problem, broken between its words so that it makes the window no wider. */
     List<String> problemLines(ToIntFunction<String> width) {
+        return this.problem == null ? new ArrayList<>() : this.problemLines(this.right(width), width);
+    }
+
+    /** @param right the right edge of the buttons, {@link #right} */
+    private List<String> problemLines(int right, ToIntFunction<String> width) {
         List<String> lines = new ArrayList<>();
         if (this.problem == null) {
             return lines;
         }
-        int room = this.right(width) - PAD;
+        int room = right - PAD;
         for (String word : this.problem.get().split("\\s+")) {
             String longer = lines.isEmpty() ? word : lines.getLast() + " " + word;
             if (!lines.isEmpty() && width.applyAsInt(longer) <= room) {
@@ -463,9 +476,12 @@ public final class ButtonGrid {
 
     /** While the player gave it no size it is drawn as large as a title bar, so its buttons can be hit at every interface scale. */
     UiFit fit(UiSize room, Float chosen) {
-        UiSize size = this.size(font()::width);
+        ToIntFunction<String> width = font()::width;
+        int right = this.right(width);
+        int lines = this.linesFor(right, width);
+        UiSize size = new UiSize(right + PAD, this.heightWith(this.open(), lines));
         float wanted = chosen != null ? chosen : WindowFrame.scaleFor((int) Math.round(Minecraft.getInstance().getWindow().getGuiScale()));
-        return new UiFit(size, HudSpots.fitSize(wanted, size.width(), this.highest(font()::width), room.width(), room.height()));
+        return new UiFit(size, HudSpots.fitSize(wanted, size.width(), this.highest(lines), room.width(), room.height()));
     }
 
     Button at(double x, double y) {

@@ -134,6 +134,26 @@ class ButtonGridTest {
     }
 
     @Test
+    void measuringTheWindowWritesEachNumberOutAFewTimesNotOnceForEveryOtherRowAndTab() {
+        int[] written = {0};
+        int numbers = 12;
+        ButtonGrid grid = new ButtonGrid().tabs(() -> "numbers", id -> { })
+            .tab("first", "First").row("Skills", List.of(button("Thorns")))
+            .tab("numbers", "Numbers");
+        for (int i = 0; i < numbers; i++) {
+            grid.row(new UiDial("Rest " + i, "How long", () -> null, new UiDial.Range(0.0, 2.0, 0.1, 1.0), () -> 1.0, () -> true,
+                number -> {
+                    written[0]++;
+                    return number + " s";
+                }, number -> { }, () -> { }));
+        }
+        grid.tab("last", "Last").row("Skills", List.of(button("Voices"))).problem(() -> "Something is in the way");
+        grid.size(WIDTH);
+        // The F7 screen asks for the size several times a frame, so the cost of one must not grow with rows times rows.
+        assertEquals(4 * numbers, written[0], "the widest of four forms of each number, once");
+    }
+
+    @Test
     void aNumberIsPressedAndDraggedInStepsAndIsSetWhenTheMouseLetsGo() {
         List<Double> asked = new ArrayList<>();
         UiDial dial = new UiDial("Rest", "How long", () -> this.problem, new UiDial.Range(0.0, 2.0, 0.1, 1.0), () -> 1.0, () -> true,
