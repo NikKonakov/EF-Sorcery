@@ -39,6 +39,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <pre>
  * /sorcery dummy [player]                           a training dummy in front of the player
  * /sorcery dummy mortal|cursed [player]             a dummy that can die and comes back; kills on it count for the steps
+ * /sorcery dummy [mortal|cursed] flying [player]    the same dummy, but it can be thrown; left alone for a while it is back at its place
+ * /sorcery dummy shooter [player]                   a dummy that never dies and shoots arrows straight ahead at an even pace
  * /sorcery dummy remove [player]                    removes the training dummies within 64 blocks of the player
  * /sorcery test                                     test mode on or off: the test windows on the HUD, and no limits on a real fight
  * /sorcery test off                                 test mode and every switch below off
@@ -132,7 +134,7 @@ public final class SorceryCommand {
         lines.add("/sorcery stats [player], or stats reset [player]: every value of a player, or back to a new player");
         lines.add("/sorcery config: every number of the mod; config profile <balanced|canon> switches the balance profile");
         if (debugIsRegistered()) {
-            lines.add("Development run only: /sorcery dummy, dummy mortal|cursed|remove: a training dummy");
+            lines.add("Development run only: /sorcery dummy, dummy mortal|cursed|shooter|remove: a training dummy; flying after dummy, mortal or cursed: it can be thrown");
             lines.add("/sorcery test: test mode on or off; test focus|energy|stamina|health|food: that meter never runs out; test cooldowns: no special has to wait");
             lines.add("/sorcery test set <" + Arrays.stream(TestDial.values()).map(TestDial::word).collect(Collectors.joining("|")) + "> <number|usual>: a number to tune while playing; set usual: all of them");
             lines.add("/sorcery test goals|voices|charged|perfect|stance|aim|enemy|guard|lightning|blocks; test off: everything for testing off; test reset: every switch as usual");

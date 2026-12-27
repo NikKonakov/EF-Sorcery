@@ -55,7 +55,11 @@ public enum TestDial {
     ZONE_REST("zonerest", "Next in the Zone", "In the Zone: how long after a Black Flash until the next one is ready. The bolts in the corners grow meanwhile",
         Unit.SECONDS, () -> List.of(SorceryConfig.FLASH.nextFlashRestSeconds), 0.0, 6.0, 0.5),
     ZONE_LENGTH("zonelength", "Flash Zone length", "How long the Zone after a Black Flash lasts, from the next Black Flash on. x1 is 7, 10 or 14 seconds: the harder the special, the longer",
-        Unit.TIMES, () -> List.of(SorceryConfig.FLASH.seriesZoneSeconds, SorceryConfig.FLASH.defenceZoneSeconds, SorceryConfig.FLASH.bigZoneSeconds), 0.4, 3.0, 0.2);
+        Unit.TIMES, () -> List.of(SorceryConfig.FLASH.seriesZoneSeconds, SorceryConfig.FLASH.defenceZoneSeconds, SorceryConfig.FLASH.bigZoneSeconds), 0.4, 3.0, 0.2),
+    DUMMY_BACK("dummyback", "Dummy comes back", "A dummy that can be thrown (Set, row Dummy, Flies) is back at its place once nobody has hit it for this long",
+        Unit.SECONDS, () -> List.of(SorceryConfig.WORLD.dummyBackAfterSeconds), 1.0, 30.0, 1.0),
+    DUMMY_SHOTS("dummyshots", "Dummy shot pace", "The dummy that shoots lets an arrow go this often",
+        Unit.SECONDS, () -> List.of(SorceryConfig.WORLD.dummyShotEverySeconds), 0.5, 10.0, 0.5);
 
     /** Typed in place of a number, it gives back the mod's own. */
     public static final String USUAL = "usual";

@@ -1,6 +1,8 @@
 package com.sorcery.epicfightsorcery.dummy;
 
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
@@ -9,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -20,10 +23,15 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
@@ -80,6 +88,21 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  *       world was closed stays away.</li>
  * </ul>
  * <p>
+ * <b>The dummy that flies</b> (the author: "a dummy for debugging that can be thrown"). Each of the three can be made so. It
+ * is a husk with its body left to the game: gravity and every push move it, so a throw, a launch and a fall can be tried on
+ * it. What it lacks is a will: it has no goals, no enemy and no speed of its own, the way the server tests make a mob that
+ * stands. Once nobody has hit it for a while it is back at the place where it was made, at once and not on foot (the
+ * author: "when it is not touched, it teleports to the place where it was spawned"; the time is the setting
+ * {@code dummy.backAfterSeconds}, a row of the test menu).
+ * <p>
+ * <b>The dummy that shoots</b> (the author: "a dummy that can shoot forward"). It never dies and never leaves its place, and
+ * an ordinary arrow leaves it straight ahead at an even pace (the setting {@code dummy.shotEverySeconds}, a row of the test
+ * menu): for the parry of an arrow, the Ricochet, the step aside and an answer to a shooter. Stunned, it does not shoot.
+ * <p>
+ * <b>The word over its head.</b> While a dummy of any kind is in a stun or lies knocked down, its name says so in red (the
+ * author: "an indicator on top, whether it is in a stagger or not"). The name is what every player sees over a mob, also in
+ * third person.
+ * <p>
  * A hit on a dummy is a line of the fight log like a hit on any other target
  * ({@code fightlog/FightLog}); the dummy adds one line of its own, how long a stun lasted
  * ({@link StunTimer}). Everything here runs on the server.
@@ -93,20 +116,31 @@ public final class TrainingDummy {
     /** The second tag of a dummy that can die. It has {@link #TAG} too. */
     public static final String MORTAL_TAG = "epicfight_sorcery.training_dummy.mortal";
 
+    /** The tag of a dummy that can be thrown. It has {@link #TAG} too, and {@link #MORTAL_TAG} when it can die. */
+    public static final String FLIES_TAG = "epicfight_sorcery.training_dummy.flies";
+
+    /** The tag of the dummy that shoots. It has {@link #TAG} too. */
+    public static final String SHOOTER_TAG = "epicfight_sorcery.training_dummy.shooter";
+
+    /** Tunes the speed of its arrow, as a skeleton's bow gives it. */
+    private static final float SHOT_SPEED = 1.6F;
+
     /**
      * How long after its death a dummy that can die stands at its place again: 1.5 seconds,
      * so that the kills the style ladder asks for can follow one another.
      */
     public static final int RESPAWN_TICKS = 30;
 
-    /** The three dummies of {@code /sorcery dummy}. */
+    /** The dummies of {@code /sorcery dummy}. */
     public enum Kind {
         /** Never dies: for combos, stuns and damage numbers. */
         ENDLESS("Training dummy"),
         /** A husk's ordinary health, dies, comes back: for the steps that are earned by hits and kills. */
         MORTAL("Mortal dummy"),
         /** The same as a Cursed husk: for the step that asks for the kill of a Cursed mob. */
-        CURSED("Cursed dummy");
+        CURSED("Cursed dummy"),
+        /** Never dies and shoots straight ahead: for everything that answers an arrow. */
+        SHOOTER("Shooting dummy");
 
         private final String shownName;
 
@@ -121,12 +155,12 @@ public final class TrainingDummy {
 
         /** True for the dummies that can die. */
         public boolean mortal() {
-            return this != ENDLESS;
+            return this == MORTAL || this == CURSED;
         }
     }
 
     /** A dummy that died and is due to come back: where, facing which way, and which kind. */
-    private record Respawn(ResourceKey<Level> dimension, Vec3 feet, float yaw, Kind kind) {}
+    private record Respawn(ResourceKey<Level> dimension, Vec3 feet, float yaw, Kind kind, boolean flies) {}
 
     /**
      * The dummies that are due to come back, by the server's tick count. Used from the server
@@ -160,6 +194,23 @@ public final class TrainingDummy {
      */
     private static final Map<Husk, Vec3> ANCHORS = new WeakHashMap<>();
 
+    /** For how many ticks nobody has hit a dummy that flies and is away from its place. */
+    private static final Map<Husk, Integer> UNTOUCHED = new WeakHashMap<>();
+
+    /** What the name of each dummy says now: the name is set again only when that changes. */
+    private static final Map<Husk, Helpless> SAID = new WeakHashMap<>();
+
+    /** What a dummy's name says beside its kind. */
+    public enum Helpless {
+        NO(""), STUNNED(": STUNNED"), KNOCKED_DOWN(": KNOCKED DOWN");
+
+        private final String words;
+
+        Helpless(String words) {
+            this.words = words;
+        }
+    }
+
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
     public static void register(IEventBus gameBus) {
         gameBus.addListener(TrainingDummy::afterDamage);
@@ -183,11 +234,31 @@ public final class TrainingDummy {
         return isDummy(entity) && entity.getTags().contains(MORTAL_TAG);
     }
 
+    /** True for a dummy that can be thrown, also after a reload of the world. */
+    public static boolean flies(Entity entity) {
+        return isDummy(entity) && entity.getTags().contains(FLIES_TAG);
+    }
+
+    /** True for the dummy that shoots, also after a reload of the world. */
+    public static boolean shoots(Entity entity) {
+        return isDummy(entity) && entity.getTags().contains(SHOOTER_TAG);
+    }
+
+    /** Which dummy this is, by what is saved with it. */
+    public static Kind kindOf(Husk dummy) {
+        return shoots(dummy) ? Kind.SHOOTER : !isMortal(dummy) ? Kind.ENDLESS : dummy.getType() == SorceryEntities.CURSED_HUSK.get() ? Kind.CURSED : Kind.MORTAL;
+    }
+
     /** Puts a dummy 2.5 blocks in front of the player, at the height of the player's feet, facing the player. */
     public static Husk spawnInFrontOf(ServerPlayer player, Kind kind) {
+        return spawnInFrontOf(player, kind, false);
+    }
+
+    /** @param flies it can be thrown, see {@link #spawn(ServerLevel, Vec3, float, Kind, boolean)} */
+    public static Husk spawnInFrontOf(ServerPlayer player, Kind kind, boolean flies) {
         // xRot 0: only the direction the player faces counts, not whether they look up or down.
         Vec3 ahead = Vec3.directionFromRotation(0.0F, player.getYRot());
-        return spawn(player.serverLevel(), player.position().add(ahead.scale(SPAWN_DISTANCE)), player.getYRot() + 180.0F, kind);
+        return spawn(player.serverLevel(), player.position().add(ahead.scale(SPAWN_DISTANCE)), player.getYRot() + 180.0F, kind, flies);
     }
 
     /** Makes the dummy that never dies; see {@link #spawn(ServerLevel, Vec3, float, Kind)}. */
@@ -200,10 +271,19 @@ public final class TrainingDummy {
      *
      * @param feet where its feet are. A dummy does not fall, so over a hole it hangs in the air.
      * @param yaw  the direction it faces, in degrees, as in the F3 screen
-     * @param kind which of the three dummies
+     * @param kind which of the dummies
      * @return the dummy, or null if the level refused the entity
      */
     public static Husk spawn(ServerLevel level, Vec3 feet, float yaw, Kind kind) {
+        return spawn(level, feet, yaw, kind, false);
+    }
+
+    /**
+     * The same, also for a dummy that can be thrown.
+     *
+     * @param flies gravity and every push move it, and it comes back to {@code feet}. Not for the one that shoots: it stays.
+     */
+    public static Husk spawn(ServerLevel level, Vec3 feet, float yaw, Kind kind, boolean flies) {
         // A Cursed husk is a husk too (entity/CursedHusk), so everything below fits both.
         Husk dummy = kind == Kind.CURSED ? SorceryEntities.CURSED_HUSK.get().create(level) : EntityType.HUSK.create(level);
         if (dummy == null) {
@@ -214,12 +294,24 @@ public final class TrainingDummy {
         dummy.setYHeadRot(yaw);
         dummy.setYBodyRot(yaw);
         dummy.setBaby(false);
-        dummy.setNoAi(true);
+        if (flies && kind != Kind.SHOOTER) {
+            // Its body is the game's: a mob without AI is moved by nothing. Its will is taken away in every tick (hasNoWill).
+            dummy.addTag(FLIES_TAG);
+            AttributeInstance speed = dummy.getAttribute(Attributes.MOVEMENT_SPEED);
+            if (speed != null) {
+                speed.setBaseValue(0.0D);
+            }
+        } else {
+            dummy.setNoAi(true);
+        }
+        if (kind == Kind.SHOOTER) {
+            dummy.addTag(SHOOTER_TAG);
+        }
         // Without this a monster far from every player is removed after a while.
         dummy.setPersistenceRequired();
         dummy.setCanPickUpLoot(false);
         dummy.setSilent(true);
-        dummy.setCustomName(Component.literal(kind.shownName()));
+        dummy.setCustomName(nameOf(kind, Helpless.NO));
         dummy.setCustomNameVisible(true);
         dummy.addTag(TAG);
         if (kind.mortal()) {
@@ -252,6 +344,8 @@ public final class TrainingDummy {
         for (Husk dummy : found) {
             WATCHES.remove(dummy);
             ANCHORS.remove(dummy);
+            UNTOUCHED.remove(dummy);
+            SAID.remove(dummy);
             if (dummy.isAlive()) {
                 // A dead one is counted below, as the dummy that will not come back.
                 removed++;
@@ -284,8 +378,7 @@ public final class TrainingDummy {
             return;
         }
         Vec3 feet = ANCHORS.getOrDefault(dummy, dummy.position());
-        Kind kind = dummy.getType() == SorceryEntities.CURSED_HUSK.get() ? Kind.CURSED : Kind.MORTAL;
-        RESPAWNS.add(new Respawn(level.dimension(), feet, dummy.getYRot(), kind),
+        RESPAWNS.add(new Respawn(level.dimension(), feet, dummy.getYRot(), kindOf(dummy), flies(dummy)),
             level.getServer().getTickCount() + (long) RESPAWN_TICKS);
     }
 
@@ -325,7 +418,7 @@ public final class TrainingDummy {
             ServerLevel level = server.getLevel(respawn.dimension());
             // On Peaceful the game would remove the new dummy at once.
             if (level != null && level.getDifficulty() != Difficulty.PEACEFUL
-                    && spawn(level, respawn.feet(), respawn.yaw(), respawn.kind()) != null) {
+                    && spawn(level, respawn.feet(), respawn.yaw(), respawn.kind(), respawn.flies()) != null) {
                 back++;
             }
         }
@@ -346,6 +439,8 @@ public final class TrainingDummy {
         if (!(event.getEntity() instanceof Husk dummy) || !isDummy(dummy)) {
             return;
         }
+        // The time until it is back counts from the last blow.
+        UNTOUCHED.remove(dummy);
         if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
             WATCHES.computeIfAbsent(dummy, key -> new Watch()).lastAttacker = attacker.getUUID();
         }
@@ -361,10 +456,30 @@ public final class TrainingDummy {
             dummy.setHealth(dummy.getMaxHealth());
         }
         boolean stunned = isStunned(dummy);
+        boolean lies = Stuns.isKnockedDown(dummy);
+        says(dummy, lies ? Helpless.KNOCKED_DOWN : stunned ? Helpless.STUNNED : Helpless.NO);
         Vec3 anchor = ANCHORS.computeIfAbsent(dummy, key -> key.position());
         // 0.0025 is 0.05 blocks squared: smaller drifts are not worth a teleport packet.
-        if (!stunned && dummy.position().distanceToSqr(anchor) > 0.0025D) {
+        boolean away = dummy.position().distanceToSqr(anchor) > 0.0025D;
+        if (flies(dummy)) {
+            hasNoWill(dummy);
+            // Back only after it was left alone for a while: where a throw ends is looked at, and a series on it goes on there.
+            // Never out of a flight, a stun or a fall on its back: it waits until it stands or lies still.
+            int untouched = away ? UNTOUCHED.merge(dummy, 1, Integer::sum) : 0;
+            if (!away) {
+                UNTOUCHED.remove(dummy);
+            } else if (untouched >= ticks(SorceryConfig.WORLD.dummyBackAfterSeconds) && !stunned && !lies && dummy.onGround()) {
+                UNTOUCHED.remove(dummy);
+                dummy.teleportTo(anchor.x, anchor.y, anchor.z);
+                dummy.setDeltaMovement(Vec3.ZERO);
+            }
+        } else if (!stunned && away) {
             dummy.teleportTo(anchor.x, anchor.y, anchor.z);
+        }
+        // Not in its first tick: whoever made it stands in front of it and has one pace of time to step aside.
+        if (shoots(dummy) && !stunned && dummy.isAlive() && dummy.tickCount > 0
+                && dummy.tickCount % ticks(SorceryConfig.WORLD.dummyShotEverySeconds) == 0) {
+            shoot(dummy);
         }
         Watch watch = WATCHES.get(dummy);
         if (watch == null) {
@@ -375,10 +490,53 @@ public final class TrainingDummy {
             ServerPlayer attacker = watch.lastAttacker == null || dummy.getServer() == null
                 ? null : dummy.getServer().getPlayerList().getPlayer(watch.lastAttacker);
             if (attacker != null) {
-                FightLog.add(attacker, FightLogText.stunEnded(dummy.getName().getString(), ticks),
+                FightLog.add(attacker, FightLogText.stunEnded(kindOf(dummy).shownName(), ticks),
                     ticks + " ticks. Stuns that follow each other without a gap are counted as one.");
             }
         });
+    }
+
+    /**
+     * A dummy that flies does nothing by itself. Epic Fight gives every husk its fighting goals when it joins the world, and a
+     * reload of the world gives it the game's own again, so they are taken away whenever there are any.
+     */
+    private static void hasNoWill(Husk dummy) {
+        if (!dummy.goalSelector.getAvailableGoals().isEmpty()) {
+            dummy.goalSelector.removeAllGoals(goal -> true);
+        }
+        if (!dummy.targetSelector.getAvailableGoals().isEmpty()) {
+            dummy.targetSelector.removeAllGoals(goal -> true);
+        }
+        if (dummy.getTarget() != null) {
+            dummy.setTarget(null);
+        }
+    }
+
+    /** An ordinary arrow straight ahead, from the height of its eyes. Nobody can pick it up: a place where it shoots for minutes must not hand out arrows. */
+    private static void shoot(Husk dummy) {
+        Arrow arrow = new Arrow(dummy.level(), dummy, new ItemStack(Items.ARROW), null);
+        arrow.shootFromRotation(dummy, 0.0F, dummy.getYHeadRot(), 0.0F, SHOT_SPEED, 0.0F);
+        arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
+        dummy.level().addFreshEntity(arrow);
+    }
+
+    /** A setting in seconds as whole ticks, one at least. */
+    private static int ticks(ModConfigSpec.DoubleValue seconds) {
+        return Math.max(1, (int) Math.round(seconds.get() * 20.0D));
+    }
+
+    /** The name over its head: its kind, and in red that it is stunned or down for as long as it is. Set only when that changes. */
+    private static void says(Husk dummy, Helpless now) {
+        if (SAID.get(dummy) == now) {
+            return;
+        }
+        SAID.put(dummy, now);
+        dummy.setCustomName(nameOf(kindOf(dummy), now));
+    }
+
+    /** What stands over a dummy's head. Public for the server tests. */
+    public static Component nameOf(Kind kind, Helpless now) {
+        return now == Helpless.NO ? Component.literal(kind.shownName()) : Component.literal(kind.shownName() + now.words).withStyle(ChatFormatting.RED);
     }
 
     /**

@@ -120,7 +120,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── defense/                     # block, parry, counter, dash and dodge of each bare-hand fighting style
 ├── energy/                      # the skills of cursed energy: what the violet bar is spent on, one class for each (Outburst, Thorns, Break free, Quick legs, Ricochet, Pierce, Rubble, Rebound, Borrowed time; and the Redirect, kept as an idea and off)
 ├── stance/                      # the battle-mode stance
-├── dummy/                       # the training dummies of the development run: the endless one and the two that can die
+├── dummy/                       # the training dummies of the development run: the endless one, the two that can die, each also as one that can be thrown, and the one that shoots
 ├── testui/                      # debug mode and the test panel's rows (server side)
 ├── fightlog/                    # the fight log: what a fight did, on the HUD and in a file, debug mode only
 ├── text/                        # one way to write a number in chat, the fight log and the test panel

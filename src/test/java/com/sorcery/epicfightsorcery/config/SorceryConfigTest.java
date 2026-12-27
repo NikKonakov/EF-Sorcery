@@ -472,6 +472,9 @@ class SorceryConfigTest {
         keys.put("cursedMob.speedMultiplier", null);
         keys.put("cursedMob.buffEffect", null);
         keys.put("cursedMob.buffAmplifier", null);
+        // The dummies of the test menu. The author: back "after 5 seconds, or 5 to 10"; the pace of the shots is an agent's number.
+        keys.put("dummy.backAfterSeconds", 5.0);
+        keys.put("dummy.shotEverySeconds", null);
         // The hints at the future. Not in the design doc.
         keys.put("hints.enabled", true);
         keys.put("hints.lastWordsChance", null);

@@ -53,6 +53,8 @@ final class TestTools {
     private TestTools() {}
 
     /** Under this name {@link HudPositions} keeps the tab that was open last, as it keeps the look of a part. */
+    /** Whether the three dummies of the row "Dummy" are made so that they can be thrown. Until the game closes. */
+    private static boolean dummiesFly;
     private static final String TAB = HudSpots.TOOLS + "_tab";
 
     /** Until then the button "Copy" says that it has copied. */
@@ -94,9 +96,12 @@ final class TestTools {
             .row("Step", List.of(step("Lag", StyleStep.LAG), step("Echo", StyleStep.ECHO), step("Rhythm", StyleStep.RHYTHM), step("Mastery", StyleStep.MASTERY),
                 step("Black Flash", StyleStep.BLACK_FLASH)))
             .row("Dummy", List.of(
-                command("Stands", "A dummy that never dies", "dummy", () -> false),
-                command("Can die", "A dummy that dies and comes back: kills on it count", "dummy mortal", () -> false),
-                command("Cursed", "The same as a Cursed mob", "dummy cursed", () -> false),
+                dummy("Stands", "A dummy that never dies", "dummy"),
+                dummy("Can die", "A dummy that dies and comes back: kills on it count", "dummy mortal"),
+                dummy("Cursed", "The same as a Cursed mob", "dummy cursed"),
+                button("Flies", "The next dummy of these three can be thrown: it flies, falls and lies like an enemy, and is back at its place once nobody has hit it for a while (how long: Config, Dummy comes back). "
+                    + "Off: nothing moves a dummy", () -> null, () -> dummiesFly, () -> dummiesFly = !dummiesFly),
+                command("Shoots", "A dummy that never dies and shoots arrows straight ahead (how often: Config, Dummy shot pace). It faces you: step aside", "dummy shooter", () -> false),
                 command("Remove", "Takes the dummies near you away", "dummy remove", () -> false)))
             .tab("config", "Config")
             .row("Freeze", List.of(freeze("Short", HitStopSet.SHORT), freeze("Medium", HitStopSet.MEDIUM), freeze("Long", HitStopSet.LONG)));
@@ -272,6 +277,11 @@ final class TestTools {
 
     private static ButtonGrid.Button command(String words, String hint, String line, BooleanSupplier lit) {
         return button(words, withCommand(hint, line), TestTools::noCommands, lit, () -> run(line));
+    }
+
+    /** One of the three dummies, as the button "Flies" says: nailed to its place, or one that can be thrown. */
+    private static ButtonGrid.Button dummy(String words, String hint, String line) {
+        return button(words, withCommand(hint, line + " [flying]"), TestTools::noCommands, () -> false, () -> run(dummiesFly ? line + " flying" : line));
     }
 
     private static ButtonGrid.Button serverSwitch(String words, TestSwitch which) {

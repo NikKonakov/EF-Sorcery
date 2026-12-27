@@ -48,10 +48,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
@@ -407,6 +411,112 @@ public final class TechniqueGameTests {
             helper.assertTrue(TrainingDummy.removeNear(helper.getLevel(), feet, 4.0) == 1, "the training dummy was not removed");
             helper.assertTrue(!dummy.isAlive(), "a removed training dummy is still in the world");
             data.reset();
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The dummy that can be thrown ({@code /sorcery dummy flying}; the author: "a dummy for debugging that can be thrown",
+     * "when it is not touched, it teleports to the place where it was spawned"). It does nothing by itself, a push moves it,
+     * and it is back at its place only once nobody has hit it for the set time: a hit in between starts the count anew.
+     * Stunned, its name says so, and no longer when the stun is over.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theDummyThatFliesIsMovedByAPushAndIsBackOnceNobodyHitsIt(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        // Its body falls like any mob's, so it gets a floor of its own.
+        for (int x = 0; x < 3; x++) {
+            for (int z = 0; z < 3; z++) {
+                helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+            }
+        }
+        Vec3 feet = helper.absoluteVec(new Vec3(1.5, 1.0, 1.5));
+        double usual = SorceryConfig.WORLD.dummyBackAfterSeconds.get();
+        // One second, the shortest: 20 ticks.
+        SorceryConfig.WORLD.dummyBackAfterSeconds.set(1.0);
+        Husk dummy = TrainingDummy.spawn(level, feet, 0.0F, TrainingDummy.Kind.ENDLESS, true);
+        helper.assertTrue(dummy != null && TrainingDummy.isDummy(dummy) && TrainingDummy.flies(dummy) && !TrainingDummy.isMortal(dummy),
+            "no dummy that flies was made");
+        helper.assertTrue(!dummy.isNoAi(), "nothing can move the dummy that flies");
+        helper.assertTrue(dummy.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0.0, "the dummy that flies can walk");
+        String plain = TrainingDummy.nameOf(TrainingDummy.Kind.ENDLESS, TrainingDummy.Helpless.NO).getString();
+        helper.assertTrue(TrainingDummy.nameOf(TrainingDummy.Kind.ENDLESS, TrainingDummy.Helpless.KNOCKED_DOWN).getString().contains("KNOCKED DOWN"),
+            "a dummy on its back has no word for it");
+
+        helper.runAfterDelay(4, () -> {
+            helper.assertTrue(dummy.goalSelector.getAvailableGoals().isEmpty() && dummy.targetSelector.getAvailableGoals().isEmpty()
+                && dummy.getTarget() == null, "the dummy that flies still wants something");
+            helper.assertTrue(dummy.position().distanceTo(feet) < 0.05, "left alone, the dummy went from " + feet + " to " + dummy.position());
+            helper.assertTrue(dummy.getName().getString().equals(plain), "its name is " + dummy.getName().getString());
+            dummy.setDeltaMovement(0.0, 0.3, 0.12);
+            dummy.hurtMarked = true;
+        });
+        helper.runAfterDelay(16, () -> {
+            helper.assertTrue(dummy.position().distanceTo(feet) > 0.2, "a push did not move the dummy that flies: " + dummy.position());
+            // 12 ticks after the push: without this hit it would be back 8 ticks from now.
+            dummy.invulnerableTime = 0;
+            dummy.hurt(level.damageSources().generic(), 1.0F);
+        });
+        helper.runAfterDelay(30, () ->
+            helper.assertTrue(dummy.position().distanceTo(feet) > 0.2, "the dummy was back although it had just been hit"));
+        helper.runAfterDelay(100, () -> {
+            helper.assertTrue(dummy.isAlive() && dummy.position().distanceTo(feet) < 0.05,
+                "nobody hit the dummy for four seconds and it is not back: " + dummy.position() + ", its place " + feet);
+            LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(dummy, LivingEntityPatch.class);
+            helper.assertTrue(patch != null, "Epic Fight does not know the dummy");
+            patch.applyStun(StunType.SHORT, 0.5F);
+            helper.assertTrue(TrainingDummy.isStunned(dummy), "the dummy took no stun");
+        });
+        helper.runAfterDelay(103, () -> helper.assertTrue(dummy.getName().getString().contains("STUNNED") && dummy.isCustomNameVisible(),
+            "a stunned dummy's name is " + dummy.getName().getString()));
+        helper.runAfterDelay(180, () -> {
+            helper.assertTrue(!TrainingDummy.isStunned(dummy) && dummy.getName().getString().equals(plain),
+                "after the stun its name is " + dummy.getName().getString());
+            SorceryConfig.WORLD.dummyBackAfterSeconds.set(usual);
+            helper.assertTrue(TrainingDummy.removeNear(level, feet, 4.0) == 1, "the dummy that flies was not removed");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The dummy that shoots ({@code /sorcery dummy shooter}; the author: "a dummy that can shoot forward"). It stands like the
+     * ordinary one, and at the set pace an arrow of its own leaves it the way it looks, not in its first tick. Each arrow is
+     * taken away at once here: the room is small and other tests stand around it.
+     */
+    @GameTest(template = "empty")
+    public static void theDummyThatShootsLetsAnArrowGoStraightAheadAtItsPace(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 feet = helper.absoluteVec(new Vec3(1.5, 1.0, 1.5));
+        double usual = SorceryConfig.WORLD.dummyShotEverySeconds.get();
+        // Half a second, the fastest: 10 ticks.
+        SorceryConfig.WORLD.dummyShotEverySeconds.set(0.5);
+        Husk dummy = TrainingDummy.spawn(level, feet, 0.0F, TrainingDummy.Kind.SHOOTER, true);
+        helper.assertTrue(dummy != null && TrainingDummy.isDummy(dummy) && TrainingDummy.shoots(dummy) && !TrainingDummy.isMortal(dummy),
+            "no dummy that shoots was made");
+        helper.assertTrue(dummy.isNoAi() && !TrainingDummy.flies(dummy), "the dummy that shoots can leave its place");
+        helper.assertTrue(TrainingDummy.kindOf(dummy) == TrainingDummy.Kind.SHOOTER, "it is known as " + TrainingDummy.kindOf(dummy));
+        // Yaw 0 looks along +z.
+        Vec3 ahead = Vec3.directionFromRotation(0.0F, 0.0F);
+        AABB around = AABB.ofSize(feet, 12.0, 8.0, 12.0);
+        List<Integer> shotAt = new ArrayList<>();
+        for (int tick = 0; tick <= 24; tick++) {
+            int now = tick;
+            helper.runAfterDelay(tick, () -> {
+                for (Arrow arrow : level.getEntitiesOfClass(Arrow.class, around, each -> each.getOwner() == dummy)) {
+                    helper.assertTrue(arrow.getDeltaMovement().normalize().dot(ahead) > 0.95,
+                        "its arrow flies " + arrow.getDeltaMovement() + ", ahead is " + ahead);
+                    helper.assertTrue(arrow.pickup == AbstractArrow.Pickup.DISALLOWED, "its arrow can be picked up");
+                    shotAt.add(now);
+                    arrow.discard();
+                }
+            });
+        }
+        helper.runAfterDelay(25, () -> {
+            SorceryConfig.WORLD.dummyShotEverySeconds.set(usual);
+            helper.assertTrue(shotAt.size() == 2, "in 25 ticks at a pace of 10 it shot at " + shotAt);
+            helper.assertTrue(shotAt.getFirst() >= 8 && shotAt.get(1) - shotAt.getFirst() == 10, "it shot at " + shotAt);
+            helper.assertTrue(dummy.position().distanceTo(feet) < 0.01, "the dummy that shoots moved to " + dummy.position());
+            helper.assertTrue(TrainingDummy.removeNear(level, feet, 4.0) == 1, "the dummy that shoots was not removed");
             helper.succeed();
         });
     }

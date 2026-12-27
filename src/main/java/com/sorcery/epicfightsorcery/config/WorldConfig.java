@@ -18,6 +18,10 @@ public final class WorldConfig {
     /** Level of that effect, counted from 0: 0 = level I, 1 = level II. */
     public final ModConfigSpec.IntValue cursedMobBuffAmplifier;
 
+    // ---- the training dummies of the test menu ----
+    public final ModConfigSpec.DoubleValue dummyBackAfterSeconds;
+    public final ModConfigSpec.DoubleValue dummyShotEverySeconds;
+
     // ---- hints at the future (not in the design doc) ----
     public final ModConfigSpec.BooleanValue hintsEnabled;
     public final ModConfigSpec.DoubleValue hintsLastWordsChance;
@@ -56,6 +60,16 @@ public final class WorldConfig {
         cursedMobBuffAmplifier = file.track(builder
             .comment("Level of that effect, counted from 0: 0 = level I, 1 = level II.")
             .defineInRange("buffAmplifier", 0, 0, 255));
+        builder.pop();
+
+        builder.comment("The training dummies of /sorcery dummy and the test menu. Nothing here changes a real fight.").push("dummy");
+        dummyBackAfterSeconds = file.track(builder
+            .comment("A dummy that can be thrown is back at the place where it was made once nobody has hit it for this many seconds.",
+                "It waits until it lies still: it never vanishes out of a flight or a stun.")
+            .defineInRange("backAfterSeconds", 5.0, 1.0, 30.0));
+        dummyShotEverySeconds = file.track(builder
+            .comment("The dummy that shoots lets an arrow go every this many seconds.")
+            .defineInRange("shotEverySeconds", 2.0, 0.5, 10.0));
         builder.pop();
 
         // The player reads these texts, so they do not say what the two are for: that would give the hint away.
