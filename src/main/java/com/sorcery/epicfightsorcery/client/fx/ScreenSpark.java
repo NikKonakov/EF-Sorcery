@@ -21,6 +21,8 @@ record ScreenSpark(double before, int fromTheEnd) {
     private static final double APART = 0.08;
     /** Above 1 they come faster and faster. */
     private static final double HURRIES = 1.32;
+    /** Each one is heard so many times higher than the one before: about a semitone. */
+    private static final double RISES = 1.06;
 
     /** Where each of them strikes, as shares of the picture from its left and its upper edge; how many bolts; how far, in heights of the picture. The last one first. */
     private static final double[][] LOOKS = {{0.46, 0.27, 6, 1.25}, {0.76, 0.56, 5, 0.75}, {0.24, 0.36, 4, 0.42}, {0.79, 0.24, 4, 0.36}, {0.20, 0.68, 3, 0.32}};
@@ -42,6 +44,14 @@ record ScreenSpark(double before, int fromTheEnd) {
     /** @param left seconds until the blow */
     boolean standsAt(double left) {
         return left <= before && left > before - STANDS;
+    }
+
+    /**
+     * How high its tick is played, as the game counts pitch: 1 is the file as it is. They rise towards the blow, and the last one is always
+     * the same, so that one spark alone sounds like the last of five.
+     */
+    float pitch() {
+        return (float) Math.pow(RISES, MOST - 1 - fromTheEnd);
     }
 
     /** The last two stand in a hard picture of outlines: the last on black, the one before it on paper. */

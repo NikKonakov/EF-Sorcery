@@ -410,6 +410,12 @@
       "epicfight_sorcery:flash/hit"
     ]
   },
+  "flash.spark": {
+    "subtitle": "subtitles.epicfight_sorcery.flash.spark",
+    "sounds": [
+      "epicfight_sorcery:flash/spark"
+    ]
+  },
   "flash.ready": {
     "subtitle": "subtitles.epicfight_sorcery.flash.ready",
     "sounds": [

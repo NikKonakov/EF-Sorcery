@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.fist.StruckPicture;
 import com.sorcery.epicfightsorcery.flash.FlashComing;
 import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import java.util.HashMap;
 import java.util.List;
@@ -14,6 +15,7 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -55,6 +57,8 @@ final class BlackFlashSparks {
     @Nullable private LivingEntity met;
     /** One of the hard pictures was seen, so the blow needs none of its own. */
     private boolean announced;
+    /** The last spark that was heard, counted from the end; more than there are while none was. */
+    private int heard = Integer.MAX_VALUE;
     /** When it was clear that the blow comes no more, in seconds like {@link BlackFlashView#now}. */
     private double missedAt = Double.NaN;
 
@@ -209,8 +213,21 @@ final class BlackFlashSparks {
             ScreenSpark spark = sparks.now(partialTick);
             if (spark != null && sparks.isForTheViewer()) {
                 sheet.spark(spark, spark.isOnPaper() && EffectSwitches.FLASH_VIEW.isOn(), sparks.fighter.getId() * 31L + sparks.clip);
+                sparks.isHeard(spark);
                 return;
             }
+        }
+    }
+
+    /**
+     * Each spark is heard as it is painted, once: a short dry tick, a little higher than the one before ({@link ScreenSpark#pitch}). So their
+     * number and their times are those of the test menu, and whoever sees no spark hears none. Its switch is asked by {@link SwitchedSounds}.
+     */
+    private void isHeard(ScreenSpark spark) {
+        LivingEntity viewer = Minecraft.getInstance().player;
+        if (viewer != null && spark.fromTheEnd() < heard) {
+            heard = spark.fromTheEnd();
+            viewer.level().playLocalSound(viewer.getX(), viewer.getY(), viewer.getZ(), SorcerySounds.FLASH_SPARK.get(), SoundSource.PLAYERS, 1.0F, spark.pitch(), false);
         }
     }
 

@@ -156,7 +156,7 @@ final class TestTools {
             .row("Sounds", List.of(EffectSwitches.DODGE_SOUND.button(), EffectSwitches.ENERGY_VOICE.button(), EffectSwitches.FOCUS_AGAIN.button(), EffectSwitches.GUARD_GLASS.button()))
             .row("", List.of(EffectSwitches.FINAL_CHARGE.button(), EffectSwitches.FINAL_HEART.button(), EffectSwitches.HEAVY_HITS.button(), EffectSwitches.REFUSED.button()))
             .row("", List.of(EffectSwitches.FLASH_READY.button(), EffectSwitches.FLASH_HIT.button(), EffectSwitches.CATCH_SOUND.button(), EffectSwitches.PARRY_SLIP.button()))
-            .row("", List.of(EffectSwitches.SPECIAL_NOT_READY.button()))
+            .row("", List.of(EffectSwitches.SPECIAL_NOT_READY.button(), EffectSwitches.SPARK_TICK.button()))
             .row("Others", List.of(EffectSwitches.CURSED_MOBS.button(), EffectSwitches.ON_THE_FLOOR.button(), EffectSwitches.PLAIN_BLOCK.button(), EffectSwitches.PLAIN_PARRY.button()))
             .row("", List.of(EffectSwitches.ENERGY_EDGE.button(), EffectSwitches.NEW_STEP.button(), EffectSwitches.DUST.button(), EffectSwitches.SMALL_OWN_WINGS.button()))
             .row("", List.of(EffectSwitches.BURNING_NAMES.button(), BrawlerColour.RED.button(), EffectSwitches.ENERGY_WALL.button(), EffectSwitches.KEY_FIRE.button()))
