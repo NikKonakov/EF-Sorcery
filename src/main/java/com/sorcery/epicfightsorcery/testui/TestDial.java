@@ -42,7 +42,7 @@ public enum TestDial {
         Unit.SECONDS, () -> List.of(SorceryConfig.GUARD.shotsParryWindowSeconds), 0.0, 1.0, 0.05),
     BLOCK_ENERGY("blockenergy", "Energy for blocks", "How much of the energy bar a block with the skill key takes. x1 = a full energy bar stops as much as a full stamina bar. Lower = the energy lasts longer",
         Unit.TIMES, () -> List.of(SorceryConfig.GUARD.energyForFullStamina), 0.2, 3.0, 0.1),
-    DODGE_SPEED("dodgespeed", "Cursed dodge speed", "How fast a dodge to the left or right is with the skill key. x1 = 1.7 times as fast as the plain one. Part of the cursed dash",
+    DODGE_SPEED("dodgespeed", "Cursed dodge speed", "How fast a dodge to the left or right, straight or forward and aside, is with the skill key. x1 = 1.7 times as fast as the plain one. Part of the cursed dash",
         Unit.TIMES, () -> List.of(SorceryConfig.ENERGY_SKILLS.quickLegsDodgeSpeed), 0.6, 1.6, 0.1),
     RUN_WAIT("runwait", "Cursed sprint waits", "How long you hold the skill key before the cursed sprint begins. With 0 it begins at once, and a cursed dash on the run is paid on top of it",
         Unit.SECONDS, () -> List.of(SorceryConfig.ENERGY_SKILLS.cursedRunWaitSeconds), 0.0, 1.0, 0.05),

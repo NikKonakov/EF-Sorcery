@@ -640,19 +640,24 @@ public final class StyleDefense {
         boolean asBefore = SideDodges.isOffForTest(patch.getOriginal());
         DefenseMove goes = SideDodges.wayOf(style, move, stateOf(patch.getOriginal()).missing(now(patch.getOriginal())), asBefore);
         if (!goes.isSlant()) {
-            // With the skill key on and the price in the bar the dash is the quick one, and so is the dodge aside.
+            // With the skill key on and the price in the bar the dash is the quick one.
             if (mayBeQuick && goes == DefenseMove.DASH && QuickLegs.takes(patch.getOriginal())) {
                 return SorceryDefense.quickDash(style);
             }
+            // So is the dodge aside, and the one past the enemy below. The one back is not.
             return mayBeQuick && goes.side() != 0 && QuickLegs.takesDodge(patch.getOriginal()) ? SorceryDefense.quickDodge(style, goes)
                 : aside(style, goes, asBefore);
         }
+        boolean quick = mayBeQuick && QuickLegs.takesDodge(patch.getOriginal());
         double blocks = SorceryConfig.STYLE.defense(style).blocks(move);
         Vec3 way = SpecialPaths.ahead(yaw).scale(blocks).add(toTheRight(yaw).scale(blocks * move.side()));
         if (!SpecialPaths.isWayFree(patch.getOriginal(), way)) {
-            return aside(style, move.withoutSlant(), asBefore);
+            return quick ? SorceryDefense.quickDodge(style, move.withoutSlant()) : aside(style, move.withoutSlant(), asBefore);
         }
-        return SpecialPaths.whomHeGoesRound(patch.getOriginal(), yaw).isPresent() ? clips.slantTo(move) : clips.step(move);
+        if (SpecialPaths.whomHeGoesRound(patch.getOriginal(), yaw).isPresent()) {
+            return quick ? SorceryDefense.quickSlantTo(style, move) : clips.slantTo(move);
+        }
+        return quick ? SorceryDefense.quickDodge(style, move) : clips.step(move);
     }
 
     /** @param asBefore for a tester: Step-in's dodge aside takes him forward too */

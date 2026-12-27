@@ -140,6 +140,9 @@ public final class SorceryDefense {
     private static final float SLANT_TURNS_BEFORE_FREE = 0.06F;
     private static final float SLANT_VIEW_FROM = 0.04F;
     private static final float SLANT_VIEW_BEFORE_FREE = 0.04F;
+    /** The same two for the quick one: more of its clip goes by in a tick, at the quickest the test menu gives 0.14 s of it. */
+    private static final float QUICK_SLANT_TURNS_BEFORE_FREE = 0.15F;
+    private static final float QUICK_SLANT_VIEW_BEFORE_FREE = 0.08F;
 
     /** The end of the id of a style's quick dash or quick dodge, after the name of the plain one. */
     private static final String QUICK = "_quick";
@@ -150,13 +153,18 @@ public final class SorceryDefense {
     private static final Map<DefenseMove, AnimationAccessor<DefenseStep>> ASIDE_AND_AHEAD = new EnumMap<>(DefenseMove.class);
     private static final Map<FightingStyle, AnimationAccessor<DefenseStep>> QUICK_DASH = new EnumMap<>(FightingStyle.class);
     private static final Map<FightingStyle, Map<DefenseMove, AnimationAccessor<DefenseStep>>> QUICK_DODGES = new EnumMap<>(FightingStyle.class);
+    private static final Map<FightingStyle, Map<DefenseMove, AnimationAccessor<DefenseStep>>> QUICK_SLANTS = new EnumMap<>(FightingStyle.class);
     /** A style's four clips of the Ricochet: left arm ahead, left arm to the side, then the same of the right one. */
     private static final Map<FightingStyle, List<AnimationAccessor<GuardAnimation>>> SENDS_BACK = new EnumMap<>(FightingStyle.class);
     /** What {@link #put} knows of a style's steps, kept for those that the cursed dash has once more. */
     private static final Map<FightingStyle, Map<DefenseMove, StepParts>> STEP_PARTS = new EnumMap<>(FightingStyle.class);
+    private static final Map<FightingStyle, Map<DefenseMove, StepParts>> SLANT_PARTS = new EnumMap<>(FightingStyle.class);
 
-    /** @param file the step's drawing, without the folder of all clips */
-    private record StepParts(String file, float free, float lands, float standOff) {}
+    /**
+     * @param file  the step's drawing, without the folder of all clips
+     * @param turns degrees by which it turns him to the enemy, as drawn; 0 = it does not
+     */
+    private record StepParts(String file, float free, float lands, float standOff, float turns) {}
 
     /** The clips of a style. Filled while mods are constructed, long before a moveset is built. */
     public static Clips of(FightingStyle style) {
@@ -197,27 +205,46 @@ public final class SorceryDefense {
         STEP_PARTS.keySet().forEach(style -> QUICK_DASH.put(style, onceMore(builder, style, DefenseMove.DASH, QuickLegs::faster, QuickLegs::farther)));
     }
 
-    /** The style's dodge straight aside with cursed energy: the same drawing and the same way, over sooner. */
-    public static AnimationAccessor<DefenseStep> quickDodge(FightingStyle style, DefenseMove aside) {
-        return QUICK_DODGES.get(style).get(aside);
+    /** The style's dodge aside or on the slant with cursed energy: the same drawing and the same way, over sooner. */
+    public static AnimationAccessor<DefenseStep> quickDodge(FightingStyle style, DefenseMove move) {
+        return QUICK_DODGES.get(style).get(move);
+    }
+
+    /** The same for the one on the slant past an enemy, which turns him to that one ({@link Clips#slantTo}). */
+    public static AnimationAccessor<DefenseStep> quickSlantTo(FightingStyle style, DefenseMove slant) {
+        return QUICK_SLANTS.get(style).get(slant);
     }
 
     /** Called like {@link #buildQuickDashes}, after every other clip. */
     static void buildQuickDodges(AnimationBuilder builder) {
         for (FightingStyle style : STEP_PARTS.keySet()) {
-            Map<DefenseMove, AnimationAccessor<DefenseStep>> aside = new EnumMap<>(DefenseMove.class);
-            for (DefenseMove move : List.of(DefenseMove.LEFT, DefenseMove.RIGHT)) {
-                aside.put(move, onceMore(builder, style, move, QuickLegs::dodgesFaster, () -> 1.0F));
+            Map<DefenseMove, AnimationAccessor<DefenseStep>> quick = new EnumMap<>(DefenseMove.class);
+            Map<DefenseMove, AnimationAccessor<DefenseStep>> past = new EnumMap<>(DefenseMove.class);
+            for (DefenseMove move : DefenseMove.values()) {
+                if (move.side() != 0) {
+                    quick.put(move, onceMore(builder, style, move, QuickLegs::dodgesFaster, () -> 1.0F));
+                }
+                if (move.isSlant()) {
+                    past.put(move, onceMore(builder, style, move, SLANT_PARTS.get(style).get(move), QuickLegs::dodgesFaster, () -> 1.0F));
+                }
             }
-            QUICK_DODGES.put(style, aside);
+            QUICK_DODGES.put(style, quick);
+            QUICK_SLANTS.put(style, past);
         }
     }
 
     private static AnimationAccessor<DefenseStep> onceMore(AnimationBuilder builder, FightingStyle style, DefenseMove move, Supplier<Float> faster, Supplier<Float> farther) {
-        StepParts plain = STEP_PARTS.get(style).get(move);
+        return onceMore(builder, style, move, STEP_PARTS.get(style).get(move), faster, farther);
+    }
+
+    private static AnimationAccessor<DefenseStep> onceMore(AnimationBuilder builder, FightingStyle style, DefenseMove move, StepParts plain,
+                                                           Supplier<Float> faster, Supplier<Float> farther) {
         return builder.nextAccessor(plain.file() + QUICK, clip -> {
             DefenseStep quick = step(clip, style, move, plain.free(), plain.lands(), plain.standOff(), () -> SorceryConfig.STYLE.defense(style).blocks(move) * farther.get())
                 .playsFaster(faster);
+            if (plain.turns() > 0.0F) {
+                turnsToHim(quick, move, plain, QUICK_SLANT_TURNS_BEFORE_FREE, QUICK_SLANT_VIEW_BEFORE_FREE);
+            }
             quick.setResourceLocation(EpicFightSorcery.MOD_ID, plain.file());
             return quick;
         });
@@ -355,7 +382,7 @@ public final class SorceryDefense {
         String name = "biped/skill/" + SorceryStandardMotions.filePrefix(style) + "_b_";
         Map<DefenseMove, StepParts> parts = new EnumMap<>(DefenseMove.class);
         for (DefenseMove move : DefenseMove.values()) {
-            parts.put(move, new StepParts(name + fileOf(move), free.of(move), lands.of(move), standOff));
+            parts.put(move, new StepParts(name + fileOf(move), free.of(move), lands.of(move), standOff, 0.0F));
         }
         STEP_PARTS.put(style, parts);
         Map<DefenseMove, AnimationAccessor<DefenseStep>> steps = new EnumMap<>(DefenseMove.class);
@@ -364,15 +391,17 @@ public final class SorceryDefense {
                 step(clip, style, move, free.of(move), lands.of(move), standOff, () -> SorceryConfig.STYLE.defense(style).blocks(move))));
         }
         Map<DefenseMove, AnimationAccessor<DefenseStep>> slants = new EnumMap<>(DefenseMove.class);
+        Map<DefenseMove, StepParts> slantParts = new EnumMap<>(DefenseMove.class);
         for (DefenseMove move : List.of(DefenseMove.SLANT_LEFT, DefenseMove.SLANT_RIGHT)) {
-            slants.put(move, builder.nextAccessor(name + (move.side() < 0 ? "slant_l" : "slant_r"), clip -> {
-                DefenseStep step = step(clip, style, move, free.of(move), lands.of(move), standOff, () -> SorceryConfig.STYLE.defense(style).blocks(move));
-                // He goes to one side and so turns to the other.
-                TurnRound.addTo(step, new TurnRound.Turn(free.of(move) - SLANT_TURNS_BEFORE_FREE, -move.side() * slantTurns, SLANT_VIEW_FROM,
-                    free.of(move) - SLANT_VIEW_BEFORE_FREE));
+            StepParts past = new StepParts(name + (move.side() < 0 ? "slant_l" : "slant_r"), free.of(move), lands.of(move), standOff, slantTurns);
+            slantParts.put(move, past);
+            slants.put(move, builder.nextAccessor(past.file(), clip -> {
+                DefenseStep step = step(clip, style, move, past.free(), past.lands(), standOff, () -> SorceryConfig.STYLE.defense(style).blocks(move));
+                turnsToHim(step, move, past, SLANT_TURNS_BEFORE_FREE, SLANT_VIEW_BEFORE_FREE);
                 return step;
             }));
         }
+        SLANT_PARTS.put(style, slantParts);
         CLIPS.put(style, new Clips(
             builder.nextAccessor(name + "guard", clip -> new StaticAnimation(GUARD_BLEND, true, clip, Armatures.BIPED)),
             builder.nextAccessor(name + "guard_hit", clip -> recoil(clip, style)),
@@ -387,6 +416,11 @@ public final class SorceryDefense {
             },
             answer, builder.nextAccessor(name + "punish", clip -> new GuardPunish(clip, style, punishLands)),
             builder.nextAccessor(name + "zone", clip -> zone(clip, style, zoneStands, zoneLimb)), steps, slants));
+    }
+
+    /** He goes to one side and so turns to the other. The seconds before he is free are those at which the body turns, and by which the view is there. */
+    private static void turnsToHim(DefenseStep step, DefenseMove move, StepParts parts, float bodyBefore, float viewBefore) {
+        TurnRound.addTo(step, new TurnRound.Turn(parts.free() - bodyBefore, -move.side() * parts.turns(), SLANT_VIEW_FROM, parts.free() - viewBefore));
     }
 
     private static GuardZone zone(AnimationAccessor<GuardZone> clip, FightingStyle style, float stands, SorceryStyleHits.Limb limb) {

@@ -78,6 +78,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.utils.AttackResult;
@@ -1558,7 +1559,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * The cursed dash aside: with the skill key on and the price in the bar the dodge to the left or right is the quick one. The same way and at least
+     * The cursed dash aside: with the skill key on and the price in the bar the dodge to the left or right is the quick one, straight and past an enemy. The same way and at least
      * the same protection as the plain one, and he may punch sooner. The dodge back stays plain, and so does every dodge of whoever has
      * switched the quick ones off.
      */
@@ -1602,6 +1603,7 @@ public final class DefenseGameTests {
                     wrong.add(style.id() + " " + move + ": free after " + freeAfter[1] + " ticks, plain " + freeAfter[0] + "; safe for " + missedBlows[1] + ", plain " + missedBlows[0]);
                 }
             }
+            quickOnTheSlant(helper, style, price, wrong);
             ServerPlayerPatch back = withEnergyAndTheKey(helper, style, true);
             if (!dodgeKey(back, DefenseMove.BACK) || !plays(back, SorceryDefense.of(style).step(DefenseMove.BACK))) {
                 wrong.add(style.id() + ": the dodge back plays " + playing(back));
@@ -1637,6 +1639,54 @@ public final class DefenseGameTests {
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /**
+     * Forward and aside with the key: past an enemy and with nobody there it is the quick one of the same way, with something in that way the quick one aside.
+     * One price each time. Past an enemy the body has turned to him before he is free.
+     */
+    private static void quickOnTheSlant(GameTestHelper helper, FightingStyle style, float price, List<String> wrong) {
+        for (DefenseMove move : List.of(DefenseMove.SLANT_LEFT, DefenseMove.SLANT_RIGHT)) {
+            // With an enemy ahead, with nobody there, and over a hole.
+            for (int which = 0; which < 3; which++) {
+                ServerPlayerPatch patch = withEnergyAndTheKey(helper, style, true);
+                ServerPlayer player = patch.getOriginal();
+                smallFloor(player, which < 2);
+                Mob zombie = which == 0 ? toughZombie(helper, 1.75) : null;
+                AnimationAccessor<DefenseStep> expected = which == 0 ? SorceryDefense.quickSlantTo(style, move)
+                    : SorceryDefense.quickDodge(style, which == 1 ? move : move.withoutSlant());
+                float yaw = patch.getYRot();
+                Vec3 begin = player.position();
+                double blocks = SorceryConfig.STYLE.defense(style).blocks(move);
+                Vec3 end = begin.add(SpecialPaths.ahead(yaw).scale(blocks)).add(StyleDefense.toTheRight(yaw).scale(blocks * move.side()));
+                boolean begins = dodgeKey(patch, move) && plays(patch, expected);
+                String played = playing(patch);
+                float paid = SorceryConfig.ceTuning().capacity() - SorceryPlayers.get(player).getCursedEnergy();
+                boolean free = false;
+                float turned = 0.0F;
+                for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, expected) && !free; tick++) {
+                    patch.preTick();
+                    AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+                    if (!playing.getAnimation().get().isLinkAnimation() && playing.getElapsedTime() > 0.02F) {
+                        // He has looked for the enemy, and nobody moves a stand-in along his way.
+                        player.setPos(end);
+                    }
+                    free = patch.getEntityState().canBasicAttack();
+                    turned = free ? turned : Mth.wrapDegrees(patch.getYRot() - yaw);
+                }
+                if (!begins || Math.abs(paid - price) > 0.01F || !free || which == 0 && turned * move.side() > -20.0F) {
+                    wrong.add(style.id() + " " + move + ", case " + which + ": plays " + played + ", paid " + paid + " of " + price + ", free " + free
+                        + ", has turned by " + turned + " before that");
+                }
+                if (zombie != null) {
+                    zombie.discard();
+                }
+                player.setPos(begin);
+                smallFloor(player, false);
+                SkillKey.setHeld(player, false);
+                leave(patch);
+            }
+        }
     }
 
     /** A fighter of this style with a full bar. */

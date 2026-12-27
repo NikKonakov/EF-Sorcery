@@ -190,8 +190,8 @@ public final class EnergySkillsConfig {
             .comment("How many times as fast as the plain dash it plays: 1.4 = a dash of 0.4 seconds is over in under 0.3.")
             .defineInRange("quickLegsSpeed", 1.4, 1.0, 4.0));
         quickLegsDodges = file.track(builder
-            .comment("Whether the skill makes the dodge straight to the left or right quick too. The same way, stamina, rest and protection as the plain dodge, only over sooner.",
-                "The dodges back and on the slant stay plain.")
+            .comment("Whether the skill makes the dodge to the left or right quick too, straight or forward and aside. The same way, stamina, rest and protection as the plain dodge, only over sooner.",
+                "The dodge back stays plain.")
             .define("quickLegsDodges", true));
         quickLegsDodgeSpeed = file.track(builder
             .comment("How many times as fast as the plain dodge the quick one plays: 1.7 = he can strike back about 0.15 seconds sooner.")

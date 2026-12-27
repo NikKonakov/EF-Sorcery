@@ -15,9 +15,9 @@ import net.minecraft.server.level.ServerPlayer;
  * dash of the style does on its way it still does. Since it plays faster, its protection is over sooner too. Its stamina and
  * its rest are those of the plain dash. Folding's second dash of a pair and Epic Fight's step with a weapon in hand stay as they are.
  * <p>
- * <b>The dodge straight aside is quick too</b> (the author: "in place of simply doing them you begin to do small teleports"). It is no teleport: the
+ * <b>The dodge aside is quick too, straight or past the enemy ("forward and aside")</b> (the author: "in place of simply doing them you begin to do small teleports"). It is no teleport: the
  * same way over the same floor, only over sooner, so that he can strike back sooner. Its protection lasts as many seconds as that of the
- * plain dodge, unless he does something else before. The dodges back and on the slant stay plain.
+ * plain dodge, unless he does something else before. The dodge back stays plain, also with a key to the side.
  * <p>
  * The third part of the skill is the cursed sprint ({@link CursedRun}). All three are there at once (the author: no either-or for now), and which one
  * comes is decided by what he does with the skill key on: the dodge key, or running on with it held. Each has its price. Each can be switched off by itself.
@@ -45,7 +45,7 @@ public final class QuickLegs {
         return takes;
     }
 
-    /** Server. A dodge straight aside begins now: is it the quick one? Takes the price if it is. */
+    /** Server. A dodge aside or on the slant begins now: is it the quick one? Takes the price if it is. */
     public static boolean takesDodge(ServerPlayer player) {
         return DODGES.isOn(player) && isAPartFor(player) && begins(player);
     }

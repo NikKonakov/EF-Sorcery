@@ -52,6 +52,7 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.api.client.camera.EpicFightCameraAPI;
 import yesman.epicfight.api.client.input.action.EpicFightInputAction;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
@@ -736,6 +737,7 @@ final class ClientCheckStory {
         check.pause(2 * SECOND);
         quickDodge();
         quickDodgeToTheRight();
+        quickDodgeOnTheSlant();
         quickDash();
         quickDashOnTheRun();
         cursedSprint();
@@ -766,6 +768,35 @@ final class ClientCheckStory {
         check.tap(EpicFightInputAction.DODGE.keyMapping());
         check.until("a quick dodge to the right", SECOND, () -> isInAQuick(DefenseMove.RIGHT));
         check.letGo(GAME.options.keyRight);
+        check.letGo(SkillKeyClient.KEY);
+        check.pause(2 * SECOND);
+    }
+
+    /** With the skill key, forward and aside: the quick one on the slant, to both sides. Back and aside is the dodge back, and that one is plain. */
+    private void quickDodgeOnTheSlant() {
+        for (KeyMapping aside : List.of(GAME.options.keyLeft, GAME.options.keyRight)) {
+            DefenseMove slant = aside == GAME.options.keyLeft ? DefenseMove.SLANT_LEFT : DefenseMove.SLANT_RIGHT;
+            stands(0);
+            check.pause(2);
+            check.hold(SkillKeyClient.KEY);
+            check.hold(GAME.options.keyUp);
+            check.hold(aside);
+            check.pause(2);
+            check.tap(EpicFightInputAction.DODGE.keyMapping());
+            check.until("a quick dodge: " + slant, SECOND, () -> isInAQuick(slant));
+            check.letGo(GAME.options.keyUp);
+            check.letGo(aside);
+            check.letGo(SkillKeyClient.KEY);
+            check.pause(2 * SECOND);
+        }
+        check.hold(SkillKeyClient.KEY);
+        check.hold(GAME.options.keyDown);
+        check.hold(GAME.options.keyLeft);
+        check.pause(2);
+        check.tap(EpicFightInputAction.DODGE.keyMapping());
+        check.until("back and aside is the plain dodge back", SECOND, () -> stepNow() instanceof DefenseStep step && step.move() == DefenseMove.BACK && !step.isQuick());
+        check.letGo(GAME.options.keyDown);
+        check.letGo(GAME.options.keyLeft);
         check.letGo(SkillKeyClient.KEY);
         check.pause(2 * SECOND);
     }
@@ -840,8 +871,11 @@ final class ClientCheckStory {
     }
 
     private static boolean isInAQuick(DefenseMove move) {
-        return EpicFightCapabilities.getCachedLocalPlayerPatch().getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof DefenseStep step
-            && step.isQuick() && step.move() == move;
+        return stepNow() instanceof DefenseStep step && step.isQuick() && step.move() == move;
+    }
+
+    private static DynamicAnimation stepNow() {
+        return EpicFightCapabilities.getCachedLocalPlayerPatch().getAnimator().getPlayerFor(null).getRealAnimation().get();
     }
 
     /** The enemy here never strikes, so the server is told that his blow has gone past. */

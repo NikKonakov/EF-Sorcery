@@ -76,7 +76,7 @@ public enum TestSwitch {
     THORNS("thorns", EnergySkill.THORNS, "With the skill key a blow you block or parry gives a part of itself back to whoever struck"),
     BREAK_FREE("free", EnergySkill.BREAK_FREE, "The dodge key in a stun or on the floor puts you back into the fight, for cursed energy"),
     QUICK_LEGS("legs", EnergySkill.QUICK_LEGS, "With the skill key a dash goes farther and is over sooner"),
-    QUICK_DODGES("quickdodge", "Cursed dodges", "With the skill key a dodge to the left or right is over sooner, so you can strike back sooner",
+    QUICK_DODGES("quickdodge", "Cursed dodges", "With the skill key a dodge to the left or right, straight or forward and aside, is over sooner, so you can strike back sooner",
         QuickLegs::hasQuickDodges, QuickLegs::turnDodgesForTest, QuickLegs::areDodgesTurnedForTest),
     CURSED_RUN("sprint", "Cursed sprint", "Run and hold the skill key: you are faster for sixteen blocks. Key and dodge key right after it are the cursed dash instead",
         CursedRun::isOn, CursedRun::turnForTest, CursedRun::isTurnedForTest),
