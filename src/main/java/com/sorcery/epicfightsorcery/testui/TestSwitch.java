@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.PerfectDodges;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.energy.Rubble;
+import com.sorcery.epicfightsorcery.fist.RunAim;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashStep;
 import com.sorcery.epicfightsorcery.flash.Zone;
@@ -88,7 +89,9 @@ public enum TestSwitch {
         Rubble::isChunkForTest, Rubble::toggleChunkForTest),
     RICOCHET("ricochet", EnergySkill.RICOCHET, "With the skill key a parried arrow flies into the nearest enemy"),
     ANSWER_STANCE("stance", "Answer stance", "Sneaking and with the special key Base waits for a blow, stops it and answers it. Off: the key gives what it gives without sneaking",
-        player -> !AnswerStance.isOffForTest(player), AnswerStance::toggleForTest, AnswerStance::isOffForTest);
+        player -> !AnswerStance.isOffForTest(player), AnswerStance::toggleForTest, AnswerStance::isOffForTest),
+    RUN_AIM("aim", "Run hit aims", "The ordinary hit out of a run turns to the enemy in front of you, the one nearest to your crosshair. Off: it goes where you look",
+        player -> !RunAim.isOffForTest(player), RunAim::toggleForTest, RunAim::isOffForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

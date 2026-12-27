@@ -15,13 +15,14 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * Server to client: "this player's hits out of a sprint begin so much later in their clip", because somebody is near
- * ({@link RunUp.Later}). The server decides, and every computer plays the clip by itself. A special sends that with its clip;
- * Epic Fight's own attack key has no room for it. Sent before the clip, and only when it changes.
+ * ({@link RunUp.Later}), and "they go at this one" ({@link RunAim}). The server decides, and every computer plays the clip by itself.
+ * A special sends that with its clip; Epic Fight's own attack key has no room for it. Sent before every such clip.
  *
  * @param entityId the player whose hit it is
  * @param leftOut  seconds at the beginning of the clip that are left out
+ * @param aimsAt   the entity his body turns to, or {@link RunAim#NOBODY}
  */
-public record SprintStartPayload(int entityId, float leftOut) implements CustomPacketPayload {
+public record SprintStartPayload(int entityId, float leftOut, int aimsAt) implements CustomPacketPayload {
 
     /** The packet's name on the wire: {@code epicfight_sorcery:sprint_start}. */
     public static final Type<SprintStartPayload> TYPE =
@@ -40,24 +41,25 @@ public record SprintStartPayload(int entityId, float leftOut) implements CustomP
         Entity whose = context.player().level().getEntity(payload.entityId());
         if (whose instanceof Player) {
             whose.setData(SorceryAttachments.SPRINT_LEFT_OUT, payload.leftOut());
+            whose.setData(SorceryAttachments.SPRINT_AIMS_AT, payload.aimsAt());
         }
     }
 
-    /** Server, before the clip begins: for this side and for everybody who sees the player. */
-    static void tell(ServerPlayer player, float leftOut) {
-        if (player.getData(SorceryAttachments.SPRINT_LEFT_OUT) != leftOut) {
-            player.setData(SorceryAttachments.SPRINT_LEFT_OUT, leftOut);
-            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new SprintStartPayload(player.getId(), leftOut));
-        }
+    /** Server, before the clip begins and when he stops aiming: for this side and for everybody who sees the player. */
+    static void tell(ServerPlayer player, float leftOut, int aimsAt) {
+        player.setData(SorceryAttachments.SPRINT_LEFT_OUT, leftOut);
+        player.setData(SorceryAttachments.SPRINT_AIMS_AT, aimsAt);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new SprintStartPayload(player.getId(), leftOut, aimsAt));
     }
 
     private void write(FriendlyByteBuf buffer) {
         buffer.writeVarInt(entityId);
         buffer.writeFloat(leftOut);
+        buffer.writeInt(aimsAt);
     }
 
     private static SprintStartPayload read(FriendlyByteBuf buffer) {
-        return new SprintStartPayload(buffer.readVarInt(), buffer.readFloat());
+        return new SprintStartPayload(buffer.readVarInt(), buffer.readFloat(), buffer.readInt());
     }
 
     @Override

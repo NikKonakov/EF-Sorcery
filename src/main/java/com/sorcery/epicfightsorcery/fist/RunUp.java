@@ -285,18 +285,23 @@ public record RunUp(Supplier<Float> speed, Supplier<Float> attackBlocks, float d
      *
      * @param whole the clock of the clip with nothing left out
      */
-    public float leavesOut(LivingEntityPatch<?> patch, PhaseClock whole) {
+    public float leavesOut(LivingEntityPatch<?> patch, float yaw, PhaseClock whole) {
         if (later.isEmpty()) {
             return 0.0F;
         }
         float furthest = later.getLast().upTo() + FASTEST_ENEMY * whole.secondsUntil(arrives);
-        SpecialPaths.Ahead enemy = whoIsAhead(patch.getOriginal(), patch.getYRot(), furthest).orElse(null);
+        SpecialPaths.Ahead enemy = whoIsAhead(patch.getOriginal(), yaw, furthest).orElse(null);
         if (enemy == null) {
             return 0.0F;
         }
-        float nearer = enemy.comesNearer(patch.getYRot());
+        float nearer = enemy.comesNearer(yaw);
         return later.stream().filter(begin -> enemy.blocks() - nearer * clock(whole, begin.skips()).secondsUntil(arrives) <= begin.upTo())
             .findFirst().map(Later::skips).orElse(0.0F);
+    }
+
+    /** How far away somebody on his line may stand at the press so that he runs up to him, in blocks to the middle of him. */
+    double reach(PhaseClock whole) {
+        return speed.get() * whole.secondsUntil(arrives) + STRETCHES + standOff;
     }
 
     /** The clock of the clip when so much of it is left out. */

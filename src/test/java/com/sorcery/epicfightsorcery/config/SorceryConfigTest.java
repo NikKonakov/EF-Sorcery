@@ -314,6 +314,10 @@ class SorceryConfigTest {
         }
         // The hit out of a sprint (the author: a dash goes several blocks and opens no series at once). First guesses.
         keys.put("style.sprint.nextHitSeconds", null);
+        keys.put("style.sprint.aimDegrees", 90.0);
+        keys.put("style.sprint.aimBlocks", 4.5);
+        keys.put("style.sprint.aimFollowDegrees", 45.0);
+        keys.put("style.sprint.aimFixedSeconds", 0.15);
         for (String style : List.of("divergent", "itadori", "todo", "mahito")) {
             keys.put("style." + style + ".sprint.windUpSeconds", null);
             keys.put("style." + style + ".sprint.chargeBlocks", null);

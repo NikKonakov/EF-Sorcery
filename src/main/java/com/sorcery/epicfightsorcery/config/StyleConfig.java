@@ -51,6 +51,10 @@ public final class StyleConfig {
     public final ModConfigSpec.DoubleValue zonePushBlocks;
     public final ModConfigSpec.DoubleValue zoneRestSeconds;
     public final ModConfigSpec.DoubleValue sprintNextHitSeconds;
+    public final ModConfigSpec.DoubleValue sprintAimDegrees;
+    public final ModConfigSpec.DoubleValue sprintAimBlocks;
+    public final ModConfigSpec.DoubleValue sprintAimFollowDegrees;
+    public final ModConfigSpec.DoubleValue sprintAimFixedSeconds;
     public final ModConfigSpec.DoubleValue divergentFinisherStun;
     public final ModConfigSpec.DoubleValue divergentFinisherKnockback;
     public final ModConfigSpec.DoubleValue divergentDodgeWalksFrom;
@@ -216,6 +220,15 @@ public final class StyleConfig {
             "Its wind-up and its distance belong to each style, section 'sprint' there.").push("sprint");
         sprintNextHitSeconds = file.track(builder.comment("Seconds after the contact until the next hit, a special or a step. A dodge, a block and the leap after a knee of the Trickster that landed may come sooner.")
             .defineInRange("nextHitSeconds", 0.45, 0.0, BlowPauseRules.LONGEST));
+        sprintAimDegrees = file.track(builder.comment("The ordinary hit out of a sprint turns to an enemy by itself: how wide in front of the player's look one is found, in degrees",
+            "(90 = 45 to each side). Of several it takes the one nearest to where he looks. Not for a blow with energy. 0 = it never does.")
+            .defineInRange("aimDegrees", 90.0, 0.0, 360.0));
+        sprintAimBlocks = file.track(builder.comment("How near that enemy has to be at the press, in blocks from middle to middle.")
+            .defineInRange("aimBlocks", 4.5, 0.0, 10.0));
+        sprintAimFollowDegrees = file.track(builder.comment("In the wind-up the body goes after him when he steps aside, up to so many degrees to each side of where he was at the press.")
+            .defineInRange("aimFollowDegrees", 45.0, 0.0, 180.0));
+        sprintAimFixedSeconds = file.track(builder.comment("So many seconds before the blow the direction is fixed: whoever steps aside then is missed.")
+            .defineInRange("aimFixedSeconds", 0.15, 0.0, 1.0));
         builder.pop();
         builder.comment("Base, the default style: holds its ground. A middling stun, and a side kick that pushes the enemy out of reach.").push("divergent");
         divergentFinisherStun = file.track(builder.comment(FINISHER_STUN_COMMENT).defineInRange("finisherStunSeconds", 0.6, 0.0, 5.0));

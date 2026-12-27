@@ -15,6 +15,7 @@ import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
+import com.sorcery.epicfightsorcery.fist.RunAim;
 import com.sorcery.epicfightsorcery.flash.FirstFlash;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
@@ -511,7 +512,7 @@ public final class BlackFlash {
         }
         flash.isOver = true;
         event.cancel();
-        patch.playAnimationSynchronized(SorceryStyleHits.of(style).sprint(), 0.0F);
+        RunAim.goesAt(target, () -> patch.playAnimationSynchronized(SorceryStyleHits.of(style).sprint(), 0.0F));
         beginsAt(patch, target);
         FightLog.note(player, "After the Black Flash the attack key goes after " + target.getName().getString() + ".");
     }

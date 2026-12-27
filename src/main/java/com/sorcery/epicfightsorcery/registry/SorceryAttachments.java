@@ -27,6 +27,7 @@ import com.sorcery.epicfightsorcery.energy.Redirect;
 import com.sorcery.epicfightsorcery.energy.SkillKeyState;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
+import com.sorcery.epicfightsorcery.fist.RunAim;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
 import com.sorcery.epicfightsorcery.flash.ZoneState;
@@ -338,6 +339,13 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Float>> SPRINT_LEFT_OUT =
         REGISTRY.register("sprint_left_out", () -> AttachmentType.builder(() -> 0.0F).build());
+
+    /**
+     * {@code epicfight_sorcery:sprint_aims_at}: on both sides, the entity the player's hit out of a sprint goes at ({@code fist/RunAim}), or
+     * {@link RunAim#NOBODY}. Told together with the one above. Unsaved.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> SPRINT_AIMS_AT =
+        REGISTRY.register("sprint_aims_at", () -> AttachmentType.builder(() -> RunAim.NOBODY).build());
 
     /**
      * {@code epicfight_sorcery:chase}: on the server, the Trickster's chase: how many leaps it has had and

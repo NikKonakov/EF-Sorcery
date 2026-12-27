@@ -8,11 +8,13 @@ import com.sorcery.epicfightsorcery.fist.PhaseClock.Start;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
+import com.sorcery.epicfightsorcery.special.TurnRound;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
@@ -89,8 +91,8 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
     }
 
     /**
-     * Up to this moment his body follows the player's look, as it does in a run. Epic Fight fixes it a tenth of a second after the
-     * press, and whoever stepped aside meanwhile was missed.
+     * Up to this moment his body follows the player's look, as it does in a run, unless he aims at somebody ({@link RunAim}). Epic Fight fixes it
+     * a tenth of a second after the press, and whoever stepped aside meanwhile was missed.
      *
      * @param seconds in the clip; the push off the floor for the blow
      */
@@ -130,6 +132,7 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
 
     @Override
     public void tick(LivingEntityPatch<?> patch) {
+        aims(patch);
         super.tick(patch);
         // The hits of this tick are dealt by now.
         if (patch instanceof ServerPlayerPatch player && windowHasJustClosed(player) && player.getCurrentlyAttackTriedEntities().isEmpty()) {
@@ -137,6 +140,24 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
                 player.playAnimationInstantly(ending);
                 FightLog.note(player.getOriginal(), "The hit out of a sprint met nobody.");
             });
+        }
+    }
+
+    /** While he blends into the clip he turns already. */
+    @Override
+    public void linkTick(LivingEntityPatch<?> patch, AssetAccessor<? extends DynamicAnimation> link) {
+        aims(patch);
+        super.linkTick(patch, link);
+    }
+
+    /** Before the way of this tick, which goes where the body faces. */
+    private void aims(LivingEntityPatch<?> patch) {
+        if (this.run != null) {
+            PhaseClock clock = clock(patch);
+            float strikes = clock.drawn().strikes();
+            AnimationPlayer playing = patch.getAnimator().getPlayerFor(getAccessor());
+            float now = playing.getAnimation().get().isLinkAnimation() ? clock.drawn().start().enters() : playing.getElapsedTime();
+            RunAim.turns(patch, getAccessor(), clock.secondsBetween(Math.min(now, strikes), strikes), clock.secondsUntil(strikes));
         }
     }
 
@@ -150,8 +171,12 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
     public void begin(LivingEntityPatch<?> patch) {
         if (this.run != null) {
             if (patch instanceof ServerPlayerPatch player) {
-                SprintStartPayload.tell(player.getOriginal(), this.run.leavesOut(patch, wholeClock()));
+                // A clip that goes on where another one stopped keeps its direction.
+                Optional<LivingEntity> enemy = this.start.blend() > 0.0F ? RunAim.picks(player.getOriginal(), this.run.reach(wholeClock())) : Optional.empty();
+                float yaw = enemy.map(there -> TurnRound.yawTo(player.getOriginal().position(), there.position())).orElseGet(patch::getYRot);
+                SprintStartPayload.tell(player.getOriginal(), this.run.leavesOut(patch, yaw, wholeClock()), enemy.map(Entity::getId).orElse(RunAim.NOBODY));
             }
+            RunAim.begins(patch, getAccessor());
             float leftOut = patch.getOriginal() instanceof Player player ? player.getData(SorceryAttachments.SPRINT_LEFT_OUT) : 0.0F;
             patch.getAnimator().getVariables().put(RunUp.LEFT_OUT, getAccessor(), leftOut);
         }
@@ -193,15 +218,26 @@ public class SprintHit extends DashAttackAnimation implements PhasedClip {
     @Override
     public ParameterizedHashMap<StateFactor<?>> getStatesMap(LivingEntityPatch<?> patch, float time) {
         ParameterizedHashMap<StateFactor<?>> states = super.getStatesMap(patch, clock(patch).askedAt(time, PhasedClip.opensAt(this.stands)));
-        if (time < this.steersUntil) {
-            // Epic Fight makes this map anew for every question.
+        // Epic Fight makes this map anew for every question.
+        if (isHeldByTheAim(patch, time)) {
+            states.put(EntityState.TURNING_LOCKED, true);
+        } else if (time < this.steersUntil) {
             states.remove(EntityState.TURNING_LOCKED);
         }
         return states;
     }
 
+    /** While he aims the body does not follow the look, from the first picture on. */
+    private boolean isHeldByTheAim(LivingEntityPatch<?> patch, float time) {
+        return this.run != null && time < this.phases[0].preDelay && RunAim.isAiming(patch, getAccessor());
+    }
+
     @Override
+    @SuppressWarnings("unchecked")
     public <T> T getState(StateFactor<T> factor, LivingEntityPatch<?> patch, float time) {
+        if (factor == EntityState.TURNING_LOCKED && isHeldByTheAim(patch, time)) {
+            return (T) Boolean.TRUE;
+        }
         return factor == EntityState.TURNING_LOCKED && time < this.steersUntil ? factor.defaultValue()
             : super.getState(factor, patch, clock(patch).askedAt(time, PhasedClip.opensAt(this.stands)));
     }

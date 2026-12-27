@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.OrdinaryHit;
+import com.sorcery.epicfightsorcery.fist.RunAim;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
@@ -535,6 +536,8 @@ public final class StyleHitGameTests {
     public static void theKneeOutOfARunMeetsWhoeverIsLowBesideHimOrWalks(GameTestHelper helper) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_wide_knee", FightingStyle.FOLDING);
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+        // The knee and his own steering alone: he does not turn to anybody by himself (RunAimGameTests).
+        RunAim.toggleForTest(player);
         List<String> wrong = new ArrayList<>();
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, null);
         for (EntityType<? extends Mob> type : List.of(EntityType.ZOMBIE, EntityType.SLIME, EntityType.SPIDER, EntityType.SILVERFISH)) {
@@ -555,6 +558,7 @@ public final class StyleHitGameTests {
             }
         }
         boolean farAside = kneeMeets(helper, patch, EntityType.ZOMBIE, new Vec3(2.0, 0.0, 3.0), Vec3.ZERO);
+        RunAim.toggleForTest(player);
         SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, null);
         player.setYRot(0.0F);
         SorceryPlayers.get(player).reset();
@@ -564,7 +568,7 @@ public final class StyleHitGameTests {
     }
 
     /** Blocks a tick: a zombie who has seen somebody. */
-    private static final double MOB_WALKS = 0.115;
+    static final double MOB_WALKS = 0.115;
 
     /** @param walks blocks it goes in every tick; the player keeps his eyes on it then */
     private static boolean kneeMeets(GameTestHelper helper, ServerPlayerPatch patch, EntityType<? extends Mob> type, Vec3 place, Vec3 walks) {
@@ -810,7 +814,7 @@ public final class StyleHitGameTests {
     }
 
     /** Plays the hit out of a sprint along the runway. Answers how far he was after each tick; {@code eachTick} hears the clip's time. */
-    private static List<Double> charge(ServerPlayerPatch patch, FightingStyle style, @Nullable DoubleConsumer eachTick) {
+    static List<Double> charge(ServerPlayerPatch patch, FightingStyle style, @Nullable DoubleConsumer eachTick) {
         AnimationAccessor<DashAttackAnimation> hit = SorceryStyleHits.of(style).sprint();
         ServerPlayer player = patch.getOriginal();
         player.setPos(SpecialMoveGameTests.RUNWAY);
