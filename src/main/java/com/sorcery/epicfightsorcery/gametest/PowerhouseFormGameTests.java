@@ -60,6 +60,8 @@ public final class PowerhouseFormGameTests {
     private static final float HEALTH = 400.0F;
     private static final float CLOSE = 0.002F;
     private static final int LONG = 22;
+    /** So far ahead the dropkick meets a husk: no clip moves the stand-in, so his soles come no further than his legs are long. */
+    private static final double KICKED = 1.0;
     private static final int TICKS = SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE;
 
     /** A Powerhouse on a floor of his own, and those round him: all of them move, and the clock goes on. */
@@ -204,7 +206,7 @@ public final class PowerhouseFormGameTests {
     public static void whomHeKicksOffKnocksOverTheOneBehindHim(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         Fight fight = new Fight(helper);
-        fight.with(EntityType.HUSK, 1.5, 0.0);
+        fight.with(EntityType.HUSK, KICKED, 0.0);
         fight.with(EntityType.HUSK, 4.0, 0.2);
         fight.with(EntityType.HUSK, 3.0, 3.5);
         fight.starts(SpecialMove.DROPKICK).goesOn(TICKS, tick -> { });
@@ -213,7 +215,7 @@ public final class PowerhouseFormGameTests {
 
         // He stands a little aside, so he flies off slantwise and past the one straight ahead: the kick is as before.
         Fight slant = new Fight(helper);
-        slant.with(EntityType.HUSK, 1.2, 0.5);
+        slant.with(EntityType.HUSK, KICKED, 0.4);
         slant.with(EntityType.HUSK, 5.5, -0.6);
         slant.starts(SpecialMove.DROPKICK).goesOn(TICKS, tick -> { });
         slant.isOver("one straight ahead, and he flies off slantwise", slant.losses.get(0).size() == 1 && slant.losses.get(1).isEmpty() && slant.focus() < CLOSE
@@ -247,7 +249,7 @@ public final class PowerhouseFormGameTests {
         List<String> wrong = new ArrayList<>();
         for (EntityType<? extends Mob> type : List.of(EntityType.HUSK, EntityType.IRON_GOLEM)) {
             Fight fight = new Fight(helper);
-            fight.with(type, 1.5, 0.0);
+            fight.with(type, type == EntityType.IRON_GOLEM ? 1.5 : KICKED, 0.0);
             if (type == EntityType.IRON_GOLEM) {
                 fight.with(EntityType.HUSK, 4.0, 0.0);
             }
@@ -510,7 +512,7 @@ public final class PowerhouseFormGameTests {
         List<String> wrong = new ArrayList<>();
         for (SpecialMove move : List.of(SpecialMove.DROPKICK, SpecialMove.HAMMER)) {
             Fight fight = new Fight(helper).withAFullGauge();
-            Mob met = fight.with(EntityType.HUSK, move == SpecialMove.HAMMER ? 1.2 : 1.5, 0.0);
+            Mob met = fight.with(EntityType.HUSK, move == SpecialMove.HAMMER ? 1.2 : KICKED, 0.0);
             Mob behind = fight.with(EntityType.HUSK, 4.5, 0.0);
             boolean[] marked = {false, false, false};
             // After a Black Flash he runs after him by himself and strikes again: that is another blow.
@@ -550,7 +552,7 @@ public final class PowerhouseFormGameTests {
         List<String> wrong = new ArrayList<>();
         float share = (float) SorceryConfig.BALANCE.damage(DamageKey.WAVE_OTHERS_SHARE);
         Fight fight = new Fight(helper);
-        fight.with(EntityType.HUSK, 1.5, 0.0);
+        fight.with(EntityType.HUSK, KICKED, 0.0);
         fight.with(EntityType.HUSK, 4.0, 0.0);
         fight.starts(SpecialMove.DROPKICK).goesOn(TICKS, tick -> { });
         float whole = fight.losses.get(0).isEmpty() ? 0.0F : fight.losses.get(0).getLast();
