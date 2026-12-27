@@ -226,6 +226,9 @@ public final class ClientCheck {
             Minecraft.getInstance().setCameraEntity(usual.camera());
             Minecraft.getInstance().options.setCameraType(usual.type());
             Minecraft.getInstance().options.hideGui = usual.hidesInterface();
+            // At once, and not with the next frame: a tick between the two would turn the player to what this camera looks at.
+            Minecraft.getInstance().gameRenderer.getMainCamera().setup(usual.camera().level(), usual.camera(), !usual.type().isFirstPerson(), usual.type().isMirrored(),
+                event.getPartialTick().getGameTimeDeltaPartialTick(false));
             usual = null;
         }
     }

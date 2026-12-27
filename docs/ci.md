@@ -44,7 +44,7 @@ Default: do not merge while a check is red, and still run "Test on your PC" befo
 |---|---|
 | What it does | `client/check/ClientCheckStory`, one line per step. A new effect or screen gets its lines there |
 | Where the pictures are | The `client-pictures` download at the bottom of the run's page, kept 14 days. Small copies stand as text (base64) in the log of the job, for an agent that can read only the log |
-| Two pictures of one moment | The plain one is what the player sees, over the shoulder. The one that ends in `-side` shows both fighters from the side, without the interface |
+| Two pictures of one moment | The plain one is what the player sees, over the shoulder. The one that ends in `-side` shows both fighters from the side, without the interface. After it the camera goes back at once: Epic Fight turns the player to where the camera looks, and with a slow frame a throw went aside |
 | On your PC | `gradlew.bat runClientCheck`; the pictures are in `run/client-check/pictures` |
 | What it cannot tell | How it feels, what is heard, what another graphics card or another mod does, two real players |
 
