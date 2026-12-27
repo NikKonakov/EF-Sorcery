@@ -101,6 +101,13 @@ public final class SpecialFx {
         aboutAnother(player, struck, FxMoment.FLASH_MARKS, ticks);
     }
 
+    /** Server. This player has dodged a blow of this enemy at the last moment. */
+    public static void dodgedInTime(ServerPlayer player, Entity striker) {
+        if (!ChargeEffects.hidden(player)) {
+            aboutAnother(player, striker, FxMoment.DODGED_IN_TIME, 0);
+        }
+    }
+
     /**
      * Server. The energy of this player's blow bursts out of somebody's back.
      *

@@ -29,6 +29,7 @@ import com.sorcery.epicfightsorcery.energy.SkillKey;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules.Finisher;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
@@ -1795,7 +1796,7 @@ public final class DefenseGameTests {
         helper.succeed();
     }
 
-    /** The way of a real blow: one of battle mode goes past a dodge that has just begun, and what it cost is back. The plain damage of a touch gives nothing. */
+    /** The way of a real blow: one of battle mode goes past a dodge that has just begun, and what it cost is back and everybody near is told to draw it. The plain damage of a touch gives nothing. */
     @GameTest(template = "empty")
     public static void aBlowOfBattleModeMakesTheDodgePerfect(GameTestHelper helper) {
         ServerPlayerPatch patch = fighter(helper, "sorcery_defense_perfect_blow", FightingStyle.DIVERGENT);
@@ -1808,13 +1809,17 @@ public final class DefenseGameTests {
         float after = patch.getStamina();
         patch.tryHurt(touch, 3.0F);
         float afterTheTouch = patch.getStamina();
+        SpecialFxPayload drawnBefore = SpecialFx.lastSent();
         patch.tryHurt(EpicFightDamageSources.fromVanillaDamageSource(touch), 3.0F);
         float afterTheBlow = patch.getStamina();
+        SpecialFxPayload drawn = SpecialFx.lastSent();
+        boolean isDrawn = drawn != drawnBefore && drawn.moment() == FxMoment.DODGED_IN_TIME && drawn.playerId() == player.getId()
+            && drawn.targets().equals(List.of(zombie.getId()));
         zombie.discard();
         player.setData(SorceryAttachments.PERFECT_DODGE, new PerfectDodgeLimit());
         leave(patch);
-        helper.assertTrue(begun && after < full && afterTheTouch == after && Math.abs(afterTheBlow - full) < 0.01F,
-            "dodge begun " + begun + ", stamina " + full + ", then " + after + ", after a touch " + afterTheTouch + ", after a blow " + afterTheBlow);
+        helper.assertTrue(begun && after < full && afterTheTouch == after && Math.abs(afterTheBlow - full) < 0.01F && isDrawn,
+            "dodge begun " + begun + ", stamina " + full + ", then " + after + ", after a touch " + afterTheTouch + ", after a blow " + afterTheBlow + ", drawn " + isDrawn);
         helper.succeed();
     }
 

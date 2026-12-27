@@ -191,7 +191,7 @@ One of them is a second version, `_follow` in the name: hips and chest now go in
 
 **Seventy-seven clips: every fighting style defends itself in its own way. The author played thirty-seven of them on Dec 26 and picked the drawings of the four Punishes and the four Zones the same day (nobody has seen those in the game yet); he picked the twelve for shots from far the same day too, in the third drawing, and the eight dodges on the slant in films; the dash of all four and all dodges were drawn anew after that, and the arms and heads of Folding's cartwheels. Nobody has seen these in the game yet either.**
 
-Drawn in December 2026; the author picked the four ideas on Dec 24. The numbers are in `registry/SorceryDefense.java`, what the moves do is in `defense/StyleDefense.java`, the settings are `style.<name>.defense`. A dash or dodge at the last moment gives back what it cost: the perfect dodge, `defense/PerfectDodges.java`, settings `perfectDodge`. It has no clip, no sound and no sign of its own yet. All under `biped/skill/`, with the style's prefix: `divergent_fist_b_`, `compact_b_`, `planted_b_`, `loose_b_`.
+Drawn in December 2026; the author picked the four ideas on Dec 24. The numbers are in `registry/SorceryDefense.java`, what the moves do is in `defense/StyleDefense.java`, the settings are `style.<name>.defense`. A dash or dodge at the last moment gives back what it cost: the perfect dodge, `defense/PerfectDodges.java`, settings `perfectDodge`. It has no clip and no sound of its own; what is seen of it is `client/fx/DodgeCast`. All under `biped/skill/`, with the style's prefix: `divergent_fist_b_`, `compact_b_`, `planted_b_`, `loose_b_`.
 
 | Clip | What it is | Plain | Step-in | Braced | Folding |
 |---|---|---:|---:|---:|---:|

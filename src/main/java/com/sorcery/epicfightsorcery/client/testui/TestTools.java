@@ -133,7 +133,7 @@ final class TestTools {
             .row("All", List.of(
                 button("All on", "Every effect and sign of this page is drawn, as a player has it", EffectSwitches.HITS.button().problem(), () -> EffectSwitches.areAll(true), () -> EffectSwitches.switchAll(true)),
                 button("All off", "Nothing of this page is drawn: the fight without effects", EffectSwitches.HITS.button().problem(), () -> EffectSwitches.areAll(false), () -> EffectSwitches.switchAll(false))))
-            .row("Blows", List.of(EffectSwitches.HITS.button(), EffectSwitches.FIRE.button(), EffectSwitches.TIMED_HIT.button()))
+            .row("Blows", List.of(EffectSwitches.HITS.button(), EffectSwitches.FIRE.button(), EffectSwitches.TIMED_HIT.button(), EffectSwitches.DODGE.button()))
             .row("Energy", List.of(EffectSwitches.AURA.button(), EffectSwitches.ENERGY_EDGE.button(), EffectSwitches.NEW_STEP.button()))
             .row("Yourself", List.of(EffectSwitches.HEART.button(), EffectSwitches.COLORS.button(), EffectSwitches.SIDE.button(), EffectSwitches.PUSH.button()))
             .row("Black Flash", List.of(EffectSwitches.FLASH.button(), EffectSwitches.FLASH_VIEW.button(), EffectSwitches.FLASH_GAUGE.button()))

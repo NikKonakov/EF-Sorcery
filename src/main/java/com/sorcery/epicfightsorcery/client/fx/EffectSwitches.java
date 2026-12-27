@@ -14,6 +14,7 @@ public final class EffectSwitches {
     public static final ClientSwitch FIRE = ClientSwitch.of("fire", "Fire", "Blue fire on the fists while the next blow carries Focus, and on the hand or foot that strikes; a special with Focus has a violet heart. Also what Final Blow drives through the enemy, and the blue line round a Brawler whom no light blow breaks off");
     public static final ClientSwitch AURA = ClientSwitch.of("aura", "Aura", "What cursed energy does round the body: blocks lift off while he takes his stance and run into his fists");
     public static final ClientSwitch TIMED_HIT = ClientSwitch.of("glass", "Timed hit", "A lock closes round the fist and the glass in it breaks; off, a timed hit looks like another blow with Focus. Only the picture: the move itself is on the tab More");
+    public static final ClientSwitch DODGE = ClientSwitch.of("dodge", "Perfect dodge", "He stays standing in white where he was, the blow goes through that and it runs back into him. Only the picture: his stamina and his dodge come back all the same");
     public static final ClientSwitch CURSED_MOBS = ClientSwitch.of("curse", "Cursed mobs", "Red blocks that rise from a Cursed mob, and the glow of its eyes");
     public static final ClientSwitch HEART = ClientSwitch.of("heart", "Heartbeat", "At low health the edge of the picture closes in with every beat");
     public static final ClientSwitch COLORS = ClientSwitch.of("fade", "Fading colours", "Near death the world loses its colours, the effects keep theirs");
@@ -26,7 +27,7 @@ public final class EffectSwitches {
     public static final ClientSwitch FLASH_GAUGE = ClientSwitch.of("bolts", "Bolts of the gauge", "Black and red bolts in the corners and on the fists as the gauge of Black Flash fills");
 
     /** Every one of them, for the two buttons that switch all at once. */
-    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, TIMED_HIT, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_GAUGE);
+    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, TIMED_HIT, DODGE, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_GAUGE);
 
     /** Whether all of them are on, or all of them off. */
     public static boolean areAll(boolean on) {

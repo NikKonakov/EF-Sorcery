@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
+import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import javax.annotation.Nullable;
@@ -50,6 +51,7 @@ public final class SpecialFxClient {
 
     public SpecialFxClient() {
         SpecialFx.onClient(SpecialFxClient::draw);
+        DefenseStep.onClient(DodgeCast::remember);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> SteadyLook.forgetAll());
     }
 
@@ -66,6 +68,7 @@ public final class SpecialFxClient {
             case FLASH_BREAKS_GROUND -> BlackFlashEnd.breaksTheGround(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach());
             case FLASH_MARKS -> BlackFlashMark.on(struck(level, payload), payload.durationTicks());
             case NEW_STEP -> NewStepArrows.at(level.getEntity(payload.playerId()));
+            case DODGED_IN_TIME -> DodgeCast.at(level.getEntity(payload.playerId()), struck(level, payload));
             case BURSTS_THROUGH -> BurstThrough.at(new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()),
                 payload.reach(), payload.endWidth(), payload.seed());
             case STEADY -> SteadyLook.on(level.getEntity(payload.playerId()), payload.durationTicks());

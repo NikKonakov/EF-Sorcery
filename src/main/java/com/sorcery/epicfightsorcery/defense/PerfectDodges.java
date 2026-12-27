@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.energy.QuickLegs;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
@@ -85,7 +86,9 @@ public final class PerfectDodges {
      * @param timeInTheClip how far its clip had run; 0 while he still blends into it
      */
     static void blowWentPast(ServerPlayerPatch patch, DefenseStep step, DamageSource source, float timeInTheClip) {
-        wentPast(patch, step, kindOf(source), timeInTheClip);
+        if (wentPast(patch, step, kindOf(source), timeInTheClip) && source.getEntity() != null) {
+            SpecialFx.dodgedInTime(patch.getOriginal(), source.getEntity());
+        }
     }
 
     /**

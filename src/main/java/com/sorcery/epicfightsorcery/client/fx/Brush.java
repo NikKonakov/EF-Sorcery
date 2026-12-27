@@ -167,6 +167,11 @@ final class Brush {
             looks -> colors.applyAsInt(looks.y > 0.5F ? 4 : new Vec3(looks).dot(right) < 0.0 ? 3 : 2), light, false);
     }
 
+    /** A thin plate that lies in a body. Only its underside is darker: a plate that turns must not blink. @param size along its own x, y and z */
+    void plate(Vec3 middle, Vector3f size, Quaternionf turned, EffectColors colors) {
+        box(middle, size, turned, looks -> colors.at(looks.y < -0.3F ? 3 : 4), LightTexture.FULL_BRIGHT, false);
+    }
+
     /** A glowing line round a part of a body: the far sides of a box a little larger than the part, which the part itself covers up to its rim. */
     void rim(Vec3 middle, Vector3f size, Quaternionf turned, int color) {
         box(middle, size, turned, looks -> color, LightTexture.FULL_BRIGHT, true);

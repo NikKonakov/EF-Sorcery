@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.defense;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import java.util.function.Consumer;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
@@ -31,6 +32,9 @@ public final class DefenseStep extends DodgeAnimation {
     private static final float WIDTH = 0.6F;
     private static final float HEIGHT = 1.65F;
 
+    /** What a client does when anybody's step begins. Set by the client-only code; on a dedicated server nobody sets it. */
+    private static volatile Consumer<LivingEntityPatch<?>> clientSide = patch -> {};
+
     private final FightingStyle style;
     private final DefenseMove move;
     private final float free;
@@ -44,6 +48,11 @@ public final class DefenseStep extends DodgeAnimation {
         this.addProperty(ActionAnimationProperty.AFFECT_SPEED, false);
         this.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         // Its sound is the mod's own, played when the clip begins (cemoves/DashSound).
+    }
+
+    /** Called once by the client-only code. At that moment he still stands as he stood before the step. */
+    public static void onClient(Consumer<LivingEntityPatch<?>> handler) {
+        clientSide = handler;
     }
 
     public FightingStyle style() {
@@ -74,6 +83,9 @@ public final class DefenseStep extends DodgeAnimation {
 
     @Override
     public void begin(LivingEntityPatch<?> patch) {
+        if (patch.isLogicalClient()) {
+            clientSide.accept(patch);
+        }
         super.begin(patch);
         if (patch.getOriginal() instanceof Player player) {
             StyleDefense.sideBegins(player, this);

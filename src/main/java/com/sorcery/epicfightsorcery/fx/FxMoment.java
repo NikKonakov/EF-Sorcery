@@ -25,6 +25,8 @@ public enum FxMoment {
     FLASH_BREAKS_GROUND,
     /** The first target carries the mark of a Black Flash from now on, for the length of the moment; 0 = he carries none. */
     FLASH_MARKS,
+    /** A dash or a dodge was a perfect one. The first target is whose blow went past. */
+    DODGED_IN_TIME,
     /** The energy of a blow leaves the back of whom it met. The place is his middle; direction, reach and both widths are those of the rule. */
     BURSTS_THROUGH,
     /** No light blow breaks the player off, for the length of the moment; sent again as long as that goes on, and with 0 when it is over. */
