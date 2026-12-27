@@ -3,12 +3,18 @@ package com.sorcery.epicfightsorcery.client.check;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.client.HeldKeys;
+import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.SpecialPress;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
@@ -24,10 +30,13 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
+import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 
 /**
  * Plays the game by itself for a minute and stops it, so that GitHub can see whether a client starts, draws and does not crash. The other
@@ -43,6 +52,8 @@ public final class ClientCheck {
 
     private static final String PROPERTY = "epicfight_sorcery.clientCheck";
     private static final Logger LOGGER = LogUtils.getLogger();
+    /** So many lines of the fight log are told with a problem. */
+    private static final int LAST_LINES = 12;
     /** In the folder of the game. */
     private static final String PICTURES = "pictures";
     /** From the side: the camera looks at a place so many blocks before him and above his feet, turned by so many degrees from his view. */
@@ -178,6 +189,23 @@ public final class ClientCheck {
     void problem(String what) {
         problems++;
         LOGGER.error("Client check: {}", what);
+        tellsWhatHappened();
+    }
+
+    /** What the server has done last and what he does now: a move that did not come is only understood from that. */
+    private static void tellsWhatHappened() {
+        LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();
+        if (patch != null) {
+            LOGGER.info("Client check: he plays {}, may use a skill {}, stands at {}, and the special key gives {}",
+                patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName(), patch.getEntityState().canUseSkill(), patch.getOriginal().position(),
+                SpecialPress.moveNow(patch, HeldKeys.now()).map(SpecialMove::words).orElse("nothing"));
+        }
+        try {
+            List<String> lines = Files.readAllLines(FMLPaths.GAMEDIR.get().resolve("logs").resolve(FightLog.FILE_NAME));
+            lines.subList(Math.max(0, lines.size() - LAST_LINES), lines.size()).forEach(line -> LOGGER.info("Client check: the fight log: {}", line));
+        } catch (IOException e) {
+            LOGGER.info("Client check: there is no fight log to read");
+        }
     }
 
     // =====================================================================
