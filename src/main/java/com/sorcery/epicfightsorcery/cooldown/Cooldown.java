@@ -63,7 +63,7 @@ public enum Cooldown {
      * A dash or dodge that still runs has a rest that begins later.
      */
     public Rest of(Player player) {
-        return this.told && player.level().isClientSide() ? Cooldowns.told(player).getOrDefault(this, Rest.OVER) : this.rest.apply(player);
+        return this.told && player.level().isClientSide() ? Cooldowns.told(player).rests().getOrDefault(this, Rest.OVER) : this.rest.apply(player);
     }
 
     /** Both sides, as above. */

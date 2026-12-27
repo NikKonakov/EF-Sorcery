@@ -5,10 +5,10 @@ import com.sorcery.epicfightsorcery.client.ui.UiBuilder;
 import com.sorcery.epicfightsorcery.client.ui.UiPlace;
 import com.sorcery.epicfightsorcery.client.ui.UiSign;
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.cooldown.Cooldown;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.DefenseState.Rest;
+import com.sorcery.epicfightsorcery.energy.CursedRun;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import java.lang.ref.WeakReference;
 import java.util.EnumMap;
@@ -32,8 +32,8 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  * It decides nothing: every skill is decided on the server. A window asks the one list of rests ({@link Cooldown}), which the server
  * tells this client, so with "No cooldowns" on no window rests.
  * <p>
- * Whether a skill is his is asked as this client knows it, from the server's settings: what a tester has switched for himself
- * alone is decided on the server and not told here.
+ * Whether a skill is his goes by the server's settings and by what a tester has switched for himself alone, which the server tells
+ * this client too ({@code cooldown/CooldownsPayload}).
  * <p>
  * A part of the interface like the bars: the player can move, size and hide it on F7.
  */
@@ -88,7 +88,7 @@ public final class SkillRestsSign {
     private enum Skill {
         /** Two arrow heads forward. The sprint is a part of the cursed dash, with a switch of its own, and takes the dash's price. */
         SPRINT(Cooldown.CURSED_SPRINT,
-            player -> SorceryConfig.ENERGY_SKILLS.cursedRunOn.get() && isPossible(EnergySkill.QUICK_LEGS, player),
+            player -> CursedRun.isHis(player) && EnergySkill.QUICK_LEGS.seemsPayable(player),
             "............",
             ".#...#......",
             ".##..##.....",

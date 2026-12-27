@@ -67,8 +67,8 @@ public enum EnergySkill {
 
     /**
      * Both sides. Is this skill his? Until a player can choose his skills, every Sorcerer has every skill the server has
-     * switched on. On the server a tester can have one the other way round ({@link SkillTrials}); his own client does not hear of
-     * that, and needs it for none of them: every skill is decided on the server.
+     * switched on. A tester can have one the other way round ({@link SkillTrials}), and his own client hears of that. Every skill is decided on the
+     * server; the client asks for its keys, the icons and the book.
      */
     public boolean has(Player player) {
         return SorceryPlayers.isSorcerer(player) && this.isOnFor(player);
@@ -76,7 +76,7 @@ public enum EnergySkill {
 
     /** The same without asking whether he is a Sorcerer yet, for {@code testui/TestSwitch} too. */
     public boolean isOnFor(Player player) {
-        return this.on.get() != (player instanceof ServerPlayer tester && SkillTrials.isTurned(tester, this));
+        return this.on.get() != SkillTrials.isTurned(player, this);
     }
 
     /** For {@code testui/TestSwitch}: takes the skill from this tester, or lets him try it, and back. */

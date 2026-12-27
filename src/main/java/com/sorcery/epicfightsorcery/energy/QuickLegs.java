@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.sound.EnergyVoice;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * The cursed dash (the author: "it is simply a faster dash"): with the skill key on, the dash of a bare-hand style takes
@@ -50,8 +51,8 @@ public final class QuickLegs {
         return DODGES.isOn(player) && isAPartFor(player) && begins(player);
     }
 
-    /** Server. May he have the dodges and the sprint of this skill? A tester who has taken the dash from himself keeps them; whoever runs the server switches all three off at once. */
-    static boolean isAPartFor(ServerPlayer player) {
+    /** Both sides. May he have the dodges and the sprint of this skill? A tester who has taken the dash from himself keeps them; whoever runs the server switches all three off at once. */
+    static boolean isAPartFor(Player player) {
         return SorceryPlayers.isSorcerer(player) && SorceryConfig.ENERGY_SKILLS.quickLegsOn.get();
     }
 

@@ -1,6 +1,8 @@
 package com.sorcery.epicfightsorcery.cooldown;
 
 import com.sorcery.epicfightsorcery.defense.DefenseState.Rest;
+import com.sorcery.epicfightsorcery.energy.CursedRun;
+import com.sorcery.epicfightsorcery.energy.SkillTrials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
@@ -21,7 +23,8 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /**
  * Tells a player's own client the rests of {@link Cooldown} that only the server counts: when one begins, when one ends before its time, and all of
  * them again for a new player on the client, which knows of nothing (after joining, a death or another world). One that runs out by itself is
- * no news: both sides have the same clock.
+ * no news: both sides have the same clock. With them goes which skills a tester has switched for himself, so that the icons and the keys on his client
+ * know what the server knows.
  */
 public final class Cooldowns {
     private Cooldowns() {}
@@ -47,12 +50,12 @@ public final class Cooldowns {
 
     /** Client. No client-only class is used, so a dedicated server may load this. */
     private static void onPayload(CooldownsPayload payload, IPayloadContext context) {
-        context.player().setData(SorceryAttachments.COOLDOWNS_TOLD, payload.rests());
+        context.player().setData(SorceryAttachments.COOLDOWNS_TOLD, payload);
     }
 
     /** On the client: what the server said last. On the server: what it has said to the player entity that this client has now. */
-    static Map<Cooldown, Rest> told(Player player) {
-        return player.hasData(SorceryAttachments.COOLDOWNS_TOLD) ? player.getData(SorceryAttachments.COOLDOWNS_TOLD) : Map.of();
+    public static CooldownsPayload told(Player player) {
+        return player.hasData(SorceryAttachments.COOLDOWNS_TOLD) ? player.getData(SorceryAttachments.COOLDOWNS_TOLD) : CooldownsPayload.NOTHING;
     }
 
     /** Server. What was said has gone with the old player entity of the client. Public for the GameTests. */
@@ -70,11 +73,13 @@ public final class Cooldowns {
                 rests.put(cooldown, rest);
             }
         }
-        if (rests.equals(stillGoOn(told(player), now))) {
+        CooldownsPayload news = new CooldownsPayload(rests, SkillTrials.of(player), CursedRun.isTurnedForTest(player));
+        CooldownsPayload known = told(player);
+        if (news.equals(new CooldownsPayload(stillGoOn(known.rests(), now), known.turned(), known.isRunTurned()))) {
             return false;
         }
-        player.setData(SorceryAttachments.COOLDOWNS_TOLD, rests);
-        PacketDistributor.sendToPlayer(player, new CooldownsPayload(rests));
+        player.setData(SorceryAttachments.COOLDOWNS_TOLD, news);
+        PacketDistributor.sendToPlayer(player, news);
         return true;
     }
 

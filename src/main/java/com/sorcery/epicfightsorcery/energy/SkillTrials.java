@@ -1,9 +1,11 @@
 package com.sorcery.epicfightsorcery.energy;
 
+import com.sorcery.epicfightsorcery.cooldown.Cooldowns;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Set;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
@@ -24,10 +26,18 @@ public final class SkillTrials {
         NeoForge.EVENT_BUS.addListener(SkillTrials::onClone);
     }
 
-    /** Whether this skill is the other way round for him. */
-    public static boolean isTurned(ServerPlayer player, EnergySkill skill) {
+    /** Whether this skill is the other way round for him. On a client only for its own player, who has it from the server. */
+    public static boolean isTurned(Player player, EnergySkill skill) {
+        if (!(player instanceof ServerPlayer)) {
+            return Cooldowns.told(player).turned().contains(skill);
+        }
         // Asked with hasData first, so that nothing is made for a player who never used it.
         return player.hasData(SorceryAttachments.SKILL_TRIALS) && player.getData(SorceryAttachments.SKILL_TRIALS).contains(skill);
+    }
+
+    /** Server. All of them, as they are now. */
+    public static Set<EnergySkill> of(ServerPlayer player) {
+        return player.hasData(SorceryAttachments.SKILL_TRIALS) ? Set.copyOf(player.getData(SorceryAttachments.SKILL_TRIALS)) : Set.of();
     }
 
     public static void turn(ServerPlayer player, EnergySkill skill) {

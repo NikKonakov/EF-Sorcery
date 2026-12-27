@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.energy;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.cooldown.Cooldowns;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.DefenseState.Rest;
@@ -63,9 +64,15 @@ public final class CursedRun {
         });
     }
 
-    /** Server. Is this part of the skill switched on for him? */
-    public static boolean isOn(ServerPlayer player) {
-        return FORM.isOn(player);
+    /** Both sides, on a client only for its own player. Is this part of the skill switched on for him? */
+    public static boolean isOn(Player player) {
+        return player instanceof ServerPlayer onTheServer ? FORM.isOn(onTheServer)
+            : SorceryConfig.ENERGY_SKILLS.cursedRunOn.get() != Cooldowns.told(player).isRunTurned();
+    }
+
+    /** Both sides, as above. Is the sprint his now: is he a Sorcerer, is the skill it belongs to there, and this part of it on? */
+    public static boolean isHis(Player player) {
+        return isOn(player) && QuickLegs.isAPartFor(player);
     }
 
     /** For {@code testui/TestSwitch}. */
@@ -101,7 +108,7 @@ public final class CursedRun {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         boolean busy = patch != null && (patch.getEntityState().inaction() || patch.isHoldingAny());
         boolean runs = player.isSprinting() && player.isAlive() && !player.isInWater() && !player.isPassenger() && !player.isFallFlying();
-        boolean may = isOn(player) && QuickLegs.isAPartFor(player) && !Zone.isIn(player);
+        boolean may = isHis(player) && !Zone.isIn(player);
         if (running) {
             state.goesTo(player.getX(), player.getZ());
             String why = busy ? "he did something else" : !runs ? "he stopped" : !keyOn ? "the key came up" : !may ? "it does not come now" : state.blocksLeft() <= 0.0 ? "that was its way" : null;

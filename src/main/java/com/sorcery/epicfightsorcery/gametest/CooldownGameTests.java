@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.cooldown.Cooldowns;
 import com.sorcery.epicfightsorcery.cooldown.CooldownsPayload;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.defense.DefenseState;
+import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialCooldown;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
@@ -93,18 +94,45 @@ public final class CooldownGameTests {
         boolean silentAtFirst = !Cooldowns.tell(player);
         usesEverything(player);
         boolean told = Cooldowns.tell(player);
-        Map<Cooldown, DefenseState.Rest> rests = Map.copyOf(player.getData(SorceryAttachments.COOLDOWNS_TOLD));
+        Map<Cooldown, DefenseState.Rest> rests = Map.copyOf(Cooldowns.told(player).rests());
         boolean once = !Cooldowns.tell(player);
         Cooldowns.forget(player);
-        boolean againForANewOne = Cooldowns.tell(player) && player.getData(SorceryAttachments.COOLDOWNS_TOLD).equals(rests);
+        boolean againForANewOne = Cooldowns.tell(player) && Cooldowns.told(player).rests().equals(rests);
         Cooldown.CURSED_SPRINT.end(player);
-        boolean ofAnEarlyEnd = Cooldowns.tell(player) && !player.getData(SorceryAttachments.COOLDOWNS_TOLD).containsKey(Cooldown.CURSED_SPRINT)
-            && player.getData(SorceryAttachments.COOLDOWNS_TOLD).size() == TOLD.size() - 1;
+        boolean ofAnEarlyEnd = Cooldowns.tell(player) && !Cooldowns.told(player).rests().containsKey(Cooldown.CURSED_SPRINT)
+            && Cooldowns.told(player).rests().size() == TOLD.size() - 1;
         leave(patch);
         helper.assertTrue(silentAtFirst && told && once && rests.keySet().equals(TOLD), "silent with nothing to say " + silentAtFirst + ", told " + told + ", only once " + once + ": " + rests);
         helper.assertTrue(rests.values().stream().allMatch(rest -> rest.from() == now && rest.until() > now), "each of them began at " + now + ": " + rests);
         helper.assertTrue(rests.get(Cooldown.OUTBURST).until() == now + 200 && rests.get(Cooldown.CURSED_SPRINT).until() == now + 160, "they end at the wrong time: " + rests);
         helper.assertTrue(againForANewOne && ofAnEarlyEnd, "a new player on the client was told " + againForANewOne + ", the early end was told " + ofAnEarlyEnd);
+        helper.succeed();
+    }
+
+    /** A tester's own client hears at once which skills he has the other way round, and everything anew after a death; the icons and the jump key ask there. */
+    @GameTest(template = "empty")
+    public static void hisClientIsToldWhichSkillsHeHasSwitchedForHimself(GameTestHelper helper) {
+        ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_cooldowns", FightingStyle.STEP_IN);
+        ServerPlayer player = patch.getOriginal();
+        for (Cooldown cooldown : Cooldown.values()) {
+            cooldown.end(player);
+        }
+        Cooldowns.forget(player);
+        boolean silentAtFirst = !Cooldowns.tell(player);
+        TestSwitch.BORROWED_TIME.flip(player);
+        boolean aSkill = Cooldowns.tell(player) && Cooldowns.told(player).turned().equals(Set.of(EnergySkill.BORROWED_TIME)) && !Cooldowns.told(player).isRunTurned();
+        TestSwitch.CURSED_RUN.flip(player);
+        boolean theSprint = Cooldowns.tell(player) && Cooldowns.told(player).isRunTurned();
+        boolean once = !Cooldowns.tell(player);
+        CooldownsPayload before = Cooldowns.told(player);
+        Cooldowns.forget(player);
+        boolean againForANewOne = Cooldowns.tell(player) && Cooldowns.told(player).equals(before);
+        TestSwitch.BORROWED_TIME.flip(player);
+        TestSwitch.CURSED_RUN.flip(player);
+        boolean back = Cooldowns.tell(player) && Cooldowns.told(player).equals(CooldownsPayload.NOTHING);
+        leave(patch);
+        helper.assertTrue(silentAtFirst && aSkill && theSprint && once && againForANewOne && back, "silent with nothing switched " + silentAtFirst + ", told of a skill " + aSkill
+            + ", of the sprint " + theSprint + ", only once " + once + ", again for a new player on the client " + againForANewOne + ", and when all is back " + back);
         helper.succeed();
     }
 

@@ -193,7 +193,7 @@ public final class CursedJump {
             return;
         }
         if (!EnergySkill.CURSED_JUMP.has(player)) {
-            // A tester has switched the skill off, and his own client does not hear of that: he gets the jump it has held back.
+            // A tester has only just switched the skill off, and his own client has not heard of that yet: he gets the jump it has held back.
             if (player.onGround()) {
                 player.jumpFromGround();
                 tellHisClient(player);

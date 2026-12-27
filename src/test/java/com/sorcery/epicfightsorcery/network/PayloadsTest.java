@@ -21,6 +21,7 @@ import com.sorcery.epicfightsorcery.defense.DefenseState;
 import com.sorcery.epicfightsorcery.defense.PerfectDodgePayload;
 import com.sorcery.epicfightsorcery.energy.BreakFreePayload;
 import com.sorcery.epicfightsorcery.energy.CursedJumpPayload;
+import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.energy.SkillKeyPayload;
 import com.sorcery.epicfightsorcery.feat.FeatEarnedPayload;
 import com.sorcery.epicfightsorcery.fightlog.FightLogPayload;
@@ -113,9 +114,9 @@ class PayloadsTest {
         new Sent<>(new EmptySlotPayload(true, false), EmptySlotPayload.STREAM_CODEC),
         new Sent<>(new GuardPressPayload(true), GuardPressPayload.STREAM_CODEC),
         new Sent<>(new BreakFreePayload(true, 91.5F, -45.25F), BreakFreePayload.STREAM_CODEC),
-        new Sent<>(new CooldownsPayload(Map.of(Cooldown.BREAK_FREE, new DefenseState.Rest(9_000_000_040L, 9_000_000_640L), Cooldown.CURSED_SPRINT, new DefenseState.Rest(7L, 167L))),
-            CooldownsPayload.STREAM_CODEC),
-        new Sent<>(new CooldownsPayload(Map.of()), CooldownsPayload.STREAM_CODEC),
+        new Sent<>(new CooldownsPayload(Map.of(Cooldown.BREAK_FREE, new DefenseState.Rest(9_000_000_040L, 9_000_000_640L), Cooldown.CURSED_SPRINT, new DefenseState.Rest(7L, 167L)),
+            Set.of(EnergySkill.BORROWED_TIME, EnergySkill.CURSED_JUMP), true), CooldownsPayload.STREAM_CODEC),
+        new Sent<>(CooldownsPayload.NOTHING, CooldownsPayload.STREAM_CODEC),
         new Sent<>(new SkillKeyPayload(true), SkillKeyPayload.STREAM_CODEC),
         new Sent<>(new CursedJumpPayload(CursedJumpPayload.Keys.IN_THE_AIR, 1.0F, -0.7F), CursedJumpPayload.STREAM_CODEC),
         new Sent<>(new FeintPayload(), FeintPayload.STREAM_CODEC),
