@@ -441,6 +441,25 @@ def check_animations(repo, report):
                 report.error(f, 'the track "%s" has %d times but %d poses' % (name, len(times), len(poses)))
             elif any(later < earlier for earlier, later in zip(times, times[1:])):
                 report.error(f, 'the times of the track "%s" are not in ascending order; run tools/clean_animations.py' % name)
+        lowest = lowest_hips(tracks)
+        if lowest is not None and lowest < LOWEST_HIPS:
+            report.error(f, "the hips go down to %.2f blocks: the whole body would be in the floor. A track \"Root\" next to a \"Coord\" "
+                            "holds the real height, not the way from the first picture" % lowest)
+
+
+# Even somebody who lies on his back has his hips higher than this, in blocks.
+LOWEST_HIPS = 0.05
+
+
+def lowest_hips(tracks):
+    """The lowest height of the joint Root, in blocks. None for a clip without a track "Coord": Epic Fight reads Root another way then."""
+    by_name = {track["name"]: track for track in tracks if isinstance(track, dict) and isinstance(track.get("name"), str)}
+    poses = by_name.get("Root", {}).get("transform")
+    if "Coord" not in by_name or not isinstance(poses, list):
+        return None
+    heights = [pose["loc"][1] if isinstance(pose, dict) else pose[7] for pose in poses
+               if isinstance(pose, dict) and len(pose.get("loc", [])) == 3 or isinstance(pose, list) and len(pose) == 16]
+    return min(heights, default=None)
 
 
 def check_sounds_and_particles(repo, report):

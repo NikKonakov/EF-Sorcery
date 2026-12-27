@@ -57,6 +57,8 @@ final class ClientCheckStory {
     /** He walks while he holds the key for the special, and would stand in the enemy otherwise. */
     private static final double A_WALK_AWAY = 4.9;
     private static final double A_RUN_AWAY = 9.5;
+    /** The Trickster comes down where he looks, and with a level view that is so far away. */
+    private static final double A_LEAP_AWAY = 6.5;
     /** The last enemy, and the slimes that a flat world is made with: they come after him and have killed him once. */
     private static final String CLEAR = "kill @e[type=!minecraft:player]";
     /** The attack key held for so long is the special. */
@@ -164,7 +166,7 @@ final class ClientCheckStory {
             check.letGo(ChargeKey.CHARGE);
         }
         outOfARun(name + "-special-run");
-        outOfAJump(name + "-special-air");
+        outOfAJump(name + "-special-air", style == FightingStyle.FOLDING ? A_LEAP_AWAY : NEAR);
         meets();
         check.hold(ChargeKey.CHARGE);
         special(name + "-special", 4 * SECOND);
@@ -216,8 +218,8 @@ final class ClientCheckStory {
         check.pause(SECOND);
     }
 
-    private void outOfAJump(String name) {
-        meets();
+    private void outOfAJump(String name, double where) {
+        meets(where);
         check.hold(ChargeKey.CHARGE);
         check.run("remembers his health", this::remember);
         check.tap(GAME.options.keyJump);

@@ -186,6 +186,11 @@ class CheckRepoTest(unittest.TestCase):
         clip = {"animation": [{"name": "Root", "time": [0.5, 0.0], "transform": [[1.0] * 16, [1.0] * 16]}]}
         self.expect("animations", "ascending", {ASSETS + "animmodels/animations/biped/combat/jab.json": json.dumps(clip)})
 
+    def test_animations_body_in_the_floor(self):
+        track = {"name": "Coord", "time": [0.0], "transform": [[0.0] * 16]}
+        clip = {"animation": [track, dict(track, name="Root")]}
+        self.expect("animations", "in the floor", {ASSETS + "animmodels/animations/biped/combat/jab.json": json.dumps(clip)})
+
     def test_sounds_registered_sound_is_not_in_sounds_json(self):
         self.expect("sounds-particles", "would be silent", {ASSETS + "sounds.json": "{}"})
 
