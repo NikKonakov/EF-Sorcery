@@ -284,6 +284,11 @@ public final class SpecialMoves {
         FightLog.note(player, "Special move: " + move.id() + (cast.withEnergy ? ", with energy." : "."));
         if (!cast.withEnergy && FocusCharge.asksEnergy(player)) {
             FightLog.note(player, SpecialCharge.whyPlain(player));
+            // With a full gauge it is a Black Flash, whatever the Focus holds.
+            cast.saidTooLittle = !Strengthened.leavesItToTheBlackFlash(player, cast) && SpecialCharge.tellsOfTooLittle(player, SpecialCharge.needed(player, move), 0.0F);
+        } else if (move == SpecialMove.CHASE_OFF && cast.withEnergy && !cast.flipsFar && !cast.laysDown) {
+            FightLog.note(player, "The long rush will not follow: it needs the Focus of two leaps.");
+            cast.saidTooLittle = SpecialCharge.tellsOfTooLittle(player, Chasing.neededForTheRush(), 0.0F);
         }
     }
 
@@ -474,6 +479,8 @@ public final class SpecialMoves {
             LivingEntity enemy = whomToRushAt(patch, cast, hit);
             if (enemy != null && Chasing.canPayTheRush(player)) {
                 beginRush(patch, cast, enemy);
+            } else if (enemy != null) {
+                SpecialCharge.tellsOfTooLittle(player, SpecialCharge.needed(player, cast.move), 0.0F);
             }
         } else if (jumpsOnSomebody) {
             AirDrop.jumps(patch, cast, time);
@@ -513,6 +520,7 @@ public final class SpecialMoves {
         if (cast.part == SpecialCast.Part.RUSH && time <= FoldingSpecials.RUSH_TAKES_OFF) {
             cast.tookOff = cast.lastPlace;
         }
+        LeapsGoOn.tick(patch, cast);
     }
 
     /** Whom the push-off has met; when it has killed him, whoever stands on the line behind him. Null: he stays where he landed. */

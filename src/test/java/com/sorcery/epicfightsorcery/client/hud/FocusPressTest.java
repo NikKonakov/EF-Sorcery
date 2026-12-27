@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.hud;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.ce.FocusSigns;
 import org.junit.jupiter.api.Test;
 
 /** What the display shows of the energy key, frame by frame. */
@@ -62,5 +63,14 @@ class FocusPressTest {
     void aWeaponHasNoSecondImpact() {
         this.press.update(true, true, false, 0.0F, 1000L);
         assertEquals(0.0F, this.press.update(true, false, true, 0.0F, 1100L).flying());
+    }
+
+    /** A part of a special that did not come is shown like a refused press, with what it would have needed. */
+    @Test
+    void whatASpecialWasShortOfTakesTheSameSign() {
+        FocusSigns signs = new FocusSigns();
+        assertEquals(FocusPress.Now.NOTHING, FocusPress.Now.NOTHING.with(signs, 1000L));
+        signs.toldShort(0.5F, 0.2F, 1000L);
+        assertEquals(new FocusPress.Now(-1.0F, 0.0F, 0.0F, 0.5F), FocusPress.Now.NOTHING.with(signs, 1000L));
     }
 }

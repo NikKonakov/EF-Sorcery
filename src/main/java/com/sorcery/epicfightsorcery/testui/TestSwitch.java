@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.AnswerStance;
 import com.sorcery.epicfightsorcery.special.BlackFlash;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.special.LeapsGoOn;
 import com.sorcery.epicfightsorcery.special.Strengthened;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
 import java.util.List;
@@ -73,6 +74,8 @@ public enum TestSwitch {
     ENDLESS_FLASH("gauge", Endless.Meter.BLACK_FLASH, "The gauge of Black Flash is always full, so every special that can be one is one. On the step Black Flash, in battle mode"),
     STRENGTHENED("strengthened", "Strengthened specials", "From Mastery on a special with the energy key gets a new part. Off: the late second impact, as before",
         player -> !Strengthened.isOffForTest(player), Strengthened::toggleForTest, Strengthened::isOffForTest),
+    LEAPS_GO_ON("leapson", "Leaps go on", "While the energy key is on, the Trickster's next leap comes by itself. Off: the special key asks for each leap",
+        player -> !LeapsGoOn.isOffForTest(player), LeapsGoOn::toggleForTest, LeapsGoOn::isOffForTest),
     PERFECT_DODGE("perfect", "Perfect dodge", "A dash or dodge at the last moment gives back its stamina and does not have to come back",
         player -> !PerfectDodges.isOffForTest(player), PerfectDodges::toggleForTest, PerfectDodges::isOffForTest),
     ZONE("zone", "The Zone", "A Black Flash opens the Zone: harder blows, strengthened attacks for free, and the next Black Flash is soon ready",

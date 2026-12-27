@@ -6,10 +6,12 @@ import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.plays;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.ce.FocusSignals;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEffects;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
@@ -17,6 +19,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.Chasing;
+import com.sorcery.epicfightsorcery.special.LeapsGoOn;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
@@ -27,6 +30,7 @@ import com.sorcery.epicfightsorcery.special.StompPath;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntConsumer;
 import java.util.stream.Stream;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -256,6 +260,121 @@ public final class TricksterFormGameTests {
         killsTheFirst(alone);
         alone.goesOn(1, tick -> opened[1] = alone.player.getData(SorceryAttachments.CHASE).next());
         alone.isOver("nobody else near, opens " + opened[1], opened[1] == SpecialMove.CHASE_HEADBUTT, wrong);
+        FormFight.done(helper, wrong);
+    }
+
+    // =====================================================================
+    // Push Off
+    // =====================================================================
+
+    /** What became of one push off: did the farther flip and the rush play, and what was he told of the Focus. */
+    private record PushedOff(boolean far, boolean rushed, float tooLittle) {
+        private static PushedOff of(FormFight fight, IntConsumer eachTick) {
+            boolean[] seen = {false, false};
+            FocusSignals.forget(fight.player);
+            fight.with(EntityType.HUSK, NEAR, 0.0);
+            fight.starts(SpecialMove.CHASE_OFF).goesOn(TICKS, tick -> {
+                seen[0] |= plays(fight.patch, SorcerySpecials.CHASE_OFF_FAR);
+                seen[1] |= plays(fight.patch, SorcerySpecials.CHASE_RUSH);
+                eachTick.accept(tick);
+            });
+            return new PushedOff(seen[0], seen[1], FocusSignals.lastTooLittle(fight.player));
+        }
+    }
+
+    /** After two leaps and one more hit there was room for the flip alone, and nothing followed, however full the Focus was. That hit begins a new chase. */
+    @GameTest(template = "empty")
+    public static void thePushOffAfterTwoLeapsHasItsRushToo(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        FormFight fight = fight(helper);
+        Mob first = fight.with(EntityType.HUSK, NEAR, 0.0);
+        for (SpecialMove leap : List.of(SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP)) {
+            fight.losses.getFirst().clear();
+            first.setPos(RUNWAY.add(0.0, 0.0, NEAR));
+            fight.starts(leap).goesOn(TICKS, tick -> { }, () -> !fight.losses.getFirst().isEmpty());
+        }
+        first.setPos(RUNWAY.add(0.0, 0.0, NEAR));
+        SorceryPlayers.get(fight.player).setFocus(1.0F);
+        boolean hit = ChaseGameTests.hitLands(fight.patch, SorceryStyleHits.of(FightingStyle.FOLDING).combo().getFirst(), first);
+        TimedHit.letTheWindowPass(fight.player);
+        first.setPos(RUNWAY.add(0.0, 0.0, -4.0));
+        SorceryPlayers.get(fight.player).setFocus(1.0F);
+        int leaps = fight.player.getData(SorceryAttachments.CHASE).leaps();
+        PushedOff seen = PushedOff.of(fight, tick -> { });
+        fight.isOver("after " + leaps + " leaps, the hit landed " + hit + ", " + seen, leaps == 2 && hit && seen.far() && seen.rushed() && seen.tooLittle() == 0.0F, wrong);
+        FormFight.done(helper, wrong);
+    }
+
+    /** Focus pressed as he jumps at him still counts, for the price of both, and pressed after the kick it does not. */
+    @GameTest(template = "empty")
+    public static void focusStillCountsUntilHeKicksHimselfOff(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (int pressedAt : new int[] {3, 14}) {
+            FormFight fight = fight(helper);
+            TestPlayers.letTheEnergyKeyGo(fight.player);
+            PushedOff seen = PushedOff.of(fight, tick -> {
+                if (tick == pressedAt) {
+                    FocusCharge.setKeyHeld(fight.player, true);
+                }
+                // A stand-in stays where he is, so the one he kicks has to stay too, or the rush would not reach him.
+                fight.mobs.getFirst().setPos(RUNWAY.add(0.0, 0.0, NEAR));
+            });
+            boolean early = pressedAt == 3;
+            float left = 1.0F - Chasing.neededForTheRush();
+            fight.isOver("pressed in tick " + pressedAt + " " + seen, seen.far() == early && seen.rushed() == early
+                && (early ? Math.abs(fight.focus() - left) < CLOSE : fight.focus() > 1.0F - CLOSE), wrong);
+        }
+        FormFight.done(helper, wrong);
+    }
+
+    /** With the Focus of one leap he flips and nothing follows, and he is told how much it would have taken. Without the key there is nothing to tell. */
+    @GameTest(template = "empty")
+    public static void whoeverHasTooLittleFocusForTheRushIsTold(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (boolean key : new boolean[] {true, false}) {
+            FormFight fight = fight(helper);
+            SorceryPlayers.get(fight.player).setFocus(0.4F);
+            if (!key) {
+                TestPlayers.letTheEnergyKeyGo(fight.player);
+            }
+            PushedOff seen = PushedOff.of(fight, tick -> { });
+            fight.isOver("with the key " + key + " " + seen, !seen.far() && !seen.rushed()
+                && Math.abs(seen.tooLittle() - (key ? Chasing.neededForTheRush() : 0.0F)) < CLOSE, wrong);
+        }
+        FormFight.done(helper, wrong);
+    }
+
+    // =====================================================================
+    // The leaps go on
+    // =====================================================================
+
+    /** What the energy key does while the first leap runs, and whether the rule is on. */
+    private enum KeyInTheLeap { HELD, LET_GO, HELD_BUT_THE_RULE_IS_OFF, HELD_WITH_FOCUS_FOR_ONE }
+
+    /** The key is on, and the leap up follows the leap forward without a press. Let go it holds that back, and so does the switch; with too little Focus he is told. */
+    @GameTest(template = "empty")
+    public static void withTheKeyOnTheNextLeapComesByItself(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (KeyInTheLeap key : KeyInTheLeap.values()) {
+            FormFight fight = fight(helper);
+            fight.with(EntityType.HUSK, NEAR, 0.0);
+            FocusSignals.forget(fight.player);
+            LeapsGoOn.switchForTest(fight.player, key != KeyInTheLeap.HELD_BUT_THE_RULE_IS_OFF);
+            if (key == KeyInTheLeap.HELD_WITH_FOCUS_FOR_ONE) {
+                SorceryPlayers.get(fight.player).setFocus(0.4F);
+            }
+            boolean[] goesOn = {false};
+            fight.starts(SpecialMove.CHASE_FORWARD).goesOn(TICKS, tick -> {
+                if (key == KeyInTheLeap.LET_GO && !fight.losses.getFirst().isEmpty()) {
+                    TestPlayers.letTheEnergyKeyGo(fight.player);
+                }
+                goesOn[0] |= plays(fight.patch, SorcerySpecials.CHASE_UP);
+            }, () -> goesOn[0]);
+            LeapsGoOn.switchForTest(fight.player, false);
+            boolean told = FocusSignals.lastTooLittle(fight.player) > 0.0F;
+            fight.isOver(key + ", goes on " + goesOn[0] + ", told of too little " + told, !fight.losses.getFirst().isEmpty() && goesOn[0] == (key == KeyInTheLeap.HELD)
+                && told == (key == KeyInTheLeap.HELD_WITH_FOCUS_FOR_ONE), wrong);
+        }
         FormFight.done(helper, wrong);
     }
 

@@ -43,12 +43,19 @@ abstract class StrengthenedForm {
     boolean keyWasOn;
     /** Game time at which the special began. A short press that waits keeps the key on, so a second one shows only by its time. */
     long beganAt;
+    /** Game time of the last press that came in time and for which the Focus was too low. */
+    long refusedPress = -1L;
     /** The clip of the part this form has added, as long as {@link SpecialCast.Part#NEW} plays. */
     @Nullable AnimationAccessor<? extends StaticAnimation> clip;
 
     /** Is the energy of this special in the new part, and not in the blow? */
     final boolean carriesTheEnergy() {
         return on && !stepsBack;
+    }
+
+    /** What the Focus has to hold, 0 to 1, for a press in the middle of the special to bring the new part. */
+    float needs(ServerPlayer player, SpecialCast cast) {
+        return SpecialCharge.needed(player, cast.move);
     }
 
     /** The special begins, and nothing of it is seen yet: a form that looks different from the first picture on takes over here. */

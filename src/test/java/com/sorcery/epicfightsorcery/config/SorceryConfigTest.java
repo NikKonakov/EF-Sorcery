@@ -440,6 +440,7 @@ class SorceryConfigTest {
         keys.put("strengthened.longLeapBlocks", 12.0);
         keys.put("strengthened.farStompBlocks", 6.0);
         keys.put("strengthened.farStompHopBlocks", 2.5);
+        keys.put("strengthened.leapsGoOn", true);
         keys.put("strengthened.nextEnemyBlocks", 6.0);
         keys.put("strengthened.nextEnemySeconds", 0.6);
         keys.put("strengthened.nextEnemyLeaps", 5);

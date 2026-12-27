@@ -220,6 +220,11 @@ public final class ChaseState {
      *               and takes its share when it lands
      */
     int leapBegins(SpecialMove leap, boolean canPay, long now, ChaseRules.Limits limits) {
+        return leapBegins(leap, 1, canPay, now, limits);
+    }
+
+    /** @param together this leap and what follows it by itself ({@link ChaseRules#leapsIn}) */
+    int leapBegins(SpecialMove leap, int together, boolean canPay, long now, ChaseRules.Limits limits) {
         boolean goesOnToTheNext = nextEnemy.isPresent() && canPay;
         int leapsBefore = leapsAtAll;
         settle(now, limits);
@@ -233,8 +238,8 @@ public final class ChaseState {
         next = null;
         anew = null;
         nextEnemy = OptionalInt.empty();
-        if (!over && afterAHit && !ChaseRules.goesOn(leaps, canPay, limits)) {
-            // The hit before it begins a new chase, and this is its first leap.
+        if (!over && afterAHit && !ChaseRules.goesOn(leaps + together - 1, canPay, limits)) {
+            // The hit before it begins a new chase, and this is its first leap. Also when only the first half of what he has begun had room in the old one.
             clear();
         } else if (!over && !ChaseRules.goesOn(leaps, canPay, limits)) {
             // The special out of standing or a run, pressed in a chase that has had its plain leaps: it is no way round the price.

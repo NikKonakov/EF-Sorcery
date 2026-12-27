@@ -84,13 +84,17 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
             view.focus(),
             blows,
             motion,
-            PRESS.update(signs.isKeyOn(), blows.ready() > 0, motion.flash(), secondImpactSeconds(player, configReady), millis),
+            press(signs, PRESS.update(signs.isKeyOn(), blows.ready() > 0, motion.flash(), secondImpactSeconds(player, configReady), millis), millis),
             millis,
             minecraft.options.hideLightningFlash().get(),
             minecraft.screen instanceof ArrangeScreen || inBattleMode(player),
             new Growth(STYLE.update(Growth.stylePlace(view.styleStep()), millis), ENERGY.update(energyPlace(view), millis)),
             FLOW.update(pool, millis),
             effort);
+    }
+
+    private static FocusPress.Now press(FocusSigns signs, FocusPress.Now press, long millis) {
+        return FocusCueSign.TOO_LITTLE.isOn() ? press.with(signs, millis) : press;
     }
 
     private static int energyPlace(SorceryView view) {
@@ -142,10 +146,10 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
         return this.isArmed() ? this.blows.next() : null;
     }
 
-    /** The piece of the Focus that a refused press is short of, or null while there is nothing to tell. */
+    /** The piece of the Focus that a refused press, or a part of a special that did not come, is short of; null while there is nothing to tell. */
     public FocusBlows.Share missing() {
-        return this.press.refused() >= 0.0F && this.focus < this.blows.firesFrom()
-            ? new FocusBlows.Share(this.focus, this.blows.firesFrom()) : null;
+        float needed = this.press.needed() > 0.0F ? this.press.needed() : this.blows.firesFrom();
+        return this.press.refused() >= 0.0F && this.focus < needed ? new FocusBlows.Share(this.focus, needed) : null;
     }
 
     /** How full the pool is, 0 to 1. */

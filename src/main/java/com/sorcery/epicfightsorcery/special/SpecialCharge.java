@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.ce.FocusSignals;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -35,9 +36,32 @@ public final class SpecialCharge {
         return carriesEnergy(player, true, needed(player, move) + gained);
     }
 
-    private static float needed(ServerPlayer player, SpecialMove move) {
+    /** What the Focus has to hold for this special with energy, 0 to 1. */
+    static float needed(ServerPlayer player, SpecialMove move) {
         return move.isLeap() ? SorceryConfig.SPECIAL.chaseLimits().focusShare()
             : DivergentFistRules.focusNeeded(SorceryPlayers.get(player).getStyleStep(), SorceryConfig.divergentTuning());
+    }
+
+    /** The same for a form that Focus, pressed in the middle of the special, would still switch on: it may need more than the special itself. */
+    static boolean couldStillCarryEnergy(ServerPlayer player, SpecialCast cast) {
+        return carriesEnergy(player, true, cast.form.needs(player, cast) + cast.focusGained);
+    }
+
+    /**
+     * The energy key is on, he has the step for it, and only the Focus is too low for this: he is told so.
+     *
+     * @param gained what the Focus holds only because of this special's own blow
+     * @return true when that was the reason
+     */
+    static boolean tellsOfTooLittle(ServerPlayer player, float needed, float gained) {
+        SorceryData data = SorceryPlayers.get(player);
+        float held = Math.max(0.0F, data.getFocus() - gained);
+        boolean tooLittle = FocusCharge.asksEnergy(player) && data.getStyleStep().isAtLeast(SorceryConfig.SPECIAL.energyFrom())
+            && !SpecialRules.holds(held, needed);
+        if (tooLittle) {
+            FocusSignals.tooLittle(player, needed, held);
+        }
+        return tooLittle;
     }
 
     /** The same for any leap of the Trickster's chase: they all have one price. */

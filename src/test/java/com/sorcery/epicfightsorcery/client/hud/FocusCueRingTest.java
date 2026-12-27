@@ -83,4 +83,15 @@ class FocusCueRingTest {
         assertEquals(Set.of(GateArt.FOCUS_BLUE, GateArt.DARK), colors(painted(FocusCue.TAKEN, false)));
         assertEquals(Set.of(GateArt.WHITE, GateArt.DARK), colors(painted(FocusCue.TAKEN, true)));
     }
+
+    /** Half of what was needed is there: the right half of the ring is blue, the left one is the missing piece, and that one blinks. */
+    @Test
+    void theMissingPieceBlinksAndTheRestIsBlue() {
+        for (float seconds : new float[] {0.0F, 0.2F}) {
+            PixelGrid grid = new PixelGrid(SIZE, SIZE);
+            FocusCueRing.paintTooLittle(grid::fill, MIDDLE, MIDDLE, 0.5F, seconds);
+            assertEquals(GateArt.FOCUS_BLUE, grid.at(MIDDLE + 7, MIDDLE));
+            assertEquals(seconds == 0.0F ? GateArt.PAPER : GateArt.GREY, grid.at(MIDDLE - 7, MIDDLE));
+        }
+    }
 }

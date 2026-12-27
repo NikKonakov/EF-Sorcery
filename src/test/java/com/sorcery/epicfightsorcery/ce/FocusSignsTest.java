@@ -107,4 +107,16 @@ class FocusSignsTest {
         signs.told(false, 0, 0.12F, true, 1_000_000L);
         assertFalse(signs.isDoubledNews(10L), "long before the gain there is no news of it");
     }
+
+    @Test
+    void whatWasMissingIsShownForAMoment() {
+        FocusSigns signs = new FocusSigns();
+        assertEquals(0.0F, signs.neededAMomentAgo(5_000L));
+        signs.toldShort(0.67F, 0.335F, 5_000L);
+        assertEquals(0.5F, signs.partThatWasThere(), 1.0e-4F);
+        assertEquals(0.67F, signs.neededAMomentAgo(5_000L));
+        assertEquals(0.5F, signs.secondsShort(5_500L), 1.0e-4F);
+        assertEquals(0.0F, signs.neededAMomentAgo(5_000L + FocusSigns.SHORT_MILLIS));
+        assertEquals(-1.0F, signs.secondsShort(5_000L + FocusSigns.SHORT_MILLIS));
+    }
 }

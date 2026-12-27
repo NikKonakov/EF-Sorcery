@@ -309,6 +309,11 @@ public final class Chasing {
         return ChaseRules.rushFollows(leap, paid, isLast, SorceryPlayers.get(player).getFocus(), SorceryConfig.SPECIAL.chaseLimits());
     }
 
+    /** What the Focus has to hold for a push-off that the long rush follows, 0 to 1. Public for the GameTests. */
+    public static float neededForTheRush() {
+        return 2.0F * SorceryConfig.SPECIAL.chaseLimits().focusShare();
+    }
+
     /** Server. Can that rush still be paid? The key was asked when he pushed off, and letting it go later changes nothing. */
     static boolean canPayTheRush(ServerPlayer player) {
         return SpecialRules.holds(SorceryPlayers.get(player).getFocus(), SorceryConfig.SPECIAL.chaseLimits().focusShare());
@@ -323,7 +328,8 @@ public final class Chasing {
         ChaseRules.Limits limits = SorceryConfig.SPECIAL.chaseLimits();
         ChaseState chase = of(player);
         chase.strikerId = OptionalInt.empty();
-        int number = chase.leapBegins(leap, paid, now(player), limits);
+        int together = ChaseRules.leapsIn(leap, paid, SorceryPlayers.get(player).getFocus(), limits);
+        int number = chase.leapBegins(leap, together, paid, now(player), limits);
         tellClient(player, chase);
         FightLog.note(player, number == 0 ? "This leap belongs to no chase: the last one ended a moment ago, or it would have to be paid."
             : "Chase: leap " + number + " of " + limits.leaps() + (paid ? ", with energy." : ", plain."));

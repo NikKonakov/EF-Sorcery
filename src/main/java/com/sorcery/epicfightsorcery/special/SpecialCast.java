@@ -110,6 +110,11 @@ public final class SpecialCast {
     boolean toTheLeft;
     /** The Trickster pushes off with energy, and the Focus holds a second share: the flip goes further, a clip of its own, and the rush follows. */
     boolean flipsFar;
+    /** Whom this leap has met, and for how many ticks the next one could have begun by itself ({@link LeapsGoOn}). */
+    @Nullable LivingEntity met;
+    int couldGoOnFor;
+    /** He has been told that the Focus was too low for this special or for what follows it: once is enough. */
+    boolean saidTooLittle;
     /** The flip has come to the picture out of which the rush begins: it does or it does not, once. */
     boolean rushAsked;
     /** Whose block the dropkick has broken, or whom its Black Flash has met: the Powerhouse runs after him out of his roll. Null once that has been decided. */

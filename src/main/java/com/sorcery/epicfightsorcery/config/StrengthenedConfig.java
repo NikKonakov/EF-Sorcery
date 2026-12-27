@@ -32,6 +32,7 @@ public final class StrengthenedConfig {
     public final ModConfigSpec.DoubleValue longLeapBlocks;
     public final ModConfigSpec.DoubleValue farStompBlocks;
     public final ModConfigSpec.DoubleValue farStompHopBlocks;
+    public final ModConfigSpec.BooleanValue leapsGoOn;
     public final ModConfigSpec.DoubleValue nextEnemyBlocks;
     public final ModConfigSpec.DoubleValue nextEnemySeconds;
     public final ModConfigSpec.IntValue nextEnemyLeaps;
@@ -112,6 +113,9 @@ public final class StrengthenedConfig {
         farStompHopBlocks = file.track(builder
             .comment("How high he hops for that. A fall from there does not hurt him.")
             .defineInRange("farStompHopBlocks", 2.5, 0.5, 6.0));
+        leapsGoOn = file.track(builder
+            .comment("While the energy key is on, the Trickster's next leap comes by itself once the one before has landed. false = the special key asks for each.")
+            .define("leapsGoOn", true));
         nextEnemyBlocks = file.track(builder
             .comment("When the Trickster has killed an enemy, his leap goes on to the nearest other one, no further away than this.")
             .defineInRange("nextEnemyBlocks", 6.0, 1.0, 12.0));

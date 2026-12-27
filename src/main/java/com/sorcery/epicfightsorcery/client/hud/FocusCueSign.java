@@ -27,6 +27,9 @@ public final class FocusCueSign {
 
     /** A tester can take the ring away to see a special without it. */
     public static final ClientSwitch SHOWN = ClientSwitch.of("focuscue", "Energy ring", "The ring at the crosshair while the energy key opens the next leap");
+    /** The same ring says for a moment how much Focus was missing for a part of a special that did not come. The display of the Focus shows it with it. */
+    public static final ClientSwitch TOO_LITTLE = ClientSwitch.of("focusshort", "Too little Focus",
+        "A part of a special did not come for want of Focus: the ring at the crosshair and the Focus itself show the missing piece");
 
     static void registerLayer(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "focus_cue"), FocusCueSign::render);
@@ -34,17 +37,24 @@ public final class FocusCueSign {
 
     private static void render(GuiGraphics graphics, DeltaTracker time) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.options.hideGui || !SHOWN.isOn()) {
+        if (minecraft.player == null || minecraft.options.hideGui) {
             return;
         }
         FocusSigns signs = minecraft.player.getData(SorceryAttachments.FOCUS_SIGNS);
-        FocusCue cue = signs.cue();
-        if (cue == FocusCue.NONE) {
-            return;
-        }
-        boolean fresh = signs.isCueFresh(Util.getMillis()) && !minecraft.options.hideLightningFlash().get();
+        long now = Util.getMillis();
+        boolean calm = minecraft.options.hideLightningFlash().get();
         int middleX = CrosshairPlace.middle(graphics.guiWidth());
         int middleY = CrosshairPlace.middle(graphics.guiHeight());
+        float needed = TOO_LITTLE.isOn() ? signs.neededAMomentAgo(now) : 0.0F;
+        if (needed > 0.0F) {
+            graphics.drawManaged(() -> FocusCueRing.paintTooLittle(graphics::fill, middleX, middleY, signs.partThatWasThere(), calm ? 0.0F : signs.secondsShort(now)));
+            return;
+        }
+        FocusCue cue = signs.cue();
+        if (cue == FocusCue.NONE || !SHOWN.isOn()) {
+            return;
+        }
+        boolean fresh = signs.isCueFresh(now) && !calm;
         graphics.drawManaged(() -> FocusCueRing.paint(graphics::fill, middleX, middleY, cue, fresh));
     }
 }

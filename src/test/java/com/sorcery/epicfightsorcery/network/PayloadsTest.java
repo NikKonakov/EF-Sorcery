@@ -103,7 +103,7 @@ class PayloadsTest {
         new Sent<>(new MenuAnswerPayload("No dummy on Peaceful"), MenuAnswerPayload.STREAM_CODEC),
         new Sent<>(new FightLogPayload("Zombie hit you: 3.0"), FightLogPayload.STREAM_CODEC),
         new Sent<>(new ChargeKeyPayload(true, true), ChargeKeyPayload.STREAM_CODEC),
-        new Sent<>(new FocusSignsPayload(true, 120, 0.12F, true), FocusSignsPayload.STREAM_CODEC),
+        new Sent<>(new FocusSignsPayload(true, 120, 0.12F, true, 0.67F, 0.4F), FocusSignsPayload.STREAM_CODEC),
         new Sent<>(new EmptySlotPayload(true, false), EmptySlotPayload.STREAM_CODEC),
         new Sent<>(new GuardPressPayload(true), GuardPressPayload.STREAM_CODEC),
         new Sent<>(new BreakFreePayload(true, 91.5F, -45.25F), BreakFreePayload.STREAM_CODEC),

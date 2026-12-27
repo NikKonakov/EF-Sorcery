@@ -36,6 +36,9 @@ public final class FocusSignals {
     /** The game time at which each player was last shown the line about the key. Server thread only; forgets a player who left. */
     private static final Map<ServerPlayer, Long> LINE_SHOWN_AT = new WeakHashMap<>();
 
+    /** What each player was last told the Focus was too low for. Only tests read it. */
+    private static final Map<ServerPlayer, Float> TOO_LITTLE = new WeakHashMap<>();
+
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
     public static void registerPayloads(PayloadRegistrar registrar) {
         registrar.playToClient(FocusSignsPayload.TYPE, FocusSignsPayload.STREAM_CODEC, FocusSignals::onSigns);
@@ -45,6 +48,9 @@ public final class FocusSignals {
     private static void onSigns(FocusSignsPayload payload, IPayloadContext context) {
         context.player().getData(SorceryAttachments.FOCUS_SIGNS)
             .told(payload.keyOn(), payload.mixTicksLeft(), payload.gain(), payload.doubled(), Util.getMillis());
+        if (payload.needed() > 0.0F) {
+            context.player().getData(SorceryAttachments.FOCUS_SIGNS).toldShort(payload.needed(), payload.held(), Util.getMillis());
+        }
     }
 
     /** Server, every tick of a player: the key went on or off for what he does now or next, its sound, the line. */
@@ -58,7 +64,7 @@ public final class FocusSignals {
         // The key object is new after a respawn, so a new player entity is told first of all.
         boolean changed = player.getData(SorceryAttachments.ENERGY_KEY).tell(shown);
         if (changed) {
-            send(player, shown, 0.0F, false);
+            send(player, shown, 0.0F, false, 0.0F, 0.0F);
         }
         boolean carries = FocusCharge.nextBlowTakes(player);
         // Heard once, when the key goes on for what comes now, and only when the next blow will really carry energy, like the fire on his
@@ -103,11 +109,32 @@ public final class FocusSignals {
     /** Server. The Focus of this player has just grown by good fighting. */
     static void gained(ServerPlayer player, float gain, boolean doubled) {
         // About the key it repeats what the tick has told: only the tick changes that, so no change is ever sent without its sound.
-        send(player, player.getData(SorceryAttachments.ENERGY_KEY).wasToldOn(), gain, doubled);
+        send(player, player.getData(SorceryAttachments.ENERGY_KEY).wasToldOn(), gain, doubled, 0.0F, 0.0F);
     }
 
-    private static void send(ServerPlayer player, boolean keyOn, float gain, boolean doubled) {
-        PacketDistributor.sendToPlayer(player, new FocusSignsPayload(keyOn, FocusGain.mixTicksLeft(player), gain, doubled));
+    /**
+     * Server. The energy key was on, and a part of his special does not come because the Focus holds too little for it. He sees how much was missing, on the
+     * Focus and round the crosshair, and hears the knock of a refused key (the author: "show him that he had not enough Focus").
+     *
+     * @param needed what the Focus would have had to hold, 0 to 1
+     * @param held   what it holds for that, 0 to 1
+     */
+    public static void tooLittle(ServerPlayer player, float needed, float held) {
+        if (!(needed > 0.0F) || needed > 1.0F) {
+            return;
+        }
+        TOO_LITTLE.put(player, needed);
+        ChargeEffects.keyRefused(player);
+        send(player, player.getData(SorceryAttachments.ENERGY_KEY).wasToldOn(), 0.0F, false, needed, held);
+    }
+
+    /** For a GameTest: what the Focus would have had to hold when this player was last told so; 0 = he never was. */
+    public static float lastTooLittle(ServerPlayer player) {
+        return TOO_LITTLE.getOrDefault(player, 0.0F);
+    }
+
+    private static void send(ServerPlayer player, boolean keyOn, float gain, boolean doubled, float needed, float held) {
+        PacketDistributor.sendToPlayer(player, new FocusSignsPayload(keyOn, FocusGain.mixTicksLeft(player), gain, doubled, needed, held));
     }
 
     /**
@@ -133,5 +160,6 @@ public final class FocusSignals {
     /** For a GameTest: the game keeps a stand-in player between tests. */
     public static void forget(ServerPlayer player) {
         LINE_SHOWN_AT.remove(player);
+        TOO_LITTLE.remove(player);
     }
 }

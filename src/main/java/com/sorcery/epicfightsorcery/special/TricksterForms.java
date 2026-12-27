@@ -38,6 +38,15 @@ final class TricksterForms {
 
     /** Empty for the leaps that keep the late second impact. */
     static Optional<StrengthenedForm> of(ServerPlayer player, SpecialMove move) {
+        if (move != SpecialMove.CHASE_FORWARD) {
+            return of(move);
+        }
+        // With Focus the leaps go on by themselves ({@link LeapsGoOn}). Its form is for the leap after a kill.
+        return Chasing.of(player).nextEnemy().isPresent() ? Optional.of(new GoesOnToTheNext()) : Optional.empty();
+    }
+
+    /** Those that ask nothing of the fight before them. */
+    static Optional<StrengthenedForm> of(SpecialMove move) {
         return Optional.ofNullable(switch (move) {
             case CHASE_TOP -> new Travels();
             case CHASE_START -> new GoesOverThem();
@@ -45,7 +54,7 @@ final class TricksterForms {
             case CHASE_ROUND -> new KeepsHisBack();
             case CHASE_HEADBUTT -> new DrivesHimDown();
             case CHASE_STORM -> new KicksThemAll();
-            case CHASE_FORWARD -> Chasing.of(player).nextEnemy().isPresent() ? new GoesOnToTheNext() : null;
+            case CHASE_OFF -> new RushesBack();
             default -> null;
         });
     }
@@ -233,6 +242,46 @@ final class TricksterForms {
                 DivergentFist.follows(patch.getOriginal(), target, paid, delay());
             }
             return false;
+        }
+    }
+
+    // =====================================================================
+    // Push Off
+    // =====================================================================
+
+    /**
+     * Only for the press: the long rush that follows has its own rules ({@link ChaseRules#rushFollows}), and the kick itself carries its energy as a late second
+     * impact. Until that kick lands the flip and the farther one with the rush look the same, so Focus may still be pressed.
+     */
+    static final class RushesBack extends StrengthenedForm {
+        @Override
+        void takesOver(ServerPlayerPatch patch, SpecialCast cast) {
+            stepsBack = true;
+        }
+
+        @Override
+        boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
+            return beforeTheLastBlow && !cast.laysDown && cast.hits == 0 && jumpsAtHim(player);
+        }
+
+        @Override
+        float needs(ServerPlayer player, SpecialCast cast) {
+            return Chasing.neededForTheRush();
+        }
+
+        /** His foot cannot meet anybody yet. A clip that changes later would strike anew. */
+        private static boolean jumpsAtHim(ServerPlayer player) {
+            ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+            return patch != null && SpecialMoves.timeIn(patch, SorcerySpecials.CHASE_OFF) < SorcerySpecials.CHASE_OFF.get().phases[0].preDelay;
+        }
+
+        @Override
+        void isPressedLate(ServerPlayerPatch patch, SpecialCast cast) {
+            float time = SpecialMoves.timeIn(patch, SpecialMoves.clipOf(cast));
+            cast.flipsFar = true;
+            cast.leavesOut = time;
+            // The same drawing up to here: it goes on where he is.
+            patch.playAnimationSynchronized(SpecialMoves.clipOf(cast), -time);
         }
     }
 

@@ -43,6 +43,18 @@ public final class Strengthened {
             ? SpecialMove.ELBOW_DROP : move;
     }
 
+    /** For the book: does this special become something else with Focus? Every other one keeps the late second impact. Any side may ask. */
+    public static boolean changes(SpecialMove asked) {
+        // A stance is its answer: the blows it goes over into have the form.
+        SpecialMove move = asked.strikesAs();
+        return switch (move) {
+            // These two have no form for it: the lariat becomes the leap onto a head ({@link #becomes}), and the leaps follow each other ({@link LeapsGoOn}).
+            case AIR_LARIAT, CHASE_FORWARD -> true;
+            default -> BaseForms.of(move).or(() -> BrawlerForms.of(move)).or(() -> PowerhouseForms.of(new SpecialCast(move, SpecialCast.Part.MOVE)))
+                .or(() -> TricksterForms.of(move)).isPresent();
+        };
+    }
+
     /** The special begins, and whether it has energy is known. */
     static void begins(ServerPlayerPatch patch, SpecialCast cast) {
         ServerPlayer player = patch.getOriginal();
@@ -156,6 +168,7 @@ public final class Strengthened {
             cast.form.on = false;
             cast.withEnergy = false;
             FightLog.note(player, "The Focus has run out: the special stays ordinary.");
+            SpecialCharge.tellsOfTooLittle(player, SpecialCharge.needed(player, cast.move), cast.focusGained);
         }
     }
 
@@ -169,7 +182,14 @@ public final class Strengthened {
         long downFor = FocusCharge.ticksSinceKeyDown(player);
         boolean pressed = keyOn && (!cast.form.keyWasOn || downFor >= 0L && StrengthenedForm.now(player) - downFor > cast.form.beganAt);
         cast.form.keyWasOn = keyOn;
-        if (pressed && takesAPressNow(patch, cast, time) && SpecialCharge.couldCarryEnergy(player, cast.move, cast.focusGained)) {
+        boolean counts = pressed && takesAPressNow(patch, cast, time);
+        if (counts && !SpecialCharge.couldStillCarryEnergy(player, cast)) {
+            // Once for each press: a held key is asked in every tick.
+            if (cast.form.refusedPress != StrengthenedForm.now(player) - downFor) {
+                cast.form.refusedPress = StrengthenedForm.now(player) - downFor;
+                SpecialCharge.tellsOfTooLittle(player, cast.form.needs(player, cast), cast.focusGained);
+            }
+        } else if (counts) {
             cast.form.on = true;
             cast.form.pressedLate = true;
             cast.withEnergy = true;
@@ -215,7 +235,7 @@ public final class Strengthened {
                 || !isInTime(patch, cast, SpecialMoves.timeIn(patch, SpecialMoves.clipOf(cast)))) {
             return FocusCue.NONE;
         }
-        return FocusCue.of(true, cast.form.on, SpecialCharge.couldCarryEnergy(player, cast.move, cast.focusGained));
+        return FocusCue.of(true, cast.form.on, SpecialCharge.couldStillCarryEnergy(player, cast));
     }
 
     private static boolean isBeforeTheLastBlow(SpecialCast cast, float time) {

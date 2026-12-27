@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
+import com.sorcery.epicfightsorcery.ce.FocusSigns;
+
 /**
  * What the energy key does to the display (the author: "the interface shows not only an amount
  * but also a state"). The key is on and a blow is ready: the Focus is activated, and stays so until the
@@ -28,9 +30,20 @@ final class FocusPress {
      * @param armed   seconds since the Focus was activated, below 0 while it is not
      * @param refused seconds since a press that the Focus was too low for, below 0 when that is over
      * @param flying  how much of the way the second impact of the last punch still has before it, 1 to 0
+     * @param needed  while something is refused: what the Focus would have had to hold for it, 0 to 1; 0 = the price of a blow
      */
-    record Now(float armed, float refused, float flying) {
+    record Now(float armed, float refused, float flying, float needed) {
         static final Now NOTHING = new Now(-1.0F, -1.0F, 0.0F);
+
+        Now(float armed, float refused, float flying) {
+            this(armed, refused, flying, 0.0F);
+        }
+
+        /** The same, and a part of a special has not come for want of Focus. @param signs what the server said */
+        Now with(FocusSigns signs, long millis) {
+            float seconds = signs.secondsShort(millis);
+            return seconds < 0.0F ? this : new Now(this.armed, seconds, this.flying, signs.neededAMomentAgo(millis));
+        }
     }
 
     /** The player at this computer is another object now, as after a respawn. */

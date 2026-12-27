@@ -138,6 +138,17 @@ public final class ChaseRules {
         return number >= limits.leaps();
     }
 
+    /** Of these leaps the special key can only give the next one, so with the energy key on that one needs no second press ({@link LeapsGoOn}). */
+    public static boolean goesOnByItself(SpecialMove leap) {
+        return leap == SpecialMove.CHASE_START || leap == SpecialMove.CHASE_FORWARD || leap == SpecialMove.CHASE_UP || leap == SpecialMove.CHASE_DOWN
+            || leap == SpecialMove.CHASE_STORM;
+    }
+
+    /** The leaps that this one is, with what follows it by itself: with Focus for both, the push off the enemy and the long rush are two. */
+    public static int leapsIn(SpecialMove leap, boolean paid, float focus, Limits limits) {
+        return rushFollows(leap, paid, false, focus, limits) ? 2 : 1;
+    }
+
     /**
      * Does the long rush follow this push off the enemy? It costs a share of the Focus like every leap and counts as one, so
      * the push-off has to be paid, the Focus has to hold both shares, and the chase one more leap.

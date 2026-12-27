@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.ce.FocusGain;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.LeapsGoOn;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.testui.TestUi;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -96,6 +97,8 @@ final class TestPlayers {
         player.setData(SorceryAttachments.ENERGY_KEY, key);
         // The clock of the world stands still within a test, so what the test before has used would wait for ever.
         SpecialCooldowns.clear(player);
+        // The key is down in nearly every test, and each leap of a chase is asked for here.
+        LeapsGoOn.switchForTest(player, false);
     }
 
     /**

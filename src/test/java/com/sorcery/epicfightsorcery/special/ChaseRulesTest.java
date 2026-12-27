@@ -66,6 +66,32 @@ class ChaseRulesTest {
         assertFalse(ChaseRules.rushFollows(SpecialMove.CHASE_FORWARD, true, false, 1.0F, LIMITS));
     }
 
+    /** Two leaps are done and one more hit has landed: the flip alone would still fit, the rush after it would not, so both begin a new chase. */
+    @Test
+    void thePushOffWithItsRushIsNeverTheLastLeapAfterAHit() {
+        assertEquals(2, ChaseRules.leapsIn(SpecialMove.CHASE_OFF, true, 1.0F, LIMITS));
+        assertEquals(1, ChaseRules.leapsIn(SpecialMove.CHASE_OFF, true, 0.5F, LIMITS));
+        assertEquals(1, ChaseRules.leapsIn(SpecialMove.CHASE_FORWARD, true, 1.0F, LIMITS));
+        for (int together : new int[] {1, 2}) {
+            ChaseState chase = hitAt1000(PAID);
+            chase.leapBegins(SpecialMove.CHASE_FORWARD, PAID, 1005L, LIMITS);
+            chase.leapLanded(STANDS, PAID, 1013L, LIMITS);
+            chase.leapBegins(SpecialMove.CHASE_UP, PAID, 1018L, LIMITS);
+            chase.leapLanded(STANDS, PAID, 1024L, LIMITS);
+            chase.hitLanded(Opening.COMBO, PAID, 1040L, LIMITS);
+            assertEquals(together == 2 ? 1 : 3, chase.leapBegins(SpecialMove.CHASE_OFF, together, PAID, 1045L, LIMITS));
+        }
+    }
+
+    /** After the kick from behind and the headbutt he has a hit and a leap to choose from, so these wait for him. */
+    @Test
+    void onlyWhereTheKeyGivesOneThingTheNextLeapNeedsNoPress() {
+        assertTrue(ChaseRules.goesOnByItself(SpecialMove.CHASE_FORWARD) && ChaseRules.goesOnByItself(SpecialMove.CHASE_STORM));
+        for (SpecialMove move : new SpecialMove[] {SpecialMove.CHASE_ROUND, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_OFF, SpecialMove.CHASE_STOMP}) {
+            assertFalse(ChaseRules.goesOnByItself(move), move.id());
+        }
+    }
+
     @Test
     void theFiveKeysTogetherMeanOneThing() {
         assertEquals(Held.NONE, Held.of(false, false, false, false, false));

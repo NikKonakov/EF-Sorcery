@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.ce;
 /**
  * What a player's own game knows about the Focus beyond its number, so that the display can show why the
  * bar grows and what the next blow will do: is the energy key on, is
- * the mix of attack and defence running, was the last gain a doubled one, and can the key open the next part of the special he is
+ * the mix of attack and defence running, was the last gain a doubled one, was the Focus too low for a part of a special just now, and can the key open the next part of the special he is
  * in ({@link FocusCue}). Only the server knows these; it tells them in {@link FocusSignsPayload} and, the last one, in
  * {@code special/ChasePayload}, and this object keeps them with the time they arrived.
  * <p>
@@ -19,6 +19,8 @@ public final class FocusSigns {
     static final long DOUBLED_MILLIS = 700L;
     /** Tunes how long the ring at the crosshair is white when the key has just been taken: two game ticks. */
     static final long CUE_FRESH_MILLIS = 100L;
+    /** Tunes how long it is shown that the Focus was too low for a part of a special. */
+    static final long SHORT_MILLIS = 900L;
 
     private static final long NEVER = Long.MIN_VALUE;
 
@@ -27,6 +29,9 @@ public final class FocusSigns {
     private long doubledUntil = NEVER;
     private FocusCue cue = FocusCue.NONE;
     private long cueSince = NEVER;
+    private float needed;
+    private float held;
+    private long shortSince = NEVER;
 
     /**
      * The server said how things stand.
@@ -55,6 +60,34 @@ public final class FocusSigns {
             this.cue = cue;
             this.cueSince = millis;
         }
+    }
+
+    /**
+     * The server said that something did not come for want of Focus.
+     *
+     * @param needed what the Focus would have had to hold for it, 0 to 1
+     * @param held   what it holds at this moment: the special may take of it a moment later
+     * @param millis the time at this computer
+     */
+    public void toldShort(float needed, float held, long millis) {
+        this.needed = needed;
+        this.held = held;
+        this.shortSince = millis;
+    }
+
+    /** What the Focus would have had to hold for what has just not come, 0 to 1; 0 when there is nothing to tell. */
+    public float neededAMomentAgo(long millis) {
+        return secondsShort(millis) < 0.0F ? 0.0F : needed;
+    }
+
+    /** How much of that was there, 0 to 1. */
+    public float partThatWasThere() {
+        return needed > 0.0F ? held / needed : 0.0F;
+    }
+
+    /** Seconds since then; below 0 when there is nothing to tell. */
+    public float secondsShort(long millis) {
+        return shortSince == NEVER || millis < shortSince || millis - shortSince >= SHORT_MILLIS ? -1.0F : (millis - shortSince) / 1000.0F;
     }
 
     /** What the ring at the crosshair says now. */

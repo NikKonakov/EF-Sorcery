@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
+import com.sorcery.epicfightsorcery.special.LeapsGoOn;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
@@ -89,6 +90,8 @@ public final class TestUiGameTests {
     @GameTest(template = "empty")
     public static void everyTestSwitchGoesOnAndOffAndTheClientHearsOfIt(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-test-switches");
+        // Every stand-in presses for each leap, or most of the other tests would go on by themselves.
+        LeapsGoOn.switchForTest(player, true);
         for (TestSwitch each : TestSwitch.values()) {
             helper.assertTrue(!each.isChanged(player), each + " is not as usual for a player who never pressed it");
         }
