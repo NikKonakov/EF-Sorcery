@@ -31,6 +31,7 @@ import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEffects;
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
@@ -225,6 +226,7 @@ public final class BlackFlash {
         target.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(target, seconds));
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(target,
             new FlashLandedPayload(player.getId(), target.getId(), Optional.of(move), Math.round(seconds * 1000.0F), false));
+        isHeard(player, target);
 
         cast.struck.add(new HeavyImpact.Struck(target, hit, HeavyImpact.wayOf(patch, cast, target, hit), move, player.level().getGameTime()));
         if (target.isAlive()) {
@@ -270,6 +272,14 @@ public final class BlackFlash {
     }
 
     /**
+     * Everybody near hears a Black Flash where it lands, over the blow's own sound: thunder that breaks apart. Most of it is over in half
+     * a second, and what is left of it lies quietly in the time the picture stands.
+     */
+    private static void isHeard(ServerPlayer player, LivingEntity target) {
+        target.level().playSound(null, target.getX(), target.getY(), target.getZ(), SorcerySounds.FLASH_HIT.get(), player.getSoundSource(), 1.0F, 1.0F);
+    }
+
+    /**
      * Server. A Black Flash that comes with an ordinary attack whose energy was timed ({@code technique/TimedHit}): the very first one, with any of
      * them, and later ones with the last hit of a series ({@link #mayEndTheSeries}). The enemy stays where he stands, as after a special out of
      * the middle of a series, and the next series can begin. As long as the picture
@@ -300,6 +310,7 @@ public final class BlackFlash {
         target.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(target, seconds));
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(target,
             new FlashLandedPayload(player.getId(), target.getId(), Optional.empty(), Math.round(seconds * 1000.0F), stillInTheBlow));
+        isHeard(player, target);
         HitStop.flashLandedWithTheFist(player, target, stillInTheBlow);
         if (target.isAlive()) {
             int ticks = FlashStrike.recoveryTicks(false, false, tuning) + Math.round(seconds * FlashModel.TICKS);

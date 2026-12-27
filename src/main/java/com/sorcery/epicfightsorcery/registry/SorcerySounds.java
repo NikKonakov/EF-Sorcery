@@ -144,6 +144,8 @@ public final class SorcerySounds {
 
     /** The gauge of Black Flash has locked and its moves are ready: air is drawn in and cut off, then two dry knocks. For him alone. The author's pick. */
     public static final DeferredHolder<SoundEvent, SoundEvent> FLASH_READY = sound("flash.ready");
+    /** A Black Flash lands: one dry crack, and thunder that breaks apart into pieces, each later and lower, with a heavy low end under it. The author's pick. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> FLASH_HIT = sound("flash.hit");
 
     // The music of the Zone after a Black Flash: client/ZoneMusic. A resource pack puts its own files here (docs/zone-music.md).
     /** Once, when the Zone begins. */

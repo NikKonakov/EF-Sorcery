@@ -44,6 +44,7 @@ final class SwitchedSounds {
         replaces(EffectSwitches.GUARD_GLASS, SorcerySounds.BLOCK_BROKEN.getId(), () -> EpicFightSounds.NEUTRALIZE_MOBS.get().getLocation());
         added(EffectSwitches.FINAL_CHARGE, SorcerySounds.WINDUP_FINAL_CHARGE.getId());
         added(EffectSwitches.FINAL_HEART, SorcerySounds.WINDUP_FINAL_HEART.getId());
+        added(EffectSwitches.FLASH_HIT, SorcerySounds.FLASH_HIT.getId());
         added(EffectSwitches.REFUSED, SorcerySounds.FOCUS_REFUSED.getId());
         // The quieter files are in the mod under these two names, which only this class plays.
         replaces(EffectSwitches.HEAVY_HITS, SorcerySounds.HIT_MASSIVE_LIGHT.getId(), () -> quieter("hit.massive_light_before"));
