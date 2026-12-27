@@ -34,7 +34,7 @@ class CooldownTest {
     /** Not on it, and why. */
     private static final Map<String, String> RULES_OF_THE_FIGHT = Map.of(
         "guard.parry.restSeconds", "the time between two tries of a parry: without it whoever hammers the key parries everything",
-        "todo.shoveRestSeconds", "how soon the same enemy can be shoved again: it belongs to the enemy and not to the move",
+        "style.todo.shoveRestSeconds", "how soon the same enemy can be shoved again: it belongs to the enemy and not to the move",
         "blackFlash.zone.nextFlashRestSeconds", "the beat of a chain of Black Flashes in the Zone; it has a number of its own to tune");
 
     private static List<String> rests() {
