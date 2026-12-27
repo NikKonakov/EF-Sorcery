@@ -227,10 +227,10 @@ public final class SpecialFx {
         aboutOthers(player, List.of(creditor), FxMoment.OWES_BLOWS, Vec3.ZERO, blows, bar, ticks);
     }
 
-    /** Server. The raised arms of this player have stopped a blow. */
-    public static void blowBlocked(ServerPlayer player, Entity attacker) {
+    /** Server. The raised arms of this player have stopped a blow. @param energyPaid cursed energy has paid for it, or some of it */
+    public static void blowBlocked(ServerPlayer player, Entity attacker, boolean energyPaid) {
         if (!ChargeEffects.hidden(player)) {
-            aboutAnother(player, attacker, FxMoment.BLOW_BLOCKED, 0);
+            aboutOthers(player, List.of(attacker), FxMoment.BLOW_BLOCKED, Vec3.ZERO, 0, energyPaid ? 1.0F : 0.0F, 0);
         }
     }
 

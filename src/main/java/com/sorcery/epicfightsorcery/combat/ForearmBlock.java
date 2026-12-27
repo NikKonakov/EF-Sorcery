@@ -67,7 +67,7 @@ public final class ForearmBlock {
         event.cancel();
         event.setResult(AttackResult.ResultType.BLOCKED);
         patch.playSound(heard, 0.0F, 0.0F);
-        SpecialFx.blowBlocked(player, attacker);
+        SpecialFx.blowBlocked(player, attacker, false);
         // A few mobs have a reaction of their own to a blocked attack (the Vex, the Ravager).
         LivingEntityPatch<?> attackerPatch = EpicFightCapabilities.getEntityPatch(attacker, LivingEntityPatch.class);
         if (attackerPatch != null) {

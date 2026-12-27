@@ -240,6 +240,10 @@ public final class CeGuardGameTests {
         helper.assertTrue(!patch.tryHurt(player.damageSources().mobAttack(zombie), 3.0F).resultType.dealtDamage(), what + ": the blow got through");
         // As Epic Fight tells it: a guard that breaks leaves him staggering.
         Price seen = new Price(energy - data.getCursedEnergy(), stamina - patch.getStamina(), patch.getEntityState().hurt());
+        SpecialFxPayload shown = SpecialFx.lastSent();
+        // The Thorns are told of after the block.
+        helper.assertTrue(what.equals("a parry") || what.equals("thorns too") || seen.broke() || shown.moment() == FxMoment.BLOW_BLOCKED && shown.strength() > 0.0F == seen.energy() > 0.0F,
+            what + ": shown was " + shown + " for " + seen);
         SkillKey.setHeld(player, false);
         player.removeData(SorceryAttachments.DEBT);
         zombie.discard();

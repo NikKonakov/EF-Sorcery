@@ -59,6 +59,7 @@ public final class EffectSwitches {
     public static final ClientSwitch ON_THE_FLOOR = ClientSwitch.of("onfloor", "Energy on the floor", "Violet blocks where the wave of a Ground Blow with Focus runs, at the edge of the crater that stays, and where Base's second heel will come down");
 
     public static final ClientSwitch PLAIN_BLOCK = ClientSwitch.of("plainblock", "Plain block", "Grey plates, a hard line round the body and furrows at the heels when bare arms stop a blow, and a few plates at a shot");
+    public static final ClientSwitch ENERGY_WALL = ClientSwitch.of("energywall", "Energy wall", "Violet blocks lock into a wall before the guard while the skill key is on; a blow that the energy pays for knocks some out. Off, such a block looks like a plain one");
     public static final ClientSwitch PLAIN_PARRY = ClientSwitch.of("plainparry", "Plain parry", "A gold star and a gold blade the way the arm leads a parried blow or shot; gold blocks behind a shot he gets out of the way of");
 
     /** Off for every player: it is Epic Fight's own cloud, to compare. So it is not one of {@link #ALL}. */
@@ -80,7 +81,7 @@ public final class EffectSwitches {
     public static final ClientSwitch FLASH_READY = ClientSwitch.of("flashready", "Full gauge", "The gauge of Black Flash is full: air is drawn in and cut off, then two dry knocks. Off, the game's own heartbeat");
 
     /** Every one of them, for the two buttons that switch all at once. */
-    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, BODY_FIRE, FOCUS_FLARE, AFTERIMAGE, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, FLASH_READY, FLASH_HIT, CATCH_SOUND, PARRY_SLIP, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_SPARKS, FLASH_GAUGE, FLASH_SIDES, ZONE_WINGS, SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR, PLAIN_BLOCK, PLAIN_PARRY, BURNING_NAMES);
+    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, BODY_FIRE, FOCUS_FLARE, AFTERIMAGE, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, FLASH_READY, FLASH_HIT, CATCH_SOUND, PARRY_SLIP, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_SPARKS, FLASH_GAUGE, FLASH_SIDES, ZONE_WINGS, SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR, PLAIN_BLOCK, ENERGY_WALL, PLAIN_PARRY, BURNING_NAMES);
 
     /** Whether all of them are on, or all of them off. */
     public static boolean areAll(boolean on) {

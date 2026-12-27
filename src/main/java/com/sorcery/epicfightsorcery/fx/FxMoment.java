@@ -66,7 +66,7 @@ public enum FxMoment {
     ENERGY_RUNS_OUT,
     /** Energy stands on the floor at this reach from the place for the length of the moment: the edge of something that still counts there. */
     ENERGY_STANDS,
-    /** His raised arms have stopped a blow of the first target. No cursed energy in this and the next two. */
+    /** His raised arms have stopped a blow of the first target. The strength is 1 when cursed energy has paid for it; there is none in the next two. */
     BLOW_BLOCKED,
     /** He has parried a blow of the first target. The strength is 1 when it goes past him and no arm meets it. */
     BLOW_PARRIED,

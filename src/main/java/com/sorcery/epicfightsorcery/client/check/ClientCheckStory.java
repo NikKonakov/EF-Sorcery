@@ -389,12 +389,28 @@ final class ClientCheckStory {
 
     private void skillsOfTheEnergy() {
         check.command("sorcery style " + FightingStyle.DIVERGENT.commandWord());
+        energyBlock();
         pierce();
         rubble("rubble");
         check.command("sorcery test chunk");
         rubble("big-chunk");
         check.command("sorcery test chunk");
         ricochet();
+    }
+
+    /** The wall stands before his guard, and a blow knocks some of it out. */
+    private void energyBlock() {
+        meets();
+        check.hold(SkillKeyClient.KEY);
+        check.hold(EpicFightInputAction.GUARD.keyMapping());
+        check.pause(SECOND);
+        check.pictures("energy-wall");
+        check.command(HE_STRIKES);
+        check.pause(2);
+        burst("energy-wall-holds");
+        check.letGo(EpicFightInputAction.GUARD.keyMapping());
+        check.letGo(SkillKeyClient.KEY);
+        check.pause(2 * SECOND);
     }
 
     private void pierce() {

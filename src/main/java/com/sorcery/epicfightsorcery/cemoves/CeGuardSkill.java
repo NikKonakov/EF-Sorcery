@@ -22,6 +22,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
@@ -225,7 +226,8 @@ public final class CeGuardSkill extends ParryingSkill {
         // CeGuard takes the price out of the energy while the guard runs, so energy that shrank has paid.
         SorceryData data = SorceryPlayers.get(patch.getOriginal());
         float before = data.getCursedEnergy();
-        BlockSound.during(patch.getOriginal(), guard, () -> data.getCursedEnergy() < before);
+        BooleanSupplier energyPaid = () -> data.getCursedEnergy() < before;
+        BlockSound.during(patch.getOriginal(), guard, energyPaid);
         Entity offender = getOffender(event.getDamageSource());
         if (offender != null && event.isCanceled()) {
             if (broke[0]) {
@@ -233,7 +235,7 @@ public final class CeGuardSkill extends ParryingSkill {
                 EpicFightParticles.HIT_BLUNT.get().spawnParticleWithArgument(patch.getOriginal().serverLevel(), HitParticleType.FRONT_OF_EYES, HitParticleType.ZERO,
                     patch.getOriginal(), offender);
             } else if (!(offender instanceof Projectile)) {
-                SpecialFx.blowBlocked(patch.getOriginal(), offender);
+                SpecialFx.blowBlocked(patch.getOriginal(), offender, energyPaid.getAsBoolean());
             }
         }
     }

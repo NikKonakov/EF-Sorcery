@@ -189,6 +189,11 @@ final class Brush {
             looks -> colors.applyAsInt(brightnessOf(looks)), light, false);
     }
 
+    /** A block that is not as deep as it is wide. @param size along its own x, y and z @param brighter so many steps brighter than a block of this colour; below 0 darker */
+    void block(Vec3 middle, Vector3f size, Quaternionf turned, EffectColors colors, int brighter) {
+        box(middle, size, turned, looks -> colors.at(brightnessOf(looks) + brighter), LightTexture.FULL_BRIGHT, false);
+    }
+
     private int brightnessOf(Vector3f looks) {
         return looks.y > 0.5F ? 4 : new Vec3(looks).dot(right) < 0.0 ? 3 : 2;
     }

@@ -105,6 +105,11 @@ final class DebtSigns implements DrawnEffect {
         signs.stands(creditor, owed, bar, ticks);
     }
 
+    /** Does this one live on borrowed time, as far as this client was told? */
+    static boolean owes(Entity debtor) {
+        return SEEN.containsKey(debtor.getId());
+    }
+
     /** The world is left. */
     static void forgetAll() {
         SEEN.clear();
