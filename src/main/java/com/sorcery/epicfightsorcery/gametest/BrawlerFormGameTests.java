@@ -296,9 +296,11 @@ public final class BrawlerFormGameTests {
                 }
             }
         }
-        Seen child = onTheRunway(helper, SpecialMove.AIR_KICK, SorcerySpecials.AIR_KICK, SorcerySpecials.AIR_KICK_LUNGE, false, 1.0, EntityType.HUSK, mob -> mob.setBaby(true));
-        if (child.blows() != 2 || !child.second() || child.focus() > most(false)) {
-            wrong.add("a child: " + child);
+        for (boolean late : new boolean[] {false, true}) {
+            Seen child = onTheRunway(helper, SpecialMove.AIR_KICK, SorcerySpecials.AIR_KICK, SorcerySpecials.AIR_KICK_LUNGE, late, 1.0, EntityType.HUSK, mob -> mob.setBaby(true));
+            if (child.blows() != 2 || !child.second() || child.focus() > most(late)) {
+                wrong.add("a child, late " + late + ": " + child);
+            }
         }
         double before = SorceryConfig.STRENGTHENED.lungeBlocks.get();
         SorceryConfig.STRENGTHENED.lungeBlocks.set(1.0);

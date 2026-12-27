@@ -320,11 +320,6 @@ public final class Chasing {
         return 2.0F * SorceryConfig.SPECIAL.chaseLimits().focusShare();
     }
 
-    /** Server. Can that rush still be paid? The key was asked when he pushed off, and letting it go later changes nothing. */
-    static boolean canPayTheRush(ServerPlayer player) {
-        return SpecialRules.holds(SorceryPlayers.get(player).getFocus(), SorceryConfig.SPECIAL.chaseLimits().focusShare());
-    }
-
     /**
      * Server. A leap begins. True when it is the last one of its chase, which lays the enemy down.
      *
@@ -371,6 +366,13 @@ public final class Chasing {
         ChaseState chase = of(player);
         chase.leapLanded(stands, canPay(player), now(player), SorceryConfig.SPECIAL.chaseLimits());
         chase.openInClip = clip.toString();
+        tellClient(player, chase);
+    }
+
+    /** Server. The long rush comes by itself: until then the special key gives nothing. */
+    static void theRushFollows(ServerPlayer player) {
+        ChaseState chase = of(player);
+        chase.nothingElseFollows();
         tellClient(player, chase);
     }
 
@@ -480,7 +482,9 @@ public final class Chasing {
      */
     private static FocusCue cue(ServerPlayer player, ChaseState chase) {
         ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
-        boolean waits = patch != null && SpecialPress.styleInHand(patch).filter(ChaseRules::chases).isPresent()
+        // In the push-off a press brings the long rush, and no other leap.
+        boolean flips = SpecialMoves.moveRunning(player).filter(SpecialMove.CHASE_OFF::equals).isPresent() && chase.nextEnemy().isEmpty();
+        boolean waits = patch != null && !flips && SpecialPress.styleInHand(patch).filter(ChaseRules::chases).isPresent()
             && (chase.nextEnemy().isPresent() || chase.leapWaitingForEnergy().filter(leap -> SpecialCooldowns.isReady(player, leap)).isPresent());
         if (!waits && patch != null) {
             return Strengthened.cue(patch);

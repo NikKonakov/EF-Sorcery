@@ -373,7 +373,7 @@ public final class SorcerySpecials {
         // away: an attack with a retreat. He lands late, so he is free again while he still rises: with the whole way
         // back a miss would cost more than one of the sweep.
         CHASE_OFF = builder.nextAccessor("biped/skill/chase_b_off", clip ->
-            FoldingSpecials.leap(clip, SpecialHit.CHASE_OFF, SpecialTiming.of(SpecialPhases.CHASE_OFF, 0.100F, 0.200F, 0.280F, 0.810F, 0.890F), 0.10F, 0.200F,
+            FoldingSpecials.leap(clip, SpecialHit.CHASE_OFF, SpecialTiming.of(SpecialPhases.CHASE_OFF, 0.100F, 0.200F, 0.280F, FoldingSpecials.LANDS_FROM_THE_FLIP, 0.890F), 0.10F, 0.200F,
                 SpecialPaths.fittedTo(0.200F, 0.69F, SorceryConfig.SPECIAL::chaseCatchUp), foot(body().legR), foot(body().legL)));
         CHASE_LOW = builder.nextAccessor("biped/skill/chase_b_low_circle", FoldingSpecials::sweep);
         // Begins in the picture the kick ends with, a third of a block up; the game's gravity brings him down.

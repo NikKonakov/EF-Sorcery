@@ -36,8 +36,9 @@ public final class SpecialAims {
     /** The same for a blow that has come after him by itself: he may be flying off already. */
     private static final double COMES_AFTER_HIM = 4.0;
     /** The long rush: how far from the take-off its enemy is looked for, and how near the fist has to be. */
-    static final double RUSH_FINDS = 11.5;
+    static final double RUSH_FINDS = 15.5;
     private static final double RUSH_REACH = 1.7;
+    private static final double RUSH_REACH_UP = 2.5;
     private static final double RUSH_REACH_WITH_LAG = 5.0;
     /** At the end of a leap: the server sees him a little behind his own screen. */
     private static final double LEAP_REACH = 2.4;
@@ -274,8 +275,9 @@ public final class SpecialAims {
         ServerPlayer player = patch.getOriginal();
         Vec3 from = cast.tookOff == null ? player.position() : cast.tookOff;
         // Somebody else who gets between them at the last moment does not take the blow from the one it is for.
-        Optional<SpecialPaths.Ahead> ahead = cast.part != SpecialCast.Part.NEW ? SpecialPaths.whoIsAhead(player, from, patch.getYRot(), RUSH_FINDS)
-            : Optional.ofNullable(cast.target).filter(LivingEntity::isAlive).flatMap(him -> SpecialPaths.isAhead(him, from, patch.getYRot(), RUSH_REACH));
+        Optional<SpecialPaths.Ahead> ahead = cast.part != SpecialCast.Part.NEW || cast.move != SpecialMove.AIR_KICK
+            ? SpecialPaths.whoIsAhead(player, from, patch.getYRot(), RUSH_FINDS)
+            : Optional.ofNullable(cast.target).filter(him -> him.isAlive() && Math.abs(him.getY() - player.getY()) < RUSH_REACH_UP).flatMap(him -> SpecialPaths.isAhead(him, from, patch.getYRot(), RUSH_REACH));
         ahead.filter(there -> player.hasLineOfSight(there.who())).ifPresent(there -> {
             double left = there.blocks() - player.position().subtract(from).dot(SpecialPaths.ahead(patch.getYRot()));
             boolean lastTick = patch.getAnimator().getPlayerFor(null).getElapsedTime() >= phase.contact - ONE_TICK;

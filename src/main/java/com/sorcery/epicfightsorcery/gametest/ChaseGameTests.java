@@ -601,16 +601,23 @@ public final class ChaseGameTests {
         return new Stormed(from, freeAt, blows, aboveTheFloor, bounced, laidDown, punched, diedOf);
     }
 
+    private static final int NEVER = -1;
+    /** The tick in which he stands again after the flip. */
+    private static final int LANDED = 21;
+    /** The key is down when he pushes off. */
+    private static final int BEFORE = -2;
     /** From here he pushes off, backwards to the beginning of the runway, and forward again to its end. */
     private static final Vec3 PUSHES_OFF = SpecialMoveGameTests.RUNWAY.add(0.0, 0.0, 6.0);
 
     /**
      * What came of a push off the enemy. The places are blocks along the runway, from where he pushed off.
      *
+     * @param rushedAt the tick in which the rush began, 0 without one
+     * @param apart    blocks between the two when its fist met him
      * @param went the rush up to the enemy, tick by tick: seconds in the clip, his place, the enemy's
      */
     private record Rushed(boolean far, boolean rushed, boolean missed, double flippedTo, double end, double toHisRight, boolean thrown,
-                          boolean freeBefore, int blows, float focusLeft, double fell, List<String> went) {}
+                          boolean freeBefore, int blows, float focusLeft, double fell, int rushedAt, double apart, List<String> went) {}
 
     /** What the enemy does while the Trickster gathers for the rush. */
     private enum Meanwhile { STAYS, WALKS_AWAY }
@@ -645,6 +652,26 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
+    /**
+     * Focus pressed in the middle of the flip, after a plain kick, and here both go where their ways take them: he comes back at him from four blocks behind,
+     * and the enemy, who would have glided on, is held, reached and thrown. The rush begins as soon as he has landed, and the fist is really at him.
+     */
+    @GameTest(template = "empty")
+    public static void theLongRushOutOfAPlainFlipReachesHim(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, 26, null);
+        for (int pressedAt : new int[] {8, 10, 14, 18, 26}) {
+            Rushed late = pushOff(helper, StyleStep.MASTERY, 1.0F, pressedAt, Meanwhile.STAYS);
+            if (late.far() || !late.rushed() || late.missed() || late.flippedTo() < -4.7 || late.blows() != 2 || !late.thrown() || late.rushedAt() > Math.max(LANDED, pressedAt) + 2 || late.apart() > 3.0
+                    || Math.abs(late.focusLeft() - 1.0F / 3.0F) > 0.002F) {
+                wrong.add("pressed in tick " + pressedAt + ": " + late);
+            }
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 26, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
     /** With nobody left there he flies on, falls and slides; an edge or a wall on his way stops him. */
     @GameTest(template = "empty")
     public static void aLongRushAtNobodyRollsOnAndStopsAtEdgesAndWalls(GameTestHelper helper) {
@@ -673,12 +700,17 @@ public final class ChaseGameTests {
     }
 
     private static Rushed pushOff(GameTestHelper helper, StyleStep step, float focus, boolean energy, Meanwhile meanwhile) {
+        return pushOff(helper, step, focus, energy ? BEFORE : NEVER, meanwhile);
+    }
+
+    /** @param pressedAt the tick of the flip in which the energy key goes down */
+    private static Rushed pushOff(GameTestHelper helper, StyleStep step, float focus, int pressedAt, Meanwhile meanwhile) {
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_rush");
         ServerPlayer player = patch.getOriginal();
         SorceryPlayers.get(player).setStyleStep(step);
         SorceryPlayers.get(player).setFocus(focus);
         TestPlayers.letTheEnergyKeyGo(player);
-        FocusCharge.setKeyHeld(player, energy);
+        FocusCharge.setKeyHeld(player, pressedAt == BEFORE);
         player.setPos(PUSHES_OFF);
         patch.preTick();
         Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0);
@@ -688,13 +720,13 @@ public final class ChaseGameTests {
         husk.setPos(PUSHES_OFF.add(0.0, 0.0, NEAR));
         husk.setOnGround(true);
         Rushed seen = SpecialMoveGameTests.withItsWay(SorcerySpecials.CHASE_OFF,
-            () -> SpecialMoveGameTests.withItsWay(SorcerySpecials.CHASE_OFF_FAR, () -> flipAndRush(patch, husk, meanwhile)));
+            () -> SpecialMoveGameTests.withItsWay(SorcerySpecials.CHASE_OFF_FAR, () -> flipAndRush(patch, husk, pressedAt, meanwhile)));
         husk.discard();
         leave(patch);
         return seen;
     }
 
-    private static Rushed flipAndRush(ServerPlayerPatch patch, Mob husk, Meanwhile meanwhile) {
+    private static Rushed flipAndRush(ServerPlayerPatch patch, Mob husk, int pressedAt, Meanwhile meanwhile) {
         ServerPlayer player = patch.getOriginal();
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
         SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
@@ -706,10 +738,15 @@ public final class ChaseGameTests {
         boolean thrown = false;
         boolean freeBefore = false;
         int blows = 0;
+        int rushedAt = 0;
+        double apart = -1.0;
         List<String> went = new ArrayList<>();
         SpecialMoves.start(patch, SpecialMove.CHASE_OFF);
         for (int tick = 0; tick < 2 * MORE_TICKS_THAN_ANY_CLIP; tick++) {
             float health = husk.getHealth();
+            if (tick == pressedAt) {
+                FocusCharge.setKeyHeld(player, true);
+            }
             patch.preTick();
             if (playing.getRealAnimation().get() instanceof PhasedClip && playing.getRealAnimation().get() instanceof ActionAnimation clip) {
                 traveller.go(patch, clip);
@@ -718,6 +755,8 @@ public final class ChaseGameTests {
             blows += husk.getHealth() < health ? 1 : 0;
             far |= plays(patch, SorcerySpecials.CHASE_OFF_FAR);
             rushed |= plays(patch, SorcerySpecials.CHASE_RUSH);
+            rushedAt = rushed && rushedAt == 0 ? tick : rushedAt;
+            apart = blows == 2 && apart < 0.0 ? husk.position().subtract(player.position()).horizontalDistance() : apart;
             missed |= plays(patch, SorcerySpecials.CHASE_RUSH_MISS);
             if (plays(patch, SorcerySpecials.CHASE_RUSH) && blows == 1) {
                 went.add(String.format(Locale.ROOT, "%.2f: %.1f/%.1f", playing.getElapsedTime(), player.getZ() - PUSHES_OFF.z, husk.getZ() - PUSHES_OFF.z));
@@ -736,7 +775,7 @@ public final class ChaseGameTests {
         }
         // He looks along +z, so his right is -x.
         return new Rushed(far, rushed, missed, flippedTo, player.getZ() - PUSHES_OFF.z, PUSHES_OFF.x - husk.getX(), thrown, freeBefore, blows,
-            SorceryPlayers.get(player).getFocus(), PUSHES_OFF.y - lowest, went);
+            SorceryPlayers.get(player).getFocus(), PUSHES_OFF.y - lowest, rushedAt, apart, went);
     }
 
     /** Where the slow chases are played. They take seconds, so they keep away from the places of the tests that take one tick. */

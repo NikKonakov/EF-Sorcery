@@ -220,6 +220,18 @@ public final class SpecialEffects {
         target.hurtMarked = true;
     }
 
+    /** He flies already: slows him so that he comes down no further than so many blocks from the player. */
+    static void comesDownWithin(ServerPlayer player, LivingEntity target, float blocks) {
+        Vec3 flies = target.getDeltaMovement();
+        double above = target.onGround() ? 0.0 : FloorWave.floorUnder(player, target.position(), DEPTH).map(floor -> target.getY() - floor.y).orElse(DEPTH);
+        double way = flies.horizontalDistance() * KillingBlowRules.blocksForTheSpeed(flies.y, target.getGravity(), above);
+        double left = Math.max(0.0, blocks - target.position().subtract(player.position()).horizontalDistance());
+        if (way > left) {
+            target.setDeltaMovement(flies.multiply(left / way, 1.0, left / way));
+            target.hurtMarked = true;
+        }
+    }
+
     /** Weight and resistance count for the way up as Epic Fight counts them for the way back. */
     private static double liftSpeed(LivingEntity target, HurtableEntityPatch<?> patch, SpecialHit hit) {
         return FightingStyleRules.liftSpeed(SorceryConfig.SPECIAL.lift(hit), target.getGravity()) * Math.min(1.0, FightingStyleRules.REFERENCE_WEIGHT / patch.getWeight())

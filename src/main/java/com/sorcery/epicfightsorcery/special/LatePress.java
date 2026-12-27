@@ -69,10 +69,10 @@ public final class LatePress {
 
     /**
      * How many times the usual price it is. Only a leap of the Trickster has a price that can grow: every other special takes all of the Focus at this
-     * step. His push-off needs two leaps already.
+     * step. His push-off needs two leaps already; where only the rush out of it was called, that one costs more.
      */
     static float times(SpecialCast cast) {
-        return cast.askedInTime || cast.move == null || !cast.move.isLeap() || cast.move == SpecialMove.CHASE_OFF ? 1.0F
+        return cast.askedInTime || cast.move == null || !cast.move.isLeap() || cast.move == SpecialMove.CHASE_OFF && !cast.rushIsLate ? 1.0F
             : SorceryConfig.STRENGTHENED.lateCostsTimes.get().floatValue();
     }
 }

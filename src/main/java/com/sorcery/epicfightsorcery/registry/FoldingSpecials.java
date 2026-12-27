@@ -64,6 +64,10 @@ public final class FoldingSpecials {
 
     /** In {@link SorcerySpecials#CHASE_OFF_FAR}: {@link SorcerySpecials#CHASE_RUSH} begins with this picture. */
     public static final float RUSH_BEGINS = 0.830F;
+    /** In {@link SorcerySpecials#CHASE_OFF}: he stands. After a hit he would stay there for half a second, so the rush begins here, in the same pose. */
+    public static final float LANDS_FROM_THE_FLIP = 0.810F;
+    /** Whoever has glided away from a plain flip is up to so many blocks further off than any other leap goes after somebody. */
+    private static final float RUSH_CATCHES_UP = 6.0F;
     /** In {@link SorcerySpecials#CHASE_RUSH}: off the floor; the fist is at the enemy; and past him, where {@link SorcerySpecials#CHASE_RUSH_MISS} goes on. */
     public static final float RUSH_TAKES_OFF = 0.620F;
     /** The air is heard while his weight is still going forward, or half of it would be over when he arrives. */
@@ -295,7 +299,7 @@ public final class FoldingSpecials {
             strike(timing, 0.0F, RUSH_TAKES_OFF, RUSH_STRIKES, fist(body().toolR))).untouchable(Untouchable.ALL_OF_IT);
         rush.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.jumpsAfter(
-                new SpecialPaths.OffTheFloor(RUSH_TAKES_OFF, RUSH_ARRIVES), RUSH_ARRIVES, 0.93F, SorceryConfig.SPECIAL::chaseCatchUp))
+                new SpecialPaths.OffTheFloor(RUSH_TAKES_OFF, RUSH_ARRIVES), RUSH_ARRIVES, 0.93F, () -> SorceryConfig.SPECIAL.chaseCatchUp() + RUSH_CATCHES_UP))
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         rush.addEvents(AnimationEvent.InTimeEvent.create(RUSH_IS_HEARD, Animations.ReusableSources.PLAY_SOUND, AnimationEvent.Side.SERVER)
             .params(SorcerySounds.SWING_RUSH.get()));

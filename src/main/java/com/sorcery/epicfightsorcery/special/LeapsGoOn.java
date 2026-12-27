@@ -17,7 +17,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * With the energy key on, the next leap of the Trickster's chase comes by itself once the leap before it has landed (the author: whoever has pressed Focus
  * "does not have to confirm that he wants to go on attacking"). It is the leap that the special key would give at that moment, with the same price and the
  * same rest. The key let go, a dodge, a block or a hit holds it back. After the kick from behind and the headbutt he has two ways to go on, so there he
- * chooses, and the long rush has never asked.
+ * chooses, and after the push-off it is the long rush that comes ({@link TricksterForms.RushesBack}).
  * <p>
  * Server only. Switched off, every leap waits for the special key.
  */
@@ -90,11 +90,12 @@ public final class LeapsGoOn {
     /** Whom the next leap is for: the next enemy after a kill, or whom this leap has met. Null: he chooses himself. */
     @Nullable
     private static LivingEntity whom(ServerPlayer player, SpecialCast cast) {
-        // The long rush out of a push-off is what follows it, and nothing comes after that.
-        if (!ChaseRules.goesOnByItself(cast.move) || cast.flipsFar) {
+        ChaseState chase = Chasing.of(player);
+        // The long rush is what follows a push-off, and nothing comes after that. When the kick has killed, the next enemy waits instead.
+        boolean isAPushOff = cast.move == SpecialMove.CHASE_OFF && !cast.flipsFar && chase.nextEnemy().isPresent();
+        if (!isAPushOff && !ChaseRules.goesOnByItself(cast.move)) {
             return null;
         }
-        ChaseState chase = Chasing.of(player);
         if (chase.nextEnemy().isPresent()) {
             return player.level().getEntity(chase.nextEnemy().getAsInt()) instanceof LivingEntity next && next.isAlive() ? next : null;
         }

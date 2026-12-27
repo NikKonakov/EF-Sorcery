@@ -206,6 +206,12 @@ public final class ChaseState {
         return now > nextEnemyUntil;
     }
 
+    /** What follows has been decided without the special key, and the key gives no other leap any more. */
+    void nothingElseFollows() {
+        next = null;
+        anew = null;
+    }
+
     /** Has he had the leaps of this chase that need no Focus? A chase that is over counts for nothing. */
     boolean isPastThePlainOnes(long now, ChaseRules.Limits limits) {
         settle(now, limits);

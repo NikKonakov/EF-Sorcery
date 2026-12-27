@@ -70,6 +70,9 @@ public final class SpecialMoves {
 
     /** How far ahead somebody may stand for the long rush, when the push-off has left nobody to go back to. */
     private static final double RUSH_LOOKS = 11.0;
+    /** Seconds after the picture out of which the rush is drawn in which it still fits, and the blending when it begins later. */
+    private static final float RUSH_NEEDS_NO_BLEND = 0.06F;
+    private static final float RUSH_BLENDS = 0.10F;
     /** Whoever blocks the cartwheel is shoved aside with his guard up, by this part of the throw. */
     private static final float SHOVES_A_GUARD = 0.4F;
 
@@ -505,13 +508,13 @@ public final class SpecialMoves {
             } else {
                 Ramming.throwAhead(patch, cast);
             }
-        } else if (cast.part == SpecialCast.Part.MOVE && cast.flipsFar && cast.touched && !cast.rushAsked && time >= FoldingSpecials.RUSH_BEGINS - 0.001F) {
+        } else if (cast.part == SpecialCast.Part.MOVE && cast.flipsFar && cast.touched && !cast.rushAsked && time >= rushBegins(cast) - 0.001F) {
             cast.rushAsked = true;
             LivingEntity enemy = whomToRushAt(patch, cast, hit);
-            if (enemy != null && Chasing.canPayTheRush(player)) {
-                beginRush(patch, cast, enemy);
+            if (enemy != null && StrengthenedForm.price(player, cast) > 0.0F) {
+                beginRush(patch, cast, enemy, time);
             } else if (enemy != null) {
-                SpecialCharge.tellsOfTooLittle(player, SpecialCharge.needed(player, cast.move), 0.0F);
+                SpecialCharge.tellsOfTooLittle(player, SpecialCharge.needed(player, cast), 0.0F);
             }
         } else if (jumpsOnSomebody) {
             AirDrop.jumps(patch, cast, time);
@@ -554,6 +557,17 @@ public final class SpecialMoves {
         LeapsGoOn.tick(patch, cast);
     }
 
+    /** Is one of those alive whom the blow of this part has met, or who has stopped it? */
+    static boolean hasMetSomebodyAlive(ServerPlayer player, SpecialCast cast) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        return patch != null && Stream.concat(patch.getCurrentlyActuallyHitEntities().stream(), cast.blockers.stream()).anyMatch(LivingEntity::isAlive);
+    }
+
+    /** Seconds in the flip that plays at which the rush begins. */
+    static float rushBegins(SpecialCast cast) {
+        return cast.rushesOutOfTheShortFlip ? FoldingSpecials.LANDS_FROM_THE_FLIP : FoldingSpecials.RUSH_BEGINS;
+    }
+
     /** Whom the push-off has met; when it has killed him, whoever stands on the line behind him. Null: he stays where he landed. */
     @Nullable
     private static LivingEntity whomToRushAt(ServerPlayerPatch patch, SpecialCast cast, List<LivingEntity> hit) {
@@ -564,15 +578,21 @@ public final class SpecialMoves {
     }
 
     /** The far flip has landed: he draws his fist back, the floor breaks, and he is back at the enemy. A leap of its own, with its own price. */
-    private static void beginRush(ServerPlayerPatch patch, SpecialCast cast, LivingEntity enemy) {
+    private static void beginRush(ServerPlayerPatch patch, SpecialCast cast, LivingEntity enemy, float time) {
         ServerPlayer player = patch.getOriginal();
         cast.next(SpecialCast.Part.RUSH);
         cast.focusSpent = false;
+        // A plain kick may have gone on with the series. The rush throws him away.
+        cast.extendsTheSeries = false;
         cast.tookOff = player.position();
         cast.laysDown = Chasing.leapBegins(player, SpecialMove.CHASE_OFF, true);
         player.resetFallDistance();
-        // Its first picture is the one of the flip he is in, so nothing is blended.
-        patch.playAnimationInstantly(SorcerySpecials.CHASE_RUSH);
+        // Its first picture is the one of the flip he is in, so nothing is blended, unless the Focus came when he was already getting up.
+        if (time < rushBegins(cast) + RUSH_NEEDS_NO_BLEND) {
+            patch.playAnimationInstantly(SorcerySpecials.CHASE_RUSH);
+        } else {
+            patch.playAnimationSynchronized(SorcerySpecials.CHASE_RUSH, RUSH_BLENDS);
+        }
         patch.setModelYRot(SpecialPaths.yawTo(player, enemy), true);
         // The list still holds whom the push-off has hit until the rush's own strike begins.
         patch.removeHurtEntities();
@@ -642,7 +662,7 @@ public final class SpecialMoves {
             case NEW -> cast.form.clip;
             case MISSED -> missOf(cast).orElseThrow().clip();
             default -> cast.air != null ? AirDrop.clipOf(cast) : cast.near != null ? cast.near
-                : cast.flipsFar ? SorcerySpecials.CHASE_OFF_FAR : cast.outOfARun ? SorcerySpecials.CHASE_RUN
+                : cast.flipsFar && !cast.rushesOutOfTheShortFlip ? SorcerySpecials.CHASE_OFF_FAR : cast.outOfARun ? SorcerySpecials.CHASE_RUN
                 : cast.toTheLeft ? SpecialClips.leftOf(cast.move).orElseThrow()
                 : cast.hopsUp ? SorcerySpecials.CHASE_STORM_HOP
                 : cast.move == SpecialMove.COUNTER_BARRAGE ? SorcerySpecials.COUNTER_STANCES.get(cast.stance) : SpecialClips.firstOf(cast.move);

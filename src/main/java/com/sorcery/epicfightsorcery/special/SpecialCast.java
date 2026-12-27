@@ -126,6 +126,10 @@ public final class SpecialCast {
     boolean toTheLeft;
     /** The Trickster pushes off with energy, and the Focus holds a second share: the flip goes further, a clip of its own, and the rush follows. */
     boolean flipsFar;
+    /** Focus was pressed after his foot had left the enemy: the flip stays the short one, and the rush follows all the same. */
+    boolean rushesOutOfTheShortFlip;
+    /** And the kick had landed by then, so the rush alone is paid, at the price of a late press. */
+    boolean rushIsLate;
     /** Whom this leap has met, and for how many ticks the next one could have begun by itself ({@link LeapsGoOn}). */
     @Nullable LivingEntity met;
     int couldGoOnFor;

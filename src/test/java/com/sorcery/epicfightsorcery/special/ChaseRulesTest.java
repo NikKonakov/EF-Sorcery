@@ -83,11 +83,11 @@ class ChaseRulesTest {
         }
     }
 
-    /** After the kick from behind and the headbutt he has a hit and a leap to choose from, so these wait for him. */
+    /** After the kick from behind and the headbutt he has a hit and a leap to choose from, so these wait for him. After the push-off comes the long rush. */
     @Test
     void onlyWhereTheKeyGivesOneThingTheNextLeapNeedsNoPress() {
-        assertTrue(ChaseRules.goesOnByItself(SpecialMove.CHASE_FORWARD) && ChaseRules.goesOnByItself(SpecialMove.CHASE_OFF) && ChaseRules.goesOnByItself(SpecialMove.CHASE_STORM));
-        for (SpecialMove move : new SpecialMove[] {SpecialMove.CHASE_ROUND, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STOMP}) {
+        assertTrue(ChaseRules.goesOnByItself(SpecialMove.CHASE_FORWARD) && ChaseRules.goesOnByItself(SpecialMove.CHASE_STORM));
+        for (SpecialMove move : new SpecialMove[] {SpecialMove.CHASE_ROUND, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STOMP, SpecialMove.CHASE_OFF}) {
             assertFalse(ChaseRules.goesOnByItself(move), move.id());
         }
     }

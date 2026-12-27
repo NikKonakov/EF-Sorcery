@@ -251,9 +251,16 @@ final class TricksterForms {
 
     /**
      * Only for the press: the long rush that follows has its own rules ({@link ChaseRules#rushFollows}), and the kick itself carries its energy as a late second
-     * impact. Until that kick lands the flip and the farther one with the rush look the same, so Focus may still be pressed.
+     * impact. Until that kick lands the flip and the farther one with the rush look the same. Pressed later, Focus still brings the rush, out of the short flip:
+     * the kick was a plain one, and only the rush is paid, as late ({@link LatePress#times}).
      */
     static final class RushesBack extends StrengthenedForm {
+        /** Seconds before the end of the flip up to which a press counts. The rush begins a tick later. */
+        private static final float LAST_PRESS = 0.10F;
+        private static final float TICK = 0.05F;
+        /** The enemy of a plain kick has been stopped for the rush. */
+        private boolean hasStoppedHim;
+
         @Override
         void takesOver(ServerPlayerPatch patch, SpecialCast cast) {
             stepsBack = true;
@@ -261,19 +268,63 @@ final class TricksterForms {
 
         @Override
         boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
-            // His foot cannot meet anybody yet. A clip that changes later would strike anew.
-            return beforeTheLastBlow && !cast.laysDown && cast.hits == 0 && timeWhenItComes(player, cast) < SorcerySpecials.CHASE_OFF.get().phases[0].preDelay;
+            // Whoever lies on the floor cannot be struck, and after a kill the next leap is for the next enemy.
+            if (cast.part != SpecialCast.Part.MOVE || cast.laysDown || Chasing.of(player).nextEnemy().isPresent()) {
+                return false;
+            }
+            return beforeTheLastBlow || cast.touched && SpecialMoves.hasMetSomebodyAlive(player, cast) && timeWhenItComes(player, cast) - comesIn * TICK < SorcerySpecials.CHASE_OFF.get().getTotalTime() - LAST_PRESS;
+        }
+
+        /** He draws the fist back for more than half a second before he springs off, so the rush need not wait for the Focus that is on its way. */
+        @Override
+        boolean waitsAfterTheBlow() {
+            return true;
         }
 
         @Override
         float needs(ServerPlayer player, SpecialCast cast) {
-            return Chasing.neededForTheRush();
+            return cast.touched ? Math.min(1.0F, SorceryConfig.SPECIAL.chaseLimits().focusShare() * SorceryConfig.STRENGTHENED.lateCostsTimes.get().floatValue())
+                : Chasing.neededForTheRush();
+        }
+
+        @Override
+        void tick(ServerPlayerPatch patch, SpecialCast cast, float time) {
+            comesIn = 0;
+            boolean isCalled = cast.focusComesIn > 0 || cast.rushesOutOfTheShortFlip;
+            if (isCalled && !hasStoppedHim && cast.touched && isInTime(patch.getOriginal(), cast, false)) {
+                hasStoppedHim = true;
+                Chasing.theRushFollows(patch.getOriginal());
+                stopsHim(patch, time);
+            }
+            if (!on && cast.focusComesIn > 0 && time >= FoldingSpecials.LANDS_FROM_THE_FLIP - TICK && isInTime(patch.getOriginal(), cast, false)) {
+                on = true;
+                pressedLate = true;
+                cast.withEnergy = true;
+                isPressedLate(patch, cast);
+            }
+        }
+
+        /** Whoever staggers from the plain kick glides five or six blocks and is free before the rush arrives. From here on the floor brakes him, and he is held. */
+        private static void stopsHim(ServerPlayerPatch patch, float time) {
+            float seconds = SpecialBlows.untilTheRush(patch, SorcerySpecials.CHASE_OFF.get(), time, FoldingSpecials.LANDS_FROM_THE_FLIP);
+            for (LivingEntity him : List.copyOf(patch.getCurrentlyActuallyHitEntities())) {
+                if (him.isAlive() && !Stuns.isKnockedDown(him)) {
+                    HoldStun.goesOn(patch.getOriginal(), him, seconds);
+                    Stuns.staggerNear(him, SpecialHit.CHASE_OFF.stunSeconds());
+                }
+            }
         }
 
         @Override
         void isPressedLate(ServerPlayerPatch patch, SpecialCast cast) {
             float time = SpecialMoves.timeIn(patch, SpecialMoves.clipOf(cast));
             cast.flipsFar = true;
+            // From here on his foot meets somebody, or has. A clip that changes now would strike anew.
+            cast.rushesOutOfTheShortFlip = cast.touched || time >= SorcerySpecials.CHASE_OFF.get().phases[0].preDelay;
+            cast.rushIsLate = cast.touched && !cast.askedInTime;
+            if (cast.rushesOutOfTheShortFlip) {
+                return;
+            }
             cast.leavesOut = time;
             // The same drawing up to here: it goes on where he is.
             patch.playAnimationSynchronized(SpecialMoves.clipOf(cast), -time);

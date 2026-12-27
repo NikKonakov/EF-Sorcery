@@ -311,11 +311,11 @@ public final class TricksterFormGameTests {
         FormFight.done(helper, wrong);
     }
 
-    /** Focus pressed as he jumps at him still counts, for the price of both, and pressed after the kick it does not. */
+    /** Focus pressed as he jumps at him brings the farther flip. Pressed after the kick the flip stays as it is, and the rush comes out of it for the same price. */
     @GameTest(template = "empty")
-    public static void focusStillCountsUntilHeKicksHimselfOff(GameTestHelper helper) {
+    public static void focusCountsInTheWholeFlip(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        for (int pressedAt : new int[] {3, 14}) {
+        for (int pressedAt : new int[] {3, 7, 10, 14}) {
             FormFight fight = fight(helper);
             TestPlayers.letTheEnergyKeyGo(fight.player);
             PushedOff seen = PushedOff.of(fight, tick -> {
@@ -325,10 +325,9 @@ public final class TricksterFormGameTests {
                 // A stand-in stays where he is, so the one he kicks has to stay too, or the rush would not reach him.
                 staysNear(fight);
             });
-            boolean early = pressedAt == 3;
             float left = 1.0F - Chasing.neededForTheRush();
-            fight.isOver("pressed in tick " + pressedAt + " " + seen, seen.far() == early && seen.rushed() == early
-                && (early ? Math.abs(fight.focus() - left) < CLOSE : fight.focus() > 1.0F - CLOSE), wrong);
+            fight.isOver("pressed in tick " + pressedAt + " " + seen, seen.far() == (pressedAt == 3) && seen.rushed() && fight.losses.getFirst().size() == 2
+                && Math.abs(fight.focus() - left) < CLOSE, wrong);
         }
         FormFight.done(helper, wrong);
     }
@@ -385,35 +384,57 @@ public final class TricksterFormGameTests {
         FormFight.done(helper, wrong);
     }
 
+    /** How he plays: the energy key, and nothing else, in the middle of the flip. */
+    private enum InTheFlip { HOLDS, TAPS, TAPS_WITH_THE_WIND_UP, TAPS_AND_THE_FOCUS_IS_ENDLESS, TAPS_AT_A_FULL_GAUGE, HAS_THE_FOCUS_OF_ONE_LEAP, HAS_KILLED_HIM, PRESSES_NOTHING }
+
     /**
-     * The author: at the backflip the ring for the Focus is there, he presses Focus, and nothing follows. A push off without Focus opens the next leap for
-     * the key, and the press alone brings it: he is back at the enemy. It is seen on him from the press on.
+     * The author: "I press only the key of the Focus, in the middle of the flip backwards. The follow-up should come, and it does not." The leap forward came
+     * in its place, by itself. It is the long rush in every case, the ring takes the press at once, and no other leap ever follows. With nobody left to rush at, the ring stays closed.
      */
     @GameTest(template = "empty")
-    public static void focusPressedInTheFlipBringsHimBack(GameTestHelper helper) {
+    public static void focusPressedInTheFlipBringsTheLongRush(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        for (boolean presses : new boolean[] {true, false}) {
+        for (InTheFlip he : InTheFlip.values()) {
             FormFight fight = fight(helper);
-            fight.with(EntityType.HUSK, NEAR, 0.0);
+            if (he == InTheFlip.TAPS_AT_A_FULL_GAUGE) {
+                fight.withAFullGauge();
+            }
+            SorceryConfig.STRENGTHENED.focusComesSeconds.set(he == InTheFlip.TAPS_WITH_THE_WIND_UP ? 0.25 : 0.0);
             TestPlayers.letTheEnergyKeyGo(fight.player);
             LeapsGoOn.switchForTest(fight.player, true);
+            boolean presses = he != InTheFlip.PRESSES_NOTHING;
+            boolean rushes = presses && he != InTheFlip.HAS_THE_FOCUS_OF_ONE_LEAP && he != InTheFlip.HAS_KILLED_HIM;
+            int[] pressedAt = {0};
             boolean[] seen = {false, false, false};
-            boolean[] pressed = {false};
-            fight.starts(SpecialMove.CHASE_OFF).goesOn(TICKS, tick -> {
+            PushedOff flip = PushedOff.of(fight, tick -> {
                 staysNear(fight);
-                seen[2] |= plays(fight.patch, SorcerySpecials.CHASE_FORWARD);
-                if (pressed[0] && !seen[2]) {
+                if (he == InTheFlip.HAS_KILLED_HIM && tick == 1) {
+                    fight.mobs.getFirst().setHealth(0.5F);
+                }
+                seen[2] |= plays(fight.patch, SorcerySpecials.CHASE_FORWARD) || plays(fight.patch, SorcerySpecials.CHASE_UP);
+                if (pressedAt[0] > 0 && plays(fight.patch, SorcerySpecials.CHASE_OFF)) {
                     seen[0] |= Chasing.keyCountsInTheSpecial(fight.player);
-                    seen[1] |= FocusSignals.shown(fight.player) == EnergyShown.NEXT_BLOW;
+                    // Blue while the Focus is on its way, violet from then on.
+                    seen[1] |= FocusSignals.shown(fight.player) != EnergyShown.NONE;
                 }
-                if (presses && !pressed[0] && !fight.losses.getFirst().isEmpty()) {
-                    pressed[0] = true;
+                if (he == InTheFlip.TAPS_AND_THE_FOCUS_IS_ENDLESS) {
+                    SorceryPlayers.get(fight.player).setFocus(1.0F);
+                } else if (he == InTheFlip.HAS_THE_FOCUS_OF_ONE_LEAP && !seen[2]) {
+                    SorceryPlayers.get(fight.player).setFocus(0.4F);
+                }
+                // After the kick, as he turns over.
+                if (presses && pressedAt[0] == 0 && !fight.losses.getFirst().isEmpty() && tick >= 9) {
+                    pressedAt[0] = tick;
                     FocusCharge.setKeyHeld(fight.player, true);
+                } else if (pressedAt[0] > 0 && tick == pressedAt[0] + 2 && he != InTheFlip.HOLDS) {
+                    FocusCharge.setKeyHeld(fight.player, false);
                 }
-            }, () -> seen[2]);
+            });
             LeapsGoOn.switchForTest(fight.player, false);
-            fight.isOver("presses " + presses + ": the ring takes it " + seen[0] + ", blue on him " + seen[1] + ", the leap comes " + seen[2],
-                seen[0] == presses && seen[1] == presses && seen[2] == presses, wrong);
+            SorceryConfig.STRENGTHENED.focusComesSeconds.set(0.0);
+            fight.isOver(he + " in tick " + pressedAt[0] + ": " + flip + ", the ring takes it " + seen[0] + ", seen on him " + seen[1] + ", another leap " + seen[2],
+                !flip.far() && flip.rushed() == rushes && !seen[2] && seen[0] == rushes && seen[1] == rushes && fight.losses.getFirst().size() >= 2 == rushes
+                    && flip.tooLittle() > 0.0F == (he == InTheFlip.HAS_THE_FOCUS_OF_ONE_LEAP), wrong);
         }
         FormFight.done(helper, wrong);
     }

@@ -474,6 +474,10 @@ final class BrawlerForms {
                 HoldStun.throwTakenBack(met);
                 isKickedOff(patch, StepInSpecials.kickedOffSince((now(patch.getOriginal()) - landedAt) / 20.0F));
             }
+            if (cast.struck.stream().noneMatch(struck -> struck.target() == met)) {
+                // He flies already, as far as an ordinary kick sends him.
+                SpecialEffects.comesDownWithin(patch.getOriginal(), met, SENT_OFF + 1.0F);
+            }
         }
 
         /** In place of the fall onto his back. @return false for whoever has no body for it: then he flies as from the ordinary kick */

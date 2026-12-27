@@ -8,7 +8,6 @@ import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
-import com.sorcery.epicfightsorcery.registry.FoldingSpecials;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
@@ -316,9 +315,7 @@ public final class SpecialBlows {
             return clip.clock(patch).after(BlowOutcome.HIT).secondsBetween(time, clip.getTotalTime());
         }
         if (cast.flipsFar && cast.part == SpecialCast.Part.MOVE) {
-            SpecialAnimation rush = SorcerySpecials.CHASE_RUSH.get();
-            return clip.clock(patch).after(BlowOutcome.HIT).secondsBetween(time, FoldingSpecials.RUSH_BEGINS)
-                + rush.clock(patch).after(BlowOutcome.MISSED).secondsUntil(rush.phases[0].contact);
+            return untilTheRush(patch, clip, time, SpecialMoves.rushBegins(cast));
         }
         if (cast.move.isLeap()) {
             // The key gives the next one until this clip is over, and after a hit he stands a while in it.
@@ -329,6 +326,13 @@ public final class SpecialBlows {
         }
         float newPart = Strengthened.untilTheNewPart(patch, cast, time);
         return newPart > 0.0F ? newPart : clip.untilNextBlow(patch, time);
+    }
+
+    /** Seconds from this moment of the flip until the fist of the long rush out of it can meet somebody. */
+    static float untilTheRush(ServerPlayerPatch patch, SpecialAnimation flip, float time, float begins) {
+        SpecialAnimation rush = SorcerySpecials.CHASE_RUSH.get();
+        return flip.clock(patch).after(BlowOutcome.HIT).secondsBetween(time, Math.max(time, begins))
+            + rush.clock(patch).after(BlowOutcome.MISSED).secondsUntil(rush.phases[0].contact);
     }
 
     /**
