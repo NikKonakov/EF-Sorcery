@@ -911,7 +911,7 @@ public final class SorceryData {
 
     /**
      * What the player's own client is told whenever it changes: the view without the progress part.
-     * The three values that are not stored here, the stance, the energy that is seen and "in combat", say no; the game adds
+     * The four values that are not stored here, the stance, the energy that is seen, "in combat" and the skill key, say no; the game adds
      * them ({@link SorceryView#withUnsaved}).
      */
     public SorceryView toUpdate() {

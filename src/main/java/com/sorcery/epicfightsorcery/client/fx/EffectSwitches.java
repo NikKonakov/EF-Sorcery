@@ -26,6 +26,9 @@ public final class EffectSwitches {
     public static final ClientSwitch FLASH = ClientSwitch.of("flash", "Black Flash", "Rings, bolts, black clots, the broken ground and the mark on whom it hit. Only the picture: the move itself is on the tab More");
     public static final ClientSwitch FLASH_VIEW = ClientSwitch.of("flashview", "Dark picture", "While a Black Flash holds the two they are black figures, and their own picture turns dark red");
     public static final ClientSwitch FLASH_GAUGE = ClientSwitch.of("bolts", "Bolts of the gauge", "Black and red bolts in the corners and on the fists as the gauge of Black Flash fills");
+    public static final ClientSwitch ZONE_WINGS = ClientSwitch.of("zonewings", "Zone wings", "Black and red bolts on his back while the Zone lasts, one for each second that is left; a blow tears one away. Only the picture: the Zone itself is on the tab More");
+    /** Off for every player: to compare. So it is not one of {@link #ALL}. */
+    public static final ClientSwitch SMALL_OWN_WINGS = ClientSwitch.offUntilAsked("smallwings", "Small own wings", "The bolts of the Zone on your own back are smaller, so that they hide less of the enemy; other players still see them whole");
 
     public static final ClientSwitch SKILL_KEY = ClientSwitch.of("skillkey", "Skill key", "Violet forearms while the skill key is on and the bar holds the price of a skill");
     public static final ClientSwitch OUTBURST = ClientSwitch.of("outburst", "Outburst", "A ring of violet slabs that runs out of the floor to the edge of its reach. Only the picture, like all of this row: the skills themselves are on the tab More");
@@ -40,7 +43,7 @@ public final class EffectSwitches {
     public static final ClientSwitch DUST = ClientSwitch.offUntilAsked("dust", "Dust", "Epic Fight's grey smoke over a floor that cracks widely, as it was before. Off, only stones fly");
 
     /** Every one of them, for the two buttons that switch all at once. */
-    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, TIMED_HIT, DODGE, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_GAUGE,
+    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, TIMED_HIT, DODGE, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_GAUGE, ZONE_WINGS,
         SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME);
 
     /** Whether all of them are on, or all of them off. */

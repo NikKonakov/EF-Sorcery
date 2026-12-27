@@ -59,12 +59,14 @@ public final class SpecialFxClient {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
             SkillKeySign.onClientTick();
             AuraInMoves.onClientTick();
+            ZoneWings.onClientTick();
         });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             SteadyLook.forgetAll();
             DebtSigns.forgetAll();
             BlowLedAway.forgetAll();
             AuraInMoves.forgetAll();
+            ZoneWings.forgetAll();
         });
         modEventBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
             event.registerEntityRenderer(SorceryEntities.RUBBLE_STONE.get(), RubbleStoneRenderer::new));
