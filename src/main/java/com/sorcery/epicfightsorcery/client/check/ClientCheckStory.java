@@ -438,6 +438,14 @@ final class ClientCheckStory {
         check.letGo(ChargeKey.CHARGE);
         check.until("the longer Zone after a second Black Flash", 3 * SECOND, () -> secondsOfTheZone() > zoneBefore);
         blackFlashThrows();
+        meets();
+        blackFlashAtOneWhoStays("black-flash-goes-through");
+        // One Zone holds four of them: the fifth needs a new one.
+        check.command("sorcery test zone");
+        check.command("sorcery test zone");
+        meetsFree(FREE_ENEMY.formatted(A_RUN_AWAY));
+        check.command("attribute @e[type=epicfight_sorcery:cursed_husk,limit=1] minecraft:generic.knockback_resistance base set 1");
+        blackFlashAtOneWhoStays("black-flash-stays-in");
         check.command("sorcery test gauge");
         check.until("the end of the Zone", 40 * SECOND, () -> !SorceryPlayers.view(GAME.player).inZone());
         check.command("sorcery test camera");
@@ -450,24 +458,48 @@ final class ClientCheckStory {
 
     /** Once more, at an enemy who can be thrown: all others here have no will of their own, and such a body is never moved by a blow. */
     private void blackFlashThrows() {
-        meets(FREE_ENEMY.formatted(A_RUN_AWAY));
-        onTheServer("he has no will of his own", player -> player.level()
-            .getEntitiesOfClass(Husk.class, player.getBoundingBox().inflate(2.0 * A_RUN_AWAY)).forEach(Husk::removeFreeWill));
-        check.command("tp @e[type=epicfight_sorcery:cursed_husk,limit=1] 0.5 -60 " + NEAR + " 180 0");
-        check.pause(5);
-        check.hold(ChargeKey.CHARGE);
-        check.run("remembers his health", this::remember);
-        check.hold(ATTACK);
-        check.pause(LONG_PRESS);
-        check.letGo(ATTACK);
-        check.until("the sparks before it", 6 * SECOND, BlackFlashView::isGrey);
-        check.pictures("black-flash-comes");
+        meetsFree(FREE_ENEMY.formatted(A_RUN_AWAY));
+        beginsABlackFlash();
+        // Each spark stands for one tick only: so the ticks are slow until the last one is seen.
+        check.command("tick rate 4");
+        check.pictureOf("black-flash-first-spark", 6 * SECOND, BlackFlashView::isGrey);
+        check.pictureOf("black-flash-spark-on-paper", SECOND, BlackFlashView::isOnPaper);
+        check.pictureOf("black-flash-last-spark", SECOND, BlackFlashView::isOnBlack);
+        check.command("tick rate 20");
         check.until("the hit of black-flash-throws", 6 * SECOND, this::isStruck);
         check.letGo(ChargeKey.CHARGE);
         check.until("his flight", 4 * SECOND, () -> enemy() == null || enemy().distanceTo(GAME.player) > FLIES);
         check.pictures("black-flash-throws");
         check.pause(SECOND / 2);
         check.pictures("black-flash-throws-later");
+    }
+
+    /** And at two whom it does not throw: a body that nothing moves, such as the training dummy, and one that is too heavy. */
+    private void blackFlashAtOneWhoStays(String name) {
+        beginsABlackFlash();
+        check.until("the hit of " + name, 6 * SECOND, this::isStruck);
+        check.letGo(ChargeKey.CHARGE);
+        check.until("the picture stands", SECOND, BlackFlashView::isGrey);
+        check.until("the picture moves again", 4 * SECOND, () -> !BlackFlashView.isGrey());
+        check.pictures(name);
+        check.pause(SECOND / 2);
+        check.pictures(name + "-later");
+    }
+
+    private void meetsFree(String enemy) {
+        meets(enemy);
+        onTheServer("he has no will of his own", player -> player.level()
+            .getEntitiesOfClass(Husk.class, player.getBoundingBox().inflate(2.0 * A_RUN_AWAY)).forEach(Husk::removeFreeWill));
+        check.command("tp @e[type=epicfight_sorcery:cursed_husk,limit=1] 0.5 -60 " + NEAR + " 180 0");
+        check.pause(5);
+    }
+
+    private void beginsABlackFlash() {
+        check.hold(ChargeKey.CHARGE);
+        check.run("remembers his health", this::remember);
+        check.hold(ATTACK);
+        check.pause(LONG_PRESS);
+        check.letGo(ATTACK);
     }
 
     private void moves() {

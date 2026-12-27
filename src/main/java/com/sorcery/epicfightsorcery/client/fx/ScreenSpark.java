@@ -27,11 +27,11 @@ record ScreenSpark(double before, int fromTheEnd) {
 
     /**
      * @param count how many, 1 to {@link #MOST}
-     * @param lead  how many seconds before the blow the first one strikes; when so many do not fit into that time, it strikes earlier
+     * @param lead  how many seconds before the blow the first one strikes; when so many do not fit into that time, it strikes earlier, and one alone always strikes right before the blow
      */
     static List<ScreenSpark> plan(int count, double lead) {
         if (count == 1) {
-            return List.of(new ScreenSpark(Math.max(lead, LAST), 0));
+            return List.of(new ScreenSpark(LAST, 0));
         }
         double shortest = Math.pow(1.0 / (count - 1), HURRIES);
         double first = Math.max(lead, LAST + APART / shortest);
@@ -49,7 +49,7 @@ record ScreenSpark(double before, int fromTheEnd) {
         return fromTheEnd < 2;
     }
 
-    /** One bright picture and no more, however many sparks there are: several within a second are hard on the eyes. */
+    /** One bright picture and no more, however many sparks there are, and none for one alone: several within a second are hard on the eyes. */
     boolean isOnPaper() {
         return fromTheEnd == 1;
     }

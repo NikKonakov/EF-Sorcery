@@ -88,7 +88,9 @@ public final class SpecialFxClient {
             case FLOOR_CRACKED -> cracksUnderAFoot(level, payload);
             case FLOOR_BURSTS -> FlyingStones.at(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach(), payload.seed());
             case ENERGY_GATHERED -> Aura.gathers(payload.playerId());
-            case FLASH_THROWS -> BlackFlashEnd.flies(level.getEntity(payload.playerId()), struck(level, payload));
+            case FLASH_THROWS -> BlackFlashTrail.of(level.getEntity(payload.playerId()), struck(level, payload));
+            case FLASH_STAYS_IN -> BlackFlashStaysIn.in(struck(level, payload), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()));
+            case FLASH_GOES_THROUGH -> BlackFlashTrail.through(struck(level, payload), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.reach());
             case FLASH_BREAKS_GROUND -> BlackFlashEnd.breaksTheGround(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach());
             case FLASH_MARKS -> BlackFlashMark.on(struck(level, payload), payload.durationTicks());
             case NEW_STEP -> NewStepArrows.at(level.getEntity(payload.playerId()));

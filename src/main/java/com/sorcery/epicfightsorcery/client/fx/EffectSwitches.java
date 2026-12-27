@@ -32,9 +32,9 @@ public final class EffectSwitches {
     public static final ClientSwitch FLASH_GAUGE = ClientSwitch.of("bolts", "Bolts of the gauge", "Black and red bolts in the corners and on the fists as the gauge of Black Flash fills");
     public static final ClientSwitch FLASH_SIDES = ClientSwitch.of("sidebolts", "Bolts at the sides", "Lightning that strikes in from the left and right edge of your own picture, the more often the fuller the gauge of Black Flash is");
     public static final ClientSwitch FLASH_SPARKS = ClientSwitch.of("sparks", "Sparks before it", "Just before a Black Flash sparks strike over your whole picture, the last two with a hard picture of outlines. The game's own setting Hide Lightning Flashes takes them away and leaves the dark");
-    public static final ClientNumber SPARKS_COUNT = ClientNumber.of("sparkscount", "Sparks", "How many sparks strike over your picture before a Black Flash. One of them is bright, however many there are",
+    public static final ClientNumber SPARKS_COUNT = ClientNumber.of("sparkscount", "Sparks", "How many sparks strike over your picture before a Black Flash. From two on one of them is bright, never more",
         new UiDial.Range(1.0, ScreenSpark.MOST, 1.0, 3.0), number -> Integer.toString((int) number));
-    public static final ClientNumber SPARKS_BEFORE = ClientNumber.of("sparksbefore", "Begin before it", "How long before the blow the first spark strikes. Four or five need half a second and begin earlier by themselves",
+    public static final ClientNumber SPARKS_BEFORE = ClientNumber.of("sparksbefore", "Begin before it", "How long before the blow the first spark strikes. Three need a quarter of a second, four 0.4, five 0.55, and begin earlier by themselves; one alone always strikes right before it",
         new UiDial.Range(0.10, 0.80, 0.05, 0.30), number -> NumberText.twoDecimals((float) number) + " s");
     public static final ClientSwitch ZONE_WINGS = ClientSwitch.of("zonewings", "Zone wings", "Black and red bolts on his back while the Zone lasts, one for each second that is left; a blow tears one away. Only the picture: the Zone itself is on the tab More");
     /** Off for every player: to compare. So it is not one of {@link #ALL}. */

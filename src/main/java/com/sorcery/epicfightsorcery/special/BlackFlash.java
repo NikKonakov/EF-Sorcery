@@ -44,6 +44,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -431,26 +432,43 @@ public final class BlackFlash {
             LandingSound.tearsOff(cast, target, 0.0F);
             KillingBlow.throwDead(player, target, struck.pushedFrom(), FlashStrike.throwsFar(move.type()) ? (float) blocks : SorceryConfig.SPECIAL.push(struck.hit()),
                 LIFT, struck.hit().whenItKills());
-            if (FlashStrike.throwsFar(move.type())) {
-                SpecialFx.flashThrows(player, target);
-            }
+            ends(player, struck, move, !heavyBody, tuning);
             return;
         }
+        boolean flies = !heavyBody && thrown != null && !SpecialProtection.cannotBeBrokenOff(target);
         if (blocks > 0.0 && heavyBody) {
             // His resistance would take all of a push.
             target.setDeltaMovement(target.getDeltaMovement().add(struck.way().scale(blocks * (1.0 - FightingStyleRules.GROUND_SLIDE_KEEP))));
             target.hurtMarked = true;
-        } else if (blocks > 0.0 && thrown != null && !SpecialProtection.cannotBeBrokenOff(target)) {
+        } else if (blocks > 0.0 && flies) {
             if (FlashStrike.throwsFar(move.type())) {
                 LandingSound.tearsOff(cast, target, 0.0F);
                 fliesFar(target, thrown, struck.pushedFrom(), blocks);
-                SpecialFx.flashThrows(player, target);
             } else {
                 SpecialEffects.pushNear(target, (float) blocks, struck.pushedFrom());
             }
         }
+        ends(player, struck, move, flies, tuning);
         if (marked > 0) {
             target.addEffect(new MobEffectInstance(SorceryEffects.BLACK_FLASH_MARK, marked, 0, false, false, true), player);
+        }
+    }
+
+    /**
+     * What everybody sees of the end after a move that throws far: his flight, the energy that stays in a body too heavy for it, or the
+     * energy that goes through one that nothing moves. That is a mob without a mind of its own, the training dummy.
+     */
+    private static void ends(ServerPlayer player, HeavyImpact.Struck struck, FlashMove move, boolean flies, StrikeTuning tuning) {
+        LivingEntity target = struck.target();
+        if (!FlashStrike.throwsFar(move.type())) {
+            return;
+        }
+        if (target instanceof Mob mob && mob.isNoAi()) {
+            SpecialFx.flashGoesThrough(player, target, struck.way(), FlashStrike.flightBlocks(move, false, true, tuning));
+        } else if (flies) {
+            SpecialFx.flashThrows(player, target);
+        } else {
+            SpecialFx.flashStaysIn(player, target, struck.way());
         }
     }
 

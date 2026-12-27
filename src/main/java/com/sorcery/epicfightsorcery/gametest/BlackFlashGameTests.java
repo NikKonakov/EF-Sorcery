@@ -25,11 +25,13 @@ import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.EnumSet;
 import java.util.Set;
+import java.util.function.Consumer;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -208,6 +210,33 @@ public final class BlackFlashGameTests {
         helper.assertTrue(flashes == 2 && Math.abs(longer - opened - tuning.shortSeconds() * tuning.nextShare()) < 0.1F,
             "after Black Flash " + flashes + " it had " + longer + " s, before " + opened);
         helper.assertTrue(restsStill && Math.abs(until / 20.0F - opened) < 0.1F, "rested to the end: " + restsStill + ", and ready for " + until / 20.0F + " s of " + opened);
+        helper.succeed();
+    }
+
+    /** What is drawn when a move that throws far lands as a Black Flash on this enemy. */
+    private static Set<FxMoment> enderAt(GameTestHelper helper, String name, Consumer<Mob> is) {
+        ServerPlayerPatch patch = master(helper, name, FightingStyle.STEP_IN);
+        fills(patch.getOriginal());
+        Mob enemy = DropkickChaseGameTests.husk(helper, AHEAD);
+        is.accept(enemy);
+        Set<FxMoment> drawn = strikes(patch, SpecialMove.FINAL_BLOW, enemy).drawn();
+        enemy.discard();
+        leave(helper, patch);
+        return drawn;
+    }
+
+    /** Whom an ender cannot throw is told to the clients too: the energy goes through a body that nothing moves, and stays in a heavy one. */
+    @GameTest(template = "empty")
+    public static void theBlackFlashOfAnEnderAtOneWhoStays(GameTestHelper helper) {
+        Set<FxMoment> atTheDummy = enderAt(helper, "sorcery_test_flash_stays", dummy -> dummy.setNoAi(true));
+        Set<FxMoment> atADyingDummy = enderAt(helper, "sorcery_test_flash_mortal", dummy -> {
+            dummy.setNoAi(true);
+            dummy.setHealth(1.0F);
+        });
+        Set<FxMoment> atTheGolem = enderAt(helper, "sorcery_test_flash_heavy", golem -> golem.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0));
+        helper.assertTrue(atTheDummy.contains(FxMoment.FLASH_GOES_THROUGH) && !atTheDummy.contains(FxMoment.FLASH_THROWS), "at a body that nothing moves: " + atTheDummy);
+        helper.assertTrue(atADyingDummy.contains(FxMoment.FLASH_GOES_THROUGH) && !atADyingDummy.contains(FxMoment.FLASH_THROWS), "at one that dies of it: " + atADyingDummy);
+        helper.assertTrue(atTheGolem.contains(FxMoment.FLASH_STAYS_IN) && !atTheGolem.contains(FxMoment.FLASH_THROWS), "at a heavy one: " + atTheGolem);
         helper.succeed();
     }
 

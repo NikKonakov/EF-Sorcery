@@ -64,6 +64,8 @@ public final class BlackFlashView {
     @Nullable private static Flash flash;
     /** In the picture that is being drawn. */
     private static boolean greyNow;
+    private static boolean onPaperNow;
+    private static boolean onBlackNow;
     /** Client ticks while the game was not paused. */
     private static long ticks;
 
@@ -116,6 +118,15 @@ public final class BlackFlashView {
         return greyNow;
     }
 
+    /** Does he see the first of the two hard pictures of outlines? */
+    public static boolean isOnPaper() {
+        return onPaperNow;
+    }
+
+    public static boolean isOnBlack() {
+        return onBlackNow;
+    }
+
     private static double seconds(Flash flash, float partialTick) {
         return (ticks + partialTick - flash.from()) / TICKS_PER_SECOND;
     }
@@ -137,6 +148,8 @@ public final class BlackFlashView {
             return;
         }
         greyNow = false;
+        onPaperNow = false;
+        onBlackNow = false;
         if (shader == null || !EffectSwitches.FLASH_VIEW.isOn()) {
             return;
         }
@@ -167,6 +180,8 @@ public final class BlackFlashView {
     /** @param look which picture it is, as in the shader; the last three are its {@code World}, {@code Back} and {@code Lines} */
     private static void show(ShaderInstance shader, RenderLevelStageEvent event, float partialTick, Entity attacker, Entity target, Vec3 place, double look, boolean world, double back, double lines) {
         greyNow = world && back < HARDLY_GREY;
+        onPaperNow = world && look < 1.0;
+        onBlackNow = world && look >= 1.0 && look < 2.0;
         Vec3 eye = event.getCamera().getPosition();
         Matrix4f toPicture = new Matrix4f(event.getProjectionMatrix()).mul(event.getModelViewMatrix());
         Vector4f center = toPicture.transform(new Vector4f((float) (place.x - eye.x), (float) (place.y - eye.y), (float) (place.z - eye.z), 1.0F));

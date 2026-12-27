@@ -85,6 +85,18 @@ public final class SpecialFx {
         aboutAnother(player, struck, FxMoment.FLASH_THROWS, 0);
     }
 
+    /** Server. The hold is over and the struck enemy is too heavy to fly. @param way of the blow, one block long and level */
+    public static void flashStaysIn(ServerPlayer player, Entity struck, Vec3 way) {
+        aboutOthers(player, List.of(struck), FxMoment.FLASH_STAYS_IN, way, 0, 0.0F, 0);
+    }
+
+    /** Server. The hold is over and the struck body cannot move at all: the energy goes on behind it for so many blocks. */
+    public static void flashGoesThrough(ServerPlayer player, Entity struck, Vec3 way, double blocks) {
+        send(player, new SpecialFxPayload(FxMoment.FLASH_GOES_THROUGH, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(struck.getId()),
+            struck.getX(), struck.getY(), struck.getZ(), (float) way.x, (float) way.y, (float) way.z, (float) blocks, 0.0F, 0.0F, 0.0F, 0,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
     /**
      * Server. The hold is over and all the energy goes into the ground under the struck enemy, who is not thrown.
      *

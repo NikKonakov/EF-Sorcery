@@ -161,19 +161,32 @@ final class BlackFlashSparks {
         }
         double left = secondsLeft(patch, clip, struckAt, partialTick);
         if (met == null && left > 0.0 && left <= plan.getFirst().before()) {
-            met = enemy(patch, left);
+            met = enemy(patch, wayLeft(patch, left, partialTick));
         }
         return met == null ? null : plan.stream().filter(spark -> spark.standsAt(left)).findFirst().orElse(null);
     }
 
-    /** Whom the blow can reach when it comes: the nearest one to the way he still goes. */
+    /**
+     * The way he still goes until the blow: as fast as now, or as far as the clip is drawn when that is further. Many a clip draws back or
+     * stands first and steps in only at the end.
+     */
+    private Vec3 wayLeft(LivingEntityPatch<?> patch, double secondsLeft, float partialTick) {
+        Vec3 asNow = fighter.position().subtract(fighter.xo, fighter.yo, fighter.zo).scale(TICKS_PER_SECOND * secondsLeft);
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        if (!(playing.getAnimation().get() instanceof SpecialAnimation special)) {
+            return asNow;
+        }
+        double drawn = SpecialPaths.drawn(special, Mth.lerp(partialTick, playing.getPrevElapsedTime(), playing.getElapsedTime()), struckAt);
+        return drawn > asNow.horizontalDistance() ? SpecialPaths.ahead(patch.getYRot()).scale(drawn) : asNow;
+    }
+
+    /** Whom the blow can reach when it comes: the nearest one to this way. */
     @Nullable
-    private LivingEntity enemy(LivingEntityPatch<?> patch, double secondsLeft) {
+    private LivingEntity enemy(LivingEntityPatch<?> patch, Vec3 way) {
         if (longRush) {
             return SpecialPaths.whoIsAhead(fighter, patch.getYRot(), SpecialAims.RUSH_FINDS).map(SpecialPaths.Ahead::who).filter(this::isAnEnemy).orElse(null);
         }
         Vec3 here = fighter.position();
-        Vec3 way = here.subtract(fighter.xo, fighter.yo, fighter.zo).scale(TICKS_PER_SECOND * secondsLeft);
         double furthest = REACHES + 1.0;
         return fighter.level().getEntitiesOfClass(LivingEntity.class, fighter.getBoundingBox().expandTowards(way).inflate(furthest, AS_HIGH, furthest),
                 other -> isAnEnemy(other) && besideTheWay(other, here, way) < REACHES + other.getBbWidth() / 2.0)

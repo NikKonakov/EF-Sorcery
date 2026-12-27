@@ -21,6 +21,10 @@ public enum FxMoment {
     NEW_STEP,
     /** The hold of a Black Flash is over and the first target flies far. */
     FLASH_THROWS,
+    /** The hold is over and the first target is too heavy to fly: the energy stays in him. The direction is that of the blow. */
+    FLASH_STAYS_IN,
+    /** The hold is over and the first target is a body that nothing moves: the energy goes through it. The direction is that of the blow, the reach how far. */
+    FLASH_GOES_THROUGH,
     /** The hold is over and the ground breaks under the first target, who stays where he is. The reach is how far. */
     FLASH_BREAKS_GROUND,
     /** The first target carries the mark of a Black Flash from now on, for the length of the moment; 0 = he carries none. */

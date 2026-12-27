@@ -60,8 +60,11 @@ public final class ClientCheck {
      */
     private record Step(String what, int mostTicks, BooleanSupplier isDone) {}
 
-    /** @param fromTheSide with the player and whom he fights beside each other, and without the interface */
-    private record Picture(String name, boolean fromTheSide) {}
+    /**
+     * @param fromTheSide with the player and whom he fights beside each other, and without the interface
+     * @param isRight     asked after each frame: the first one of which this is so is taken
+     */
+    private record Picture(String name, boolean fromTheSide, BooleanSupplier isRight) {}
 
     /** What the next frame shows again once the picture from the side is taken. */
     private record View(Entity camera, CameraType type, boolean hidesInterface) {}
@@ -156,12 +159,20 @@ public final class ClientCheck {
             // What the game itself announces would lie over the corner.
             Minecraft.getInstance().getToasts().clear();
             String numbered = "%03d-%s".formatted(++taken, name);
-            wanted.add(new Picture(numbered, false));
+            wanted.add(new Picture(numbered, false, () -> true));
             if (alsoFromTheSide) {
-                wanted.add(new Picture(numbered + "-side", true));
+                wanted.add(new Picture(numbered + "-side", true, () -> true));
             }
         });
         until("the picture " + name, 100, wanted::isEmpty);
+    }
+
+    /** A picture of something that stands for a few frames only: of the first frame that shows it. Ticks are too slow to wait for that. */
+    void pictureOf(String name, int mostTicks, BooleanSupplier isShown) {
+        run("a picture as soon as it is there: " + name, () -> wanted.add(new Picture("%03d-%s".formatted(++taken, name), false, isShown)));
+        until("the picture " + name, mostTicks, wanted::isEmpty);
+        // One that never came must not stand before the next ones.
+        run("no picture left over", wanted::clear);
     }
 
     void problem(String what) {
@@ -217,7 +228,7 @@ public final class ClientCheck {
     }
 
     private void afterFrame(RenderFrameEvent.Post event) {
-        if (wanted.isEmpty()) {
+        if (wanted.isEmpty() || !wanted.getFirst().isRight().getAsBoolean()) {
             return;
         }
         Picture picture = wanted.removeFirst();

@@ -467,7 +467,7 @@ public final class SpecialPaths {
     }
 
     /** Blocks ahead between two moments of the clip, as drawn. In a loaded clip "forward" is minus z. */
-    static float drawn(ActionAnimation clip, float from, float to) {
+    public static float drawn(ActionAnimation clip, float from, float to) {
         return clip.getCoord().getInterpolatedTranslation(from).z - clip.getCoord().getInterpolatedTranslation(to).z;
     }
 
