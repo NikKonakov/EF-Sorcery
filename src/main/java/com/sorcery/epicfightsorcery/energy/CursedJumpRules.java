@@ -13,6 +13,10 @@ public final class CursedJumpRules {
     /** The client takes no more, in blocks a tick, and it is enough for any height the config allows. */
     private static final double FASTEST = 3.9;
     private static final int STEPS = 40;
+    /** The deep push of the shortest jump and of the full one: how loud, and at which pitch. */
+    private static final double QUIETEST_PUSH = 0.3;
+    private static final double HIGHEST_PUSH = 1.25;
+    private static final double LOWEST_PUSH = 0.8;
 
     /** @param seconds how long he has been charging */
     public static double charge(double seconds, double fullSeconds) {
@@ -52,6 +56,19 @@ public final class CursedJumpRules {
             }
         }
         return fast;
+    }
+
+    /**
+     * How loud the deep push under the jump's burst is, of 1 (the author: the sound should show the charge, "a full charge sounds more bassy,
+     * a smaller one less"). The shortest jump has a little of it too: he wanted a little more bass in the jump as it was.
+     */
+    public static float pushVolume(double charge) {
+        return (float) (QUIETEST_PUSH + (1.0 - QUIETEST_PUSH) * Math.clamp(charge, 0.0, 1.0));
+    }
+
+    /** The pitch the game plays that push at: the fuller the charge, the lower. */
+    public static float pushPitch(double charge) {
+        return (float) (HIGHEST_PUSH + (LOWEST_PUSH - HIGHEST_PUSH) * Math.clamp(charge, 0.0, 1.0));
     }
 
     static double heightOf(double speed) {

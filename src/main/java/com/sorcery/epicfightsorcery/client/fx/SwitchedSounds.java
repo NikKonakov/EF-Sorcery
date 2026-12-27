@@ -50,6 +50,7 @@ final class SwitchedSounds {
         added(EffectSwitches.SPARK_TICK, SorcerySounds.FLASH_SPARK.getId());
         added(EffectSwitches.REFUSED, SorcerySounds.FOCUS_REFUSED.getId());
         added(EffectSwitches.SPECIAL_NOT_READY, SorcerySounds.SPECIAL_NOT_READY.getId());
+        added(EffectSwitches.JUMP_LOW, SorcerySounds.ENERGY_JUMP_LOW.getId());
         added(EffectSwitches.ENERGY_KEY_SOUND, SorcerySounds.ENERGY_KEY_ON.getId());
         added(EffectSwitches.ENERGY_KEY_SOUND, SorcerySounds.ENERGY_KEY_OFF.getId());
         // The quieter files are in the mod under these two names, which only this class plays.

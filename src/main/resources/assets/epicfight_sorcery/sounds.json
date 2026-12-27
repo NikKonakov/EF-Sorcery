@@ -386,6 +386,12 @@
       "epicfight_sorcery:energy/key_off"
     ]
   },
+  "energy.jump_low": {
+    "subtitle": "subtitles.epicfight_sorcery.energy.jump_low",
+    "sounds": [
+      "epicfight_sorcery:energy/jump_low"
+    ]
+  },
   "energy.voice_hold": {
     "subtitle": "subtitles.epicfight_sorcery.energy.voice",
     "sounds": [

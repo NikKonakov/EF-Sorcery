@@ -39,16 +39,32 @@ public final class EnergyVoice {
         play(player, SorcerySounds.ENERGY_VOICE_BURST.get(), 1.0F);
     }
 
+    /**
+     * Energy throws him off the ground in the cursed jump: the burst, and under it a deep push that tells the charge. The push is a sound of
+     * its own, so that a client may leave it out and hear the burst alone, as the jump was.
+     *
+     * @param volume how loud the push is, of 1
+     * @param pitch  the pitch the game plays the push at
+     */
+    public static void pushesOff(ServerPlayer player, float volume, float pitch) {
+        burstsOut(player);
+        play(player, SorcerySounds.ENERGY_JUMP_LOW.get(), volume, pitch);
+    }
+
     /** The same burst in the way into the plain style's stance. */
     public static void burstsOutInTheStance(ServerPlayer player) {
         play(player, SorcerySounds.ENERGY_VOICE_STANCE.get(), 1.0F);
     }
 
     private static void play(ServerPlayer player, SoundEvent sound, float volume) {
+        play(player, sound, volume, 1.0F);
+    }
+
+    private static void play(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
         // The pictures of these moments are held back for an invisible player, and the voice would give him away as well.
         if (ChargeEffects.hidden(player)) {
             return;
         }
-        player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), sound, player.getSoundSource(), volume, 1.0F);
+        player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), sound, player.getSoundSource(), volume, pitch);
     }
 }

@@ -40,6 +40,19 @@ class CursedJumpRulesTest {
     }
 
     @Test
+    void theFullerTheChargeTheLouderAndTheLowerThePushIsHeard() {
+        assertEquals(1.0F, CursedJumpRules.pushVolume(1.0), 1.0e-6F, "the full charge has all of it");
+        assertTrue(CursedJumpRules.pushVolume(0.0) > 0.0F && CursedJumpRules.pushVolume(0.0) < 0.5F, "the shortest jump has a little of it");
+        for (double charge = 0.1; charge <= 1.0; charge += 0.1) {
+            assertTrue(CursedJumpRules.pushVolume(charge) > CursedJumpRules.pushVolume(charge - 0.1), "louder with the charge");
+            assertTrue(CursedJumpRules.pushPitch(charge) < CursedJumpRules.pushPitch(charge - 0.1), "lower with the charge");
+        }
+        assertTrue(CursedJumpRules.pushPitch(1.0) >= 0.5F && CursedJumpRules.pushPitch(0.0) <= 2.0F, "the game plays no sound slower than half or faster than twice");
+        assertEquals(CursedJumpRules.pushVolume(1.0), CursedJumpRules.pushVolume(1.7), 1.0e-6F, "a charge is 0 to 1");
+        assertEquals(CursedJumpRules.pushPitch(0.0), CursedJumpRules.pushPitch(-0.5), 1.0e-6F);
+    }
+
+    @Test
     void theSpeedTakesHimAsHighAsTheConfigSays() {
         assertEquals(0.42, CursedJumpRules.speedFor(1.2522), CLOSE, "the plain jump of the game");
         for (double height : new double[] {0.5, 2.1, 4.9, 40.0}) {

@@ -155,6 +155,8 @@ public final class SorcerySounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_KEY_ON = sound("energy.key_on");
     /** His skill key puts that energy out: the same voice, falling. For him alone. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_KEY_OFF = sound("energy.key_off");
+    /** A deep push under the burst of the cursed jump. The game plays it louder and lower the fuller the charge ({@code energy/CursedJumpRules}). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_JUMP_LOW = sound("energy.jump_low");
     /** The same burst in the way into the plain style's stance. Its own name, because a game with the voice switched off plays the bowl of the Focus there. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_STANCE = sound("energy.voice_stance");
 

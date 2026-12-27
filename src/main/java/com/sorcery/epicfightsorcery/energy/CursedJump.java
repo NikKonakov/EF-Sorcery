@@ -174,7 +174,7 @@ public final class CursedJump {
         player.hasImpulse = true;
         tellHisClient(player);
         SpecialFx.leapsUp(player);
-        EnergyVoice.burstsOut(player);
+        EnergyVoice.pushesOff(player, CursedJumpRules.pushVolume(state.charge()), CursedJumpRules.pushPitch(state.charge()));
         FightLog.note(player, "Cursed jump: " + Math.round(100.0 * state.charge()) + "% charged, " + NumberText.oneDecimal((float) height) + " blocks high.");
     }
 
