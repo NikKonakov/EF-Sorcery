@@ -1,7 +1,9 @@
 package com.sorcery.epicfightsorcery.energy;
 
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.sound.EnergyVoice;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -16,6 +18,9 @@ import net.minecraft.server.level.ServerPlayer;
  * <b>The dodge straight aside is quick too</b> (the author: "in place of simply doing them you begin to do small teleports"). It is no teleport: the
  * same way over the same floor, only over sooner, so that he can strike back sooner. Its protection lasts as many seconds as that of the
  * plain dodge, unless he does something else before. The dodges back and on the slant stay plain.
+ * <p>
+ * The third part of the skill is the cursed sprint ({@link CursedRun}). All three are there at once (the author: no either-or for now), and which one
+ * comes is decided by what he does with the skill key on: the dodge key, or running on with it held. Each has its price. Each can be switched off by itself.
  */
 public final class QuickLegs {
     private QuickLegs() {}
@@ -26,9 +31,14 @@ public final class QuickLegs {
      * Server. A dash begins now: is it the quick one? Takes the price if it is.
      */
     public static boolean takes(ServerPlayer player) {
-        // Whoever has the other form of the skill, the run, keeps his plain dash and his plain dodges.
-        boolean takes = !CursedRun.isChosen(player) && EnergySkill.QUICK_LEGS.takesWithTheKey(player);
+        return EnergySkill.QUICK_LEGS.has(player) && begins(player);
+    }
+
+    private static boolean begins(ServerPlayer player) {
+        boolean takes = SkillKey.isOn(player) && EnergySkill.QUICK_LEGS.pay(player);
         if (takes) {
+            // Or whoever still holds the key after the dash and runs on would pay for a sprint he has not asked for.
+            player.getData(SorceryAttachments.CURSED_RUN).pressIsSpent();
             SpecialFx.quickLegs(player);
             EnergyVoice.flaresUp(player);
         }
@@ -37,7 +47,12 @@ public final class QuickLegs {
 
     /** Server. A dodge straight aside begins now: is it the quick one? Takes the price if it is. */
     public static boolean takesDodge(ServerPlayer player) {
-        return DODGES.isOn(player) && takes(player);
+        return DODGES.isOn(player) && isAPartFor(player) && begins(player);
+    }
+
+    /** Server. May he have the dodges and the sprint of this skill? A tester who has taken the dash from himself keeps them; whoever runs the server switches all three off at once. */
+    static boolean isAPartFor(ServerPlayer player) {
+        return SorceryPlayers.isSorcerer(player) && SorceryConfig.ENERGY_SKILLS.quickLegsOn.get();
     }
 
     /** For {@code testui/TestSwitch}: are his dodges aside quick with the key? */
@@ -70,9 +85,10 @@ public final class QuickLegs {
 
     /** For the test panel ({@link EnergyPanel}): how it stands with this skill. */
     static String panelWords(ServerPlayer player) {
-        if (CursedRun.isChosen(player)) {
-            return "cursed sprint: " + CursedRun.panelWords(player);
-        }
+        return dashWords(player) + (CursedRun.isOn(player) ? "; sprint: " + CursedRun.panelWords(player) : "");
+    }
+
+    private static String dashWords(ServerPlayer player) {
         return !EnergySkill.QUICK_LEGS.canPay(player) ? "too little energy: the plain dash comes"
             : SkillKey.isOn(player) ? "the next dash is quick" + (DODGES.isOn(player) ? ", or the next dodge aside" : "") : "ready; needs the skill key";
     }

@@ -27,9 +27,10 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The cursed sprint, the other form of the cursed dash (the author: "you can do either the cursed dash or the cursed run", and later: "let us rename it" to the cursed sprint): whoever runs
- * and holds the skill key is faster for a moment. It takes the price of the cursed dash once, at the start, and the quick dash does not
- * come then: one skill, one of its two forms ({@link #isChosen}).
+ * The cursed sprint, a part of the cursed dash (the author: "you run, you press the strengthening key, you run faster"): whoever runs
+ * and holds the skill key is faster for a moment. It takes the price of the cursed dash once, at the start. The quick dash and the quick dodges
+ * are there at the same time (the author: no either-or for now); one of them out of a sprint ends it ({@link QuickLegs}).
+ * Both begin with the same key while he runs, so the sprint waits a moment: key and dodge key right after it are the dash alone, for one price.
  * <p>
  * It is a way over open ground and no way out of a fight: the first blow that hurts him ends it, so does everything he does himself, and it does not begin
  * right after a blow. It protects from nothing. A blow out of it is not a Pierce, although the key is down: one press, one skill. In the Zone it does not come.
@@ -41,7 +42,7 @@ public final class CursedRun {
 
     private static final ResourceLocation FASTER = ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "cursed_run");
 
-    private static final TriedForm FORM = new TriedForm(() -> SorceryConfig.ENERGY_SKILLS.quickLegsRun.get());
+    private static final TriedForm FORM = new TriedForm(() -> SorceryConfig.ENERGY_SKILLS.cursedRunOn.get());
 
     /** The clip with which he broke his run off, as long as it plays. Server thread only; whoever is gone is forgotten. */
     private static final Map<ServerPlayer, Object> BLOW_OUT_OF_IT = new WeakHashMap<>();
@@ -60,8 +61,8 @@ public final class CursedRun {
         });
     }
 
-    /** Server. Is the run the form of the cursed dash this player has, and not the quick dash? */
-    public static boolean isChosen(ServerPlayer player) {
+    /** Server. Is this part of the skill switched on for him? */
+    public static boolean isOn(ServerPlayer player) {
         return FORM.isOn(player);
     }
 
@@ -98,7 +99,7 @@ public final class CursedRun {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         boolean busy = patch != null && (patch.getEntityState().inaction() || patch.isHoldingAny());
         boolean runs = player.isSprinting() && player.isAlive() && !player.isInWater() && !player.isPassenger() && !player.isFallFlying();
-        boolean may = isChosen(player) && EnergySkill.QUICK_LEGS.has(player) && !Zone.isIn(player);
+        boolean may = isOn(player) && QuickLegs.isAPartFor(player) && !Zone.isIn(player);
         if (running) {
             String why = busy ? "he did something else" : !runs ? "he stopped" : !keyOn ? "the key came up" : !may ? "it does not come now" : !state.hasTimeLeft() ? "its time was over" : null;
             if (why != null) {
@@ -109,7 +110,7 @@ public final class CursedRun {
             }
             return;
         }
-        if (may && runs && keyOn && !busy && player.onGround() && state.mayBegin() && EnergySkill.QUICK_LEGS.pay(player)) {
+        if (may && runs && keyOn && !busy && player.onGround() && state.mayBegin(ticks(SorceryConfig.ENERGY_SKILLS.cursedRunWaitSeconds.get())) && EnergySkill.QUICK_LEGS.pay(player)) {
             BLOW_OUT_OF_IT.remove(player);
             state.begin(ticks(SorceryConfig.ENERGY_SKILLS.cursedRunSeconds.get()));
             setFaster(player, true);
@@ -160,7 +161,7 @@ public final class CursedRun {
         return patch == null ? null : patch.getAnimator().getPlayerFor(null).getRealAnimation();
     }
 
-    /** For the test panel: how it stands with this form of the skill. */
+    /** For the test panel: how it stands with this part of the skill. */
     static String panelWords(ServerPlayer player) {
         int rest = player.getData(SorceryAttachments.CURSED_RUN).restLeft();
         return isRunning(player) ? "he runs"

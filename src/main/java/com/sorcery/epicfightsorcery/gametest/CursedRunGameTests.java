@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,12 +41,12 @@ public final class CursedRunGameTests {
 
     private static final double CLOSE = 0.001;
 
-    /** Somebody who runs with a full bar and has the run in the place of the quick dash. The skill key is up. */
+    /** Somebody who runs with a full bar and has the cursed sprint. The skill key is up. */
     private static ServerPlayerPatch runner(GameTestHelper helper, FightingStyle style) {
         ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_cursed_run", style);
         ServerPlayer player = patch.getOriginal();
         player.removeData(SorceryAttachments.CURSED_RUN);
-        if (!CursedRun.isChosen(player)) {
+        if (!CursedRun.isOn(player)) {
             TestSwitch.CURSED_RUN.flip(player);
         }
         SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
@@ -71,11 +72,16 @@ public final class CursedRunGameTests {
         }
     }
 
+    /** So many ticks with the key down until he sprints. */
+    private static int untilItBegins() {
+        return inTicks(SorceryConfig.ENERGY_SKILLS.cursedRunWaitSeconds.get()) + 1;
+    }
+
     private static int inTicks(double seconds) {
         return (int) Math.round(seconds * 20.0);
     }
 
-    /** Every style: paid once, faster by the setting for its time, then a rest, and the key has to come up before the next. The quick dash does not come with it. */
+    /** Every style: paid once, faster by the setting for its time, then a rest, and the key has to come up before the next. */
     @GameTest(template = "empty")
     public static void whoRunsWithTheSkillKeyIsFasterForAWhile(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -90,8 +96,7 @@ public final class CursedRunGameTests {
             ticks(player, 5);
             boolean notWithoutTheKey = !CursedRun.isRunning(player);
             SkillKey.setHeld(player, true);
-            boolean noDash = !QuickLegs.takes(player);
-            ticks(player, 1);
+            ticks(player, untilItBegins());
             boolean begins = CursedRun.isRunning(player);
             double faster = player.getAttributeValue(Attributes.MOVEMENT_SPEED) / plain;
             ticks(player, lasts - 1);
@@ -104,7 +109,7 @@ public final class CursedRunGameTests {
             SkillKey.setHeld(player, false);
             ticks(player, 1);
             SkillKey.setHeld(player, true);
-            ticks(player, 1);
+            ticks(player, untilItBegins());
             boolean again = CursedRun.isRunning(player);
             // Its key comes up: over, and with the key down again it rests.
             SkillKey.setHeld(player, false);
@@ -115,9 +120,9 @@ public final class CursedRunGameTests {
             boolean restsNow = !CursedRun.isRunning(player);
             ticks(player, 1);
             boolean rested = CursedRun.isRunning(player);
-            if (!notWithoutTheKey || !noDash || !begins || Math.abs(faster - CursedRun.timesAsFast(style)) > CLOSE || !stillRuns || Math.abs(paid - price) > 0.01F || !over
+            if (!notWithoutTheKey || !begins || Math.abs(faster - CursedRun.timesAsFast(style)) > CLOSE || !stillRuns || Math.abs(paid - price) > 0.01F || !over
                     || !notWithTheSamePress || !again || !endsWithTheKey || !restsNow || !rested) {
-                wrong.add(style.id() + ": not without the key " + notWithoutTheKey + ", no quick dash " + noDash + ", begins " + begins + ", faster by " + faster + ", still runs " + stillRuns
+                wrong.add(style.id() + ": not without the key " + notWithoutTheKey + ", begins " + begins + ", faster by " + faster + ", still runs " + stillRuns
                     + ", paid " + paid + " of " + price + ", over in time " + over + ", not with the same press " + notWithTheSamePress + ", again " + again
                     + ", ends with the key " + endsWithTheKey + ", rests " + restsNow + ", is rested " + rested);
             }
@@ -127,7 +132,63 @@ public final class CursedRunGameTests {
         helper.succeed();
     }
 
-    /** A blow that hurts him, his own blow, a raised guard and standing still end it at once; right after a blow and with too little energy none begins, nor with the form switched off. */
+    /**
+     * The author: no either-or between the sprint and the quick dash. All of it is on from the start. The key and the dash right after it are the
+     * quick dash for one price, also when he holds the key on; the key held brings the sprint; the dash and the dodge aside come out of the
+     * sprint too. Each has its own price, and each is switched off by itself.
+     */
+    @GameTest(template = "empty")
+    public static void theQuickDashAndTheSprintAreThereTogether(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        float full = SorceryConfig.ceTuning().capacity();
+        float price = EnergySkill.QUICK_LEGS.price() * full;
+        List<TestSwitch> parts = List.of(TestSwitch.QUICK_LEGS, TestSwitch.QUICK_DODGES, TestSwitch.CURSED_RUN);
+        for (TestSwitch off : Arrays.asList(null, TestSwitch.QUICK_LEGS, TestSwitch.QUICK_DODGES, TestSwitch.CURSED_RUN)) {
+            boolean dashOn = off != TestSwitch.QUICK_LEGS;
+            boolean dodgeOn = off != TestSwitch.QUICK_DODGES;
+            boolean sprintOn = off != TestSwitch.CURSED_RUN;
+            ServerPlayerPatch patch = runner(helper, FightingStyle.STEP_IN);
+            ServerPlayer player = patch.getOriginal();
+            boolean allOn = parts.stream().allMatch(part -> part.isOn(player));
+            if (off != null) {
+                off.flip(player);
+            }
+            // The key and at once the dash.
+            SkillKey.setHeld(player, true);
+            ticks(player, 1);
+            boolean notYet = !CursedRun.isRunning(player);
+            boolean dash = QuickLegs.takes(player);
+            ticks(player, 2 * untilItBegins());
+            // Without the quick dash the press is still free, so the sprint comes of it.
+            boolean onePress = CursedRun.isRunning(player) == (sprintOn && !dashOn);
+            float forOnePress = full - SorceryPlayers.get(player).getCursedEnergy();
+            SkillKey.setHeld(player, false);
+            ticks(player, 1);
+            player.removeData(SorceryAttachments.CURSED_RUN);
+            SorceryPlayers.get(player).setCursedEnergy(full);
+            // The key held, and then the dash and the dodge.
+            SkillKey.setHeld(player, true);
+            ticks(player, untilItBegins());
+            boolean sprint = CursedRun.isRunning(player);
+            boolean dashOutOfIt = QuickLegs.takes(player);
+            boolean dodgeOutOfIt = QuickLegs.takesDodge(player);
+            float together = full - SorceryPlayers.get(player).getCursedEnergy();
+            if (off != null) {
+                off.flip(player);
+            }
+            leave(patch);
+            float expected = price * ((sprintOn ? 1 : 0) + (dashOn ? 1 : 0) + (dodgeOn ? 1 : 0));
+            if (!allOn || !notYet || dash != dashOn || !onePress || sprint != sprintOn || dashOutOfIt != dashOn || dodgeOutOfIt != dodgeOn
+                    || Math.abs(forOnePress - (dashOn || sprintOn ? price : 0.0F)) > 0.01F || Math.abs(together - expected) > 0.01F) {
+                wrong.add("without " + off + ": all on before " + allOn + ", no sprint at once " + notYet + ", dash " + dash + ", one press brings one thing " + onePress + " for " + forOnePress
+                    + "; key held: sprint " + sprint + ", then dash " + dashOutOfIt + ", dodge " + dodgeOutOfIt + ", all for " + together + " of " + expected);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** A blow that hurts him, his own blow, a raised guard and standing still end it at once; right after a blow and with too little energy none begins, nor with it switched off. */
     @GameTest(template = "empty")
     public static void theFirstBlowEndsTheCursedRun(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -147,7 +208,7 @@ public final class CursedRunGameTests {
             ServerPlayerPatch patch = runner(helper, FightingStyle.STEP_IN);
             ServerPlayer player = patch.getOriginal();
             SkillKey.setHeld(player, true);
-            ticks(player, 2);
+            ticks(player, untilItBegins());
             boolean ran = CursedRun.isRunning(player);
             happens.accept(patch);
             ticks(player, 1);
@@ -176,19 +237,18 @@ public final class CursedRunGameTests {
         patch = runner(helper, FightingStyle.STEP_IN);
         SorceryPlayers.get(player).setCursedEnergy(EnergySkill.QUICK_LEGS.price() * SorceryConfig.ceTuning().capacity() / 2.0F);
         SkillKey.setHeld(player, true);
-        ticks(player, 3);
+        ticks(player, untilItBegins() + 2);
         boolean poor = CursedRun.isRunning(player);
         leave(patch);
 
         patch = runner(helper, FightingStyle.STEP_IN);
         TestSwitch.CURSED_RUN.flip(player);
         SkillKey.setHeld(player, true);
-        ticks(player, 3);
+        ticks(player, untilItBegins() + 2);
         boolean other = CursedRun.isRunning(player);
-        boolean dash = QuickLegs.takes(player);
         leave(patch);
-        if (poor || other || !dash) {
-            wrong.add("with too little energy " + poor + ", with the other form " + other + ", which is the quick dash " + dash);
+        if (poor || other) {
+            wrong.add("with too little energy " + poor + ", with it switched off " + other);
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.assertTrue(!Zone.isIn(player), "the stand-in was in the Zone, so this test says nothing");

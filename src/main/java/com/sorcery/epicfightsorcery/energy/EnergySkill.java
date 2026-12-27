@@ -50,9 +50,9 @@ public enum EnergySkill {
         this.price = price;
     }
 
-    /** The end of its keys in the lang file: the book names it and says what sets it off ({@code client/book/EnergyView}). The dash has two forms. */
+    /** The end of its keys in the lang file: the book names it and says what sets it off ({@code client/book/EnergyView}). */
     public String id() {
-        return this == QUICK_LEGS && SorceryConfig.ENERGY_SKILLS.quickLegsRun.get() ? "cursed_run" : this.name().toLowerCase(Locale.ROOT);
+        return this.name().toLowerCase(Locale.ROOT);
     }
 
     /** Does it need the skill key ({@link SkillKey}), or does it come by itself or with another one? */

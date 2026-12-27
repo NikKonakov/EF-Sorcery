@@ -17,9 +17,38 @@ class CursedRunStateTest {
         }
     }
 
+    /** The key has to be on, and the wait is another test. */
+    private boolean mayBegin() {
+        return this.state.mayBegin(0);
+    }
+
+    @Test
+    void itWaitsUntilTheKeyIsHeldForAWhile() {
+        ticks(5, true);
+        assertFalse(this.state.mayBegin(5), "a quarter of a second is for the dash");
+        ticks(1, true);
+        assertTrue(this.state.mayBegin(5));
+        ticks(1, false);
+        ticks(1, true);
+        assertFalse(this.state.mayBegin(5), "each press counts by itself");
+        assertTrue(this.state.mayBegin(0), "without a wait it comes at once");
+    }
+
+    @Test
+    void aPressThatBroughtADashBringsNoRun() {
+        ticks(2, true);
+        this.state.pressIsSpent();
+        ticks(100, true);
+        assertFalse(mayBegin());
+        ticks(1, false);
+        ticks(1, true);
+        assertTrue(mayBegin());
+    }
+
     @Test
     void itLastsForItsTimeAndNotLonger() {
-        assertTrue(this.state.mayBegin());
+        ticks(1, true);
+        assertTrue(mayBegin());
         this.state.begin(40);
         ticks(39, true);
         assertTrue(this.state.hasTimeLeft());
@@ -32,10 +61,11 @@ class CursedRunStateTest {
         this.state.begin(40);
         this.state.end(160);
         assertEquals(160, this.state.restLeft());
-        ticks(159, false);
-        assertFalse(this.state.mayBegin());
         ticks(1, false);
-        assertTrue(this.state.mayBegin());
+        ticks(158, true);
+        assertFalse(mayBegin());
+        ticks(1, true);
+        assertTrue(mayBegin());
     }
 
     @Test
@@ -43,9 +73,10 @@ class CursedRunStateTest {
         this.state.begin(40);
         this.state.end(10);
         ticks(100, true);
-        assertFalse(this.state.mayBegin(), "or the bar would run dry by itself");
+        assertFalse(mayBegin(), "or the bar would run dry by itself");
         ticks(1, false);
-        assertTrue(this.state.mayBegin());
+        ticks(1, true);
+        assertTrue(mayBegin());
     }
 
     @Test
@@ -54,8 +85,8 @@ class CursedRunStateTest {
         ticks(10, true);
         this.state.blowTaken(20);
         ticks(19, true);
-        assertFalse(this.state.mayBegin(), "the last blow counts");
+        assertFalse(mayBegin(), "the last blow counts");
         ticks(1, true);
-        assertTrue(this.state.mayBegin(), "a key held since before the blow still brings the run");
+        assertTrue(mayBegin(), "a key held since before the blow still brings the run");
     }
 }

@@ -8,6 +8,8 @@ public final class CursedRunState {
     private int left;
     private int rest;
     private int calm;
+    /** For how many ticks the skill key has been on. */
+    private int held;
     /** This press of the skill key has had its run: the key has to come up before the next one. */
     private boolean keySpent;
 
@@ -16,16 +18,26 @@ public final class CursedRunState {
         this.left = Math.max(0, this.left - 1);
         this.rest = Math.max(0, this.rest - 1);
         this.calm = Math.max(0, this.calm - 1);
+        this.held = keyOn ? this.held + 1 : 0;
         this.keySpent &= keyOn;
     }
 
-    /** Not while he rests, not with the key still down from the last run, and not right after a blow. */
-    public boolean mayBegin() {
-        return this.rest == 0 && this.calm == 0 && !this.keySpent;
+    /**
+     * Not while he rests, not with the key still down from the last run, and not right after a blow.
+     *
+     * @param waitTicks how long the key has to be on before; 0 = at once
+     */
+    public boolean mayBegin(int waitTicks) {
+        return this.held > waitTicks && this.rest == 0 && this.calm == 0 && !this.keySpent;
     }
 
     public void begin(int ticks) {
         this.left = ticks;
+        this.keySpent = true;
+    }
+
+    /** This press of the key was for something else: no run comes of it. */
+    public void pressIsSpent() {
         this.keySpent = true;
     }
 

@@ -12,12 +12,14 @@ import com.sorcery.epicfightsorcery.client.ui.ArrangeScreen;
 import com.sorcery.epicfightsorcery.client.ui.HudPositions;
 import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiKeys;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.energy.CursedJump;
 import com.sorcery.epicfightsorcery.energy.CursedRun;
+import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.entity.RubbleStone;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
@@ -691,7 +693,9 @@ final class ClientCheckStory {
         check.pictures("dodges");
         check.pause(2 * SECOND);
         quickDodge();
+        quickDodgeToTheRight();
         quickDash();
+        quickDashOnTheRun();
         cursedSprint();
         perfectDodge();
     }
@@ -712,6 +716,17 @@ final class ClientCheckStory {
         check.pause(2 * SECOND);
     }
 
+    private void quickDodgeToTheRight() {
+        check.hold(SkillKeyClient.KEY);
+        check.hold(GAME.options.keyRight);
+        check.pause(2);
+        check.tap(EpicFightInputAction.DODGE.keyMapping());
+        check.until("a quick dodge to the right", SECOND, () -> isInAQuick(DefenseMove.RIGHT));
+        check.letGo(GAME.options.keyRight);
+        check.letGo(SkillKeyClient.KEY);
+        check.pause(2 * SECOND);
+    }
+
     /** With the skill key a dash: violet legs, and more than half as far again as the plain one with nobody in the way. */
     private void quickDash() {
         stands(0);
@@ -720,7 +735,7 @@ final class ClientCheckStory {
         check.hold(GAME.options.keyUp);
         check.pause(2);
         check.tap(EpicFightInputAction.DODGE.keyMapping());
-        check.pictureOf("quick-dash", SECOND, ClientCheckStory::isInAQuickDash);
+        check.pictureOf("quick-dash", SECOND, () -> isInAQuick(DefenseMove.DASH));
         check.pictures("quick-dash-goes");
         check.letGo(GAME.options.keyUp);
         check.pause(SECOND);
@@ -729,10 +744,30 @@ final class ClientCheckStory {
         check.pause(2 * SECOND);
     }
 
-    /** The other form of the same skill, for a tester: he runs and holds the skill key. */
+    /** He runs, presses the skill key and at once the dodge key, and holds the skill key on: the quick dash, no cursed sprint, and one price. His energy is not endless here. */
+    private void quickDashOnTheRun() {
+        stands(0);
+        check.command("sorcery test energy");
+        check.hold(GAME.options.keyUp);
+        check.hold(GAME.options.keySprint);
+        check.pause(SECOND);
+        check.hold(SkillKeyClient.KEY);
+        check.pause(1);
+        check.tap(EpicFightInputAction.DODGE.keyMapping());
+        check.until("a quick dash comes while he runs", SECOND, () -> isInAQuick(DefenseMove.DASH));
+        check.pause(SECOND);
+        check.until("the skill key and the dash cost one price, and no cursed sprint came with them", 1, () -> !CursedRun.isRunning(GAME.player)
+            && SorceryPlayers.view(GAME.player).cursedEnergy() > (1.0F - 1.5F * EnergySkill.QUICK_LEGS.price()) * SorceryConfig.ceTuning().capacity());
+        check.letGo(GAME.options.keySprint);
+        check.letGo(GAME.options.keyUp);
+        check.letGo(SkillKeyClient.KEY);
+        check.command("sorcery test energy");
+        check.pause(2 * SECOND);
+    }
+
+    /** He runs and holds the skill key, and presses the dodge key as he runs: first the cursed sprint, then the quick dash out of it. */
     private void cursedSprint() {
         stands(0);
-        check.command("sorcery test run");
         check.hold(GAME.options.keyUp);
         check.hold(GAME.options.keySprint);
         check.pause(SECOND);
@@ -740,16 +775,17 @@ final class ClientCheckStory {
         check.until("the cursed sprint begins", SECOND, () -> CursedRun.isRunning(GAME.player));
         check.pause(SECOND / 2);
         check.pictures("cursed-sprint");
+        check.tap(EpicFightInputAction.DODGE.keyMapping());
+        check.until("a quick dash comes out of the cursed sprint", SECOND, () -> isInAQuick(DefenseMove.DASH));
         check.letGo(GAME.options.keySprint);
         check.letGo(GAME.options.keyUp);
         check.letGo(SkillKeyClient.KEY);
-        check.command("sorcery test run");
         check.pause(2 * SECOND);
     }
 
-    private static boolean isInAQuickDash() {
+    private static boolean isInAQuick(DefenseMove move) {
         return EpicFightCapabilities.getCachedLocalPlayerPatch().getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof DefenseStep step
-            && step.isQuick() && step.move() == DefenseMove.DASH;
+            && step.isQuick() && step.move() == move;
     }
 
     /** The enemy here never strikes, so the server is told that his blow has gone past. */

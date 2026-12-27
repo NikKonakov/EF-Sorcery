@@ -1559,8 +1559,8 @@ public final class DefenseGameTests {
 
     /**
      * The cursed dash aside: with the skill key on and the price in the bar the dodge to the left or right is the quick one. The same way and at least
-     * the same protection as the plain one, and he may punch sooner. The dodge back stays plain, and so does every dodge of whoever has the
-     * cursed sprint or no quick dodges.
+     * the same protection as the plain one, and he may punch sooner. The dodge back stays plain, and so does every dodge of whoever has
+     * switched the quick ones off.
      */
     @GameTest(template = "empty")
     public static void withEnergyTheDodgeAsideIsOverSoonerAndProtectsAsLong(GameTestHelper helper) {
@@ -1621,7 +1621,8 @@ public final class DefenseGameTests {
                 SkillKey.setHeld(two.getOriginal(), false);
                 leave(two);
             }
-            for (TestSwitch without : List.of(TestSwitch.QUICK_DODGES, TestSwitch.CURSED_RUN)) {
+            {
+                TestSwitch without = TestSwitch.QUICK_DODGES;
                 ServerPlayerPatch plain = withEnergyAndTheKey(helper, style, true);
                 without.flip(plain.getOriginal());
                 boolean isPlain = dodgeKey(plain, DefenseMove.LEFT) && plays(plain, SorceryDefense.of(style).step(DefenseMove.LEFT));
