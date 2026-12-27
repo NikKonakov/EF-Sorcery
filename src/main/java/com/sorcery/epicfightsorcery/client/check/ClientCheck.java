@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
+import net.minecraft.Util;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -87,6 +88,9 @@ public final class ClientCheck {
     private boolean begun;
     private int taken;
     private int problems;
+    /** Milliseconds: when the last frame began, and the longest time between two since the first step in the list began. */
+    private long lastFrame;
+    private long longestGap;
     /** One is taken with each frame. */
     private final Deque<Picture> wanted = new ArrayDeque<>();
     @Nullable private View usual;
@@ -229,9 +233,11 @@ public final class ClientCheck {
                     break;
                 }
                 problem("waited " + step.mostTicks() + " ticks in vain for " + step.what());
+                LOGGER.info("Client check: the longest gap between two frames since then was {} ms", longestGap);
             }
             steps.removeFirst();
             waited = 0;
+            longestGap = 0L;
         }
         // Closing a screen lets every key go, so they are put down anew.
         held.forEach(key -> key.setDown(true));
@@ -239,6 +245,9 @@ public final class ClientCheck {
 
     /** The camera of the game stands behind whatever it belongs to. For one frame that is a place between the two. */
     private void beforeFrame(RenderFrameEvent.Pre event) {
+        long now = Util.getMillis();
+        longestGap = Math.max(longestGap, now - lastFrame);
+        lastFrame = now;
         Minecraft minecraft = Minecraft.getInstance();
         if (wanted.isEmpty() || !wanted.getFirst().fromTheSide() || minecraft.player == null || minecraft.level == null) {
             return;

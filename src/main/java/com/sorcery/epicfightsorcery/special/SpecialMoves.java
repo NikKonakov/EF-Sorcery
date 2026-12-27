@@ -29,6 +29,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -549,6 +550,7 @@ public final class SpecialMoves {
                 }
             });
         }
+        notesAMissWithoutAClip(player, cast, time);
         tellOutcome(player, cast.outcome());
         Strengthened.tick(patch, cast, time);
         if (cast.air != null && !jumpsOnSomebody && (cast.part == SpecialCast.Part.MISSED || time >= BracedSpecials.ELBOW_DROP_ENDS - 0.001F)) {
@@ -570,6 +572,26 @@ public final class SpecialMoves {
             cast.tookOff = cast.lastPlace;
         }
         LeapsGoOn.tick(patch, cast);
+    }
+
+    /**
+     * For the fight log alone. A special with a clip for its miss says so when that begins; one without it, as Final Blow, would say nothing, and a blow
+     * that got lost could not be told from one that never came. The server strikes from where it knows him: so his place now and a tick ago.
+     */
+    private static void notesAMissWithoutAClip(ServerPlayer player, SpecialCast cast, float time) {
+        if (cast.missIsNoted || cast.touched || cast.part != SpecialCast.Part.MOVE || missOf(cast).isPresent()
+                || !(clipOf(cast).get() instanceof SpecialAnimation clip) || time <= clip.phases[clip.phases.length - 1].contact) {
+            return;
+        }
+        cast.missIsNoted = true;
+        String named = cast.foreseen == null ? "No enemy was named before it."
+            : String.format(Locale.ROOT, "%s, who had been in reach, is %.2f blocks away.", cast.foreseen.target().getName().getString(), player.distanceTo(cast.foreseen.target()));
+        FightLog.note(player, String.format(Locale.ROOT, "%s met nobody. He is at %s, a tick ago %s. %s", cast.move.words(), inWords(player.position()),
+            cast.lastPlace == null ? "unknown" : inWords(cast.lastPlace), named));
+    }
+
+    private static String inWords(Vec3 place) {
+        return String.format(Locale.ROOT, "(%.2f, %.2f, %.2f)", place.x, place.y, place.z);
     }
 
     /** Is one of those alive whom the blow of this part has met, or who has stopped it? */

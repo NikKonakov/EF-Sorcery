@@ -74,6 +74,8 @@ public final class SpecialCast {
     /** Whom it has seen in front of him a moment before the blow that would be a Black Flash ({@link FlashCheck}); that blow has come or gone. */
     @Nullable FlashCheck.Seen foreseen;
     boolean foreseenIsOver;
+    /** The fight log knows already that the blow has met nobody. */
+    boolean missIsNoted;
     /** How the clip that plays waits at the end of its attack because of it. */
     FlashImpact flashImpact = FlashImpact.NONE;
     /** Whom the blows of this move that weaken in a crowd have reached, in that order ({@link SpecialHit#weakensInACrowd}). */
