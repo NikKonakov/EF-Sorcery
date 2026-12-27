@@ -462,13 +462,11 @@ public final class TechniqueGameTests {
         helper.runAfterDelay(100, () -> {
             helper.assertTrue(dummy.isAlive() && dummy.position().distanceTo(feet) < 0.05,
                 "nobody hit the dummy for four seconds and it is not back: " + dummy.position() + ", its place " + feet);
-            LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(dummy, LivingEntityPatch.class);
-            helper.assertTrue(patch != null, "Epic Fight does not know the dummy");
-            patch.applyStun(StunType.SHORT, 0.5F);
-            helper.assertTrue(TrainingDummy.isStunned(dummy), "the dummy took no stun");
+            // A stun as a blow of the mod gives it, a second long: one asked of Epic Fight directly is over after three ticks (combat/Stuns).
+            helper.assertTrue(Stuns.apply(dummy, 1.0F) && TrainingDummy.isStunned(dummy), "the dummy took no stun");
         });
         helper.runAfterDelay(103, () -> helper.assertTrue(dummy.getName().getString().contains("STUNNED") && dummy.isCustomNameVisible(),
-            "a stunned dummy's name is " + dummy.getName().getString()));
+            "three ticks into a stun of a second the dummy's name is " + dummy.getName().getString() + ", stunned: " + TrainingDummy.isStunned(dummy)));
         helper.runAfterDelay(180, () -> {
             helper.assertTrue(!TrainingDummy.isStunned(dummy) && dummy.getName().getString().equals(plain),
                 "after the stun its name is " + dummy.getName().getString());
