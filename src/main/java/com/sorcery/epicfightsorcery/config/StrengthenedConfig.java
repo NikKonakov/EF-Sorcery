@@ -9,7 +9,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * Read a value as {@code SorceryConfig.STRENGTHENED.name.get()}, only while a world is running.
  */
 public final class StrengthenedConfig {
-    public final ModConfigSpec.DoubleValue focusComesSeconds;
+    public final ModConfigSpec.DoubleValue focusWindUpSeconds;
     public final ModConfigSpec.DoubleValue lateCostsTimes;
     public final ModConfigSpec.DoubleValue lateSeconds;
     public final ModConfigSpec.DoubleValue pushStaysSeconds;
@@ -43,10 +43,10 @@ public final class StrengthenedConfig {
     StrengthenedConfig(ConfigFile file) {
         ModConfigSpec.Builder builder = file.builder();
         builder.comment("Specials with Focus: the same move, and a new part. All of these are first guesses; nobody has played them yet.").push("strengthened");
-        focusComesSeconds = file.track(builder
+        focusWindUpSeconds = file.track(builder
             .comment("Seconds from a press of the energy key until the Focus is there for a special. A special that begins sooner becomes the strengthened one",
                 "only then, and one that looks different from the start waits for it. 0 = at once. A blow and the timed hit do not wait.")
-            .defineInRange("focusComesSeconds", 0.0, 0.0, 1.0));
+            .defineInRange("focusWindUpSeconds", 0.25, 0.0, 1.0));
         lateCostsTimes = file.track(builder
             .comment("Focus pressed when the special runs already costs so many times the usual price. So far only the Trickster's leaps have a price that",
                 "can grow: every other special takes all of the Focus.")
@@ -139,8 +139,8 @@ public final class StrengthenedConfig {
         builder.pop();
     }
 
-    /** {@link #focusComesSeconds} in ticks. */
+    /** {@link #focusWindUpSeconds} in ticks. */
     public int focusComesTicks() {
-        return (int) Math.round(focusComesSeconds.get() * CeTuning.TICKS_PER_SECOND);
+        return (int) Math.round(focusWindUpSeconds.get() * CeTuning.TICKS_PER_SECOND);
     }
 }

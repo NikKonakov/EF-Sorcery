@@ -446,7 +446,7 @@ public final class TricksterFormGameTests {
             if (he == InTheFlip.TAPS_AT_A_FULL_GAUGE) {
                 fight.withAFullGauge();
             }
-            SorceryConfig.STRENGTHENED.focusComesSeconds.set(he == InTheFlip.TAPS_WITH_THE_WIND_UP ? 0.25 : 0.0);
+            SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(he == InTheFlip.TAPS_WITH_THE_WIND_UP ? 0.25 : 0.0);
             TestPlayers.letTheEnergyKeyGo(fight.player);
             LeapsGoOn.switchForTest(fight.player, true);
             boolean presses = he != InTheFlip.PRESSES_NOTHING;
@@ -478,7 +478,7 @@ public final class TricksterFormGameTests {
                 }
             });
             LeapsGoOn.switchForTest(fight.player, false);
-            SorceryConfig.STRENGTHENED.focusComesSeconds.set(0.0);
+            SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.0);
             fight.isOver(he + " in tick " + pressedAt[0] + ": " + flip + ", the ring takes it " + seen[0] + ", seen on him " + seen[1] + ", another leap " + seen[2],
                 !flip.far() && flip.rushed() == rushes && !seen[2] && seen[0] == rushes && seen[1] == rushes && fight.losses.getFirst().size() >= 2 == rushes
                     && flip.tooLittle() > 0.0F == (he == InTheFlip.HAS_THE_FOCUS_OF_ONE_LEAP), wrong);

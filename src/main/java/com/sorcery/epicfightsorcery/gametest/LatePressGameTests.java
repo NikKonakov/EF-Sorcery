@@ -160,7 +160,7 @@ public final class LatePressGameTests {
     @GameTest(template = "empty")
     public static void whatComesTooLateIsForWhatFollows(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        SorceryConfig.STRENGTHENED.focusComesSeconds.set(0.25);
+        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.25);
         FormFight fight = fight(helper, FightingStyle.FOLDING);
         LeapsGoOn.switchForTest(fight.player, true);
         float[] least = {1.0F};
@@ -175,7 +175,7 @@ public final class LatePressGameTests {
             }
         });
         LeapsGoOn.switchForTest(fight.player, false);
-        SorceryConfig.STRENGTHENED.focusComesSeconds.set(0.0);
+        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.0);
         fight.isOver("pressed " + pressed[0] + ", the least Focus in the storm " + least[0], pressed[0] && least[0] > 1.0F - CLOSE && fight.losses.getFirst().size() > 1, wrong);
         FormFight.done(helper, wrong);
     }

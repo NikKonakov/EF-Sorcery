@@ -49,7 +49,7 @@ public enum TestDial {
     RUN_REST("runrest", "Cursed run rest", "How long after a cursed run until the next one",
         Unit.SECONDS, () -> List.of(SorceryConfig.ENERGY_SKILLS.cursedRunRestSeconds), 0.0, 20.0, 1.0),
     FOCUS_COMES("focuscomes", "Focus wind-up", "How long after the press of the energy key a special becomes the strengthened one. A blue aura shows it. 0 = at once. The timed hit does not wait",
-        Unit.SECONDS, () -> List.of(SorceryConfig.STRENGTHENED.focusComesSeconds), 0.0, 1.0, 0.05),
+        Unit.SECONDS, () -> List.of(SorceryConfig.STRENGTHENED.focusWindUpSeconds), 0.0, 1.0, 0.05),
     LATE_COSTS("latecosts", "Late Focus costs", "What Focus costs when it is pressed while the special runs already. x1 = twice the usual price, x0.5 = the usual one. So far only the Trickster's leaps feel it",
         Unit.TIMES, () -> List.of(SorceryConfig.STRENGTHENED.lateCostsTimes), 0.5, 1.5, 0.25),
     TIMED_HIT("timed", "Timed hit time", "How long after the fist touches a tap of the energy key still makes a timed hit. Step Mastery only",

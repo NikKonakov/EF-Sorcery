@@ -159,7 +159,7 @@ public final class FocusCharge {
             SorceryConfig.ENERGY.energyKeyPressTicks(), SorceryConfig.ENERGY.keyToggle.get());
     }
 
-    /** Ticks until the Focus that his key has called is there for a special, 0 = now: {@code strengthened.focusComesSeconds} after the press. */
+    /** Ticks until the Focus that his key has called is there for a special, 0 = now: {@code strengthened.focusWindUpSeconds} after the press. */
     public static int ticksUntilTheFocusComes(ServerPlayer player) {
         return key(player).ticksUntilItIsThere(player.level().getGameTime(), SorceryConfig.STRENGTHENED.focusComesTicks());
     }

@@ -32,7 +32,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.gameasset.Animations;
 
 /**
- * GameTests of the moment between the press of the energy key and the Focus being there for a special ({@code strengthened.focusComesSeconds}). The other
+ * GameTests of the moment between the press of the energy key and the Focus being there for a special ({@code strengthened.focusWindUpSeconds}). The other
  * tests do without it ({@link TestPlayers#ordinaryPlay}).
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -47,7 +47,7 @@ public final class FocusComesGameTests {
     /** Ready to pay, with the key up, and the wind-up as in ordinary play. */
     private static FormFight fight(GameTestHelper helper, FightingStyle style) {
         FormFight fight = new FormFight(helper, "sorcery_test_focus_comes", style);
-        SorceryConfig.STRENGTHENED.focusComesSeconds.set(SECONDS);
+        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(SECONDS);
         TestPlayers.letTheEnergyKeyGo(fight.player);
         // The stand-in is the same in every round, and the end of the one before has left him in its clip and out of battle mode: there nothing waits.
         fight.patch.toEpicFightMode(false);
@@ -57,7 +57,7 @@ public final class FocusComesGameTests {
     }
 
     private static void done(GameTestHelper helper, List<String> wrong) {
-        SorceryConfig.STRENGTHENED.focusComesSeconds.set(0.0);
+        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.0);
         FormFight.done(helper, wrong);
     }
 

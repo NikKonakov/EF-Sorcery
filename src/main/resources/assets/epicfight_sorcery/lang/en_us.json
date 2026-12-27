@@ -1004,7 +1004,7 @@
   "epicfight_sorcery.configuration.stompHopBlocks": "Trickster: stomp, height of the hop before it (blocks)",
   "epicfight_sorcery.configuration.strengthened": "Specials with Focus",
   "epicfight_sorcery.configuration.lateCostsTimes": "Focus pressed in the middle of a special costs (times)",
-  "epicfight_sorcery.configuration.focusComesSeconds": "From the press until a special has the Focus (seconds)",
+  "epicfight_sorcery.configuration.focusWindUpSeconds": "From the press until a special has the Focus (seconds)",
   "epicfight_sorcery.configuration.lateSeconds": "A late press still counts (seconds)",
   "epicfight_sorcery.configuration.pushStaysSeconds": "Two-Hand Push: the one who stays (seconds more)",
   "epicfight_sorcery.configuration.returnJabShare": "Return Blow: part of the Focus for a jab",

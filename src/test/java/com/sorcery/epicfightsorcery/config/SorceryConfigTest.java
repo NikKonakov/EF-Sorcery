@@ -430,7 +430,7 @@ class SorceryConfigTest {
         keys.put("special.chase.catchUpBlocks", null);
         keys.put("special.chase.movementKeys", true);
         // What the specials become with Focus: first guesses.
-        keys.put("strengthened.focusComesSeconds", 0.0);
+        keys.put("strengthened.focusWindUpSeconds", 0.25);
         keys.put("strengthened.lateCostsTimes", 2.0);
         keys.put("strengthened.lateSeconds", 0.5);
         keys.put("strengthened.pushStaysSeconds", null);
