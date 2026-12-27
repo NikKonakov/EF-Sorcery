@@ -164,7 +164,8 @@ class DamageKeyTest {
     @Test
     void onlyTheOrdinaryHitsHadNoNumberBefore() {
         int lateHalfOfTheRam = 1;
-        List<DamageKey> cameLater = List.of(DamageKey.HEEL_OTHERS_SHARE, DamageKey.BURST_OTHERS_SHARE, DamageKey.STORM_OTHERS_SHARE);
+        List<DamageKey> cameLater = List.of(DamageKey.HEEL_OTHERS_SHARE, DamageKey.BURST_OTHERS_SHARE, DamageKey.STORM_OTHERS_SHARE,
+            DamageKey.RUBBLE_BLOCK, DamageKey.RUBBLE_CHUNK);
         Map<String, DamageKey> places = new LinkedHashMap<>(OldConfigKeys.places());
         List<DamageKey> fresh = DamageKey.all().stream().filter(key -> !places.containsValue(key) && !cameLater.contains(key)).toList();
         assertEquals(FightingStyle.values().length * OrdinaryHit.values().length + lateHalfOfTheRam, fresh.size(), fresh.toString());

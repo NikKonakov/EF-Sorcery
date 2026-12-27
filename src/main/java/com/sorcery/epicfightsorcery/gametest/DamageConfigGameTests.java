@@ -10,9 +10,13 @@ import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.defense.GuardPunish;
+import com.sorcery.epicfightsorcery.energy.Rubble;
+import com.sorcery.epicfightsorcery.energy.RubbleForm;
+import com.sorcery.epicfightsorcery.entity.RubbleStone;
 import com.sorcery.epicfightsorcery.fist.OrdinaryHit;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
+import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.PutAside;
@@ -44,6 +48,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -219,6 +224,13 @@ public final class DamageConfigGameTests {
                 compare(book, style.id() + " second impact at " + name, lostTo(helper, data, mob -> DivergentFist.strike(player, mob, step, 1.0F)),
                     book.number("energyDamage" + name) * book.number(section + "secondImpact"), wrong);
             }
+        }
+
+        for (RubbleForm form : RubbleForm.values()) {
+            RubbleStone stone = SorceryEntities.RUBBLE_STONE.get().create(player.level());
+            stone.isTornOutBy(player, form, Blocks.STONE.defaultBlockState());
+            compare(book, "the Rubble, " + form.shownName(), lostTo(helper, data, mob -> Rubble.meets(stone, player, mob)),
+                book.number(form.damage().path()), wrong);
         }
 
         // Loot in the hand is still a fist (FocusCharge.carrierOf), so the same numbers count.

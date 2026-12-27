@@ -101,13 +101,14 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
             StyleDefense.onTheSpecialKey(container.getServerExecutor(), () -> super.executeOnServer(container, arguments));
             return;
         }
-        if (Rubble.comes(container.getServerExecutor())) {
+        // A press without the value, as in the GameTests, reads as 0: no movement key.
+        ChaseRules.Held held = ChaseRules.Held.read(arguments.getInt(HELD));
+        // With the sneak key he asks for the stance of his style.
+        if (held != ChaseRules.Held.SNEAK && Rubble.comes(container.getServerExecutor())) {
             super.executeOnServer(container, arguments);
             Rubble.begins(container.getServerExecutor());
             return;
         }
-        // A press without the value, as in the GameTests, reads as 0: no movement key.
-        ChaseRules.Held held = ChaseRules.Held.read(arguments.getInt(HELD));
         if (!SpecialPress.mayFollow(container.getServerExecutor(), held) || SpecialPress.moveNow(container.getServerExecutor(), held).isEmpty()) {
             return;
         }

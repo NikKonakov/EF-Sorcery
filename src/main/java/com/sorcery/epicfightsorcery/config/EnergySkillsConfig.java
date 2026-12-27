@@ -54,6 +54,7 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue rubbleSpeed;
     public final ModConfigSpec.DoubleValue rubbleWiderAtHand;
     public final ModConfigSpec.DoubleValue rubbleWiderFar;
+    public final ModConfigSpec.DoubleValue rubbleWidestFrom;
     public final ModConfigSpec.DoubleValue rubbleStunSeconds;
     public final ModConfigSpec.DoubleValue rubblePushBlocks;
 
@@ -214,14 +215,17 @@ public final class EnergySkillsConfig {
             .comment("How many times that price the big chunk costs: 1.5 = half of the bar. Until it is decided how the chunk is won, only the test menu gives it.")
             .defineInRange("rubbleChunkPriceTimes", 1.5, 0.0, 10.0));
         rubbleSpeed = file.track(builder
-            .comment("How fast the stone flies, in blocks a second. With 13.6 it comes about 22 blocks far on level ground.")
-            .defineInRange("rubbleSpeed", 13.6, 1.0, 60.0));
+            .comment("How fast the stone flies, in blocks a second. With 16 it comes about 15 blocks far on level ground.")
+            .defineInRange("rubbleSpeed", 16.0, 1.0, 60.0));
         rubbleWiderAtHand = file.track(builder
             .comment("How much wider than the stone it hits an enemy right before the thrower, in blocks on each side.")
             .defineInRange("rubbleWiderAtHand", 0.25, 0.0, 4.0));
         rubbleWiderFar = file.track(builder
-            .comment("The same from 8 blocks on. Between the two it grows evenly.")
+            .comment("The same from far away. Between the two it grows evenly.")
             .defineInRange("rubbleWiderFar", 0.5, 0.0, 4.0));
+        rubbleWidestFrom = file.track(builder
+            .comment("Blocks of flight after which it is as wide as from far away.")
+            .defineInRange("rubbleWidestFrom", 8.0, 0.0, 64.0));
         rubbleStunSeconds = file.track(builder
             .comment("Seconds whoever it meets is bent over, on his feet.")
             .defineInRange("rubbleStunSeconds", 2.0, 0.0, 10.0));

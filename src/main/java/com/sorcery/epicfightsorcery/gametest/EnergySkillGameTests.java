@@ -454,8 +454,8 @@ public final class EnergySkillGameTests {
         helper.succeed();
     }
 
-    /** Through Epic Fight's own hit: an ordinary punch with the skill key pierces, the same punch without it and a special with it do not. */
-    @GameTest(template = "empty")
+    /** Through Epic Fight's own hit: an ordinary punch with the skill key pierces, the same punch without it and a special with it do not. It runs over several ticks, so alone in its batch: every other test clears that field. */
+    @GameTest(template = "empty", batch = "pierce")
     public static void onlyAnOrdinaryAttackWithTheSkillKeyPierces(GameTestHelper helper) {
         ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_pierce_key", FightingStyle.DIVERGENT);
         ServerPlayer player = patch.getOriginal();
@@ -471,7 +471,7 @@ public final class EnergySkillGameTests {
             })));
     }
 
-    /** Hits somebody with this clip and tells, two ticks later, what the one beside him has lost. */
+    /** Hits somebody with this clip and tells, four ticks later, what the one beside him has lost. */
     private static void swings(GameTestHelper helper, ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> clip, boolean withTheKey, Consumer<Float> then) {
         ServerPlayer player = patch.getOriginal();
         Mob target = SpecialMoveGameTests.put(helper, EntityType.HUSK, 1.2);
@@ -482,7 +482,8 @@ public final class EnergySkillGameTests {
         SkillKey.setHeld(player, withTheKey);
         patch.playAnimationInstantly(clip);
         target.hurt(patch.getDamageSource(clip, InteractionHand.MAIN_HAND), 8.0F);
-        helper.runAfterDelay(2, () -> {
+        helper.runAfterDelay(4, () -> {
+            helper.assertTrue(!target.isRemoved() && !beside.isRemoved(), "another test took the husks away");
             float lost = beside.getMaxHealth() - beside.getHealth();
             target.discard();
             beside.discard();

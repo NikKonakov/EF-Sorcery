@@ -43,6 +43,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.gameasset.Animations;
@@ -231,9 +232,10 @@ public final class Rubble {
         stone.discard();
     }
 
-    /** A blow that hurts him before the throw breaks it off, also one that would not stagger him. Fire, poison and a fall do not. */
+    /** A blow that hurts him before the throw breaks it off, also one that would not stagger him or that golden hearts take. Fire, poison and a fall do not. */
     private static void afterABlow(LivingDamageEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player && event.getNewDamage() > 0.0F && event.getSource().getEntity() != null
+        if (event.getEntity() instanceof ServerPlayer player
+                && event.getNewDamage() + event.getReduction(DamageContainer.Reduction.ABSORPTION) > 0.0F && event.getSource().getEntity() != null
                 && event.getSource().getEntity() != player) {
             ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
             if (formHeLifts(patch).isPresent()) {
@@ -272,12 +274,12 @@ public final class Rubble {
         boolean ends = wall.getType() != HitResult.Type.MISS;
         Vec3 end = ends ? wall.getLocation() : to;
         List<LivingEntity> near = inTheWay(stone, player, from, end);
-        // One after the other: whoever slips through a dodge lets it fly on to the next.
+        // It breaks at the first one, and beside him only whom the stone itself touches is hurt too. One after the other: whoever slips through a dodge lets it fly on to the next.
         for (LivingEntity first : near) {
             Vec3 touch = touches(stone, player, first, from, end);
             if (touch != null) {
                 stone.setPos(touch);
-                List<LivingEntity> hurt = near.stream().filter(other -> other == first || boxOf(stone, player, other).contains(touch))
+                List<LivingEntity> hurt = near.stream().filter(other -> other == first || boxOf(stone, other, 0.0).contains(touch))
                     .filter(other -> meets(stone, player, other)).toList();
                 if (!hurt.isEmpty()) {
                     FightLog.note(player, "Rubble: the stone meets " + hurt.size() + " after " + Math.round(stone.flown()) + " blocks.");
@@ -305,18 +307,19 @@ public final class Rubble {
     /** Where the middle of the stone is when it touches him on this stretch; null when it passes him. */
     @Nullable
     private static Vec3 touches(RubbleStone stone, ServerPlayer player, LivingEntity other, Vec3 from, Vec3 to) {
-        AABB box = boxOf(stone, player, other);
+        // For an enemy it is wider by what a throw from far gives on top. Whoever is no enemy is met by the stone itself alone.
+        AABB box = boxOf(stone, other, FloorWave.isEnemyOf(player, other) || other instanceof Player ? widerNow(stone) : 0.0);
         return box.contains(from) ? from : box.clip(from, to).orElse(null);
     }
 
-    /** His body, wider by the half of the stone, and for an enemy by what a throw from far gives on top. Whoever is no enemy is met by the stone itself alone. */
-    private static AABB boxOf(RubbleStone stone, ServerPlayer player, LivingEntity other) {
-        double more = FloorWave.isEnemyOf(player, other) || other instanceof Player ? widerNow(stone) : 0.0;
+    /** The middle of the stone in this box means that it touches him: his body, wider by the half of the stone and by {@code more}. */
+    private static AABB boxOf(RubbleStone stone, LivingEntity other, double more) {
         return other.getBoundingBox().inflate(stone.form().halfWidth() + more, stone.form().halfHeight() + more, stone.form().halfWidth() + more);
     }
 
     private static double widerNow(RubbleStone stone) {
-        return RubbleRules.wider(stone.flown(), SorceryConfig.ENERGY_SKILLS.rubbleWiderAtHand.get(), SorceryConfig.ENERGY_SKILLS.rubbleWiderFar.get());
+        return RubbleRules.wider(stone.flown(), SorceryConfig.ENERGY_SKILLS.rubbleWiderAtHand.get(), SorceryConfig.ENERGY_SKILLS.rubbleWiderFar.get(),
+            SorceryConfig.ENERGY_SKILLS.rubbleWidestFrom.get());
     }
 
     /** Not himself, not his own animals and friends, and no player he must not hurt. */
@@ -325,8 +328,8 @@ public final class Rubble {
             && !(other instanceof TamableAnimal pet && pet.isOwnedBy(player)) && !(other instanceof Player rival && !player.canHarmPlayer(rival));
     }
 
-    /** Server. The stone meets him: damage through a raised guard, a stagger on his feet and a push of a step. @return whether it hurt him */
-    private static boolean meets(RubbleStone stone, ServerPlayer player, LivingEntity other) {
+    /** Server. The stone meets him: damage through a raised guard, a stagger on his feet and a push of a step. Public for the GameTests. @return whether it hurt him */
+    public static boolean meets(RubbleStone stone, ServerPlayer player, LivingEntity other) {
         stone.tries(other);
         boolean guarded = SpecialBlows.isGuardingAgainst(other, player);
         if (!Prick.hurts(source(stone, player), other, SorceryConfig.BALANCE.damage(stone.form().damage()))) {

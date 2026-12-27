@@ -14,7 +14,9 @@ import com.sorcery.epicfightsorcery.text.NumberText;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -44,10 +46,13 @@ public final class Pierce {
     public static final ResourceKey<DamageType> DAMAGE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE,
         ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "pierce"));
 
-    /** A blow that landed and pierces at the end of this server tick, when it is known whom else the swing has hit. */
-    private record Landed(ServerPlayer player, LivingEntity target, float damage) {}
+    /** A swing often meets its second enemy a tick after the first, and that one is not to be scratched as well. */
+    private static final int WAITS_TICKS = 1;
 
-    /** Only of the running tick, so nobody is kept here. Server thread only. */
+    /** A blow that landed and pierces a tick later. @param hit whom the swing has hit by itself so far */
+    private record Landed(ServerPlayer player, LivingEntity target, float damage, int tick, Set<LivingEntity> hit) {}
+
+    /** Only of the running tick and the one before, so nobody is kept here. Server thread only. */
     private static final List<Landed> LANDED = new ArrayList<>();
     private static final OncePerSwing PIERCED = new OncePerSwing();
 
@@ -67,7 +72,7 @@ public final class Pierce {
             return;
         }
         PIERCED.done(player);
-        LANDED.add(new Landed(player, event.getTarget(), event.getModifiedDamage()));
+        LANDED.add(new Landed(player, event.getTarget(), event.getModifiedDamage(), player.server.getTickCount(), new HashSet<>()));
     }
 
     private static boolean asks(ServerPlayer player) {
@@ -78,12 +83,17 @@ public final class Pierce {
         if (LANDED.isEmpty()) {
             return;
         }
-        List<Landed> now = List.copyOf(LANDED);
-        LANDED.clear();
-        for (Landed blow : now) {
+        for (Landed blow : LANDED) {
+            ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(blow.player(), ServerPlayerPatch.class);
+            if (patch != null) {
+                blow.hit().addAll(patch.getCurrentlyActuallyHitEntities());
+            }
+        }
+        List<Landed> due = LANDED.stream().filter(blow -> event.getServer().getTickCount() - blow.tick() >= WAITS_TICKS).toList();
+        LANDED.removeAll(due);
+        for (Landed blow : due) {
             if (!blow.player().isRemoved()) {
-                ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(blow.player(), ServerPlayerPatch.class);
-                pierces(blow.player(), blow.target(), blow.damage(), patch == null ? List.of() : patch.getCurrentlyActuallyHitEntities());
+                pierces(blow.player(), blow.target(), blow.damage(), blow.hit());
             }
         }
     }

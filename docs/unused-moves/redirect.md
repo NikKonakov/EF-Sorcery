@@ -27,7 +27,7 @@ As of: December 27, 2026.
 
 ## How it comes back
 
-**One setting: `energySkills.redirect.redirectOn = true` in the server config.** To try it for one player: test menu (F7), tab More, row "Skill key", or `/sorcery test redirect`.
+**One setting: `energySkills.redirect.redirectOn = true` in the server config.** A config file from before December 27 still says `true`: there it is on until the value is reset, and the test switch takes it away. To try it for one player: test menu (F7), tab More, row "Skill key", or `/sorcery test redirect`.
 
 ## Where it is
 

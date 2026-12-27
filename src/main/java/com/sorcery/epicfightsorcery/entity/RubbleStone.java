@@ -111,7 +111,8 @@ public class RubbleStone extends Entity {
     public void flies(Vec3 from, Vec3 motion, float yaw) {
         this.entityData.set(STAGE, (byte) Stage.FLYING.ordinal());
         this.moveTo(from.x, from.y, from.z, yaw, 0.0F);
-        this.setDeltaMovement(motion);
+        // The first tick falls only half: so the ticks lie on the arc that was worked out for it.
+        this.setDeltaMovement(motion.subtract(0.0, GRAVITY_IN_A_TICK / 2.0, 0.0));
         // Sent at once, and not when its turn comes.
         this.hasImpulse = true;
     }

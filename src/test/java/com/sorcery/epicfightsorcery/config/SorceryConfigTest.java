@@ -118,9 +118,10 @@ class SorceryConfigTest {
         keys.put("energySkills.rubble.rubbleOn", true);
         keys.put("energySkills.rubble.rubblePrice", 0.33);
         keys.put("energySkills.rubble.rubbleChunkPriceTimes", 1.5);
-        keys.put("energySkills.rubble.rubbleSpeed", 13.6);
+        keys.put("energySkills.rubble.rubbleSpeed", 16.0);
         keys.put("energySkills.rubble.rubbleWiderAtHand", 0.25);
         keys.put("energySkills.rubble.rubbleWiderFar", 0.5);
+        keys.put("energySkills.rubble.rubbleWidestFrom", 8.0);
         keys.put("energySkills.rubble.rubbleStunSeconds", 2.0);
         keys.put("energySkills.rubble.rubblePushBlocks", 1.2);
         keys.put("energySkills.rebound.reboundOn", false);
