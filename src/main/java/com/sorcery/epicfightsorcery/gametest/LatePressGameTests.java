@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.LatePress;
 import com.sorcery.epicfightsorcery.special.LeapsGoOn;
@@ -267,8 +268,14 @@ public final class LatePressGameTests {
         List<String> wrong = new ArrayList<>();
         for (SpecialMove move : new SpecialMove[] {SpecialMove.FLYING_KICK, SpecialMove.FINAL_BLOW}) {
             for (int at : new int[] {EARLY, justTooLate(move)}) {
-                FormFight fight = fight(helper, move == SpecialMove.FINAL_BLOW ? FightingStyle.STEP_IN : FightingStyle.DIVERGENT).withAFullGauge();
-                pressesAt(fight, move, at);
+                FightingStyle style = move == SpecialMove.FINAL_BLOW ? FightingStyle.STEP_IN : FightingStyle.DIVERGENT;
+                FormFight fight = fight(helper, style).withAFullGauge();
+                // After a Black Flash the first hit of his series can come by itself, and with the key down that one has Focus of its own.
+                fight.starts(move).goesOn(FormFight.TICKS, tick -> {
+                    if (tick == at) {
+                        FocusCharge.setKeyHeld(fight.player, true);
+                    }
+                }, () -> SpecialMoveGameTests.plays(fight.patch, SorceryStyleHits.of(style).combo().getFirst()));
                 float gauge = SorceryPlayers.get(fight.player).getFlow();
                 int told = FocusSignals.timesTooLate(fight.player);
                 boolean right = at == EARLY ? gauge < 0.5F && told == 0 : gauge >= 1.0F && told == 1;
