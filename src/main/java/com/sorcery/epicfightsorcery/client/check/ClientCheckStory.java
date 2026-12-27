@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.client.SkillKeyClient;
 import com.sorcery.epicfightsorcery.client.book.BookKeys;
 import com.sorcery.epicfightsorcery.client.book.SorceryBookScreen;
 import com.sorcery.epicfightsorcery.client.charge.ChargeKey;
+import com.sorcery.epicfightsorcery.client.fx.BlackFlashView;
 import com.sorcery.epicfightsorcery.client.testui.TestUiClient;
 import com.sorcery.epicfightsorcery.client.ui.ArrangeScreen;
 import com.sorcery.epicfightsorcery.client.ui.HudPositions;
@@ -56,6 +57,11 @@ final class ClientCheckStory {
     /** In reach of every first hit. He does not walk and lives through everything. */
     private static final String ENEMY = "summon epicfight_sorcery:cursed_husk 0.5 -60 %s {NoAI:1b,Rotation:[180f,0f],PersistenceRequired:1b,"
         + "attributes:[{id:\"minecraft:generic.max_health\",base:500}],Health:500f}";
+    /** He can be thrown. He appears far away and loses his will there, before he is set in front of the fighter: a mob without the switch NoAI would strike him first. */
+    private static final String FREE_ENEMY = "summon epicfight_sorcery:cursed_husk 0.5 -60 %s {Rotation:[180f,0f],PersistenceRequired:1b,"
+        + "attributes:[{id:\"minecraft:generic.max_health\",base:500},{id:\"minecraft:generic.movement_speed\",base:0}],Health:500f}";
+    /** Blocks from the fighter at which a thrown one is in the air. */
+    private static final double FLIES = 4.0;
     /** The enemy here never strikes by himself. */
     private static final String HE_STRIKES = "damage @s 2 minecraft:mob_attack by @e[type=epicfight_sorcery:cursed_husk,limit=1]";
     private static final float LOOKS_DOWN = 5.0F;
@@ -431,6 +437,7 @@ final class ClientCheckStory {
         special("black-flash-in-the-zone", 6 * SECOND);
         check.letGo(ChargeKey.CHARGE);
         check.until("the longer Zone after a second Black Flash", 3 * SECOND, () -> secondsOfTheZone() > zoneBefore);
+        blackFlashThrows();
         check.command("sorcery test gauge");
         check.until("the end of the Zone", 40 * SECOND, () -> !SorceryPlayers.view(GAME.player).inZone());
         check.command("sorcery test camera");
@@ -439,6 +446,28 @@ final class ClientCheckStory {
 
     private static float secondsOfTheZone() {
         return SorceryPlayers.view(GAME.player).zone().secondsLeft(GAME.level.getGameTime());
+    }
+
+    /** Once more, at an enemy who can be thrown: all others here have no will of their own, and such a body is never moved by a blow. */
+    private void blackFlashThrows() {
+        meets(FREE_ENEMY.formatted(A_RUN_AWAY));
+        onTheServer("he has no will of his own", player -> player.level()
+            .getEntitiesOfClass(Husk.class, player.getBoundingBox().inflate(2.0 * A_RUN_AWAY)).forEach(Husk::removeFreeWill));
+        check.command("tp @e[type=epicfight_sorcery:cursed_husk,limit=1] 0.5 -60 " + NEAR + " 180 0");
+        check.pause(5);
+        check.hold(ChargeKey.CHARGE);
+        check.run("remembers his health", this::remember);
+        check.hold(ATTACK);
+        check.pause(LONG_PRESS);
+        check.letGo(ATTACK);
+        check.until("the sparks before it", 6 * SECOND, BlackFlashView::isGrey);
+        check.pictures("black-flash-comes");
+        check.until("the hit of black-flash-throws", 6 * SECOND, this::isStruck);
+        check.letGo(ChargeKey.CHARGE);
+        check.until("his flight", 4 * SECOND, () -> enemy() == null || enemy().distanceTo(GAME.player) > FLIES);
+        check.pictures("black-flash-throws");
+        check.pause(SECOND / 2);
+        check.pictures("black-flash-throws-later");
     }
 
     private void moves() {

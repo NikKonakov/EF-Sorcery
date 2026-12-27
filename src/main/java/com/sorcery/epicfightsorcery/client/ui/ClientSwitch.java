@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
  * <b>A new one is one value and one button.</b> The feature declares {@code ClientSwitch.of("word", "Name", "what is seen")},
  * asks {@link #isOn()} where it draws, and puts {@link #button()} into a row of its tab ({@code client/testui/TestTools}). The
  * word after {@code /sorcery test show}, the hint and the saved state come from the value. A press of the button writes nothing
- * into the chat. Something that is drawn only when a tester asks for it is {@link #offUntilAsked}.
+ * into the chat. Something that is drawn only when a tester asks for it is {@link #offUntilAsked}. A number to play with, and not only on or off, is a {@link ClientNumber}.
  * <p>
  * What a tester switched is saved with the places of the interface ({@link HudPositions}) and is still so after a restart. It
  * <b>counts only while test mode is on</b>: with test mode off, and in a built jar, everything is as a player has it, so a
@@ -93,20 +93,33 @@ public final class ClientSwitch {
 
     private static ClientSwitch kept(String word, String shownName, String effect, boolean usual) {
         String kept = KEPT + word;
-        BooleanSupplier state = () -> (testMode != null && testMode.counts() && HudPositions.isHidden(kept)) != usual;
+        BooleanSupplier state = () -> (testModeCounts() && HudPositions.isHidden(kept)) != usual;
         return new ClientSwitch(word, shownName, effect, state, () -> {
             // The other way from what is seen now, not from what is saved: with test mode off it is as usual, whatever is saved.
             HudPositions.setHidden(kept, state.getAsBoolean() == usual);
             HudPositions.save();
-            if (testMode != null) {
-                testMode.start();
-            }
+            startTestMode();
         });
     }
 
     /** Called once by the test UI, in the development run. */
     public static void testModeIs(TestMode mode) {
         testMode = mode;
+    }
+
+    /** For {@link ClientNumber}, which counts and is pressed under the same rules. */
+    static boolean testModeCounts() {
+        return testMode != null && testMode.counts();
+    }
+
+    static String testModeProblem() {
+        return testMode == null ? null : testMode.problem();
+    }
+
+    static void startTestMode() {
+        if (testMode != null) {
+            testMode.start();
+        }
     }
 
     /** The words of all switches declared so far, in the order they were declared. */
@@ -135,6 +148,6 @@ public final class ClientSwitch {
     /** Its button for a row of the test menu: lit while it is on, what it shows and its command in the hint. */
     public ButtonGrid.Button button() {
         return new ButtonGrid.Button(this.shownName, this.effect + ".\n/sorcery test show " + this.word,
-            () -> testMode == null ? null : testMode.problem(), this::isOn, this::flip);
+            ClientSwitch::testModeProblem, this::isOn, this::flip);
     }
 }

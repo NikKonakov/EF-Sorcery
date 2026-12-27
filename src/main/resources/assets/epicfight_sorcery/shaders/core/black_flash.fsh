@@ -12,7 +12,7 @@ uniform vec3 OtherLow;
 uniform vec3 OtherHigh;
 // Where the blow has met him in the picture.
 uniform vec2 Center;
-// 0 = black figures on paper, 1 = pale figures on black, 2 and more = the dark red world, one more for each new picture.
+// 0 = black figures on paper, 1 = pale figures on black, 2 and more = the grey world, one more for each new picture.
 uniform float Look;
 // 1 = the world changes too, 0 = only the two do.
 uniform float World;
@@ -29,13 +29,27 @@ bool isIn(vec3 place, vec3 low, vec3 high) {
     return all(greaterThan(place, low)) && all(lessThan(place, high));
 }
 
-bool isFigure(vec2 at) {
+// 0 = the world, 1 = the one who is struck, 2 = the one who strikes.
+int figureAt(vec2 at) {
     float far = texture(Sampler1, at).r;
     if (far >= 1.0) {
-        return false;
+        return 0;
     }
     vec4 place = ToWorld * vec4(vec3(at, far) * 2.0 - 1.0, 1.0);
-    return isIn(place.xyz / place.w, OneLow, OneHigh) || isIn(place.xyz / place.w, OtherLow, OtherHigh);
+    vec3 here = place.xyz / place.w;
+    bool one = isIn(here, OneLow, OneHigh);
+    bool other = isIn(here, OtherLow, OtherHigh);
+    if (one && other) {
+        // The boxes reach into each other: he belongs to the nearer middle.
+        vec2 toOne = here.xz - 0.5 * (OneLow.xz + OneHigh.xz);
+        vec2 toOther = here.xz - 0.5 * (OtherLow.xz + OtherHigh.xz);
+        return dot(toOther, toOther) < dot(toOne, toOne) ? 2 : 1;
+    }
+    return other ? 2 : one ? 1 : 0;
+}
+
+bool isFigure(vec2 at) {
+    return figureAt(at) > 0;
 }
 
 float mixed(float number) {
@@ -46,7 +60,8 @@ void main() {
     vec2 size = vec2(textureSize(Sampler0, 0));
     vec3 color = texture(Sampler0, texCoord0).rgb;
     float grey = (color.r + color.g + color.b) / 3.0;
-    bool figure = isFigure(texCoord0);
+    int who = figureAt(texCoord0);
+    bool figure = who > 0;
     vec3 shown;
     vec3 edge;
     if (Look < 1.0) {
@@ -57,16 +72,24 @@ void main() {
             : grey > 0.27 ? vec3(0.439, 0.031, 0.110) : vec3(0.157, 0.012, 0.055);
         edge = vec3(1.0, 0.290, 0.267);
     } else {
-        float light = 0.30 + 0.70 * Back;
-        vec3 dark = mix(vec3(grey), color, 0.12 + 0.88 * Back) * light + vec3(0.397, 0.034, 0.086) * (1.0 - light);
-        shown = figure ? color * mix(grey > 0.47 ? 0.10 : 0.03, 1.0, Back) : mix(color, dark, World);
+        // How red it is by itself: that alone keeps its colour.
+        float red = clamp((color.r - max(color.g, color.b)) * 2.5, 0.0, 1.0);
+        vec3 onlyRed = color.r * vec3(1.0, 0.09, 0.13);
+        float far = length((texCoord0 - Center) * vec2(size.x / size.y, 1.0));
+        float dark = 0.62 * pow(grey, 1.4) * (1.0 - 0.62 * smoothstep(0.15, 0.95, far));
+        // Red light from the place of the blow, and more of it on what is bright.
+        vec3 lit = vec3(0.62, 0.03, 0.07) * exp(-far * 4.0) * (0.25 + 0.75 * grey);
+        vec3 world = mix(vec3(dark) + lit, onlyRed * 0.8, red);
+        // The one who is struck is the lighter one: he stands behind the other.
+        vec3 body = mix(vec3(grey * (who == 1 ? 0.52 : 0.20)), onlyRed * 0.6, red);
+        shown = figure ? mix(body, color, Back) : mix(color, mix(world, color, Back), World);
         edge = mod(floor(Look), 2.0) < 0.5 ? vec3(1.0, 0.290, 0.267) : vec3(1.0, 0.914, 0.886);
     }
     if (!figure) {
         vec2 away = (texCoord0 - Center) * vec2(size.x / size.y, 1.0);
         float sector = floor((atan(away.y, away.x) + 3.14159) * 20.0);
         if (mixed(sector) < 0.45 && length(away) > 0.30 + 0.35 * mixed(sector + 0.5)) {
-            shown = mix(shown, Look < 1.0 ? vec3(0.047, 0.024, 0.039) : Look < 2.0 ? vec3(0.471, 0.031, 0.102) : vec3(0.08, 0.01, 0.03), Lines * World);
+            shown = mix(shown, Look < 1.0 ? vec3(0.047, 0.024, 0.039) : Look < 2.0 ? vec3(0.471, 0.031, 0.102) : vec3(0.01, 0.01, 0.01), Lines * World);
         }
         // A bright edge round the two, as wide as a pixel of the effects.
         vec2 step = vec2(max(2.0, size.y / 300.0)) / size;

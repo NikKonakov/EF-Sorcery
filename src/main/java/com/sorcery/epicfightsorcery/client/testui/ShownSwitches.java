@@ -1,8 +1,11 @@
 package com.sorcery.epicfightsorcery.client.testui;
 
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.sorcery.epicfightsorcery.client.ui.ClientNumber;
 import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
 import com.sorcery.epicfightsorcery.fist.PauseBalance;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -73,11 +76,29 @@ final class ShownSwitches {
                 .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("show")
                     .then(Commands.argument("what", StringArgumentType.word())
-                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(ClientSwitch.words(), builder))
-                        .executes(context -> typed(context.getSource(), StringArgumentType.getString(context, "what")))))));
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(Stream.concat(ClientSwitch.words().stream(), ClientNumber.words().stream()), builder))
+                        .executes(context -> typed(context.getSource(), StringArgumentType.getString(context, "what")))
+                        .then(Commands.argument("number", DoubleArgumentType.doubleArg())
+                            .executes(context -> typed(context.getSource(), StringArgumentType.getString(context, "what"), DoubleArgumentType.getDouble(context, "number"))))))));
+    }
+
+    private static int typed(CommandSourceStack source, String word, double number) {
+        ClientNumber which = ClientNumber.named(word);
+        if (which == null) {
+            source.sendFailure(Component.literal("Nothing of that name has a number. There is: " + String.join(", ", ClientNumber.words()) + "."));
+            return 0;
+        }
+        which.set(number);
+        source.sendSuccess(() -> Component.literal(which.told(number) + "."), false);
+        return 1;
     }
 
     private static int typed(CommandSourceStack source, String word) {
+        ClientNumber number = ClientNumber.named(word);
+        if (number != null) {
+            source.sendSuccess(() -> Component.literal(number.told(number.value()) + ". Type a number after it to change it."), false);
+            return 1;
+        }
         ClientSwitch which = ClientSwitch.named(word);
         if (which == null) {
             source.sendFailure(Component.literal("Nothing of that name can be shown or hidden. There is: " + String.join(", ", ClientSwitch.words()) + "."));

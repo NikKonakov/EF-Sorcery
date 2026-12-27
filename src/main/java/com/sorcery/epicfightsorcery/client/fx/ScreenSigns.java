@@ -25,7 +25,7 @@ import net.neoforged.neoforge.common.NeoForge;
  * at low health, the side a blow came from, that his cursed energy runs out, that his Focus is full, the gauge of Black Flash, a new
  * step, and the push of his own heavy blow. Crimson is his body, violet his energy, blue his Focus.
  * <p>
- * It lies under the interface, and the middle of the picture stays free.
+ * It lies under the interface, and the middle of the picture stays free but for the sparks before a Black Flash.
  */
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
 public final class ScreenSigns {
@@ -155,7 +155,8 @@ public final class ScreenSigns {
     }
 
     private static void render(GuiGraphics graphics) {
-        double now = now(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+        float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        double now = now(partialTick);
         double seconds = now * TICK;
         EDGE.begin(graphics);
         if (EffectSwitches.HEART.isOn() && HEART.edge() > 0.02) {
@@ -165,7 +166,8 @@ public final class ScreenSigns {
             energy(share(now, runsOutFrom, RUNS_OUT_LASTS), share(now, emptyFrom, EMPTY_LASTS), share(now, fullFrom, FULL_LASTS), seconds);
         }
         if (known != null) {
-            FlashSigns.corners(EDGE, known, seconds);
+            FlashSigns.corners(EDGE, known, seconds, BlackFlashSparks.isDark(partialTick));
+            BlackFlashSparks.overThePicture(EDGE, partialTick);
         }
         double side = share(now, sideFrom, SIDE_LASTS);
         if (EffectSwitches.SIDE.isOn() && side < 1.0) {

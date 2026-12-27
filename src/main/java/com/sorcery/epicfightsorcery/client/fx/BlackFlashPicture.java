@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.util.RandomSource;
@@ -13,10 +14,11 @@ import org.joml.Vector3f;
 /**
  * A Black Flash has landed. Three rings of black and red blocks snap open round the line of the blow and stand across it, so how
  * they are tilted shows the angle of the blow. Bolts break out of the
- * fist for as long as the two are held; then the rings run off along the line and break.
+ * fist for as long as the two are held, some the way of the blow and some to all sides of the view; then the rings run off along the
+ * line and break.
  * <p>
- * The dark picture is {@link BlackFlashView}, what stays on the enemy {@link BlackFlashMark}, and how it ends
- * {@link BlackFlashEnd}: that depends on the move.
+ * The dark picture is {@link BlackFlashView}, the way the fist came {@link BlackFlashStreak}, what stays on the enemy
+ * {@link BlackFlashMark}, and how it ends {@link BlackFlashEnd}: that depends on the move.
  */
 final class BlackFlashPicture implements DrawnEffect {
 
@@ -29,6 +31,7 @@ final class BlackFlashPicture implements DrawnEffect {
     private static final double POINTS_DOWN = -0.3;
     private static final double OPENS = 0.055;
     private static final double NEXT_RING_AFTER = 0.018;
+    private static final double WEARS_THIN = 0.55;
     private static final double RUNS_OFF = 0.42;
     private static final double RUNS_FAR = 3.4;
     private static final double RUNS_INTO_THE_GROUND = 0.5;
@@ -43,6 +46,8 @@ final class BlackFlashPicture implements DrawnEffect {
     /** Nearer to the eyes than this, as in first person, it has only a share of its size. */
     private static final double CLOSE = 1.4;
     private static final double SIZE_CLOSE = 0.5;
+    private static final double HIS_BODY = 0.5;
+    private static final double BESIDE_HIM = 0.7;
     private static final Vector3f UP = new Vector3f(0.0F, 1.0F, 0.0F);
 
     private final Vec3 place;
@@ -52,9 +57,13 @@ final class BlackFlashPicture implements DrawnEffect {
     private final double hold;
     private final boolean down;
     private final double size;
+    /** Where the fighter at this computer stands when he sees himself; else null. */
+    @Nullable private final Vec3 himself;
     private final List<FlyingPiece> blocks = new ArrayList<>();
 
-    BlackFlashPicture(Vec3 place, Vec3 way, float hold) {
+    /** @param himself his middle when the one who strikes sees himself from outside; else null */
+    BlackFlashPicture(Vec3 place, Vec3 way, float hold, @Nullable Vec3 himself) {
+        this.himself = himself;
         this.place = place;
         this.way = way;
         this.aside = way.cross(Math.abs(way.y) < 0.9 ? new Vec3(0.0, 1.0, 0.0) : new Vec3(1.0, 0.0, 0.0)).normalize();
@@ -73,15 +82,19 @@ final class BlackFlashPicture implements DrawnEffect {
     public boolean draw(Brush brush, float seconds, float partialTick) {
         if (seconds < FLASH_LASTS) {
             double across = (1.6 + 0.8 * seconds / FLASH_LASTS) * size;
-            brush.picture(EffectSheet.hit(FightingStyle.DIVERGENT, false, (int) (seconds / FLASH_LASTS * EffectSheet.HIT_PICTURES)), brush.nearer(place, 0.5 * size), across, across, null, 0.0);
+            // From behind him it would be hidden by his own back.
+            Vec3 seen = himself != null && brush.isBefore(himself, place, HIS_BODY) ? place.add(brush.besides(himself, place, BESIDE_HIM)) : place;
+            brush.picture(EffectSheet.hit(FightingStyle.DIVERGENT, false, (int) (seconds / FLASH_LASTS * EffectSheet.HIT_PICTURES)), brush.nearer(seen, 0.5 * size), across, across, null, 0.0);
         }
         if (seconds < hold) {
             // Fewer and thinner toward the end.
             double fades = 1.0 - 0.75 * Math.max(0.0, seconds / hold - 0.35) / 0.65;
-            double grows = Math.min(1.0, seconds / 0.10 + 0.45) * size;
+            double grows = Math.min(1.0, seconds / 0.10 + 0.80) * size;
+            // The first picture of the bolts is the strongest: the sparks before the blow must not outshine it.
+            boolean first = seconds < 0.1F;
             int count = Math.max(1, (int) (Lightning.fewer(4) * fades + 0.5));
             Lightning.burst(brush, brush.nearer(place, 0.1), way, 0.72, count, 2.6 * grows, 0.13 * fades * size, Lightning.now(seconds, 1));
-            Lightning.burst(brush, brush.nearer(place, 0.1), way, 0.2, count, 1.7 * grows, 0.07 * fades * size, Lightning.now(seconds, 2));
+            Lightning.overTheView(brush, place, way, Math.max(3, count + 1) + (first ? 1 : 0), 3.1 * grows, (first ? 0.155 : 0.115) * fades * size, Lightning.now(seconds, 2));
         }
         double runs = Math.max(0.0, seconds - hold) / RUNS_OFF;
         if (runs < 1.0) {
@@ -112,7 +125,8 @@ final class BlackFlashPicture implements DrawnEffect {
         double radius = ring.radius() * size * open * (1.0 + 0.55 * runs);
         double far = (down ? RUNS_INTO_THE_GROUND : RUNS_FAR * (0.6 + 0.35 * which)) * (1.0 - (1.0 - runs) * (1.0 - runs));
         Vec3 middle = place.add(way.scale(ring.along() * size + far));
-        double thick = ring.thick() * size * (1.0 - 0.6 * runs);
+        // While they stand they wear thin, and the bolts carry the picture.
+        double thick = ring.thick() * size * (1.0 - 0.6 * runs) * (1.0 - WEARS_THIN * Math.clamp((seconds - 0.15) / 0.40, 0.0, 1.0));
         int count = 22 + (int) (10.0 * ring.radius() * size);
         double length = 2.0 * Math.PI * radius / count * FILLED;
         RandomSource random = RandomSource.create(which * 7919L + 3L);

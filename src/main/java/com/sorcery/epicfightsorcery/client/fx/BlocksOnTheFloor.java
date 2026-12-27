@@ -7,6 +7,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Quaternionf;
@@ -79,19 +80,19 @@ final class BlocksOnTheFloor implements DrawnEffect {
         for (int i = 0; i < count; i++) {
             double angle = 2.0 * Math.PI * (i + 0.3 * random.nextDouble()) / count + radius;
             Vec3 place = middle.add(Math.cos(angle) * radius, 0.0, Math.sin(angle) * radius);
-            double floor = floorAt(place);
+            double floor = floorAt(level, place, FLOOR_WITHIN, FLOOR_WITHIN);
             if (!Double.isNaN(floor)) {
                 blocks.add(new Block(new Vec3(place.x, floor, place.z), comes, lasts, LARGE * (0.6 + 0.5 * random.nextDouble()), random.nextFloat() * 6.0F));
             }
         }
     }
 
-    /** How high the uppermost floor is here that has room above it; no number where there is none within reach of the rule. */
-    private double floorAt(Vec3 place) {
-        for (BlockPos below = BlockPos.containing(place.x, place.y + FLOOR_WITHIN, place.z); below.getY() >= place.y - FLOOR_WITHIN - 1.0; below = below.below()) {
+    /** How high the uppermost floor is here that has room above it; no number where there is none so many blocks up and down from the place. */
+    static double floorAt(Level level, Vec3 place, double up, double down) {
+        for (BlockPos below = BlockPos.containing(place.x, place.y + up, place.z); below.getY() >= place.y - down - 1.0; below = below.below()) {
             VoxelShape shape = level.getBlockState(below).getCollisionShape(level, below);
             double top = shape.isEmpty() ? Double.NaN : below.getY() + shape.max(Direction.Axis.Y);
-            if (Math.abs(top - place.y) <= FLOOR_WITHIN && level.getBlockState(below.above()).getCollisionShape(level, below.above()).isEmpty()) {
+            if (top - place.y <= up && place.y - top <= down && level.getBlockState(below.above()).getCollisionShape(level, below.above()).isEmpty()) {
                 return top;
             }
         }

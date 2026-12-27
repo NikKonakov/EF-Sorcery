@@ -55,6 +55,24 @@ final class Lightning {
         }
     }
 
+    /**
+     * The bolts of the blow itself, the brightest thing in the picture. They break out to all sides of the view and not of the world: the
+     * camera is mostly behind the fighter, and whatever goes the way of his blow is hidden by his back.
+     */
+    static void overTheView(Brush brush, Vec3 from, Vec3 way, int count, double reach, double width, RandomSource random) {
+        double turned = random.nextDouble() * Math.PI;
+        for (int i = 0; i < count; i++) {
+            double angle = turned + 2.0 * Math.PI * (i + 0.5 * random.nextDouble()) / count;
+            // The lower half goes into the floor soon, so it is flatter.
+            double upwards = Math.sin(angle);
+            Vec3 aim = brush.right().scale(Math.cos(angle)).add(brush.up().scale(upwards < 0.0 ? upwards * 0.45 : upwards)).add(way.scale(0.3)).normalize();
+            List<Vec3> bolt = path(from, from.add(aim.scale(reach * (0.7 + 0.45 * random.nextDouble()))), 0.24 * Math.sqrt(reach), random);
+            blazing(brush, bolt, width * (0.8 + 0.5 * random.nextDouble()));
+            Vec3 fork = bolt.get(1 + random.nextInt(bolt.size() - 2));
+            blazing(brush, path(fork, fork.add(aim.add(anywhere(random).scale(0.7)).normalize().scale(reach * 0.4)), 0.12, random), width * 0.5);
+        }
+    }
+
     /** Bolts that run over a body from one part to another. @param places of {@link #placesOn} */
     static void overTheBody(Brush brush, List<Vec3> places, int count, double width, RandomSource random) {
         for (int i = 0; i < count; i++) {
@@ -119,6 +137,23 @@ final class Lightning {
         }
         brush.strip(path, edge, EffectColors.BLACK_FLASH.at(hot ? 3 : 2), 0.0);
         brush.strip(path, core, EffectColors.BLACK_FLASH.at(0), 0.02);
+    }
+
+    /** A bolt with a white-hot edge between its black heart and its red rim. */
+    static void blazing(Brush brush, List<Vec3> path, double width) {
+        layer(brush, path, width * 2.5, EffectColors.BLACK_FLASH.at(2), 0.0);
+        layer(brush, path, width * 1.7, EffectColors.BLACK_FLASH.at(3), 0.01);
+        layer(brush, path, width * 1.2, EffectColors.BLACK_FLASH.at(4), 0.02);
+        layer(brush, path, width * 0.6, EffectColors.BLACK_FLASH.at(0), 0.03);
+    }
+
+    /** One strip of it, sharp at the end. */
+    private static void layer(Brush brush, List<Vec3> path, double width, int color, double nearer) {
+        double[] wide = new double[path.size()];
+        for (int i = 0; i < wide.length - 1; i++) {
+            wide[i] = width * Math.pow(1.0 - (double) i / (wide.length - 1), 0.7) * (i % 2 == 0 ? 1.15 : 0.9);
+        }
+        brush.strip(path, wide, color, nearer);
     }
 
     /** A black clot with a red glow behind it. */

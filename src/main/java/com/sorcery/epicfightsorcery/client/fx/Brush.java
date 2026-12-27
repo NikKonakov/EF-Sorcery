@@ -397,6 +397,20 @@ final class Brush {
         corner(place, EffectSheet.WHITE.left(), EffectSheet.WHITE.top(), color);
     }
 
+    /** A flat line of one colour that lies on the floor. */
+    void lineOnTheFloor(Vec3 from, Vec3 to, double wideFrom, double wideTo, int color) {
+        Vec3 aside = to.subtract(from).cross(UP).normalize();
+        plain(from.subtract(aside.scale(wideFrom / 2.0)), color);
+        plain(to.subtract(aside.scale(wideTo / 2.0)), color);
+        plain(to.add(aside.scale(wideTo / 2.0)), color);
+        plain(from.add(aside.scale(wideFrom / 2.0)), color);
+    }
+
+    /** Upwards in the picture, one block long. */
+    Vec3 up() {
+        return up;
+    }
+
     /** A square picture that lies on the floor, its edges along the world's own. */
     void onTheFloor(Cell cell, Vec3 middle, double size) {
         double half = size / 2.0;

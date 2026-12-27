@@ -1,6 +1,9 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
+import com.sorcery.epicfightsorcery.client.ui.ClientNumber;
 import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
+import com.sorcery.epicfightsorcery.client.ui.UiDial;
+import com.sorcery.epicfightsorcery.text.NumberText;
 import java.util.List;
 
 /**
@@ -24,9 +27,15 @@ public final class EffectSwitches {
     public static final ClientSwitch PUSH = ClientSwitch.of("push", "Push", "The picture goes a little way in with his own heavy blow");
     public static final ClientSwitch ENERGY_EDGE = ClientSwitch.of("edges", "Energy at the edge", "Violet at the edge while cursed energy runs out, blue when the Focus is full");
     public static final ClientSwitch NEW_STEP = ClientSwitch.of("newstep", "New step", "Yellow and green arrows that shoot up when a player reaches a new step");
-    public static final ClientSwitch FLASH = ClientSwitch.of("flash", "Black Flash", "Rings, bolts, black clots, the broken ground and the mark on whom it hit. Only the picture: the move itself is on the tab More");
-    public static final ClientSwitch FLASH_VIEW = ClientSwitch.of("flashview", "Dark picture", "While a Black Flash holds the two they are black figures, and their own picture turns dark red");
+    public static final ClientSwitch FLASH = ClientSwitch.of("flash", "Black Flash", "Rings, bolts, the streak behind the fist, black clots, the broken ground and the mark on whom it hit. Only the picture: the move itself is on the tab More");
+    public static final ClientSwitch FLASH_VIEW = ClientSwitch.of("flashview", "Dark picture", "While a Black Flash holds the two they are black figures, and their own picture turns grey and dark; only what is red stays red");
     public static final ClientSwitch FLASH_GAUGE = ClientSwitch.of("bolts", "Bolts of the gauge", "Black and red bolts in the corners and on the fists as the gauge of Black Flash fills");
+    public static final ClientSwitch FLASH_SIDES = ClientSwitch.of("sidebolts", "Bolts at the sides", "Lightning that strikes in from the left and right edge of your own picture, the more often the fuller the gauge of Black Flash is");
+    public static final ClientSwitch FLASH_SPARKS = ClientSwitch.of("sparks", "Sparks before it", "Just before a Black Flash sparks strike over your whole picture, the last two with a hard picture of outlines. The game's own setting Hide Lightning Flashes takes them away and leaves the dark");
+    public static final ClientNumber SPARKS_COUNT = ClientNumber.of("sparkscount", "Sparks", "How many sparks strike over your picture before a Black Flash. One of them is bright, however many there are",
+        new UiDial.Range(1.0, ScreenSpark.MOST, 1.0, 3.0), number -> Integer.toString((int) number));
+    public static final ClientNumber SPARKS_BEFORE = ClientNumber.of("sparksbefore", "Begin before it", "How long before the blow the first spark strikes. Four or five need half a second and begin earlier by themselves",
+        new UiDial.Range(0.10, 0.80, 0.05, 0.30), number -> NumberText.twoDecimals((float) number) + " s");
     public static final ClientSwitch ZONE_WINGS = ClientSwitch.of("zonewings", "Zone wings", "Black and red bolts on his back while the Zone lasts, one for each second that is left; a blow tears one away. Only the picture: the Zone itself is on the tab More");
     /** Off for every player: to compare. So it is not one of {@link #ALL}. */
     public static final ClientSwitch SMALL_OWN_WINGS = ClientSwitch.offUntilAsked("smallwings", "Small own wings", "The bolts of the Zone on your own back are smaller, so that they hide less of the enemy; other players still see them whole");
@@ -65,8 +74,7 @@ public final class EffectSwitches {
     public static final ClientSwitch FLASH_READY = ClientSwitch.of("flashready", "Full gauge", "The gauge of Black Flash is full: air is drawn in and cut off, then two dry knocks. Off, the game's own heartbeat");
 
     /** Every one of them, for the two buttons that switch all at once. */
-    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, FLASH_READY, FLASH_HIT, CATCH_SOUND, PARRY_SLIP, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_GAUGE, ZONE_WINGS,
-        SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR, BURNING_NAMES);
+    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, FLASH_READY, FLASH_HIT, CATCH_SOUND, PARRY_SLIP, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_SPARKS, FLASH_GAUGE, FLASH_SIDES, ZONE_WINGS, SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR, BURNING_NAMES);
 
     /** Whether all of them are on, or all of them off. */
     public static boolean areAll(boolean on) {

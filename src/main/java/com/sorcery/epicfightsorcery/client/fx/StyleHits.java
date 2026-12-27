@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
+import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
@@ -11,6 +12,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationPlayer;
+import yesman.epicfight.api.animation.Pose;
+import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
@@ -25,6 +28,10 @@ public final class StyleHits {
 
     /** Seconds before the struck picture from which the way of the limb is read. Much earlier it still swings out. */
     private static final float SWINGS_FOR = 0.10F;
+    /** Of a Black Flash the way of the limb is seen: so many seconds of it, at so many places. */
+    private static final float WAY_SHOWN = 0.30F;
+    private static final int WAY_PLACES = 18;
+    private static final double TICKS_PER_SECOND = 20.0;
     /** A limb that has moved less than this many blocks in that time tells no direction. */
     private static final double HARDLY_MOVES = 0.15;
     /** So far from the enemy's body a limb has not touched him: a wave, a splash or an aim did. */
@@ -59,6 +66,7 @@ public final class StyleHits {
             way = attacker.getLookAngle();
         }
         Vec3 place = null;
+        List<Vec3> came = List.of();
         if (blow.look().kind() == HitKind.SECOND_IMPACT) {
             // His arm is long gone; this one comes from inside the enemy.
             place = middle.add(way.scale(OUT_OF_HIS_BACK));
@@ -69,6 +77,7 @@ public final class StyleHits {
             if (limbs != null && seen.inflate(DOES_NOT_TOUCH).contains(limbs.place())) {
                 place = limbs.place();
                 way = limbs.moved().length() < HARDLY_MOVES ? way : limbs.moved().normalize();
+                came = rings ? wayOf(patch, blow.from(), partialTick) : came;
             }
         }
         if (place == null) {
@@ -79,7 +88,10 @@ public final class StyleHits {
             BlackFlashView.begins(attacker, target, place, held, partialTick);
         }
         if (rings) {
-            DrawnEffects.start(new BlackFlashPicture(place, way, held), partialTick);
+            DrawnEffects.start(new BlackFlashPicture(place, way, held, seenFromBehind(attacker, partialTick)), partialTick);
+            if (came.size() > 1 && !(attacker instanceof LivingEntity himself && LimbPlace.isHisOwnView(himself))) {
+                DrawnEffects.start(new BlackFlashStreak(came, held), partialTick);
+            }
             BlackFlashMark.begins(target instanceof LivingEntity living ? living : null);
         } else if (aBlow) {
             DrawnEffects.start(timed ? new TimedHitPicture(place, way, held) : new HitPicture(style, blow.look(), place, way, seenFromBehind(attacker, partialTick)), partialTick);
@@ -100,6 +112,40 @@ public final class StyleHits {
      * @param moved how that place moved while they came, as the clip is drawn
      */
     private record Limbs(Vec3 place, Vec3 moved) {}
+
+    /**
+     * The way the first of the striking limbs came through the air, from the place of the blow backwards.
+     * <p>
+     * Most clips have his own way drawn into them, and he has gone it already: so it is taken off once, and what is left is right for
+     * every moment before. For the others the game moves him; nobody keeps where he was, so his way is taken as straight and as fast as
+     * in this tick.
+     */
+    private static List<Vec3> wayOf(LivingEntityPatch<?> patch, HitStopPayload.From from, float partialTick) {
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        if (!(playing.getRealAnimation().get() instanceof AttackAnimation attack)) {
+            return List.of();
+        }
+        float seconds = from.isAtOnce() ? playing.getElapsedTime() : from.seconds();
+        String joint = LimbPlace.thatStrike(attack.getPhaseByTime(seconds).colliders).getFirst();
+        LivingEntity body = patch.getOriginal();
+        Vec3 speed = body.position().subtract(body.xo, body.yo, body.zo).scale(TICKS_PER_SECOND);
+        boolean wayIsDrawn = attack.getProperty(ActionAnimationProperty.COORD).isEmpty();
+        Pose struck = attack.getRawPose(seconds);
+        Vec3 drawn = LimbPlace.end(patch, struck, joint, partialTick);
+        if (wayIsDrawn) {
+            attack.correctRootJoint(attack, struck, patch, seconds, partialTick);
+        }
+        Vec3 gone = drawn.subtract(LimbPlace.end(patch, struck, joint, partialTick));
+        List<Vec3> way = new ArrayList<>();
+        for (int i = 0; i <= WAY_PLACES; i++) {
+            float ago = WAY_SHOWN * i / WAY_PLACES;
+            if (ago <= seconds) {
+                Vec3 end = LimbPlace.end(patch, attack.getRawPose(seconds - ago), joint, partialTick).subtract(gone);
+                way.add(wayIsDrawn ? end : end.subtract(speed.scale(ago)));
+            }
+        }
+        return way;
+    }
 
     /** @return null when he is in another clip by now, or in one in which nothing strikes */
     @Nullable

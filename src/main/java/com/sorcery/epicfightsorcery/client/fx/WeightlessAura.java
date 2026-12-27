@@ -186,8 +186,11 @@ final class WeightlessAura implements DrawnEffect {
         return new Vec3[] {Limb.RIGHT_ARM.at(patch, pose, 1.0, partialTick), Limb.LEFT_ARM.at(patch, pose, 1.0, partialTick)};
     }
 
-    /** The colour of the ground as the game's map has it, darker or lighter. */
+    /** The colour of the ground as the game's map has it, darker or lighter. In the grey world of a Black Flash it is nearly black. */
     static int shaded(int color, int brightness) {
+        if (BlackFlashView.isGrey()) {
+            return EffectColors.BLACK_FLASH.at(brightness > 3 ? 1 : 0);
+        }
         float share = 0.55F + 0.15F * brightness;
         return Math.min(255, (int) ((color >> 16 & 255) * share)) << 16 | Math.min(255, (int) ((color >> 8 & 255) * share)) << 8
             | Math.min(255, (int) ((color & 255) * share));

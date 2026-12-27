@@ -35,6 +35,7 @@ public final class FlashSigns {
 
     private static final double FARTHEST = 32.0;
     private static final List<String> FISTS = List.of("Hand_R", "Hand_L");
+    private static final List<String> SHOULDERS = List.of("Arm_R", "Arm_L");
     private static final int BLOCKS = 6;
     private static final double BLOCKS_APART = 0.05;
     /** In first person the fists are close to the eyes. */
@@ -47,14 +48,22 @@ public final class FlashSigns {
         NeoForge.EVENT_BUS.addListener(FlashSigns::onClientTick);
     }
 
-    /** Draws the bolts in the corners for this player's own gauge. */
-    static void corners(ScreenEdge edge, LocalPlayer player, double seconds) {
+    /** Draws the bolts in the corners for this player's own gauge. @param isDark a Black Flash is coming, and its sparks have the picture to themselves */
+    static void corners(ScreenEdge edge, LocalPlayer player, double seconds, boolean isDark) {
         FlashView gauge = SorceryPlayers.view(player).flash();
         long now = player.level().getGameTime();
         // Between the end of the lock and the server's word of it the gauge still reads full.
         FlashModel.Stage stage = gauge.lockedUntil() > 0L ? FlashModel.Stage.LOCKED : gauge.stage(now);
-        if (EffectSwitches.FLASH_GAUGE.isOn() && stage != FlashModel.Stage.NOTHING && stage != FlashModel.Stage.ASLEEP) {
-            edge.bolts(stage, stage == FlashModel.Stage.LOCKED ? gauge.lockLeft(now) : gauge.withinStage(), seconds);
+        if (stage == FlashModel.Stage.NOTHING || stage == FlashModel.Stage.ASLEEP) {
+            return;
+        }
+        double share = stage == FlashModel.Stage.LOCKED ? gauge.lockLeft(now) : gauge.withinStage();
+        if (EffectSwitches.FLASH_GAUGE.isOn()) {
+            edge.bolts(stage, share, seconds);
+        }
+        // White flashes, more than three a second at a full gauge: not for somebody who has turned lightning flashes off in the game.
+        if (EffectSwitches.FLASH_SIDES.isOn() && !isDark && BlackFlashView.showsHardPictures()) {
+            edge.sideBolts(stage, share, seconds);
         }
     }
 
@@ -103,6 +112,9 @@ public final class FlashSigns {
             if (over) {
                 return false;
             }
+            if (BlackFlashSparks.isDark(partialTick)) {
+                return true; // The sparks over the picture have it to themselves: nothing at the fist beside them.
+            }
             boolean full = shown(player) == FlashShown.ALWAYS;
             double size = LimbPlace.isHisOwnView(player) ? SIZE_CLOSE : 1.0;
             Pose pose = patch.getAnimator().getPose(partialTick);
@@ -111,14 +123,26 @@ public final class FlashSigns {
                     Vec3 fist = LimbPlace.seen(patch, pose, FISTS.get(i), new Vec3(0.0, LimbPlace.FIST, 0.0), partialTick);
                     RandomSource random = Lightning.now(seconds, player.getId() * 2 + i);
                     if (full) {
-                        Lightning.burst(brush, fist, new Vec3(0.0, 1.0, 0.0), 0.25, Lightning.fewer(3), 0.55 * size, 0.055 * size, random);
+                        Lightning.burst(brush, fist, new Vec3(0.0, 1.0, 0.0), 0.25, Lightning.fewer(3), 0.70 * size, 0.065 * size, random);
                         blocks(brush, fist, i, seconds, size);
+                        if (size == 1.0) {
+                            upTheArm(brush, patch, pose, i, fist, partialTick, random);
+                        }
                     } else if (random.nextInt(11) < 2) {
                         Lightning.draw(brush, Lightning.path(fist, fist.add(Lightning.anywhere(random).scale(0.5 * size)), 0.10 * size, random), 0.045 * size, true);
                     }
                 }
             }
             return true;
+        }
+
+        /** From behind him his fists are hidden by his own back: so a bolt runs up each arm, over the shoulder. */
+        private void upTheArm(Brush brush, LivingEntityPatch<?> patch, Pose pose, int which, Vec3 fist, float partialTick, RandomSource random) {
+            String shoulder = SHOULDERS.get(which);
+            if (patch.getArmature().hasJoint(shoulder)) {
+                Vec3 up = LimbPlace.inTheWorld(patch, pose, shoulder, new Vec3(0.0, -0.05, 0.0), partialTick).add(0.0, 0.18, 0.0);
+                Lightning.blazing(brush, Lightning.path(brush.nearer(fist, 0.12), brush.nearer(up, 0.18), 0.13, random), 0.045);
+            }
         }
 
         /** Small black and red blocks that rise from the fist. */
