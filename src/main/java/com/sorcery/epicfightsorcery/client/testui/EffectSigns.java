@@ -10,7 +10,7 @@ import java.util.Map;
 /**
  * The signs of the switches on the tab "Effects" of the test menu, one for each value of {@link EffectSwitches} and under its
  * name (the author: "more icons, not text"). Twelve by twelve pixels, like the signs of the row "Endless" ({@link TestSigns}).
- * The tab "More" shows the same sign on the switch of the skill itself: one thing has one sign. The menu's grid asks
+ * The tabs "Skills" and "Fight" show the same sign on the switch of the skill itself: one thing has one sign. The menu's grid asks
  * {@link #of} for them, so a switch that has no sign here yet simply keeps its words.
  * <p>
  * What is only heard has a note at its lower right. A few say little without their name, such as "Aura in moves" and "Push":
@@ -769,7 +769,7 @@ final class EffectSigns {
         "............");
 
     private static final Map<String, UiSign> ON_EFFECTS = onEffects();
-    private static final Map<String, UiSign> ON_MORE = onMore();
+    private static final Map<String, UiSign> ON_SKILLS = onSkills();
 
     /**
      * The sign of a button of the test menu, by the id of its tab and its words, or null for one that keeps its words: what
@@ -778,7 +778,7 @@ final class EffectSigns {
     static UiSign of(String tab, String words) {
         return switch (tab) {
             case "effects" -> ON_EFFECTS.get(words);
-            case "more" -> ON_MORE.get(words);
+            case "skills", "fight" -> ON_SKILLS.get(words);
             default -> null;
         };
     }
@@ -841,8 +841,8 @@ final class EffectSigns {
         return signs;
     }
 
-    /** The switches of the skills themselves, under the words their buttons have on the tab "More". */
-    private static Map<String, UiSign> onMore() {
+    /** The switches of the skills themselves, under the words their buttons have on the tabs "Skills" and "Fight". */
+    private static Map<String, UiSign> onSkills() {
         Map<String, UiSign> signs = new HashMap<>();
         signs.put("Outburst", OUTBURST);
         signs.put("Thorns", THORNS);

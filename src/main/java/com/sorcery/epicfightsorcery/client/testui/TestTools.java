@@ -97,6 +97,9 @@ final class TestTools {
                 forSorcerers(named(TestSwitch.ENDLESS_FOCUS)).showing(TestSigns.FOCUS),
                 forSorcerers(named(TestSwitch.ENDLESS_ENERGY)).showing(TestSigns.ENERGY),
                 forSorcerers(named(TestSwitch.NO_COOLDOWNS)).showing(TestSigns.COOLDOWNS)))
+            .row("Path", List.of(
+                command("Human", "A player without cursed energy", "path human", () -> view().path() == SorceryPath.HUMAN),
+                command("Sorcerer", "Cursed energy and its styles", "path sorcerer", () -> view().path() == SorceryPath.SORCERER)))
             .row("Style", List.of(
                 style(FightingStyle.DIVERGENT), style(FightingStyle.STEP_IN), style(FightingStyle.BRACED), style(FightingStyle.FOLDING)))
             .row("Step", List.of(step("Lag", StyleStep.LAG), step("Echo", StyleStep.ECHO), step("Rhythm", StyleStep.RHYTHM), step("Mastery", StyleStep.MASTERY),
@@ -109,6 +112,61 @@ final class TestTools {
                     + "Off: nothing moves a dummy", () -> null, () -> dummiesFly, () -> dummiesFly = !dummiesFly),
                 command("Shoots", "A dummy that never dies and shoots arrows straight ahead (how often: Config, Dummy shot pace). It faces you: step aside", "dummy shooter", () -> false),
                 command("Remove", "Takes the dummies near you away", "dummy remove", () -> false)))
+            .tab("skills", "Skills")
+            .row("Skill key", List.of(
+                forSorcerers(serverSwitch("Outburst", TestSwitch.OUTBURST)),
+                forSorcerers(serverSwitch("Thorns", TestSwitch.THORNS)),
+                forSorcerers(serverSwitch("Redirect", TestSwitch.REDIRECT)),
+                forSorcerers(serverSwitch("Ricochet", TestSwitch.RICOCHET)),
+                forSorcerers(serverSwitch("Pierce", TestSwitch.PIERCE))))
+            .row("Movement", List.of(
+                forSorcerers(serverSwitch("Cursed dash", TestSwitch.QUICK_LEGS)),
+                forSorcerers(serverSwitch("Cursed dodges", TestSwitch.QUICK_DODGES)),
+                forSorcerers(serverSwitch("Cursed sprint", TestSwitch.CURSED_RUN)),
+                forSorcerers(serverSwitch("Cursed jump", TestSwitch.CURSED_JUMP)),
+                forSorcerers(serverSwitch("Soft landing", TestSwitch.SOFT_LANDING))))
+            .row("Rubble", List.of(
+                forSorcerers(serverSwitch("Rubble", TestSwitch.RUBBLE)),
+                forSorcerers(serverSwitch("Big chunk", TestSwitch.RUBBLE_CHUNK))))
+            .row("Skills", List.of(
+                forSorcerers(serverSwitch("Timed hit", TestSwitch.TIMED_HIT)),
+                forSorcerers(serverSwitch("Break free", TestSwitch.BREAK_FREE)),
+                forSorcerers(serverSwitch("Rebound", TestSwitch.REBOUND)),
+                forSorcerers(serverSwitch("Borrowed time", TestSwitch.BORROWED_TIME))))
+            .tab("fight", "Fight")
+            .row("Fight", List.of(
+                forSorcerers(serverSwitch("Focus specials", TestSwitch.STRENGTHENED)),
+                forSorcerers(serverSwitch("Leaps go on", TestSwitch.LEAPS_GO_ON)),
+                forSorcerers(serverSwitch("Late Focus", TestSwitch.LATE_PRESS)),
+                forSorcerers(serverSwitch("By the move", TestSwitch.WHEN_FOCUS_COUNTS)),
+                forSorcerers(serverSwitch("Knee blows", TestSwitch.KNEE_BLOWS)),
+                button("Voices", withCommand(TestSwitch.VOICES.effect(), "test " + TestSwitch.VOICES.word()), TestTools::noVoices,
+                    () -> isOn(TestSwitch.VOICES), () -> run("test " + TestSwitch.VOICES.word())),
+                button("Dig blocks", withCommand("The left button breaks blocks in battle mode", "test blocks"),
+                    TestTools::noCommands, BattleDig::isOn, BattleDig::flip),
+                forSorcerers(serverSwitch("Run hit aims", TestSwitch.RUN_AIM)),
+                forSorcerers(serverSwitch("Ram from afar", TestSwitch.RAM_FROM_AFAR))))
+            .row("Weapons", List.of(forSorcerers(serverSwitch("Weapon styles", TestSwitch.WEAPON_STYLES))))
+            .row("Defense", List.of(
+                forSorcerers(serverSwitch("Perfect dodge", TestSwitch.PERFECT_DODGE)),
+                forSorcerers(serverSwitch("Answer stance", TestSwitch.ANSWER_STANCE)),
+                forSorcerers(serverSwitch("Side dodges", TestSwitch.SIDE_DODGES)),
+                forSorcerers(serverSwitch("Energy block", TestSwitch.BLOCK_ENERGY)),
+                StillInTheStance.SWITCH.button(),
+                StanceEntries.SWITCH.button()))
+            .row("Black Flash", List.of(
+                forSorcerers(serverSwitch("Black Flash", TestSwitch.BLACK_FLASH)),
+                forSorcerers(serverSwitch("Full gauge", TestSwitch.ENDLESS_FLASH)),
+                forSorcerers(serverSwitch("Needs Focus", TestSwitch.FLASH_FOCUS)),
+                forSorcerers(serverSwitch("Series end", TestSwitch.SERIES_FLASH)),
+                forSorcerers(serverSwitch("First flash", TestSwitch.FIRST_FLASH)),
+                forSorcerers(serverSwitch("At a shooter", TestSwitch.SHOT_FLASH))))
+            .row("Zone", List.of(
+                forSorcerers(serverSwitch("Zone", TestSwitch.ZONE)),
+                forSorcerers(serverSwitch("Zone rest", TestSwitch.ZONE_REST)),
+                forSorcerers(serverSwitch("New moves", TestSwitch.ZONE_MOVES)),
+                forSorcerers(serverSwitch("Flash check", TestSwitch.FLASH_CHECK)),
+                ZoneMusic.SWITCH.button()))
             .tab("config", "Config")
             .row("Freeze", List.of(freeze("Short", HitStopSet.SHORT), freeze("Medium", HitStopSet.MEDIUM), freeze("Long", HitStopSet.LONG)))
             .row("Dash, run hit", List.of(
@@ -174,69 +232,13 @@ final class TestTools {
             .row("", List.of(EffectSwitches.BURNING_NAMES.button(), BrawlerColour.RED.button(), EffectSwitches.ENERGY_WALL.button(), EffectSwitches.KEY_FIRE.button()))
             .tab("more", "More")
             .row("All", List.of(
-                button("Reset all", withCommand("Every switch the server keeps is as a player has it: this page, the endless meters and the cooldowns. Otherwise they are kept when you leave the world", "test reset"),
+                button("Reset all", withCommand("Every switch the server keeps is as a player has it: the tabs Skills and Fight, the endless meters and the cooldowns. Otherwise they are kept when you leave the world", "test reset"),
                     () -> TestPanelHud.received().changed() == 0 ? "Every switch is as usual" : noCommands(), () -> false, () -> run("test reset"))))
             .row("Windows", List.of(
                 window("Values", "Every value the mod keeps about you", HudSpots.PANEL),
                 window("Fight log", "The last hits, blocks and stuns", HudSpots.LOG),
                 button("Enemy", withCommand(TestSwitch.ENEMY_STATUS.effect(), "test " + TestSwitch.ENEMY_STATUS.word()), TestTools::noCommands,
                     TestTools::seesEnemy, TestTools::enemyWindow)))
-            .row("Path", List.of(
-                command("Human", "A player without cursed energy", "path human", () -> view().path() == SorceryPath.HUMAN),
-                command("Sorcerer", "Cursed energy and its styles", "path sorcerer", () -> view().path() == SorceryPath.SORCERER)))
-            .row("Fight", List.of(
-                forSorcerers(serverSwitch("Focus specials", TestSwitch.STRENGTHENED)),
-                forSorcerers(serverSwitch("Leaps go on", TestSwitch.LEAPS_GO_ON)),
-                forSorcerers(serverSwitch("Late Focus", TestSwitch.LATE_PRESS)),
-                forSorcerers(serverSwitch("By the move", TestSwitch.WHEN_FOCUS_COUNTS)),
-                forSorcerers(serverSwitch("Knee blows", TestSwitch.KNEE_BLOWS)),
-                button("Voices", withCommand(TestSwitch.VOICES.effect(), "test " + TestSwitch.VOICES.word()), TestTools::noVoices,
-                    () -> isOn(TestSwitch.VOICES), () -> run("test " + TestSwitch.VOICES.word())),
-                button("Dig blocks", withCommand("The left button breaks blocks in battle mode", "test blocks"),
-                    TestTools::noCommands, BattleDig::isOn, BattleDig::flip),
-                forSorcerers(serverSwitch("Run hit aims", TestSwitch.RUN_AIM)),
-                forSorcerers(serverSwitch("Ram from afar", TestSwitch.RAM_FROM_AFAR))))
-            .row("Weapons", List.of(forSorcerers(serverSwitch("Weapon styles", TestSwitch.WEAPON_STYLES))))
-            .row("Defense", List.of(
-                forSorcerers(serverSwitch("Perfect dodge", TestSwitch.PERFECT_DODGE)),
-                forSorcerers(serverSwitch("Answer stance", TestSwitch.ANSWER_STANCE)),
-                forSorcerers(serverSwitch("Side dodges", TestSwitch.SIDE_DODGES)),
-                forSorcerers(serverSwitch("Energy block", TestSwitch.BLOCK_ENERGY)),
-                StillInTheStance.SWITCH.button(),
-                StanceEntries.SWITCH.button()))
-            .row("Skill key", List.of(
-                forSorcerers(serverSwitch("Outburst", TestSwitch.OUTBURST)),
-                forSorcerers(serverSwitch("Thorns", TestSwitch.THORNS)),
-                forSorcerers(serverSwitch("Redirect", TestSwitch.REDIRECT)),
-                forSorcerers(serverSwitch("Ricochet", TestSwitch.RICOCHET)),
-                forSorcerers(serverSwitch("Pierce", TestSwitch.PIERCE))))
-            .row("Movement", List.of(
-                forSorcerers(serverSwitch("Cursed dash", TestSwitch.QUICK_LEGS)),
-                forSorcerers(serverSwitch("Cursed dodges", TestSwitch.QUICK_DODGES)),
-                forSorcerers(serverSwitch("Cursed sprint", TestSwitch.CURSED_RUN)),
-                forSorcerers(serverSwitch("Cursed jump", TestSwitch.CURSED_JUMP)),
-                forSorcerers(serverSwitch("Soft landing", TestSwitch.SOFT_LANDING))))
-            .row("Rubble", List.of(
-                forSorcerers(serverSwitch("Rubble", TestSwitch.RUBBLE)),
-                forSorcerers(serverSwitch("Big chunk", TestSwitch.RUBBLE_CHUNK))))
-            .row("Skills", List.of(
-                forSorcerers(serverSwitch("Timed hit", TestSwitch.TIMED_HIT)),
-                forSorcerers(serverSwitch("Break free", TestSwitch.BREAK_FREE)),
-                forSorcerers(serverSwitch("Rebound", TestSwitch.REBOUND)),
-                forSorcerers(serverSwitch("Borrowed time", TestSwitch.BORROWED_TIME))))
-            .row("Black Flash", List.of(
-                forSorcerers(serverSwitch("Black Flash", TestSwitch.BLACK_FLASH)),
-                forSorcerers(serverSwitch("Full gauge", TestSwitch.ENDLESS_FLASH)),
-                forSorcerers(serverSwitch("Needs Focus", TestSwitch.FLASH_FOCUS)),
-                forSorcerers(serverSwitch("Series end", TestSwitch.SERIES_FLASH)),
-                forSorcerers(serverSwitch("First flash", TestSwitch.FIRST_FLASH)),
-                forSorcerers(serverSwitch("At a shooter", TestSwitch.SHOT_FLASH))))
-            .row("", List.of(
-                forSorcerers(serverSwitch("Zone", TestSwitch.ZONE)),
-                forSorcerers(serverSwitch("Zone rest", TestSwitch.ZONE_REST)),
-                forSorcerers(serverSwitch("New moves", TestSwitch.ZONE_MOVES)),
-                forSorcerers(serverSwitch("Flash check", TestSwitch.FLASH_CHECK)),
-                ZoneMusic.SWITCH.button()))
             .row("Book", List.of(
                 serverSwitch("All goals", TestSwitch.ALL_GOALS),
                 button("Lightning", withCommand("Opens the book: one black lightning after the other", "test lightning"),
@@ -341,7 +343,7 @@ final class TestTools {
         return button(button.words(), button.hint(), () -> {
             String problem = button.problem().get();
             return problem != null || view().isSorcerer() || button.lit().getAsBoolean() ? problem
-                : "Only for a Sorcerer: More, Path, Sorcerer";
+                : "Only for a Sorcerer: Set, Path, Sorcerer";
         }, () -> button.lit().getAsBoolean(), button.action());
     }
 

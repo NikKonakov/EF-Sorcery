@@ -21,7 +21,7 @@ public final class EffectSwitches {
     public static final ClientSwitch KEY_FIRE = ClientSwitch.of("keyfire", "Burns on a key", "The whole body burns very faintly while the skill key or the energy key is held and there is enough for it: violet for a skill, blue for the Focus");
     public static final ClientSwitch FOCUS_FLARE = ClientSwitch.of("focusflare", "Focus flares", "The whole body flares up in blue as the Focus is called; in the middle of a special it burns on until the special has grown stronger, and only then it turns violet");
     public static final ClientSwitch AFTERIMAGE = ClientSwitch.of("afterimage", "Afterimage", "Where a player vanishes his shape stays for a blink, pale violet, and falls apart into blocks. Only the picture: he vanishes all the same");
-    public static final ClientSwitch TIMED_HIT = ClientSwitch.of("glass", "Timed hit", "A lock closes round the fist and the glass in it breaks; off, a timed hit looks like another blow with Focus. Only the picture: the move itself is on the tab More");
+    public static final ClientSwitch TIMED_HIT = ClientSwitch.of("glass", "Timed hit", "A lock closes round the fist and the glass in it breaks; off, a timed hit looks like another blow with Focus. Only the picture: the move itself is on the tab Skills");
     public static final ClientSwitch DODGE = ClientSwitch.of("dodge", "Perfect dodge", "He stays standing in white where he was, the blow goes through that and it runs back into him. Only the picture: his stamina and his dodge come back all the same");
     public static final ClientSwitch DODGE_SOUND = ClientSwitch.of("dodgesound", "Perfect dodge: sound", "The plates of a perfect dodge are heard: dry ticks as the blow goes through them and a soft knock as they come home. Only the sound: the picture has its own switch");
     public static final ClientSwitch CURSED_MOBS = ClientSwitch.of("curse", "Cursed mobs", "Red blocks that rise from a Cursed mob, and the glow of its eyes");
@@ -31,7 +31,7 @@ public final class EffectSwitches {
     public static final ClientSwitch PUSH = ClientSwitch.of("push", "Push", "The picture goes a little way in with his own heavy blow");
     public static final ClientSwitch ENERGY_EDGE = ClientSwitch.of("edges", "Energy at the edge", "Violet at the edge while cursed energy runs out, blue when the Focus is full");
     public static final ClientSwitch NEW_STEP = ClientSwitch.of("newstep", "New step", "Yellow and green arrows that shoot up when a player reaches a new step");
-    public static final ClientSwitch FLASH = ClientSwitch.of("flash", "Black Flash", "Rings, bolts, the streak behind the fist, black clots, the broken ground and the mark on whom it hit. Only the picture: the move itself is on the tab More");
+    public static final ClientSwitch FLASH = ClientSwitch.of("flash", "Black Flash", "Rings, bolts, the streak behind the fist, black clots, the broken ground and the mark on whom it hit. Only the picture: the move itself is on the tab Fight");
     public static final ClientSwitch FLASH_VIEW = ClientSwitch.of("flashview", "Dark picture", "While a Black Flash holds the two they are black figures, and their own picture turns grey and dark; only what is red stays red");
     public static final ClientSwitch FLASH_GAUGE = ClientSwitch.of("bolts", "Bolts of the gauge", "Black and red bolts in the corners and on the fists as the gauge of Black Flash fills");
     public static final ClientSwitch FLASH_SIDES = ClientSwitch.of("sidebolts", "Bolts at the sides", "Lightning that strikes in from the left and right edge of your own picture, the more often the fuller the gauge of Black Flash is");
@@ -43,7 +43,7 @@ public final class EffectSwitches {
     public static final ClientNumber SPARKS_LAST = ClientNumber.of("sparkslast", "Each lasts", "How long each spark and each hard picture of outlines stands, before a Black Flash or at its blow. The same on every screen, fast or slow. At 0.15 s two of them fit before the blow, at 0.10 s three, at 0.05 s five",
         new UiDial.Range(0.05, 0.15, 0.05, 0.15), number -> NumberText.twoDecimals((float) number) + " s");
     public static final ClientSwitch ZONE_WIRE = ClientSwitch.of("zonewire", "Zone wire", "A thin wire of lightning along the edge of your own picture while the Zone lasts; in the last two seconds it breaks. The gauge of Black Flash has no bolts in the corners then, only from the sides");
-    public static final ClientSwitch ZONE_WINGS = ClientSwitch.of("zonewings", "Zone wings", "Black and red bolts on his back while the Zone lasts, one for each second that is left; a blow tears one away. Only the picture: the Zone itself is on the tab More");
+    public static final ClientSwitch ZONE_WINGS = ClientSwitch.of("zonewings", "Zone wings", "Black and red bolts on his back while the Zone lasts, one for each second that is left; a blow tears one away. Only the picture: the Zone itself is on the tab Fight");
     /** Off for every player: to compare. So it is not one of {@link #ALL}. */
     public static final ClientSwitch SMALL_OWN_WINGS = ClientSwitch.offUntilAsked("smallwings", "Small own wings", "The bolts of the Zone on your own back are smaller, so that they hide less of the enemy; other players still see them whole");
 
@@ -51,7 +51,7 @@ public final class EffectSwitches {
     public static final ClientSwitch SKILL_LIMBS = ClientSwitch.of("skilllimbs", "Limbs at work", "Violet are only the arms or the legs with which a skill works, and only while it does. Off, both forearms are violet for as long as the skill key is held");
     public static final ClientSwitch BRIGHT_LINE = ClientSwitch.of("brightline", "Bright line", "At the moment in which he spends cursed energy or a special takes the Focus a white line jumps out round the player, and then it is the thin one of the burning body");
     public static final ClientSwitch FOCUS_BODY = ClientSwitch.of("focusbody", "Focus lights him", "The whole player is blue for a blink as a special takes the Focus, so that an enemy sees what comes. Not for an ordinary attack with Focus");
-    public static final ClientSwitch OUTBURST = ClientSwitch.of("outburst", "Outburst", "A ring of violet slabs that runs out of the floor to the edge of its reach. Only the picture, like all of this row: the skills themselves are on the tab More");
+    public static final ClientSwitch OUTBURST = ClientSwitch.of("outburst", "Outburst", "A ring of violet slabs that runs out of the floor to the edge of its reach. Only the picture, like all of this row: the skills themselves are on the tab Skills");
     public static final ClientSwitch THORNS = ClientSwitch.of("thorns", "Thorns", "Violet thorns that shoot out of the guard at whoever struck it");
     public static final ClientSwitch BREAK_FREE = ClientSwitch.of("breakfree", "Breaking free", "Hoops round the body that burst, and a violet line for as long as no blow stuns him");
     public static final ClientSwitch QUICK_LEGS = ClientSwitch.of("quicklegs", "Cursed dash", "Violet legs in the quick dash, blocks that hang behind them, and prints on the floor");
