@@ -25,10 +25,12 @@ import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialPress;
+import com.sorcery.epicfightsorcery.special.StandsStill;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,8 +38,11 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
+import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -104,6 +109,39 @@ public final class AnswerStanceGameTests {
         helper.assertTrue(losses.size() == 3 && losses.get(2) > losses.get(0), "his blows took " + losses);
         helper.assertTrue(stunned >= firstAfter && stunned <= firstAfter + 6, "stunned for " + stunned + " ticks, the first blow came after " + firstAfter);
         helper.assertTrue(over, "the special never ends");
+        helper.succeed();
+    }
+
+    /** None of the three stances moves him: the sway of its clip stays in the drawing, and what is left of a run is stopped as long as he is not free. */
+    @GameTest(template = "empty")
+    public static void heStandsOnTheSpotInEveryStance(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        Stream.concat(SorcerySpecials.COUNTER_STANCES.stream(), Stream.of(SorcerySpecials.ANSWER_STANCE, SorcerySpecials.BRACE)).forEach(stance -> {
+            Vec3f way = stance.get().getProperty(ActionAnimationProperty.COORD_GET)
+                .map(moves -> moves.get(stance.get(), null, stance.get().getCoord(), 0.0F, stance.get().getTotalTime())).orElse(null);
+            if (way == null || way.x != 0.0F || way.y != 0.0F || way.z != 0.0F) {
+                wrong.add(stance.registryName() + " moves him by " + way);
+            }
+        });
+        Map<FightingStyle, SpecialMove> stances = Map.of(FightingStyle.DIVERGENT, SpecialMove.ANSWER_STANCE, FightingStyle.STEP_IN, SpecialMove.COUNTER_BARRAGE,
+            FightingStyle.BRACED, SpecialMove.BRACE_ANSWER);
+        stances.forEach((style, move) -> {
+            ServerPlayerPatch patch = CounterGameTests.whoCanBeHurt(helper, "sorcery_test_still_stance", style);
+            boolean before = StandsStill.holds(patch);
+            // A few hundredths in, while he still blends into it.
+            waits(patch, move, 0.01F);
+            boolean during = StandsStill.holds(patch);
+            for (int tick = 0; tick < MORE_TICKS_THAN_ANY_MOVE; tick++) {
+                tick(patch);
+            }
+            if (before || !during || StandsStill.holds(patch)) {
+                wrong.add(move + ": held before " + before + ", held in it " + during + ", held after it " + StandsStill.holds(patch));
+            }
+            leave(patch);
+        });
+        Vec3 left = StandsStill.withoutTheRun(new Vec3(0.2, -0.1, 0.3));
+        helper.assertTrue(left.equals(new Vec3(0.0, -0.1, 0.0)), "of the speed is left " + left);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 

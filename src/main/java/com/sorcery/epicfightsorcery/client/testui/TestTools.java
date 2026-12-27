@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.testui;
 
 import com.sorcery.epicfightsorcery.client.ShoulderCamera;
 import com.sorcery.epicfightsorcery.client.ShoulderView;
+import com.sorcery.epicfightsorcery.client.StillInTheStance;
 import com.sorcery.epicfightsorcery.client.ZoneMusic;
 import com.sorcery.epicfightsorcery.client.book.SorceryBookScreen;
 import com.sorcery.epicfightsorcery.client.dig.BattleDig;
@@ -168,7 +169,8 @@ final class TestTools {
                 forSorcerers(serverSwitch("Run hit aims", TestSwitch.RUN_AIM))))
             .row("Defense", List.of(
                 forSorcerers(serverSwitch("Perfect dodge", TestSwitch.PERFECT_DODGE)),
-                forSorcerers(serverSwitch("Answer stance", TestSwitch.ANSWER_STANCE))))
+                forSorcerers(serverSwitch("Answer stance", TestSwitch.ANSWER_STANCE)),
+                StillInTheStance.SWITCH.button()))
             .row("Skill key", List.of(
                 forSorcerers(serverSwitch("Outburst", TestSwitch.OUTBURST)),
                 forSorcerers(serverSwitch("Thorns", TestSwitch.THORNS)),

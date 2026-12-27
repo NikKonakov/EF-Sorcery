@@ -287,10 +287,8 @@ public final class StepInSpecials {
 
     /** He stands ready from 0.12 to 1.25 and lets the arms sink after that. All stances share these times. */
     static StanceAnimation stance(AnimationAccessor<StanceAnimation> clip) {
-        StanceAnimation stance = new StanceAnimation(BLEND, clip,
+        return new StanceAnimation(BLEND, clip,
             SpecialTiming.of(SpecialPhases.COUNTER_STANCE, 0.120F, 0.120F, STANCE_CLOSES, 1.300F, 1.700F).movingOn());
-        stance.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
-        return stance;
     }
 
     /**

@@ -13,7 +13,7 @@ import yesman.epicfight.gameasset.Armatures;
  * has hit somebody before: from neutral he stands open longer, and then {@code SPECIAL_OUTCOME} says "missed", as for every
  * special that came to nothing. What a blow does to him meanwhile decides {@link SpecialMoves}; its answer is a clip of its own.
  */
-public class BraceAnimation extends ActionAnimation {
+public class BraceAnimation extends ActionAnimation implements StandsStill {
 
     private final float from;
     private final float until;
@@ -27,6 +27,7 @@ public class BraceAnimation extends ActionAnimation {
         super(blend, free, accessor, Armatures.BIPED);
         this.from = from;
         this.until = until;
+        StandsStill.staysOnTheSpot(this);
         // While he sets himself he may still choose which side is his front.
         this.stateSpectrumBlueprint.removeState(EntityState.TURNING_LOCKED);
         this.stateSpectrumBlueprint.newTimePair(from, free).addState(EntityState.TURNING_LOCKED, true);
