@@ -135,6 +135,8 @@ public final class SpecialCast {
     float focusGained;
     /** The last leap of the Trickster's chase: whoever it hits falls. */
     boolean laysDown;
+    /** A tester sees a move out of a run end as before ({@link RunEndings}). Asked once, when it begins. */
+    boolean endsAsBefore;
     /** The move is a leap and counts in the chase. */
     boolean inTheChase;
     /** The Trickster goes round the enemy on the left side, or the Powerhouse strikes, the Brawler wheels or Base rolls to the left: a clip of its own, and no mirrored one. */

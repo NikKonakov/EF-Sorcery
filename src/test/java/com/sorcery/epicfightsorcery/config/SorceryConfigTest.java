@@ -431,6 +431,7 @@ class SorceryConfigTest {
         keys.put("special.braceWaitSeconds", null);
         keys.put("special.braceOpenSeconds", null);
         keys.put("special.roundReachBlocks", null);
+        keys.put("special.runMissLongerSeconds", 0.5);
         keys.put("special.afterDodgeSeconds", 0.4);
         keys.put("special.afterDodgeStepBlocks", 1.5);
         keys.put("special.shoveWallWithinSeconds", null);

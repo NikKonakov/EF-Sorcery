@@ -198,7 +198,8 @@ public final class BracedSpecials {
         SpecialAnimation run = hammer(clip, RUNNING_BLEND, SpecialPhases.DROPKICK_CHASE, SpecialHit.DROPKICK_CHASE, 0.530F + CHASE_TAKES_LONGER, 0.0F,
             CHASE_TAKES_LONGER, SpecialPaths.runsUpTo(0.960F, HAMMER_STAND_OFF)).untouchable(Untouchable.ALL_OF_IT);
         run.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD);
-        return run;
+        // Its first pictures come out of the roll, so they are other ones too.
+        return run.endedBefore(SorcerySpecials.DROPKICK_CHASE_BEFORE, 0.0F, 0.0F);
     }
 
     /**
@@ -228,7 +229,7 @@ public final class BracedSpecials {
             strike(timing, 0.0F, timing.strikes(), opens, foot(body().legR), foot(body().legL))
                 .addProperty(AttackPhaseProperty.SWING_SOUND, SorcerySounds.SWING_RUSH.get()));
         kick.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
-        kick.outOfASprint(charge(SpecialPhases.DROPKICK, 1.05F, 0.955F, opens).keeping(0.85F).braking(brakes));
+        kick.outOfASprint(charge(SpecialPhases.DROPKICK, 1.05F, 0.955F, opens).keeping(0.85F).braking(brakes)).endedBefore(SorcerySpecials.DROPKICK_BEFORE, DROPKICK_MISSED, 0.0F);
         kick.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.staysAtABlackFlash(SpecialPaths.stopsAtEdges(0.0F, 2.5)));
         // The right foot stamps, and he throws himself off it.
         return HitSplash.cracksTheFloor(kick, 0.800F, 0.4, () -> 1.0);

@@ -188,9 +188,17 @@ public final class StepInSpecials {
         // The touch and the kick are one blow, so nothing gets in between.
         return new SpecialAnimation(0.05F, clip, timing, List.of(SpecialHit.SLIDE_KICK), SpecialAims::strikeTouched,
             strike(timing, 0.0F, 0.0F, 0.310F, foot(body().legR), foot(body().legL))).untouchable(Untouchable.ALL_OF_IT).goesOnWith(GoesOn.SERIES)
+            .endedBefore(SorcerySpecials.SLIDE_KICK_BEFORE, 0.390F, 0.0F)
             .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 3.2));
+    }
+
+    /** The slide has met nobody. If he still holds "forward" he runs on after it. */
+    static MissAnimation slideMiss(AnimationAccessor<MissAnimation> clip, SpecialTiming timing) {
+        MissAnimation ending = new MissAnimation(clip, timing);
+        ending.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 3.2));
+        return givesTheSprintBack(ending);
     }
 
     static MissAnimation risingUppercutMiss(AnimationAccessor<MissAnimation> clip) {

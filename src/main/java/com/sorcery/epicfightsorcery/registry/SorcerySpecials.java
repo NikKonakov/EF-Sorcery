@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.registry;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.BLEND;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.LEAP_BLEND;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.body;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.catchesHimself;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.foot;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.staggers;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.struck;
@@ -61,6 +62,17 @@ public final class SorcerySpecials {
     /** The first pictures of {@link #ANSWER_STANCE} and of {@link #BRACE} as they were before the way into them was drawn: for the test menu only. */
     static AnimationAccessor<ActionAnimation> ANSWER_STANCE_SHORT_ENTRY;
     static AnimationAccessor<ActionAnimation> BRACE_SHORT_ENTRY;
+
+    // The endings of the specials out of a run as they were before Dec 27, kept for later ({@code special/RunEndings}): four of a miss, and the pictures after a hit.
+    public static AnimationAccessor<MissAnimation> FLYING_KICK_MISS_BEFORE;
+    public static AnimationAccessor<MissAnimation> SLIDE_MISS_BEFORE;
+    public static AnimationAccessor<MissAnimation> DROPKICK_MISS_BEFORE;
+    public static AnimationAccessor<MissAnimation> CHASE_RUN_MISS_BEFORE;
+    static AnimationAccessor<ActionAnimation> FLYING_KICK_BEFORE;
+    static AnimationAccessor<ActionAnimation> SLIDE_KICK_BEFORE;
+    static AnimationAccessor<ActionAnimation> DROPKICK_BEFORE;
+    static AnimationAccessor<ActionAnimation> DROPKICK_CHASE_BEFORE;
+    static AnimationAccessor<ActionAnimation> CHASE_RUN_BEFORE;
     /** He has caught one: it presses his forearms down and him onto the rear foot. Its end is the picture out of which he strikes. */
     public static AnimationAccessor<ActionAnimation> ANSWER_CATCH;
     /** Then the drawing of {@link #RETURN_BLOW} from that picture on: the three blows without the short block before them. */
@@ -410,19 +422,18 @@ public final class SorcerySpecials {
         // Crashes on his hip, is thrown over his heels into a roll over the left shoulder and brakes on a knee and both hands. He is
         // free before he has got up.
         DROPKICK_MISS = builder.nextAccessor("biped/skill/planted_b_dropkick_drive_miss", clip ->
-            staggers(clip, SpecialTiming.missed(SpecialPhases.DROPKICK, 1.340F, 1.360F)));
+            catchesHimself(clip, SpecialPhases.DROPKICK, 0.920F, 2.250F));
 
         // --- Folding, a third time ---
         // Down on the foot that kicked, over it with loose arms, and two steps catch him. The game's gravity brings him down.
         CHASE_RUN_MISS = builder.nextAccessor("biped/skill/chase_b_forward_far_miss", clip ->
-            staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_RUN, 0.880F, 0.900F)));
+            catchesHimself(clip, SpecialPhases.CHASE_RUN, 0.860F, 1.750F));
 
         // --- Step-in, once more ---
         // The sole digs in, he loses more than half of his speed in three ticks, and it throws him over the foot: one roll over the
         // right shoulder, a hand on the floor, a step.
-        SLIDE_MISS = builder.nextAccessor("biped/skill/compact_b_slide_rush_roll", clip -> StepInSpecials.givesTheSprintBack(
-            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.SLIDE, 1.343F, 1.383F).movingOn())
-                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 3.2))));
+        SLIDE_MISS = builder.nextAccessor("biped/skill/compact_b_slide_rush_roll", clip ->
+            StepInSpecials.slideMiss(clip, SpecialTiming.missed(SpecialPhases.SLIDE, 0.700F, 1.950F).longAsDrawn()));
 
         // --- Folding, the end of the series ---
         CHASE_HEADBUTT = builder.nextAccessor("biped/skill/chase_b_headbutt", FoldingSpecials::chaseHeadbutt);
@@ -520,7 +531,7 @@ public final class SorcerySpecials {
             staggers(clip, SpecialTiming.missed(SpecialPhases.TWO_HAND_PUSH, 0.900F, 0.950F)));
         FLYING_KICK = builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick", clip -> PlainSpecials.flyingKick(clip, null));
         FLYING_KICK_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick_miss", clip ->
-            staggers(clip, SpecialTiming.missed(SpecialPhases.FLYING_KICK, 1.181F, 1.433F)));
+            catchesHimself(clip, SpecialPhases.FLYING_KICK, 0.620F, 2.000F));
         AXE_KICK = builder.nextAccessor("biped/skill/divergent_fist_b_axe_kick", PlainSpecials::axeKick);
         AXE_KICK_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_axe_kick_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.AXE_KICK, 0.830F, 0.900F)));
@@ -619,5 +630,22 @@ public final class SorcerySpecials {
         // The same kind of clip as the stance, or a dedicated server, on which the tests compare the two, would not read the picture.
         ANSWER_STANCE_SHORT_ENTRY = builder.nextAccessor("biped/skill/divergent_fist_b_answer_stance_short_entry", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));
         BRACE_SHORT_ENTRY = builder.nextAccessor("biped/skill/planted_b_brace_short_entry", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));
+        buildEndingsOfBefore(builder);
+    }
+
+    private static void buildEndingsOfBefore(AnimationBuilder builder) {
+        FLYING_KICK_MISS_BEFORE = builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick_miss_before", clip ->
+            staggers(clip, SpecialTiming.missed(SpecialPhases.FLYING_KICK, 1.181F, 1.433F)));
+        SLIDE_MISS_BEFORE = builder.nextAccessor("biped/skill/compact_b_slide_rush_roll_before", clip ->
+            StepInSpecials.slideMiss(clip, SpecialTiming.missed(SpecialPhases.SLIDE, 1.343F, 1.383F).movingOn()));
+        DROPKICK_MISS_BEFORE = builder.nextAccessor("biped/skill/planted_b_dropkick_drive_miss_before", clip ->
+            staggers(clip, SpecialTiming.missed(SpecialPhases.DROPKICK, 1.340F, 1.360F)));
+        CHASE_RUN_MISS_BEFORE = builder.nextAccessor("biped/skill/chase_b_forward_far_miss_before", clip ->
+            staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_RUN, 0.880F, 0.900F)));
+        FLYING_KICK_BEFORE = builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick_before", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));
+        SLIDE_KICK_BEFORE = builder.nextAccessor("biped/skill/compact_b_slide_kick_kip_before", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));
+        DROPKICK_BEFORE = builder.nextAccessor("biped/skill/planted_b_dropkick_drive_before", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));
+        DROPKICK_CHASE_BEFORE = builder.nextAccessor("biped/skill/planted_b_dropkick_chase_before", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));
+        CHASE_RUN_BEFORE = builder.nextAccessor("biped/skill/chase_b_forward_far_before", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));
     }
 }

@@ -1013,6 +1013,7 @@
   "epicfight_sorcery.configuration.braceAnswer": "Answer after the brace",
   "epicfight_sorcery.configuration.braceWaitSeconds": "Brace: wait for a blow (seconds)",
   "epicfight_sorcery.configuration.braceOpenSeconds": "Brace: open when nobody struck (seconds)",
+  "epicfight_sorcery.configuration.runMissLongerSeconds": "Special out of a sprint that met nobody: open for so much longer (seconds)",
   "epicfight_sorcery.configuration.afterDodgeSeconds": "Special after a side dodge: for how long (seconds)",
   "epicfight_sorcery.configuration.afterDodgeStepBlocks": "Special after a side dodge: step up to the enemy (blocks)",
   "epicfight_sorcery.configuration.roundReachBlocks": "Kick from Behind: how near the enemy has to be (blocks)",

@@ -78,6 +78,7 @@ public final class SpecialConfig {
     public final ModConfigSpec.DoubleValue roundReach;
     public final ModConfigSpec.DoubleValue afterDodgeSeconds;
     public final ModConfigSpec.DoubleValue afterDodgeStep;
+    public final ModConfigSpec.DoubleValue runMissLongerSeconds;
     public final ModConfigSpec.DoubleValue shoveWallWithinSeconds;
     // The Powerhouse's blow on the ground with Focus (special/PowerhouseForms, special/GroundWave).
     public final ModConfigSpec.DoubleValue chargedSplashBlocks;
@@ -298,6 +299,10 @@ public final class SpecialConfig {
         afterDodgeStep = file.track(builder
             .comment("Blocks he steps up to the enemy at most in that special. The dodge has taken him away from him.")
             .defineInRange("afterDodgeStepBlocks", 1.5, 0.0, 4.0));
+        runMissLongerSeconds = file.track(builder
+            .comment("So many seconds longer he stands open after a special out of a sprint that met nobody, in all four styles: on top of endlagMissSeconds of the",
+                "part of that move in special.phases. 0 = only that. Drawn for up to half a second; with more he does it more slowly.")
+            .defineInRange("runMissLongerSeconds", 0.5, 0.0, 1.0));
         shoveWallWithinSeconds = file.track(builder
             .comment("For so many seconds after that blow a wall counts. 0 = never.")
             .defineInRange("shoveWallWithinSeconds", 0.6, 0.0, 5.0));

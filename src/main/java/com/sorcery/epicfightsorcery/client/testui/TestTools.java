@@ -145,7 +145,8 @@ final class TestTools {
                 button("Dig blocks", withCommand("The left button breaks blocks in battle mode", "test blocks"),
                     TestTools::noCommands, BattleDig::isOn, BattleDig::flip),
                 forSorcerers(serverSwitch("Run hit aims", TestSwitch.RUN_AIM)),
-                forSorcerers(serverSwitch("Ram from afar", TestSwitch.RAM_FROM_AFAR))))
+                forSorcerers(serverSwitch("Ram from afar", TestSwitch.RAM_FROM_AFAR)),
+                forSorcerers(serverSwitch("Run endings", TestSwitch.RUN_ENDINGS))))
             .row("Weapons", List.of(forSorcerers(serverSwitch("Weapon styles", TestSwitch.WEAPON_STYLES))))
             .row("Defense", List.of(
                 forSorcerers(serverSwitch("Perfect dodge", TestSwitch.PERFECT_DODGE)),

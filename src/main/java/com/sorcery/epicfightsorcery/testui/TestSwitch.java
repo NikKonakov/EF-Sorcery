@@ -23,6 +23,7 @@ import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.KneeBlows;
 import com.sorcery.epicfightsorcery.special.LatePress;
 import com.sorcery.epicfightsorcery.special.LeapsGoOn;
+import com.sorcery.epicfightsorcery.special.RunEndings;
 import com.sorcery.epicfightsorcery.special.Strengthened;
 import com.sorcery.epicfightsorcery.special.WhenFocusCounts;
 import com.sorcery.epicfightsorcery.special.ZoneGlide;
@@ -139,7 +140,9 @@ public enum TestSwitch {
     ZONE_GLIDE("glide", "Zone glide", "In the Zone, with the next Black Flash ready and Focus, the Brawler's special out of a run is a stance and a long glide, and its blow is the Black Flash. Off: the slide or the vanishing sprint, as outside the Zone",
         player -> !ZoneGlide.isOffForTest(player), ZoneGlide::toggleForTest, ZoneGlide::isOffForTest),
     ZONE_WAITS("glidezone", "Zone waits in the stance", "While the Brawler charges for that glide the Zone loses no time. A stance that is broken off gives nothing. Off: the time runs",
-        player -> !ZoneGlide.doesTheClockRunForTest(player), ZoneGlide::toggleClockForTest, ZoneGlide::doesTheClockRunForTest);
+        player -> !ZoneGlide.doesTheClockRunForTest(player), ZoneGlide::toggleClockForTest, ZoneGlide::doesTheClockRunForTest),
+    RUN_ENDINGS("endings", "New endings of the run", "After a special out of a run he catches himself low and stands up once, and a miss leaves him open longer. Off: the somersault, the hop and the roll of before, with their shorter miss",
+        player -> !RunEndings.areAsBeforeForTest(player), RunEndings::toggleForTest, RunEndings::areAsBeforeForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

@@ -25,11 +25,13 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * @param start     how he gets into the clip
  */
 public record SpecialTiming(SpecialPhases phases, float loads, float strikes, float closes, float stands, float next, boolean onHisFeet,
-                            boolean staggersOn, Start start) {
+                            boolean staggersOn, boolean ownSpeed, Start start) {
+
+    private static final float A_TICK = 0.05F;
 
     /** A move whose blow leaves him on his feet. */
     public static SpecialTiming of(SpecialPhases phases, float loads, float strikes, float closes, float stands, float next) {
-        return new SpecialTiming(phases, loads, strikes, closes, stands, next, true, false, Start.AT_ONCE);
+        return new SpecialTiming(phases, loads, strikes, closes, stands, next, true, false, false, Start.AT_ONCE);
     }
 
     /** A clip that begins in the middle of a move: the kick after the slide. */
@@ -48,7 +50,7 @@ public record SpecialTiming(SpecialPhases phases, float loads, float strikes, fl
 
     /** He kneels, sits or lies in the struck pose, so his feet are not pulled to the floor. */
     public SpecialTiming down() {
-        return new SpecialTiming(phases, loads, strikes, closes, stands, next, false, staggersOn, start);
+        return new SpecialTiming(phases, loads, strikes, closes, stands, next, false, staggersOn, ownSpeed, start);
     }
 
     /**
@@ -56,17 +58,26 @@ public record SpecialTiming(SpecialPhases phases, float loads, float strikes, fl
      * as slowly as the endlag is long. Every other ending holds the pose for half a second.
      */
     public SpecialTiming movingOn() {
-        return new SpecialTiming(phases, loads, strikes, closes, stands, next, onHisFeet, true, start);
+        return new SpecialTiming(phases, loads, strikes, closes, stands, next, onHisFeet, true, ownSpeed, start);
+    }
+
+    /**
+     * For the ending of a miss out of a run ({@link RunEndings}): it is drawn as long as he may ever stand open, and plays at that speed. The settings say only
+     * when he is free in it, and with a short one he can walk off while he is still coming up. {@code next} is the last moment for that; for more seconds it is
+     * played more slowly after all.
+     */
+    public SpecialTiming longAsDrawn() {
+        return new SpecialTiming(phases, loads, strikes, closes, stands, next, onHisFeet, true, true, start);
     }
 
     /** The clip is begun later than at its first picture, and its wind-up is shorter by as much as these pictures last. */
     public SpecialTiming skipping(float seconds) {
-        return new SpecialTiming(phases, loads, strikes, closes, stands, next, onHisFeet, staggersOn, start.skipping(seconds));
+        return new SpecialTiming(phases, loads, strikes, closes, stands, next, onHisFeet, staggersOn, ownSpeed, start.skipping(seconds));
     }
 
     /** The body blends into the clip for this long, as the clip's constructor says. */
     SpecialTiming blendedIn(float seconds) {
-        return new SpecialTiming(phases, loads, strikes, closes, stands, next, onHisFeet, staggersOn, start.blendedIn(seconds));
+        return new SpecialTiming(phases, loads, strikes, closes, stands, next, onHisFeet, staggersOn, ownSpeed, start.blendedIn(seconds));
     }
 
     /** What the (last) strike of the clip needs as the moment from which the next hit may follow. */
@@ -95,7 +106,14 @@ public record SpecialTiming(SpecialPhases phases, float loads, float strikes, fl
             wanted = new Lengths(wanted.windUp() * windUpAsDrawn(start) / windUpAsDrawn(start.skipping(0.0F)), wanted.attack(), wanted.endlagHit(),
                 wanted.endlagBlock(), wanted.endlagMiss());
         }
-        return new PhaseClock(new Moments(start, loads, strikes, closes, stands, next, staggersOn),
+        float free = next;
+        if (ownSpeed) {
+            float open = wanted.endlagMiss() + SorceryConfig.SPECIAL.runMissLongerSeconds.get().floatValue();
+            wanted = new Lengths(wanted.windUp(), wanted.attack(), wanted.endlagHit(), wanted.endlagBlock(), open);
+            // Not before he has caught himself.
+            free = Math.min(next, Math.max(closes + open, stands + A_TICK));
+        }
+        return new PhaseClock(new Moments(start, loads, strikes, closes, stands, free, staggersOn),
             strikes > 0.0F ? wanted : new Lengths(0.0F, closes, wanted.endlagHit(), wanted.endlagBlock(), wanted.endlagMiss()),
             outcomeOf(patch), SorceryConfig.STYLE.hitPauseSeconds.get().floatValue());
     }

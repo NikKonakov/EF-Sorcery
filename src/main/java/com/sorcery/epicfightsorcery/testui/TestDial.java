@@ -35,6 +35,8 @@ public enum TestDial {
         Unit.TIMES, SorceryConfig::throwDistances, 0.0, 2.0, 0.1),
     LARIAT("lariat", "Lariat flight", "How far the Powerhouse flies in his Lariat. Before this wind-up it was 2.3 blocks",
         Unit.BLOCKS, () -> List.of(SorceryConfig.SPECIAL.lariatBlocks), 1.0, 5.0, 0.1),
+    RUN_MISS("runmiss", "Miss out of a run", "How much longer you stand open when your special out of a run meets nobody. 0 = as before: 1.4 seconds, the Trickster 0.9. Only with the new endings",
+        Unit.SECONDS, () -> List.of(SorceryConfig.SPECIAL.runMissLongerSeconds), 0.0, 1.0, 0.1),
     BLOCK_ANSWER("window", "Punish, Zone time", "How long after a blocked blow a press gives the Punish or the Zone",
         Unit.SECONDS, () -> List.of(SorceryConfig.STYLE.blockAnswerSeconds), 0.0, 1.0, 0.05),
     PARRY("parry", "Parry time", "A blow that lands this soon after you press block is parried. Longer = you may press earlier. The Ricochet of an arrow has this time too",

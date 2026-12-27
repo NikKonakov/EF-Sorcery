@@ -57,6 +57,16 @@ final class SpecialParts {
     }
 
     /**
+     * The ending of a special out of a run that met nobody ({@code special/RunEndings}).
+     *
+     * @param caught seconds in the clip at which he has caught himself
+     * @param last   he is free no later than this in it; it is the end but for a moment
+     */
+    static MissAnimation catchesHimself(AnimationAccessor<MissAnimation> clip, SpecialPhases phases, float caught, float last) {
+        return staggers(clip, SpecialTiming.missed(phases, caught, last).longAsDrawn());
+    }
+
+    /**
      * The way of a clip drawn as one charge, with the settings of its special. It is played from its first picture on however near the enemy is
      * (the author: "the frames of the run-up must not be skipped"): with less room he only goes less far in the same time.
      *

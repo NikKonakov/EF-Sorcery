@@ -1458,7 +1458,7 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    private static void beginsTheChaseOutOfARun(ServerPlayerPatch patch) {
+    static void beginsTheChaseOutOfARun(ServerPlayerPatch patch) {
         patch.getOriginal().setSprinting(true);
         for (int tick = 0; tick <= SpecialRules.SPRINT_TICKS; tick++) {
             patch.preTick();

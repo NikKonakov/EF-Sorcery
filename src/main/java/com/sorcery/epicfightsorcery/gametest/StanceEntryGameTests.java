@@ -56,7 +56,7 @@ public final class StanceEntryGameTests {
     }
 
     /** Degrees by which the joint that differs most is turned from one picture to the other. A dedicated server knows only the hips of these clips: about 8 on the way. */
-    private static float turned(Pose one, Pose other) {
+    static float turned(Pose one, Pose other) {
         float most = 0.0F;
         for (Map.Entry<String, JointTransform> joint : one.getJointTransformData().entrySet()) {
             Quaternionf between = new Quaternionf(joint.getValue().rotation()).conjugate().mul(other.orElseEmpty(joint.getKey()).rotation());

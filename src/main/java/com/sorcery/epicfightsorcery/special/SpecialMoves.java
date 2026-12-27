@@ -235,6 +235,7 @@ public final class SpecialMoves {
         cast.outOfARun = move == SpecialMove.CHASE_START && SpecialPress.situation(patch) == SpecialRules.Situation.RUNNING;
         cast.hopsUp = move == SpecialMove.CHASE_STORM && player.onGround();
         cast.near = nearClip(patch, cast).orElse(null);
+        cast.endsAsBefore = RunEndings.areAsBeforeForTest(player);
         float needed = SpecialCharge.needed(player, move);
         // A special asks for energy when it begins: its picture has to be true from the start.
         asksForTheFocus(player, cast);
@@ -680,6 +681,11 @@ public final class SpecialMoves {
 
     /** The clip that goes on when this part of the move has met nobody. */
     private static Optional<SpecialClips.Miss> missOf(SpecialCast cast) {
+        Optional<SpecialClips.Miss> miss = missAsDrawnLast(cast);
+        return cast.endsAsBefore ? miss.map(SpecialClips::asBefore) : miss;
+    }
+
+    private static Optional<SpecialClips.Miss> missAsDrawnLast(SpecialCast cast) {
         return cast.ran ? Optional.of(SpecialClips.missOfTheChase())
             : cast.flipsFar ? Optional.of(SpecialClips.missOfTheRush()).filter(miss -> cast.part != SpecialCast.Part.MOVE)
             : cast.hopsUp ? Optional.of(SpecialClips.missOfTheHop())

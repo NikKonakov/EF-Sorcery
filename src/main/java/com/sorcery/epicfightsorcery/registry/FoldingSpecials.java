@@ -200,7 +200,8 @@ public final class FoldingSpecials {
     static SpecialAnimation leapOutOfARun(AnimationAccessor<SpecialAnimation> clip, @Nullable RunUp.Brakes brakes) {
         RunUp run = charge(SpecialPhases.CHASE_RUN, 1.05F, 0.480F, 0.760F).lookingAside(LEAP_MEETS_BESIDE).braking(brakes);
         return leap(clip, SpecialHit.CHASE_START, startsTheChase(SpecialPhases.CHASE_RUN, 0.400F, 1.327F, 1.600F), 0.40F, 0.727F, run.way(), foot(body().legR),
-            JointColliderPair.of(body().rootJoint, BEHIND_THE_FOOT)).outOfASprint(run).goesOnWith(GoesOn.LEAP);
+            JointColliderPair.of(body().rootJoint, BEHIND_THE_FOOT)).outOfASprint(run).goesOnWith(GoesOn.LEAP)
+            .endedBefore(SorcerySpecials.CHASE_RUN_BEFORE, START_KICKED, 0.0F);
     }
 
     /** In {@link SorcerySpecials#CHASE_RUN_OVER} everything from the kick on comes so much later than in {@link SorcerySpecials#CHASE_RUN}. */
@@ -214,7 +215,7 @@ public final class FoldingSpecials {
     static SpecialAnimation leapOverThem(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_RUN_OVER, 0.400F, 0.400F, OVER_KICKED, 1.327F + OVER_TAKES_LONGER, 1.600F + OVER_TAKES_LONGER);
         SpecialAnimation over = leap(clip, SpecialHit.CHASE_START, SpecialAims::kickOnlyHim, timing, 0.0F, 0.727F + OVER_TAKES_LONGER, MoveCoordFunctions.RAW_COORD,
-            foot(body().legR));
+            foot(body().legR)).endedBefore(SorcerySpecials.CHASE_RUN_BEFORE, OVER_KICKED, OVER_TAKES_LONGER);
         return over.addProperty(ActionAnimationProperty.COORD_GET, LongLeap::goes)
             .addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(LongLeap.TAKES_OFF, LongLeap.ARRIVES));
     }
