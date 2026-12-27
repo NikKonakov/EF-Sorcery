@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.hud;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.FocusCue;
 import com.sorcery.epicfightsorcery.ce.FocusSigns;
+import com.sorcery.epicfightsorcery.client.fx.BlackFlashView;
 import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import net.minecraft.Util;
@@ -21,6 +22,8 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  * <p>
  * The Zone's arrows lie on the same pixels of the diagonals. The two are never there together: the arrows come out of his guard,
  * the ring out of a leap that has landed.
+ * <p>
+ * In the dark picture of a Black Flash it is gone: that one is black, red and white, and it comes only when he has called the Focus already.
  */
 public final class FocusCueSign {
     private FocusCueSign() {}
@@ -37,7 +40,7 @@ public final class FocusCueSign {
 
     private static void render(GuiGraphics graphics, DeltaTracker time) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.options.hideGui) {
+        if (minecraft.player == null || minecraft.options.hideGui || BlackFlashView.isGrey()) {
             return;
         }
         FocusSigns signs = minecraft.player.getData(SorceryAttachments.FOCUS_SIGNS);
