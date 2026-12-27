@@ -203,12 +203,16 @@ public final class FocusComesGameTests {
                     toldToWait[0] = FocusCharge.ticksUntilTheFocusComes(fight.player);
                     pressedAt[0] = ChaseGameTests.press(fight.patch) ? tick : NEVER;
                     number[0] = fight.player.getData(SorceryAttachments.CHASE).leaps();
+                    if (pressedAt[0] == NEVER) {
+                        // The special key came too early in the leap. A Focus called now would be there long before the press that is taken.
+                        TestPlayers.letTheEnergyKeyGo(fight.player);
+                    }
                 } else if (takenBack && tick == pressedAt[0] + 2) {
                     TestPlayers.letTheEnergyKeyGo(fight.player);
                 }
             }, () -> leaps[0] != NEVER);
             fight.isOver("taken back " + takenBack + ": pressed at tick " + pressedAt[0] + " after " + number[0] + " leaps, told to wait " + toldToWait[0] + " ticks, leaps at " + leaps[0],
-                pressedAt[0] != NEVER && (takenBack ? leaps[0] == NEVER : leaps[0] > pressedAt[0] && leaps[0] <= pressedAt[0] + TICKS + 1), wrong);
+                pressedAt[0] != NEVER && toldToWait[0] == TICKS && (takenBack ? leaps[0] == NEVER : leaps[0] > pressedAt[0] && leaps[0] <= pressedAt[0] + TICKS + 1), wrong);
         }
         done(helper, wrong);
     }
