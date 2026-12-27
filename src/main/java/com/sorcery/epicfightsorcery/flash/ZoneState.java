@@ -51,6 +51,11 @@ public final class ZoneState {
         return standsTicks;
     }
 
+    /** Ticks from now until it ends when nothing happens to it. */
+    public int ticksUntilItEnds() {
+        return standsTicks + ticksLeft;
+    }
+
     /** What the time that is left is measured against ({@link ZoneModel#whole}). */
     public int whole() {
         return whole;

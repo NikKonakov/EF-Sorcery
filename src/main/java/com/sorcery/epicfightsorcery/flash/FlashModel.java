@@ -25,6 +25,16 @@ public final class FlashModel {
 
     private FlashModel() {}
 
+    /** How the gauge fills right now. */
+    public enum Refill {
+        /** With good fighting: outside the Zone. */
+        BY_BLOWS,
+        /** By itself, in the Zone ({@link #rested}). */
+        BY_TIME,
+        /** Not at all: in the Zone, while the picture of a Black Flash stands. */
+        STANDS
+    }
+
     /** What can fill the gauge. */
     public enum Feed {
         /** An ordinary attack that lands. */
@@ -123,6 +133,19 @@ public final class FlashModel {
     /** True when a gain has just filled the gauge: the lock begins. */
     public static boolean fills(float before, float after) {
         return before < 1.0F && after >= 1.0F;
+    }
+
+    /** So many ticks lie between two steps of a gauge that fills by itself: each step is sent to his game. */
+    private static final int REST_STEP_TICKS = 5;
+
+    /**
+     * The gauge in the Zone, where it fills by itself: after a Black Flash it rests, and then the next one is ready.
+     *
+     * @param ticks how long it has rested
+     */
+    public static float rested(int ticks, FlashTuning tuning) {
+        int whole = Math.round(Math.max(0.0F, tuning.zoneRestSeconds()) * TICKS);
+        return ticks >= whole ? 1.0F : Math.max(0, ticks) / REST_STEP_TICKS * REST_STEP_TICKS / (float) whole;
     }
 
     // =====================================================================

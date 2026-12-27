@@ -180,9 +180,11 @@ final class TestTools {
             .row("Black Flash", List.of(
                 forSorcerers(serverSwitch("Black Flash", TestSwitch.BLACK_FLASH)),
                 forSorcerers(serverSwitch("Full gauge", TestSwitch.ENDLESS_FLASH)),
-                forSorcerers(serverSwitch("Zone", TestSwitch.ZONE)),
-                ZoneMusic.SWITCH.button(),
                 forSorcerers(serverSwitch("First flash", TestSwitch.FIRST_FLASH))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Zone", TestSwitch.ZONE)),
+                forSorcerers(serverSwitch("Zone rest", TestSwitch.ZONE_REST)),
+                ZoneMusic.SWITCH.button()))
             .row("Book", List.of(
                 serverSwitch("All goals", TestSwitch.ALL_GOALS),
                 button("Lightning", withCommand("Opens the book: one black lightning after the other", "test lightning"),

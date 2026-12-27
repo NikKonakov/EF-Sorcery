@@ -27,16 +27,16 @@ class ZoneViewTest {
         ZoneState zone = begun();
         ZoneView told = ZoneView.of(zone, NOW);
         assertTrue(told.isOn());
-        assertEquals(5.0F, told.secondsLeft(NOW), CLOSE);
+        assertEquals(7.0F, told.secondsLeft(NOW), CLOSE);
         assertEquals(1.0F, told.left(NOW), CLOSE);
         for (int tick = 1; tick < zone.whole(); tick++) {
             zone.tick(T);
             assertEquals(told, ZoneView.of(zone, NOW + tick), "tick " + tick);
         }
-        assertEquals(2.475F, told.secondsLeft(NOW + 50.5), CLOSE, "between two ticks too");
-        assertEquals(0.5F, told.left(NOW + 50), CLOSE);
+        assertEquals(3.475F, told.secondsLeft(NOW + 70.5), CLOSE, "between two ticks too");
+        assertEquals(0.5F, told.left(NOW + 70), CLOSE);
         zone.tick(T);
-        assertEquals(ZoneView.NONE, ZoneView.of(zone, NOW + 100));
+        assertEquals(ZoneView.NONE, ZoneView.of(zone, NOW + 140));
         assertEquals(0.0F, told.secondsLeft(NOW + 200), 0.0F, "a message that is late takes nothing below 0");
     }
 
@@ -53,11 +53,11 @@ class ZoneViewTest {
         ZoneState zone = begun();
         zone.flashLanded(Situation.SERIES, 10, T);
         ZoneView told = ZoneView.of(zone, NOW);
-        assertEquals(7.5F, told.secondsLeft(NOW), CLOSE);
+        assertEquals(10.5F, told.secondsLeft(NOW), CLOSE);
         for (int tick = 1; tick < 10; tick++) {
             zone.tick(T);
             assertEquals(told, ZoneView.of(zone, NOW + tick), "tick " + tick);
-            assertEquals(7.5F, told.secondsLeft(NOW + tick), CLOSE);
+            assertEquals(10.5F, told.secondsLeft(NOW + tick), CLOSE);
         }
         zone.tick(T);
         ZoneView runs = ZoneView.of(zone, NOW + 10);

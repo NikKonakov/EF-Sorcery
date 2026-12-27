@@ -33,7 +33,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *   <li>every blow of his bare hands in battle mode is a little harder ({@link #beforeHitDealt});</li>
  *   <li>a strengthened attack costs no Focus ({@link #strengthenedIsFree}, asked by {@code technique/DivergentFist}). A strengthened
  *       special still does: it takes the whole Focus for one big blow, and free it would be all he does;</li>
- *   <li>the gauge fills faster ({@link FlashGauge}).</li>
+ *   <li>the next Black Flash is ready again after a short rest, without a blow that fills the gauge ({@link FlashModel#rested}), up to
+ *       a limit.</li>
  * </ul>
  * Nothing protects him. A blow that hurts him takes time from it, and the end of a fight does not end it, because most Black
  * Flashes kill. Leaving battle mode and death do.
@@ -80,7 +81,20 @@ public final class Zone {
     /** What the gauge has to know before it takes anything. */
     static void tells(ServerPlayer player, FlashState gauge) {
         ZoneState zone = stateOf(player);
-        gauge.zoneIs(zone.isIn(), zone.isAsleep(), zone.isFull(SorceryConfig.FLASH.zoneTuning()));
+        FlashModel.Refill refill = !zone.isIn() || isFilledByBlowsForTest(player) ? FlashModel.Refill.BY_BLOWS
+            : zone.standsTicks() > 0 ? FlashModel.Refill.STANDS : FlashModel.Refill.BY_TIME;
+        gauge.zoneIs(zone.isIn(), zone.isAsleep(), zone.isFull(SorceryConfig.FLASH.zoneTuning()), refill);
+    }
+
+    /**
+     * A full gauge for his own game. In the Zone the next Black Flash stays ready until that ends, so what is left of the lock is what is left
+     * of the Zone. This only reads.
+     */
+    static FlashView locked(ServerPlayer player, float gauge, FlashState state) {
+        ZoneState zone = stateOf(player);
+        long now = player.level().getGameTime();
+        return zone.isIn() && !isFilledByBlowsForTest(player) ? FlashView.of(gauge, zone.ticksUntilItEnds(), zone.whole(), now)
+            : FlashView.of(gauge, state.lockTicksLeft(), FlashModel.lockTicks(SorceryConfig.FLASH.gaugeTuning()), now);
     }
 
     /** The same picture for his own game, with the sleep after the Zone in it. This only reads. */
@@ -108,10 +122,25 @@ public final class Zone {
         FightLog.add(player, off ? "The Zone: off" : "The Zone: on", "");
     }
 
-    /** A new player object, after a death or on the way out of the End, keeps the test switch and nothing else. */
+    /** Server. Is a further Black Flash of this player earned with blows, as outside the Zone, to compare the two? */
+    public static boolean isFilledByBlowsForTest(ServerPlayer player) {
+        return player.hasData(SorceryAttachments.ZONE_BY_BLOWS_FOR_TEST) && player.getData(SorceryAttachments.ZONE_BY_BLOWS_FOR_TEST);
+    }
+
+    /** {@code /sorcery test zonerest}: in the Zone the gauge fills with blows and not by itself; and back again. */
+    public static void toggleRestForTest(ServerPlayer player) {
+        boolean byBlows = !isFilledByBlowsForTest(player);
+        player.setData(SorceryAttachments.ZONE_BY_BLOWS_FOR_TEST, byBlows);
+        FightLog.add(player, byBlows ? "The next Black Flash in the Zone: earned with blows" : "The next Black Flash in the Zone: after a rest", "");
+    }
+
+    /** A new player object, after a death or on the way out of the End, keeps the test switches and nothing else. */
     private static void onClone(PlayerEvent.Clone event) {
         if (event.getOriginal() instanceof ServerPlayer before && event.getEntity() instanceof ServerPlayer player && isOffForTest(before)) {
             player.setData(SorceryAttachments.NO_ZONE_FOR_TEST, true);
+        }
+        if (event.getOriginal() instanceof ServerPlayer before && event.getEntity() instanceof ServerPlayer player && isFilledByBlowsForTest(before)) {
+            player.setData(SorceryAttachments.ZONE_BY_BLOWS_FOR_TEST, true);
         }
     }
 

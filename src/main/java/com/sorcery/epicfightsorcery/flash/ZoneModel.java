@@ -6,8 +6,8 @@ import com.sorcery.epicfightsorcery.flash.FlashMove.Situation;
  * The Zone, the state after a Black Flash, as plain arithmetic: how long it is, what lengthens and shortens it, and how long
  * the gauge sleeps after it.
  * <p>
- * The Zone gives no protection. Every blow is a little harder, a strengthened attack costs no Focus, and the gauge fills
- * faster ({@link FlashTuning#zoneFactor}), so that a further Black Flash is near; it lengthens the Zone, up to a limit. A blow
+ * The Zone gives no protection. Every blow is a little harder, a strengthened attack costs no Focus, and the gauge fills by
+ * itself ({@link FlashModel#rested}), so that a further Black Flash is near; it lengthens the Zone, up to a limit. A blow
  * that hurts him shortens it. Afterwards the gauge takes nothing for a while: he is spent.
  * <p>
  * Not the sweep out of a block, which the config calls "zone" too: that one is an attack, this one is a state.

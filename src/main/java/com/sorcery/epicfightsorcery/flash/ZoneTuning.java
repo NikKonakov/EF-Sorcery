@@ -24,5 +24,5 @@ public record ZoneTuning(
     float sleepShare) {
 
     /** The first values: plain numbers to start from. */
-    public static final ZoneTuning START = new ZoneTuning(5.0F, 7.0F, 10.0F, 0.5F, 4, 1.2F, 1.0F, 1.0F);
+    public static final ZoneTuning START = new ZoneTuning(7.0F, 10.0F, 14.0F, 0.5F, 4, 1.2F, 1.0F, 1.0F);
 }

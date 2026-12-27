@@ -37,7 +37,11 @@ public enum TestDial {
     ZONE_SIZE("zone", "Zone size", "How far round you the Zone reaches",
         Unit.BLOCKS, () -> List.of(SorceryConfig.STYLE.zoneReach), 1.0, 6.0, 0.5),
     FLASH_FREEZE("flashfreeze", "Black Flash freeze", "How long you and the enemy stand still at a Black Flash, the first one and every further one. The row Freeze is for all other hits",
-        Unit.SECONDS, () -> List.of(SorceryConfig.HIT_STOP.blackFlashSeconds()), 0.4, 2.0, 0.2);
+        Unit.SECONDS, () -> List.of(SorceryConfig.HIT_STOP.blackFlashSeconds()), 0.4, 2.0, 0.2),
+    ZONE_REST("zonerest", "Next in the Zone", "In the Zone: how long after a Black Flash until the next one is ready. The bolts in the corners grow meanwhile",
+        Unit.SECONDS, () -> List.of(SorceryConfig.FLASH.nextFlashRestSeconds), 0.0, 6.0, 0.5),
+    ZONE_LENGTH("zonelength", "Flash Zone length", "How long the Zone after a Black Flash lasts, from the next Black Flash on. x1 is 7, 10 or 14 seconds: the harder the special, the longer",
+        Unit.TIMES, () -> List.of(SorceryConfig.FLASH.seriesZoneSeconds, SorceryConfig.FLASH.defenceZoneSeconds, SorceryConfig.FLASH.bigZoneSeconds), 0.4, 3.0, 0.2);
 
     /** Typed in place of a number, it gives back the mod's own. */
     public static final String USUAL = "usual";

@@ -180,13 +180,14 @@ class SorceryConfigTest {
         keys.put("blackFlash.strike.markWeaker", 0.33);
         keys.put("blackFlash.strike.markBossShare", 0.5);
         keys.put("blackFlash.strike.crackBlocks", 2.5);
-        keys.put("blackFlash.zone.shortSeconds", 5.0);
-        keys.put("blackFlash.zone.middleSeconds", 7.0);
-        keys.put("blackFlash.zone.longSeconds", 10.0);
+        keys.put("blackFlash.zone.seriesZoneSeconds", 7.0);
+        keys.put("blackFlash.zone.defenceZoneSeconds", 10.0);
+        keys.put("blackFlash.zone.bigZoneSeconds", 14.0);
         keys.put("blackFlash.zone.nextShare", 0.5);
         keys.put("blackFlash.zone.maxFlashes", 4);
         keys.put("blackFlash.zone.damageFactor", 1.2);
         keys.put("blackFlash.zone.strengthenedFree", true);
+        keys.put("blackFlash.zone.nextFlashRestSeconds", 2.5);
         keys.put("blackFlash.zone.gaugeFactor", 2.0);
         keys.put("blackFlash.zone.secondsLostPerBlow", 1.0);
         keys.put("blackFlash.zone.sleepShare", 1.0);

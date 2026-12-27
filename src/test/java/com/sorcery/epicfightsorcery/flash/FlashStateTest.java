@@ -5,10 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.flash.FlashModel.Feed;
+import com.sorcery.epicfightsorcery.flash.FlashModel.Refill;
 import com.sorcery.epicfightsorcery.flash.FlashModel.Stage;
 import com.sorcery.epicfightsorcery.flash.FlashState.Fed;
 import com.sorcery.epicfightsorcery.flash.FlashState.Turn;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -213,7 +215,7 @@ class FlashStateTest {
 
     @Test
     void whereTheSettingLetsDamageThroughALockTheBrokenGaugePromisesNothing() {
-        FlashTuning open = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, false, 2.0F, 1.5F);
+        FlashTuning open = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, false, 2.0F, 2.5F, 1.5F);
         FlashState state = new FlashState();
         state.gaugeIs(1.0F);
         state.tick(open);
@@ -224,7 +226,7 @@ class FlashStateTest {
 
     @Test
     void aLockOfNoLengthIsNoLockAndTheFullGaugeFallsToHalfAtOnce() {
-        FlashTuning none = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 0.0F, 0.5F, true, 2.0F, 1.5F);
+        FlashTuning none = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 0.0F, 0.5F, true, 2.0F, 2.5F, 1.5F);
         FlashState state = new FlashState();
         for (int blow = 1; blow <= 12; blow++) {
             assertFalse(state.feed(Feed.HIT, "blow " + blow, none).locks());
@@ -307,17 +309,55 @@ class FlashStateTest {
     }
 
     @Test
-    void inTheZoneEveryPieceCountsTwiceAndAFullOneTakesNothing() {
+    void whereBlowsFillItInTheZoneEveryPieceCountsTwiceAndAFullOneTakesNothing() {
         FlashState state = new FlashState();
-        state.zoneIs(true, false, false);
+        state.zoneIs(true, false, false, Refill.BY_BLOWS);
         assertEquals(2.0F * PIECE, state.feed(Feed.HIT, "jab", T).gain(), CLOSE);
         assertEquals(4.0F * PIECE, state.timed(T).gain(), CLOSE);
-        state.zoneIs(true, false, true);
+        state.zoneIs(true, false, true, Refill.BY_BLOWS);
         assertEquals(0.0F, state.feed(Feed.HIT, "cross", T).gain(), 0.0F);
-        state.zoneIs(false, true, false);
+        state.zoneIs(false, true, false, Refill.BY_BLOWS);
         assertEquals(0.0F, state.feed(Feed.HIT, "hook", T).gain(), 0.0F, "it sleeps");
-        state.zoneIs(false, false, false);
+        state.zoneIs(false, false, false, Refill.BY_BLOWS);
         assertEquals(PIECE, state.feed(Feed.HIT, "uppercut", T).gain(), CLOSE);
+    }
+
+    @Test
+    void inTheZoneItIsReadyAgainAfterItsRestWithoutABlow() {
+        FlashState state = new FlashState();
+        state.zoneIs(true, false, false, Refill.BY_TIME);
+        assertFalse(state.isAtRest(), "nobody would count its rest");
+        int rest = Math.round(T.zoneRestSeconds() * SECOND);
+        assertEquals(0.0F, state.feed(Feed.HIT, "jab", T).gain(), 0.0F, "a blow fills nothing");
+        letPass(state, rest / 2);
+        assertTrue(state.gauge() > 0.3F && state.gauge() < 0.6F, "half way it stands at " + state.gauge());
+        assertEquals(0.0F, state.damaged(0.5F, T), 0.0F, "a blow he takes costs the Zone time and not this");
+        letPass(state, rest - rest / 2 - 1);
+        assertFalse(state.isLocked());
+        assertEquals(Turn.LOCKED, state.tick(T));
+        assertTrue(state.isLocked() && state.lockTicksLeft() < FlashModel.lockTicks(T), "the very next blow may be the Black Flash");
+        letPass(state, 60 * SECOND);
+        assertTrue(state.isLocked() && state.gauge() == 1.0F, "in the Zone it waits as long as he likes");
+
+        state.spent();
+        state.zoneIs(true, false, false, Refill.STANDS);
+        letPass(state, rest);
+        assertEquals(0.0F, state.gauge(), 0.0F, "it does not rest while the picture stands");
+        state.zoneIs(true, false, false, Refill.BY_TIME);
+        letPass(state, rest);
+        assertTrue(state.isLocked(), "and begins its rest anew after every Black Flash");
+
+        state.spent();
+        state.zoneIs(true, false, true, Refill.BY_TIME);
+        letPass(state, 2 * rest);
+        assertEquals(0.0F, state.gauge(), 0.0F, "after the last one of a Zone nothing is promised any more");
+    }
+
+    @Test
+    void aRestOfNoLengthIsOverInTheFirstTickAndEveryStepOfALongOneIsSentOnce() {
+        assertEquals(1.0F, FlashModel.rested(0, new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, true, 2.0F, 0.0F, 1.5F)), 0.0F);
+        long steps = IntStream.rangeClosed(0, Math.round(T.zoneRestSeconds() * SECOND)).mapToObj(tick -> FlashModel.rested(tick, T)).distinct().count();
+        assertTrue(steps <= 11, steps + " different values are sent in one rest");
     }
 
     @Test

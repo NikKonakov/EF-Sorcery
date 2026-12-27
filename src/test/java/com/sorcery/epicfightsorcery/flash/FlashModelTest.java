@@ -66,9 +66,9 @@ class FlashModelTest {
 
     @Test
     void aSettingBelowNothingTakesNothingAway() {
-        FlashTuning odd = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, -5.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, true, 2.0F, 1.5F);
+        FlashTuning odd = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, -5.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, true, 2.0F, 2.5F, 1.5F);
         assertEquals(FlashModel.gain(Feed.SPECIAL, false, false, false, T), FlashModel.gain(Feed.SPECIAL, false, true, false, odd), CLOSE);
-        FlashTuning noNumber = new FlashTuning(Float.NaN, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, true, 2.0F, 1.5F);
+        FlashTuning noNumber = new FlashTuning(Float.NaN, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, true, 2.0F, 2.5F, 1.5F);
         assertEquals(0.0F, FlashModel.gain(Feed.HIT, false, false, false, noNumber), 0.0F);
     }
 
@@ -186,7 +186,7 @@ class FlashModelTest {
 
     @Test
     void theOtherReadingLetsDamageLowerALockedGauge() {
-        FlashTuning open = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, false, 2.0F, 1.5F);
+        FlashTuning open = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, false, 2.0F, 2.5F, 1.5F);
         assertEquals(0.1F, FlashModel.afterDamage(1.0F, 0.5F, true, open), CLOSE);
     }
 

@@ -39,9 +39,9 @@ class ZoneStateTest {
         zone.flashLanded(Situation.SERIES, FREEZE, T);
         assertTrue(zone.isComing() && !zone.isIn());
 
-        assertEquals(100, ticksUntil(begun(Situation.SERIES), Turn.ENDS));
-        assertEquals(140, ticksUntil(begun(Situation.DEFENCE), Turn.ENDS));
-        assertEquals(200, ticksUntil(begun(Situation.SIGNATURE), Turn.ENDS));
+        assertEquals(140, ticksUntil(begun(Situation.SERIES), Turn.ENDS));
+        assertEquals(200, ticksUntil(begun(Situation.DEFENCE), Turn.ENDS));
+        assertEquals(280, ticksUntil(begun(Situation.SIGNATURE), Turn.ENDS));
     }
 
     @Test
@@ -55,10 +55,10 @@ class ZoneStateTest {
     void theGaugeSleepsAsLongAsTheZoneHasLasted() {
         ZoneState zone = begun(Situation.SERIES);
         zone.blowTaken(T);
-        assertEquals(80, ticksUntil(zone, Turn.ENDS));
+        assertEquals(120, ticksUntil(zone, Turn.ENDS));
         assertTrue(zone.isAsleep());
         assertFalse(zone.isIn());
-        assertEquals(80, ticksUntil(zone, Turn.WAKES));
+        assertEquals(120, ticksUntil(zone, Turn.WAKES));
         assertTrue(zone.isAtRest());
     }
 
@@ -68,8 +68,8 @@ class ZoneStateTest {
         assertEquals(1, zone.flashes());
         zone.tick(T);
         zone.flashLanded(Situation.SIGNATURE, FREEZE, T);
-        assertEquals(99 + 100, zone.ticksLeft());
-        assertEquals(199, zone.whole(), "the share is 1 again");
+        assertEquals(139 + 140, zone.ticksLeft());
+        assertEquals(279, zone.whole(), "the share is 1 again");
         zone.flashLanded(Situation.SERIES, FREEZE, T);
         assertFalse(zone.isFull(T));
         zone.flashLanded(Situation.SERIES, FREEZE, T);

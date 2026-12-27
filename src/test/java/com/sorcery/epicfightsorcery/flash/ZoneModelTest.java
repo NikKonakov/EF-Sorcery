@@ -14,16 +14,16 @@ class ZoneModelTest {
 
     @Test
     void theHarderTheMoveTheLongerTheZone() {
-        assertEquals(100, ZoneModel.openTicks(Situation.SERIES, T));
-        assertEquals(140, ZoneModel.openTicks(Situation.DEFENCE, T));
-        assertEquals(200, ZoneModel.openTicks(Situation.SIGNATURE, T));
+        assertEquals(140, ZoneModel.openTicks(Situation.SERIES, T));
+        assertEquals(200, ZoneModel.openTicks(Situation.DEFENCE, T));
+        assertEquals(280, ZoneModel.openTicks(Situation.SIGNATURE, T));
     }
 
     @Test
     void aFurtherBlackFlashAddsHalfOfTheZoneItsMoveWouldOpen() {
-        assertEquals(40 + 50, ZoneModel.afterNextFlash(40, Situation.SERIES, T));
-        assertEquals(40 + 70, ZoneModel.afterNextFlash(40, Situation.DEFENCE, T));
-        assertEquals(40 + 100, ZoneModel.afterNextFlash(40, Situation.SIGNATURE, T));
+        assertEquals(40 + 70, ZoneModel.afterNextFlash(40, Situation.SERIES, T));
+        assertEquals(40 + 100, ZoneModel.afterNextFlash(40, Situation.DEFENCE, T));
+        assertEquals(40 + 140, ZoneModel.afterNextFlash(40, Situation.SIGNATURE, T));
     }
 
     @Test
@@ -39,13 +39,13 @@ class ZoneModelTest {
     }
 
     @Test
-    void theLongestZoneOfAllIsTwentyFiveSecondsBeforeAnyTimeHasRun() {
+    void theLongestZoneOfAllIsThirtyFiveSecondsBeforeAnyTimeHasRun() {
         // Four signature blows with no time between them, which no fight allows: each takes seconds to land.
         int ticks = ZoneModel.openTicks(Situation.SIGNATURE, T);
         for (int flashes = 1; ZoneModel.mayFlashAgain(flashes, T); flashes++) {
             ticks = ZoneModel.afterNextFlash(ticks, Situation.SIGNATURE, T);
         }
-        assertEquals(500, ticks);
+        assertEquals(700, ticks);
     }
 
     @Test
@@ -81,9 +81,9 @@ class ZoneModelTest {
         int whole = ZoneModel.openTicks(Situation.SERIES, T);
         int left = ZoneModel.afterNextFlash(80, Situation.SIGNATURE, T);
         whole = ZoneModel.whole(whole, left);
-        assertEquals(180, whole);
+        assertEquals(220, whole);
         assertEquals(1.0F, ZoneModel.left(left, whole), CLOSE);
-        assertEquals(0.5F, ZoneModel.left(left - 90, whole), CLOSE);
+        assertEquals(0.5F, ZoneModel.left(left - 110, whole), CLOSE);
         assertEquals(100, ZoneModel.whole(100, 60), "a Zone that only got shorter keeps its measure");
     }
 }

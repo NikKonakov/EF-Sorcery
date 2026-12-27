@@ -46,13 +46,14 @@ public final class FlashConfig {
     public final ModConfigSpec.DoubleValue markBossShare;
     public final ModConfigSpec.DoubleValue crackBlocks;
     // ---- the Zone after it ----
-    public final ModConfigSpec.DoubleValue shortSeconds;
-    public final ModConfigSpec.DoubleValue middleSeconds;
-    public final ModConfigSpec.DoubleValue longSeconds;
+    public final ModConfigSpec.DoubleValue seriesZoneSeconds;
+    public final ModConfigSpec.DoubleValue defenceZoneSeconds;
+    public final ModConfigSpec.DoubleValue bigZoneSeconds;
     public final ModConfigSpec.DoubleValue nextShare;
     public final ModConfigSpec.IntValue maxFlashes;
     public final ModConfigSpec.DoubleValue damageFactor;
     public final ModConfigSpec.BooleanValue strengthenedFree;
+    public final ModConfigSpec.DoubleValue nextFlashRestSeconds;
     public final ModConfigSpec.DoubleValue gaugeFactor;
     public final ModConfigSpec.DoubleValue secondsLostPerBlow;
     public final ModConfigSpec.DoubleValue sleepShare;
@@ -174,15 +175,15 @@ public final class FlashConfig {
 
         builder.comment("The Zone, the state after a Black Flash. It begins when the picture moves again. It protects from nothing.",
             "Death and leaving battle mode end it; the end of a fight does not.").push("zone");
-        shortSeconds = file.track(builder
+        seriesZoneSeconds = file.track(builder
             .comment("Seconds of the Zone that a special out of a series opens.")
-            .defineInRange("shortSeconds", start(ZoneTuning.START.shortSeconds()), 0.0, 600.0));
-        middleSeconds = file.track(builder
+            .defineInRange("seriesZoneSeconds", start(ZoneTuning.START.shortSeconds()), 0.0, 600.0));
+        defenceZoneSeconds = file.track(builder
             .comment("The same for a special out of his defence.")
-            .defineInRange("middleSeconds", start(ZoneTuning.START.middleSeconds()), 0.0, 600.0));
-        longSeconds = file.track(builder
+            .defineInRange("defenceZoneSeconds", start(ZoneTuning.START.middleSeconds()), 0.0, 600.0));
+        bigZoneSeconds = file.track(builder
             .comment("The same for the one big special of his style, the hardest to land.")
-            .defineInRange("longSeconds", start(ZoneTuning.START.longSeconds()), 0.0, 600.0));
+            .defineInRange("bigZoneSeconds", start(ZoneTuning.START.longSeconds()), 0.0, 600.0));
         nextShare = file.track(builder
             .comment("A further Black Flash in the Zone adds this share of the Zone its special would open.")
             .defineInRange("nextShare", start(ZoneTuning.START.nextShare()), 0.0, 10.0));
@@ -195,8 +196,12 @@ public final class FlashConfig {
         strengthenedFree = file.track(builder
             .comment("On: an ordinary attack with the energy key costs no Focus and works with an empty one. A special with it still takes the whole Focus.")
             .define("strengthenedFree", true));
+        nextFlashRestSeconds = file.track(builder
+            .comment("In the Zone the gauge fills by itself: so many seconds after a Black Flash the next one is ready, and stays so until the Zone ends.",
+                "The clock stands with the picture. 0 = ready at once.")
+            .defineInRange("nextFlashRestSeconds", start(FlashTuning.START.zoneRestSeconds()), 0.0, 60.0));
         gaugeFactor = file.track(builder
-            .comment("How many times faster the gauge of Black Flash fills in the Zone.")
+            .comment("How many times faster blows fill the gauge in the Zone, for a tester who has switched the rest off.")
             .defineInRange("gaugeFactor", start(FlashTuning.START.zoneFactor()), 0.0, 100.0));
         secondsLostPerBlow = file.track(builder
             .comment("Seconds a blow that hurts him takes from the Zone. Fire, poison and a fall take nothing.")
@@ -249,6 +254,7 @@ public final class FlashConfig {
             afterLock.get().floatValue(),
             lockedAgainstDamage.get(),
             gaugeFactor.get().floatValue(),
+            nextFlashRestSeconds.get().floatValue(),
             chainWindowSeconds.get().floatValue());
     }
 
@@ -275,9 +281,9 @@ public final class FlashConfig {
     /** The numbers of the Zone as plain values, for {@code flash/ZoneModel}. Call it only while a world is running. */
     public ZoneTuning zoneTuning() {
         return new ZoneTuning(
-            shortSeconds.get().floatValue(),
-            middleSeconds.get().floatValue(),
-            longSeconds.get().floatValue(),
+            seriesZoneSeconds.get().floatValue(),
+            defenceZoneSeconds.get().floatValue(),
+            bigZoneSeconds.get().floatValue(),
             nextShare.get().floatValue(),
             maxFlashes.get(),
             damageFactor.get().floatValue(),

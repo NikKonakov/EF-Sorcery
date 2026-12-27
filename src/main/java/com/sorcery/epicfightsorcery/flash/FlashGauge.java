@@ -176,8 +176,7 @@ public final class FlashGauge {
         if (!state.isLocked() || gauge < 1.0F) {
             return Zone.view(player, FlashView.of(gauge, 0, 0, 0L));
         }
-        return Zone.view(player, FlashView.of(gauge, state.lockTicksLeft(), FlashModel.lockTicks(SorceryConfig.FLASH.gaugeTuning()),
-            player.level().getGameTime()));
+        return Zone.view(player, Zone.locked(player, gauge, state));
     }
 
     /** What everybody else sees of it: bolts on his fists. Asked every tick too, so it only reads. */
@@ -431,6 +430,9 @@ public final class FlashGauge {
         data.setFlow(state.gauge());
         if (turn == FlashState.Turn.LOCKED) {
             lockBegins(player);
+            if (Zone.isIn(player)) {
+                FightLog.note(player, "In the Zone the next Black Flash is ready.");
+            }
         } else if (turn == FlashState.Turn.LOCK_OVER) {
             FightLog.add(player, "Black Flash gauge: the lock is over",
                 "No delivering move landed in it: " + percent(state.gauge()) + "% of the gauge is left.");

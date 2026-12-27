@@ -20,7 +20,7 @@ To hear it at once, start the game with `./gradlew runClient`, press F7, choose 
 
 ## The three slots
 
-**The music lasts exactly as long as the Zone, so the track has to begin with its strongest bar: a short Zone is five seconds.**
+**The music lasts exactly as long as the Zone, so the track has to begin with its strongest bar: a short Zone is seven seconds.**
 
 | Slot | File in the template | Plays |
 |---|---|---|

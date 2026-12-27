@@ -20,7 +20,8 @@ package com.sorcery.epicfightsorcery.flash;
  * @param lockSeconds        seconds a full gauge is safe from time and from damage
  * @param afterLock          what is left of the gauge when the lock ends unused
  * @param lockedAgainstDamage true when a locked gauge is safe from damage too, false when only time cannot lower it
- * @param zoneFactor         how many times faster the gauge fills in the Zone
+ * @param zoneFactor         how many times faster blows fill the gauge in the Zone, where a tester lets them
+ * @param zoneRestSeconds    seconds in the Zone after a Black Flash until the next one is ready
  * @param chainWindowSeconds       how long after an ordinary attack of his that landed a special still counts as taken out of the series:
  *                           the pause after a blow and the special's wind-up fit into it
  */
@@ -41,8 +42,9 @@ public record FlashTuning(
     float afterLock,
     boolean lockedAgainstDamage,
     float zoneFactor,
+    float zoneRestSeconds,
     float chainWindowSeconds) {
 
     /** The first values: plain numbers to start from. Balance changes them in the config. */
-    public static final FlashTuning START = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, true, 2.0F, 1.5F);
+    public static final FlashTuning START = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, true, 2.0F, 2.5F, 1.5F);
 }

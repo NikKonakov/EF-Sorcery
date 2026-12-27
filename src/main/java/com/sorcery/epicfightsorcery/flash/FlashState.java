@@ -49,6 +49,9 @@ public final class FlashState {
     private boolean inZone;
     private boolean asleep;
     private boolean zoneIsFull;
+    private FlashModel.Refill refill = FlashModel.Refill.BY_BLOWS;
+    /** For how long a gauge that fills by itself has done so. */
+    private int restedTicks;
 
     /** The gauge, from 0 to 1. */
     public float gauge() {
@@ -67,7 +70,7 @@ public final class FlashState {
 
     /** True when there is nothing to count down and nothing remembered: a tick would change nothing. */
     public boolean isAtRest() {
-        return gauge <= 0.0F && ticksSinceHit == LONG_AGO && lastBlows.isEmpty();
+        return gauge <= 0.0F && ticksSinceHit == LONG_AGO && lastBlows.isEmpty() && refill == FlashModel.Refill.BY_BLOWS;
     }
 
     /** His last blows, the newest last. For the test panel. */
@@ -92,11 +95,16 @@ public final class FlashState {
      * @param inZone     he is in the Zone: every piece counts more
      * @param asleep     it is over, and the gauge takes nothing for a while
      * @param zoneIsFull the Zone can hold no further Black Flash
+     * @param refill     how the gauge fills
      */
-    public void zoneIs(boolean inZone, boolean asleep, boolean zoneIsFull) {
+    public void zoneIs(boolean inZone, boolean asleep, boolean zoneIsFull, FlashModel.Refill refill) {
         this.inZone = inZone;
         this.asleep = asleep;
         this.zoneIsFull = zoneIsFull;
+        this.refill = refill;
+        if (refill == FlashModel.Refill.BY_BLOWS) {
+            restedTicks = 0;
+        }
     }
 
     /**
@@ -121,7 +129,7 @@ public final class FlashState {
             ticksSinceHit = LONG_AGO;
         }
         idleTicks = 0;
-        if (!FlashModel.takes(isLocked(), asleep, zoneIsFull)) {
+        if (refill != FlashModel.Refill.BY_BLOWS || !FlashModel.takes(isLocked(), asleep, zoneIsFull)) {
             return Fed.NOTHING;
         }
         return grows(FlashModel.gain(feed, repeated, chained, inZone, tuning), repeated, chained, tuning);
@@ -132,7 +140,7 @@ public final class FlashState {
      * gauge already. The same blow again counts less here too.
      */
     public Fed timed(FlashTuning tuning) {
-        if (!FlashModel.takes(isLocked(), asleep, zoneIsFull)) {
+        if (refill != FlashModel.Refill.BY_BLOWS || !FlashModel.takes(isLocked(), asleep, zoneIsFull)) {
             return Fed.NOTHING;
         }
         float more = FlashModel.gain(FlashModel.Feed.TIMED_HIT, lastHitRepeated, false, inZone, tuning)
@@ -158,6 +166,10 @@ public final class FlashState {
      * @return how much of the gauge it took, 0 to 1
      */
     public float damaged(float healthShareLost, FlashTuning tuning) {
+        if (refill != FlashModel.Refill.BY_BLOWS) {
+            // In the Zone a blow takes time from that instead.
+            return 0.0F;
+        }
         float before = gauge;
         gauge = FlashModel.afterDamage(before, healthShareLost, isLocked(), tuning);
         if (gauge < 1.0F) {
@@ -171,6 +183,9 @@ public final class FlashState {
     public Turn tick(FlashTuning tuning) {
         idleTicks = oneMore(idleTicks);
         ticksSinceHit = oneMore(ticksSinceHit);
+        if (refill != FlashModel.Refill.BY_BLOWS) {
+            return rests(tuning);
+        }
         if (lockTicksLeft > 0) {
             lockTicksLeft--;
             return lockTicksLeft > 0 ? Turn.NOTHING : lockIsOver(tuning);
@@ -182,6 +197,21 @@ public final class FlashState {
         }
         gauge = FlashModel.drainTick(gauge, idleTicks, false, tuning);
         return Turn.NOTHING;
+    }
+
+    /** One tick in the Zone. A gauge that is ready there stays so until a Black Flash spends it or the Zone ends. */
+    private Turn rests(FlashTuning tuning) {
+        if (isLocked() || zoneIsFull || refill == FlashModel.Refill.STANDS) {
+            return Turn.NOTHING;
+        }
+        restedTicks++;
+        gauge = Math.max(gauge, FlashModel.rested(restedTicks, tuning));
+        if (gauge < 1.0F) {
+            return Turn.NOTHING;
+        }
+        // One tick less than a whole lock: no blow has filled it, so the very next one may be the Black Flash.
+        lockTicksLeft = Math.max(1, FlashModel.lockTicks(tuning) - 1);
+        return Turn.LOCKED;
     }
 
     /** What is left drains like any gauge, but only after the idle time has passed anew: he has just lost a half. */
@@ -199,6 +229,7 @@ public final class FlashState {
         gauge = 0.0F;
         lockTicksLeft = 0;
         idleTicks = 0;
+        restedTicks = 0;
         ticksSinceHit = LONG_AGO;
     }
 

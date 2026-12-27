@@ -168,7 +168,10 @@ public final class BlackFlashGameTests {
         helper.succeed();
     }
 
-    /** The Zone begins when the picture moves again, and the next Black Flash in it adds to it instead of opening a new one. */
+    /**
+     * The Zone begins when the picture moves again. The next Black Flash is ready in it after a rest, with no blow between, and adds to it instead
+     * of opening a new one.
+     */
     @GameTest(template = "empty")
     public static void aBlackFlashOpensTheZoneAndTheNextLengthensIt(GameTestHelper helper) {
         ServerPlayerPatch patch = master(helper, "sorcery_test_flash_zone", FightingStyle.STEP_IN);
@@ -188,7 +191,13 @@ public final class BlackFlashGameTests {
         player.setYRot(0.0F);
         patch.setModelYRot(0.0F, false);
         SpecialCooldowns.clear(player);
-        fills(player);
+        int rest = Math.round(SorceryConfig.FLASH.gaugeTuning().zoneRestSeconds() * 20.0F);
+        for (int tick = 0; tick < rest - 1; tick++) {
+            FlashGauge.tick(player);
+        }
+        boolean restsStill = !FlashGauge.isLockedBeforeThisBlow(player);
+        FlashGauge.tick(player);
+        long until = FlashGauge.view(player).lockedUntil() - player.level().getGameTime();
         Mob second = DropkickChaseGameTests.husk(helper, AHEAD);
         strikes(patch, SpecialMove.LIVER_BLOW, second);
         second.discard();
@@ -198,6 +207,7 @@ public final class BlackFlashGameTests {
         helper.assertTrue(waits && Math.abs(opened - tuning.shortSeconds()) < 0.1F, "waited: " + waits + ", then it had " + opened + " s");
         helper.assertTrue(flashes == 2 && Math.abs(longer - opened - tuning.shortSeconds() * tuning.nextShare()) < 0.1F,
             "after Black Flash " + flashes + " it had " + longer + " s, before " + opened);
+        helper.assertTrue(restsStill && Math.abs(until / 20.0F - opened) < 0.1F, "rested to the end: " + restsStill + ", and ready for " + until / 20.0F + " s of " + opened);
         helper.succeed();
     }
 
