@@ -89,10 +89,10 @@ class ButtonGridTest {
     void aButtonWithAProblemSaysItAndDoesNothing() {
         ButtonGrid.Button button = button("Todo");
         button.press();
-        assertEquals("Does Todo", button.explanation());
+        assertEquals("Does Todo", button.explanation(ButtonGrid.View.WORDS));
         this.problem = "Needs a world with cheats on";
         button.press();
-        assertEquals(this.problem, button.explanation());
+        assertEquals(this.problem, button.explanation(ButtonGrid.View.WORDS));
         assertEquals(List.of("Todo"), this.pressed);
     }
 
@@ -105,8 +105,8 @@ class ButtonGridTest {
         assertEquals(ButtonGrid.BUTTON_HEIGHT, boxes.get(0).width(), "a button with a sign is a square");
         assertFalse(boxes.get(0).overlaps(boxes.get(1)) || boxes.get(1).overlaps(boxes.get(2)));
         this.problem = "Only for a Sorcerer";
-        assertEquals("Endless health\nOnly for a Sorcerer", grid.placed(WIDTH).getFirst().button().explanation());
-        assertEquals("Only for a Sorcerer", grid.placed(WIDTH).getLast().button().explanation());
+        assertEquals("Endless health\nOnly for a Sorcerer", grid.placed(WIDTH).getFirst().button().explanation(ButtonGrid.View.WORDS));
+        assertEquals("Only for a Sorcerer", grid.placed(WIDTH).getLast().button().explanation(ButtonGrid.View.WORDS));
     }
 
     @Test
@@ -160,5 +160,110 @@ class ButtonGridTest {
         dial.letGo();
         dial.less.press();
         assertEquals(4, asked.size());
+    }
+
+    // =====================================================================
+    // The three views
+    // =====================================================================
+
+    private static final UiSign SIGN = (graphics, x, y) -> { };
+
+    private static ButtonGrid.Placed where(ButtonGrid grid, ButtonGrid.Button button) {
+        return grid.placed(WIDTH).stream().filter(placed -> placed.button() == button).findFirst().orElseThrow();
+    }
+
+    @Test
+    void aButtonWithASignGrowsByItBesideItsWordsAndIsASquareWithoutThem() {
+        ButtonGrid.Button fire = button("Fire").signed(SIGN);
+        String[] view = {null};
+        ButtonGrid grid = new ButtonGrid().threeViews().row("Blows", List.of(fire));
+        grid.viewIs(() -> view[0]);
+        int words = where(grid, fire).box().width();
+        assertEquals(6 * 4 + 2 * ButtonGrid.WORD_PAD, words);
+        view[0] = ButtonGrid.View.SIGNS_AND_WORDS.id();
+        assertEquals(words + ButtonGrid.SIGN_WIDTH + ButtonGrid.SIGN_GAP - ButtonGrid.WORD_PAD, where(grid, fire).box().width());
+        view[0] = ButtonGrid.View.SIGNS.id();
+        assertEquals(ButtonGrid.SIGN_WIDTH, where(grid, fire).box().width());
+    }
+
+    @Test
+    void withSignsOnlyAGroupStandsInOneRow() {
+        ButtonGrid.Button last = button("Rubble").signed(SIGN);
+        String[] view = {null};
+        ButtonGrid grid = new ButtonGrid().threeViews()
+            .row("Skills", List.of(button("Outburst").signed(SIGN), button("Thorns").signed(SIGN)))
+            .row("", List.of(button("Pierce").signed(SIGN), last))
+            .row("Others", List.of(button("Dust").signed(SIGN)));
+        grid.viewIs(() -> view[0]);
+        int threeRows = grid.size(WIDTH).height();
+        int second = where(grid, last).box().y();
+        view[0] = ButtonGrid.View.SIGNS.id();
+        assertEquals(threeRows - ButtonGrid.BUTTON_HEIGHT - ButtonGrid.GAP, grid.size(WIDTH).height());
+        assertEquals(second - ButtonGrid.BUTTON_HEIGHT - ButtonGrid.GAP, where(grid, last).box().y(), "it stands in the row above");
+        List<ButtonGrid.Placed> placed = grid.placed(WIDTH);
+        for (ButtonGrid.Placed one : placed) {
+            for (ButtonGrid.Placed other : placed) {
+                assertFalse(one != other && one.box().overlaps(other.box()), one.button().words() + " lies on " + other.button().words());
+            }
+        }
+    }
+
+    @Test
+    void theGridGivesAButtonItsSignByItsTabAndItsWords() {
+        String[] view = {ButtonGrid.View.SIGNS.id()};
+        ButtonGrid.Button onFirst = button("Thorns");
+        ButtonGrid grid = new ButtonGrid().threeViews()
+            .signs((tab, words) -> tab.equals("second") && words.equals("Thorns") ? SIGN : null)
+            .tabs(() -> "second", id -> { })
+            .tab("first", "First").row("Skills", List.of(onFirst))
+            .tab("second", "Second").row("Skills", List.of(button("Thorns"), button("Voices")));
+        grid.viewIs(() -> view[0]);
+        List<ButtonGrid.Placed> placed = grid.placed(WIDTH).stream().filter(one -> !one.button().words().equals("First") && !one.button().words().equals("Second")).toList();
+        assertEquals(2, placed.size());
+        assertEquals(ButtonGrid.SIGN_WIDTH, placed.get(0).box().width(), "the sign alone");
+        assertEquals("Thorns\nDoes Thorns", grid.explanation(placed.get(0).button()), "and its name with the hint");
+        assertEquals(WIDTH.applyAsInt("Voices") + 2 * ButtonGrid.WORD_PAD, placed.get(1).box().width(), "no sign for these words: they stay");
+        // The same words on another tab have no sign there, and the feature's own button is taken as it is.
+        assertEquals(null, onFirst.sign());
+    }
+
+    @Test
+    void aButtonWithoutASignKeepsItsWordsAndItsRow() {
+        ButtonGrid.Button plain = button("Voices");
+        String[] view = {ButtonGrid.View.SIGNS.id()};
+        ButtonGrid grid = new ButtonGrid().threeViews()
+            .row("Fight", List.of(button("Hits").signed(SIGN)))
+            .row("", List.of(plain));
+        grid.viewIs(() -> view[0]);
+        assertEquals(6 * 6 + 2 * ButtonGrid.WORD_PAD, where(grid, plain).box().width());
+        assertEquals(ButtonGrid.BUTTON_HEIGHT + ButtonGrid.GAP, where(grid, plain).box().y() - grid.placed(WIDTH).getFirst().box().y(), "a row of words does not join");
+    }
+
+    @Test
+    void aSignThatStandsAloneIsNamedWhenTheMouseRestsOnIt() {
+        ButtonGrid.Button fire = button("Fire").signed(SIGN);
+        String[] view = {null};
+        ButtonGrid grid = new ButtonGrid().threeViews().row("Blows", List.of(fire));
+        grid.viewIs(() -> view[0]);
+        assertEquals("Does Fire", grid.explanation(fire));
+        view[0] = ButtonGrid.View.SIGNS.id();
+        assertEquals("Fire\nDoes Fire", grid.explanation(fire));
+        this.problem = "Needs a world with cheats on";
+        assertEquals("Fire\nNeeds a world with cheats on", grid.explanation(fire));
+    }
+
+    @Test
+    void aGridShowsWordsUntilAViewIsChosenAndAfterAnUnknownOne() {
+        String[] view = {"signs"};
+        ButtonGrid plain = new ButtonGrid().row("Blows", List.of(button("Fire").signed(SIGN)));
+        plain.viewIs(() -> view[0]);
+        assertEquals(ButtonGrid.View.WORDS, plain.view(), "a grid without the three views has none");
+        ButtonGrid grid = new ButtonGrid().threeViews();
+        grid.viewIs(() -> view[0]);
+        assertEquals(ButtonGrid.View.SIGNS, grid.view());
+        view[0] = "pictures";
+        assertEquals(ButtonGrid.View.WORDS, grid.view());
+        view[0] = null;
+        assertEquals(ButtonGrid.View.WORDS, grid.view());
     }
 }

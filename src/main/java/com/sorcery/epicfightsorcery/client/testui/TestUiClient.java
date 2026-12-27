@@ -2,11 +2,13 @@ package com.sorcery.epicfightsorcery.client.testui;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.ui.ButtonGrid;
+import com.sorcery.epicfightsorcery.client.ui.HudPositions;
 import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiBuilder;
 import com.sorcery.epicfightsorcery.client.ui.UiPlace;
 import com.sorcery.epicfightsorcery.command.SorceryCommand;
 import com.sorcery.epicfightsorcery.fightlog.FightLogLines;
+import java.util.Arrays;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
@@ -93,6 +95,16 @@ public final class TestUiClient {
 
     public static void openTestTab(String id) {
         MENU.openTab(id);
+    }
+
+    /** The three ways to look at the test menu, by the names they are remembered by; the first is the one nobody had to choose. */
+    public static List<String> testViews() {
+        return Arrays.stream(ButtonGrid.View.values()).map(ButtonGrid.View::id).toList();
+    }
+
+    /** As if the player had gone there with the arrows of its title bar. Not written to the file. */
+    public static void showTestView(String id) {
+        HudPositions.setLook(HudSpots.TOOLS, id.equals(testViews().getFirst()) ? null : id);
     }
 
     private static void onClientTick(ClientTickEvent.Post event) {

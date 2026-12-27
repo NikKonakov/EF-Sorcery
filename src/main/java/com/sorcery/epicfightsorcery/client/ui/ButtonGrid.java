@@ -20,6 +20,11 @@ import net.minecraft.client.gui.GuiGraphics;
  * <p>
  * The rows after the first {@link #tab} stand on tabs, one of which is open; what comes before it is there on every tab. All tabs
  * are as wide as the widest one, so nothing moves under the mouse that changes between them. A row can also be a number, {@link UiDial}.
+ * <p>
+ * A grid with {@link #threeViews} can be looked at in three ways (the author: "more icons, not text... variations: text, icons and
+ * text, icons"): a button with a sign ({@link Button#signed}) shows its words, its sign beside them, or the sign alone. The two
+ * arrows of the window's title bar go through them, as through the looks of any other part. A button without a sign keeps its
+ * words in all three, so nothing is lost while signs are missing.
  */
 public final class ButtonGrid {
 
@@ -31,35 +36,86 @@ public final class ButtonGrid {
     static final int WORD_PAD = 4;
     /** A sign and the button's edge round it: a square. */
     static final int SIGN_WIDTH = UiIcon.SIZE + 2;
+    /** Tunes the free space between a sign and the words beside it. */
+    static final int SIGN_GAP = 2;
     /** Tunes how far a sign sinks into the ground of its button while its switch is off, and while it cannot be pressed. */
     private static final int VEIL = 0x90000000;
     private static final int VEIL_OFF = 0xD0000000;
     /** Tunes the height of a line of the problem under the rows. */
     private static final int LINE = 10;
 
+    /** The three ways to look at a grid with {@link #threeViews}. */
+    public enum View {
+        /** The first one, which a player has who never chose: words on every button. */
+        WORDS("words"),
+        SIGNS_AND_WORDS("both"),
+        /** A group stands in one row then, and the name comes when the mouse rests on a sign. */
+        SIGNS("signs");
+
+        private final String id;
+
+        View(String id) {
+            this.id = id;
+        }
+
+        /** What the choice is saved as, so it never changes. */
+        public String id() {
+            return this.id;
+        }
+
+        /** The key of its name in en_us.json. */
+        String nameKey() {
+            return "ui.epicfight_sorcery.grid.view." + this.id;
+        }
+    }
+
+    /** What stands on a button. */
+    enum Shows {
+        WORDS,
+        SIGN_AND_WORDS,
+        SIGN
+    }
+
     /**
      * One button.
      *
-     * @param words   what stands on it, one or two words
-     * @param sign    a sign that stands on it in place of the words, or null
-     * @param hint    what pressing it does, shown when the mouse rests on it
-     * @param problem why it cannot be pressed now, or null when it can; shown in place of the hint
-     * @param lit     true while what it stands for is on
-     * @param action  what pressing it does
+     * @param words      what stands on it, one or two words
+     * @param sign       its sign, or null
+     * @param signAlways the sign stands in place of the words in every view
+     * @param hint       what pressing it does, shown when the mouse rests on it
+     * @param problem    why it cannot be pressed now, or null when it can; shown in place of the hint
+     * @param lit        true while what it stands for is on
+     * @param action     what pressing it does
      */
-    public record Button(String words, UiSign sign, String hint, Supplier<String> problem, BooleanSupplier lit, Runnable action) {
+    public record Button(String words, UiSign sign, boolean signAlways, String hint, Supplier<String> problem, BooleanSupplier lit, Runnable action) {
 
         public Button(String words, String hint, Supplier<String> problem, BooleanSupplier lit, Runnable action) {
-            this(words, null, hint, problem, lit, action);
+            this(words, null, false, hint, problem, lit, action);
         }
 
-        /** The same button with a sign on it in place of its words, all of one width. Its hint has to say the name then. */
+        /** The same button with a sign on it in place of its words, in every view. Its hint has to say the name then. */
         public Button showing(UiSign sign) {
-            return new Button(this.words, sign, this.hint, this.problem, this.lit, this.action);
+            return new Button(this.words, sign, true, this.hint, this.problem, this.lit, this.action);
         }
 
-        private int width(ToIntFunction<String> width) {
-            return this.sign == null ? width.applyAsInt(this.words) + 2 * WORD_PAD : SIGN_WIDTH;
+        /** The same button with a sign that the view of its grid shows beside its words or in place of them ({@link View}). */
+        public Button signed(UiSign sign) {
+            return new Button(this.words, sign, false, this.hint, this.problem, this.lit, this.action);
+        }
+
+        Shows shows(View view) {
+            if (this.sign == null || !this.signAlways && view == View.WORDS) {
+                return Shows.WORDS;
+            }
+            return this.signAlways || view == View.SIGNS ? Shows.SIGN : Shows.SIGN_AND_WORDS;
+        }
+
+        private int width(ToIntFunction<String> width, View view) {
+            return switch (this.shows(view)) {
+                case WORDS -> width.applyAsInt(this.words) + 2 * WORD_PAD;
+                case SIGN_AND_WORDS -> SIGN_WIDTH + SIGN_GAP + width.applyAsInt(this.words) + WORD_PAD;
+                case SIGN -> SIGN_WIDTH;
+            };
         }
 
         boolean enabled() {
@@ -67,10 +123,15 @@ public final class ButtonGrid {
         }
 
         /** What to show when the mouse rests on it. */
-        String explanation() {
+        String explanation(View view) {
             String why = this.problem.get();
-            // A sign has no word on it, so the name comes with the reason too.
-            return why == null ? this.hint : this.sign == null ? why : this.words + "\n" + why;
+            boolean onlyASign = this.shows(view) == Shows.SIGN;
+            if (why != null) {
+                // A sign has no word on it, so the name comes with the reason too.
+                return onlyASign ? this.words + "\n" + why : why;
+            }
+            // A button that always shows its sign says its name in its hint; one that does so in this view only is named here.
+            return onlyASign && !this.signAlways && !this.hint.startsWith(this.words) ? this.words + "\n" + this.hint : this.hint;
         }
 
         void press() {
@@ -90,6 +151,15 @@ public final class ButtonGrid {
         private int nameWidth(ToIntFunction<String> width) {
             return this.sign == null ? width.applyAsInt(this.name) : UiIcon.SIZE;
         }
+
+        /** It has no name of its own: its buttons go on from the row above it. */
+        private boolean goesOn() {
+            return this.name.isEmpty() && this.sign == null && this.dial == null;
+        }
+
+        private boolean isAllSigns(View view) {
+            return this.dial == null && this.buttons.stream().allMatch(button -> button.shows(view) == Shows.SIGN);
+        }
     }
 
     /** @param id what it is remembered by */
@@ -106,6 +176,35 @@ public final class ButtonGrid {
 
     /** Why the last press did nothing, or empty. Null for a grid that never says it. */
     private Supplier<String> problem;
+    private boolean hasViews;
+    /** The id of the view the player chose, or null. The window the grid stands in says it ({@code UiElement}). */
+    private Supplier<String> chosenView = () -> null;
+
+    /** Gives a button its sign by the tab it stands on and its words, or null for one that keeps its words. */
+    @FunctionalInterface
+    public interface Signs {
+        /** @param tab the id of the tab, "" for a row that is there on every tab */
+        UiSign of(String tab, String words);
+    }
+
+    private Signs signs = (tab, words) -> null;
+
+    /**
+     * Where the buttons of the rows after this call get their signs for the views, each one that has none of its own. So the
+     * rows of a feature say nothing about signs: a new button stands in every view at once, with its words until it has a sign.
+     */
+    public ButtonGrid signs(Signs signs) {
+        this.signs = signs;
+        return this;
+    }
+
+    private List<Button> withTheirSigns(List<Button> buttons) {
+        String tab = this.tabs.isEmpty() ? "" : this.tabs.getLast().id();
+        return buttons.stream().map(button -> {
+            UiSign sign = button.sign() == null ? this.signs.of(tab, button.words()) : null;
+            return sign == null ? button : button.signed(sign);
+        }).toList();
+    }
 
     /** A row with its buttons, from left to right. The rows stand under each other in the order of the calls. */
     public ButtonGrid row(String name, List<Button> buttons) {
@@ -136,6 +235,40 @@ public final class ButtonGrid {
         return this;
     }
 
+    /**
+     * Its buttons with a sign ({@link Button#signed}, {@link #signs}) can be looked at in three ways, {@link View}. The window it stands in gets
+     * the two arrows for it and keeps the choice as its look.
+     */
+    public ButtonGrid threeViews() {
+        this.hasViews = true;
+        return this;
+    }
+
+    boolean hasViews() {
+        return this.hasViews;
+    }
+
+    /** @param chosen the id of the view the player chose, or null; asked every frame */
+    void viewIs(Supplier<String> chosen) {
+        this.chosenView = chosen;
+    }
+
+    /** How it is looked at now: the player's choice, or words when they made none. */
+    View view() {
+        String chosen = this.hasViews ? this.chosenView.get() : null;
+        for (View view : View.values()) {
+            if (view.id().equals(chosen)) {
+                return view;
+            }
+        }
+        return View.WORDS;
+    }
+
+    /** What to show when the mouse rests on this button of the grid. */
+    String explanation(Button button) {
+        return button.explanation(this.view());
+    }
+
     /** The rows after this call stand on a tab of this name. It has no hint: that would hide what the tab has just shown. */
     public ButtonGrid tab(String id, String name) {
         this.tabs.add(new Tab(id, new Button(name, "", () -> null, () -> this.open() != null && this.open().id().equals(id), () -> this.opens.accept(id)), new ArrayList<>()));
@@ -163,7 +296,7 @@ public final class ButtonGrid {
 
     /** A row that is there only while this is true, and takes no room otherwise. */
     public ButtonGrid rowWhile(BooleanSupplier there, String name, List<Button> buttons) {
-        this.building().add(new Row(name, null, null, List.copyOf(buttons), there));
+        this.building().add(new Row(name, null, null, this.withTheirSigns(buttons), there));
         return this;
     }
 
@@ -173,8 +306,26 @@ public final class ButtonGrid {
         return this;
     }
 
-    private static List<Row> there(List<Row> rows) {
-        return rows.stream().filter(row -> row.there().getAsBoolean()).toList();
+    /**
+     * The rows that are there now. With signs only, a row without a name stands in the row above it when both are all signs:
+     * without words a group needs one row.
+     */
+    private List<Row> there(List<Row> rows) {
+        List<Row> there = rows.stream().filter(row -> row.there().getAsBoolean()).toList();
+        View view = this.view();
+        if (view != View.SIGNS) {
+            return there;
+        }
+        List<Row> joined = new ArrayList<>();
+        for (Row row : there) {
+            Row above = joined.isEmpty() ? null : joined.getLast();
+            if (above != null && row.goesOn() && row.isAllSigns(view) && above.isAllSigns(view)) {
+                joined.set(joined.size() - 1, new Row(above.name(), above.sign(), null, Stream.concat(above.buttons().stream(), row.buttons().stream()).toList(), () -> true));
+            } else {
+                joined.add(row);
+            }
+        }
+        return joined;
     }
 
     /** How many rows this tab has with everything above it. */
@@ -197,24 +348,24 @@ public final class ButtonGrid {
 
     private List<Placed> placed(Tab tab, ToIntFunction<String> width) {
         List<Placed> placed = new ArrayList<>();
-        place(placed, this.rows, 0, width);
+        this.place(placed, this.rows, 0, width);
         if (tab != null) {
             int row = there(this.rows).size();
-            placeInARow(placed, this.tabs.stream().map(Tab::button).toList(), PAD, row, width);
-            place(placed, tab.rows(), row + 1, width);
+            this.placeInARow(placed, this.tabs.stream().map(Tab::button).toList(), PAD, row, width);
+            this.place(placed, tab.rows(), row + 1, width);
         }
         return placed;
     }
 
     /** @param first the place of the first of these rows in the window */
-    private static void place(List<Placed> placed, List<Row> rows, int first, ToIntFunction<String> width) {
+    private void place(List<Placed> placed, List<Row> rows, int first, ToIntFunction<String> width) {
         // The names of all rows, also of those that are not there now: the buttons do not move aside for them.
         int left = PAD + rows.stream().mapToInt(row -> row.nameWidth(width)).max().orElse(0) + 2 * PAD;
-        List<Row> shown = there(rows);
+        List<Row> shown = this.there(rows);
         for (int i = 0; i < shown.size(); i++) {
             UiDial dial = shown.get(i).dial();
             if (dial == null) {
-                placeInARow(placed, shown.get(i).buttons(), left, first + i, width);
+                this.placeInARow(placed, shown.get(i).buttons(), left, first + i, width);
                 continue;
             }
             int x = left;
@@ -232,10 +383,11 @@ public final class ButtonGrid {
         return rows.stream().filter(row -> row.dial() != null).mapToInt(row -> row.dial().numberWidth(width)).max().orElse(0) + 2 * GAP;
     }
 
-    private static void placeInARow(List<Placed> placed, List<Button> buttons, int left, int row, ToIntFunction<String> width) {
+    private void placeInARow(List<Placed> placed, List<Button> buttons, int left, int row, ToIntFunction<String> width) {
         int x = left;
+        View view = this.view();
         for (Button button : buttons) {
-            int wide = button.width(width);
+            int wide = button.width(width, view);
             placed.add(new Placed(button, new HudBox(x, rowTop(row), wide, BUTTON_HEIGHT)));
             x += wide + GAP;
         }
@@ -322,14 +474,15 @@ public final class ButtonGrid {
 
     void draw(GuiGraphics graphics, UiSize size) {
         Font font = font();
-        drawNames(graphics, font, this.rows, 0);
+        this.drawNames(graphics, font, this.rows, 0);
         Tab tab = this.open();
         if (tab != null) {
             int bar = there(this.rows).size();
             // The line the tabs stand on.
             graphics.fill(1, rowTop(bar) + BUTTON_HEIGHT - 1, size.width() - 1, rowTop(bar) + BUTTON_HEIGHT, UiTheme.BUTTON_EDGE);
-            drawNames(graphics, font, tab.rows(), bar + 1);
+            this.drawNames(graphics, font, tab.rows(), bar + 1);
         }
+        View view = this.view();
         for (Placed placed : this.placed(font::width)) {
             HudBox box = placed.box();
             boolean enabled = placed.button().enabled();
@@ -344,14 +497,29 @@ public final class ButtonGrid {
                 }
                 continue;
             }
-            if (placed.button().sign() != null) {
+            Shows shows = placed.button().shows(view);
+            if (shows == Shows.SIGN) {
                 drawSign(graphics, placed.button().sign(), box, enabled, pointed, lit);
                 continue;
             }
             if (lit) {
                 graphics.fill(box.x() + 1, box.y() + 1, box.x() + box.width() - 1, box.y() + box.height() - 1, UiTheme.BUTTON_LIT);
             }
-            graphics.drawString(font, placed.button().words(), box.x() + WORD_PAD, box.y() + (BUTTON_HEIGHT - 8) / 2 + 1,
+            int words = box.x() + WORD_PAD;
+            if (shows == Shows.SIGN_AND_WORDS) {
+                if (lit) {
+                    // The sign keeps a dark ground, as it has alone: a violet one would drown in a lit button.
+                    graphics.fill(box.x() + 1, box.y() + 1, box.x() + 1 + UiIcon.SIZE, box.y() + box.height() - 1, UiTheme.BUTTON);
+                }
+                placed.button().sign().draw(graphics, box.x() + 1, box.y() + 1);
+                if (!lit) {
+                    // Off, the sign sinks into the button as it does alone; the words say the rest.
+                    int ground = (!enabled ? UiTheme.BUTTON_OFF : pointed ? UiTheme.BUTTON_HOVER : UiTheme.BUTTON) & 0xFFFFFF;
+                    graphics.fill(box.x() + 1, box.y() + 1, box.x() + 1 + UiIcon.SIZE, box.y() + box.height() - 1, (enabled ? VEIL : VEIL_OFF) | ground);
+                }
+                words = box.x() + SIGN_WIDTH + SIGN_GAP;
+            }
+            graphics.drawString(font, placed.button().words(), words, box.y() + (BUTTON_HEIGHT - 8) / 2 + 1,
                 UiTheme.onButton(enabled, pointed || lit), false);
         }
         List<String> problemLines = this.problemLines(font::width);
@@ -360,8 +528,8 @@ public final class ButtonGrid {
         }
     }
 
-    private static void drawNames(GuiGraphics graphics, Font font, List<Row> rows, int first) {
-        List<Row> shown = there(rows);
+    private void drawNames(GuiGraphics graphics, Font font, List<Row> rows, int first) {
+        List<Row> shown = this.there(rows);
         for (int i = 0; i < shown.size(); i++) {
             Row row = shown.get(i);
             if (row.sign() != null) {

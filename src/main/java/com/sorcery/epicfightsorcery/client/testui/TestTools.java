@@ -72,6 +72,8 @@ final class TestTools {
      */
     static ButtonGrid grid() {
         ButtonGrid grid = new ButtonGrid()
+            .threeViews()
+            .signs(EffectSigns::of)
             .tabs(() -> HudPositions.look(TAB), id -> {
                 HudPositions.setLook(TAB, id);
                 HudPositions.save();

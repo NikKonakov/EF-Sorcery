@@ -1,0 +1,706 @@
+package com.sorcery.epicfightsorcery.client.testui;
+
+import com.sorcery.epicfightsorcery.client.fx.EffectSwitches;
+import com.sorcery.epicfightsorcery.client.ui.UiIcon;
+import com.sorcery.epicfightsorcery.client.ui.UiSign;
+import com.sorcery.epicfightsorcery.client.ui.UiTheme;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * The signs of the switches on the tab "Effects" of the test menu, one for each value of {@link EffectSwitches} and under its
+ * name (the author: "more icons, not text"). Twelve by twelve pixels, like the signs of the row "Endless" ({@link TestSigns}).
+ * The tab "More" shows the same sign on the switch of the skill itself: one thing has one sign. The menu's grid asks
+ * {@link #of} for them, so a switch that has no sign here yet simply keeps its words.
+ * <p>
+ * What is only heard has a note at its lower right. A few say little without their name, such as "Aura in moves" and "Push":
+ * the name comes when the mouse rests on a sign.
+ */
+final class EffectSigns {
+    private EffectSigns() {}
+
+    /** One letter is one colour in every sign here. */
+    private static final Map<Character, Integer> PALETTE = Map.ofEntries(
+        // a dark edge
+        Map.entry('k', 0xFF07050D),
+        // white
+        Map.entry('w', 0xFFE6E0F0),
+        // grey
+        Map.entry('g', 0xFFA098B4),
+        // dark grey
+        Map.entry('G', 0xFF5E5670),
+        // gold
+        Map.entry('y', 0xFFF6CE3C),
+        // red
+        Map.entry('r', 0xFFE0364A),
+        // dark red
+        Map.entry('d', 0xFF8A1C2E),
+        // violet
+        Map.entry('v', 0xFF8A5CF0),
+        // light violet
+        Map.entry('V', 0xFFC4B0FF),
+        // dark violet
+        Map.entry('u', 0xFF4A3090),
+        // blue
+        Map.entry('b', 0xFF2F7BEA),
+        // light blue
+        Map.entry('B', 0xFF8FD6FF),
+        // green
+        Map.entry('n', 0xFF5CC86A),
+        // stone
+        Map.entry('s', 0xFF8C8C96),
+        // dark stone
+        Map.entry('S', 0xFF56565E),
+        // skin
+        Map.entry('c', 0xFFD8A070));
+
+    static final UiSign HITS = sign(
+        ".....y......",
+        ".....y...y..",
+        ".y..yy..y...",
+        "..yyywyyy...",
+        "...ywwwy....",
+        "yyywwwwwyyy.",
+        "...ywwwy....",
+        "..yyywyyy...",
+        ".y..yy..y...",
+        ".....y...y..",
+        ".....y......",
+        "............");
+
+    static final UiSign FIRE = sign(
+        "......b.....",
+        ".....bb.....",
+        ".....bBb....",
+        "....bBBb.b..",
+        ".b..bBBbbb..",
+        ".bbbBBwBBb..",
+        ".bBBBwwBBb..",
+        ".bBBwwwwBb..",
+        ".bBBwwwwBb..",
+        "..bBBwwBb...",
+        "...bbbbb....",
+        "............");
+
+    static final UiSign AURA = sign(
+        ".v......v...",
+        ".....cc.....",
+        "..v..cc...v.",
+        "....vvvv....",
+        ".v.v.vv.v...",
+        "...v.vv.v.v.",
+        ".....vv.....",
+        "..v..vv.....",
+        "....v..v..v.",
+        "....v..v....",
+        ".v.vv..vv...",
+        "............");
+
+    static final UiSign AURA_IN_MOVES = sign(
+        ".v.......v..",
+        "....v.......",
+        "..........v.",
+        "..v...v.....",
+        "........v...",
+        "...cccc.....",
+        "..cccccc.v..",
+        "..cccccc....",
+        "..kccckc....",
+        "...cccc.....",
+        "...cccc.....",
+        "............");
+
+    static final UiSign TIMED_HIT = sign(
+        "....gggg....",
+        ".....gg.....",
+        "...gggggg...",
+        "..gwwwwwwg..",
+        ".gwwwwbwwwg.",
+        ".gwwwwbwwwg.",
+        ".gwwwwbwwwg.",
+        ".gwwwwbbbbg.",
+        ".gwwwwwwwwg.",
+        ".gwwwwwwwwg.",
+        "..gwwwwwwg..",
+        "...gggggg...");
+
+    static final UiSign DODGE = sign(
+        "....www.....",
+        "....w.w.....",
+        "....www.....",
+        "...wwwww....",
+        "..w.w.w.w...",
+        "..w.w.w.w...",
+        "....w.w.....",
+        "....www.....",
+        "....w.w.....",
+        "....w.w.....",
+        "...ww.ww....",
+        "............");
+
+    static final UiSign DODGE_SOUND = sign(
+        "...www......",
+        "...w.w......",
+        "...www......",
+        "..wwwww.....",
+        ".w.w.w.w....",
+        ".w.w.w.w....",
+        "...w.w...www",
+        "...www...w.w",
+        "...w.w...w..",
+        "...w.w...w..",
+        "..ww.ww.ww..",
+        "........ww..");
+
+    static final UiSign CURSED_MOBS = sign(
+        "............",
+        ".nnnnnnnnnn.",
+        ".nnnnnnnnnn.",
+        ".nnnnnnnnnn.",
+        ".nrrnnnnrrn.",
+        ".nrrnnnnrrn.",
+        ".nnnnGGnnnn.",
+        ".nnnGGGGnnn.",
+        ".nnnGnnGnnn.",
+        ".nnnnnnnnnn.",
+        "............",
+        "............");
+
+    static final UiSign HEART = sign(
+        "............",
+        "..rr...rr...",
+        ".rrrr.rrrr..",
+        ".rrrrrrrrr..",
+        ".rrrrrrrrr..",
+        "wwrrwrrrwww.",
+        ".rwwrwrwrr..",
+        "..rrrwwrr...",
+        "...rrrrr....",
+        "....rrr.....",
+        ".....r......",
+        "............");
+
+    static final UiSign COLORS = sign(
+        "............",
+        ".nnnnnggggg.",
+        ".nnnnnggggg.",
+        ".yyyyygwwwg.",
+        ".yyyyygwwwg.",
+        ".rrrrrGGGGG.",
+        ".rrrrrGGGGG.",
+        ".bbbbbggggg.",
+        ".bbbbbggggg.",
+        ".vvvvvGGGGG.",
+        ".vvvvvGGGGG.",
+        "............");
+
+    static final UiSign SIDE = sign(
+        "..r.........",
+        ".r..........",
+        ".r....cc....",
+        "r.....cc....",
+        "r....gggg...",
+        "r...g.gg.g..",
+        "r.....gg....",
+        "r.....gg....",
+        ".r...g..g...",
+        ".r...g..g...",
+        "..r.........",
+        "............");
+
+    static final UiSign PUSH = sign(
+        "gggggggggggg",
+        "g..........g",
+        "g.w......w.g",
+        "g..w....w..g",
+        "g...gggg...g",
+        "g...g..g...g",
+        "g...g..g...g",
+        "g...gggg...g",
+        "g..w....w..g",
+        "g.w......w.g",
+        "g..........g",
+        "gggggggggggg");
+
+    static final UiSign ENERGY_EDGE = sign(
+        "vvvvvvvvvvvv",
+        "vvuuuuuuuuvv",
+        "vu........uv",
+        "vu........uv",
+        "vu........uv",
+        "vu........uv",
+        "vu........uv",
+        "vu........uv",
+        "vu........uv",
+        "vvuuuuuuuuvv",
+        "vvvvvvvvvvvv",
+        "............");
+
+    static final UiSign NEW_STEP = sign(
+        "............",
+        "...y....n...",
+        "..yyy..nnn..",
+        ".yyyyynnnnn.",
+        "...y....n...",
+        "...y....n...",
+        "...y....n...",
+        "...y....n...",
+        "...y....n...",
+        "...y....n...",
+        "............",
+        "............");
+
+    static final UiSign FLASH = sign(
+        ".......rrrr.",
+        "......rkkr..",
+        ".....rkkr...",
+        "....rkkr....",
+        "...rkkrrrr..",
+        "..rkkkkkkr..",
+        "..rrrrkkr...",
+        ".....rkkr...",
+        "....rkkr....",
+        "...rkkr.....",
+        "..rkkr......",
+        "..rrr.......");
+
+    static final UiSign FLASH_VIEW = sign(
+        "dddddddddddd",
+        "dddddddddddd",
+        "ddkkdddddkkd",
+        "ddkkdddddkkd",
+        "dkkkkdddkkkk",
+        "dkkkkdddkkkk",
+        "ddkkdddddkkd",
+        "ddkkdddddkkd",
+        "dkddkdddkddk",
+        "dkddkdddkddk",
+        "dddddddddddd",
+        "dddddddddddd");
+
+    static final UiSign FLASH_GAUGE = sign(
+        "r..........r",
+        ".r........r.",
+        "..r......r..",
+        "............",
+        ".gggggggggg.",
+        ".grrrrrrkkg.",
+        ".grrrrrrkkg.",
+        ".gggggggggg.",
+        "............",
+        "..r......r..",
+        ".r........r.",
+        "r..........r");
+
+    static final UiSign ZONE_WINGS = sign(
+        "r..........r",
+        "rr........rr",
+        ".rk......kr.",
+        ".rrk.cc.krr.",
+        "..rk.cc.kr..",
+        "..rrggggrr..",
+        "...rkggkr...",
+        ".....gg.....",
+        ".....gg.....",
+        "....g..g....",
+        "....g..g....",
+        "............");
+
+    static final UiSign SMALL_OWN_WINGS = sign(
+        "............",
+        "............",
+        "............",
+        "..r......r..",
+        "..rk.cc.kr..",
+        "...r.cc.r...",
+        "....gggg....",
+        ".....gg.....",
+        ".....gg.....",
+        "....g..g....",
+        "....g..g....",
+        "............");
+
+    static final UiSign SKILL_KEY = sign(
+        "............",
+        ".gggggggggg.",
+        ".gwwwwwwwwg.",
+        ".gwvwwwwvwg.",
+        ".gwvwwwvwwg.",
+        ".gwvvvvwwwg.",
+        ".gwvwwwvwwg.",
+        ".gwvwwwwvwg.",
+        ".gwwwwwwwwg.",
+        ".gGGGGGGGGg.",
+        ".gggggggggg.",
+        "............");
+
+    static final UiSign OUTBURST = sign(
+        "....vvvv....",
+        "..vv....vv..",
+        ".v........v.",
+        ".v...VV...v.",
+        "v...V..V...v",
+        "v..V.cc.V..v",
+        "v..V.cc.V..v",
+        "v...V..V...v",
+        ".v...VV...v.",
+        ".v........v.",
+        "..vv....vv..",
+        "....vvvv....");
+
+    static final UiSign THORNS = sign(
+        ".....V......",
+        ".....V....V.",
+        ".V...v...V..",
+        "..V..v..v...",
+        "...v.v.v....",
+        "....vvv.....",
+        "VVvvvvvvvVV.",
+        "....vvv.....",
+        "...v.v.v....",
+        "..V..v..v...",
+        ".V...v...V..",
+        ".....V......");
+
+    static final UiSign BREAK_FREE = sign(
+        "V..vv..vv..V",
+        ".Vv......vV.",
+        ".v........v.",
+        ".v........v.",
+        "............",
+        "............",
+        "............",
+        ".v........v.",
+        ".v........v.",
+        ".Vv......vV.",
+        "V..vv..vv..V",
+        "............");
+
+    static final UiSign QUICK_LEGS = sign(
+        "............",
+        "......vvv...",
+        "V.....vvv...",
+        "VV....vvv...",
+        "......vvv...",
+        "VVV...vvv...",
+        "......vvv...",
+        "VV....vvvvv.",
+        "V.....vvvvvv",
+        "......vvvvvv",
+        "............",
+        "............");
+
+    static final UiSign REDIRECT = sign(
+        "............",
+        "...vvvv.....",
+        "..v....v....",
+        ".v......v...",
+        ".v......v...",
+        ".v......v...",
+        "........v...",
+        "......v.v.v.",
+        ".......vvv..",
+        "........v...",
+        "............",
+        "............");
+
+    static final UiSign REBOUND = sign(
+        ".........ss.",
+        ".........ss.",
+        "..v......ss.",
+        ".vv......ss.",
+        "vvvvvvvv.ss.",
+        ".vv....v.ss.",
+        "..v....v.ss.",
+        ".......v.ss.",
+        "..vvvvvv.ss.",
+        ".........ss.",
+        ".........ss.",
+        "............");
+
+    static final UiSign BORROWED_TIME = sign(
+        "....vvvv....",
+        "..vvwwwwvv..",
+        ".vwwwvwwwwv.",
+        ".vwwwvwwwwv.",
+        "vwwwwvwwwwwv",
+        "vwwwwvvvvwwv",
+        "vwwwwwwwwwwv",
+        "vwwwwwwwwwwv",
+        ".vwwwwwwwwv.",
+        ".vwwwwwwwwv.",
+        "..vvwwwwvv..",
+        "....vvvv....");
+
+    static final UiSign PIERCE = sign(
+        "............",
+        "............",
+        "....rr......",
+        "...rrrr.....",
+        "...rrrr...V.",
+        "vvvvvvvvvvVV",
+        "vvvvvvvvvvVV",
+        "...rrrr...V.",
+        "...rrrr.....",
+        "....rr......",
+        "............",
+        "............");
+
+    static final UiSign RICOCHET = sign(
+        "............",
+        ".v.......VVV",
+        "..v.......VV",
+        "...v.....V.V",
+        "....v...V...",
+        ".....v.V....",
+        "......v.....",
+        "ssssssssssss",
+        "sSsssSssssSs",
+        "............",
+        "............",
+        "............");
+
+    static final UiSign RUBBLE = sign(
+        "............",
+        "....ssss....",
+        "..sssssSss..",
+        ".ssvsssSSss.",
+        ".sssvssssSs.",
+        ".sssvvsssss.",
+        ".sSsssvssSs.",
+        ".sSSssvsSSs.",
+        "..sSsssvss..",
+        "...sSSSss...",
+        "............",
+        "............");
+
+    static final UiSign ON_THE_FLOOR = sign(
+        "............",
+        "............",
+        "...v........",
+        "........v...",
+        "..vv...vv...",
+        "..vv...vv.v.",
+        ".vvvv.vvvvv.",
+        "ssssssssssss",
+        "sSsssSssssSs",
+        "ssssssssSsss",
+        "............",
+        "............");
+
+    static final UiSign DUST = sign(
+        "............",
+        "............",
+        "....ggg.....",
+        "...ggggg.gg.",
+        "..ggwwgggggg",
+        ".ggwwggggwgg",
+        ".ggggggwwggg",
+        "..gggggggg..",
+        "...gg..ggg..",
+        "............",
+        "............",
+        "............");
+
+    static final UiSign ENERGY_VOICE = sign(
+        "....v.......",
+        "...vv.......",
+        "...vVv......",
+        "..vVVv.v....",
+        "..vVVvvv....",
+        ".vVVwVVv....",
+        ".vVwwVV..www",
+        ".vVwwwV..w.w",
+        ".vVVwwV..w..",
+        "..vVVVv..w..",
+        "...vvv..ww..",
+        "........ww..");
+
+    static final UiSign FOCUS_AGAIN = sign(
+        "............",
+        "............",
+        "bbbbbbbbbb..",
+        "bBBBBBBBBb..",
+        ".bBBBBBBb...",
+        ".bBBBBBBb...",
+        "..bBBBB..www",
+        "...bbbb..w.w",
+        "....bb...w..",
+        "..bbbbb..w..",
+        "........ww..",
+        "........ww..");
+
+    static final UiSign GUARD_GLASS = sign(
+        ".gggggggg...",
+        ".gwwwgwwg...",
+        ".gwwgwwwg...",
+        ".gwwwgwwg...",
+        ".gwwgwwwg...",
+        ".gwgwwwwg...",
+        "..gwgww..www",
+        "..gwwgw..w.w",
+        "...gwgg..w..",
+        "....gg...w..",
+        "........ww..",
+        "........ww..");
+
+    static final UiSign FINAL_CHARGE = sign(
+        "............",
+        ".......y....",
+        ".......y....",
+        ".....y.y....",
+        ".....y.y....",
+        "...y.y.y....",
+        "...y.y...www",
+        ".y.y.y...w.w",
+        ".y.y.y...w..",
+        ".y.y.y...w..",
+        "........ww..",
+        "........ww..");
+
+    static final UiSign FINAL_HEART = sign(
+        "............",
+        ".rr..rr.....",
+        "rrrrrrrr....",
+        "rrrrrrrr....",
+        "rrrrrrrr....",
+        ".rrrrrr.....",
+        "..rrrr...www",
+        "...rr....w.w",
+        ".........w..",
+        ".........w..",
+        "........ww..",
+        "........ww..");
+
+    static final UiSign HEAVY_HITS = sign(
+        "............",
+        "....gg...w..",
+        "...ggg....w.",
+        "gggggg.w..w.",
+        "gggggg..w..w",
+        "gggggg..w..w",
+        "gggggg..w..w",
+        "gggggg.w..w.",
+        "...ggg....w.",
+        "....gg...w..",
+        "............",
+        "............");
+
+    static final UiSign REFUSED = sign(
+        "gggggggg....",
+        "gwwwwwwg....",
+        "gwr..rwg....",
+        "gw.rr.wg....",
+        "gw.rr.wg....",
+        "gwr..rwg....",
+        "gwwwwww..www",
+        "ggggggg..w.w",
+        ".........w..",
+        ".........w..",
+        "........ww..",
+        "........ww..");
+
+    static final UiSign FLASH_READY = sign(
+        "............",
+        "............",
+        "gggggggggg..",
+        "grrrrrrrrg..",
+        "grrrrrrrrg..",
+        "gggggggggg..",
+        ".........www",
+        ".........w.w",
+        ".........w..",
+        ".........w..",
+        "........ww..",
+        "........ww..");
+
+    private static final Map<String, UiSign> ON_EFFECTS = onEffects();
+    private static final Map<String, UiSign> ON_MORE = onMore();
+
+    /**
+     * The sign of a button of the test menu, by the id of its tab and its words, or null for one that keeps its words: what
+     * {@code ButtonGrid.signs} asks. So the rows of {@code TestTools} say nothing about signs, and a new switch gets its sign here.
+     */
+    static UiSign of(String tab, String words) {
+        return switch (tab) {
+            case "effects" -> ON_EFFECTS.get(words);
+            case "more" -> ON_MORE.get(words);
+            default -> null;
+        };
+    }
+
+    private static Map<String, UiSign> onEffects() {
+        Map<String, UiSign> signs = new HashMap<>();
+        signs.put("All on", white(UiIcon.SHOWN));
+        signs.put("All off", white(UiIcon.HIDDEN));
+        signs.put(EffectSwitches.HITS.shownName(), HITS);
+        signs.put(EffectSwitches.FIRE.shownName(), FIRE);
+        signs.put(EffectSwitches.AURA.shownName(), AURA);
+        signs.put(EffectSwitches.AURA_IN_MOVES.shownName(), AURA_IN_MOVES);
+        signs.put(EffectSwitches.TIMED_HIT.shownName(), TIMED_HIT);
+        signs.put(EffectSwitches.DODGE.shownName(), DODGE);
+        signs.put(EffectSwitches.DODGE_SOUND.shownName(), DODGE_SOUND);
+        signs.put(EffectSwitches.CURSED_MOBS.shownName(), CURSED_MOBS);
+        signs.put(EffectSwitches.HEART.shownName(), HEART);
+        signs.put(EffectSwitches.COLORS.shownName(), COLORS);
+        signs.put(EffectSwitches.SIDE.shownName(), SIDE);
+        signs.put(EffectSwitches.PUSH.shownName(), PUSH);
+        signs.put(EffectSwitches.ENERGY_EDGE.shownName(), ENERGY_EDGE);
+        signs.put(EffectSwitches.NEW_STEP.shownName(), NEW_STEP);
+        signs.put(EffectSwitches.FLASH.shownName(), FLASH);
+        signs.put(EffectSwitches.FLASH_VIEW.shownName(), FLASH_VIEW);
+        signs.put(EffectSwitches.FLASH_GAUGE.shownName(), FLASH_GAUGE);
+        signs.put(EffectSwitches.ZONE_WINGS.shownName(), ZONE_WINGS);
+        signs.put(EffectSwitches.SMALL_OWN_WINGS.shownName(), SMALL_OWN_WINGS);
+        signs.put(EffectSwitches.SKILL_KEY.shownName(), SKILL_KEY);
+        signs.put(EffectSwitches.OUTBURST.shownName(), OUTBURST);
+        signs.put(EffectSwitches.THORNS.shownName(), THORNS);
+        signs.put(EffectSwitches.BREAK_FREE.shownName(), BREAK_FREE);
+        signs.put(EffectSwitches.QUICK_LEGS.shownName(), QUICK_LEGS);
+        signs.put(EffectSwitches.REDIRECT.shownName(), REDIRECT);
+        signs.put(EffectSwitches.REBOUND.shownName(), REBOUND);
+        signs.put(EffectSwitches.BORROWED_TIME.shownName(), BORROWED_TIME);
+        signs.put(EffectSwitches.PIERCE.shownName(), PIERCE);
+        signs.put(EffectSwitches.RICOCHET.shownName(), RICOCHET);
+        signs.put(EffectSwitches.RUBBLE.shownName(), RUBBLE);
+        signs.put(EffectSwitches.ON_THE_FLOOR.shownName(), ON_THE_FLOOR);
+        signs.put(EffectSwitches.DUST.shownName(), DUST);
+        signs.put(EffectSwitches.ENERGY_VOICE.shownName(), ENERGY_VOICE);
+        signs.put(EffectSwitches.FOCUS_AGAIN.shownName(), FOCUS_AGAIN);
+        signs.put(EffectSwitches.GUARD_GLASS.shownName(), GUARD_GLASS);
+        signs.put(EffectSwitches.FINAL_CHARGE.shownName(), FINAL_CHARGE);
+        signs.put(EffectSwitches.FINAL_HEART.shownName(), FINAL_HEART);
+        signs.put(EffectSwitches.HEAVY_HITS.shownName(), HEAVY_HITS);
+        signs.put(EffectSwitches.REFUSED.shownName(), REFUSED);
+        signs.put(EffectSwitches.FLASH_READY.shownName(), FLASH_READY);
+        return signs;
+    }
+
+    /** The switches of the skills themselves, under the words their buttons have on the tab "More". */
+    private static Map<String, UiSign> onMore() {
+        Map<String, UiSign> signs = new HashMap<>();
+        signs.put("Outburst", OUTBURST);
+        signs.put("Thorns", THORNS);
+        signs.put("Redirect", REDIRECT);
+        signs.put("Quick legs", QUICK_LEGS);
+        signs.put("Ricochet", RICOCHET);
+        signs.put("Pierce", PIERCE);
+        signs.put("Rubble", RUBBLE);
+        signs.put("Timed hit", TIMED_HIT);
+        signs.put("Break free", BREAK_FREE);
+        signs.put("Rebound", REBOUND);
+        signs.put("Borrowed time", BORROWED_TIME);
+        signs.put("Perfect dodge", DODGE);
+        signs.put("Black Flash", FLASH);
+        return signs;
+    }
+
+    /** A sign of one colour of the interface, as a sign for a button. */
+    private static UiSign white(UiIcon icon) {
+        return (graphics, x, y) -> icon.draw(graphics, x, y, UiTheme.TEXT);
+    }
+
+    private static UiSign sign(String... rows) {
+        return UiSign.ofPixels(PALETTE, rows);
+    }
+}

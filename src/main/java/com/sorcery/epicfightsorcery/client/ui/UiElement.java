@@ -19,6 +19,10 @@ public final class UiElement {
 
     UiElement(UiBuilder made) {
         this.made = made;
+        if (made.grid != null) {
+            // The view of its buttons is its look: kept, and given back by its reset, like the look of any part.
+            made.grid.viewIs(() -> HudPositions.look(made.id));
+        }
     }
 
     public String id() {
@@ -43,13 +47,20 @@ public final class UiElement {
         return this.made.shortView;
     }
 
-    /** True when the player can choose between looks, see {@link UiBuilder#look}. */
+    /** True when the player can choose between looks, see {@link UiBuilder#look}, or between the views of its buttons, see {@link ButtonGrid#threeViews}. */
     public boolean hasLooks() {
-        return this.made.looks.size() > 1;
+        return this.made.looks.size() > 1 || this.hasViews();
+    }
+
+    private boolean hasViews() {
+        return this.made.grid != null && this.made.grid.hasViews();
     }
 
     /** Which look it has, counted from 0: the player's choice, or the first when they made none or the mod no longer has it. */
     int lookIndex() {
+        if (this.hasViews()) {
+            return this.made.grid.view().ordinal();
+        }
         String saved = HudPositions.look(this.id());
         String chosen = this.made.formerLooks.getOrDefault(saved, saved);
         for (int i = 0; i < this.made.looks.size(); i++) {
@@ -61,12 +72,12 @@ public final class UiElement {
     }
 
     int lookCount() {
-        return this.made.looks.size();
+        return this.hasViews() ? ButtonGrid.View.values().length : this.made.looks.size();
     }
 
     /** The name of one of its looks, counted from 0. */
     Component lookName(int look) {
-        return this.made.looks.get(look).name();
+        return this.hasViews() ? Component.translatable(ButtonGrid.View.values()[look].nameKey()) : this.made.looks.get(look).name();
     }
 
     /** One look further to the right or to the left, not saved yet. After the last one comes the first. */
@@ -76,7 +87,20 @@ public final class UiElement {
         }
         int next = Math.floorMod(this.lookIndex() + (toTheRight ? 1 : -1), this.lookCount());
         // Nothing is kept for the first look: it is what the element has when nobody chose.
-        HudPositions.setLook(this.id(), next == 0 ? null : this.made.looks.get(next).id());
+        HudPositions.setLook(this.id(), next == 0 ? null : this.hasViews() ? ButtonGrid.View.values()[next].id() : this.made.looks.get(next).id());
+    }
+
+    /**
+     * The same for a press of an arrow on this screen. The views of a window's buttons are not equally wide, so the window
+     * keeps its right corner: the arrows stay under the mouse for the next press.
+     */
+    void changeLook(boolean toTheRight, UiSize screen) {
+        HudBox before = this.box(screen);
+        this.changeLook(toTheRight);
+        HudBox after = this.box(screen);
+        if (this.hasViews() && before != null && after != null && before.width() != after.width()) {
+            HudPositions.holdTopRight(this.placeId(this.look()), before, after, screen);
+        }
     }
 
     /** The look it has now, or null for an element with one drawing only. */
@@ -217,6 +241,11 @@ public final class UiElement {
         HudBox box = this.made.window ? this.box(screen) : null;
         return box == null ? null : new WindowFrame(box, barScale(), this.isOnlyTitleBar(),
             this.isHidden() ? List.of(PartButton.HIDE) : this.buttons());
+    }
+
+    /** What to show when the mouse rests on this button of its content. */
+    String explanation(ButtonGrid.Button button) {
+        return this.made.grid == null ? "" : this.made.grid.explanation(button);
     }
 
     /** The button in its content at this point of the screen, or null: only a window made with {@link UiBuilder#buttonGrid} has any. */

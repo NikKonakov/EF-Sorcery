@@ -191,9 +191,9 @@ public final class ArrangeScreen extends Screen {
         ButtonGrid.Button inside = free && hovered == null ? this.contentButtonAt(mouseX, mouseY) : null;
         if (hovered != null) {
             this.setTooltipForNextRenderPass(hovered.hint(this.active, this.screen()));
-        } else if (inside != null && !inside.explanation().isEmpty()) {
+        } else if (inside != null && !this.active.explanation(inside).isEmpty()) {
             // Under the mouse, not beside it: the other buttons of the row stay in sight.
-            this.setTooltipForNextRenderPass(Tooltip.splitTooltip(this.minecraft, Component.literal(inside.explanation())), ArrangeScreen::under, true);
+            this.setTooltipForNextRenderPass(Tooltip.splitTooltip(this.minecraft, Component.literal(this.active.explanation(inside))), ArrangeScreen::under, true);
         }
         for (UiElement part : this.parts) {
             part.hoverContent(part == this.active ? inside : null);
