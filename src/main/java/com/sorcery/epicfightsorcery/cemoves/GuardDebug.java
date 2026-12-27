@@ -104,12 +104,11 @@ public final class GuardDebug {
         } else {
             canBlock = "yes";
         }
-        boolean cePays = data.isSorcerer() && data.hasCeStep(CeStep.CE_GUARD) && data.getFocus() > 0.0F;
         boolean guardUp = skill != null && patch.isHoldingSkill(skill);
         panel.row("Guard skill", skill == null ? "none" : String.valueOf(skill.getRegistryName()))
             .row("Can block now", canBlock)
             .row("Guard is up", guardUp ? "yes" : "no")
-            .row("Next block is paid by", cePays ? "the Focus (CE Guard)" : "stamina");
+            .row("Next block is paid by", "stamina");
         if (skill instanceof CeGuardSkill) {
             parryRows(player, panel, guardUp);
         }
