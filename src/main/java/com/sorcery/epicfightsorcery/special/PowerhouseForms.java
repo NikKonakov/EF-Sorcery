@@ -51,7 +51,7 @@ final class PowerhouseForms {
     }
 
     /** Deals him his part of the energy. @return may he be thrown now: it has hurt him, he lives, stands, and no picture of a Black Flash holds him */
-    private static boolean strikes(ServerPlayer player, SharedEnergy energy, LivingEntity other) {
+    private static boolean givesHisShare(ServerPlayer player, SharedEnergy energy, LivingEntity other) {
         boolean lies = Stuns.isKnockedDown(other);
         boolean landed = energy.strikes(player, other).filter(DivergentFist.Impact::landed).isPresent();
         return landed && other.isAlive() && !lies && !FlashHold.isHeld(other);
@@ -205,7 +205,7 @@ final class PowerhouseForms {
                 return false;
             }
             for (LivingEntity other : met) {
-                if (strikes(player, energy, other) || !energy.hasSomethingFor(other) && other.isAlive() && !FlashHold.isHeld(other)) {
+                if (givesHisShare(player, energy, other) || !energy.hasSomethingFor(other) && other.isAlive() && !FlashHold.isHeld(other)) {
                     flight.knocksOver(player, other);
                 }
                 HoldStun.seriesOver(other);
@@ -318,7 +318,7 @@ final class PowerhouseForms {
                 energy.strikes(player, under);
             }
             for (LivingEntity other : fly) {
-                strikes(player, energy, other);
+                givesHisShare(player, energy, other);
                 if (other.isAlive() && !FlashHold.isHeld(other) && Stuns.knockDown(other)) {
                     SpecialEffects.liftUp(other, SorceryConfig.STRENGTHENED.throwUpBlocks.get().floatValue());
                 }
@@ -650,7 +650,7 @@ final class PowerhouseForms {
                 StrengthenedForm.givesBack(player, paid, "Whoever shot is not there any more.");
                 return false;
             }
-            if (strikes(player, shared(player, paid, shooter), shooter) || shooter instanceof Player) {
+            if (givesHisShare(player, shared(player, paid, shooter), shooter) || shooter instanceof Player) {
                 if (canBeThrown(shooter)) {
                     Stuns.knockDown(shooter);
                 } else {
