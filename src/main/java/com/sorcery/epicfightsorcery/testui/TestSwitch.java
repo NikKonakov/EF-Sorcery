@@ -4,7 +4,9 @@ import com.sorcery.epicfightsorcery.cemoves.CeGuard;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.PerfectDodges;
 import com.sorcery.epicfightsorcery.defense.SideDodges;
+import com.sorcery.epicfightsorcery.energy.AirPushes;
 import com.sorcery.epicfightsorcery.energy.CursedJumpFall;
+import com.sorcery.epicfightsorcery.energy.JumpAtEnemy;
 import com.sorcery.epicfightsorcery.energy.CursedRun;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.energy.QuickLegs;
@@ -142,7 +144,13 @@ public enum TestSwitch {
     ZONE_WAITS("glidezone", "Zone waits in the stance", "While the Brawler charges for that glide the Zone loses no time. A stance that is broken off gives nothing. Off: the time runs",
         player -> !ZoneGlide.doesTheClockRunForTest(player), ZoneGlide::toggleClockForTest, ZoneGlide::doesTheClockRunForTest),
     RUN_ENDINGS("endings", "New endings of the run", "After a special out of a run he catches himself low and stands up once, and a miss leaves him open longer. Off: the somersault, the hop and the roll of before, with their shorter miss",
-        player -> !RunEndings.areAsBeforeForTest(player), RunEndings::toggleForTest, RunEndings::areAsBeforeForTest);
+        player -> !RunEndings.areAsBeforeForTest(player), RunEndings::toggleForTest, RunEndings::areAsBeforeForTest),
+    AIR_PUSHES("airpushes", "Air pushes", "In the air, after a jump of your own, the jump key with the skill key pushes you off the air: once with each leg. A blow that hurts takes them. Off: one jump is one jump",
+        AirPushes::isOn, AirPushes::turnForTest, AirPushes::isTurnedForTest),
+    PUSH_STOPS_FALL("pushfall", "Push stops a fall", "On: a push off the air takes away the fall before it. Off, as in the game: the blocks below the place you jumped from still hurt",
+        CursedJumpFall::isStoppedByAPush, CursedJumpFall::turnPushForTest, CursedJumpFall::isPushTurnedForTest),
+    JUMP_AT_ENEMY("jumpatenemy", "Jump at an enemy", "With an enemy above you at the crosshair the cursed jump takes you to him, and you strike once. Off: it only takes you up",
+        JumpAtEnemy::isOn, JumpAtEnemy::turnForTest, JumpAtEnemy::isTurnedForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

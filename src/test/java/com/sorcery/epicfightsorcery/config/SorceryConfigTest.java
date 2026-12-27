@@ -159,6 +159,19 @@ class SorceryConfigTest {
         keys.put("energySkills.cursedJump.cursedJumpHighestBlocks", null);
         keys.put("energySkills.cursedJump.cursedJumpAhead", null);
         keys.put("energySkills.cursedJump.cursedJumpSoftLanding", true);
+        keys.put("energySkills.cursedJump.airPushesOn", true);
+        keys.put("energySkills.cursedJump.airPushesMost", null);
+        keys.put("energySkills.cursedJump.airPushPrice", null);
+        keys.put("energySkills.cursedJump.airPushBlocks", null);
+        keys.put("energySkills.cursedJump.airPushAhead", null);
+        keys.put("energySkills.cursedJump.airPushStopsFall", false);
+        keys.put("energySkills.cursedJump.jumpAtEnemyOn", true);
+        keys.put("energySkills.cursedJump.jumpAtEnemyBlocks", null);
+        keys.put("energySkills.cursedJump.jumpAtEnemyHigherBy", null);
+        keys.put("energySkills.cursedJump.jumpAtEnemyDegrees", null);
+        keys.put("energySkills.cursedJump.jumpAtEnemyPunches", null);
+        keys.put("energySkills.cursedJump.jumpAtEnemyStunSeconds", null);
+        keys.put("energySkills.cursedJump.jumpAtEnemyPushBlocks", null);
         // Added by step 2.2 (combat tracker). Not in the design doc's section 12 yet; first guesses.
         keys.put("combat.nearRadius", null);
         keys.put("combat.memorySeconds", null);

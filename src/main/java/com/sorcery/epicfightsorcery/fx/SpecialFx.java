@@ -184,6 +184,11 @@ public final class SpecialFx {
         ofTheBody(player, FxMoment.QUICK_LEGS, new Vec3(0.0, 1.0, 0.0), 0);
     }
 
+    /** Server. The sole of one leg has met the air and throws him up ({@code energy/AirPushes}). */
+    public static void pushesOffTheAir(ServerPlayer player, boolean withTheRightLeg) {
+        ofTheBody(player, FxMoment.AIR_PUSH, withTheRightLeg ? 0 : 1, Vec3.ZERO, 0);
+    }
+
     /** Server. A parry of this player has led the blow of one enemy into another, and those two fight each other for so many ticks. */
     public static void blowLedAway(ServerPlayer player, Entity striker, Entity other, int ticks) {
         if (!ChargeEffects.hidden(player)) {
@@ -280,8 +285,12 @@ public final class SpecialFx {
 
     /** @param way where it takes him, as a vector of length 1 */
     private static void ofTheBody(ServerPlayer player, FxMoment moment, Vec3 way, int ticks) {
+        ofTheBody(player, moment, 0, way, ticks);
+    }
+
+    private static void ofTheBody(ServerPlayer player, FxMoment moment, int blow, Vec3 way, int ticks) {
         if (!ChargeEffects.hidden(player)) {
-            send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
+            send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), blow, List.of(),
                 player.getX(), player.getY(), player.getZ(), (float) way.x, (float) way.y, (float) way.z, 0.0F, 0.0F, 0.0F, 0.0F, ticks,
                 player.level().getGameTime(), player.getRandom().nextInt()));
         }

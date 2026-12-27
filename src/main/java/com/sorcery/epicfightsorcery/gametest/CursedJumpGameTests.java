@@ -36,9 +36,9 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 public final class CursedJumpGameTests {
     private CursedJumpGameTests() {}
 
-    private static final double CLOSE = 0.01;
+    static final double CLOSE = 0.01;
     /** The push of the legs, with the ticks in which the body goes from one clip into the other. */
-    private static final int PUSH = 8;
+    static final int PUSH = 8;
     /** Ticks until he is down in the crouch, and a charge that is neither. */
     private static final int IN_THE_CROUCH = 6;
     private static final int HALF_WAY = 14;
@@ -48,7 +48,7 @@ public final class CursedJumpGameTests {
     }
 
     /** Somebody who stands with a full bar and the skill key down. */
-    private static ServerPlayerPatch jumper(GameTestHelper helper, FightingStyle style) {
+    static ServerPlayerPatch jumper(GameTestHelper helper, FightingStyle style) {
         ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_cursed_jump", style);
         ServerPlayer player = patch.getOriginal();
         player.removeData(SorceryAttachments.CURSED_JUMP);
@@ -59,7 +59,7 @@ public final class CursedJumpGameTests {
         return patch;
     }
 
-    private static void leave(ServerPlayerPatch patch) {
+    static void leave(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         SkillKey.setHeld(player, false);
         player.removeData(SorceryAttachments.CURSED_JUMP);
@@ -67,18 +67,18 @@ public final class CursedJumpGameTests {
         DefenseGameTests.leave(patch);
     }
 
-    private static void ticks(ServerPlayerPatch patch, int count) {
+    static void ticks(ServerPlayerPatch patch, int count) {
         for (int tick = 0; tick < count; tick++) {
             patch.preTick();
             CursedJump.tick(patch.getOriginal());
         }
     }
 
-    private static int fullCharge() {
+    static int fullCharge() {
         return (int) Math.ceil((CursedJumpAnimation.SINKS + config().cursedJumpFullSeconds.get()) * 20.0);
     }
 
-    private static float energy(ServerPlayer player) {
+    static float energy(ServerPlayer player) {
         return SorceryPlayers.get(player).getCursedEnergy();
     }
 
@@ -205,7 +205,7 @@ public final class CursedJumpGameTests {
     }
 
     /** He has left the ground with a full charge. */
-    private static ServerPlayerPatch highUp(GameTestHelper helper) {
+    static ServerPlayerPatch highUp(GameTestHelper helper) {
         ServerPlayerPatch patch = jumper(helper, FightingStyle.STEP_IN);
         ServerPlayer player = patch.getOriginal();
         CursedJump.charge(player);
@@ -218,7 +218,7 @@ public final class CursedJumpGameTests {
     }
 
     /** What is left of a fall. @param below blocks he lands below the place he jumped from */
-    private static double counts(ServerPlayer player, double fallen, double below) {
+    static double counts(ServerPlayer player, double fallen, double below) {
         double stood = player.getY();
         player.setPos(player.getX(), stood - below, player.getZ());
         double left = NeoForge.EVENT_BUS.post(new LivingFallEvent(player, (float) fallen, 1.0F)).getDistance();

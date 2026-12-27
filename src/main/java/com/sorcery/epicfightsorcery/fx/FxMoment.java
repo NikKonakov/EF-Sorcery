@@ -71,5 +71,7 @@ public enum FxMoment {
     /** He has parried a blow of the first target. The strength is 1 when it goes past him and no arm meets it. */
     BLOW_PARRIED,
     /** He has stopped a shot, the first target. The place is where an arm meets it and the direction where it is sent, none when he gets out of its way; the strength is 1 for a parry and 0 for a block. */
-    SHOT_STOPPED
+    SHOT_STOPPED,
+    /** In the cursed jump the sole of one leg meets the air and throws him up. The blow is 0 for the right leg and 1 for the left. */
+    AIR_PUSH
 }

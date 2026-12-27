@@ -1,8 +1,10 @@
 package com.sorcery.epicfightsorcery.energy;
 
 import com.sorcery.epicfightsorcery.ce.CeTuning;
+import com.sorcery.epicfightsorcery.ce.ChargeEffects;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.JumpShown;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.energy.CursedJumpState.Phase;
@@ -14,9 +16,12 @@ import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
 import com.sorcery.epicfightsorcery.sound.EnergyVoice;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.text.NumberText;
+import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -34,7 +39,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * The cursed jump (the author, Dec 27): with the skill key he holds the jump key, charges, and jumps up and a little ahead when he lets one of the two go. The longer
  * the charge, the higher the jump and the more it costs. The charge counts from the end of the crouch, not from the key. It is for ground that goes up and down.
  * <p>
- * One move, one job: it only takes him somewhere. It strikes nobody, pushes nobody and protects from nothing. While he charges he stands and is open, and a
+ * One move, one job: it only takes him somewhere, and protects from nothing. It strikes nobody but the one enemy above him he means ({@link JumpAtEnemy}). In the air
+ * the same two keys push him off it once more, and again ({@link AirPushes}). While he charges he stands and is open, and a
  * blow that moves him ends it for nothing. In the air he steers and strikes as after any jump. The height the jump gave him does
  * not hurt when he comes down, but what he lands below his place does ({@link CursedJumpFall}). The ground breaks only in the picture.
  * <p>
@@ -64,6 +70,7 @@ public final class CursedJump {
             }
         });
         CursedJumpFall.register();
+        AirPushes.register();
     }
 
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
@@ -74,12 +81,18 @@ public final class CursedJump {
     /** Runs on the server's main thread. */
     private static void onKeys(CursedJumpPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
-            if (payload.charges()) {
-                charge(player);
-            } else {
-                letGo(player);
+            switch (payload.keys()) {
+                case HELD -> charge(player);
+                case LET_GO -> letGo(player);
+                case IN_THE_AIR -> AirPushes.push(player, steersTo(payload.x(), payload.z()));
             }
         }
+    }
+
+    /** One block long at most, whatever a client says. */
+    private static Vec3 steersTo(float x, float z) {
+        Vec3 way = Float.isFinite(x) && Float.isFinite(z) ? new Vec3(x, 0.0, z) : Vec3.ZERO;
+        return way.lengthSqr() > 1.0 ? way.normalize() : way;
     }
 
     // =====================================================================
@@ -90,22 +103,53 @@ public final class CursedJump {
     public static boolean couldBegin(PlayerPatch<?> patch) {
         Player player = patch.getOriginal();
         return EnergySkill.CURSED_JUMP.has(player) && EnergySkill.CURSED_JUMP.seemsPayable(player, (float) SorceryConfig.ENERGY_SKILLS.cursedJumpLeastPrice.get().doubleValue())
-            && player.isAlive() && player.onGround() && !player.isSpectator() && !player.isPassenger() && !player.isInWater() && !player.isInLava() && !player.getAbilities().flying
-            && !patch.getEntityState().inaction() && !patch.isHoldingAny() && !player.isUsingItem() && !FlashHold.isHeld(player);
+            && player.onGround() && isFree(patch);
     }
 
+    /** Can his legs throw him anywhere now? On the ground, or off the air ({@link AirPushes}). */
+    public static boolean isFree(PlayerPatch<?> patch) {
+        Player player = patch.getOriginal();
+        return player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.isInWater() && !player.isInLava() && !player.getAbilities().flying
+            && !player.isFallFlying() && !player.onClimbable() && !patch.getEntityState().inaction() && !patch.isHoldingAny() && !player.isUsingItem() && !FlashHold.isHeld(player);
+    }
+
+    /**
+     * Client. Could a push off the air come now, as far as this side knows it ({@link AirPushes})? A press the server would refuse should reach the game.
+     *
+     * @param hasJustJumped the word of the server on this jump may still be on its way
+     */
+    public static boolean couldPush(PlayerPatch<?> patch, boolean hasJustJumped) {
+        Player player = patch.getOriginal();
+        return !player.onGround() && isFree(patch) && (pushesLeft(player) > 0
+            || hasJustJumped && AirPushes.most() > 0 && EnergySkill.CURSED_JUMP.has(player) && AirPushes.seemsPayable(player));
+    }
+
+    /** In each of the three crouches: the first one, the one with the hand at an enemy above, and the one after that. */
     public static boolean isCharging(LivingEntityPatch<?> patch) {
-        return isPlaying(patch, SorceryBodyClips.JUMP_CHARGE);
+        return isPlaying(patch, SorceryBodyClips.JUMP_CHARGE) || isPlaying(patch, SorceryBodyClips.JUMP_CHARGE_AIMED) || isPlaying(patch, SorceryBodyClips.JUMP_CHARGE_ON);
+    }
+
+    /** On every client, for every player: how many pushes off the air he could make now. 0 on the ground, while his skill key is up, and when he is not free or his energy does not pay for one. */
+    public static int pushesLeft(Player player) {
+        return SorceryPlayers.view(player).jump().pushesLeft();
+    }
+
+    /** On every client, for every player: the enemy he would jump at if he let go now, or whom he flies at. */
+    @Nullable
+    public static LivingEntity aimsAt(Player player) {
+        return player.level().getEntity(SorceryPlayers.view(player).jump().aimsAt()) instanceof LivingEntity enemy ? enemy : null;
     }
 
     /** From the push to the ground again, as long as he does nothing else: a blow in the air has its own clip. */
     public static boolean isInTheAir(LivingEntityPatch<?> patch) {
-        return isPlaying(patch, SorceryBodyClips.JUMP);
+        return isPlaying(patch, SorceryBodyClips.JUMP) || isPlaying(patch, SorceryBodyClips.AIR_PUSH_RIGHT) || isPlaying(patch, SorceryBodyClips.AIR_PUSH_LEFT)
+            || isPlaying(patch, SorceryBodyClips.JUMP_AT_ENEMY);
     }
 
     /** Client. Is the body still the one of the jump? Down again it is not, even before the server has said that he lands. */
     public static boolean keepsItsPose(LivingEntityPatch<?> patch) {
-        return isInTheAir(patch) && (!patch.getOriginal().onGround() || patch.getAnimator().getPlayerFor(null).getElapsedTime() < LEAVES_BY);
+        boolean fromTheGround = isPlaying(patch, SorceryBodyClips.JUMP) || isPlaying(patch, SorceryBodyClips.JUMP_AT_ENEMY);
+        return isInTheAir(patch) && (!patch.getOriginal().onGround() || fromTheGround && patch.getAnimator().getPlayerFor(null).getElapsedTime() < LEAVES_BY);
     }
 
     /**
@@ -114,9 +158,12 @@ public final class CursedJump {
      */
     public static double chargeShown(PlayerPatch<?> patch, float partialTick) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
-        double seconds = playing.getAnimation().get().isLinkAnimation() ? 0.0
-            : CursedJumpAnimation.BLENDS_IN + Mth.lerp(partialTick, playing.getPrevElapsedTime(), playing.getElapsedTime());
+        boolean blends = playing.getAnimation().get().isLinkAnimation();
+        double played = Mth.lerp(partialTick, playing.getPrevElapsedTime(), playing.getElapsedTime());
         SorceryView view = SorceryPlayers.view(patch.getOriginal());
+        double seconds = isPlaying(patch, SorceryBodyClips.JUMP_CHARGE) ? blends ? 0.0 : CursedJumpAnimation.BLENDS_IN + played
+            // In the other two crouches he has charged a part before.
+            : view.jump().chargedBefore() + (blends ? 0.0 : CursedJumpAnimation.TURNS_TO_HIM) + played;
         double payable = view.own().isEmpty() ? 1.0 : CursedJumpRules.payable(pricesIn(view.cursedEnergy()), SorceryConfig.ENERGY_SKILLS.cursedJumpLeastPrice.get());
         return Math.clamp(payable, 0.0, chargeAfter(seconds));
     }
@@ -176,8 +223,18 @@ public final class CursedJump {
             patch.playAnimationSynchronized(SorceryBodyClips.JUMP_LAND, 0.0F);
             return;
         }
+        JumpAtEnemy.isDecided(player, state, highest(charge));
         state.letsGo(charge);
-        patch.playAnimationSynchronized(SorceryBodyClips.JUMP, 0.0F);
+        patch.playAnimationSynchronized(state.aimsAt() == JumpShown.NOBODY ? SorceryBodyClips.JUMP : SorceryBodyClips.JUMP_AT_ENEMY, 0.0F);
+    }
+
+    /** How high this charge takes him, in blocks. */
+    private static double highest(double charge) {
+        return CursedJumpRules.height(charge, SorceryConfig.ENERGY_SKILLS.cursedJumpLowestBlocks.get(), SorceryConfig.ENERGY_SKILLS.cursedJumpHighestBlocks.get());
+    }
+
+    private static float secondsOf(CursedJumpState state) {
+        return state.ticks() / (float) CeTuning.TICKS_PER_SECOND;
     }
 
     /** The push is over: his feet leave the ground. Called by the clip. */
@@ -187,12 +244,25 @@ public final class CursedJump {
         if (state.phase() != Phase.FLIES) {
             return;
         }
-        double height = CursedJumpRules.height(state.charge(), SorceryConfig.ENERGY_SKILLS.cursedJumpLowestBlocks.get(), SorceryConfig.ENERGY_SKILLS.cursedJumpHighestBlocks.get());
-        Vec3 ahead = Vec3.directionFromRotation(0.0F, player.getYRot()).scale(SorceryConfig.ENERGY_SKILLS.cursedJumpAhead.get());
+        double height = highest(state.charge());
+        state.pushes().jumps();
+        if (state.aimsAt() == JumpShown.NOBODY) {
+            Vec3 ahead = Vec3.directionFromRotation(0.0F, player.getYRot()).scale(SorceryConfig.ENERGY_SKILLS.cursedJumpAhead.get());
+            player.setDeltaMovement(ahead.x, CursedJumpRules.speedFor(height), ahead.z);
+            state.leaves(player.getY(), height);
+        } else {
+            Optional<Vec3> atHim = JumpAtEnemy.leaves(patch, state, height);
+            if (atHim.isEmpty()) {
+                // He is gone, or something stands in the way now: the same push, up. Its clip comes back here.
+                state.letsGo(state.charge());
+                state.aimsAt(JumpShown.NOBODY, 0.0F);
+                patch.playAnimationSynchronized(SorceryBodyClips.JUMP, 0.0F);
+                return;
+            }
+            player.setDeltaMovement(atHim.get());
+        }
         FloorWave.crack(player, player.position(), LEAVES_CRACKS + CHARGE_ADDS * state.charge());
-        player.setDeltaMovement(ahead.x, CursedJumpRules.speedFor(height), ahead.z);
         player.hasImpulse = true;
-        state.leaves(player.getY(), height);
         tellHisClient(player);
         SpecialFx.leapsUp(player);
         EnergyVoice.pushesOff(player, CursedJumpRules.pushVolume(state.charge()), CursedJumpRules.pushPitch(state.charge()));
@@ -200,7 +270,7 @@ public final class CursedJump {
     }
 
     /** At once: the game's own mark ({@code hurtMarked}) sends the speed after the server has taken a tick of gravity from it, a fifth of the height. */
-    private static void tellHisClient(ServerPlayer player) {
+    static void tellHisClient(ServerPlayer player) {
         player.connection.send(new ClientboundSetEntityMotionPacket(player));
     }
 
@@ -210,12 +280,21 @@ public final class CursedJump {
             return;
         }
         CursedJumpState state = state(player);
-        CursedJumpFall.tick(player, state);
+        boolean caught = player.isInWater() || player.onClimbable() || player.isPassenger() || player.isFallFlying() || player.getAbilities().flying;
+        CursedJumpFall.tick(player, state, caught);
+        state.pushes().tick(player.onGround(), caught);
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-        if (state.phase() == Phase.NONE || patch == null) {
+        if (patch == null) {
             return;
         }
-        state.tick();
+        if (state.phase() == Phase.NONE) {
+            if (state.aimsAt() != JumpShown.NOBODY && !isPlaying(patch, SorceryBodyClips.JUMP_AT_ENEMY_BLOW)) {
+                // The blow at its end was broken off.
+                state.ends();
+            }
+            return;
+        }
+        state.tick(player.onGround());
         if (state.phase() == Phase.CHARGES) {
             if (!isCharging(patch)) {
                 ends(player, state, "broken off, nothing is paid");
@@ -223,14 +302,37 @@ public final class CursedJump {
                 letGo(player);
             } else {
                 cracksTheGround(player, state);
+                looksUp(patch, state);
             }
         } else if (!isInTheAir(patch)) {
             // A blow, a special or a dodge in the air has its own movement.
             state.ends();
+        } else if (isPlaying(patch, SorceryBodyClips.JUMP_AT_ENEMY) && JumpAtEnemy.arrives(patch, state)) {
+            state.strikes();
         } else if (state.hasLanded(player.onGround())) {
             state.ends();
             patch.playAnimationSynchronized(SorceryBodyClips.JUMP_LAND, 0.0F);
         }
+    }
+
+    /** Down in the crouch he looks for an enemy who stands higher. */
+    private static void looksUp(ServerPlayerPatch patch, CursedJumpState state) {
+        float seconds = secondsOf(state);
+        double charge = Math.min(charged(state), CursedJumpRules.payable(pricesIn(SorceryPlayers.get(patch.getOriginal()).getCursedEnergy()), SorceryConfig.ENERGY_SKILLS.cursedJumpLeastPrice.get()));
+        if (seconds >= CursedJumpAnimation.SINKS && charge >= 0.0) {
+            JumpAtEnemy.looksForOne(patch, state, highest(charge), seconds);
+        }
+    }
+
+    /** Server. What everybody sees of his jump beside the clip. */
+    public static JumpShown shown(ServerPlayer player) {
+        if (!player.hasData(SorceryAttachments.CURSED_JUMP)) {
+            return JumpShown.NONE;
+        }
+        CursedJumpState state = state(player);
+        // The bar at his own crosshair needs the charge also when nobody sees him.
+        return ChargeEffects.hidden(player) ? new JumpShown(0, JumpShown.NOBODY, state.chargedBefore())
+            : new JumpShown(AirPushes.left(player, state), state.aimsAt(), state.chargedBefore());
     }
 
     private static void cracksTheGround(ServerPlayer player, CursedJumpState state) {
@@ -252,7 +354,7 @@ public final class CursedJump {
         FightLog.note(player, "Cursed jump: " + why + ".");
     }
 
-    private static CursedJumpState state(ServerPlayer player) {
+    static CursedJumpState state(ServerPlayer player) {
         return player.getData(SorceryAttachments.CURSED_JUMP);
     }
 

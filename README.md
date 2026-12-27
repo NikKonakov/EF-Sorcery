@@ -120,7 +120,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── cemoves/                     # CE Guard with its parry and the locked guard slot, the bare-hand guard, the dash out of a block
 ├── cooldown/                    # everything of a player that has to wait, in one list: for the icons, the test panel and the switch "No cooldowns"
 ├── defense/                     # block, parry, counter, dash and dodge of each bare-hand fighting style
-├── energy/                      # the skills of cursed energy: what the violet bar is spent on, one class for each (Outburst, Thorns, Break free, Quick legs, Ricochet, Pierce, Rubble, Rebound, Borrowed time; and the Redirect, kept as an idea and off)
+├── energy/                      # the skills of cursed energy: what the violet bar is spent on, one class for each (Outburst, Thorns, Break free, Quick legs, Ricochet, Pierce, Rubble, Rebound, Borrowed time, the Cursed jump with its pushes off the air and the jump at an enemy; and the Redirect, kept as an idea and off)
 ├── stance/                      # the battle-mode stance
 ├── dummy/                       # the training dummies of the development run: the endless one, the two that can die, each also as one that can be thrown, and the one that shoots
 ├── testui/                      # debug mode and the test panel's rows (server side)

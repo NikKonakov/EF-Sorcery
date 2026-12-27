@@ -1,7 +1,9 @@
 package com.sorcery.epicfightsorcery.registry;
 
+import com.sorcery.epicfightsorcery.energy.AirPushes;
 import com.sorcery.epicfightsorcery.energy.CursedJump;
 import com.sorcery.epicfightsorcery.energy.CursedJumpAnimation;
+import com.sorcery.epicfightsorcery.energy.JumpAtEnemy;
 import com.sorcery.epicfightsorcery.energy.RubbleAnimation;
 import com.sorcery.epicfightsorcery.energy.RubbleForm;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
@@ -35,11 +37,22 @@ public final class SorceryBodyClips {
     public static AnimationAccessor<CursedJumpAnimation> JUMP_CHARGE;
     public static AnimationAccessor<CursedJumpAnimation> JUMP;
     public static AnimationAccessor<CursedJumpAnimation> JUMP_LAND;
+    /** The crouch with the hand at an enemy above him, and the one he goes back into when there is none any more. */
+    public static AnimationAccessor<CursedJumpAnimation> JUMP_CHARGE_AIMED;
+    public static AnimationAccessor<CursedJumpAnimation> JUMP_CHARGE_ON;
+    /** The jump at that enemy ({@code energy/JumpAtEnemy}), and the blow at its end. */
+    public static AnimationAccessor<CursedJumpAnimation> JUMP_AT_ENEMY;
+    public static AnimationAccessor<CursedJumpAnimation> JUMP_AT_ENEMY_BLOW;
+    /** One push off the air with each leg ({@code energy/AirPushes}). */
+    public static AnimationAccessor<CursedJumpAnimation> AIR_PUSH_RIGHT;
+    public static AnimationAccessor<CursedJumpAnimation> AIR_PUSH_LEFT;
 
-    /** Seconds the body takes from one picture of the jump into the next. */
-    private static final float JUMP_BLEND = 0.05F;
     /** So long the clip of the charge is; after that he stands up and has paid nothing. */
     private static final float JUMP_WAITS = 5.0F;
+    /** Longer than any flight at an enemy. */
+    private static final float FLIES_AT_HIM = 2.6F;
+    /** So long he stands bound after the start of the blow, hit or not: about a third of a second behind the fist. */
+    private static final float BLOW_BINDS = 0.50F;
 
     /** Seconds the body takes from however he lies into the first picture, which lies flat. */
     private static final float KIP_UP_BLEND = 0.05F;
@@ -74,8 +87,16 @@ public final class SorceryBodyClips {
 
     /** Called once, after every other clip, for the same reason. */
     static void buildJump(AnimationBuilder builder) {
-        JUMP_CHARGE = builder.nextAccessor("biped/skill/energy_b_jump_charge", clip -> new CursedJumpAnimation(clip, CursedJumpAnimation.BLENDS_IN, JUMP_WAITS, null));
-        JUMP = builder.nextAccessor("biped/skill/energy_b_jump", clip -> new CursedJumpAnimation(clip, JUMP_BLEND, CursedJumpAnimation.PUSHES, CursedJump::leavesTheGround));
-        JUMP_LAND = builder.nextAccessor("biped/skill/energy_b_jump_land", clip -> new CursedJumpAnimation(clip, JUMP_BLEND, 0.0F, null));
+        JUMP_CHARGE = builder.nextAccessor("biped/skill/energy_b_jump_charge", clip -> new CursedJumpAnimation(clip, CursedJumpAnimation.BLENDS_IN, JUMP_WAITS, 0.0F, null));
+        JUMP = builder.nextAccessor("biped/skill/energy_b_jump", clip -> new CursedJumpAnimation(clip, CursedJumpAnimation.GOES_OVER, CursedJumpAnimation.PUSHES, CursedJumpAnimation.PUSHES, CursedJump::leavesTheGround));
+        JUMP_LAND = builder.nextAccessor("biped/skill/energy_b_jump_land", clip -> new CursedJumpAnimation(clip, CursedJumpAnimation.GOES_OVER, 0.0F, 0.0F, null));
+        JUMP_CHARGE_AIMED = builder.nextAccessor("biped/skill/energy_b_jump_charge_aimed", clip -> new CursedJumpAnimation(clip, CursedJumpAnimation.TURNS_TO_HIM, JUMP_WAITS, 0.0F, null));
+        JUMP_CHARGE_ON = builder.nextAccessor("biped/skill/energy_b_jump_charge_on", clip -> new CursedJumpAnimation(clip, CursedJumpAnimation.TURNS_TO_HIM, JUMP_WAITS, 0.0F, null));
+        JUMP_AT_ENEMY = builder.nextAccessor("biped/skill/energy_b_jump_at_enemy",
+            clip -> new CursedJumpAnimation(clip, CursedJumpAnimation.GOES_OVER, FLIES_AT_HIM, CursedJumpAnimation.PUSHES, CursedJump::leavesTheGround).staysTurned());
+        JUMP_AT_ENEMY_BLOW = builder.nextAccessor("biped/skill/energy_b_jump_at_enemy_blow",
+            clip -> new CursedJumpAnimation(clip, CursedJumpAnimation.GOES_OVER, BLOW_BINDS, CursedJumpAnimation.FIST_MEETS, JumpAtEnemy::strikes).staysTurned());
+        AIR_PUSH_RIGHT = builder.nextAccessor("biped/skill/energy_b_air_push_right", clip -> new CursedJumpAnimation(clip, CursedJumpAnimation.GOES_OVER, 0.0F, CursedJumpAnimation.MEETS_THE_AIR, AirPushes::meetsTheAir));
+        AIR_PUSH_LEFT = builder.nextAccessor("biped/skill/energy_b_air_push_left", clip -> new CursedJumpAnimation(clip, CursedJumpAnimation.GOES_OVER, 0.0F, CursedJumpAnimation.MEETS_THE_AIR, AirPushes::meetsTheAir));
     }
 }

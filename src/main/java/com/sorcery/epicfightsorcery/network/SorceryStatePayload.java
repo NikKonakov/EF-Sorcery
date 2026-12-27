@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.EnergyShown;
 import com.sorcery.epicfightsorcery.data.FlashShown;
+import com.sorcery.epicfightsorcery.data.JumpShown;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPath;
 import com.sorcery.epicfightsorcery.data.SorceryView;
@@ -58,6 +59,13 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             buffer.writeVarInt(zone.whole());
         }
         buffer.writeBoolean(view.skillKey());
+        JumpShown jump = view.jump();
+        buffer.writeBoolean(!jump.equals(JumpShown.NONE));
+        if (!jump.equals(JumpShown.NONE)) {
+            buffer.writeVarInt(jump.pushesLeft());
+            buffer.writeInt(jump.aimsAt());
+            buffer.writeFloat(jump.chargedBefore());
+        }
         // The two parts for the player's own client are optional: one boolean each says whether it follows.
         buffer.writeBoolean(view.own().isPresent());
         if (view.own().isPresent()) {
@@ -107,6 +115,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         FlashShown flashShown = buffer.readEnum(FlashShown.class);
         ZoneView zone = buffer.readBoolean() ? new ZoneView(buffer.readVarLong(), buffer.readVarLong(), buffer.readVarInt()) : ZoneView.NONE;
         boolean skillKey = buffer.readBoolean();
+        JumpShown jump = buffer.readBoolean() ? new JumpShown(buffer.readVarInt(), buffer.readInt(), buffer.readFloat()) : JumpShown.NONE;
         Optional<SorceryView.Own> own = buffer.readBoolean()
             // Java works arguments out from left to right, so they are read in the order they were written.
             ? Optional.of(new SorceryView.Own(buffer.readFloat(), buffer.readFloat(), buffer.readBoolean(),
@@ -128,7 +137,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             progress = Optional.of(new SorceryView.Progress(steps, new LinkedHashSet<>(featList), relicEaten, pathChosen,
                 unseenProgress, awakeningUnseen, style));
         }
-        return new SorceryStatePayload(entityId, new SorceryView(path, stage, divergentFist, fightingStyle, styleStep, entry, energy, flashShown, zone, skillKey, own, progress));
+        return new SorceryStatePayload(entityId, new SorceryView(path, stage, divergentFist, fightingStyle, styleStep, entry, energy, flashShown, zone, skillKey, jump, own, progress));
     }
 
     @Override

@@ -125,6 +125,10 @@ final class TestTools {
                 forSorcerers(serverSwitch("Cursed sprint", TestSwitch.CURSED_RUN)),
                 forSorcerers(serverSwitch("Cursed jump", TestSwitch.CURSED_JUMP)),
                 forSorcerers(serverSwitch("Soft landing", TestSwitch.SOFT_LANDING))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Air pushes", TestSwitch.AIR_PUSHES)),
+                forSorcerers(serverSwitch("Push stops fall", TestSwitch.PUSH_STOPS_FALL)),
+                forSorcerers(serverSwitch("Jump at enemy", TestSwitch.JUMP_AT_ENEMY))))
             .row("Rubble", List.of(
                 forSorcerers(serverSwitch("Rubble", TestSwitch.RUBBLE)),
                 forSorcerers(serverSwitch("Big chunk", TestSwitch.RUBBLE_CHUNK))))

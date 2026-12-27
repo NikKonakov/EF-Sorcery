@@ -27,8 +27,10 @@ import com.sorcery.epicfightsorcery.entity.RubbleStone;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
+import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.ZoneGlideRules;
 import com.sorcery.epicfightsorcery.weapon.WeaponKind;
 import java.util.List;
@@ -56,6 +58,7 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
+import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.client.camera.EpicFightCameraAPI;
 import yesman.epicfight.api.client.input.action.EpicFightInputAction;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
@@ -427,6 +430,14 @@ final class ClientCheckStory {
     private static final double A_HIGH_JUMP = 5.6;
     /** So high the lowest one takes him at least. */
     private static final double A_LOW_JUMP = 2.6;
+    /** Higher than a plain jump, and higher than a plain jump with one push off the air. */
+    private static final double ONE_PUSH_UP = 1.8;
+    private static final double TWO_PUSHES_UP = 2.8;
+    /** A ledge three blocks high, and an enemy on it. */
+    private static final String A_LEDGE = "fill -2 -60 4 3 -58 9 minecraft:%s";
+    private static final double ON_THE_LEDGE = 2.9;
+    private static final double ENEMY_ON_IT = 5.5;
+    private static final float LOOKS_UP_AT_HIM = -25.0F;
     /** Blocks a tick downwards at which Epic Fight takes him for somebody who falls. */
     private static final double A_FAST_FALL = 0.45;
     /** Higher than any jump without energy. */
@@ -444,6 +455,8 @@ final class ClientCheckStory {
         spendingIsSeen();
         energyBlock();
         cursedJump();
+        airPushes();
+        jumpAtEnemy();
         pierce();
         rubble("rubble");
         check.command("sorcery test chunk");
@@ -550,6 +563,63 @@ final class ClientCheckStory {
         check.letGo(GAME.options.keyUp);
         check.letGo(SkillKeyClient.KEY);
         check.pause(2 * SECOND);
+    }
+
+    private static boolean plays(AnimationAccessor<? extends StaticAnimation> clip) {
+        return SpecialMoves.isPlaying(EpicFightCapabilities.getCachedLocalPlayerPatch(), clip.registryName().toString());
+    }
+
+    /** A plain jump and two pushes off the air, one with each leg, with the real keys: a new press of the jump key each time. */
+    private void airPushes() {
+        stands(0);
+        check.hold(SkillKeyClient.KEY);
+        // Slow ticks: a picture takes some frames.
+        check.command("tick rate 5");
+        check.tap(GAME.options.keyJump);
+        check.until("a tap is the plain jump, and two pushes are left", SECOND, () -> !GAME.player.onGround() && CursedJump.pushesLeft(GAME.player) == 2);
+        check.until("the plain jump is over its top", SECOND, () -> GAME.player.getDeltaMovement().y < 0.0);
+        check.hold(GAME.options.keyJump);
+        check.until("the first push", SECOND, () -> plays(SorceryBodyClips.AIR_PUSH_RIGHT) && GAME.player.getDeltaMovement().y > 0.2);
+        check.pictures("air-push-right-leg");
+        check.letGo(GAME.options.keyJump);
+        check.until("the first push lifts him, and one is left", SECOND, () -> GAME.player.getY() > FLOOR + ONE_PUSH_UP && CursedJump.pushesLeft(GAME.player) == 1);
+        check.hold(GAME.options.keyJump);
+        check.until("the second push", SECOND, () -> plays(SorceryBodyClips.AIR_PUSH_LEFT) && GAME.player.getDeltaMovement().y > 0.2);
+        check.pictures("air-push-left-leg");
+        check.letGo(GAME.options.keyJump);
+        check.until("the second push lifts him higher, and none is left", SECOND, () -> GAME.player.getY() > FLOOR + TWO_PUSHES_UP && CursedJump.pushesLeft(GAME.player) == 0);
+        check.until("he is down again", 3 * SECOND, () -> GAME.player.onGround());
+        check.command("tick rate 20");
+        check.letGo(SkillKeyClient.KEY);
+        check.pause(2 * SECOND);
+    }
+
+    /** With an enemy on a ledge at the crosshair the cursed jump takes him there, and he strikes once. */
+    private void jumpAtEnemy() {
+        check.command(A_LEDGE.formatted("stone"));
+        meets(ENEMY.formatted(ENEMY_ON_IT).replace(" -60 ", " -57 "));
+        check.command("tp @s " + FEET + " 0 " + LOOKS_UP_AT_HIM);
+        check.run("looks up at him", () -> EpicFightCameraAPI.getInstance().setCameraRotations(LOOKS_UP_AT_HIM, 0.0F, true));
+        check.run("remembers his health", this::remember);
+        check.hold(SkillKeyClient.KEY);
+        check.hold(GAME.options.keyJump);
+        check.until("he means the enemy on the ledge", 2 * SECOND, () -> CursedJump.aimsAt(GAME.player) != null && plays(SorceryBodyClips.JUMP_CHARGE_AIMED));
+        check.pause(SECOND / 2);
+        check.pictures("jump-at-enemy-charged");
+        check.command("tick rate 5");
+        check.letGo(GAME.options.keyJump);
+        check.until("he flies at him", SECOND, () -> plays(SorceryBodyClips.JUMP_AT_ENEMY) && GAME.player.getY() > FLOOR + ON_THE_LEDGE);
+        check.pictures("jump-at-enemy-flies");
+        check.until("his fist meets him", 2 * SECOND, this::isStruck);
+        check.pictures("jump-at-enemy-strikes");
+        check.until("he stands on the ledge", SECOND, () -> GAME.player.onGround() && GAME.player.getY() > FLOOR + ON_THE_LEDGE);
+        check.command("tick rate 20");
+        check.letGo(SkillKeyClient.KEY);
+        check.pause(SECOND);
+        stands(0);
+        check.command(CLEAR);
+        check.command(A_LEDGE.formatted("air"));
+        check.pause(SECOND);
     }
 
     private void pierce() {

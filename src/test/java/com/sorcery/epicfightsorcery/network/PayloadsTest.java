@@ -117,7 +117,7 @@ class PayloadsTest {
             CooldownsPayload.STREAM_CODEC),
         new Sent<>(new CooldownsPayload(Map.of()), CooldownsPayload.STREAM_CODEC),
         new Sent<>(new SkillKeyPayload(true), SkillKeyPayload.STREAM_CODEC),
-        new Sent<>(new CursedJumpPayload(true), CursedJumpPayload.STREAM_CODEC),
+        new Sent<>(new CursedJumpPayload(CursedJumpPayload.Keys.IN_THE_AIR, 1.0F, -0.7F), CursedJumpPayload.STREAM_CODEC),
         new Sent<>(new FeintPayload(), FeintPayload.STREAM_CODEC),
         new Sent<>(new ChoosePathPayload(SorceryPath.SORCERER), ChoosePathPayload.STREAM_CODEC),
         new Sent<>(new ChooseStylePayload(FightingStyle.BRACED), ChooseStylePayload.STREAM_CODEC),

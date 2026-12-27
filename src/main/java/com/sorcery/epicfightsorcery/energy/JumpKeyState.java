@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.energy;
 /**
  * The jump key on the player's own client while his skill key is on: a tap is the plain jump, held it charges the cursed one ({@link CursedJump}). Which of the
  * two it is shows only after a moment, so the plain jump comes when the key is let go. Two keys that go down together never do so in the same tick: if the jump key
- * was a little sooner, he jumps and charges when he stands again. Without the skill key nothing here touches the jump. Plain Java.
+ * was a little sooner, he jumps and charges when he stands again. In the air a new press with the skill key is a push off it ({@link AirPushes}). Without the skill key nothing here touches the jump. Plain Java.
  */
 public final class JumpKeyState {
 
@@ -21,7 +21,9 @@ public final class JumpKeyState {
         /** Hold back, and the server hears that he charges. */
         CHARGE,
         /** Hold back, and the server hears that he lets go. */
-        LET_GO
+        LET_GO,
+        /** Hold back, and the server hears that he pushes himself off the air. */
+        PUSH
     }
 
     private enum Phase { NONE, WAITS, CHARGES, SPENT }
@@ -40,15 +42,22 @@ public final class JumpKeyState {
      * @param down  the jump key is down
      * @param skill the skill key is on
      * @param may   a charge could begin now: he stands on the ground, is free and has the energy
+     * @param air   a push off the air could come now: he is in the air after a jump, is free and has the energy
      */
-    public Now tick(boolean down, boolean skill, boolean may) {
-        this.sincePressed = down && !this.wasDown ? 0 : Math.min(this.sincePressed + 1, TAP + 1);
+    public Now tick(boolean down, boolean skill, boolean may, boolean air) {
+        boolean pressed = down && !this.wasDown;
+        this.sincePressed = pressed ? 0 : Math.min(this.sincePressed + 1, TAP + 1);
         boolean oneCameDown = down && skill && !(this.wasDown && this.wasSkill);
         this.together = down && skill && (this.together || oneCameDown && this.sincePressed <= TAP);
         this.wasDown = down;
         this.wasSkill = skill;
         switch (this.phase) {
             case NONE -> {
+                if (air && pressed && skill) {
+                    // This press is used up: held on it neither charges when he lands nor opens wings.
+                    this.phase = Phase.SPENT;
+                    return Now.PUSH;
+                }
                 if (!this.together || !may) {
                     return Now.AS_PRESSED;
                 }
@@ -79,7 +88,7 @@ public final class JumpKeyState {
                 return Now.LET_GO;
             }
             case SPENT -> {
-                // He let the skill key go first. The jump has been made, so the key that is still down is not another one.
+                // He let the skill key go first, or it was a push. The jump has been made, so the key that is still down is not another one.
                 if (!down) {
                     this.phase = Phase.NONE;
                 }

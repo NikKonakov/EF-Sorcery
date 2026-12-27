@@ -79,6 +79,16 @@ public enum TestDial {
         Unit.SECONDS, () -> List.of(SorceryConfig.ENERGY_SKILLS.cursedJumpFullSeconds), 0.2, 3.0, 0.1),
     JUMP_PRICE("jumpprice", "Cursed jump price", "How much energy the cursed jump takes. x1 = a quarter of the bar for a full charge, a tenth for the shortest",
         Unit.TIMES, () -> List.of(SorceryConfig.ENERGY_SKILLS.cursedJumpPrice), 0.0, 2.0, 0.1),
+    PUSH_COUNT("pushes", "Air pushes, how many", "How many times you can push yourself off the air in one jump. Part of the cursed jump",
+        Unit.COUNT, () -> List.of(SorceryConfig.ENERGY_SKILLS.airPushesMost), 0.0, 5.0, 1.0),
+    PUSH_HEIGHT("pushhigh", "Air push height", "How much higher one push off the air takes you. A plain jump is one and a quarter",
+        Unit.BLOCKS, () -> List.of(SorceryConfig.ENERGY_SKILLS.airPushBlocks), 0.4, 4.0, 0.2),
+    PUSH_PRICE("pushprice", "Air push price", "How much energy one push off the air takes. x1 = a tenth of the bar",
+        Unit.TIMES, () -> List.of(SorceryConfig.ENERGY_SKILLS.airPushPrice), 0.0, 3.0, 0.25),
+    AIM_BLOCKS("aimblocks", "Jump at an enemy, from", "How far away an enemy above you may stand for the cursed jump to take you to him",
+        Unit.BLOCKS, () -> List.of(SorceryConfig.ENERGY_SKILLS.jumpAtEnemyBlocks), 2.0, 12.0, 0.5),
+    AIM_WIDTH("aimwidth", "Jump at an enemy, aim", "How near to the crosshair he has to be. x1 = about a body's width at five blocks, to either side",
+        Unit.TIMES, () -> List.of(SorceryConfig.ENERGY_SKILLS.jumpAtEnemyDegrees), 0.25, 3.0, 0.25),
     TIMED_HIT("timed", "Timed hit time", "How long after the fist touches a tap of the energy key still makes a timed hit. Step Mastery only",
         Unit.SECONDS, () -> List.of(SorceryConfig.TIMED_HIT.tapSeconds), 0.0, 0.5, 0.05),
     ZONE_SIZE("zone", "Zone size", "How far round you the Zone reaches",
@@ -99,7 +109,7 @@ public enum TestDial {
 
     /** What the number counts. */
     private enum Unit {
-        SECONDS(" s"), BLOCKS(" blocks"), DEGREES(" degrees"),
+        SECONDS(" s"), BLOCKS(" blocks"), DEGREES(" degrees"), COUNT(""),
         /** How many times the usual number, for settings that differ from each other. */
         TIMES("");
 

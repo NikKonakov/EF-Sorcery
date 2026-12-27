@@ -17,6 +17,8 @@ public final class CursedJumpRules {
     private static final double QUIETEST_PUSH = 0.3;
     private static final double HIGHEST_PUSH = 1.25;
     private static final double LOWEST_PUSH = 0.8;
+    /** How high a plain jump goes. */
+    static final double PLAIN_JUMP = 1.25;
 
     /**
      * @param seconds since he began to go down into the crouch
@@ -87,9 +89,15 @@ public final class CursedJumpRules {
         return (float) (HIGHEST_PUSH + (LOWEST_PUSH - HIGHEST_PUSH) * Math.clamp(charge, 0.0, 1.0));
     }
 
+    /** What is left of a speed straight up, or down, one tick later. */
+    static double nextTick(double speed) {
+        return (speed - GRAVITY) * DRAG;
+    }
+
+    /** With this speed straight up, in blocks a tick, a body still comes so many blocks higher. */
     static double heightOf(double speed) {
         double height = 0.0;
-        for (double up = speed; up > 0.0; up = (up - GRAVITY) * DRAG) {
+        for (double up = speed; up > 0.0; up = nextTick(up)) {
             height += up;
         }
         return height;

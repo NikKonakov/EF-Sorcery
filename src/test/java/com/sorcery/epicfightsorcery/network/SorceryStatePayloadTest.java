@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.EnergyShown;
 import com.sorcery.epicfightsorcery.data.FlashShown;
+import com.sorcery.epicfightsorcery.data.JumpShown;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.StyleStep;
@@ -108,15 +109,17 @@ class SorceryStatePayloadTest {
     void theStanceAndTheFightArriveInTheirOwnPlaces() {
         SorceryView view = mixedData().toUpdate();
 
-        SorceryView inStance = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(2, EnergyShown.SPECIAL, false, true))).view();
+        SorceryView inStance = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(2, EnergyShown.SPECIAL, false, true, new JumpShown(2, 41, 0.55F)))).view();
         assertTrue(inStance.inStance());
         assertEquals(2, inStance.entry());
         assertFalse(inStance.inCombat());
         assertTrue(inStance.skillKey());
-        SorceryView inCombat = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(0, EnergyShown.NONE, true, false))).view();
+        assertEquals(new JumpShown(2, 41, 0.55F), inStance.jump());
+        SorceryView inCombat = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(0, EnergyShown.NONE, true, false, JumpShown.NONE))).view();
         assertFalse(inCombat.inStance());
         assertTrue(inCombat.inCombat());
         assertFalse(inCombat.skillKey());
+        assertEquals(JumpShown.NONE, inCombat.jump());
         assertEquals(42.0F, inCombat.cursedEnergy());
         assertEquals(0.75F, inCombat.focus());
     }
@@ -128,7 +131,7 @@ class SorceryStatePayloadTest {
         SorceryView view = mixedData().toUpdate().withFlash(flash, FlashShown.ALWAYS, new ZoneView(1250L, 1110L, 140));
 
         assertEquals(flash, throughTheWire(new SorceryStatePayload(7, view)).view().flash());
-        assertEquals(flash, throughTheWire(new SorceryStatePayload(7, view.withUnsaved(2, EnergyShown.NONE, true, false))).view().flash(),
+        assertEquals(flash, throughTheWire(new SorceryStatePayload(7, view.withUnsaved(2, EnergyShown.NONE, true, false, JumpShown.NONE))).view().flash(),
             "the stance and the fight leave the gauge as it is");
         SorceryView seenByOthers = throughTheWire(new SorceryStatePayload(7, view.forWatchers())).view();
         assertEquals(FlashShown.ALWAYS, seenByOthers.flashShown(), "the bolts on his fists everybody sees");

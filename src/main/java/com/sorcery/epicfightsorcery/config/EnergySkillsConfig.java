@@ -90,6 +90,19 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue cursedJumpHighestBlocks;
     public final ModConfigSpec.DoubleValue cursedJumpAhead;
     public final ModConfigSpec.BooleanValue cursedJumpSoftLanding;
+    public final ModConfigSpec.BooleanValue airPushesOn;
+    public final ModConfigSpec.DoubleValue airPushesMost;
+    public final ModConfigSpec.DoubleValue airPushPrice;
+    public final ModConfigSpec.DoubleValue airPushBlocks;
+    public final ModConfigSpec.DoubleValue airPushAhead;
+    public final ModConfigSpec.BooleanValue airPushStopsFall;
+    public final ModConfigSpec.BooleanValue jumpAtEnemyOn;
+    public final ModConfigSpec.DoubleValue jumpAtEnemyBlocks;
+    public final ModConfigSpec.DoubleValue jumpAtEnemyHigherBy;
+    public final ModConfigSpec.DoubleValue jumpAtEnemyDegrees;
+    public final ModConfigSpec.DoubleValue jumpAtEnemyPunches;
+    public final ModConfigSpec.DoubleValue jumpAtEnemyStunSeconds;
+    public final ModConfigSpec.DoubleValue jumpAtEnemyPushBlocks;
     public final ModConfigSpec.IntValue borrowedTimeHits;
     public final ModConfigSpec.DoubleValue borrowedTimeSameEnemySeconds;
     public final ModConfigSpec.DoubleValue borrowedTimeHealth;
@@ -358,7 +371,7 @@ public final class EnergySkillsConfig {
         builder.pop();
 
         builder.comment("The cursed jump: with the skill key the jump key is held, and the jump comes when one of the two is let go. The longer it is held,",
-            "the higher the jump and the more it costs. A tap is the plain jump. It strikes nobody and protects from nothing; the ground breaks only in the picture.").push("cursedJump");
+            "the higher the jump and the more it costs. A tap is the plain jump. It protects from nothing; the ground breaks only in the picture.").push("cursedJump");
         cursedJumpOn = file.track(builder
             .comment("true = every Sorcerer has this skill.")
             .define("cursedJumpOn", true));
@@ -385,6 +398,46 @@ public final class EnergySkillsConfig {
             .comment("true = the height this jump gave him does not hurt as he comes down. Of a fall to a lower place only the blocks below the place he jumped from count.",
                 "false = it hurts as any fall.")
             .define("cursedJumpSoftLanding", true));
+        airPushesOn = file.track(builder
+            .comment("true = in the air, after a jump of his own, the jump key with the skill key is a push off the air. A blow that hurts him takes those he has left, the ground gives them back.")
+            .define("airPushesOn", true));
+        airPushesMost = file.track(builder
+            .comment("How many pushes one jump gives. Rounded to a whole number.")
+            .defineInRange("airPushesMost", 2.0, 0.0, 20.0));
+        airPushPrice = file.track(builder
+            .comment("The price of one push, as a share of the full bar: 0.1 = a tenth.")
+            .defineInRange("airPushPrice", 0.1, 0.0, 1.0));
+        airPushBlocks = file.track(builder
+            .comment("How much higher one push takes him, in blocks. A plain jump is 1.25.")
+            .defineInRange("airPushBlocks", 1.2, 0.0, 20.0));
+        airPushAhead = file.track(builder
+            .comment("What a push adds to his speed in the way his movement keys point, in blocks a tick. Nobody gets faster than a sprinting jump by it.")
+            .defineInRange("airPushAhead", 0.1, 0.0, 1.0));
+        airPushStopsFall = file.track(builder
+            .comment("true = a push takes away the fall before it, so a fall from any height is harmless with one push near the floor.",
+                "false = the blocks below the place he jumped from still count.")
+            .define("airPushStopsFall", false));
+        jumpAtEnemyOn = file.track(builder
+            .comment("true = with an enemy who stands higher at the crosshair the cursed jump takes him there, and he strikes once. The blow is one plain punch, and a guard stops it.")
+            .define("jumpAtEnemyOn", true));
+        jumpAtEnemyBlocks = file.track(builder
+            .comment("How far away such an enemy may stand, level, in blocks.")
+            .defineInRange("jumpAtEnemyBlocks", 6.0, 0.0, 16.0));
+        jumpAtEnemyHigherBy = file.track(builder
+            .comment("How much higher his feet have to stand at least, in blocks. At most as high as the charge goes.")
+            .defineInRange("jumpAtEnemyHigherBy", 1.0, 0.0, 16.0));
+        jumpAtEnemyDegrees = file.track(builder
+            .comment("How far from the middle of the crosshair he may be, in degrees.")
+            .defineInRange("jumpAtEnemyDegrees", 12.0, 0.0, 90.0));
+        jumpAtEnemyPunches = file.track(builder
+            .comment("The damage of the blow, in plain punches of the player's fighting style.")
+            .defineInRange("jumpAtEnemyPunches", 1.0, 0.0, 10.0));
+        jumpAtEnemyStunSeconds = file.track(builder
+            .comment("How long the enemy stumbles, in seconds. The stagger is never shorter than its drawing, 0.8.")
+            .defineInRange("jumpAtEnemyStunSeconds", 0.8, 0.0, 10.0));
+        jumpAtEnemyPushBlocks = file.track(builder
+            .comment("How far the enemy steps back, in blocks.")
+            .defineInRange("jumpAtEnemyPushBlocks", 1.0, 0.0, 10.0));
         builder.pop();
         builder.pop();
     }
