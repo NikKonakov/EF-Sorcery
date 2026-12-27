@@ -46,7 +46,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * /sorcery test off                                 test mode and every switch below off
  * /sorcery test reset [player]                      every switch below as usual again; they are kept when the player leaves the world
  * /sorcery test focus|energy|stamina|health|food [player]   that meter never runs out; again to stop, as for every switch
- * /sorcery test cooldowns [player]                  no special has to wait before it can be used again
+ * /sorcery test cooldowns [player]                  no special, dash or dodge has to wait before it can be used again
  * /sorcery test goals [player]                      the book shows the goal of every step of the style ladder
  * /sorcery test voices [player]                     every Cursed mob the player kills says a line
  * /sorcery test perfect [player]                    a dodge at the last moment gives back what it cost; on in the game, off to compare

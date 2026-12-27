@@ -1,6 +1,8 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.defense.DefenseState;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.command.MenuAnswerPayload;
@@ -20,8 +22,8 @@ import com.sorcery.epicfightsorcery.special.LeapsGoOn;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
-import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.KeptSwitches;
+import com.sorcery.epicfightsorcery.testui.RestsOffForTest;
 import com.sorcery.epicfightsorcery.testui.TestDial;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
@@ -117,6 +119,51 @@ public final class TestUiGameTests {
         TestSwitch.OUTBURST.flip(player);
         TestUi.setOn(player, false);
         helper.assertTrue(!TestSwitch.VOICES.isOn(player) && TestSwitch.OUTBURST.isOn(player), "a switch stays as pressed when debug mode goes off");
+        helper.succeed();
+    }
+
+    /**
+     * "No cooldowns" holds for the dash and the dodges too (the author, playing: the setting "does not reach the dashes").
+     * With the switch on, a dash and a dodge that are used up are back as soon as the move itself is over, and not before;
+     * while the second move of the Trickster's pair may still follow, his dodge is not given back; with the switch off
+     * nothing comes back by itself.
+     */
+    @GameTest(template = "empty")
+    public static void withoutCooldownsTheDashAndTheDodgesAreBackAtOnce(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.standIn(helper, "sorcery-test-no-rests");
+        long now = player.level().getGameTime();
+        DefenseState state = player.getData(SorceryAttachments.DEFENSE_STATE);
+        if (SpecialCooldowns.isOffForTest(player)) {
+            SpecialCooldowns.toggleForTest(player);
+        }
+        // A dodge and a dash that ended a tick ago and rest for five seconds.
+        state.begins(now - 10, Long.MIN_VALUE);
+        state.usesDodgeUp(now - 1, 5.0F);
+        state.usesDashUp(now - 1, 5.0F);
+        helper.assertTrue(state.missing(now) == 1 && !state.mayDash(now), "the dodge and the dash were not used up");
+        helper.assertTrue(!RestsOffForTest.givesBack(player) && state.missing(now) == 1 && !state.mayDash(now),
+            "with the switch off a dodge or the dash came back by itself");
+
+        SpecialCooldowns.toggleForTest(player);
+        helper.assertTrue(TestSwitch.NO_COOLDOWNS.isOn(player), "the switch is not on");
+        helper.assertTrue(RestsOffForTest.givesBack(player) && state.missing(now) == 0 && state.mayDash(now),
+            "with No cooldowns on, " + state.missing(now) + " dodge is missing and the dash is " + (state.mayDash(now) ? "there" : "resting"));
+        helper.assertTrue(!RestsOffForTest.givesBack(player), "something came back although nothing was missing");
+
+        // Still in the move: its rest begins in five ticks.
+        state.begins(now, Long.MIN_VALUE);
+        state.usesDodgeUp(now + 5, 5.0F);
+        state.usesDashUp(now + 5, 5.0F);
+        helper.assertTrue(!RestsOffForTest.givesBack(player) && state.missing(now) == 1 && !state.mayDash(now), "a dodge came back in the middle of the dodge");
+        state.comesBack(true, true);
+
+        // The first move of a pair is over, and the second may follow for ten more ticks.
+        state.begins(now - 10, now + 10);
+        state.usesDodgeUp(now - 1, 5.0F);
+        helper.assertTrue(state.maySecond(now) && !RestsOffForTest.givesBack(player) && state.missing(now) == 1,
+            "the dodge came back while the second move of the pair may still follow");
+        state.comesBack(true, true);
+        SpecialCooldowns.toggleForTest(player);
         helper.succeed();
     }
 

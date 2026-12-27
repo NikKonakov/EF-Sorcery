@@ -43,6 +43,7 @@ public final class TestUi {
         NeoForge.EVENT_BUS.addListener(TestUi::onChangedDimension);
         Endless.init();
         KeptSwitches.init();
+        RestsOffForTest.init();
         CoreTestPanelRows.register();
     }
 
