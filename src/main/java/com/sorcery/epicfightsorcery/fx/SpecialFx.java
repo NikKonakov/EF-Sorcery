@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.fx;
 
 import com.sorcery.epicfightsorcery.ce.ChargeEffects;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -176,6 +177,31 @@ public final class SpecialFx {
     /** Server. A wall sends somebody back to this player. @param flew the way he went into it, level and one block long */
     public static void cameBack(ServerPlayer player, Entity target, Vec3 flew) {
         aboutOthers(player, List.of(target), FxMoment.CAME_BACK, flew, 0, 0.0F, 0);
+    }
+
+    /** Server. A blow of this player went through one enemy and scratched these beside him. */
+    public static void pierced(ServerPlayer player, Entity target, List<? extends Entity> scratched) {
+        if (!ChargeEffects.hidden(player)) {
+            List<Entity> all = new ArrayList<>(scratched);
+            all.addFirst(target);
+            aboutOthers(player, all, FxMoment.PIERCED, Vec3.ZERO, 0, 0.0F, 0);
+        }
+    }
+
+    /**
+     * Server. A parry of this player turns a shot round at his arm.
+     *
+     * @param enemy into whom it will fly
+     * @param arm   where it turns round
+     * @param goes  the way to that enemy, one block long
+     * @param speed with which it will fly there, in blocks a tick
+     */
+    public static void shotTurnsRound(ServerPlayer player, Entity shot, Entity enemy, Vec3 arm, Vec3 goes, double speed) {
+        if (!ChargeEffects.hidden(player)) {
+            send(player, new SpecialFxPayload(FxMoment.SHOT_TURNS_ROUND, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(shot.getId(), enemy.getId()),
+                arm.x, arm.y, arm.z, (float) goes.x, (float) goes.y, (float) goes.z, (float) speed, 0.0F, 0.0F, 0.0F, 0,
+                player.level().getGameTime(), player.getRandom().nextInt()));
+        }
     }
 
     /**

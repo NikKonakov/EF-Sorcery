@@ -440,7 +440,10 @@ public final class EnergySkillGameTests {
         Mob hitToo = SpecialMoveGameTests.put(helper, EntityType.HUSK, 2.0);
         Mob villager = SpecialMoveGameTests.put(helper, EntityType.VILLAGER, 2.4);
         Mob far = SpecialMoveGameTests.put(helper, EntityType.HUSK, 6.0);
+        SpecialFxPayload shownBefore = SpecialFx.lastSent();
         List<LivingEntity> scratched = Pierce.pierces(player, target, 10.0F, List.of(target, hitToo));
+        boolean rays = DefenseGameTests.wasShown(FxMoment.PIERCED, shownBefore) && SpecialFx.lastSent().targets().equals(List.of(target.getId(), beside.getId()));
+        shownBefore = SpecialFx.lastSent();
         float lost = beside.getMaxHealth() - beside.getHealth();
         float paid = full - energy(player);
         // Armour of a husk takes a little of any damage, so the loss is measured against the same damage without armour.
@@ -450,15 +453,16 @@ public final class EnergySkillGameTests {
         boolean price = Math.abs(paid - 10.0F * EnergySkill.PIERCE.price() * full) < CLOSE;
 
         SorceryPlayers.get(player).setCursedEnergy(full);
-        boolean nobodyBeside = Pierce.pierces(player, far, 10.0F, List.of(far)).isEmpty() && energy(player) == full;
+        boolean nobodyBeside = Pierce.pierces(player, far, 10.0F, List.of(far)).isEmpty() && energy(player) == full && SpecialFx.lastSent() == shownBefore;
         Pierce.pierces(player, target, 1000.0F, List.of(target, hitToo));
         float forTheMost = SorceryConfig.ENERGY_SKILLS.pierceMost.get().floatValue() / SorceryConfig.ENERGY_SKILLS.pierceShare.get().floatValue();
         boolean noDearer = Math.abs(full - energy(player) - forTheMost * EnergySkill.PIERCE.price() * full) < CLOSE;
         List.of(target, beside, hitToo, villager, far).forEach(Mob::discard);
         DefenseGameTests.leave(patch);
+        helper.assertTrue(rays, "no ray to the one beside him was shown");
         helper.assertTrue(onlyHim && theRestIsWell && price && nobodyBeside && noDearer,
             "scratched only the one beside: " + onlyHim + " (" + scratched.size() + " of them, he lost " + lost + "); the others are well: " + theRestIsWell
-                + "; paid " + paid + " of " + full + "; nobody beside him costs nothing: " + nobodyBeside + "; a blow above the most costs no more: " + noDearer);
+                + "; paid " + paid + " of " + full + "; nobody beside him costs and shows nothing: " + nobodyBeside + "; a blow above the most costs no more: " + noDearer);
         helper.succeed();
     }
 

@@ -39,12 +39,15 @@ public final class EffectSwitches {
     public static final ClientSwitch REBOUND = ClientSwitch.of("rebound", "Rebound", "Violet squares on the wall that sends an enemy back, and his tail");
     public static final ClientSwitch BORROWED_TIME = ClientSwitch.of("debt", "Borrowed time", "The ring at the feet that is the clock, and a blade over the enemy for each blow that is owed");
 
+    public static final ClientSwitch PIERCE = ClientSwitch.of("pierce", "Pierce", "Violet rays out of the enemy he hit into those beside him");
+    public static final ClientSwitch RICOCHET = ClientSwitch.of("ricochet", "Ricochet", "Violet blocks at his palm as a shot turns round there, and the violet tail it flies off with");
+
     /** Off for every player: it is Epic Fight's own cloud, to compare. So it is not one of {@link #ALL}. */
     public static final ClientSwitch DUST = ClientSwitch.offUntilAsked("dust", "Dust", "Epic Fight's grey smoke over a floor that cracks widely, as it was before. Off, only stones fly");
 
     /** Every one of them, for the two buttons that switch all at once. */
     private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, TIMED_HIT, DODGE, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_GAUGE, ZONE_WINGS,
-        SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME);
+        SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET);
 
     /** Whether all of them are on, or all of them off. */
     public static boolean areAll(boolean on) {

@@ -53,5 +53,9 @@ public enum FxMoment {
      */
     OWES_BLOWS,
     /** The floor cracks widely and stones fly out of it. The place lies in the block under the middle, the reach is that of the cracks. */
-    FLOOR_BURSTS
+    FLOOR_BURSTS,
+    /** A blow has gone through the first target and scratched the others. */
+    PIERCED,
+    /** A parried shot, the first target, stops at his arm and flies off into the second one in a moment. The place is where his arm meets it, the direction the way to that one and the reach how fast it will fly. */
+    SHOT_TURNS_ROUND
 }

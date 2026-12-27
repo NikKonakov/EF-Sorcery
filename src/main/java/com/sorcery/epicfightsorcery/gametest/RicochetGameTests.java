@@ -7,6 +7,9 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.energy.Ricochet;
 import com.sorcery.epicfightsorcery.energy.SkillKey;
+import com.sorcery.epicfightsorcery.fx.FxMoment;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,9 +39,9 @@ public final class RicochetGameTests {
     private static final int FLIES_FOR = 20;
 
     /** What one parried shot led to. */
-    private record Seen(String clip, boolean held, float paid, float focus, float archerLost, float otherLost, boolean his) {
+    private record Seen(String clip, boolean held, float paid, float focus, float archerLost, float otherLost, boolean his, boolean shown) {
         private boolean wentAside() {
-            return !held && paid == 0.0F && archerLost == 0.0F && otherLost == 0.0F && !his;
+            return !held && paid == 0.0F && archerLost == 0.0F && otherLost == 0.0F && !his && !shown;
         }
     }
 
@@ -78,8 +81,10 @@ public final class RicochetGameTests {
             Projectile shot = DefenseGameTests.shot(helper, type, archer, player, 5.0);
             DefenseGameTests.looksOut(player);
             String clip = String.valueOf(patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName());
+            SpecialFxPayload shownBefore = SpecialFx.lastSent();
             DefenseGameTests.impact(shot, player);
             boolean held = Ricochet.isHeld(shot);
+            boolean shown = DefenseGameTests.wasShown(FxMoment.SHOT_TURNS_ROUND, shownBefore) && SpecialFx.lastSent().targets().getFirst() == shot.getId();
             if (held) {
                 for (int tick = 0; tick < FLIES_FOR && shot.isAlive(); tick++) {
                     Ricochet.tick();
@@ -87,7 +92,7 @@ public final class RicochetGameTests {
                 }
             }
             Seen seen = new Seen(clip, held, SorceryConfig.ceTuning().capacity() - SorceryPlayers.get(player).getCursedEnergy(), SorceryPlayers.get(player).getFocus(),
-                DefenseGameTests.TOUGH - archer.getHealth(), other == null ? 0.0F : DefenseGameTests.TOUGH - other.getHealth(), shot.getOwner() == player);
+                DefenseGameTests.TOUGH - archer.getHealth(), other == null ? 0.0F : DefenseGameTests.TOUGH - other.getHealth(), shot.getOwner() == player, shown);
             shot.discard();
             archer.discard();
             if (other != null) {
@@ -110,7 +115,7 @@ public final class RicochetGameTests {
         for (FightingStyle style : FightingStyle.values()) {
             Seen back = new Shot(helper, style, true).flies();
             boolean ahead = back.clip().equals(clip(style, true, false)) || back.clip().equals(clip(style, false, false));
-            if (!ahead || !back.held() || Math.abs(back.paid() - price()) > CLOSE || back.focus() != 0.0F || !(back.archerLost() > 0.0F) || !back.his()) {
+            if (!ahead || !back.held() || Math.abs(back.paid() - price()) > CLOSE || back.focus() != 0.0F || !(back.archerLost() > 0.0F) || !back.his() || !back.shown()) {
                 wrong.add(style.id() + ", only the archer: " + back);
             }
             // Yaw 0: his left is where x is greater.

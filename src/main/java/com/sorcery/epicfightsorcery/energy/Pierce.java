@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.OrdinaryHit;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.text.NumberText;
 import java.util.ArrayList;
@@ -104,7 +105,7 @@ public final class Pierce {
      *
      * @param damage what the blow did in the end
      * @param hit    whom the swing has hit by itself
-     * @return whom it scratched: the picture of it, a ray from the target to each, belongs here
+     * @return whom it scratched
      */
     public static List<LivingEntity> pierces(ServerPlayer player, LivingEntity target, float damage, Collection<? extends LivingEntity> hit) {
         float share = EnergyRules.pierced(damage, SorceryConfig.ENERGY_SKILLS.pierceShare.get().floatValue(), SorceryConfig.ENERGY_SKILLS.pierceMost.get().floatValue());
@@ -116,6 +117,7 @@ public final class Pierce {
         List<LivingEntity> scratched = beside(player, target, hit).stream()
             .filter(other -> Prick.hurts(player, other, DAMAGE_TYPE, share)).toList();
         if (!scratched.isEmpty() && EnergySkill.PIERCE.pay(player, counted)) {
+            SpecialFx.pierced(player, target, scratched);
             FightLog.note(player, "Pierce: " + NumberText.oneDecimal(share) + " to each of " + scratched.size() + " beside " + target.getName().getString() + ".");
         }
         return scratched;
