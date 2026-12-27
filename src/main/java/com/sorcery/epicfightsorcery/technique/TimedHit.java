@@ -84,8 +84,9 @@ public final class TimedHit {
      * @param closesAt the last game time at which a tap counts
      * @param clip     the name of the blow's clip, or null when no blow plays: a tap during a later clip finds
      *                 him in another blow
+     * @param mayFlash the last hit of his series, and his gauge of Black Flash was full before it: timed, it is one
      */
-    private record Touch(LivingEntity target, long at, long closesAt, @Nullable ResourceLocation clip) {}
+    private record Touch(LivingEntity target, long at, long closesAt, @Nullable ResourceLocation clip, boolean mayFlash) {}
 
     /** The last touch of each player that has not been timed. Server thread only. */
     private static final Map<ServerPlayer, Touch> TOUCHES = new WeakHashMap<>();
@@ -179,7 +180,8 @@ public final class TimedHit {
         }
         TOUCHED_IN_SWING.done(player);
         long now = player.level().getGameTime();
-        Touch touch = new Touch(target, now, TimedHitRules.closesAt(now, latency(player), tuning), clipOfBlow(player));
+        Touch touch = new Touch(target, now, TimedHitRules.closesAt(now, latency(player), tuning), clipOfBlow(player),
+            BlackFlash.mayEndTheSeries(player));
         TOUCHES.put(player, touch);
 
         // The key may have gone down a moment before the fist arrived.
@@ -318,8 +320,11 @@ public final class TimedHit {
         }
         TOUCHES.remove(player);
         landed(player, target, impact.get(), Math.max(0L, now - touch.at()));
-        if (impact.get().landed() && FlashStep.comesWithTheFist(player, realEnemy)) {
-            BlackFlash.landsWithTheFist(player, target, stillInTheBlow);
+        if (impact.get().landed()) {
+            boolean first = FlashStep.comesWithTheFist(player, realEnemy);
+            if (first || touch.mayFlash()) {
+                BlackFlash.landsWithTheFist(player, target, stillInTheBlow, first);
+            }
         }
         return true;
     }

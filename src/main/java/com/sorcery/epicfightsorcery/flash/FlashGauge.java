@@ -136,8 +136,8 @@ public final class FlashGauge {
             && state.lockTicksLeft() < FlashModel.lockTicks(SorceryConfig.FLASH.gaugeTuning());
     }
 
-    /** His Black Flash has landed, and the gauge is empty. @param by the special that delivered it, which fills nothing any more */
-    public static void spent(ServerPlayer player, SpecialMove by) {
+    /** His Black Flash has landed, and the gauge is empty. @param by the special that delivered it, which fills nothing any more; null for an ordinary attack */
+    public static void spent(ServerPlayer player, @Nullable SpecialMove by) {
         Memory memory = memoryOf(player);
         memory.state.spent();
         memory.special = by;

@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryData;
@@ -15,12 +16,15 @@ import com.sorcery.epicfightsorcery.flash.FlashTries;
 import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEffects;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -32,6 +36,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -142,6 +148,74 @@ public final class FirstFlashGameTests {
         helper.assertTrue(held, "the picture stands, and something else hurt the enemy");
         helper.assertTrue(notYet && said, "waited for the end of the Zone: " + notYet + ", said once: " + said);
         helper.succeed();
+    }
+
+    /** With a full gauge the last hit of a series is one when its energy is timed, in every style. No other hit is, and none without the timing. */
+    @GameTest(template = "empty")
+    public static void theLastHitOfASeriesIsOneWhenItIsTimed(GameTestHelper helper) {
+        if (!SorceryConfig.TIMED_HIT.tuning().enabled()) {
+            helper.succeed();
+            return;
+        }
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            List<AnimationAccessor<ComboAttackAnimation>> series = SorceryStyleHits.of(style).combo();
+            String last = seriesHit(helper, style, series.getLast(), true, false);
+            String untimed = seriesHit(helper, style, series.getLast(), false, false);
+            String before = seriesHit(helper, style, series.getFirst(), true, false);
+            String switchedOff = seriesHit(helper, style, series.getLast(), true, true);
+            if (!last.equals(FLASHED) || !untimed.equals(NONE) || !before.equals(NONE) || !switchedOff.equals(NONE)) {
+                wrong.add(style + ": the last hit timed: " + last + ", not timed: " + untimed + ", the first hit timed: " + before + ", switched off: " + switchedOff);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static final String FLASHED = "a Black Flash";
+    private static final String NONE = "none";
+
+    private static String seriesHit(GameTestHelper helper, FightingStyle style, AnimationAccessor<ComboAttackAnimation> hit, boolean timed, boolean switchedOff) {
+        ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_series_flash", style);
+        SorceryData data = SorceryPlayers.get(player);
+        data.setStyleStep(StyleStep.BLACK_FLASH);
+        data.setFocus(1.0F);
+        FlashGauge.forget(player);
+        TestPlayers.letTheEnergyKeyGo(player);
+        ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
+        patch.toEpicFightMode(false);
+        data.setFlow(1.0F);
+        FlashGauge.tick(player);
+        FlashGauge.tick(player);
+        if (switchedOff) {
+            TestSwitch.SERIES_FLASH.flip(player);
+        }
+        Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 1, 1));
+        isTough(husk);
+        patch.playAnimationInstantly(hit);
+        OncePerSwing.swingOver(player);
+        TimedHit.touched(player, husk, 1.0F, true, false);
+        boolean tapped = timed && TimedHit.tapped(player, player.level().getGameTime() + 1);
+        boolean spent = data.getFlow() == 0.0F;
+        boolean marked = husk.hasEffect(SorceryEffects.BLACK_FLASH_MARK);
+        // Only so long as its picture can stand.
+        for (int tick = 0; tick < 2 * FlashModel.TICKS && !Zone.isIn(player); tick++) {
+            Zone.tick(player);
+        }
+        boolean coming = Zone.isIn(player);
+
+        husk.discard();
+        if (switchedOff) {
+            TestSwitch.SERIES_FLASH.flip(player);
+        }
+        player.setData(SorceryAttachments.FLASH_HOLD, FlashHold.NONE);
+        TimedHit.letTheWindowPass(player);
+        DivergentFist.forgetAfterDeath(player);
+        FlashGauge.forget(player);
+        patch.toVanillaMode(false);
+        data.reset();
+        return tapped != timed ? "the tap was not in time" : spent && marked && coming ? FLASHED : !spent && !marked && !coming ? NONE
+            : "gauge spent " + spent + ", marked " + marked + ", Zone " + coming;
     }
 
     /** A blow counts as a try only on a real enemy and after enough fighting. The last try is certain, and what counts is kept with his progress. */

@@ -352,6 +352,13 @@ public final class FightingStyleEffects {
         return fists.getAutoAttackMotion(playerPatch);
     }
 
+    /** Both sides. Is the blow he is in right now the last ground hit of his series? */
+    public static boolean isInTheLastHit(PlayerPatch<?> patch) {
+        List<AnimationAccessor<? extends AttackAnimation>> combo = comboOf(patch);
+        int place = MeleeHits.placeInCombo(patch.getAnimator().getPlayerFor(null).getRealAnimation(), combo);
+        return place >= 0 && place == FightingStyleRules.finisherIndex(combo.size());
+    }
+
     /** Is this clip the last ground hit of that combo ({@link FightingStyleRules#finisherIndex})? */
     private static boolean isLastGroundHit(LivingEntityPatch<?> patch, @Nullable AnimationAccessor<? extends StaticAnimation> clip) {
         List<AnimationAccessor<? extends AttackAnimation>> combo = comboOf(patch);

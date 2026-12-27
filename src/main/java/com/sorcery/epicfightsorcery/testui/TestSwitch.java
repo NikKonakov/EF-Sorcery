@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.AnswerStance;
+import com.sorcery.epicfightsorcery.special.BlackFlash;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.Strengthened;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
@@ -77,6 +78,8 @@ public enum TestSwitch {
         player -> !Zone.isOffForTest(player), Zone::toggleForTest, Zone::isOffForTest),
     ZONE_REST("zonerest", "Zone: ready by itself", "In the Zone the next Black Flash is ready after a short rest: the bolts in the corners grow back by themselves. Off: blows have to fill the gauge",
         player -> !Zone.isFilledByBlowsForTest(player), Zone::toggleRestForTest, Zone::isFilledByBlowsForTest),
+    SERIES_FLASH("seriesflash", "Black Flash at the end", "With a full gauge the last hit of a series is a Black Flash when you tap the energy key as the fist lands. Off: only certain specials are",
+        player -> !BlackFlash.isSeriesEndOffForTest(player), BlackFlash::toggleSeriesEndForTest, BlackFlash::isSeriesEndOffForTest),
     FIRST_FLASH("firstflash", "First flash", "On the step Mastery the next special that can be one, or the next timed hit, is the first Black Flash",
         FlashStep::isNextForTest, FlashStep::toggleNextForTest),
     PIERCE("pierce", EnergySkill.PIERCE, "With the skill key an ordinary attack also scratches the enemies beside the one it hits"),

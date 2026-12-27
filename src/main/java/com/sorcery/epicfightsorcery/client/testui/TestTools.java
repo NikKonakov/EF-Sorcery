@@ -180,6 +180,7 @@ final class TestTools {
             .row("Black Flash", List.of(
                 forSorcerers(serverSwitch("Black Flash", TestSwitch.BLACK_FLASH)),
                 forSorcerers(serverSwitch("Full gauge", TestSwitch.ENDLESS_FLASH)),
+                forSorcerers(serverSwitch("Series end", TestSwitch.SERIES_FLASH)),
                 forSorcerers(serverSwitch("First flash", TestSwitch.FIRST_FLASH))))
             .row("", List.of(
                 forSorcerers(serverSwitch("Zone", TestSwitch.ZONE)),

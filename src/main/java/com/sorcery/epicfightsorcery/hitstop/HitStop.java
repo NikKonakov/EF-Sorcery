@@ -188,8 +188,8 @@ public final class HitStop {
         play(player, player, target, new Look(style, HitKind.TIMED, false, false), stillInTheBlow, styleStrength(style), From.AT_ONCE);
     }
 
-    /** Called by {@code special/BlackFlash} when the first one came with an ordinary attack. With lag only the target is held, as for a timed hit. */
-    public static void firstFlashLanded(ServerPlayer player, LivingEntity target, boolean stillInTheBlow) {
+    /** Called by {@code special/BlackFlash} when one came with an ordinary attack. With lag only the target is held, as for a timed hit. */
+    public static void flashLandedWithTheFist(ServerPlayer player, LivingEntity target, boolean stillInTheBlow) {
         Optional<FightingStyle> style = SorceryPlayers.fightingStyleInUse(player);
         play(player, player, target, new Look(style, HitKind.BLACK_FLASH, false, false), stillInTheBlow, 1.0F, From.AT_ONCE);
     }

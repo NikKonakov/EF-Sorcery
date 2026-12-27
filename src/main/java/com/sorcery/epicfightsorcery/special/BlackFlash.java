@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.flash.FirstFlash;
@@ -243,19 +244,49 @@ public final class BlackFlash {
     }
 
     /**
-     * Server. The very first Black Flash, when it comes with an ordinary attack whose energy was timed ({@code technique/TimedHit}). It does all that
-     * a later one does, only the enemy stays where he stands: an ordinary attack has no way of its own to throw him. As long as the picture
+     * Server. Asked when an ordinary attack touches: is it the last hit of his series, and was his gauge full before it? Then it is a Black Flash
+     * if he times its energy ({@code technique/TimedHit}). Without the timing it is none, or clicking through a series would be the easiest
+     * way to one.
+     */
+    public static boolean mayEndTheSeries(ServerPlayer player) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        return patch != null && patch.isEpicFightMode() && !isSeriesEndOffForTest(player) && FlashGauge.isLockedBeforeThisBlow(player)
+            && FightingStyleEffects.isInTheLastHit(patch);
+    }
+
+    /** Server. Is the end of the series never a Black Flash for this player, to test? */
+    public static boolean isSeriesEndOffForTest(ServerPlayer player) {
+        return player.hasData(SorceryAttachments.NO_SERIES_FLASH_FOR_TEST) && player.getData(SorceryAttachments.NO_SERIES_FLASH_FOR_TEST);
+    }
+
+    /** {@code /sorcery test seriesflash}. */
+    public static void toggleSeriesEndForTest(ServerPlayer player) {
+        boolean off = !isSeriesEndOffForTest(player);
+        player.setData(SorceryAttachments.NO_SERIES_FLASH_FOR_TEST, off);
+        FightLog.add(player, off ? "Black Flash at the end of a series: off" : "Black Flash at the end of a series: on", "");
+    }
+
+    /**
+     * Server. A Black Flash that comes with an ordinary attack whose energy was timed ({@code technique/TimedHit}): the very first one, with any of
+     * them, and later ones with the last hit of a series ({@link #mayEndTheSeries}). The enemy stays where he stands, as after a special out of
+     * the middle of a series, and the next series can begin. As long as the picture
      * of the two stands the clip of his attack stands too ({@code fist/BlowPause}) and goes on from the same pose. Neither of them can be
      * hurt meanwhile, and he begins no new attack ({@link #beforePunch}), no special ({@link SpecialPress#moveNow}) and no other skill
      * ({@link #nothingBeginsInThePicture}).
      *
      * @param stillInTheBlow he is still in the clip of that attack. With lag he can be in his next one: that one goes on, and only the
      *                       enemy's picture stands
+     * @param first          it opens the step
      */
-    public static void landsWithTheFist(ServerPlayer player, LivingEntity target, boolean stillInTheBlow) {
+    public static void landsWithTheFist(ServerPlayer player, LivingEntity target, boolean stillInTheBlow, boolean first) {
         StrikeTuning tuning = SorceryConfig.FLASH.strikeTuning();
         float seconds = freezeSeconds();
-        FlashStep.opens(player, FlashMove.Situation.SERIES, seconds);
+        if (first) {
+            FlashStep.opens(player, FlashMove.Situation.SERIES, seconds);
+        } else {
+            FlashGauge.spent(player, null);
+            Zone.flashLanded(player, FlashMove.Situation.SERIES, seconds);
+        }
         float energy = FlashStrike.extraDamage(SorceryConfig.BALANCE.plainPunch(SorceryPlayers.get(player).getFightingStyle()), FlashMove.Type.EXTENDER, tuning);
         if (target.isAlive()) {
             DivergentFist.energyLands(player, target, energy);
@@ -266,9 +297,12 @@ public final class BlackFlash {
         target.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(target, seconds));
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(target,
             new FlashLandedPayload(player.getId(), target.getId(), Optional.empty(), Math.round(seconds * 1000.0F), stillInTheBlow));
-        HitStop.firstFlashLanded(player, target, stillInTheBlow);
+        HitStop.flashLandedWithTheFist(player, target, stillInTheBlow);
         if (target.isAlive()) {
             int ticks = FlashStrike.recoveryTicks(false, false, tuning) + Math.round(seconds * FlashModel.TICKS);
+            // The last hit of a series has pushed him already, and under the picture that stands he would slide away.
+            target.setDeltaMovement(target.getDeltaMovement().multiply(0.0, 1.0, 0.0));
+            target.hurtMarked = true;
             HoldStun.countsAnew(target);
             HoldStun.halfABlow(player, target, ticks / (float) FlashModel.TICKS);
             Stuns.staggerNear(target, ticks / (float) FlashModel.TICKS);

@@ -302,6 +302,13 @@ public final class SorceryAttachments {
         REGISTRY.register("zone_by_blows_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
 
     /**
+     * {@code epicfight_sorcery:no_series_flash_for_test}: on the server, whether the end of a series is never a Black Flash for this player
+     * ({@code /sorcery test seriesflash}, a test tool; {@code special/BlackFlash}). Unsaved.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> NO_SERIES_FLASH_FOR_TEST =
+        REGISTRY.register("no_series_flash_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
+
+    /**
      * {@code epicfight_sorcery:no_black_flash_for_test}: on the server, whether this player goes without Black Flash
      * ({@code /sorcery test flash}, a test tool; {@code flash/FlashGauge}). Unsaved, and carried over a death there.
      */
