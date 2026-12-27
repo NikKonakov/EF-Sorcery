@@ -436,6 +436,7 @@ Drawn in December 2026 and picked by the author from drawings. The numbers are i
   - **From the end of the block, if somebody stands within 3.5 blocks in front of him:** Return Blow. After the catch of the Answer Stance it is so from the first picture of the blows on; the stance and the catch themselves have no such part, so a blow he does not catch can break them off.
   - **From the feet on the enemy's head to the elbow:** Todo's special in the air. The elbow out of a plain fall is a first part.
   - The Rising Uppercut has one blow and so no second part. With Focus the Air Kick follows, which has a hold of its own.
+  - The three blows after the Rising Knee with Focus have none: they took the place of a protection (question 392). Nothing breaks them off, but everything hurts him.
   - A second part always plays: the run after a dropkick no longer stops when the enemy has died.
 - **Final Blow winds up with a step back of 0.4 blocks.** That step is never shortened (`SpecialPaths.stepsBackAndEndsInFront`), so right in front of an enemy there is still a way to burst forward. Neither the step nor the burst goes over an edge deeper than 2.5 blocks. Its two drawings of before, `compact_b_final_blow` and `compact_b_final_blow_long`, are in the repo's history at `e0fd6ec` and earlier.
 - **Todo's blow on the ground replaces the grab** (the author, Dec 24: no grabs in this version). The clips of the grab, the lift, the smash and the first elbow drop are no longer in the repo; they are in its history at `85ecb69`.
