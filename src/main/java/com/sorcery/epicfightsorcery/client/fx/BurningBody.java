@@ -23,9 +23,11 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
- * The whole body of a player burns a little while a move of his spends cursed energy: small violet tongues at its edge and a line
- * round it. From the start of a special with Focus or of a skill until its last blow is over; never while energy is merely there,
- * or he would burn all the time and it would say nothing.
+ * The whole body of a player burns while a move of his spends cursed energy: small violet tongues at its edge and a line
+ * round it. From the start of a special with Focus or of a skill until its last blow is over.
+ * <p>
+ * While he only holds a key of his energy it burns very faintly, so that the moment of spending still stands out: violet for the skill
+ * key, blue for the Focus that waits in his fists. As with the signs on his arms, nothing burns when his bars are too low for it.
  * <p>
  * When the Focus is called the same fire flares up in blue, large for a blink and then small. In the middle of a special it burns on
  * until the special has grown stronger, and only then it turns violet: so everybody sees both moments.
@@ -38,6 +40,10 @@ final class BurningBody implements DrawnEffect {
     private static final double FARTHEST = 48.0;
     private static final double CATCHES = 0.08;
     private static final double GOES_OUT = 0.30;
+    /** How strongly it burns while a key is held, beside 1 while energy is spent. */
+    private static final double FAINT = 0.40;
+    private static final double FAINT_COMES = 0.12;
+    private static final double FAINT_GOES = 0.20;
     /** It burns on for so many seconds after the last blow could first meet somebody. */
     private static final float BURNS_AFTER = 0.12F;
     /** The word that a skill begins may come so many seconds before its clip. */
@@ -112,6 +118,9 @@ final class BurningBody implements DrawnEffect {
     private float focusFrom = -1.0F;
     private float flaredAt;
     private double blue;
+    /** How far the faint fire of a held key has come, and which it is. */
+    private double faint;
+    private boolean faintIsBlue;
 
     private BurningBody(AbstractClientPlayer player, LivingEntityPatch<?> patch) {
         this.player = player;
@@ -127,8 +136,19 @@ final class BurningBody implements DrawnEffect {
         for (AbstractClientPlayer player : minecraft.level.players()) {
             if (SorceryPlayers.view(player).energy() == EnergyShown.SPECIAL) {
                 of(player, EffectSwitches.BODY_FIRE);
+            } else if (isHolding(player)) {
+                of(player, EffectSwitches.KEY_FIRE);
             }
         }
+    }
+
+    /** Does he hold a key of his energy, with enough of it for what the key is for? */
+    private static boolean isHolding(AbstractClientPlayer player) {
+        return EffectSwitches.KEY_FIRE.isOn() && (SorceryPlayers.view(player).skillKey() || waitsInHisFists(player));
+    }
+
+    private static boolean waitsInHisFists(AbstractClientPlayer player) {
+        return SorceryPlayers.view(player).energy() == EnergyShown.NEXT_BLOW;
     }
 
     /** He has used a skill of cursed energy. @param hasBlow it comes with a blow of his own, and he burns until that is over */
@@ -188,16 +208,20 @@ final class BurningBody implements DrawnEffect {
         strength = flash ? 0.0 : Mth.clamp(strength + (burns ? passed / CATCHES : -passed / GOES_OUT), 0.0, 1.0);
         boolean flares = there && !flash && EffectSwitches.FOCUS_FLARE.isOn() && isCalled(seconds, special);
         blue = flash ? 0.0 : Mth.clamp(blue + (flares ? passed / FLARES_UP : -passed / FLARE_GOES_OUT), 0.0, 1.0);
-        if (!there || !burns && !flares && !special && strength <= 0.0 && blue <= 0.0) {
+        boolean holds = there && !flash && isHolding(player);
+        faint = flash ? 0.0 : Mth.clamp(faint + (holds ? passed / FAINT_COMES : -passed / FAINT_GOES), 0.0, 1.0);
+        faintIsBlue = holds ? waitsInHisFists(player) : faintIsBlue;
+        if (!there || !burns && !flares && !special && !holds && strength <= 0.0 && blue <= 0.0 && faint <= 0.0) {
             BURNING.remove(player.getId(), this);
             return false;
         }
         double focusFire = blue * BLUE * (1.0 + FLARES_BY * Math.max(0.0, 1.0 - (seconds - flaredAt) / SHRINKS_IN));
-        double fire = Math.max(strength, focusFire);
+        double held = faint * FAINT;
+        double fire = Math.max(held, Math.max(strength, focusFire));
         // Whoever has vanished is not given away by his fire.
         if (fire > 0.0 && !VanishView.isUnseen(patch) && !BlackFlashView.hidesEnergy(player, partialTick) && !LimbPlace.isHisOwnView(player)) {
             // Where one goes over into the other the larger one is seen: two fires in one place would flicker.
-            boolean violet = strength >= focusFire;
+            boolean violet = held > Math.max(strength, focusFire) ? !faintIsBlue : strength >= focusFire;
             BodyShape body = BodyShape.of(patch, partialTick);
             body.rim(brush, player, RIM * Math.min(1.3, fire), (violet ? EffectColors.CURSED_ENERGY : EffectColors.FOCUS).at(3));
             if (Minecraft.getInstance().options.particles().get() != ParticleStatus.MINIMAL) {
@@ -271,8 +295,8 @@ final class BurningBody implements DrawnEffect {
             Vec3 speed = place.subtract(was).scale(1.0 / SPEED_OVER);
             before[i] = was.lerp(place, 1.0 - Math.exp(-passed / SPEED_OVER));
             boolean onHim = tongue.side() == 0 && tongue.part() != 0;
-            if (onHim && (picture / 3 + i) % 3 == 0) {
-                continue; // Those on him come and go: a fire that is always there would hide his back.
+            if (onHim && (fire <= FAINT || (picture / 3 + i) % 3 == 0)) {
+                continue; // Those on him come and go, and a faint fire has none: a fire that is always there would hide his back.
             }
             double height = tongue.size() * fire * (0.75 + 0.4 * Math.sin(seconds * 11.0 + i * 2.1));
             if (height < 0.05) {

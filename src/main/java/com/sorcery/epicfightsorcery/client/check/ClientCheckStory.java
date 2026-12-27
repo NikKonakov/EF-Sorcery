@@ -402,6 +402,8 @@ final class ClientCheckStory {
     private void energyBlock() {
         meets();
         check.hold(SkillKeyClient.KEY);
+        check.pause(SECOND);
+        check.pictures("skill-key-held");
         check.hold(EpicFightInputAction.GUARD.keyMapping());
         check.pause(SECOND);
         check.pictures("energy-wall");
