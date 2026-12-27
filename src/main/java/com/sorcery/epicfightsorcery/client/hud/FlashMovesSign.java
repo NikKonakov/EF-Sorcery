@@ -27,6 +27,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
@@ -41,6 +42,10 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  * The line whose move the special key gives at this moment is lit; the last hit's line while that hit is going on. It is a
  * sign beside the gauge and replaces nothing of it.
  * <p>
+ * It is a narrow column at the right edge, and a name that is too long for it goes on in the next line (the author, playing:
+ * the text has to wrap and stand at the right, "so that it does not cover half the screen"). It takes a fifth of the picture's
+ * width at most.
+ * <p>
  * A part of the interface like the bars: the player can move, size and hide it on F7.
  */
 public final class FlashMovesSign {
@@ -50,9 +55,16 @@ public final class FlashMovesSign {
     public static final ClientSwitch SHOWN = ClientSwitch.of("flashmoves", "Flash moves",
         "While the gauge of Black Flash is full, the list of the moves that would be one, over the special's icon");
 
-    /** Tunes how large a move's icon is beside its name, and how high a line is. */
+    /** Tunes how large a move's icon is beside its name, and how high a line with a name of one line is. */
     private static final int ICON = 10;
     private static final int LINE = 13;
+    /** Tunes how wide a name may be before it goes on in the next line: "Rising Uppercut" is two lines, "Final Blow" one. In a small window less, but never under the narrow one. */
+    private static final int NAME_WIDTH = 72;
+    private static final int NAME_WIDTH_NARROW = 48;
+    /** Tunes how much of the picture's width the list may take: a fifth. */
+    private static final int SHARE_OF_SCREEN = 5;
+    /** Tunes the room over and under the lines of a name. */
+    private static final int NAME_EDGE = 2;
     /** Tunes the room at both ends of a line, and between an icon and its name. */
     private static final int EDGE = 3;
     private static final int NAME_GAP = 4;
@@ -67,13 +79,16 @@ public final class FlashMovesSign {
     /** Tunes how much of an icon is left on a line that is not lit. */
     private static final float DIM = 0.55F;
 
+    /** Everything on a line but the name: the room at both ends, the mark, the icon. */
+    private static final int BESIDE_THE_NAME = 2 * EDGE + FlashSign.WIDTH + MARK_GAP + ICON + NAME_GAP;
+
     /** @param move the special of this line; null for the last hit of the series */
     private record Row(@Nullable SpecialMove move, Component name) {}
 
     static void register() {
         UiBuilder.element("flash_moves")
             .name("ui.epicfight_sorcery.flash_moves")
-            .size(screen -> size())
+            .size(FlashMovesSign::size)
             .place(UiPlace.bottomRight(FROM_RIGHT, FROM_BOTTOM))
             .shownWhen(FlashMovesSign::isThere)
             .above(VanillaGuiLayers.HOTBAR)
@@ -111,11 +126,22 @@ public final class FlashMovesSign {
         return rows;
     }
 
-    private static UiSize size() {
+    /** As wide as its widest line of a name, and no wider than its share of the picture. */
+    private static UiSize size(UiSize screen) {
         Font font = Minecraft.getInstance().font;
-        List<Row> rows = rows();
-        int widest = rows.stream().mapToInt(row -> font.width(row.name())).max().orElse(0);
-        return new UiSize(2 * EDGE + FlashSign.WIDTH + MARK_GAP + ICON + NAME_GAP + widest, rows.size() * LINE);
+        int room = Math.clamp(screen.width() / SHARE_OF_SCREEN - BESIDE_THE_NAME, NAME_WIDTH_NARROW, NAME_WIDTH);
+        int widest = 0;
+        int height = 0;
+        for (Row row : rows()) {
+            List<FormattedCharSequence> lines = font.split(row.name(), room);
+            widest = Math.max(widest, lines.stream().mapToInt(font::width).max().orElse(0));
+            height += heightOf(lines.size(), font);
+        }
+        return new UiSize(BESIDE_THE_NAME + widest, height);
+    }
+
+    private static int heightOf(int lines, Font font) {
+        return Math.max(LINE, lines * font.lineHeight + 2 * NAME_EDGE);
     }
 
     private static void draw(GuiGraphics graphics, UiSize size) {
@@ -124,18 +150,27 @@ public final class FlashMovesSign {
         // On F7 it is drawn as a sample also while the gauge is not full: the first line is lit then, to show both.
         boolean sample = !isThere();
         LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();
+        // The names break where they broke when the size was taken: no line of a name is wider than the room left here.
+        int room = size.width() - BESIDE_THE_NAME;
+        int top = 0;
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);
-            int top = i * LINE;
+            List<FormattedCharSequence> lines = font.split(row.name(), room);
+            int height = heightOf(lines.size(), font);
             boolean lit = sample ? i == 0 : patch != null && isLit(row, patch);
             if (lit) {
-                graphics.fill(0, top, size.width(), top + LINE, GROUND);
+                graphics.fill(0, top, size.width(), top + height, GROUND);
             }
-            // The mod's one mark for a move that can be a Black Flash, as on the Moves page of the book.
+            // The mod's one mark for a move that can be a Black Flash, as on the Moves page of the book. Mark and icon stand beside the name's first line.
             FlashSign.draw(graphics, EDGE, top + (LINE - FlashSign.HEIGHT) / 2, true);
             int icon = EDGE + FlashSign.WIDTH + MARK_GAP;
             drawIcon(graphics, row, icon, top + (LINE - ICON) / 2, lit);
-            graphics.drawString(font, row.name(), icon + ICON + NAME_GAP, top + (LINE - font.lineHeight) / 2 + 1, lit ? NAME : NAME_DIM, true);
+            int text = top + (lines.size() == 1 ? (LINE - font.lineHeight) / 2 + 1 : NAME_EDGE + 1);
+            for (FormattedCharSequence line : lines) {
+                graphics.drawString(font, line, icon + ICON + NAME_GAP, text, lit ? NAME : NAME_DIM, true);
+                text += font.lineHeight;
+            }
+            top += height;
         }
     }
 
