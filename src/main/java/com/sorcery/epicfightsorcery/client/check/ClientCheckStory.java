@@ -73,6 +73,8 @@ final class ClientCheckStory {
     private static final double A_RUN_AWAY = 9.5;
     /** The Trickster comes down where he looks, and with a level view that is so far away. */
     private static final double A_LEAP_AWAY = 6.5;
+    /** Nearer than this the Powerhouse jumps onto a head with Focus. */
+    private static final double A_LARIAT_AWAY = 3.9;
     /** The last enemy, and the slimes that a flat world is made with: they come after him and have killed him once. */
     private static final String CLEAR = "kill @e[type=!minecraft:player]";
     /** The attack key held for so long is the special. */
@@ -187,6 +189,9 @@ final class ClientCheckStory {
         }
         outOfARun(name + "-special-run");
         outOfAJump(name + "-special-air", style == FightingStyle.FOLDING ? A_LEAP_AWAY : NEAR);
+        if (style == FightingStyle.BRACED) {
+            outOfAJump(name + "-lariat", A_LARIAT_AWAY);
+        }
         meets();
         check.hold(ChargeKey.CHARGE);
         special(name + "-special", 4 * SECOND);
@@ -503,6 +508,7 @@ final class ClientCheckStory {
         meetsFree(FREE_ENEMY.formatted(A_RUN_AWAY));
         check.command("attribute @e[type=epicfight_sorcery:cursed_husk,limit=1] minecraft:generic.knockback_resistance base set 1");
         blackFlashAtOneWhoStays("black-flash-stays-in");
+        blackFlashAtAShooter();
         check.command("sorcery test gauge");
         check.until("the end of the Zone", 40 * SECOND, () -> !SorceryPlayers.view(GAME.player).inZone());
         check.command("sorcery test camera");
@@ -541,6 +547,24 @@ final class ClientCheckStory {
         check.pictures(name);
         check.pause(SECOND / 2);
         check.pictures(name + "-later");
+    }
+
+    /** The Brawler waits in his stance, the arrow comes, and he is behind whoever shot. */
+    private void blackFlashAtAShooter() {
+        meets(ARCHER);
+        check.hold(ChargeKey.CHARGE);
+        check.run("remembers his health", this::remember);
+        check.hold(GAME.options.keyShift);
+        check.pause(2);
+        check.hold(ATTACK);
+        check.pause(LONG_PRESS);
+        check.letGo(ATTACK);
+        check.letGo(GAME.options.keyShift);
+        check.command(HIS_ARROW);
+        check.until("the hit of black-flash-at-a-shooter", 3 * SECOND, this::isStruck);
+        burst("black-flash-at-a-shooter");
+        check.letGo(ChargeKey.CHARGE);
+        check.pause(3 * SECOND);
     }
 
     private void meetsFree(String enemy) {

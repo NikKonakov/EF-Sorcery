@@ -421,8 +421,14 @@ public final class HeldStillGameTests {
             slime.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
             crowd.add(slime);
         }
+        List<Vec3> places = crowd.stream().map(Slime::position).toList();
         for (int tick = 0; tick < 15; tick++) {
             crowd.forEach(HeldStillGameTests::tick);
+        }
+        // They hop wherever they like, and two that have met would shove each other.
+        for (Slime slime : crowd) {
+            Vec3 place = places.get(crowd.indexOf(slime));
+            slime.setPos(place.x, slime.getY(), place.z);
         }
         for (Slime slime : crowd) {
             punch(player, slime, first);
