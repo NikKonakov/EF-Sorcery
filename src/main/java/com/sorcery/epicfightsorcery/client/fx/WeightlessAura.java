@@ -2,8 +2,6 @@ package com.sorcery.epicfightsorcery.client.fx;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
@@ -70,9 +68,7 @@ final class WeightlessAura implements DrawnEffect {
 
     WeightlessAura(AbstractClientPlayer player, boolean inFull) {
         this.player = player;
-        ParticleStatus particles = Minecraft.getInstance().options.particles().get();
-        int most = inFull ? BLOCKS : BLOCKS_OF_OTHERS;
-        int count = particles == ParticleStatus.ALL ? most : particles == ParticleStatus.DECREASED ? most / 2 : most / 4;
+        int count = FlyingPiece.asMany(inFull ? BLOCKS : BLOCKS_OF_OTHERS);
         RandomSource random = RandomSource.create();
         for (int i = 0; i < count; i++) {
             boolean ground = i % GROUND_EVERY == 0;

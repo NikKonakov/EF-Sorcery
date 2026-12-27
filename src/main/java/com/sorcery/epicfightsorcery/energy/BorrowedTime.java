@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.text.NumberText;
 import net.minecraft.network.chat.Component;
@@ -38,8 +39,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * shot and an explosion kill as ever. The totem of undying goes first, because the game asks it before anybody dies.
  * Leaving the game with a debt open lets it fall due.
  * <p>
- * What the player sees of it is a line above the hotbar, a STAND-IN until the effects of this part are made, and his bar
- * running down.
+ * What is seen of it: a ring of blocks round his feet that goes out with his bar, a blade over the creditor for each blow that is
+ * owed ({@code client/fx/DebtSigns}), a line above the hotbar and his bar running down.
  */
 public final class BorrowedTime {
     private BorrowedTime() {}
@@ -48,8 +49,8 @@ public final class BorrowedTime {
     private static final String PAID_KEY = "message.epicfight_sorcery.borrowed_time_paid";
     /** With this much health he stands while the debt runs. */
     private static final float STANDS_WITH = 1.0F;
-    /** The line is written anew so often, in ticks. */
-    private static final int SAYS_EVERY = 10;
+    /** The line and the signs are sent anew so often, in ticks: whoever comes near meanwhile sees them too. */
+    private static final int SHOWS_EVERY = 10;
 
     /** True while a debt falls due: the death that follows is final, whatever the config says about price and rest. Server thread only. */
     private static boolean fallingDue;
@@ -116,7 +117,7 @@ public final class BorrowedTime {
         player.setData(SorceryAttachments.DEBT, Debt.of(creditor.getId(), SorceryConfig.ENERGY_SKILLS.borrowedTimeHits.get()));
         player.setData(SorceryAttachments.BORROWED_AT, player.level().getGameTime());
         player.setHealth(STANDS_WITH);
-        says(player, creditor);
+        shows(player, creditor);
         FightLog.note(player, "Borrowed time: " + debtOf(player).hitsLeft() + " blows on " + creditor.getName().getString() + " before the bar is empty, in "
             + NumberText.oneDecimal(NumberText.inSeconds(ticksLeft(player))) + " s, or he dies.");
         return true;
@@ -142,6 +143,9 @@ public final class BorrowedTime {
             return;
         }
         player.setData(SorceryAttachments.DEBT, debt.struck());
+        if (player.level().getEntity(debt.creditor()) instanceof LivingEntity creditor) {
+            shows(player, creditor);
+        }
         FightLog.note(player, "Borrowed time: " + striker.getName().getString() + " struck him, " + debtOf(player).hitsLeft() + " blows owed now.");
     }
 
@@ -162,7 +166,7 @@ public final class BorrowedTime {
             paid(player);
         } else {
             player.setData(SorceryAttachments.DEBT, after);
-            says(player, target);
+            shows(player, target);
         }
     }
 
@@ -174,6 +178,7 @@ public final class BorrowedTime {
     }
 
     private static void paid(ServerPlayer player) {
+        SpecialFx.owesBlows(player, player, 0, 0.0F, 0);
         player.removeData(SorceryAttachments.DEBT);
         player.setHealth(Math.max(player.getHealth(), Math.min(player.getMaxHealth(), SorceryConfig.ENERGY_SKILLS.borrowedTimeHealth.get().floatValue())));
         player.displayClientMessage(Component.translatable(PAID_KEY), true);
@@ -197,8 +202,13 @@ public final class BorrowedTime {
             fallsDue(player);
             return;
         }
-        if (player.tickCount % SAYS_EVERY == 0 && player.level().getEntity(debt.creditor()) instanceof LivingEntity creditor) {
-            says(player, creditor);
+        if (player.tickCount % SHOWS_EVERY == 0) {
+            if (player.level().getEntity(debt.creditor()) instanceof LivingEntity creditor) {
+                shows(player, creditor);
+            } else {
+                // In another world the clock still runs, with nobody to pay.
+                showsSigns(player, player);
+            }
         }
     }
 
@@ -228,10 +238,17 @@ public final class BorrowedTime {
         }
     }
 
-    /** STAND-IN for the picture of this skill: a line above the hotbar. */
-    private static void says(ServerPlayer player, LivingEntity creditor) {
+    /** The signs of the debt as it stands now, and the line above the hotbar for whoever looks out of his own eyes. */
+    private static void shows(ServerPlayer player, LivingEntity creditor) {
+        showsSigns(player, creditor);
         // No numbers above the hotbar (AGENTS.md): how many blows and how long is on the test panel and in the fight log.
         player.displayClientMessage(Component.translatable(OWES_KEY, creditor.getName()), true);
+    }
+
+    /** @param creditor himself when the one he owes is not in this world */
+    private static void showsSigns(ServerPlayer player, LivingEntity creditor) {
+        SpecialFx.owesBlows(player, creditor, debtOf(player).hitsLeft(),
+            Math.min(1.0F, SorceryPlayers.get(player).getCursedEnergy() / SorceryConfig.ceTuning().capacity()), ticksLeft(player));
     }
 
     /** For the test panel ({@link EnergyPanel}): how it stands with this skill. */

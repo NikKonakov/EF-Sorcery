@@ -62,9 +62,7 @@ final class EnergyBurst implements DrawnEffect {
         for (Fist fist : fists) {
             if (seconds < RING_LASTS) {
                 double age = seconds / RING_LASTS;
-                double way = 1.0 - Math.pow(1.0 - age, 2.4);
-                brush.wave(EffectSheet.energyWave((int) (age * EffectSheet.WAVE_PICTURES)), fist.place().add(fist.out().scale(0.35 * way)), fist.out(),
-                    0.10 + 0.40 * way, 0.18 * (1.0 - 0.55 * age), 0.6);
+                brush.energyRing(fist.place().add(fist.out().scale(0.35 * (1.0 - Math.pow(1.0 - age, 2.4)))), fist.out(), age, 0.10, 0.50, 0.18);
             }
             for (FlyingPiece block : fist.blocks()) {
                 if (seconds < block.seconds()) {

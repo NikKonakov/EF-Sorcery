@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -48,6 +49,11 @@ public final class DrawnEffects {
      */
     static boolean start(DrawnEffect effect, float partialTick) {
         return RUNNING.size() < MOST && RUNNING.add(new Running(effect, ticks + partialTick));
+    }
+
+    /** Is somebody still in the world that is drawn, and alive? Else the effects at his body end. */
+    static boolean isThere(Entity somebody) {
+        return !somebody.isRemoved() && somebody.isAlive() && somebody.level() == Minecraft.getInstance().level;
     }
 
     /** "Pre", as in {@code client/hitstop/HitStopClient}: the tick and the picture after it have the same time. */

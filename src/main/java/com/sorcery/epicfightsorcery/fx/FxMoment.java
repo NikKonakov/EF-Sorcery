@@ -30,5 +30,22 @@ public enum FxMoment {
     /** The energy of a blow leaves the back of whom it met. The place is his middle; direction, reach and both widths are those of the rule. */
     BURSTS_THROUGH,
     /** No light blow breaks the player off, for the length of the moment; sent again as long as that goes on, and with 0 when it is over. */
-    STEADY
+    STEADY,
+    /** An Outburst has landed. The place is the middle of its floor, the reach that of the rule, the targets whom it meets. */
+    OUTBURST,
+    /** The thorns in his guard have hurt the first target. */
+    THORNS,
+    /** He has broken free of a stun; for the length of the moment no blow stuns him. */
+    BROKE_FREE,
+    /** His dash is the quick one. */
+    QUICK_LEGS,
+    /** His parry has led the blow of the first target into the second. For the length of the moment those two fight each other. */
+    BLOW_LED_AWAY,
+    /** A wall sends the first target back to him. The direction is the one in which he flew into it. */
+    CAME_BACK,
+    /**
+     * He lives on borrowed time. The first target is whom he owes, the blow how many blows, the strength how much of his bar is left
+     * and the length how long it lasts; sent again as long as that goes on. With 0 blows the debt is paid.
+     */
+    OWES_BLOWS
 }

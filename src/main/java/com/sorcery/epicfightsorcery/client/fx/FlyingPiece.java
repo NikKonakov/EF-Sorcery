@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -11,6 +12,15 @@ import net.minecraft.world.phys.Vec3;
  * @param turn    how it is turned at the start, in radians
  */
 record FlyingPiece(Vec3 speed, float seconds, float turn) {
+
+    /** How many of the small pieces of an effect are drawn: fewer with fewer particles in the game's settings. */
+    static int asMany(int most) {
+        return switch (Minecraft.getInstance().options.particles().get()) {
+            case ALL -> most;
+            case DECREASED -> most / 2;
+            case MINIMAL -> most / 4;
+        };
+    }
 
     /**
      * Where it is.

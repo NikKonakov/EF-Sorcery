@@ -66,6 +66,8 @@ public final class DefenseState {
     private long zoneRestsUntil = Long.MIN_VALUE;
     /** The Zone that began last has cursed energy in it: it is an Outburst ({@code energy/Outburst}). */
     private boolean zoneHasEnergy;
+    /** An Outburst has begun and has not landed. */
+    private boolean outburstToLand;
     /** Until when his screen may say that the special key is the Zone. */
     private long zoneShownUntil = Long.MIN_VALUE;
     /** The entity id of whoever was parried, for the Punish that follows by itself. */
@@ -204,7 +206,15 @@ public final class DefenseState {
     public void zoneBegins(long now, int restTicks, boolean withEnergy) {
         this.zoneRestsUntil = now + restTicks;
         this.zoneHasEnergy = withEnergy;
+        this.outburstToLand = withEnergy;
         this.close();
+    }
+
+    /** True once for each Outburst, when it is asked first after it began. */
+    public boolean outburstLands() {
+        boolean lands = this.outburstToLand;
+        this.outburstToLand = false;
+        return lands;
     }
 
     /** Is the Zone that began last an Outburst? */

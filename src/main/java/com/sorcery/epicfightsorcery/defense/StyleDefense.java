@@ -235,6 +235,11 @@ public final class StyleDefense {
         return stateOf(player).zoneHasEnergy();
     }
 
+    /** Server. The Zone of this player is landing: is it an Outburst that nobody was shown yet? True once for each. */
+    static boolean outburstLands(ServerPlayer player) {
+        return stateOf(player).outburstLands();
+    }
+
     /** Server. For how many ticks from now on the Zone rests; 0 = it does not. */
     public static int zoneRestLeft(Player player) {
         return Math.max(0, stateOf(player).zoneRestLeft(now(player)));

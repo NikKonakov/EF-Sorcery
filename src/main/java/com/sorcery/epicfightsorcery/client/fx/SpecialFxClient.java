@@ -22,6 +22,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Quaternionf;
@@ -55,7 +56,12 @@ public final class SpecialFxClient {
     public SpecialFxClient(IEventBus modEventBus) {
         SpecialFx.onClient(SpecialFxClient::draw);
         DefenseStep.onClient(DodgeCast::remember);
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> SteadyLook.forgetAll());
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> SkillKeySign.onClientTick());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+            SteadyLook.forgetAll();
+            DebtSigns.forgetAll();
+            BlowLedAway.forgetAll();
+        });
         modEventBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
             event.registerEntityRenderer(SorceryEntities.RUBBLE_STONE.get(), RubbleStoneRenderer::new));
     }
@@ -78,6 +84,14 @@ public final class SpecialFxClient {
                 payload.reach(), payload.endWidth(), payload.seed());
             case STEADY -> SteadyLook.on(level.getEntity(payload.playerId()), payload.durationTicks());
             case ENERGY_BREAKS_OUT -> EnergyBurst.at(level.getEntity(payload.playerId()));
+            case OUTBURST -> SlabRing.at(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach(), payload.targets(), payload.seed());
+            case THORNS -> ThornsOut.at(level.getEntity(payload.playerId()), struck(level, payload), payload.seed());
+            case BROKE_FREE -> BreakFreeLook.at(level.getEntity(payload.playerId()), payload.durationTicks(), payload.seed());
+            case QUICK_LEGS -> QuickLegsLook.at(level.getEntity(payload.playerId()), payload.seed());
+            case BLOW_LED_AWAY -> BlowLedAway.at(level.getEntity(payload.playerId()), struck(level, payload),
+                payload.targets().size() < 2 ? null : level.getEntity(payload.targets().get(1)), payload.durationTicks(), payload.seed());
+            case CAME_BACK -> WallThrowsBack.at(level, struck(level, payload), new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.seed());
+            case OWES_BLOWS -> DebtSigns.of(level.getEntity(payload.playerId()), struck(level, payload), payload.blow(), payload.strength(), payload.durationTicks());
         }
     }
 

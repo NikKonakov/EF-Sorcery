@@ -108,13 +108,15 @@ class SorceryStatePayloadTest {
     void theStanceAndTheFightArriveInTheirOwnPlaces() {
         SorceryView view = mixedData().toUpdate();
 
-        SorceryView inStance = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(2, EnergyShown.SPECIAL, false))).view();
+        SorceryView inStance = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(2, EnergyShown.SPECIAL, false, true))).view();
         assertTrue(inStance.inStance());
         assertEquals(2, inStance.entry());
         assertFalse(inStance.inCombat());
-        SorceryView inCombat = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(0, EnergyShown.NONE, true))).view();
+        assertTrue(inStance.skillKey());
+        SorceryView inCombat = throughTheWire(new SorceryStatePayload(7, view.withUnsaved(0, EnergyShown.NONE, true, false))).view();
         assertFalse(inCombat.inStance());
         assertTrue(inCombat.inCombat());
+        assertFalse(inCombat.skillKey());
         assertEquals(42.0F, inCombat.cursedEnergy());
         assertEquals(0.75F, inCombat.focus());
     }
@@ -126,7 +128,7 @@ class SorceryStatePayloadTest {
         SorceryView view = mixedData().toUpdate().withFlash(flash, FlashShown.ALWAYS, new ZoneView(1250L, 1110L, 140));
 
         assertEquals(flash, throughTheWire(new SorceryStatePayload(7, view)).view().flash());
-        assertEquals(flash, throughTheWire(new SorceryStatePayload(7, view.withUnsaved(2, EnergyShown.NONE, true))).view().flash(),
+        assertEquals(flash, throughTheWire(new SorceryStatePayload(7, view.withUnsaved(2, EnergyShown.NONE, true, false))).view().flash(),
             "the stance and the fight leave the gauge as it is");
         SorceryView seenByOthers = throughTheWire(new SorceryStatePayload(7, view.forWatchers())).view();
         assertEquals(FlashShown.ALWAYS, seenByOthers.flashShown(), "the bolts on his fists everybody sees");

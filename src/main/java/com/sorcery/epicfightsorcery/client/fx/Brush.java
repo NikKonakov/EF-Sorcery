@@ -74,6 +74,11 @@ final class Brush {
         return place.subtract(ahead.scale(blocks));
     }
 
+    /** To the right of the picture, one block long. */
+    Vec3 right() {
+        return right;
+    }
+
     /** What is seen of a direction: its part across the view, shorter the more it points at the camera or away from it. */
     Vec3 seenOf(Vec3 direction) {
         return direction.subtract(ahead.scale(direction.dot(ahead)));
@@ -175,6 +180,71 @@ final class Brush {
     /** A glowing line round a part of a body: the far sides of a box a little larger than the part, which the part itself covers up to its rim. */
     void rim(Vec3 middle, Vector3f size, Quaternionf turned, int color) {
         box(middle, size, turned, looks -> color, LightTexture.FULL_BRIGHT, true);
+    }
+
+    /**
+     * A bar with four sides. It may be narrower at one end or run out into a point.
+     *
+     * @param brighter so many steps brighter than a block of this colour; below 0 darker
+     */
+    void bar(Vec3 from, Vec3 to, double wideFrom, double wideTo, EffectColors colors, int brighter) {
+        bar(from, to, wideFrom, wideTo, brightness -> colors.at(brightness + brighter), LightTexture.FULL_BRIGHT);
+    }
+
+    /** The same with colours and light of its own, as for {@link #block(Vec3, double, double, Quaternionf, IntUnaryOperator, int)}. */
+    void bar(Vec3 from, Vec3 to, double wideFrom, double wideTo, IntUnaryOperator colors, int light) {
+        Vec3 way = to.subtract(from).normalize();
+        if (way.lengthSqr() == 0.0) {
+            return;
+        }
+        Vec3 aside = way.cross(Math.abs(way.y) < 0.9 ? UP : new Vec3(1.0, 0.0, 0.0)).normalize();
+        Vec3 above = aside.cross(way);
+        Vec3[] edges = {aside.add(above), above.subtract(aside), aside.add(above).reverse(), aside.subtract(above)};
+        for (int i = 0; i < edges.length; i++) {
+            Vec3 edge = edges[i];
+            Vec3 next = edges[(i + 1) % edges.length];
+            Vec3 a = from.add(edge.scale(wideFrom / 2.0));
+            Vec3 b = from.add(next.scale(wideFrom / 2.0));
+            Vec3 c = to.add(next.scale(wideTo / 2.0));
+            Vec3 d = to.add(edge.scale(wideTo / 2.0));
+            Vec3 looks = edge.add(next).normalize();
+            if (eye.subtract(a.add(c).scale(0.5)).dot(looks) > 0.0) {
+                int color = colors.applyAsInt(looks.y > 0.35 ? 3 : looks.dot(right) < 0.2 ? 2 : 1);
+                corner(a, EffectSheet.WHITE.left(), EffectSheet.WHITE.top(), color, light);
+                corner(b, EffectSheet.WHITE.left(), EffectSheet.WHITE.top(), color, light);
+                corner(c, EffectSheet.WHITE.left(), EffectSheet.WHITE.top(), color, light);
+                corner(d, EffectSheet.WHITE.left(), EffectSheet.WHITE.top(), color, light);
+            }
+        }
+        // Only one of the two ends can be seen.
+        boolean near = eye.subtract(from).dot(way) < 0.0;
+        double wide = near ? wideFrom : wideTo;
+        if (wide > 0.0 && (near || eye.subtract(to).dot(way) > 0.0)) {
+            for (Vec3 edge : edges) {
+                corner((near ? from : to).add(edge.scale(wide / 2.0)), EffectSheet.WHITE.left(), EffectSheet.WHITE.top(), colors.applyAsInt(2), light);
+            }
+        }
+    }
+
+    /** A thorn as Minecraft would build it: three pieces, each thinner and brighter. */
+    void thorn(Vec3 from, Vec3 tip, double wide, EffectColors colors, int brighter) {
+        bar(from, from.lerp(tip, 0.42), wide, wide * 0.86, colors, brighter);
+        bar(from.lerp(tip, 0.40), from.lerp(tip, 0.76), wide * 0.66, wide * 0.57, colors, brighter + 1);
+        bar(from.lerp(tip, 0.74), tip, wide * 0.36, wide * 0.31, colors, brighter + 2);
+    }
+
+    /**
+     * A ring of cursed energy round a way, that grows and loses its blocks.
+     *
+     * @param age    how far it is, 0 to 1; nothing is drawn beyond
+     * @param from   its radius at the start
+     * @param to     its radius at the end
+     */
+    void energyRing(Vec3 middle, Vec3 way, double age, double from, double to, double depth) {
+        if (age >= 0.0 && age < 1.0) {
+            double grown = 1.0 - Math.pow(1.0 - age, 2.4);
+            wave(EffectSheet.energyWave((int) (age * EffectSheet.WAVE_PICTURES)), middle, way, from + (to - from) * grown, depth * (1.0 - 0.55 * age), 0.6);
+        }
     }
 
     /** @param farSides the sides that look away are drawn, not those that are seen */

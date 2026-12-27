@@ -1,0 +1,132 @@
+package com.sorcery.epicfightsorcery.client.fx;
+
+import com.sorcery.epicfightsorcery.client.VanishView;
+import com.sorcery.epicfightsorcery.defense.DefenseStep;
+import com.sorcery.epicfightsorcery.registry.SorceryDefense;
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import yesman.epicfight.api.animation.Pose;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+
+/** Quick legs: his legs are violet, blocks stay hanging behind both ankles and his hips, and every step leaves a print that burns out. */
+final class QuickLegsLook implements DrawnEffect {
+
+    /** The message may come before the clip: so long it is waited for the dash. */
+    private static final float WAITS = 0.25F;
+    private static final double COAT_COMES = 0.08;
+    private static final double COAT_GOES = 0.30;
+    private static final int PICTURES_A_SECOND = 20;
+    private static final double CRACKS_LAST = 0.8;
+    private static final double CRACKS_WIDE = 0.93;
+    /** Blocks from one print to the next, and how long one is seen. */
+    private static final double STRIDE = 1.15;
+    private static final double PRINT_LASTS = 0.5;
+    private static final double PRINT = 0.14;
+    /** Where the hips are, in blocks over his feet. */
+    private static final double HIPS = 0.6;
+
+    private record Print(Vec3 place, Scatter thrown, float seconds) {}
+
+    private final LivingEntity player;
+    private final LivingEntityPatch<?> patch;
+    private final RandomSource random;
+    private final Wake right = new Wake(0.10);
+    private final Wake left = new Wake(0.10);
+    private final Wake hips = new Wake(0.05);
+    private final Scatter pushedOff;
+    private final Vec3 from;
+    private final List<Print> prints = new ArrayList<>();
+    private boolean dashes;
+    /** When his dash was over, or no time as yet. */
+    private float over = Float.MAX_VALUE;
+    private int steps;
+
+    static void at(@Nullable Entity player, int seed) {
+        LivingEntityPatch<?> patch = player == null || !EffectSwitches.QUICK_LEGS.isOn() ? null : EpicFightCapabilities.getEntityPatch(player, LivingEntityPatch.class);
+        if (patch != null) {
+            DrawnEffects.start(new QuickLegsLook(patch, RandomSource.create(seed)), 0.0F);
+        }
+    }
+
+    private QuickLegsLook(LivingEntityPatch<?> patch, RandomSource random) {
+        this.player = patch.getOriginal();
+        this.patch = patch;
+        this.random = random;
+        this.from = player.position().add(0.0, 0.02, 0.0);
+        Vec3 back = Vec3.directionFromRotation(0.0F, player.getYRot() + 180.0F);
+        this.pushedOff = Scatter.of(from.add(0.0, 0.1, 0.0), from.y, back.add(0.0, 0.8, 0.0).normalize(), 14, 5.0, 0.10, 0.6, EffectColors.CURSED_ENERGY, random);
+    }
+
+    @Override
+    public boolean draw(Brush brush, float seconds, float partialTick) {
+        if (!DrawnEffects.isThere(player)) {
+            return false;
+        }
+        boolean inADash = patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof DefenseStep step && step == SorceryDefense.quickDash(step.style()).get();
+        dashes |= inADash;
+        if (over == Float.MAX_VALUE && (dashes ? !inADash : seconds > WAITS)) {
+            over = seconds;
+        }
+        if (over == Float.MAX_VALUE && dashes) {
+            goesOn(seconds, partialTick);
+        }
+        // From his own eyes all of it lies behind him and under him.
+        double strength = Math.min(1.0, seconds / COAT_COMES) * Mth.clamp(1.0 - (seconds - over) / COAT_GOES, 0.0, 1.0);
+        if (strength > 0.0 && !LimbPlace.isHisOwnView(player) && !VanishView.isUnseen(patch)) {
+            Pose pose = patch.getAnimator().getPose(partialTick);
+            for (Limb leg : new Limb[] {Limb.RIGHT_LEG, Limb.LEFT_LEG}) {
+                LimbCoat.draw(brush, patch, pose, leg.lower(), leg.length(), true, (int) (seconds * PICTURES_A_SECOND), strength, partialTick);
+            }
+        }
+        if (seconds < CRACKS_LAST) {
+            brush.onTheFloor(EffectSheet.cracks(seconds < 0.25), from, EffectSheet.CRACKS_BLOCKS * CRACKS_WIDE * Math.min(1.0, (CRACKS_LAST - seconds) / 0.2));
+        }
+        boolean goesOn = over == Float.MAX_VALUE || strength > 0.0 || seconds < CRACKS_LAST;
+        goesOn |= right.draw(brush, seconds);
+        goesOn |= left.draw(brush, seconds);
+        goesOn |= hips.draw(brush, seconds);
+        goesOn |= pushedOff.draw(brush, seconds);
+        for (Print print : prints) {
+            goesOn |= draw(brush, print, seconds);
+        }
+        return goesOn;
+    }
+
+    private void goesOn(float seconds, float partialTick) {
+        Pose pose = patch.getAnimator().getPose(partialTick);
+        Vec3 feet = player.getPosition(partialTick);
+        right.goesOn(LimbPlace.end(patch, pose, Limb.RIGHT_LEG.lower(), partialTick), seconds);
+        left.goesOn(LimbPlace.end(patch, pose, Limb.LEFT_LEG.lower(), partialTick), seconds);
+        hips.goesOn(feet.add(0.0, HIPS, 0.0), seconds);
+        double gone = feet.subtract(from).horizontalDistance();
+        if (gone >= STRIDE * (steps + 1) && player.onGround()) {
+            steps = (int) (gone / STRIDE);
+            Vec3 way = feet.subtract(from).multiply(1.0, 0.0, 1.0).normalize();
+            Vec3 place = feet.add(way.cross(new Vec3(0.0, 1.0, 0.0)).scale(steps % 2 == 0 ? 0.12 : -0.12)).add(0.0, 0.02, 0.0);
+            prints.add(new Print(place, Scatter.of(place.add(0.0, 0.05, 0.0), place.y, way.reverse().add(0.0, 0.7, 0.0).normalize(), 5, 3.2, 0.07, 0.5, EffectColors.CURSED_ENERGY, random), seconds));
+        }
+    }
+
+    /** Four flat blocks where the foot was; they go out from the edge. */
+    private static boolean draw(Brush brush, Print print, float seconds) {
+        double age = (seconds - print.seconds()) / PRINT_LASTS;
+        boolean flies = print.thrown().draw(brush, seconds - print.seconds());
+        if (age < 1.0) {
+            for (int i = 0; i < 4; i++) {
+                Vec3 beside = new Vec3((i % 2 - 0.5) * PRINT, 0.0, (i / 2 - 0.5) * PRINT * 1.6);
+                double size = PRINT * (1.0 - age) * (i % 3 == 0 ? 1.1 : 0.85);
+                brush.block(print.place().add(beside), size, 0.03, new Quaternionf(), EffectColors.CURSED_ENERGY::at, LightTexture.FULL_BRIGHT);
+            }
+        }
+        return flies || age < 1.0;
+    }
+}

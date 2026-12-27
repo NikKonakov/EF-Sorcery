@@ -1,8 +1,11 @@
 package com.sorcery.epicfightsorcery.energy;
 
+import com.sorcery.epicfightsorcery.ce.ChargeEffects;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import java.util.EnumSet;
+import java.util.Set;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -17,6 +20,9 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  */
 public final class SkillKey {
     private SkillKey() {}
+
+    /** The skills this key brings. */
+    private static final Set<EnergySkill> WITH_THE_KEY = EnumSet.of(EnergySkill.OUTBURST, EnergySkill.THORNS, EnergySkill.QUICK_LEGS, EnergySkill.REDIRECT);
 
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
     public static void registerPayloads(PayloadRegistrar registrar) {
@@ -50,6 +56,14 @@ public final class SkillKey {
     /** Does a move of this player that begins now ask for its skill? */
     public static boolean isOn(ServerPlayer player) {
         return player.isAlive() && !player.isSpectator() && key(player).isOn(SorceryConfig.ENERGY.keyToggle.get());
+    }
+
+    /**
+     * Server. Does everybody see on his forearms that his next move is a skill? Only if his bar holds the price of one. It is asked in
+     * every tick of every player, so the key comes first.
+     */
+    public static boolean isShown(ServerPlayer player) {
+        return isOn(player) && !ChargeEffects.hidden(player) && WITH_THE_KEY.stream().anyMatch(skill -> skill.has(player) && skill.canPay(player));
     }
 
     /** For the test panel: "on" or "up". */

@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
@@ -139,6 +140,7 @@ public final class BreakFree {
             // Blows hurt him, but none stops him. Without particles and without an icon.
             player.addEffect(new MobEffectInstance(EpicFightMobEffects.STUN_IMMUNITY, steady, 0, false, false, false));
         }
+        SpecialFx.brokeFree(player, steady);
         if (lies) {
             patch.playAnimationSynchronized(SorceryBodyClips.KIP_UP, 0.0F);
         } else {

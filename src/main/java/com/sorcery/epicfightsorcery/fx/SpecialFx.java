@@ -127,9 +127,67 @@ public final class SpecialFx {
         ofTheBody(player, FxMoment.STEADY, ticks);
     }
 
+    /**
+     * Server. An Outburst of this player lands now.
+     *
+     * @param met   everybody it meets
+     * @param reach blocks from him to its edge
+     */
+    public static void outburst(ServerPlayer player, List<? extends Entity> met, double reach) {
+        send(player, new SpecialFxPayload(FxMoment.OUTBURST, FxShape.NONE, player.getId(), Optional.empty(), 0, met.stream().map(Entity::getId).toList(),
+            player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F, 0.0F, (float) reach, 0.0F, 0.0F, 0.0F, 0,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
+    /** Server. The thorns in this player's guard have hurt whoever struck it. */
+    public static void thorns(ServerPlayer player, Entity attacker) {
+        if (!ChargeEffects.hidden(player)) {
+            aboutAnother(player, attacker, FxMoment.THORNS, 0);
+        }
+    }
+
+    /** Server. This player has broken free, and no blow stuns him for so many ticks. */
+    public static void brokeFree(ServerPlayer player, int ticks) {
+        ofTheBody(player, FxMoment.BROKE_FREE, ticks);
+    }
+
+    /** Server. The dash of this player that begins now is the quick one. */
+    public static void quickLegs(ServerPlayer player) {
+        ofTheBody(player, FxMoment.QUICK_LEGS, 0);
+    }
+
+    /** Server. A parry of this player has led the blow of one enemy into another, and those two fight each other for so many ticks. */
+    public static void blowLedAway(ServerPlayer player, Entity striker, Entity other, int ticks) {
+        if (!ChargeEffects.hidden(player)) {
+            aboutOthers(player, List.of(striker, other), FxMoment.BLOW_LED_AWAY, Vec3.ZERO, 0, 0.0F, ticks);
+        }
+    }
+
+    /** Server. A wall sends somebody back to this player. @param flew the way he went into it, level and one block long */
+    public static void cameBack(ServerPlayer player, Entity target, Vec3 flew) {
+        aboutOthers(player, List.of(target), FxMoment.CAME_BACK, flew, 0, 0.0F, 0);
+    }
+
+    /**
+     * Server. This player owes somebody so many blows for his life; 0 = the debt is paid.
+     *
+     * @param creditor himself when the one he owes is not in this world
+     * @param bar   how much of his bar is left, 0 to 1
+     * @param ticks until it is empty
+     */
+    public static void owesBlows(ServerPlayer player, Entity creditor, int blows, float bar, int ticks) {
+        aboutOthers(player, List.of(creditor), FxMoment.OWES_BLOWS, Vec3.ZERO, blows, bar, ticks);
+    }
+
     private static void aboutAnother(ServerPlayer player, Entity other, FxMoment moment, int ticks) {
-        send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(other.getId()),
-            other.getX(), other.getY(), other.getZ(), 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, ticks,
+        aboutOthers(player, List.of(other), moment, Vec3.ZERO, 0, 0.0F, ticks);
+    }
+
+    /** A moment of one or more others. The place is that of the first of them. */
+    private static void aboutOthers(ServerPlayer player, List<Entity> others, FxMoment moment, Vec3 way, int blow, float strength, int ticks) {
+        Entity first = others.getFirst();
+        send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), blow, others.stream().map(Entity::getId).toList(),
+            first.getX(), first.getY(), first.getZ(), (float) way.x, (float) way.y, (float) way.z, 0.0F, 0.0F, 0.0F, strength, ticks,
             player.level().getGameTime(), player.getRandom().nextInt()));
     }
 

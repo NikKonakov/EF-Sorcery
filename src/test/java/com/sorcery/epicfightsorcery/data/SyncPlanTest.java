@@ -39,9 +39,10 @@ class SyncPlanTest {
 
     @Test
     void aFightIsForThePlayersOwnClientAndAStanceForEverybody() {
-        assertEquals(OWNER_ONLY, SyncPlan.of(sent, sent.withUnsaved(0, EnergyShown.NONE, true), false));
-        assertEquals(EVERYBODY, SyncPlan.of(sent, sent.withUnsaved(1, EnergyShown.NONE, false), false));
-        assertEquals(EVERYBODY, SyncPlan.of(sent.withUnsaved(1, EnergyShown.NONE, false), sent, false));
+        assertEquals(OWNER_ONLY, SyncPlan.of(sent, sent.withUnsaved(0, EnergyShown.NONE, true, false), false));
+        assertEquals(EVERYBODY, SyncPlan.of(sent, sent.withUnsaved(1, EnergyShown.NONE, false, false), false));
+        assertEquals(EVERYBODY, SyncPlan.of(sent, sent.withUnsaved(0, EnergyShown.NONE, false, true), false), "the violet forearms");
+        assertEquals(EVERYBODY, SyncPlan.of(sent.withUnsaved(1, EnergyShown.NONE, false, false), sent, false));
     }
 
     @Test

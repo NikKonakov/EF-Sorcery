@@ -3,8 +3,6 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.ParticleStatus;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
@@ -43,8 +41,7 @@ final class BurstThrough implements DrawnEffect {
     private BurstThrough(Vec3 place, Vec3 way, double reach, double wide, RandomSource random) {
         this.place = place;
         this.way = way;
-        ParticleStatus particles = Minecraft.getInstance().options.particles().get();
-        int count = particles == ParticleStatus.ALL ? PIECES : particles == ParticleStatus.DECREASED ? PIECES / 2 : PIECES / 4;
+        int count = FlyingPiece.asMany(PIECES);
         Vec3 aside = new Vec3(-way.z, 0.0, way.x);
         for (int i = 0; i < count; i++) {
             // So far a piece has come when it is gone; the drag alone would let it fly a quarter further.

@@ -3,8 +3,6 @@ package com.sorcery.epicfightsorcery.client.fx;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.ParticleStatus;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -49,8 +47,7 @@ final class CurseOnMob implements DrawnEffect {
 
     CurseOnMob(LivingEntity mob) {
         this.mob = mob;
-        ParticleStatus particles = Minecraft.getInstance().options.particles().get();
-        int count = particles == ParticleStatus.ALL ? BLOCKS : particles == ParticleStatus.DECREASED ? BLOCKS / 2 : BLOCKS / 4;
+        int count = FlyingPiece.asMany(BLOCKS);
         RandomSource random = RandomSource.create(mob.getId());
         for (int i = 0; i < count; i++) {
             drops.add(new Drop(0.8 + 0.5 * random.nextDouble(), random.nextDouble(), 0.045 + 0.04 * random.nextDouble(), random.nextInt()));

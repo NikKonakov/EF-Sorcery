@@ -26,8 +26,18 @@ public final class EffectSwitches {
     public static final ClientSwitch FLASH_VIEW = ClientSwitch.of("flashview", "Dark picture", "While a Black Flash holds the two they are black figures, and their own picture turns dark red");
     public static final ClientSwitch FLASH_GAUGE = ClientSwitch.of("bolts", "Bolts of the gauge", "Black and red bolts in the corners and on the fists as the gauge of Black Flash fills");
 
+    public static final ClientSwitch SKILL_KEY = ClientSwitch.of("skillkey", "Skill key", "Violet forearms while the skill key is on and the bar holds the price of a skill");
+    public static final ClientSwitch OUTBURST = ClientSwitch.of("outburst", "Outburst", "A ring of violet slabs that runs out of the floor to the edge of its reach. Only the picture, like all of this row: the skills themselves are on the tab More");
+    public static final ClientSwitch THORNS = ClientSwitch.of("thorns", "Thorns", "Violet thorns that shoot out of the guard at whoever struck it");
+    public static final ClientSwitch BREAK_FREE = ClientSwitch.of("breakfree", "Breaking free", "Hoops round the body that burst, and a violet line for as long as no blow stuns him");
+    public static final ClientSwitch QUICK_LEGS = ClientSwitch.of("quicklegs", "Quick legs", "Violet legs in the quick dash, blocks that hang behind them, and prints on the floor");
+    public static final ClientSwitch REDIRECT = ClientSwitch.of("redirect", "Redirect", "A violet bow that leads the blow into the other enemy, and a chain of blocks over the two while they fight each other");
+    public static final ClientSwitch REBOUND = ClientSwitch.of("rebound", "Rebound", "Violet squares on the wall that sends an enemy back, and his tail");
+    public static final ClientSwitch BORROWED_TIME = ClientSwitch.of("debt", "Borrowed time", "The ring at the feet that is the clock, and a blade over the enemy for each blow that is owed");
+
     /** Every one of them, for the two buttons that switch all at once. */
-    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, TIMED_HIT, DODGE, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_GAUGE);
+    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, TIMED_HIT, DODGE, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_GAUGE,
+        SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME);
 
     /** Whether all of them are on, or all of them off. */
     public static boolean areAll(boolean on) {

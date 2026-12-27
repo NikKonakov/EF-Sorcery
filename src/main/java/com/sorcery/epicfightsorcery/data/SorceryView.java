@@ -41,15 +41,16 @@ import net.minecraft.resources.ResourceLocation;
  * @param energy         what is seen of the Focus he is about to spend; clients draw it as fire ({@code client/fx/LimbFire})
  * @param flashShown     what is seen of his gauge of Black Flash; clients draw it as bolts on his fists ({@code client/fx/FlashSigns})
  * @param zone           his Zone after a Black Flash and how long it still lasts: everybody near sees that on him
+ * @param skillKey       his next move may be a skill of cursed energy; clients draw it on his forearms ({@code client/fx/SkillKeySign})
  * @param own            the numbers of the HUD; empty for other players
  * @param progress       CE steps, feats and the book's flags; empty for other players
  */
 public record SorceryView(SorceryPath path, TechniqueStage techniqueStage, boolean divergentFist, FightingStyle fightingStyle,
-                          StyleStep styleStep, int entry, EnergyShown energy, FlashShown flashShown, ZoneView zone, Optional<Own> own, Optional<Progress> progress) {
+                          StyleStep styleStep, int entry, EnergyShown energy, FlashShown flashShown, ZoneView zone, boolean skillKey, Optional<Own> own, Optional<Progress> progress) {
 
     /** The view of a player nothing is known about yet: a plain Human. */
     public static final SorceryView DEFAULT = new SorceryView(SorceryPath.HUMAN, TechniqueStage.NONE, false, FightingStyle.DEFAULT,
-        StyleStep.LAG, 0, EnergyShown.NONE, FlashShown.NONE, ZoneView.NONE, Optional.empty(), Optional.empty());
+        StyleStep.LAG, 0, EnergyShown.NONE, FlashShown.NONE, ZoneView.NONE, false, Optional.empty(), Optional.empty());
 
     /**
      * The numbers that only the player's own client gets.
@@ -176,9 +177,9 @@ public record SorceryView(SorceryPath path, TechniqueStage techniqueStage, boole
         return own.map(Own::flash).orElse(FlashView.NONE);
     }
 
-    /** This view with the three values that are worked out on the server and not stored in {@link SorceryData}. */
-    public SorceryView withUnsaved(int nowEntry, EnergyShown nowShown, boolean nowInCombat) {
-        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, nowEntry, nowShown, flashShown, zone,
+    /** This view with the four values that are worked out on the server and not stored in {@link SorceryData}. */
+    public SorceryView withUnsaved(int nowEntry, EnergyShown nowShown, boolean nowInCombat, boolean nowSkillKey) {
+        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, nowEntry, nowShown, flashShown, zone, nowSkillKey,
             own.map(numbers -> new Own(numbers.cursedEnergy(), numbers.focus(), nowInCombat, numbers.flash())), progress);
     }
 
@@ -187,18 +188,18 @@ public record SorceryView(SorceryPath path, TechniqueStage techniqueStage, boole
      * make one picture, so the game hands both over together ({@code flash/FlashGauge.view}).
      */
     public SorceryView withFlash(FlashView nowFlash, FlashShown nowShown, ZoneView nowZone) {
-        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, entry, energy, nowShown, nowZone,
+        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, entry, energy, nowShown, nowZone, skillKey,
             own.map(numbers -> new Own(numbers.cursedEnergy(), numbers.focus(), numbers.inCombat(), nowFlash)), progress);
     }
 
     /** The same view with this progress. */
     public SorceryView withProgress(Optional<Progress> newProgress) {
-        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, entry, energy, flashShown, zone, own, newProgress);
+        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, entry, energy, flashShown, zone, skillKey, own, newProgress);
     }
 
     /** What the clients of other players are sent: this view without the two parts that are the player's own. */
     public SorceryView forWatchers() {
-        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, entry, energy, flashShown, zone, Optional.empty(), Optional.empty());
+        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, entry, energy, flashShown, zone, skillKey, Optional.empty(), Optional.empty());
     }
 
     /**

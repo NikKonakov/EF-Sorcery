@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.energy;
 
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import net.minecraft.server.level.ServerPlayer;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 
@@ -21,7 +22,11 @@ public final class QuickLegs {
      * Server. A dash begins now: is it the quick one? Takes the price if it is.
      */
     public static boolean takes(ServerPlayer player) {
-        return EnergySkill.QUICK_LEGS.takesWithTheKey(player);
+        boolean takes = EnergySkill.QUICK_LEGS.takesWithTheKey(player);
+        if (takes) {
+            SpecialFx.quickLegs(player);
+        }
+        return takes;
     }
 
     /** Both sides: how many times as far as the plain dash it goes. */

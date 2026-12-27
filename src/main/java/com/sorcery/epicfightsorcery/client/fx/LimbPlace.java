@@ -68,6 +68,11 @@ final class LimbPlace {
             .add(new Vec3(camera.getUpVector()).scale((fromHisFeet.y - eyes) * wider)).add(new Vec3(camera.getLookVector()).scale(-fromHisFeet.z));
     }
 
+    /** Where somebody is met who may have no body that Epic Fight animates. */
+    static Vec3 chestOf(LivingEntity somebody, float partialTick) {
+        return somebody.getPosition(partialTick).add(0.0, somebody.getBbHeight() * 0.65, 0.0);
+    }
+
     /** The player at this computer looks out of his own eyes. */
     static boolean isHisOwnView(LivingEntity entity) {
         Minecraft minecraft = Minecraft.getInstance();

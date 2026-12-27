@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.combat.Pushes;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialEffects;
 import java.util.Optional;
@@ -153,6 +154,7 @@ public final class Rebound {
         // Straight back from the wall, with nothing left of the way into it.
         target.setDeltaMovement(0.0, target.getDeltaMovement().y, 0.0);
         SpecialEffects.push(target, blocks, target.position().add(goes));
+        SpecialFx.cameBack(player, target, goes);
         FightLog.note(player, "Rebound: " + target.getName().getString() + " came back from the wall.");
         return true;
     }

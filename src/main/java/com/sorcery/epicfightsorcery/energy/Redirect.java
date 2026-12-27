@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Comparator;
 import java.util.Optional;
@@ -84,6 +85,7 @@ public final class Redirect {
             quarrel(striker, other, ticks);
             quarrel(other, striker, ticks);
         }
+        SpecialFx.blowLedAway(player, striker, other, isQuarrelling(striker) ? ticks : 0);
         FightLog.note(player, "Redirect: the blow of " + striker.getName().getString() + " went into " + other.getName().getString() + ".");
         return true;
     }

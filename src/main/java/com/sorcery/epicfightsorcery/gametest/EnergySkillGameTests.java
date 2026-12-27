@@ -17,6 +17,9 @@ import com.sorcery.epicfightsorcery.energy.Pierce;
 import com.sorcery.epicfightsorcery.energy.Rebound;
 import com.sorcery.epicfightsorcery.energy.SkillKey;
 import com.sorcery.epicfightsorcery.energy.SkillKeyPayload;
+import com.sorcery.epicfightsorcery.fx.FxMoment;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
@@ -112,6 +115,8 @@ public final class EnergySkillGameTests {
             Mob creditor = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
             Mob other = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 2.4);
             boolean borrowed = BorrowedTime.borrows(player, player.damageSources().mobAttack(creditor));
+            SpecialFxPayload shown = SpecialFx.lastSent();
+            boolean signs = shown != null && shown.moment() == FxMoment.OWES_BLOWS && shown.blow() == hits && shown.strength() == 1.0F && shown.targets().contains(creditor.getId());
             boolean stands = player.getHealth() == 1.0F && energy(player) == full && BorrowedTime.debtOf(player).hitsLeft() == hits
                 && BorrowedTime.debtOf(player).creditor() == creditor.getId();
             BorrowedTime.landed(player, other);
@@ -132,11 +137,12 @@ public final class EnergySkillGameTests {
                 }
             }
             boolean lives = !BorrowedTime.debtOf(player).runs() && player.getHealth() == keeps;
+            signs &= SpecialFx.lastSent().moment() == FxMoment.OWES_BLOWS && SpecialFx.lastSent().blow() == 0;
             // The bar is full, and the skill still rests.
             boolean again = BorrowedTime.borrows(player, player.damageSources().mobAttack(creditor));
-            if (!borrowed || !stands || !othersDoNotCount || !aBlowAddsOne || !fireAddsNothing || !openUntilTheLast || !lives || again
+            if (!borrowed || !signs || !stands || !othersDoNotCount || !aBlowAddsOne || !fireAddsNothing || !openUntilTheLast || !lives || again
                     || BorrowedTime.restLeft(player) <= 0) {
-                wrong.add((byHisDeath ? "the creditor dies" : (hits + 1) + " blows") + ": borrowed " + borrowed + ", stands with 1 health and the bar untouched " + stands
+                wrong.add((byHisDeath ? "the creditor dies" : (hits + 1) + " blows") + ": borrowed " + borrowed + ", its signs come and go " + signs + ", stands with 1 health and the bar untouched " + stands
                     + ", blows on others do not count " + othersDoNotCount + ", a blow he took added one and did not hurt " + aBlowAddsOne
                     + ", fire added nothing " + fireAddsNothing + ", open until the last blow " + openUntilTheLast + ", lives with " + player.getHealth()
                     + " of " + keeps + ", a second time at once " + again + ", rests " + BorrowedTime.restLeft(player) + " ticks");
@@ -258,19 +264,21 @@ public final class EnergySkillGameTests {
             zombie.setDeltaMovement(Vec3.ZERO);
             zombie.horizontalCollision = true;
             float before = energy(player);
+            SpecialFxPayload shownBefore = SpecialFx.lastSent();
             boolean stopped = marked && Rebound.wallStopped(zombie).map(way -> way.z > 0.99 && Rebound.bounces(player, zombie, way)).orElse(false);
             float paid = before - energy(player);
             boolean comesBack = zombie.getDeltaMovement().z < -0.05;
+            boolean shown = DefenseGameTests.wasShown(FxMoment.CAME_BACK, shownBefore);
             // One throw, one bounce: the wall on his way back, and the Shoulder Shove's own look at the wall, do nothing more.
             boolean once = !bounces || Rebound.hasBounced(zombie) && Rebound.wallStopped(zombie).isEmpty()
                 && !Rebound.bounces(player, zombie, new Vec3(0.0, 0.0, 1.0)) && Math.abs(before - energy(player) - price) < CLOSE;
-            boolean right = once && (bounces
+            boolean right = once && shown == bounces && (bounces
                 ? stopped && Math.abs(paid - price) < CLOSE && comesBack && TrainingDummy.isStunned(zombie)
                 : !stopped && paid == 0.0F && !comesBack && !Rebound.hasBounced(zombie));
             if (!right) {
                 wrong.add("struck " + which[0] + ", flies " + which[1] + ", bar " + (which[2] ? "full" : "empty") + ": bounced at the wall " + stopped
                     + ", paid " + paid + " of " + price + ", comes back " + comesBack + " (" + zombie.getDeltaMovement()
-                    + "), bent over " + TrainingDummy.isStunned(zombie) + ", only once " + once);
+                    + "), bent over " + TrainingDummy.isStunned(zombie) + ", only once " + once + ", the wall shows it " + shown);
             }
             zombie.discard();
             DefenseGameTests.leave(patch);

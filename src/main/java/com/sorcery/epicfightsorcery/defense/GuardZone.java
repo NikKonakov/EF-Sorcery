@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.defense;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.energy.Outburst;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
 import com.sorcery.epicfightsorcery.special.SpecialProtection;
 import java.util.List;
@@ -79,7 +80,14 @@ public final class GuardZone extends ComboAttackAnimation {
 
         @Override
         public List<Entity> getCollidingEntities(LivingEntityPatch<?> patch, AttackAnimation clip, float from, float to, float speed) {
-            return patch instanceof ServerPlayerPatch player ? List.copyOf(met(player)) : List.of();
+            if (!(patch instanceof ServerPlayerPatch player)) {
+                return List.of();
+            }
+            List<Entity> met = List.copyOf(met(player));
+            if (StyleDefense.outburstLands(player.getOriginal())) {
+                SpecialFx.outburst(player.getOriginal(), met, Outburst.reach());
+            }
+            return met;
         }
     }
 }

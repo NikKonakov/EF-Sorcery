@@ -597,20 +597,22 @@ public final class DefenseGameTests {
                 int rest = StyleDefense.zoneRestLeft(player);
                 int landsAfter = 0;
                 boolean down = false;
+                SpecialFxPayload shownBefore = SpecialFx.lastSent();
                 while (landsAfter < MORE_TICKS_THAN_ANY_CLIP && near.getHealth() == TOUGH) {
                     patch.preTick();
                     landsAfter++;
                 }
                 down = Stuns.isKnockedDown(near);
                 boolean reached = beyond.getHealth() < TOUGH;
+                boolean shown = wasShown(FxMoment.OUTBURST, shownBefore) && SpecialFx.lastSent().targets().containsAll(List.of(near.getId(), beyond.getId()));
                 boolean away = near.getDeltaMovement().dot(near.position().subtract(player.position())) > 0.05;
-                boolean right = begins && landsAfter <= 8 && away && (outburst
+                boolean right = begins && landsAfter <= 8 && away && shown == outburst && (outburst
                     ? Math.abs(paid - price) < 0.01F && reached && down && rest > plainRest
                     : paid == 0.0F && !reached && !down && rest <= plainRest);
                 if (!right) {
                     wrong.add(style.id() + ", key " + (keyOn ? "on" : "up") + ", bar " + (which[1] ? "full" : "empty") + ": begins " + begins
                         + ", lands after " + landsAfter + " ticks, paid " + paid + " of " + price + ", reaches 3.3 blocks " + reached + ", on his back " + down
-                        + ", slides away " + away + ", rests " + rest + " ticks (plain " + plainRest + ")");
+                        + ", slides away " + away + ", the ring is shown " + shown + ", rests " + rest + " ticks (plain " + plainRest + ")");
                 }
                 SkillKey.setHeld(player, false);
                 near.discard();
@@ -620,6 +622,12 @@ public final class DefenseGameTests {
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /** Was every client near told of this moment since then, and of nothing else after it? @param before {@code SpecialFx.lastSent()} at that time */
+    static boolean wasShown(FxMoment moment, @Nullable SpecialFxPayload before) {
+        SpecialFxPayload now = SpecialFx.lastSent();
+        return now != before && now != null && now.moment() == moment;
     }
 
     /**
@@ -650,8 +658,10 @@ public final class DefenseGameTests {
                 raiseGuardForAPlainBlock(helper, patch);
                 SkillKey.setHeld(player, which[0]);
                 float before = SorceryPlayers.get(player).getCursedEnergy();
+                SpecialFxPayload shownBefore = SpecialFx.lastSent();
                 // Epic Fight says "missed" of every blow that was stopped.
                 boolean blocked = !blow(patch, zombie).dealtDamage() && CeGuardGameTests.lastVerdict(player) != ParryTimer.Verdict.PARRIED;
+                boolean shown = wasShown(FxMoment.THORNS, shownBefore);
                 float paid = before - SorceryPlayers.get(player).getCursedEnergy();
                 float lost = TOUGH - zombie.getHealth();
                 if (plainMotion == null) {
@@ -659,12 +669,12 @@ public final class DefenseGameTests {
                     plainStun = TrainingDummy.isStunned(zombie);
                 }
                 boolean stands = zombie.getDeltaMovement().distanceTo(plainMotion) < 0.001 && TrainingDummy.isStunned(zombie) == plainStun;
-                boolean right = blocked && stands && (thorns
+                boolean right = blocked && stands && shown == thorns && (thorns
                     ? Math.abs(lost - back) < 0.01F && Math.abs(paid - price) < 0.01F
                     : lost == 0.0F && paid == 0.0F);
                 if (!right) {
                     wrong.add(style.id() + ", key " + (which[0] ? "on" : "up") + ", bar " + (which[1] ? "full" : "empty") + ": blocked " + blocked
-                        + ", the zombie lost " + lost + " (thorns give " + back + "), paid " + paid + " of " + price + ", stands as after a plain block " + stands);
+                        + ", the zombie lost " + lost + " (thorns give " + back + "), paid " + paid + " of " + price + ", stands as after a plain block " + stands + ", they are shown " + shown);
                 }
                 SkillKey.setHeld(player, false);
                 zombie.discard();
@@ -1445,8 +1455,10 @@ public final class DefenseGameTests {
                 CeGuardGameTests.raiseGuard(helper, player);
                 SkillKey.setHeld(player, which[0]);
                 float before = SorceryPlayers.get(player).getCursedEnergy();
+                SpecialFxPayload shownBefore = SpecialFx.lastSent();
                 boolean parried = !patch.tryHurt(player.damageSources().mobAttack(attacker), 3.0F).resultType.dealtDamage()
                     && CeGuardGameTests.lastVerdict(player) == ParryTimer.Verdict.PARRIED;
+                boolean shown = wasShown(FxMoment.BLOW_LED_AWAY, shownBefore) && SpecialFx.lastSent().targets().equals(List.of(attacker.getId(), other.getId()));
                 float paid = before - SorceryPlayers.get(player).getCursedEnergy();
                 float focus = SorceryPlayers.get(player).getFocus();
                 float lost = TOUGH - other.getHealth();
@@ -1455,7 +1467,7 @@ public final class DefenseGameTests {
                 boolean thorny = which[0] && which[1] && !led;
                 float pricked = TOUGH - attacker.getHealth();
                 boolean thorns = thorny ? Math.abs(pricked - thornsBack) < 0.01F && Math.abs(paid - thornsPrice) < 0.01F : pricked == 0.0F;
-                boolean right = parried && thorns && (led
+                boolean right = parried && thorns && shown == led && (led
                     ? lost > 0.0F && Math.abs(paid - price) < 0.01F && focus == 0.2F && quarrel && TrainingDummy.isStunned(other)
                     : lost == 0.0F && (thorny || paid == 0.0F) && focus > 0.2F && !Redirect.isQuarrelling(attacker) && !Redirect.isQuarrelling(other));
                 boolean over = true;
@@ -1472,7 +1484,7 @@ public final class DefenseGameTests {
                     wrong.add(style.id() + ", key " + (which[0] ? "on" : "up") + ", bar " + (which[1] ? "full" : "empty") + ", somebody beside " + which[2]
                         + ": parried " + parried + ", the other lost " + lost + ", the attacker lost " + pricked + " to the Thorns (" + (thorny ? thornsBack : 0.0F)
                         + "), paid " + paid + " of " + (led ? price : thorny ? thornsPrice : 0.0F) + ", Focus 0.2 and then " + focus
-                        + ", they quarrel " + quarrel + ", and it ends after its time " + over);
+                        + ", the bow is shown " + shown + ", they quarrel " + quarrel + ", and it ends after its time " + over);
                 }
                 SkillKey.setHeld(player, false);
                 attacker.discard();
