@@ -159,18 +159,6 @@ public final class FlashStrike {
     }
 
     /**
-     * How long the picture of the two stands. Nobody else is held. It is never close to the heaviest special's own hold, whichever
-     * set of holds is in use: a difference of a twentieth of a second is not felt.
-     *
-     * @param flashesBefore   Black Flashes that have landed in the Zone he is in, 0 for the one that opens it
-     * @param heaviestSeconds how long the heaviest special holds the picture with the settings in use
-     */
-    public static float freezeSeconds(int flashesBefore, float heaviestSeconds, StrikeTuning tuning) {
-        float own = Math.max(0.0F, flashesBefore <= 0 ? tuning.freezeSeconds() : tuning.nextFreezeSeconds());
-        return Math.max(own, Math.max(0.0F, heaviestSeconds) * Math.max(1.0F, tuning.overHeaviest()));
-    }
-
-    /**
      * How far an ender's enemy goes, in blocks.
      *
      * The Black Flash of an ender takes the place of what the blow does to the enemy otherwise: he flies also from a blow that

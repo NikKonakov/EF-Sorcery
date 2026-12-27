@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.config;
 
-import com.sorcery.epicfightsorcery.flash.StrikeTuning;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
 import com.sorcery.epicfightsorcery.hitstop.HitStopSet;
@@ -33,7 +32,7 @@ public final class HitStopConfig {
             "One picture at 60 pictures a second is 0.017 seconds. All numbers are first guesses for the playtest.").push("hitStop");
         enabled = file.track(builder.comment("Hit-stop on or off.").define("enabled", true));
         strength = file.track(builder
-            .comment("Multiplier on every hit-stop at once: 0.5 = half as long, 2.0 = twice as long. No hold is longer than 1 second.")
+            .comment("Multiplier on every hit-stop at once: 0.5 = half as long, 2.0 = twice as long. No hold is longer than 1 second, and a Black Flash no longer than 2.")
             .defineInRange("strength", 1.0, 0.0, 5.0));
         define(file, HitKind.TAKEN, "takenSeconds", 0.05, "A mob's blow reaches the player.");
         define(file, HitKind.COMBO, "comboSeconds", 0.05, "A hit of the ground combo before its last one: a tick you hardly notice.");
@@ -51,8 +50,9 @@ public final class HitStopConfig {
         define(file, HitKind.HEAVY, "heavyFreezeSeconds", HitStopSet.START.seconds(HitKind.HEAVY), "A special that puts all its weight into one blow: the kick of the slide, the Air Kick, the last blow of Counter Barrage and many more.",
             "Here not only the picture waits: the attacker goes on, and the enemy flies away, when it is over.");
         define(file, HitKind.HEAVIEST, "heaviestFreezeSeconds", HitStopSet.START.seconds(HitKind.HEAVIEST), "The same for the strongest blow of all, Final Blow.");
-        define(file, HitKind.BLACK_FLASH, "blackFlashFreezeSeconds", ConfigFile.asWritten(StrikeTuning.START.freezeSeconds()), "A Black Flash, whichever special delivers it. Both fighters wait, and nothing hurts either of them meanwhile.",
-            "It is never shorter than the heaviest special times blackFlash.strike.overHeaviest.");
+        // Not "...FreezeSeconds": the file of a player of an earlier build holds a shorter number under that name.
+        define(file, HitKind.BLACK_FLASH, "blackFlashStopSeconds", 1.4, "A Black Flash, whichever special delivers it. Both fighters wait, and nothing hurts either of them meanwhile.",
+            "The first one and every further one in the Zone stand equally long.");
         builder.pop();
     }
 
@@ -77,6 +77,11 @@ public final class HitStopConfig {
         return hitStopSeconds(kind, 1.0F);
     }
 
+    /** The setting behind the length of a Black Flash, for the test menu. */
+    public ModConfigSpec.DoubleValue blackFlashSeconds() {
+        return held.get(HitKind.BLACK_FLASH);
+    }
+
     /** Seconds the picture is held after a hit of this kind without energy. @param styleStrength {@link StyleConfig#hitStopStrength} */
     public float hitStopSeconds(@Nullable HitKind kind, float styleStrength) {
         return HitStopRules.seconds(kind, false, styleStrength, hitStopTuning());
@@ -91,6 +96,6 @@ public final class HitStopConfig {
     /** Defines the hold of one kind of hit. */
     private void define(ConfigFile file, HitKind kind, String key, double seconds, String... comment) {
         ModConfigSpec.Builder builder = file.builder();
-        held.put(kind, file.track(builder.comment(comment).defineInRange(key, seconds, 0.0, 1.0)));
+        held.put(kind, file.track(builder.comment(comment).defineInRange(key, seconds, 0.0, HitStopRules.longest(kind))));
     }
 }

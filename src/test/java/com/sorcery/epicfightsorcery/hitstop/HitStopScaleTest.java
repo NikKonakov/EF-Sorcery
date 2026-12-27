@@ -18,7 +18,7 @@ class HitStopScaleTest {
         HitKind.TAKEN, "hitStop.takenSeconds", HitKind.COMBO, "hitStop.comboSeconds", HitKind.SPRINT, "hitStop.sprintFreezeSeconds",
         HitKind.AIR, "hitStop.airFreezeSeconds", HitKind.LAST, "hitStop.lastHitFreezeSeconds", HitKind.SECOND_IMPACT, "hitStop.secondImpactSeconds",
         HitKind.TIMED, "hitStop.timedSeconds", HitKind.SPECIAL, "hitStop.specialFreezeSeconds", HitKind.HEAVY, "hitStop.heavyFreezeSeconds",
-        HitKind.BLACK_FLASH, "hitStop.blackFlashFreezeSeconds");
+        HitKind.BLACK_FLASH, "hitStop.blackFlashStopSeconds");
     private static final String HEAVIEST = "hitStop.heaviestFreezeSeconds";
 
     private static double defaultOf(String key) {

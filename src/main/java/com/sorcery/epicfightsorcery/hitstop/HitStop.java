@@ -229,7 +229,7 @@ public final class HitStop {
                              boolean holdAttacker, float styleStrength, From from) {
         HitKind kind = look.kind();
         boolean charged = look.charged();
-        float seconds = kind == HitKind.BLACK_FLASH ? BlackFlash.freezeSeconds(reportTo)
+        float seconds = kind == HitKind.BLACK_FLASH ? BlackFlash.freezeSeconds()
             : HitStopRules.seconds(kind, charged, styleStrength, SorceryConfig.HIT_STOP.hitStopTuning());
         // The impact of a blow with weight is as long as the picture of its kind is held.
         // A Black Flash that comes with an ordinary attack has none: there the clip stands by itself (fist/BlowPause).

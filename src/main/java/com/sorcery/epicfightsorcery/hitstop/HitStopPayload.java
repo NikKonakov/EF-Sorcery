@@ -81,9 +81,9 @@ public record HitStopPayload(int attackerId, boolean holdsHim, int targetId, int
             new Look(buffer.readOptional(from -> from.readEnum(FightingStyle.class)), buffer.readEnum(HitKind.class), buffer.readBoolean(), buffer.readBoolean()));
     }
 
-    /** The same length in seconds, never more than {@link HitStopRules#MAX_SECONDS}, whatever arrived. */
+    /** The same length in seconds, never more than {@link HitStopRules#longest}, whatever arrived. */
     public float seconds() {
-        return Math.max(0.0F, Math.min(HitStopRules.MAX_SECONDS, milliseconds / 1000.0F));
+        return Math.max(0.0F, Math.min(HitStopRules.longest(look.kind()), milliseconds / 1000.0F));
     }
 
     @Override

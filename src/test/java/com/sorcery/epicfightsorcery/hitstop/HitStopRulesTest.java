@@ -41,7 +41,8 @@ class HitStopRulesTest {
 
     @Test
     void noHoldLooksLikeAFrozenGameAndNoneIsShorterThanAPicture() {
-        assertEquals(HitStopRules.MAX_SECONDS, HitStopRules.seconds(HitKind.BLACK_FLASH, true, 5.0F, tuning(true, 5.0F)));
+        assertEquals(HitStopRules.MAX_BLACK_FLASH_SECONDS, HitStopRules.seconds(HitKind.BLACK_FLASH, true, 5.0F, tuning(true, 5.0F)));
+        assertEquals(HitStopRules.MAX_SECONDS, HitStopRules.seconds(HitKind.COMBO, true, 50.0F, tuning(true, 5.0F)));
         assertEquals(0.0F, HitStopRules.seconds(HitKind.COMBO, false, 1.0F, tuning(true, 0.1F)));
     }
 

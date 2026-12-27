@@ -6,9 +6,6 @@ package com.sorcery.epicfightsorcery.flash;
  *
  * @param extraHits           the cursed energy that lands with the fist, in plain punches of the style
  * @param enderDamageFactor   how many times that energy an ender carries: its Black Flash hurts more and nothing follows it
- * @param freezeSeconds       how long the picture of the two stands at the first Black Flash
- * @param nextFreezeSeconds   the same for a further Black Flash in the same Zone
- * @param overHeaviest        a Black Flash holds the picture at least this many times as long as the heaviest special does
  * @param nearFlightBlocks    how far an extender's Black Flash sends him: near enough to go on at once
  * @param extraFlightBlocks   how much farther an ender's enemy flies than this blow throws him anyway
  * @param maxFlightBlocks     the farthest he flies
@@ -25,9 +22,6 @@ package com.sorcery.epicfightsorcery.flash;
 public record StrikeTuning(
     float extraHits,
     float enderDamageFactor,
-    float freezeSeconds,
-    float nextFreezeSeconds,
-    float overHeaviest,
     float nearFlightBlocks,
     float extraFlightBlocks,
     float maxFlightBlocks,
@@ -42,5 +36,5 @@ public record StrikeTuning(
     float markBossShare) {
 
     /** The first values: plain numbers to start from. */
-    public static final StrikeTuning START = new StrikeTuning(5.0F, 1.5F, 0.8F, 0.5F, 1.3F, 2.0F, 4.0F, 8.0F, 10.0F, 1.5F, 1.5F, 2.0F, 3.0F, 10.0F, 0.33F, 0.33F, 0.5F);
+    public static final StrikeTuning START = new StrikeTuning(5.0F, 1.5F, 2.0F, 4.0F, 8.0F, 10.0F, 1.5F, 1.5F, 2.0F, 3.0F, 10.0F, 0.33F, 0.33F, 0.5F);
 }

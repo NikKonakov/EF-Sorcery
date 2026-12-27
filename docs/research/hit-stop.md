@@ -56,7 +56,7 @@ None of its code is used here. The mod's code was written from scratch, and it w
 What follows from that:
 
 - Damage, stun length, knockback, the second impact's delay and the combo's input window are untouched. The server only reads the fight and sends a packet. `HitStopGameTests` checks that a hit takes the same health with and without it, and that Epic Fight's clip is neither paused nor moved.
-- Nobody can stay frozen. A hold ends by its own clock on the client that draws it: 1 second at most for one hit, and 0.15 to catch up.
+- Nobody can stay frozen. A hold ends by its own clock on the client that draws it: 1 second at most for one hit, 2 for a Black Flash, and 0.15 to catch up.
 - Several targets: every one of them is held, the attacker once per swing. Light hits are never added up; a heavier hit during a hold gets its full length.
 - Outside battle mode a punch holds nobody, but a second impact it started still holds its target.
 - A blocked hit holds nobody; the block has its own recoil.

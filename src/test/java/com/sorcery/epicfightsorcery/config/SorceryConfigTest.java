@@ -169,7 +169,6 @@ class SorceryConfigTest {
         // The blow itself: start values too.
         keys.put("blackFlash.strike.extraHits", 5.0);
         keys.put("blackFlash.strike.enderDamageFactor", 1.5);
-        keys.put("blackFlash.strike.overHeaviest", 1.3);
         keys.put("blackFlash.strike.nearFlightBlocks", 2.0);
         keys.put("blackFlash.strike.extraFlightBlocks", 4.0);
         keys.put("blackFlash.strike.maxFlightBlocks", 8.0);
@@ -186,7 +185,6 @@ class SorceryConfigTest {
         keys.put("blackFlash.zone.longSeconds", 10.0);
         keys.put("blackFlash.zone.nextShare", 0.5);
         keys.put("blackFlash.zone.maxFlashes", 4);
-        keys.put("blackFlash.zone.nextFreezeSeconds", 0.5);
         keys.put("blackFlash.zone.damageFactor", 1.2);
         keys.put("blackFlash.zone.strengthenedFree", true);
         keys.put("blackFlash.zone.gaugeFactor", 2.0);
@@ -248,7 +246,7 @@ class SorceryConfigTest {
             "lastHitFreezeSeconds", "chargedExtraSeconds", "secondImpactSeconds", "timedSeconds", "specialFreezeSeconds", "heavyFreezeSeconds", "heaviestFreezeSeconds")) {
             keys.put("hitStop." + key, null);
         }
-        keys.put("hitStop.blackFlashFreezeSeconds", null);
+        keys.put("hitStop.blackFlashStopSeconds", null);
         // The perfect dodge. The author's pick: at the last moment for three styles, every dodged blow for the Trickster.
         // The numbers and the limit are first guesses.
         keys.put("perfectDodge.enabled", true);

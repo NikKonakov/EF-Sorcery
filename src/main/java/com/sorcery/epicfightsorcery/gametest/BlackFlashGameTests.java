@@ -154,7 +154,7 @@ public final class BlackFlashGameTests {
     }
 
     private static void waitsForTheFreeze(GameTestHelper helper, Seen flash) {
-        int freeze = Math.round(BlackFlash.freezeSeconds(0) * 20.0F);
+        int freeze = Math.round(BlackFlash.freezeSeconds() * 20.0F);
         helper.assertTrue(flash.movesAfter() >= freeze - 2 && flash.movesAfter() <= freeze + 5,
             "he moves " + flash.movesAfter() + " ticks after the touch, and the picture stands for " + freeze);
     }
@@ -179,7 +179,7 @@ public final class BlackFlashGameTests {
         strikes(patch, SpecialMove.LIVER_BLOW, first);
         first.discard();
         boolean waits = !Zone.isIn(player);
-        for (int tick = 0; tick < Math.round(BlackFlash.freezeSeconds(0) * 20.0F); tick++) {
+        for (int tick = 0; tick < Math.round(BlackFlash.freezeSeconds() * 20.0F); tick++) {
             Zone.tick(player);
         }
         float opened = SorceryPlayers.get(player).getZoneTicksLeft() / 20.0F;

@@ -19,9 +19,6 @@ class FlashStrikeTest {
      */
     private static final Map<FightingStyle, Float> PUNCH = Map.of(
         FightingStyle.DIVERGENT, 3.6F, FightingStyle.STEP_IN, 3.4F, FightingStyle.BRACED, 4.7F, FightingStyle.FOLDING, 3.2F);
-    /** How long the heaviest special holds the picture in the middle set of holds, the one in use, and in the long one. */
-    private static final float HEAVIEST_MIDDLE = 0.45F;
-    private static final float HEAVIEST_LONG = 0.70F;
 
     @Test
     void theEnergyIsWorthFivePlainPunches() {
@@ -58,18 +55,6 @@ class FlashStrikeTest {
         assertTrue(returnBlow < SpecialHit.FINAL_BLOW.defaultDamage(), "Return Blow with a Black Flash: " + returnBlow);
         double hammer = SpecialHit.HAMMER.defaultDamage() + T.extraHits() * T.enderDamageFactor();
         assertTrue(hammer < SpecialHit.FINAL_BLOW.defaultDamage(), "Hammer, the lightest ender, with a Black Flash: " + hammer);
-    }
-
-    @Test
-    void theFirstFreezeIsNearlyTwiceFinalBlowsAndAFurtherOneStillClearlyLonger() {
-        assertEquals(0.8F, FlashStrike.freezeSeconds(0, HEAVIEST_MIDDLE, T), CLOSE);
-        assertEquals(0.585F, FlashStrike.freezeSeconds(1, HEAVIEST_MIDDLE, T), CLOSE);
-    }
-
-    @Test
-    void withTheLongSetOfHoldsTheFreezeGrowsWithIt() {
-        assertEquals(0.91F, FlashStrike.freezeSeconds(0, HEAVIEST_LONG, T), CLOSE);
-        assertEquals(0.91F, FlashStrike.freezeSeconds(2, HEAVIEST_LONG, T), CLOSE);
     }
 
     @Test

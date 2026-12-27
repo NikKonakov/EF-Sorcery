@@ -5,7 +5,6 @@ import com.sorcery.epicfightsorcery.flash.FirstFlashTuning;
 import com.sorcery.epicfightsorcery.flash.FlashTuning;
 import com.sorcery.epicfightsorcery.flash.StrikeTuning;
 import com.sorcery.epicfightsorcery.flash.ZoneTuning;
-import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -35,7 +34,6 @@ public final class FlashConfig {
     // ---- the blow itself ----
     public final ModConfigSpec.DoubleValue extraHits;
     public final ModConfigSpec.DoubleValue enderDamageFactor;
-    public final ModConfigSpec.DoubleValue overHeaviest;
     public final ModConfigSpec.DoubleValue nearFlightBlocks;
     public final ModConfigSpec.DoubleValue extraFlightBlocks;
     public final ModConfigSpec.DoubleValue maxFlightBlocks;
@@ -53,7 +51,6 @@ public final class FlashConfig {
     public final ModConfigSpec.DoubleValue longSeconds;
     public final ModConfigSpec.DoubleValue nextShare;
     public final ModConfigSpec.IntValue maxFlashes;
-    public final ModConfigSpec.DoubleValue nextFreezeSeconds;
     public final ModConfigSpec.DoubleValue damageFactor;
     public final ModConfigSpec.BooleanValue strengthenedFree;
     public final ModConfigSpec.DoubleValue gaugeFactor;
@@ -132,16 +129,13 @@ public final class FlashConfig {
 
         builder.comment("The blow itself. While the gauge is locked, the next delivering special that takes health is a Black Flash. By what that special is for:",
             "one that ends a series throws him far and hurts more; one in the middle of a series keeps him near, and the attack key goes after him;",
-            "one that opens a fight breaks the ground, and the next blow comes by itself. How long the picture stands is hitStop.blackFlashFreezeSeconds.").push("strike");
+            "one that opens a fight breaks the ground, and the next blow comes by itself. How long the picture stands is hitStop.blackFlashStopSeconds.").push("strike");
         extraHits = file.track(builder
             .comment("The cursed energy that lands with the fist on top of the blow's own damage, in plain punches of the style.")
             .defineInRange("extraHits", start(StrikeTuning.START.extraHits()), 0.0, 1000.0));
         enderDamageFactor = file.track(builder
             .comment("A special that ends a series carries this many times that energy.")
             .defineInRange("enderDamageFactor", start(StrikeTuning.START.enderDamageFactor()), 1.0, 100.0));
-        overHeaviest = file.track(builder
-            .comment("The picture stands at least this many times as long as after the heaviest special. No hold is longer than 1 second.")
-            .defineInRange("overHeaviest", start(StrikeTuning.START.overHeaviest()), 1.0, 10.0));
         nearFlightBlocks = file.track(builder
             .comment("How far a special in the middle of a series sends him: near enough to go on. Nobody goes where the fighter could not follow.")
             .defineInRange("nearFlightBlocks", start(StrikeTuning.START.nearFlightBlocks()), 0.0, 5.0));
@@ -195,9 +189,6 @@ public final class FlashConfig {
         maxFlashes = file.track(builder
             .comment("How many Black Flashes one Zone can hold, the one that opens it counted. After the last one the gauge takes nothing until the Zone is over.")
             .defineInRange("maxFlashes", ZoneTuning.START.maxFlashes(), 1, 100));
-        nextFreezeSeconds = file.track(builder
-            .comment("How long the picture stands at a further one, shorter than at the first. But never less than strike.overHeaviest says.")
-            .defineInRange("nextFreezeSeconds", start(StrikeTuning.START.nextFreezeSeconds()), 0.0, 1.0));
         damageFactor = file.track(builder
             .comment("What the damage of every bare-hand blow in battle mode is multiplied by. The second impact is not: it is worth its Focus.")
             .defineInRange("damageFactor", start(ZoneTuning.START.damageFactor()), 0.0, 100.0));
@@ -267,9 +258,6 @@ public final class FlashConfig {
         return new StrikeTuning(
             extraHits.get().floatValue(),
             enderDamageFactor.get().floatValue(),
-            SorceryConfig.HIT_STOP.hitStopSeconds(HitKind.BLACK_FLASH, 1.0F),
-            nextFreezeSeconds.get().floatValue(),
-            overHeaviest.get().floatValue(),
             nearFlightBlocks.get().floatValue(),
             extraFlightBlocks.get().floatValue(),
             maxFlightBlocks.get().floatValue(),

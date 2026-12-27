@@ -35,7 +35,9 @@ public enum TestDial {
     TIMED_HIT("timed", "Timed hit time", "How long after the fist touches a tap of the energy key still makes a timed hit. Step Mastery only",
         Unit.SECONDS, () -> List.of(SorceryConfig.TIMED_HIT.tapSeconds), 0.0, 0.5, 0.05),
     ZONE_SIZE("zone", "Zone size", "How far round you the Zone reaches",
-        Unit.BLOCKS, () -> List.of(SorceryConfig.STYLE.zoneReach), 1.0, 6.0, 0.5);
+        Unit.BLOCKS, () -> List.of(SorceryConfig.STYLE.zoneReach), 1.0, 6.0, 0.5),
+    FLASH_FREEZE("flashfreeze", "Black Flash freeze", "How long you and the enemy stand still at a Black Flash, the first one and every further one. The row Freeze is for all other hits",
+        Unit.SECONDS, () -> List.of(SorceryConfig.HIT_STOP.blackFlashSeconds()), 0.4, 2.0, 0.2);
 
     /** Typed in place of a number, it gives back the mod's own. */
     public static final String USUAL = "usual";

@@ -14,6 +14,9 @@ public final class HitStopRules {
     /** No hold is longer than this, whatever the config multiplies: a longer one would look like a frozen game. */
     public static final float MAX_SECONDS = 1.0F;
 
+    /** A Black Flash alone may stand longer: it is rare, and its own picture says why everything stands. */
+    public static final float MAX_BLACK_FLASH_SECONDS = 2.0F;
+
     /** A hold shorter than this is less than one picture at 60 pictures a second, so nobody is held. */
     public static final float MIN_SECONDS = 0.015F;
 
@@ -56,7 +59,12 @@ public final class HitStopRules {
             // However heavy a style's own hits are, none is held longer than a special.
             seconds = Math.min(seconds, special);
         }
-        return seconds < MIN_SECONDS ? 0.0F : Math.min(seconds, MAX_SECONDS);
+        return seconds < MIN_SECONDS ? 0.0F : Math.min(seconds, longest(kind));
+    }
+
+    /** The longest hold a hit of this kind can have, in seconds. */
+    public static float longest(HitKind kind) {
+        return kind == HitKind.BLACK_FLASH ? MAX_BLACK_FLASH_SECONDS : MAX_SECONDS;
     }
 
     private static boolean isOrdinary(HitKind kind) {

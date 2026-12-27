@@ -27,7 +27,6 @@ import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
-import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEffects;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
@@ -83,18 +82,15 @@ public final class BlackFlash {
 
         final FlashMove move;
         final LivingEntity target;
-        /** How long its picture stands. */
-        final float seconds;
         /** The game time at which the picture moved again. */
         private long goesOnAt = STILL_STANDS;
         private int freeTicks;
         /** What follows it has begun, or will not come any more. */
         private boolean isOver;
 
-        private Landed(FlashMove move, LivingEntity target, float seconds) {
+        private Landed(FlashMove move, LivingEntity target) {
             this.move = move;
             this.target = target;
-            this.seconds = seconds;
         }
     }
 
@@ -176,20 +172,10 @@ public final class BlackFlash {
     }
 
     /**
-     * How long the picture of the two stands: longer than after the heaviest special, whichever lengths are set. A further one in the Zone
-     * is shorter than the one that opened it. 0 with the hit-stop off.
+     * How long the picture of the two stands, at the first one and at every further one in the Zone. 0 with the hit-stop off.
      */
-    public static float freezeSeconds(ServerPlayer player) {
-        Landed flash = SpecialMoves.castOf(player).flash;
-        // Once it has landed it counts for the Zone itself, and would be asked about as the next one.
-        return flash != null && flash.goesOnAt == Landed.STILL_STANDS ? flash.seconds : freezeSeconds(Zone.flashes(player));
-    }
-
-    /** The same by how many have landed in the Zone he is in: 0 for the one that opens it. */
-    public static float freezeSeconds(int flashesBefore) {
-        StrikeTuning tuning = SorceryConfig.FLASH.strikeTuning();
-        return tuning.freezeSeconds() > 0.0F
-            ? Math.min(HitStopRules.MAX_SECONDS, FlashStrike.freezeSeconds(flashesBefore, SorceryConfig.HIT_STOP.impactSeconds(HitKind.HEAVIEST), tuning)) : 0.0F;
+    public static float freezeSeconds() {
+        return SorceryConfig.HIT_STOP.impactSeconds(HitKind.BLACK_FLASH);
     }
 
     /**
@@ -204,8 +190,8 @@ public final class BlackFlash {
             return false;
         }
         FlashMove move = FlashMove.of(hit).orElseThrow();
-        float seconds = freezeSeconds(Zone.flashes(player));
-        cast.flash = new Landed(move, target, seconds);
+        float seconds = freezeSeconds();
+        cast.flash = new Landed(move, target);
         FlashGauge.spent(player, cast.move);
         if (Boolean.TRUE.equals(cast.firstFlash)) {
             FlashStep.opens(player, move.situation(), seconds);
@@ -268,7 +254,7 @@ public final class BlackFlash {
      */
     public static void landsWithTheFist(ServerPlayer player, LivingEntity target, boolean stillInTheBlow) {
         StrikeTuning tuning = SorceryConfig.FLASH.strikeTuning();
-        float seconds = freezeSeconds(0);
+        float seconds = freezeSeconds();
         FlashStep.opens(player, FlashMove.Situation.SERIES, seconds);
         float energy = FlashStrike.extraDamage(SorceryConfig.BALANCE.plainPunch(SorceryPlayers.get(player).getFightingStyle()), FlashMove.Type.EXTENDER, tuning);
         if (target.isAlive()) {
