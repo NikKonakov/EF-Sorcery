@@ -25,7 +25,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * How the gauge of Black Flash looks: black and red bolts in the corners of the player's own picture, which grow with it, and
- * bolts on the fists that everybody sees. There is no bar and no number.
+ * bolts on the fists that everybody sees. There is no bar and no number. In the Zone the edge belongs to the wire that says so
+ * ({@link ZoneWire}), and the gauge keeps only its bolts from the sides: in the corners the two would tangle.
  * <p>
  * The corners show what his own game is told ({@code flash/FlashView}); on the fists there is only what everybody is told
  * ({@code data/FlashShown}).
@@ -58,13 +59,20 @@ public final class FlashSigns {
             return;
         }
         double share = stage == FlashModel.Stage.LOCKED ? gauge.lockLeft(now) : gauge.withinStage();
-        if (EffectSwitches.FLASH_GAUGE.isOn()) {
+        // White flashes, more than three a second at a full gauge: not for somebody who has turned lightning flashes off in the game.
+        boolean strikesFromTheSides = EffectSwitches.FLASH_SIDES.isOn() && BlackFlashView.showsHardPictures();
+        boolean wireHasTheEdge = EffectSwitches.ZONE_WIRE.isOn() && secondsOfTheZone(player, 0.0F) > 0.0;
+        if (EffectSwitches.FLASH_GAUGE.isOn() && !(strikesFromTheSides && wireHasTheEdge)) {
             edge.bolts(stage, share, seconds);
         }
-        // White flashes, more than three a second at a full gauge: not for somebody who has turned lightning flashes off in the game.
-        if (EffectSwitches.FLASH_SIDES.isOn() && !isDark && BlackFlashView.showsHardPictures()) {
+        if (strikesFromTheSides && !isDark) {
             edge.sideBolts(stage, share, seconds);
         }
+    }
+
+    /** 0 when he is not in it. */
+    static double secondsOfTheZone(LocalPlayer player, float partialTick) {
+        return SorceryPlayers.view(player).zone().secondsLeft(player.level().getGameTime() + (double) partialTick);
     }
 
     private static FlashShown shown(AbstractClientPlayer player) {

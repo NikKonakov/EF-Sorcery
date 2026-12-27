@@ -40,6 +40,7 @@ public final class EffectSwitches {
         new UiDial.Range(1.0, ScreenSpark.MOST, 1.0, 3.0), number -> Integer.toString((int) number));
     public static final ClientNumber SPARKS_BEFORE = ClientNumber.of("sparksbefore", "Begin before it", "How long before the blow the first spark strikes. Earlier than 0.4 s nobody knows whether one will come. Three need a quarter of a second, four 0.4, five lose the first; one alone always strikes right before it",
         new UiDial.Range(0.10, 0.40, 0.05, 0.30), number -> NumberText.twoDecimals((float) number) + " s");
+    public static final ClientSwitch ZONE_WIRE = ClientSwitch.of("zonewire", "Zone wire", "A thin wire of lightning along the edge of your own picture while the Zone lasts; in the last two seconds it breaks. The gauge of Black Flash has no bolts in the corners then, only from the sides");
     public static final ClientSwitch ZONE_WINGS = ClientSwitch.of("zonewings", "Zone wings", "Black and red bolts on his back while the Zone lasts, one for each second that is left; a blow tears one away. Only the picture: the Zone itself is on the tab More");
     /** Off for every player: to compare. So it is not one of {@link #ALL}. */
     public static final ClientSwitch SMALL_OWN_WINGS = ClientSwitch.offUntilAsked("smallwings", "Small own wings", "The bolts of the Zone on your own back are smaller, so that they hide less of the enemy; other players still see them whole");
@@ -82,7 +83,7 @@ public final class EffectSwitches {
     public static final ClientSwitch FLASH_READY = ClientSwitch.of("flashready", "Full gauge", "The gauge of Black Flash is full: air is drawn in and cut off, then two dry knocks. Off, the game's own heartbeat");
 
     /** Every one of them, for the two buttons that switch all at once. */
-    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, BODY_FIRE, KEY_FIRE, FOCUS_FLARE, AFTERIMAGE, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, FLASH_READY, FLASH_HIT, CATCH_SOUND, PARRY_SLIP, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_SPARKS, FLASH_GAUGE, FLASH_SIDES, ZONE_WINGS, SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR, PLAIN_BLOCK, ENERGY_WALL, PLAIN_PARRY, BURNING_NAMES);
+    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, BODY_FIRE, KEY_FIRE, FOCUS_FLARE, AFTERIMAGE, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, FLASH_READY, FLASH_HIT, CATCH_SOUND, PARRY_SLIP, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_SPARKS, FLASH_GAUGE, FLASH_SIDES, ZONE_WIRE, ZONE_WINGS, SKILL_KEY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR, PLAIN_BLOCK, ENERGY_WALL, PLAIN_PARRY, BURNING_NAMES);
 
     /** Whether all of them are on, or all of them off. */
     public static boolean areAll(boolean on) {

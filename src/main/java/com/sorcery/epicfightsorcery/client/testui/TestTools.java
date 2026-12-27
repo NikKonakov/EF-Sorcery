@@ -150,7 +150,7 @@ final class TestTools {
             .row("", List.of(EffectSwitches.PIERCE.button(), EffectSwitches.RICOCHET.button(), EffectSwitches.RUBBLE.button(), EffectSwitches.AFTERIMAGE.button()))
             .row("Yourself", List.of(EffectSwitches.HEART.button(), EffectSwitches.COLORS.button(), EffectSwitches.SIDE.button(), EffectSwitches.PUSH.button()))
             .row("Black Flash", List.of(EffectSwitches.FLASH.button(), EffectSwitches.FLASH_VIEW.button(), EffectSwitches.FLASH_SPARKS.button(), EffectSwitches.ZONE_WINGS.button()))
-            .row("", List.of(EffectSwitches.FLASH_GAUGE.button(), EffectSwitches.FLASH_SIDES.button()))
+            .row("", List.of(EffectSwitches.FLASH_GAUGE.button(), EffectSwitches.FLASH_SIDES.button(), EffectSwitches.ZONE_WIRE.button()))
             .row(EffectSwitches.SPARKS_COUNT.dial())
             .row(EffectSwitches.SPARKS_BEFORE.dial())
             .row("Sounds", List.of(EffectSwitches.DODGE_SOUND.button(), EffectSwitches.ENERGY_VOICE.button(), EffectSwitches.FOCUS_AGAIN.button(), EffectSwitches.GUARD_GLASS.button()))

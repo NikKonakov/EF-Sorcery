@@ -543,6 +543,9 @@ final class ClientCheckStory {
         blackFlashThrows();
         meets();
         blackFlashAtOneWhoStays("black-flash-goes-through");
+        // The gauge sleeps now, and only the wire at the edge and the bolts on his back say that the Zone goes on.
+        check.pause(SECOND);
+        check.pictures("zone-without-a-gauge");
         // One Zone holds four of them: the fifth needs a new one.
         check.command("sorcery test zone");
         check.command("sorcery test zone");
@@ -555,9 +558,23 @@ final class ClientCheckStory {
         check.until("the next Black Flash is ready in the Zone", 6 * SECOND, () -> SorceryPlayers.view(GAME.player).flash().isLocked(GAME.level.getGameTime()));
         check.pause(5);
         check.picture("flash-moves");
+        nearDeathInTheZone();
+        check.until("the last second of the Zone", 40 * SECOND, () -> secondsOfTheZone() < 1.2F);
+        check.picture("zone-wire-breaks");
         check.until("the end of the Zone", 40 * SECOND, () -> !SorceryPlayers.view(GAME.player).inZone());
         check.command("sorcery test camera");
         check.command(CLEAR);
+    }
+
+    /** The red of his heart and the wire of the Zone at the same edge. */
+    private void nearDeathInTheZone() {
+        check.command(CLEAR);
+        check.command("damage @s 15 minecraft:generic");
+        check.pause(SECOND);
+        check.command("damage @s 3 minecraft:generic");
+        check.pause(SECOND);
+        heartBeats("near-death-in-the-zone");
+        check.command("effect give @s minecraft:instant_health 1 5");
     }
 
     private static float secondsOfTheZone() {

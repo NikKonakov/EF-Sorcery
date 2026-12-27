@@ -22,8 +22,8 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * What only the player himself is told, at the edge of his picture, with the camera in his eyes or behind his shoulder: his heart
- * at low health, the side a blow came from, that his cursed energy runs out, that his Focus is full, the gauge of Black Flash, a new
- * step, and the push of his own heavy blow. Crimson is his body, violet his energy, blue his Focus.
+ * at low health, the side a blow came from, that his cursed energy runs out, that his Focus is full, the gauge of Black Flash, that he is in
+ * the Zone, a new step, and the push of his own heavy blow. Crimson is his body, violet his energy, blue his Focus.
  * <p>
  * It lies under the interface, and the middle of the picture stays free but for the sparks before a Black Flash.
  */
@@ -46,6 +46,7 @@ public final class ScreenSigns {
 
     private static final ScreenEdge EDGE = new ScreenEdge();
     private static final LowHealthSign HEART = new LowHealthSign();
+    private static final ZoneWire WIRE = new ZoneWire();
     /** Counts on in every tick that is not paused. */
     private static long ticks;
     /** When each sign began, in ticks. */
@@ -167,7 +168,11 @@ public final class ScreenSigns {
             energy(share(now, runsOutFrom, RUNS_OUT_LASTS), share(now, emptyFrom, EMPTY_LASTS), share(now, fullFrom, FULL_LASTS), seconds);
         }
         if (known != null) {
-            FlashSigns.corners(EDGE, known, seconds, BlackFlashSparks.isDark(partialTick));
+            boolean isDark = BlackFlashSparks.isDark(partialTick);
+            if (EffectSwitches.ZONE_WIRE.isOn() && !isDark && !BlackFlashView.isGrey()) {
+                WIRE.draw(EDGE, FlashSigns.secondsOfTheZone(known, partialTick), seconds, !BlackFlashView.showsHardPictures());
+            }
+            FlashSigns.corners(EDGE, known, seconds, isDark);
             BlackFlashSparks.overThePicture(EDGE, partialTick);
         }
         double side = share(now, sideFrom, SIDE_LASTS);
