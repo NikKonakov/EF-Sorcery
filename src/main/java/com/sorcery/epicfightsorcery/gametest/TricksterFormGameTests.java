@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.ce.FocusSignals;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.EnergyShown;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -380,6 +381,39 @@ public final class TricksterFormGameTests {
             boolean told = FocusSignals.lastTooLittle(fight.player) > 0.0F;
             fight.isOver(key + ", goes on " + goesOn[0] + ", told of too little " + told, !fight.losses.getFirst().isEmpty() && goesOn[0] == (key == KeyInTheLeap.HELD)
                 && told == (key == KeyInTheLeap.HELD_WITH_FOCUS_FOR_ONE), wrong);
+        }
+        FormFight.done(helper, wrong);
+    }
+
+    /**
+     * The author: at the backflip the ring for the Focus is there, he presses Focus, and nothing follows. A push off without Focus opens the next leap for
+     * the key, and the press alone brings it: he is back at the enemy. It is seen on him from the press on.
+     */
+    @GameTest(template = "empty")
+    public static void focusPressedInTheFlipBringsHimBack(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (boolean presses : new boolean[] {true, false}) {
+            FormFight fight = fight(helper);
+            fight.with(EntityType.HUSK, NEAR, 0.0);
+            TestPlayers.letTheEnergyKeyGo(fight.player);
+            LeapsGoOn.switchForTest(fight.player, true);
+            boolean[] seen = {false, false, false};
+            boolean[] pressed = {false};
+            fight.starts(SpecialMove.CHASE_OFF).goesOn(TICKS, tick -> {
+                staysNear(fight);
+                seen[2] |= plays(fight.patch, SorcerySpecials.CHASE_FORWARD);
+                if (pressed[0] && !seen[2]) {
+                    seen[0] |= Chasing.keyCountsInTheSpecial(fight.player);
+                    seen[1] |= FocusSignals.shown(fight.player) == EnergyShown.NEXT_BLOW;
+                }
+                if (presses && !pressed[0] && !fight.losses.getFirst().isEmpty()) {
+                    pressed[0] = true;
+                    FocusCharge.setKeyHeld(fight.player, true);
+                }
+            }, () -> seen[2]);
+            LeapsGoOn.switchForTest(fight.player, false);
+            fight.isOver("presses " + presses + ": the ring takes it " + seen[0] + ", blue on him " + seen[1] + ", the leap comes " + seen[2],
+                seen[0] == presses && seen[1] == presses && seen[2] == presses, wrong);
         }
         FormFight.done(helper, wrong);
     }

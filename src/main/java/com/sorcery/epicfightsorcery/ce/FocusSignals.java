@@ -100,8 +100,8 @@ public final class FocusSignals {
             return EnergyShown.NONE;
         }
         if (SpecialMoves.moveRunning(player).isPresent()) {
-            // An ordinary special shows none, although the blow after it may have some.
-            return isInOrdinarySpecial(player) ? EnergyShown.NONE : EnergyShown.SPECIAL;
+            // An ordinary special shows none, although the blow after it may have some. When a press counts already for what follows it, everybody sees it.
+            return !isInOrdinarySpecial(player) ? EnergyShown.SPECIAL : Chasing.keyCountsInTheSpecial(player) ? EnergyShown.NEXT_BLOW : EnergyShown.NONE;
         }
         return FocusCharge.asksEnergy(player) && FocusCharge.nextBlowTakes(player) ? EnergyShown.NEXT_BLOW : EnergyShown.NONE;
     }

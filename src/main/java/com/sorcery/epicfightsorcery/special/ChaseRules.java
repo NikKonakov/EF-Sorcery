@@ -141,7 +141,7 @@ public final class ChaseRules {
     /** Of these leaps the special key can only give the next one, so with the energy key on that one needs no second press ({@link LeapsGoOn}). */
     public static boolean goesOnByItself(SpecialMove leap) {
         return leap == SpecialMove.CHASE_START || leap == SpecialMove.CHASE_FORWARD || leap == SpecialMove.CHASE_UP || leap == SpecialMove.CHASE_DOWN
-            || leap == SpecialMove.CHASE_STORM;
+            || leap == SpecialMove.CHASE_STORM || leap == SpecialMove.CHASE_OFF;
     }
 
     /** The leaps that this one is, with what follows it by itself: with Focus for both, the push off the enemy and the long rush are two. */

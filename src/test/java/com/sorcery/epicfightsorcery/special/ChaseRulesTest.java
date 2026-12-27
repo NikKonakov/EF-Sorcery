@@ -86,8 +86,8 @@ class ChaseRulesTest {
     /** After the kick from behind and the headbutt he has a hit and a leap to choose from, so these wait for him. */
     @Test
     void onlyWhereTheKeyGivesOneThingTheNextLeapNeedsNoPress() {
-        assertTrue(ChaseRules.goesOnByItself(SpecialMove.CHASE_FORWARD) && ChaseRules.goesOnByItself(SpecialMove.CHASE_STORM));
-        for (SpecialMove move : new SpecialMove[] {SpecialMove.CHASE_ROUND, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_OFF, SpecialMove.CHASE_STOMP}) {
+        assertTrue(ChaseRules.goesOnByItself(SpecialMove.CHASE_FORWARD) && ChaseRules.goesOnByItself(SpecialMove.CHASE_OFF) && ChaseRules.goesOnByItself(SpecialMove.CHASE_STORM));
+        for (SpecialMove move : new SpecialMove[] {SpecialMove.CHASE_ROUND, SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STOMP}) {
             assertFalse(ChaseRules.goesOnByItself(move), move.id());
         }
     }

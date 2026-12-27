@@ -85,7 +85,8 @@ public final class LeapsGoOn {
     /** Whom the next leap is for: the next enemy after a kill, or whom this leap has met. Null: he chooses himself. */
     @Nullable
     private static LivingEntity whom(ServerPlayer player, SpecialCast cast) {
-        if (!ChaseRules.goesOnByItself(cast.move)) {
+        // The long rush out of a push-off is what follows it, and nothing comes after that.
+        if (!ChaseRules.goesOnByItself(cast.move) || cast.flipsFar) {
             return null;
         }
         ChaseState chase = Chasing.of(player);
