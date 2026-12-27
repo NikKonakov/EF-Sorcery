@@ -46,7 +46,7 @@ public final class StrengthenedConfig {
         focusComesSeconds = file.track(builder
             .comment("Seconds from a press of the energy key until the Focus is there for a special. A special that begins sooner becomes the strengthened one",
                 "only then, and one that looks different from the start waits for it. 0 = at once. A blow and the timed hit do not wait.")
-            .defineInRange("focusComesSeconds", 0.25, 0.0, 1.0));
+            .defineInRange("focusComesSeconds", 0.0, 0.0, 1.0));
         lateCostsTimes = file.track(builder
             .comment("Focus pressed when the special runs already costs so many times the usual price. So far only the Trickster's leaps have a price that",
                 "can grow: every other special takes all of the Focus.")
