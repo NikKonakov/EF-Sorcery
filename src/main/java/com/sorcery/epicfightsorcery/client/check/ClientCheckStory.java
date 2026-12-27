@@ -88,6 +88,8 @@ final class ClientCheckStory {
     /** He walks while he holds the key for the special, and would stand in the enemy otherwise. */
     private static final double A_WALK_AWAY = 4.9;
     private static final double A_RUN_AWAY = 9.5;
+    /** The run before the stance and most of the way that he glides. */
+    private static final double A_GLIDE_AWAY = 14.5;
     /** The Trickster comes down where he looks, and with a level view that is so far away. */
     private static final double A_LEAP_AWAY = 6.5;
     /** Nearer than this the Powerhouse jumps onto a head with Focus. */
@@ -772,7 +774,7 @@ final class ClientCheckStory {
     /** Still in the Zone, the Brawler's special out of a run: he stands and charges, bursts forward and glides, and his fist is the next Black Flash. */
     private void zoneGlide() {
         nextBlackFlashIsReady();
-        meets(A_RUN_AWAY);
+        meets(A_GLIDE_AWAY);
         check.run("remembers his health", this::remember);
         check.hold(ChargeKey.CHARGE);
         check.hold(GAME.options.keyUp);
