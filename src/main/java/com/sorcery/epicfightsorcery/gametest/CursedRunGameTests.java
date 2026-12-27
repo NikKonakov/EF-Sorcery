@@ -29,7 +29,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the cursed run ({@code energy/CursedRun}): when it comes, how fast and how long it is, and what ends it. A stand-in player does not tick,
+ * GameTests of the cursed sprint ({@code energy/CursedRun}): when it comes, how fast and how long it is, and what ends it. A stand-in player does not tick,
  * so each tick is done by hand. That it looks and feels like a run shows only in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)

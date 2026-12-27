@@ -27,7 +27,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The cursed run, the other form of Quick legs (the author: "you can do either the cursed dash or the cursed run"): whoever runs
+ * The cursed sprint, the other form of Quick legs (the author: "you can do either the cursed dash or the cursed run", and later: "let us rename it" to the cursed sprint): whoever runs
  * and holds the skill key is faster for a moment. It takes the price of Quick legs once, at the start, and the quick dash does not
  * come then: one skill, one of its two forms ({@link #isChosen}).
  * <p>
@@ -130,7 +130,7 @@ public final class CursedRun {
     private static void end(ServerPlayer player, String why) {
         setFaster(player, false);
         player.getData(SorceryAttachments.CURSED_RUN).end(ticks(SorceryConfig.ENERGY_SKILLS.cursedRunRestSeconds.get()));
-        FightLog.note(player, "Cursed run: over, " + why + ".");
+        FightLog.note(player, "Cursed sprint: over, " + why + ".");
     }
 
     private static void setFaster(ServerPlayer player, boolean faster) {

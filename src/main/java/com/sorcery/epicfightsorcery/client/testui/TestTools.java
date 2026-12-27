@@ -209,7 +209,7 @@ final class TestTools {
                 forSorcerers(serverSwitch("Pierce", TestSwitch.PIERCE))))
             .row("Quick legs", List.of(
                 forSorcerers(serverSwitch("Quick dodges", TestSwitch.QUICK_DODGES)),
-                forSorcerers(serverSwitch("Cursed run", TestSwitch.CURSED_RUN)),
+                forSorcerers(serverSwitch("Cursed sprint", TestSwitch.CURSED_RUN)),
                 forSorcerers(serverSwitch("Cursed jump", TestSwitch.CURSED_JUMP))))
             .row("Rubble", List.of(
                 forSorcerers(serverSwitch("Rubble", TestSwitch.RUBBLE)),

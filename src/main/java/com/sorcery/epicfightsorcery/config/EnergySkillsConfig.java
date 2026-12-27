@@ -179,29 +179,29 @@ public final class EnergySkillsConfig {
             .defineInRange("quickLegsSpeed", 1.4, 1.0, 4.0));
         quickLegsDodges = file.track(builder
             .comment("Whether the skill makes the dodge straight to the left or right quick too. The same way, stamina, rest and protection as the plain dodge, only over sooner.",
-                "The dodges back and on the slant stay plain, and so do all of them with the cursed run.")
+                "The dodges back and on the slant stay plain, and so do all of them with the cursed sprint.")
             .define("quickLegsDodges", true));
         quickLegsDodgeSpeed = file.track(builder
             .comment("How many times as fast as the plain dodge the quick one plays: 1.7 = he can strike back about 0.15 seconds sooner.")
             .defineInRange("quickLegsDodgeSpeed", 1.7, 1.0, 4.0));
         quickLegsRun = file.track(builder
-            .comment("Which form of the skill everybody has: false = the quick dash and dodges, true = the cursed run. The run: whoever runs and holds the skill key is faster for a moment.",
+            .comment("Which form of the skill everybody has: false = the quick dash and dodges, true = the cursed sprint: whoever runs and holds the skill key is faster for a moment.",
                 "It ends at a blow that hurts him, at whatever he does himself, when the key comes up or he stops. It does not come in the Zone after a Black Flash.")
             .define("quickLegsRun", false));
         cursedRunSpeed = file.track(builder
-            .comment("The cursed run: how many times as fast as the plain run.")
+            .comment("The cursed sprint: how many times as fast as the plain run.")
             .defineInRange("cursedRunSpeed", 1.4, 1.0, 4.0));
         cursedRunSpeedBraced = file.track(builder
             .comment("The same for the style Powerhouse, which stays the slowest.")
             .defineInRange("cursedRunSpeedBraced", 1.25, 1.0, 4.0));
         cursedRunSeconds = file.track(builder
-            .comment("Seconds one cursed run lasts at most.")
+            .comment("Seconds one cursed sprint lasts at most.")
             .defineInRange("cursedRunSeconds", 2.0, 0.1, 60.0));
         cursedRunRestSeconds = file.track(builder
-            .comment("Seconds from the end of one cursed run to the next.")
+            .comment("Seconds from the end of one cursed sprint to the next.")
             .defineInRange("cursedRunRestSeconds", 8.0, 0.0, 600.0));
         cursedRunCalmSeconds = file.track(builder
-            .comment("Seconds after a blow that hurt him in which no cursed run begins.")
+            .comment("Seconds after a blow that hurt him in which no cursed sprint begins.")
             .defineInRange("cursedRunCalmSeconds", 1.0, 0.0, 60.0));
         builder.pop();
 

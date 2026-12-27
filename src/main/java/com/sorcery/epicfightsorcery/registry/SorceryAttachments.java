@@ -136,7 +136,7 @@ public final class SorceryAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<SkillKeyState>> SKILL_KEY =
         REGISTRY.register("skill_key", () -> AttachmentType.builder(() -> new SkillKeyState()).build());
 
-    /** {@code epicfight_sorcery:cursed_run}: on the server, how long this player's cursed run goes on and when the next may begin ({@code energy/CursedRun}). Unsaved. */
+    /** {@code epicfight_sorcery:cursed_run}: on the server, how long this player's cursed sprint goes on and when the next may begin ({@code energy/CursedRun}). Unsaved. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<CursedRunState>> CURSED_RUN =
         REGISTRY.register("cursed_run", () -> AttachmentType.builder(() -> new CursedRunState()).build());
 

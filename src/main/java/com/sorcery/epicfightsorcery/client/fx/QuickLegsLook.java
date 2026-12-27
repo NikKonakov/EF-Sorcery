@@ -20,7 +20,7 @@ import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
-/** Quick legs, the dash, the dodge aside or the cursed run, and the cursed jump: his legs are violet, blocks stay hanging behind both ankles and his hips, and every step leaves a print that burns out and is heard. */
+/** Quick legs, the dash, the dodge aside or the cursed sprint, and the cursed jump: his legs are violet, blocks stay hanging behind both ankles and his hips, and every step leaves a print that burns out and is heard. */
 final class QuickLegsLook implements DrawnEffect {
 
     /** The message may come before the clip or the speed: so long it is waited for them. */
@@ -32,7 +32,7 @@ final class QuickLegsLook implements DrawnEffect {
     private static final double CRACKS_WIDE = 0.93;
     /** Blocks from one print to the next, and how long one is seen. */
     private static final double STRIDE = 1.15;
-    /** The cursed run is long: with a print every second step it does not crackle. */
+    /** The cursed sprint is long: with a print every second step it does not crackle. */
     private static final double RUN_STRIDE = 2.3;
     private static final double PRINT_LASTS = 0.5;
     private static final double PRINT = 0.14;

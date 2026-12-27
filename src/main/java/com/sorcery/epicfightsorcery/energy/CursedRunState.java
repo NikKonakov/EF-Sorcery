@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.energy;
 
 /**
- * When one player's cursed run may begin and how long it goes on, counted in ticks of the player. Plain Java, so a unit test can
+ * When one player's cursed sprint may begin and how long it goes on, counted in ticks of the player. Plain Java, so a unit test can
  * run through it. Kept in {@code SorceryAttachments.CURSED_RUN}: unsaved, so a new body begins rested. {@link CursedRun} asks it.
  */
 public final class CursedRunState {

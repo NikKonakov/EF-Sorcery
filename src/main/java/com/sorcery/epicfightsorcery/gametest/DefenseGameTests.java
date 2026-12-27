@@ -1560,7 +1560,7 @@ public final class DefenseGameTests {
     /**
      * Quick legs aside: with the skill key on and the price in the bar the dodge to the left or right is the quick one. The same way and at least
      * the same protection as the plain one, and he may punch sooner. The dodge back stays plain, and so does every dodge of whoever has the
-     * cursed run or no quick dodges.
+     * cursed sprint or no quick dodges.
      */
     @GameTest(template = "empty")
     public static void withEnergyTheDodgeAsideIsOverSoonerAndProtectsAsLong(GameTestHelper helper) {

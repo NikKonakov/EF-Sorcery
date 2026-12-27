@@ -71,7 +71,7 @@ public final class QuickLegs {
     /** For the test panel ({@link EnergyPanel}): how it stands with this skill. */
     static String panelWords(ServerPlayer player) {
         if (CursedRun.isChosen(player)) {
-            return "cursed run: " + CursedRun.panelWords(player);
+            return "cursed sprint: " + CursedRun.panelWords(player);
         }
         return !EnergySkill.QUICK_LEGS.canPay(player) ? "too little energy: the plain dash comes"
             : SkillKey.isOn(player) ? "the next dash is quick" + (DODGES.isOn(player) ? ", or the next dodge aside" : "") : "ready; needs the skill key";

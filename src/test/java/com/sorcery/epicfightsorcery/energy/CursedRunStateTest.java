@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** When a cursed run may begin, how long it lasts and what has to happen before the next. Each test name is one rule. */
+/** When a cursed sprint may begin, how long it lasts and what has to happen before the next. Each test name is one rule. */
 class CursedRunStateTest {
 
     private final CursedRunState state = new CursedRunState();
