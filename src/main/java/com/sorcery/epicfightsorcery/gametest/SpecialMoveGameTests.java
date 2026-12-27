@@ -25,6 +25,9 @@ import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.fist.RunUp;
+import com.sorcery.epicfightsorcery.fx.FxMoment;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.BracedSpecials;
 import com.sorcery.epicfightsorcery.registry.PlainSpecials;
@@ -1855,10 +1858,15 @@ public final class SpecialMoveGameTests {
         player.moveTo(floor.x, floor.y + 1.4, floor.z, 0.0F, 0.0F);
         Vec3 found = FloorWave.floorUnder(player, player.position(), 3.0).orElse(null);
         boolean cracks = found != null && FloorWave.crack(player, found, 3.0);
+        boolean stonesFly = SpecialFx.lastSent() != null && SpecialFx.lastSent().moment() == FxMoment.FLOOR_BURSTS;
+        SpecialFxPayload shown = SpecialFx.lastSent();
+        FloorWave.crack(player, floor, 1.0);
         boolean cracksInTheAir = FloorWave.crack(player, player.position(), 3.0);
+        boolean onlyThen = SpecialFx.lastSent() == shown;
         SorceryPlayers.get(player).reset();
         helper.assertTrue(found != null && Math.abs(found.y - floor.y) < 0.001 && cracks && !cracksInTheAir,
             "floor " + found + ", expected at " + floor.y + ", cracks " + cracks + ", in the air " + cracksInTheAir);
+        helper.assertTrue(stonesFly && onlyThen, "stones fly out of a wide crack " + stonesFly + ", and only out of that " + onlyThen);
         helper.succeed();
     }
 

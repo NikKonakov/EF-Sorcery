@@ -51,5 +51,7 @@ public enum FxMoment {
      * He lives on borrowed time. The first target is whom he owes, the blow how many blows, the strength how much of his bar is left
      * and the length how long it lasts; sent again as long as that goes on. With 0 blows the debt is paid.
      */
-    OWES_BLOWS
+    OWES_BLOWS,
+    /** The floor cracks widely and stones fly out of it. The place lies in the block under the middle, the reach is that of the cracks. */
+    FLOOR_BURSTS
 }

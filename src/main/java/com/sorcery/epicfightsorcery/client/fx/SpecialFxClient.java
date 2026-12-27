@@ -78,6 +78,7 @@ public final class SpecialFxClient {
         switch (payload.moment()) {
             case FOCUS_FILLED -> sparksOnTheForearms(level, payload);
             case FLOOR_CRACKED -> cracksUnderAFoot(level, payload);
+            case FLOOR_BURSTS -> FlyingStones.at(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach(), payload.seed());
             case ENERGY_GATHERED -> Aura.gathers(payload.playerId());
             case FLASH_THROWS -> BlackFlashEnd.flies(struck(level, payload));
             case FLASH_BREAKS_GROUND -> BlackFlashEnd.breaksTheGround(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach());

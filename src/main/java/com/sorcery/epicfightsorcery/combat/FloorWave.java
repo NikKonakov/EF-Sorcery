@@ -47,7 +47,7 @@ public final class FloorWave {
 
     /** It runs along the floor: nobody this much higher or lower feels it. */
     private static final double HEIGHT = 1.5;
-    /** Blocks from which on Epic Fight draws a cloud of dust over the cracks, and they sound big. */
+    /** Blocks from which on stones fly out of the cracks, and they sound big. */
     private static final double BIG = 1.5;
     /** How loud the stone is under a foot; 1 = as under a blow. */
     private static final float UNDER_A_FOOT = 0.7F;
@@ -122,7 +122,8 @@ public final class FloorWave {
 
     /**
      * Shows Epic Fight's cracks in the floor, with the mod's own sound of stone instead of its slam. Below a radius of
-     * {@link #BIG} there is no cloud of dust. The cracks are only drawn on the clients, no block changes: Epic Fight's own
+     * {@link #BIG} no stones fly. Epic Fight's own cloud over a big one is left out: its smoke covers the fight for a second
+     * ({@code client/fx/FlyingStones}). The cracks are only drawn on the clients, no block changes: Epic Fight's own
      * server method would also break every torch, flower and crop within the radius, so only its message
      * to the clients is used here.
      *
@@ -143,8 +144,11 @@ public final class FloorWave {
         if (!isSolid(level, block)) {
             return false;
         }
+        if (radius >= BIG) {
+            SpecialFx.floorBursts(player, inTheFloor, radius);
+        }
         EpicFightNetworkManager.sendToAllPlayerTrackingThisChunkWithSelf(
-            new SPCreateTerrainFracture(inTheFloor, Math.max(1.0, radius), true, false), level, new ChunkPos(block));
+            new SPCreateTerrainFracture(inTheFloor, Math.max(1.0, radius), true, true), level, new ChunkPos(block));
         stoneIsHeard(level, middle, radius, soundLater);
         return true;
     }

@@ -250,7 +250,7 @@ public final class StyleConfig {
         bracedLastHold = file.track(builder.comment("And how many seconds the picture is held at the last one at least. Never longer than at a special.")
             .defineInRange("lastHoldSeconds", 0.23, 0.0, 1.0));
         bracedSplashRadius = file.track(builder.comment("The last hit of the ground combo and the attack in the air crack the floor: how many blocks around the fist.",
-                "From 1.5 on it is loud and dusty. 0 = no splash and no cracks.")
+                "From 1.5 on it is loud and stones fly. 0 = no splash and no cracks.")
             .defineInRange("splashRadius", 1.4, 0.0, 8.0));
         bracedShoveBlocks = file.track(builder.comment("After a blocked blow he shoves away whoever stands close in front: how many blocks. 0 = no shove.")
             .defineInRange("shoveBlocks", 1.2, 0.0, 10.0));

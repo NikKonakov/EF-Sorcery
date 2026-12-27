@@ -225,6 +225,18 @@ public final class SpecialFx {
         }
     }
 
+    /**
+     * Server. Stones fly out of a wide crack. Sent before the cracks themselves, because those put a stand-in block in the place of the real one.
+     *
+     * @param inTheFloor a place inside the block under the middle
+     * @param reach      how far the cracks go, in blocks
+     */
+    public static void floorBursts(ServerPlayer player, Vec3 inTheFloor, double reach) {
+        send(player, new SpecialFxPayload(FxMoment.FLOOR_BURSTS, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
+            inTheFloor.x, inTheFloor.y, inTheFloor.z, 0.0F, 0.0F, 0.0F, (float) reach, 0.0F, 0.0F, 0.0F, 0,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
     /** "Tracking" = the players whose client knows this player, normally everyone who can see them. "AndSelf" adds the player. */
     private static void send(ServerPlayer player, SpecialFxPayload payload) {
         lastSent = payload;

@@ -139,7 +139,7 @@ final class TestTools {
             .row("", List.of(EffectSwitches.QUICK_LEGS.button(), EffectSwitches.REDIRECT.button(), EffectSwitches.REBOUND.button(), EffectSwitches.BORROWED_TIME.button()))
             .row("Yourself", List.of(EffectSwitches.HEART.button(), EffectSwitches.COLORS.button(), EffectSwitches.SIDE.button(), EffectSwitches.PUSH.button()))
             .row("Black Flash", List.of(EffectSwitches.FLASH.button(), EffectSwitches.FLASH_VIEW.button(), EffectSwitches.FLASH_GAUGE.button()))
-            .row("Mobs", List.of(EffectSwitches.CURSED_MOBS.button()))
+            .row("Mobs, floor", List.of(EffectSwitches.CURSED_MOBS.button(), EffectSwitches.DUST.button()))
             .tab("more", "More")
             .row("Windows", List.of(
                 window("Values", "Every value the mod keeps about you", HudSpots.PANEL),
