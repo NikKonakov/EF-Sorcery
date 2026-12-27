@@ -1000,6 +1000,7 @@
   "epicfight_sorcery.configuration.longLeapBlocks": "Out of a run: over them onto whom he looks at, up to (blocks)",
   "epicfight_sorcery.configuration.farStompBlocks": "Ground Stomp: comes down where he looks, up to (blocks)",
   "epicfight_sorcery.configuration.farStompHopBlocks": "Ground Stomp where he looks: height of the hop (blocks)",
+  "epicfight_sorcery.configuration.leapsGoOn": "With the energy key on the next leap comes by itself",
   "epicfight_sorcery.configuration.nextEnemyBlocks": "After a kill: the leap goes on to an enemy up to (blocks)",
   "epicfight_sorcery.configuration.nextEnemySeconds": "After a kill: that leap stays open (seconds)",
   "epicfight_sorcery.configuration.nextEnemyLeaps": "Leaps in one chase, over all enemies",
