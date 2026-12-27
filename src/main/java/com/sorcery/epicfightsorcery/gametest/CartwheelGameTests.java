@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
 import com.sorcery.epicfightsorcery.combat.HoldRules;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
@@ -690,48 +691,106 @@ public final class CartwheelGameTests {
         succeed(helper, wrong);
     }
 
-    /** The whole way of a player: a hit of the series with Focus held, then the special key with a side key. With a full gauge that is a Black Flash, after every hit and to both sides. */
+    /** What a player does with the energy key from the hit of his series to the special. */
+    private enum KeyPlay {
+        /** Down all the time. */
+        HELD(true),
+        /** A tap at the touch, which is the timed hit, and another just before the special key. */
+        TAPS_AGAIN_BEFORE_IT(true),
+        /** The same, and the other one when the special has begun. */
+        TAPS_AGAIN_IN_IT(true),
+        /** Only the tap at the touch: it has gone into the hit, so the special is ordinary. */
+        TAPS_ONCE(false);
+
+        private final boolean brings;
+
+        KeyPlay(boolean brings) {
+            this.brings = brings;
+        }
+    }
+
+    /** Ticks between the beginning of the special and the tap in it. */
+    private static final int TAPS_LATE = 3;
+
+    private static void taps(ServerPlayer player) {
+        FocusCharge.setKeyHeld(player, true);
+        FocusCharge.setKeyHeld(player, false);
+    }
+
+    /**
+     * The whole way of a player: a hit of the series, then the special key with a side key, and the energy key held or tapped. With a full gauge that is a
+     * Black Flash after every hit and to both sides, but for a special that has got no press of its own.
+     */
     @GameTest(template = "empty")
-    public static void withFocusHeldInTheSeriesItIsABlackFlash(GameTestHelper helper) {
+    public static void withFocusInTheSeriesItIsABlackFlash(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
         List<String> wrong = new ArrayList<>();
-        for (int number = 0; number < 4; number++) {
-            int hit = number;
-            for (Held held : List.of(Held.LEFT, Held.RIGHT)) {
-                boolean toTheLeft = held == Held.LEFT;
-                SpecialMoveGameTests.withItsWay(SpecialClips.sideOf(SpecialMove.LIVER_BLOW, toTheLeft).kick(), () -> {
-                    Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, hit == 3 ? 0.9 : 1.2).withEnergy(StyleStep.BLACK_FLASH);
-                    wheel.patch.toEpicFightMode(false);
-                    wheel.inASeries(hit);
-                    SorceryData data = SorceryPlayers.get(wheel.player);
-                    SpecialSlot.settle(wheel.player);
-                    boolean landed = wheel.hits(hit);
-                    // The hits before it have moved him, and in the game the player goes after his fist.
-                    wheel.enemy.setPos(PLACE.add(0.0, 0.0, 1.2));
-                    FlashGauge.forget(wheel.player);
-                    data.setFlow(1.0F);
-                    FlashGauge.tick(wheel.player);
-                    FlashGauge.tick(wheel.player);
-                    float focus = data.getFocus();
-                    boolean taken = false;
-                    for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE; tick++) {
-                        wheel.standsOnTheFloor();
-                        taken = taken || press(wheel, held);
-                        wheel.oneTick(tick, none -> { });
-                    }
-                    boolean marked = wheel.enemy.hasEffect(SorceryEffects.BLACK_FLASH_MARK);
-                    if (!landed || !taken || !marked || data.getFlow() >= 0.5F || data.getFocus() < focus) {
-                        wrong.add("hit " + (hit + 1) + " landed " + landed + ", " + held + " taken " + taken + ", a Black Flash " + marked + ", gauge " + data.getFlow()
-                            + ", Focus " + focus + " and then " + data.getFocus() + ", " + wheel);
-                    }
-                    wheel.patch.toVanillaMode(false);
-                    FlashGauge.forget(wheel.player);
-                    wheel.leave();
-                    return null;
-                });
+        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.25);
+        try {
+            for (KeyPlay play : KeyPlay.values()) {
+                for (int hit = 0; hit < 4; hit++) {
+                    flashesInTheSeries(helper, play, hit, Held.LEFT, wrong);
+                    flashesInTheSeries(helper, play, hit, Held.RIGHT, wrong);
+                }
             }
+        } finally {
+            SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.0);
         }
         succeed(helper, wrong);
+    }
+
+    private static void flashesInTheSeries(GameTestHelper helper, KeyPlay play, int hit, Held side, List<String> wrong) {
+        boolean toTheLeft = side == Held.LEFT;
+        SpecialMoveGameTests.withItsWay(SpecialClips.sideOf(SpecialMove.LIVER_BLOW, toTheLeft).kick(), () -> {
+            Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, hit == 3 ? 0.9 : 1.2).withEnergy(StyleStep.BLACK_FLASH);
+            // Making the stand-in has switched the wind-up of the Focus off.
+            SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.25);
+            wheel.patch.toEpicFightMode(false);
+            wheel.inASeries(hit);
+            SorceryData data = SorceryPlayers.get(wheel.player);
+            SpecialSlot.settle(wheel.player);
+            if (play != KeyPlay.HELD) {
+                TestPlayers.letTheEnergyKeyGo(wheel.player);
+            }
+            boolean landed = wheel.hits(hit);
+            float before = data.getFocus();
+            if (play != KeyPlay.HELD) {
+                taps(wheel.player);
+            }
+            boolean timed = play == KeyPlay.HELD || data.getFocus() < before && !FocusCharge.asksEnergy(wheel.player);
+            // The hit has moved him, and in the game the player goes after his fist.
+            wheel.enemy.setPos(PLACE.add(0.0, 0.0, 1.2));
+            FlashGauge.forget(wheel.player);
+            data.setFlow(1.0F);
+            FlashGauge.tick(wheel.player);
+            FlashGauge.tick(wheel.player);
+            float focus = data.getFocus();
+            if (play == KeyPlay.TAPS_AGAIN_BEFORE_IT) {
+                taps(wheel.player);
+            }
+            int began = NEVER;
+            for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE; tick++) {
+                wheel.standsOnTheFloor();
+                if (began == NEVER && press(wheel, side)) {
+                    began = tick;
+                }
+                if (play == KeyPlay.TAPS_AGAIN_IN_IT && began != NEVER && tick == began + TAPS_LATE) {
+                    taps(wheel.player);
+                }
+                wheel.oneTick(tick, none -> { });
+            }
+            boolean flash = wheel.enemy.hasEffect(SorceryEffects.BLACK_FLASH_MARK) && data.getFlow() < 0.5F;
+            boolean plain = !wheel.enemy.hasEffect(SorceryEffects.BLACK_FLASH_MARK) && data.getFlow() >= 1.0F;
+            // Neither of the two takes anything from the Focus.
+            if (!landed || !timed || began == NEVER || !(play.brings ? flash : plain) || data.getFocus() < focus) {
+                wrong.add(play + ", hit " + (hit + 1) + " landed " + landed + ", timed " + timed + ", " + side + " begins at " + began + ", a Black Flash " + flash
+                    + ", gauge " + data.getFlow() + ", Focus " + focus + " and then " + data.getFocus() + ", " + wheel);
+            }
+            wheel.patch.toVanillaMode(false);
+            FlashGauge.forget(wheel.player);
+            wheel.leave();
+            return null;
+        });
     }
 
     /**
