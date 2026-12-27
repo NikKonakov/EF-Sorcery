@@ -65,6 +65,7 @@ public final class SpecialFxClient {
         NeoForge.EVENT_BUS.addListener(Afterimage::onRenderLevel);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
             VioletLimbs.onClientTick();
+            ChargedLegs.onClientTick();
             AuraInMoves.onClientTick();
             BurningBody.onClientTick();
             EnergyWall.onClientTick();
@@ -77,6 +78,7 @@ public final class SpecialFxClient {
             AuraInMoves.forgetAll();
             BurningBody.forgetAll();
             VioletLimbs.forgetAll();
+            ChargedLegs.forgetAll();
             EnergyWall.forgetAll();
             Afterimage.forgetAll();
             ZoneWings.forgetAll();
@@ -90,6 +92,9 @@ public final class SpecialFxClient {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {
             return; // The player is leaving the world.
+        }
+        if (payload.moment() == FxMoment.SKILL_BEGINS && ChargedLegs.takesTheStartOf(level.getEntity(payload.playerId()))) {
+            return;
         }
         if (SPENDS_ENERGY.contains(payload.moment())) {
             BurningBody.uses(level.getEntity(payload.playerId()), payload.moment() == FxMoment.SKILL_BEGINS);

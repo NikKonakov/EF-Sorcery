@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.ce.CeTuning;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.energy.CursedJumpState.Phase;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
@@ -15,6 +16,7 @@ import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.text.NumberText;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -106,11 +108,16 @@ public final class CursedJump {
         return isInTheAir(patch) && (!patch.getOriginal().onGround() || patch.getAnimator().getPlayerFor(null).getElapsedTime() < LEAVES_BY);
     }
 
-    /** Client. How far the charge is, 0 to 1 and still 0 while he goes down into the crouch, for the bar at the crosshair: only as far as the energy he has can pay it. */
-    public static double chargeShown(PlayerPatch<?> patch) {
+    /**
+     * Client. How far the charge is, 0 to 1 and still 0 while he goes down into the crouch, for the bar at the crosshair and for his legs: only as far as the
+     * energy he has can pay it. What another player has nobody is told: his charge goes by its time alone.
+     */
+    public static double chargeShown(PlayerPatch<?> patch, float partialTick) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
-        double seconds = playing.getAnimation().get().isLinkAnimation() ? 0.0 : CursedJumpAnimation.BLENDS_IN + playing.getElapsedTime();
-        double payable = CursedJumpRules.payable(pricesIn(SorceryPlayers.view(patch.getOriginal()).cursedEnergy()), SorceryConfig.ENERGY_SKILLS.cursedJumpLeastPrice.get());
+        double seconds = playing.getAnimation().get().isLinkAnimation() ? 0.0
+            : CursedJumpAnimation.BLENDS_IN + Mth.lerp(partialTick, playing.getPrevElapsedTime(), playing.getElapsedTime());
+        SorceryView view = SorceryPlayers.view(patch.getOriginal());
+        double payable = view.own().isEmpty() ? 1.0 : CursedJumpRules.payable(pricesIn(view.cursedEnergy()), SorceryConfig.ENERGY_SKILLS.cursedJumpLeastPrice.get());
         return Math.clamp(payable, 0.0, chargeAfter(seconds));
     }
 

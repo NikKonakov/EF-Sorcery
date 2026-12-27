@@ -55,6 +55,7 @@ public final class EffectSwitches {
     public static final ClientSwitch THORNS = ClientSwitch.of("thorns", "Thorns", "Violet thorns that shoot out of the guard at whoever struck it");
     public static final ClientSwitch BREAK_FREE = ClientSwitch.of("breakfree", "Breaking free", "Hoops round the body that burst, and a violet line for as long as no blow stuns him");
     public static final ClientSwitch QUICK_LEGS = ClientSwitch.of("quicklegs", "Cursed dash", "Violet legs in the quick dash, blocks that hang behind them, and prints on the floor");
+    public static final ClientSwitch JUMP_LEGS = ClientSwitch.of("jumplegs", "Jump: legs fill", "The legs show the charge of a cursed jump: first only the heels sparkle, then the violet climbs, and both legs burn at a full one. Off, both are violet below the knee from the start");
     public static final ClientSwitch REDIRECT = ClientSwitch.of("redirect", "Redirect", "A violet bow that leads the blow into the other enemy, and a chain of blocks over the two while they fight each other");
     public static final ClientSwitch REBOUND = ClientSwitch.of("rebound", "Rebound", "Violet squares on the wall that sends an enemy back, and his tail");
     public static final ClientSwitch BORROWED_TIME = ClientSwitch.of("debt", "Borrowed time", "The ring at the feet that is the clock, and a blade over the enemy for each blow that is owed");
@@ -92,7 +93,7 @@ public final class EffectSwitches {
     public static final ClientSwitch FLASH_READY = ClientSwitch.of("flashready", "Full gauge", "The gauge of Black Flash is full: air is drawn in and cut off, then two dry knocks. Off, the game's own heartbeat");
 
     /** Every one of them, for the two buttons that switch all at once. */
-    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, BODY_FIRE, KEY_FIRE, FOCUS_FLARE, AFTERIMAGE, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, SPECIAL_NOT_READY, SPARK_TICK, ENERGY_KEY_SOUND, JUMP_LOW, FLASH_READY, FLASH_HIT, CATCH_SOUND, PARRY_SLIP, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_SPARKS, FLASH_GAUGE, FLASH_SIDES, ZONE_WIRE, ZONE_WINGS, SKILL_KEY, SKILL_LIMBS, BRIGHT_LINE, FOCUS_BODY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR, PLAIN_BLOCK, ENERGY_WALL, PLAIN_PARRY, BURNING_NAMES);
+    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, BODY_FIRE, KEY_FIRE, FOCUS_FLARE, AFTERIMAGE, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, SPECIAL_NOT_READY, SPARK_TICK, ENERGY_KEY_SOUND, JUMP_LOW, FLASH_READY, FLASH_HIT, CATCH_SOUND, PARRY_SLIP, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_SPARKS, FLASH_GAUGE, FLASH_SIDES, ZONE_WIRE, ZONE_WINGS, SKILL_KEY, SKILL_LIMBS, BRIGHT_LINE, FOCUS_BODY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, JUMP_LEGS, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR, PLAIN_BLOCK, ENERGY_WALL, PLAIN_PARRY, BURNING_NAMES);
 
     /** Whether all of them are on, or all of them off. */
     public static boolean areAll(boolean on) {

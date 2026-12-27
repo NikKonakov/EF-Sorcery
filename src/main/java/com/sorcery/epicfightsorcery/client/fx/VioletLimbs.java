@@ -23,9 +23,9 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
- * The limbs with which a skill of cursed energy works are violet, and small blocks rise from them: the arms for a skill of the hands, the legs
- * while he charges a jump, and only for as long as it works. The legs of the cursed dash are {@link QuickLegsLook}. A skill of the whole body,
- * such as breaking free, has none.
+ * The limbs with which a skill of cursed energy works are violet, and small blocks rise from them: the arms for a skill of the hands, and
+ * only for as long as it works. The legs of the cursed dash are {@link QuickLegsLook}, those of a jump that is charged {@link ChargedLegs}. A
+ * skill of the whole body, such as breaking free, has none.
  * <p>
  * That the skill key is only held is seen at the faint fire of his body ({@link BurningBody}). From his own eyes that one is not drawn, so
  * there the blocks rise from his forearms as long as the key is on and his bar holds the price of a skill.
@@ -75,7 +75,7 @@ final class VioletLimbs implements DrawnEffect {
             return;
         }
         for (AbstractClientPlayer player : level.players()) {
-            if (showsTheKey(player) || EffectSwitches.SKILL_LIMBS.isOn() && SorceryPlayers.view(player).skillKey() && chargesAJump(player)) {
+            if (showsTheKey(player) || lightsTheLegs() && SorceryPlayers.view(player).skillKey() && chargesAJump(player)) {
                 of(player);
             }
         }
@@ -123,6 +123,11 @@ final class VioletLimbs implements DrawnEffect {
         return limbs;
     }
 
+    /** The legs of a jump that is charged; {@link ChargedLegs} has them unless a tester has switched it off. */
+    private static boolean lightsTheLegs() {
+        return EffectSwitches.SKILL_LIMBS.isOn() && !EffectSwitches.JUMP_LEGS.isOn();
+    }
+
     private static boolean chargesAJump(AbstractClientPlayer player) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(player, LivingEntityPatch.class);
         return patch != null && CursedJump.isCharging(patch);
@@ -141,7 +146,7 @@ final class VioletLimbs implements DrawnEffect {
         works = skill.goesOn(seconds);
         if (EffectSwitches.SKILL_LIMBS.isOn()) {
             if (CursedJump.isCharging(patch)) {
-                violet.addAll(LEGS);
+                violet.addAll(lightsTheLegs() ? LEGS : Set.of());
             } else if (works) {
                 violet.addAll(worksWith == null ? thatStrike() : worksWith);
             }

@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.client.hitstop.HitStopClient;
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -30,7 +31,11 @@ record BodyShape(Vec3 feet, List<Matrix4f> parts) {
      * @param depth  half its depth
      * @param armor  what he may wear over it
      */
-    record Part(String joint, double from, double to, double end, double across, double depth, EquipmentSlot armor) {}
+    record Part(String joint, double from, double to, double end, double across, double depth, EquipmentSlot armor) {
+        boolean isOfALeg() {
+            return armor == EquipmentSlot.LEGS || armor == EquipmentSlot.FEET;
+        }
+    }
 
     private static final double LIMB = 0.115;
     static final List<Part> PARTS = List.of(
@@ -91,11 +96,19 @@ record BodyShape(Vec3 feet, List<Matrix4f> parts) {
 
     /** Energy that covers his whole body. @param opaque from 0, not to be seen, to 1 */
     void cover(Brush brush, LivingEntity body, EffectColors colors, int brighter, double opaque) {
+        cover(brush, body, part -> true, 0.0, colors, brighter, opaque);
+    }
+
+    /** The same over only these parts of him. @param over so many blocks further out, to lie over another coat of his */
+    void cover(Brush brush, LivingEntity body, Predicate<Part> covered, double over, EffectColors colors, int brighter, double opaque) {
         for (int which = 0; which < PARTS.size(); which++) {
             Part part = PARTS.get(which);
-            double out = outside(body, part);
+            if (!covered.test(part)) {
+                continue;
+            }
+            double out = over + outside(body, part);
             brush.seenThrough(place(which, (part.from() + part.end()) / 2.0),
-                new Vector3f((float) (part.across() + out), (float) ((part.end() - part.from()) / 2.0), (float) (part.depth() + out)).mul(2.0F * scale(which)),
+                new Vector3f((float) (part.across() + out), (float) ((part.end() - part.from()) / 2.0 + over), (float) (part.depth() + out)).mul(2.0F * scale(which)),
                 turned(which), colors, brighter, opaque);
         }
     }

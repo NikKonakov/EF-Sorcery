@@ -46,7 +46,7 @@ public final class JumpChargeSign {
         }
         Font font = minecraft.font;
         Component word = Component.translatable("hud.epicfight_sorcery.jump_charges");
-        double charge = CursedJump.chargeShown(patch);
+        double charge = CursedJump.chargeShown(patch, time.getGameTimeDeltaPartialTick(false));
         int middle = CrosshairPlace.middle(graphics.guiWidth());
         int top = CrosshairPlace.middle(graphics.guiHeight()) + UNDER;
         int left = middle - WIDTH / 2;

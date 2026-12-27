@@ -509,6 +509,8 @@ final class ClientCheckStory {
         check.hold(SkillKeyClient.KEY);
         check.hold(GAME.options.keyJump);
         check.until("the cursed jump charges", SECOND, () -> CursedJump.isCharging(EpicFightCapabilities.getCachedLocalPlayerPatch()));
+        check.pictures("cursed-jump-heels");
+        check.pictureOf("cursed-jump-legs-fill", 2 * SECOND, () -> CursedJump.chargeShown(EpicFightCapabilities.getCachedLocalPlayerPatch(), 1.0F) > 0.5);
         check.pause(SECOND);
         check.pictures("cursed-jump-charged");
         check.letGo(GAME.options.keyJump);

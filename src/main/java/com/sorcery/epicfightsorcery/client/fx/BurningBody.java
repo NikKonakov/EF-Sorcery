@@ -46,6 +46,8 @@ final class BurningBody implements DrawnEffect {
     private static final double FAINT = 0.50;
     private static final double FAINT_COMES = 0.12;
     private static final double FAINT_GOES = 0.20;
+    private static final double LEGS_COME = 0.25;
+    private static final double LEGS_GO = 0.06;
     private static final double PICTURES_A_SECOND = 20.0;
     /** Seconds in which the blue fire comes, in which it goes, and for which it burns when no special is to grow stronger. */
     private static final double FLARES_UP = 0.05;
@@ -113,6 +115,8 @@ final class BurningBody implements DrawnEffect {
     /** Where each tongue stood a moment ago. */
     private final Vec3[] before = new Vec3[TONGUES.size()];
     private double strength;
+    /** How much of the fire is on his legs, 0 to 1. */
+    private double legs = 1.0;
     private float last;
     private final SkillInUse skill;
     private final SpendingFlash spending = new SpendingFlash();
@@ -404,6 +408,8 @@ final class BurningBody implements DrawnEffect {
         int picture = (int) (seconds * PICTURES_A_SECOND);
         Vec3 right = brush.right();
         Vec3 middle = body.place(MIDDLE, 0.10);
+        // His legs say how far a jump is charged. A fire on them would say more than is true.
+        legs = Mth.clamp(legs + (ChargedLegs.areSeen(player) ? -passed / LEGS_GO : passed / LEGS_COME), 0.0, 1.0);
         for (int i = 0; i < TONGUES.size(); i++) {
             Tongue tongue = TONGUES.get(i);
             Vec3 place = body.place(tongue.part(), tongue.along());
@@ -414,7 +420,7 @@ final class BurningBody implements DrawnEffect {
             if (onHim && (fire <= FAINT || (picture / 3 + i) % 3 == 0)) {
                 continue; // Those on him come and go, and a faint fire has none: a fire that is always there would hide his back.
             }
-            double height = tongue.size() * fire * (0.75 + 0.4 * Math.sin(seconds * 11.0 + i * 2.1));
+            double height = tongue.size() * fire * (BodyShape.PARTS.get(tongue.part()).isOfALeg() ? legs : 1.0) * (0.75 + 0.4 * Math.sin(seconds * 11.0 + i * 2.1));
             if (height < 0.05) {
                 continue;
             }
