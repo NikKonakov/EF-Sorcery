@@ -769,9 +769,6 @@ final class EffectSigns {
         "............",
         "............");
 
-    private static final Map<String, UiSign> ON_EFFECTS = onEffects();
-    private static final Map<String, UiSign> ON_SKILLS = onSkills();
-
     static final UiSign BRIGHT_LINE = sign(
         "...wwwww....",
         "...wvvvw....",
@@ -968,6 +965,10 @@ final class EffectSigns {
         "...ddddddd..",
         "...dddrrr...",
         "............");
+
+    // Behind the last sign: a sign that is not read yet would be missing on them.
+    private static final Map<String, UiSign> ON_EFFECTS = onEffects();
+    private static final Map<String, UiSign> ON_SKILLS = onSkills();
 
     /**
      * The sign of an effect's switch, or of a skill's, by the id of its tab and its words, or null: what {@link MenuSigns#of} asks
