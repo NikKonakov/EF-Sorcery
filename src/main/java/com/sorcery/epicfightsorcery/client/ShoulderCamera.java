@@ -3,11 +3,13 @@ package com.sorcery.epicfightsorcery.client;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.client.ui.HudPositions;
 import com.sorcery.epicfightsorcery.core.command.SorceryCommand;
 import java.util.function.DoubleConsumer;
 import javax.annotation.Nullable;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -32,15 +34,24 @@ import yesman.epicfight.config.ClientConfig;
  * does in the plain third person and as every move of the mod was tuned. Epic Fight alone lets the mouse go round the figure and
  * turns him where he walks; that way is the switch "Body turns" off.
  * <p>
- * All of it is for the development run, as the test menu is: a built jar leaves Epic Fight's camera as the player set it.
+ * <b>The view is kept.</b> The game starts every session in the first person and keeps the view nowhere, so a camera left on here
+ * would say "On" in the menu while he looks out of the eyes. The view he looked through last and the switch "Body turns"
+ * are written into the mod's file of the screen's places when they change, and given back as he comes into a world
+ * ({@link KeptView}). Not while Epic Fight's own option "camera auto switch" is on: then Epic Fight sets the view.
+ * <p>
+ * All of it is for the development run, as the test menu is: a built jar leaves Epic Fight's camera and the game's view as the
+ * player set them ({@link #isForThisRun}).
  * <p>
  * Client only. {@code dist = Dist.CLIENT} makes NeoForge load this class only on a game client.
  */
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
 public final class ShoulderCamera {
 
-    /** Whether the body turns with the crosshair. Not saved: after a restart it does again. */
+    /** Whether the body turns with the crosshair. Read from the file as he comes into a world ({@link KeptView#BODY_ID}). */
     private static boolean bodyFollows = true;
+    /** The view of the last tick in a world, to see it change; null while he is in none. */
+    @Nullable
+    private static CameraType seen;
     /**
      * What Epic Fight's setting was before this camera was switched on here, to give it back. Not saved: after a restart with the
      * camera left on, off gives what Epic Fight starts with, over the shoulder only while aiming.
@@ -48,17 +59,54 @@ public final class ShoulderCamera {
     private static ClientConfig.TPSActivationType before = ClientConfig.TPSActivationType.ON_AIMING;
 
     public ShoulderCamera() {
-        if (SorceryCommand.debugIsRegistered()) {
+        if (isForThisRun()) {
             NeoForge.EVENT_BUS.addListener(ShoulderCamera::onClientTick);
             NeoForge.EVENT_BUS.addListener(ShoulderCamera::registerCommand);
         }
     }
 
-    /** Said again in every tick: Epic Fight keeps this state until somebody takes it back, and another addon may. */
+    /** The one condition for all of this class, the kept view too: the development run, as for the test menu. */
+    private static boolean isForThisRun() {
+        return SorceryCommand.debugIsRegistered();
+    }
+
     private static void onClientTick(ClientTickEvent.Post event) {
-        if (Minecraft.getInstance().player != null && isOn()) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null) {
+            seen = null;
+            return;
+        }
+        keepTheView(minecraft.options);
+        if (isOn()) {
+            // Said again in every tick: Epic Fight keeps this state until somebody takes it back, and another addon may.
             EpicFightCameraAPI.getInstance().setCouplingState(bodyFollows);
         }
+    }
+
+    /** In the first tick in a world the kept view comes back; after that every change of the view is written down. */
+    private static void keepTheView(Options options) {
+        CameraType now = options.getCameraType();
+        if (seen == null) {
+            bodyFollows = KeptView.bodyFollows(HudPositions.look(KeptView.BODY_ID));
+        }
+        if (ClientConfig.autoPerspectiveSwithing) {
+            // Epic Fight sets the view with battle mode: it is neither given back nor written down.
+            seen = now;
+            return;
+        }
+        if (seen == null) {
+            KeptView back = KeptView.toGiveBack(KeptView.ofWord(HudPositions.look(KeptView.VIEW_ID)), KeptView.ofName(now.name()), false);
+            if (back != null) {
+                options.setCameraType(CameraType.valueOf(back.name()));
+                // Read again: Epic Fight may answer a view it leaves out with another one.
+                now = options.getCameraType();
+            }
+        } else if (now != seen) {
+            KeptView view = KeptView.ofName(now.name());
+            HudPositions.setLook(KeptView.VIEW_ID, view == null ? null : view.word());
+            HudPositions.save();
+        }
+        seen = now;
     }
 
     /** Whether Epic Fight's camera over the shoulder is the third person now. */
@@ -122,6 +170,8 @@ public final class ShoulderCamera {
 
     public static void flipBody() {
         bodyFollows = !bodyFollows;
+        HudPositions.setLook(KeptView.BODY_ID, KeptView.bodyWord(bodyFollows));
+        HudPositions.save();
     }
 
     public static boolean isAt(ShoulderView.Place place) {
