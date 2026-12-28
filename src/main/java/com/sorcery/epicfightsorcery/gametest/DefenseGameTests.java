@@ -401,6 +401,37 @@ public final class DefenseGameTests {
         helper.succeed();
     }
 
+    /**
+     * The tester's switch "Zone at once" ({@code defense/ZoneAtOnce}): with the guard up the special key gives the Zone with no blow before it, his
+     * screen is told that the key is the Zone, and it does not rest. Without the switch the same press gives nothing.
+     */
+    @GameTest(template = "empty")
+    public static void forATesterTheZoneComesOutOfTheBlockWithoutABlow(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_zone_at_once", style);
+            ServerPlayer player = patch.getOriginal();
+            raiseGuardForAPlainBlock(helper, patch);
+            specialKey(patch);
+            boolean without = plays(patch, SorceryDefense.of(style).zone());
+            int untold = StyleDefense.zoneTicksLeft(player);
+            TestSwitch.ZONE_AT_ONCE.flip(player);
+            int told = StyleDefense.zoneTicksLeft(player);
+            specialKey(patch);
+            boolean comes = plays(patch, SorceryDefense.of(style).zone());
+            int rests = StyleDefense.zoneRestLeft(player);
+            TestSwitch.ZONE_AT_ONCE.flip(player);
+            int after = StyleDefense.zoneTicksLeft(player);
+            if (without || untold != 0 || told <= 0 || !comes || rests != 0 || after != 0) {
+                wrong.add(style.id() + ": without the switch the key gives it " + without + " and his screen is told " + untold + ", with it " + told
+                    + ", the key gives it " + comes + ", it rests " + rests + ", and with the switch off again his screen is told " + after);
+            }
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
     /** One blow, one answer: after a Punish no Zone. After a Zone the next blow gives no Zone until it has rested, and the guard stays; a Punish it gives all the same. */
     @GameTest(template = "empty")
     public static void oneBlowIsOneAnswerAndTheZoneRests(GameTestHelper helper) {

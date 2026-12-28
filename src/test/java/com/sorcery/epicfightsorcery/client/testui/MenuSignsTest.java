@@ -35,7 +35,7 @@ class MenuSignsTest {
         String[] onFight = {"Tear tiny", "Fight stance", "Series anew", "Second hook", "Focus specials", "Leaps go on", "Late Focus", "By the move", "Knee blows", "Voices", "Dig blocks", "Run hit aims",
             "Ram from afar", "Run endings", "Weapon styles", "Answer stance", "Side dodges", "Energy block", "Still in stances", "Stance entries",
             "Full gauge", "Needs Focus", "Series end", "First flash", "At a shooter", "Zone", "Zone rest", "New moves", "Zone glide", "Zone waits",
-            "Flash check", "Zone music"};
+            "Flash check", "Zone music", "Attack zone now"};
         for (String words : onFight) {
             assertNotNull(MenuSigns.of("fight", words), words);
         }

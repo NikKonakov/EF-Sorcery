@@ -931,6 +931,21 @@ final class MenuSigns {
         "........ww..",
         "........ww..");
 
+    /** The sweep out of the block, to all sides, without the blow before it: the guard in the middle. */
+    static final UiSign ZONE_AT_ONCE = EffectSigns.sign(
+        ".....y......",
+        "....yyy.....",
+        "............",
+        "............",
+        ".y..ggg..y..",
+        "yy..ggg..yy.",
+        ".y..ggg..y..",
+        ".....g......",
+        "............",
+        "....yyy.....",
+        ".....y......",
+        "............");
+
     /** The picture stands still, the pause, for as long as the bar below. */
     static final UiSign FREEZE_SHORT = EffectSigns.sign(
         "............",
@@ -1421,7 +1436,8 @@ final class MenuSigns {
         Map.entry("Zone glide", ZONE_GLIDE),
         Map.entry("Zone waits", ZONE_WAITS),
         Map.entry("Flash check", FLASH_CHECK),
-        Map.entry("Zone music", ZONE_MUSIC));
+        Map.entry("Zone music", ZONE_MUSIC),
+        Map.entry("Attack zone now", ZONE_AT_ONCE));
 
     /** The tab "Config", by the words of the button. */
     private static final Map<String, UiSign> ON_CONFIG = Map.ofEntries(

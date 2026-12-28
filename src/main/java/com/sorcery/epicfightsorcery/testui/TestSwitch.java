@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.cemoves.CeGuard;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.PerfectDodges;
 import com.sorcery.epicfightsorcery.defense.SideDodges;
+import com.sorcery.epicfightsorcery.defense.ZoneAtOnce;
 import com.sorcery.epicfightsorcery.energy.AirPushes;
 import com.sorcery.epicfightsorcery.energy.CursedJumpFall;
 import com.sorcery.epicfightsorcery.energy.JumpAtEnemy;
@@ -161,7 +162,11 @@ public enum TestSwitch {
     SECOND_HOOK("secondhook", "Black Flash with the second hook", "Focus pressed after the Brawler's Liver Blow brings the second hook, and with a full gauge that one is a Black Flash and takes the Focus. Off: it is an ordinary hook, and the gauge stays full",
         player -> !BlackFlash.isSecondHookOffForTest(player), BlackFlash::toggleSecondHookForTest, BlackFlash::isSecondHookOffForTest),
     TORN_APART("torn", "Tiny mobs are torn", "The Brawler's uppercut and Final Blow with Focus leave a tiny mob half a heart, and the kick in the air or the burst tears it apart. Off: it dies of the first blow, and nothing follows",
-        player -> !TornApart.isOffForTest(player), TornApart::toggleForTest, TornApart::isOffForTest);
+        player -> !TornApart.isOffForTest(player), TornApart::toggleForTest, TornApart::isOffForTest),
+    /** The sweep out of the block, which the config calls "zone" too. */
+    ZONE_AT_ONCE("zonenow", "Zone out of the block at once", "With the guard up the special key gives the Zone at once: no blocked blow before it and no rest "
+        + "after it. With the skill key the Outburst comes the same way. Off: only right after a blocked blow, and it rests",
+        ZoneAtOnce::isOnForTest, ZoneAtOnce::toggleForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

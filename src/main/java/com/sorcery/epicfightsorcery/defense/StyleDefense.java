@@ -231,7 +231,9 @@ public final class StyleDefense {
 
     /** Server. For how many ticks from now on his screen may say that the special key is the Zone; 0 = it is not. */
     public static int zoneTicksLeft(Player player) {
-        return stateOf(player).zoneTicksLeft(now(player));
+        int ticks = stateOf(player).zoneTicksLeft(now(player));
+        // For a tester with "Zone at once" the key is the Zone without a blow, so his screen is told so without one.
+        return ticks == 0 && ZoneAtOnce.isOnForTest(player) ? ZoneAtOnce.shownTicks(now(player)) : ticks;
     }
 
     /** Server. Is the Zone he began last an Outburst ({@code energy/Outburst})? */
@@ -318,7 +320,7 @@ public final class StyleDefense {
         Opening opening = state.answeredByThePress().orElse(null);
         if (opening == Opening.DODGE || opening == Opening.DASH_BLOCK) {
             event.cancel();
-            answer(patch, SorceryDefense.of(style.get()).answer(), "counter", opening);
+            answer(patch, SorceryDefense.of(style.get()).answer(), "counter", after(opening));
         } else if (opening == Opening.PARRY) {
             if (isAPunishComing(patch, style.get())) {
                 event.cancel();
@@ -360,20 +362,22 @@ public final class StyleDefense {
         if (!player.onGround() || player.isPassenger()) {
             return;
         }
+        // A tester's switch: no blow before the Zone and no rest after it.
+        boolean atOnce = ZoneAtOnce.isOnForTest(player);
         if (opening == Opening.PARRY) {
             if (isAPunishComing(patch, style)) {
                 state.keep(Kept.SPECIAL);
                 return;
             }
             begins.run();
-            answer(patch, SorceryDefense.of(style).answer(), "counter", opening);
-        } else if (opening == Opening.BLOCK && patch.getHoldingSkill() instanceof GuardSkill && state.mayZone(now(player))) {
+            answer(patch, SorceryDefense.of(style).answer(), "counter", after(opening));
+        } else if (patch.getHoldingSkill() instanceof GuardSkill && (atOnce || opening == Opening.BLOCK && state.mayZone(now(player)))) {
             begins.run();
             // With the skill key on and enough in the bar it is an Outburst: the same sweep, further, and they fall.
             boolean outburst = Outburst.takes(player);
-            state.zoneBegins(now(player), outburst ? Outburst.restTicks() : Math.round(SorceryConfig.STYLE.zoneRestSeconds.get().floatValue() * 20.0F),
-                outburst);
-            answer(patch, SorceryDefense.of(style).zone(), outburst ? "Outburst" : "Zone", opening);
+            int rest = atOnce ? 0 : outburst ? Outburst.restTicks() : Math.round(SorceryConfig.STYLE.zoneRestSeconds.get().floatValue() * 20.0F);
+            state.zoneBegins(now(player), rest, outburst);
+            answer(patch, SorceryDefense.of(style).zone(), outburst ? "Outburst" : "Zone", opening == Opening.BLOCK ? after(opening) : "at once, for a test");
             if (outburst) {
                 SpecialFx.skillBegins(player);
                 EnergyVoice.flaresUp(player);
@@ -381,7 +385,12 @@ public final class StyleDefense {
         }
     }
 
-    private static void answer(ServerPlayerPatch patch, AnimationAccessor<? extends StaticAnimation> clip, String what, Opening to) {
+    private static String after(Opening opening) {
+        return "after " + opening.words();
+    }
+
+    /** @param how what the fight log says of the way it came, such as "after a block" */
+    private static void answer(ServerPlayerPatch patch, AnimationAccessor<? extends StaticAnimation> clip, String what, String how) {
         ServerPlayer player = patch.getOriginal();
         close(player);
         patch.playAnimationSynchronized(clip, 0.0F);
@@ -389,7 +398,7 @@ public final class StyleDefense {
         player.setSprinting(false);
         patch.resetSprintTickCount();
         patch.updateEntityState();
-        FightLog.note(player, "The " + what + ", after " + to.words() + ".");
+        FightLog.note(player, "The " + what + ", " + how + ".");
     }
 
     // =====================================================================

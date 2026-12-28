@@ -168,7 +168,8 @@ final class TestTools {
                 forSorcerers(serverSwitch("Energy block", TestSwitch.BLOCK_ENERGY)),
                 StillInTheStance.SWITCH.button(),
                 StanceEntries.SWITCH.button(),
-                forSorcerers(serverSwitch("Fight stance", TestSwitch.STANCE_IN_FIGHT))))
+                forSorcerers(serverSwitch("Fight stance", TestSwitch.STANCE_IN_FIGHT)),
+                forSorcerers(serverSwitch("Attack zone now", TestSwitch.ZONE_AT_ONCE))))
             .row("Black Flash", List.of(
                 forSorcerers(serverSwitch("Black Flash", TestSwitch.BLACK_FLASH)),
                 forSorcerers(serverSwitch("Full gauge", TestSwitch.ENDLESS_FLASH)),
