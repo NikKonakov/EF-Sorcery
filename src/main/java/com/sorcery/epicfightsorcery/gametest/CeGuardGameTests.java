@@ -251,9 +251,15 @@ public final class CeGuardGameTests {
             TestSwitch.STARTED_GO_ON.flip(player);
         }
         SkillKey.setHeld(player, !what.equals("key up") && !what.startsWith("one press"));
+        // What every client is told, for the wall before his guard: the same as what the block then takes.
+        boolean told = SorceryPlayers.view(player).energyPays();
+        player.setInvisible(true);
+        helper.assertTrue(!SorceryPlayers.view(player).energyPays(), what + ": the wall would give an invisible player away");
+        player.setInvisible(false);
         helper.assertTrue(!patch.tryHurt(player.damageSources().mobAttack(zombie), 3.0F).resultType.dealtDamage(), what + ": the blow got through");
         // As Epic Fight tells it: a guard that breaks leaves him staggering.
         Price seen = new Price(energy - data.getCursedEnergy(), stamina - patch.getStamina(), patch.getEntityState().hurt());
+        helper.assertTrue(what.equals("a parry") || told == seen.energy() > 0.0F, what + ": the clients were told that energy pays: " + told + ", and the block took " + seen);
         SpecialFxPayload shown = SpecialFx.lastSent();
         // The Thorns are told of after the block.
         helper.assertTrue(what.equals("a parry") || what.equals("thorns too") || seen.broke() || shown.moment() == FxMoment.BLOW_BLOCKED && shown.strength() > 0.0F == seen.energy() > 0.0F,

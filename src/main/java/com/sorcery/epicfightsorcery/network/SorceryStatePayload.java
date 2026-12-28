@@ -59,6 +59,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             buffer.writeVarInt(zone.whole());
         }
         buffer.writeBoolean(view.skillKey());
+        buffer.writeBoolean(view.energyPays());
         JumpShown jump = view.jump();
         buffer.writeBoolean(!jump.equals(JumpShown.NONE));
         if (!jump.equals(JumpShown.NONE)) {
@@ -115,6 +116,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         FlashShown flashShown = buffer.readEnum(FlashShown.class);
         ZoneView zone = buffer.readBoolean() ? new ZoneView(buffer.readVarLong(), buffer.readVarLong(), buffer.readVarInt()) : ZoneView.NONE;
         boolean skillKey = buffer.readBoolean();
+        boolean energyPays = buffer.readBoolean();
         JumpShown jump = buffer.readBoolean() ? new JumpShown(buffer.readVarInt(), buffer.readInt(), buffer.readFloat()) : JumpShown.NONE;
         Optional<SorceryView.Own> own = buffer.readBoolean()
             // Java works arguments out from left to right, so they are read in the order they were written.
@@ -137,7 +139,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             progress = Optional.of(new SorceryView.Progress(steps, new LinkedHashSet<>(featList), relicEaten, pathChosen,
                 unseenProgress, awakeningUnseen, style));
         }
-        return new SorceryStatePayload(entityId, new SorceryView(path, stage, divergentFist, fightingStyle, styleStep, entry, energy, flashShown, zone, skillKey, jump, own, progress));
+        return new SorceryStatePayload(entityId, new SorceryView(path, stage, divergentFist, fightingStyle, styleStep, entry, energy, flashShown, zone, skillKey, energyPays, jump, own, progress));
     }
 
     @Override

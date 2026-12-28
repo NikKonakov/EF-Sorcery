@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.cemoves;
 
+import com.sorcery.epicfightsorcery.ce.ChargeEffects;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.ForearmBlock;
@@ -110,6 +111,11 @@ public final class CeGuard {
      */
     static boolean energyPays(ServerPlayer player) {
         return !BorrowedTime.debtOf(player).runs() && SorceryConfig.GUARD.energyPays.get() && !isOffForTest(player) && StartedSkills.feedsHisGuard(player) && CursedEnergy.shareLeft(player) > 0.0F;
+    }
+
+    /** Server. May everybody see that cursed energy pays for the next blow he blocks? It is told to every client, so that none has to work it out ({@code client/fx/EnergyWall}). */
+    public static boolean showsThatEnergyPays(ServerPlayer player) {
+        return energyPays(player) && !ChargeEffects.hidden(player);
     }
 
     /** For {@code testui/TestSwitch}. */

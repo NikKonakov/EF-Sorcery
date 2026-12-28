@@ -39,11 +39,12 @@ class SyncPlanTest {
 
     @Test
     void aFightIsForThePlayersOwnClientAndAStanceForEverybody() {
-        assertEquals(OWNER_ONLY, SyncPlan.of(sent, sent.withUnsaved(0, EnergyShown.NONE, true, false, JumpShown.NONE), false));
-        assertEquals(EVERYBODY, SyncPlan.of(sent, sent.withUnsaved(1, EnergyShown.NONE, false, false, JumpShown.NONE), false));
-        assertEquals(EVERYBODY, SyncPlan.of(sent, sent.withUnsaved(0, EnergyShown.NONE, false, true, JumpShown.NONE), false), "the violet forearms");
-        assertEquals(EVERYBODY, SyncPlan.of(sent, sent.withUnsaved(0, EnergyShown.NONE, false, false, new JumpShown(2, JumpShown.NOBODY, 0.0F)), false), "the pushes off the air");
-        assertEquals(EVERYBODY, SyncPlan.of(sent.withUnsaved(1, EnergyShown.NONE, false, false, JumpShown.NONE), sent, false));
+        assertEquals(OWNER_ONLY, SyncPlan.of(sent, sent.withUnsaved(0, EnergyShown.NONE, true, false, false, JumpShown.NONE), false));
+        assertEquals(EVERYBODY, SyncPlan.of(sent, sent.withUnsaved(1, EnergyShown.NONE, false, false, false, JumpShown.NONE), false));
+        assertEquals(EVERYBODY, SyncPlan.of(sent, sent.withUnsaved(0, EnergyShown.NONE, false, true, false, JumpShown.NONE), false), "the violet forearms");
+        assertEquals(EVERYBODY, SyncPlan.of(sent, sent.withUnsaved(0, EnergyShown.NONE, false, false, true, JumpShown.NONE), false), "the wall before his guard");
+        assertEquals(EVERYBODY, SyncPlan.of(sent, sent.withUnsaved(0, EnergyShown.NONE, false, false, false, new JumpShown(2, JumpShown.NOBODY, 0.0F)), false), "the pushes off the air");
+        assertEquals(EVERYBODY, SyncPlan.of(sent.withUnsaved(1, EnergyShown.NONE, false, false, false, JumpShown.NONE), sent, false));
     }
 
     @Test

@@ -2,7 +2,6 @@ package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.cemoves.BareHandGuard;
 import com.sorcery.epicfightsorcery.client.VanishView;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -24,7 +23,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
- * Cursed energy stands before his guard: while he guards and the skill key has been on in that guard, violet blocks run in from the ground and lock into a
+ * Cursed energy stands before his guard: while he guards and the server says that energy pays for the next blow, violet blocks run in from the ground and lock into a
  * wall before his forearms. A blow that the energy pays for turns the ones it meets white, and they fly off; the wall closes again. When
  * he lets go they lose their hold and drop.
  * <p>
@@ -119,7 +118,7 @@ final class EnergyWall implements DrawnEffect {
             return;
         }
         for (AbstractClientPlayer player : minecraft.level.players()) {
-            if (!STANDING.containsKey(player.getId()) && player.distanceToSqr(minecraft.player) < FARTHEST * FARTHEST && SorceryPlayers.view(player).skillKey()) {
+            if (!STANDING.containsKey(player.getId()) && player.distanceToSqr(minecraft.player) < FARTHEST * FARTHEST && SorceryPlayers.view(player).energyPays()) {
                 LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(player, LivingEntityPatch.class);
                 if (patch != null && isUp(player, patch)) {
                     build(player, patch, 0.0);
@@ -165,8 +164,8 @@ final class EnergyWall implements DrawnEffect {
     }
 
     private static boolean isUp(AbstractClientPlayer player, LivingEntityPatch<?> patch) {
-        return EffectSwitches.ENERGY_WALL.isOn() && DrawnEffects.isThere(player) && SorceryPlayers.view(player).skillKey() && patch.currentCompositeMotion == LivingMotions.BLOCK
-            && BareHandGuard.blocksWithArms(patch.getPrimaryItemCapability()) && SorceryConfig.GUARD.energyPays.get() && !DebtSigns.owes(player);
+        return EffectSwitches.ENERGY_WALL.isOn() && DrawnEffects.isThere(player) && SorceryPlayers.view(player).energyPays() && patch.currentCompositeMotion == LivingMotions.BLOCK
+            && BareHandGuard.blocksWithArms(patch.getPrimaryItemCapability());
     }
 
     /** A blow or a shot has just shaken his arms, or is about to: a block and a parry have a clip for it. */

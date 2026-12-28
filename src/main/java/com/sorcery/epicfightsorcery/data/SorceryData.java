@@ -911,11 +911,11 @@ public final class SorceryData {
 
     /**
      * What the player's own client is told whenever it changes: the view without the progress part.
-     * The four values that are not stored here, the stance, the energy that is seen, "in combat" and the skill key, say no; the game adds
+     * The values that are not stored here, such as the stance, "in combat" and the skill key, say no; the game adds
      * them ({@link SorceryView#withUnsaved}).
      */
     public SorceryView toUpdate() {
-        return new SorceryView(path, techniqueStage, usesDivergentFist(), fightingStyle, styleStep, 0, EnergyShown.NONE, FlashShown.NONE, ZoneView.NONE, false, JumpShown.NONE,
+        return new SorceryView(path, techniqueStage, usesDivergentFist(), fightingStyle, styleStep, 0, EnergyShown.NONE, FlashShown.NONE, ZoneView.NONE, false, false, JumpShown.NONE,
             Optional.of(new SorceryView.Own(cursedEnergy, focus, false)), Optional.empty());
     }
 
