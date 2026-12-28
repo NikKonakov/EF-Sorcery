@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -216,7 +217,10 @@ public final class LowMobGameTests {
         ServerPlayerPatch patch = patchOf(helper, player);
         Move hit = ofAHit(FightingStyle.DIVERGENT, "in the air", true, SorceryStyleHits.of(FightingStyle.DIVERGENT).air());
         List<String> wrong = new ArrayList<>();
-        for (Mob mob : List.of(tough(put(helper, EntityType.ZOMBIE, RUNWAY)), Low.BABY_ZOMBIE.put(helper, RUNWAY), Low.SPIDER.put(helper, RUNWAY))) {
+        // One after the other: somebody who waits for his turn at the place of the player would take the blow.
+        for (Supplier<Mob> each : List.<Supplier<Mob>>of(() -> tough(put(helper, EntityType.ZOMBIE, RUNWAY)), () -> Low.BABY_ZOMBIE.put(helper, RUNWAY),
+                () -> Low.SPIDER.put(helper, RUNWAY))) {
+            Mob mob = each.get();
             String who = (mob.isBaby() ? "a small " : "a ") + mob.getType().toShortString();
             mob.setPos(RUNWAY.add(0.0, 0.0, REACHED_BEFORE + mob.getBbWidth() / 2.0));
             if (!meets(patch, hit, mob)) {
