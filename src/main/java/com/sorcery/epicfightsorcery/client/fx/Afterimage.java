@@ -1,9 +1,9 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.client.VanishView;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.special.Vanishing;
-import com.sorcery.epicfightsorcery.special.ZoneShadow;
+import com.sorcery.epicfightsorcery.combat.special.Vanishing;
+import com.sorcery.epicfightsorcery.combat.special.ZoneShadow;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

@@ -2,10 +2,10 @@ package com.sorcery.epicfightsorcery.client.fx;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.sorcery.epicfightsorcery.energy.RubbleAnimation;
-import com.sorcery.epicfightsorcery.energy.RubbleForm;
-import com.sorcery.epicfightsorcery.entity.RubbleStone;
-import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.energy.skills.RubbleAnimation;
+import com.sorcery.epicfightsorcery.energy.skills.RubbleForm;
+import com.sorcery.epicfightsorcery.world.entity.RubbleStone;
 import java.util.List;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;

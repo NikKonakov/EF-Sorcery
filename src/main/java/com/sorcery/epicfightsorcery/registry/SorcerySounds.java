@@ -19,7 +19,7 @@ public final class SorcerySounds {
 
     public static final DeferredRegister<SoundEvent> REGISTRY = DeferredRegister.create(Registries.SOUND_EVENT, EpicFightSorcery.MOD_ID);
 
-    // Blows. "Quick" is the set of the light, fast styles and "massive" that of the heavy ones: sound/BlowSounds.
+    // Blows. "Quick" is the set of the light, fast styles and "massive" that of the heavy ones: effects/sound/BlowSounds.
     public static final DeferredHolder<SoundEvent, SoundEvent> HIT_QUICK_LIGHT = sound("hit.quick_light");
     public static final DeferredHolder<SoundEvent, SoundEvent> HIT_QUICK_HEAVY = sound("hit.quick_heavy");
     public static final DeferredHolder<SoundEvent, SoundEvent> HIT_QUICK_SPECIAL = sound("hit.quick_special");
@@ -49,7 +49,7 @@ public final class SorcerySounds {
     /** He runs up for an attack out of a run, whatever the style: low air and cloth, over when the blow lands. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SWING_RUSH = sound("swing.rush");
 
-    // A special can be broken off in its wind-up and not in its blow, and one hears which it is: special/WindUpSound.
+    // A special can be broken off in its wind-up and not in its blow, and one hears which it is: combat/special/WindUpSound.
     /** Breath and cloth rise for 0.3 seconds and stop dead. */
     public static final DeferredHolder<SoundEvent, SoundEvent> WINDUP_SHORT = sound("windup.short");
     /** The same for 0.75 seconds, with more weight in it. */
@@ -112,7 +112,7 @@ public final class SorcerySounds {
     /** A movement too fast to follow, such as the leap that ends behind the enemy. */
     public static final DeferredHolder<SoundEvent, SoundEvent> DASH_SWIFT = sound("dash.swift");
 
-    // The feet in a dash or dodge, light and heavy styles: sound/FootSounds.
+    // The feet in a dash or dodge, light and heavy styles: effects/sound/FootSounds.
     public static final DeferredHolder<SoundEvent, SoundEvent> DODGE_QUICK_PUSH = sound("dodge.quick_push");
     public static final DeferredHolder<SoundEvent, SoundEvent> DODGE_QUICK_LAND = sound("dodge.quick_land");
     public static final DeferredHolder<SoundEvent, SoundEvent> DODGE_MASSIVE_PUSH = sound("dodge.massive_push");
@@ -141,7 +141,7 @@ public final class SorcerySounds {
      */
     public static final DeferredHolder<SoundEvent, SoundEvent> SPECIAL_NOT_READY = sound("special.not_ready");
 
-    // The voice of cursed energy, the same wherever it is spent (sound/EnergyVoice): two low tones that grind on each other, in smoke.
+    // The voice of cursed energy, the same wherever it is spent (effects/sound/EnergyVoice): two low tones that grind on each other, in smoke.
     // Lower than the bowl of the Focus and without its ring: the author wants the two to be told apart.
     /** At a guard, or as it holds a shot: it is there at once and sinks. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_HOLD = sound("energy.voice_hold");
@@ -155,7 +155,7 @@ public final class SorcerySounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_KEY_ON = sound("energy.key_on");
     /** His skill key puts that energy out: the same voice, falling. For him alone. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_KEY_OFF = sound("energy.key_off");
-    /** A deep push under the burst of the cursed jump. The game plays it louder and lower the fuller the charge ({@code energy/CursedJumpRules}). */
+    /** A deep push under the burst of the cursed jump. The game plays it louder and lower the fuller the charge ({@code energy/skills/CursedJumpRules}). */
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_JUMP_LOW = sound("energy.jump_low");
     /** The same burst in the way into the plain style's stance. Its own name, because a game with the voice switched off plays the bowl of the Focus there. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_STANCE = sound("energy.voice_stance");

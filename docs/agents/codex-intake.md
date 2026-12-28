@@ -99,7 +99,7 @@ Before packing, Codex runs `python3 tools/clean_animations.py` on its clips. The
 | Java prototype | Package `com.sorcery.epicfightsorcery`. Delivered under `java/`; the gameplay side ports it | `java/.../client/HitStop.java` |
 | Events | The server decides, the client draws. Effects react to what the gameplay side sends. A new event is proposed in the manifest and agreed before code | a moment for a new effect |
 
-The mod sends its effects itself today: a moment through `FxMoment`, a move with energy through `fx/SpecialFx`, something that lasts as a value of `SorceryView`. A delivery asks for one of these and brings no packet of its own.
+The mod sends its effects itself today: a moment through `FxMoment`, a move with energy through `effects/moments/SpecialFx`, something that lasts as a value of `SorceryView`. A delivery asks for one of these and brings no packet of its own.
 
 ## 5. Checks before the commit
 

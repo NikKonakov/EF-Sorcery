@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.client.BrawlerColour;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 
 /**
  * The colours of the effects, from the darkest edge to the bright middle, as they are in the effects' texture. The small blocks

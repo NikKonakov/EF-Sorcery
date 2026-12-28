@@ -23,7 +23,7 @@ As of: December 27, 2026.
 
 ## Why it went
 
-**The author, December 26: it is very like [Pierce](../../../src/main/java/com/sorcery/epicfightsorcery/energy/Pierce.java), which also hurts the enemies beside the one he deals with, and it is hard to do in a fight.** It needs a parry in time, the key and a second enemy in the right place at once. A day later: "It can stay as a concept. Do not delete the work."
+**The author, December 26: it is very like [Pierce](../../../src/main/java/com/sorcery/epicfightsorcery/energy/skills/Pierce.java), which also hurts the enemies beside the one he deals with, and it is hard to do in a fight.** It needs a parry in time, the key and a second enemy in the right place at once. A day later: "It can stay as a concept. Do not delete the work."
 
 ## How it comes back
 
@@ -33,7 +33,7 @@ As of: December 27, 2026.
 
 | What | Where |
 |---|---|
-| The rule | `energy/Redirect.java`, called from the parry in `cemoves/CeGuardSkill.java` |
+| The rule | `energy/skills/Redirect.java`, called from the parry in `combat/guard/CeGuardSkill.java` |
 | Its numbers | Config section `energySkills.redirect` |
 | Its test | `DefenseGameTests.aParryWithEnergyLeadsTheBlowIntoTheEnemyBeside` |
 | The decisions | [Roadmap](../../plan/steps.md), questions 291, 296 and 316 |

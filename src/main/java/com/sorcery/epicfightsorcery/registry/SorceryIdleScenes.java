@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.registry;
 
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.stance.IdleScene;
+import com.sorcery.epicfightsorcery.combat.stance.IdleScene;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import java.util.EnumMap;
 import java.util.Map;
 import javax.annotation.Nullable;

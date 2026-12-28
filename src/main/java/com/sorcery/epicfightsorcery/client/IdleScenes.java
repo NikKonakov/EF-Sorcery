@@ -1,13 +1,13 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.fist.BlowPause;
+import com.sorcery.epicfightsorcery.combat.fist.BlowPause;
+import com.sorcery.epicfightsorcery.combat.stance.IdleClock;
+import com.sorcery.epicfightsorcery.combat.stance.IdleScene;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import com.sorcery.epicfightsorcery.registry.SorceryIdleScenes;
-import com.sorcery.epicfightsorcery.stance.IdleClock;
-import com.sorcery.epicfightsorcery.stance.IdleScene;
 import java.util.Map;
 import java.util.SplittableRandom;
 import java.util.WeakHashMap;

@@ -1,0 +1,79 @@
+package com.sorcery.epicfightsorcery.effects.moments;
+
+/**
+ * What has just happened, for the picture of it ({@link SpecialFxPayload}). A new one goes to the end,
+ * gets its method in {@link SpecialFx} and raises the version in {@code core/network/SorceryPayloads}: a
+ * packet carries the place in this list.
+ */
+public enum FxMoment {
+    /** A parry has moved cursed energy into the Focus. The strength is how much of a whole Focus it was. */
+    FOCUS_FILLED,
+    /**
+     * A foot has pushed off so hard that the floor cracks under it. The place lies in the block under the foot, and the
+     * reach is how many blocks crack. The one moment here without cursed energy.
+     */
+    FLOOR_CRACKED,
+    /** The stance is complete, also one that charged nothing: the energy round his body runs into his fists. */
+    ENERGY_GATHERED,
+    /** Cursed energy bursts out of both fists, on the plain style's way into the stance. */
+    ENERGY_BREAKS_OUT,
+    /** A player has reached a new step of his style. */
+    NEW_STEP,
+    /** The hold of a Black Flash is over and the first target flies far. */
+    FLASH_THROWS,
+    /** The hold is over and the first target is too heavy to fly: the energy stays in him. The direction is that of the blow. */
+    FLASH_STAYS_IN,
+    /** The hold is over and the first target is a body that nothing moves: the energy goes through it. The direction is that of the blow, the reach how far. */
+    FLASH_GOES_THROUGH,
+    /** The hold is over and the ground breaks under the first target, who stays where he is. The reach is how far. */
+    FLASH_BREAKS_GROUND,
+    /** The first target carries the mark of a Black Flash from now on, for the length of the moment; 0 = he carries none. */
+    FLASH_MARKS,
+    /** A dash or a dodge was a perfect one. The first target is whose blow went past. */
+    DODGED_IN_TIME,
+    /** The energy of a blow leaves the back of whom it met. The place is his middle; direction, reach and both widths are those of the rule. */
+    BURSTS_THROUGH,
+    /** No light blow breaks the player off, for the length of the moment; sent again as long as that goes on, and with 0 when it is over. */
+    STEADY,
+    /** The energy key went on for a blow that will really carry energy; heard at the same time. */
+    FOCUS_CALLED,
+    /** A skill of cursed energy with a wind-up begins; the energy is on its way into the limb. */
+    SKILL_BEGINS,
+    /** An Outburst has landed. The place is the middle of its floor, the reach that of the rule, the targets whom it meets. */
+    OUTBURST,
+    /** The thorns in his guard have hurt the first target. */
+    THORNS,
+    /** He has broken free of a stun; for the length of the moment no blow stuns him. */
+    BROKE_FREE,
+    /** His dash is the quick one. */
+    QUICK_LEGS,
+    /** His parry has led the blow of the first target into the second. For the length of the moment those two fight each other. */
+    BLOW_LED_AWAY,
+    /** A wall sends the first target back to him. The direction is the one in which he flew into it. */
+    CAME_BACK,
+    /**
+     * He lives on borrowed time. The first target is whom he owes, the blow how many blows, the strength how much of his bar is left
+     * and the length how long it lasts; sent again as long as that goes on. With 0 blows the debt is paid.
+     */
+    OWES_BLOWS,
+    /** The floor cracks widely and stones fly out of it. The place lies in the block under the middle, the reach is that of the cracks. */
+    FLOOR_BURSTS,
+    /** A blow has gone through the first target and scratched the others. */
+    PIERCED,
+    /** A parried shot, the first target, stops at his arm and flies off into the second one in a moment. The place is where his arm meets it, the direction the way to that one and the reach how fast it will fly. */
+    SHOT_TURNS_ROUND,
+    /** A wave of energy runs over the floor from the place to the reach, and is there at the end of the moment. */
+    ENERGY_RUNS_OUT,
+    /** Energy stands on the floor at this reach from the place for the length of the moment: the edge of something that still counts there. */
+    ENERGY_STANDS,
+    /** His raised arms have stopped a blow of the first target. The strength is 1 when cursed energy has paid for it; there is none in the next two. */
+    BLOW_BLOCKED,
+    /** He has parried a blow of the first target. The strength is 1 when it goes past him and no arm meets it. */
+    BLOW_PARRIED,
+    /** He has stopped a shot, the first target. The place is where an arm meets it and the direction where it is sent, none when he gets out of its way; the strength is 1 for a parry and 0 for a block. */
+    SHOT_STOPPED,
+    /** In the cursed jump the sole of one leg meets the air and throws him up. The blow is 0 for the right leg and 1 for the left. */
+    AIR_PUSH,
+    /** A blow goes through the first target, a tiny mob, who is taken out of the world right after it. The direction is that of the blow; the blow is 0 for a fist and 1 for a foot. */
+    TORN_APART
+}

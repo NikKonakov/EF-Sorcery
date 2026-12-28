@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
-import com.sorcery.epicfightsorcery.flash.FlashHold;
+import com.sorcery.epicfightsorcery.combat.flash.FlashHold;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;

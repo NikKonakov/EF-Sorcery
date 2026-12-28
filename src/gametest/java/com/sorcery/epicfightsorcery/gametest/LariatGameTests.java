@@ -9,15 +9,15 @@ import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.sorcere
 
 import com.mojang.logging.LogUtils;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.Stuns;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.combat.rules.Stuns;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCast;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPress;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
-import com.sorcery.epicfightsorcery.special.SpecialCast;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
-import com.sorcery.epicfightsorcery.special.SpecialPress;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

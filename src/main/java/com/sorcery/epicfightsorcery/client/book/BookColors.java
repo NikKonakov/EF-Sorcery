@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.client.book;
 
-import com.sorcery.epicfightsorcery.data.SorceryPath;
+import com.sorcery.epicfightsorcery.core.data.SorceryPath;
 
 /**
  * The book's colours as 0xAARRGGBB, taken from the purple and gold of the

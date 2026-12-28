@@ -1,14 +1,14 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryData;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.combat.weapon.HeldKind;
+import com.sorcery.epicfightsorcery.combat.weapon.OwnWeapons;
+import com.sorcery.epicfightsorcery.combat.weapon.StyleWithWeapon;
+import com.sorcery.epicfightsorcery.combat.weapon.WeaponKind;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryData;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
-import com.sorcery.epicfightsorcery.weapon.HeldKind;
-import com.sorcery.epicfightsorcery.weapon.OwnWeapons;
-import com.sorcery.epicfightsorcery.weapon.StyleWithWeapon;
-import com.sorcery.epicfightsorcery.weapon.WeaponKind;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;

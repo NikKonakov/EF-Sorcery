@@ -1,17 +1,17 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.ce.FocusCharge;
-import com.sorcery.epicfightsorcery.ce.FocusGain;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryData;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCast;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryData;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
+import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
+import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.special.SpecialCast;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;

@@ -1,17 +1,17 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryData;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.fist.StyleChoice;
-import com.sorcery.epicfightsorcery.fist.StyleChoiceRules.Answer;
+import com.sorcery.epicfightsorcery.combat.fist.StyleChoice;
+import com.sorcery.epicfightsorcery.combat.fist.StyleChoiceRules.Answer;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryData;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryItems;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.gametest.framework.GameTest;
@@ -25,7 +25,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the fighting style a player chooses in the book ({@code fist/StyleChoice}): what the
+ * GameTests of the fighting style a player chooses in the book ({@code combat/fist/StyleChoice}): what the
  * server allows, and that it takes the relics once and only for a change that really happens. The
  * window itself is the author's check in game.
  */

@@ -1,10 +1,10 @@
 package com.sorcery.epicfightsorcery.registry;
 
-import com.sorcery.epicfightsorcery.special.LariatRules;
-import com.sorcery.epicfightsorcery.special.MissAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.combat.special.LariatRules;
+import com.sorcery.epicfightsorcery.combat.special.MissAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -29,7 +29,7 @@ public final class SpecialClips {
     /**
      * The clips of a blow to one side. The two sides are drawn apart, because he begins and ends in his own stance.
      *
-     * @param afterADodge the drawing of the blow for the one that follows a dodge ({@code special/SideAfterDodge}); null when that is the same one
+     * @param afterADodge the drawing of the blow for the one that follows a dodge ({@code combat/special/SideAfterDodge}); null when that is the same one
      */
     public record Side(AnimationAccessor<SpecialAnimation> kick, Miss miss, @Nullable AnimationAccessor<SpecialAnimation> afterADodge) {
         public Side(AnimationAccessor<SpecialAnimation> kick, Miss miss) {
@@ -134,7 +134,7 @@ public final class SpecialClips {
         return toTheLeft ? Optional.of(sideOf(move, true).miss()) : Optional.ofNullable(of(move).miss());
     }
 
-    /** The ending of a miss out of a run as it was before Dec 27 ({@code special/RunEndings}); every other one as it is. */
+    /** The ending of a miss out of a run as it was before Dec 27 ({@code combat/special/RunEndings}); every other one as it is. */
     public static Miss asBefore(Miss miss) {
         AnimationAccessor<MissAnimation> before = miss.clip() == SorcerySpecials.FLYING_KICK_MISS ? SorcerySpecials.FLYING_KICK_MISS_BEFORE
             : miss.clip() == SorcerySpecials.SLIDE_MISS ? SorcerySpecials.SLIDE_MISS_BEFORE

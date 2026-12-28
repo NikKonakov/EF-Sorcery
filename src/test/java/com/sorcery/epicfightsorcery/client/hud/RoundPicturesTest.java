@@ -4,11 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.config.BalanceProfile;
-import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
-import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
-import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
+import com.sorcery.epicfightsorcery.combat.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
+import com.sorcery.epicfightsorcery.core.config.BalanceProfile;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;

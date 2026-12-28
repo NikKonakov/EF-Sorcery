@@ -4,11 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
-import com.sorcery.epicfightsorcery.book.GuideMove;
-import com.sorcery.epicfightsorcery.book.MoveOrder;
-import com.sorcery.epicfightsorcery.book.MoveOrder.Section;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.progress.book.GuideMove;
+import com.sorcery.epicfightsorcery.progress.book.MoveOrder.Section;
+import com.sorcery.epicfightsorcery.progress.book.MoveOrder;
 import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.Test;

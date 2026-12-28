@@ -2,9 +2,9 @@ package com.sorcery.epicfightsorcery.client.dig;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.testui.TestPanelHud;
-import com.sorcery.epicfightsorcery.command.SorceryCommand;
-import com.sorcery.epicfightsorcery.fist.BlowPause;
-import com.sorcery.epicfightsorcery.special.SpecialPress;
+import com.sorcery.epicfightsorcery.combat.fist.BlowPause;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPress;
+import com.sorcery.epicfightsorcery.core.command.SorceryCommand;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;

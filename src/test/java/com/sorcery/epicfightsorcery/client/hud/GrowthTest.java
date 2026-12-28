@@ -3,8 +3,8 @@ package com.sorcery.epicfightsorcery.client.hud;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.data.CeStep;
-import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.core.data.CeStep;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 

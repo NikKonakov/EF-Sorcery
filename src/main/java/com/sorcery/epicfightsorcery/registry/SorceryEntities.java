@@ -1,11 +1,11 @@
 package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.entity.CursedHusk;
-import com.sorcery.epicfightsorcery.entity.CursedSkeleton;
-import com.sorcery.epicfightsorcery.entity.CursedSpider;
-import com.sorcery.epicfightsorcery.entity.CursedZombie;
-import com.sorcery.epicfightsorcery.entity.RubbleStone;
+import com.sorcery.epicfightsorcery.world.entity.CursedHusk;
+import com.sorcery.epicfightsorcery.world.entity.CursedSkeleton;
+import com.sorcery.epicfightsorcery.world.entity.CursedSpider;
+import com.sorcery.epicfightsorcery.world.entity.CursedZombie;
+import com.sorcery.epicfightsorcery.world.entity.RubbleStone;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -80,7 +80,7 @@ public final class SorceryEntities {
                     .clientTrackingRange(8)
                     .build("cursed_spider"));
 
-    /** The stone of the Rubble ({@code energy/Rubble}). No mob: it is drawn by the mod and lives for one throw. */
+    /** The stone of the Rubble ({@code energy/skills/Rubble}). No mob: it is drawn by the mod and lives for one throw. */
     public static final DeferredHolder<EntityType<?>, EntityType<RubbleStone>> RUBBLE_STONE = REGISTRY.register(
             "rubble_stone",
             () -> EntityType.Builder.<RubbleStone>of(RubbleStone::new, MobCategory.MISC)

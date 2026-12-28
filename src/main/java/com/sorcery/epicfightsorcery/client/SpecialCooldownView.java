@@ -2,10 +2,10 @@ package com.sorcery.epicfightsorcery.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.client.CooldownsShown.Cooling;
-import com.sorcery.epicfightsorcery.client.book.CooldownArt;
 import com.sorcery.epicfightsorcery.client.book.CooldownArt.Place;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.special.SpecialIcons;
+import com.sorcery.epicfightsorcery.client.book.CooldownArt;
+import com.sorcery.epicfightsorcery.combat.special.SpecialIcons;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;

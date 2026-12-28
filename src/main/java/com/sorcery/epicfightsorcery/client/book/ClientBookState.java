@@ -1,8 +1,8 @@
 package com.sorcery.epicfightsorcery.client.book;
 
-import com.sorcery.epicfightsorcery.book.BookState;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.SorceryView;
+import com.sorcery.epicfightsorcery.progress.book.BookState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 

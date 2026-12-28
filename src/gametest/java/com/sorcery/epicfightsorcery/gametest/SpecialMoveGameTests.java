@@ -7,28 +7,45 @@ import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.ce.FocusCharge;
-import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
-import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
-import com.sorcery.epicfightsorcery.combat.FloorWave;
-import com.sorcery.epicfightsorcery.combat.HoldStun;
-import com.sorcery.epicfightsorcery.combat.Stuns;
-import com.sorcery.epicfightsorcery.combat.WhipAnimation;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.CeStep;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryData;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.fist.BlowOutcome;
-import com.sorcery.epicfightsorcery.fist.BlowPause;
-import com.sorcery.epicfightsorcery.fist.PhaseClock;
-import com.sorcery.epicfightsorcery.fist.PhasedClip;
-import com.sorcery.epicfightsorcery.fist.RunUp;
-import com.sorcery.epicfightsorcery.fx.FxMoment;
-import com.sorcery.epicfightsorcery.fx.SpecialFx;
-import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
-import com.sorcery.epicfightsorcery.hitstop.HitStop;
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
+import com.sorcery.epicfightsorcery.combat.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.combat.fist.BlowPause;
+import com.sorcery.epicfightsorcery.combat.fist.PhaseClock;
+import com.sorcery.epicfightsorcery.combat.fist.PhasedClip;
+import com.sorcery.epicfightsorcery.combat.fist.RunUp;
+import com.sorcery.epicfightsorcery.combat.guard.CeGuardSkill;
+import com.sorcery.epicfightsorcery.combat.guard.SorcererSkills;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitStop;
+import com.sorcery.epicfightsorcery.combat.rules.FloorWave;
+import com.sorcery.epicfightsorcery.combat.rules.HoldStun;
+import com.sorcery.epicfightsorcery.combat.rules.Stuns;
+import com.sorcery.epicfightsorcery.combat.rules.WhipAnimation;
+import com.sorcery.epicfightsorcery.combat.special.ChaseRules;
+import com.sorcery.epicfightsorcery.combat.special.ChaseState;
+import com.sorcery.epicfightsorcery.combat.special.FollowUps;
+import com.sorcery.epicfightsorcery.combat.special.MissAnimation;
+import com.sorcery.epicfightsorcery.combat.special.PutAside;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCast;
+import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPress;
+import com.sorcery.epicfightsorcery.combat.special.SpecialRules;
+import com.sorcery.epicfightsorcery.combat.special.SpecialSlot;
+import com.sorcery.epicfightsorcery.combat.special.TurnRound;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.CeStep;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryData;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
+import com.sorcery.epicfightsorcery.effects.moments.FxMoment;
+import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
+import com.sorcery.epicfightsorcery.effects.moments.SpecialFxPayload;
+import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.registry.BracedSpecials;
 import com.sorcery.epicfightsorcery.registry.PlainSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -36,23 +53,6 @@ import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.registry.SpecialClips;
-import com.sorcery.epicfightsorcery.special.ChaseRules;
-import com.sorcery.epicfightsorcery.special.ChaseState;
-import com.sorcery.epicfightsorcery.special.FollowUps;
-import com.sorcery.epicfightsorcery.special.MissAnimation;
-import com.sorcery.epicfightsorcery.special.PutAside;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialCast;
-import com.sorcery.epicfightsorcery.special.SpecialHit;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
-import com.sorcery.epicfightsorcery.special.SpecialPaths;
-import com.sorcery.epicfightsorcery.special.SpecialPhases;
-import com.sorcery.epicfightsorcery.special.SpecialPress;
-import com.sorcery.epicfightsorcery.special.SpecialRules;
-import com.sorcery.epicfightsorcery.special.SpecialSlot;
-import com.sorcery.epicfightsorcery.special.TurnRound;
-import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -123,7 +123,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
- * GameTests of the special moves ({@code special/SpecialMoves}). They run in the real dedicated
+ * GameTests of the special moves ({@code combat/special/SpecialMoves}). They run in the real dedicated
  * server of the "server-start" check and play each move tick by tick, as Epic Fight's server does.
  * <p>
  * What they cannot see: the way a move travels, because the player's own client moves the player
@@ -850,7 +850,7 @@ public final class SpecialMoveGameTests {
     /**
      * While he charges he can be hurt, but the attack cannot be broken off. From the press until the blow has gone
      * past no blow stuns or pushes him, and each one costs him its damage; after a miss he can be stunned like anybody. A blow that
-     * has landed is not broken off either, until he is free again ({@code special/Protection}). Nothing hurts him only while the picture of
+     * has landed is not broken off either, until he is free again ({@code combat/special/Protection}). Nothing hurts him only while the picture of
      * his own heavy hit stands, and never before it.
      */
     @GameTest(template = "empty")

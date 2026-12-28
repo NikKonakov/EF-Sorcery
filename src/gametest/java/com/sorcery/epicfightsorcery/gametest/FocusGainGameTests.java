@@ -1,18 +1,18 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.ce.FocusCharge;
-import com.sorcery.epicfightsorcery.ce.FocusGain;
-import com.sorcery.epicfightsorcery.ce.FocusGainRules;
-import com.sorcery.epicfightsorcery.cemoves.ParryTimer;
-import com.sorcery.epicfightsorcery.cemoves.ParryTimer.Verdict;
-import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.SorceryData;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
+import com.sorcery.epicfightsorcery.combat.guard.ParryTimer.Verdict;
+import com.sorcery.epicfightsorcery.combat.guard.ParryTimer;
+import com.sorcery.epicfightsorcery.combat.guard.SorcererSkills;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.SorceryData;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
+import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
+import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
+import com.sorcery.epicfightsorcery.energy.focus.FocusGainRules;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -34,7 +34,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Good fighting fills the Focus ({@code ce/FocusGain}): which actions give a piece of the bar, how big it is,
+ * Good fighting fills the Focus ({@code energy/focus/FocusGain}): which actions give a piece of the bar, how big it is,
  * and which give nothing. The sizes themselves are checked by {@code FocusGainRulesTest}; here the game decides
  * who counts as an opponent and what counts as one blow.
  * <p>

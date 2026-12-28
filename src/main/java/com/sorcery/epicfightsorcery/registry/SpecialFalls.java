@@ -2,8 +2,8 @@ package com.sorcery.epicfightsorcery.registry;
 
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.BLEND;
 
-import com.sorcery.epicfightsorcery.special.HeavyImpact;
-import com.sorcery.epicfightsorcery.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.HeavyImpact;
+import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.types.KnockdownAnimation;

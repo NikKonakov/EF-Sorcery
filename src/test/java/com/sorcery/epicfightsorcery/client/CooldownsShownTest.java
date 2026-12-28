@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.client.CooldownsShown.Cooling;
-import com.sorcery.epicfightsorcery.special.SpecialCooldown;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCooldown;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

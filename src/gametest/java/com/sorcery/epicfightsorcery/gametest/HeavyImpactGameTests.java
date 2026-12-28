@@ -1,22 +1,22 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.HeldStill;
-import com.sorcery.epicfightsorcery.combat.KillingBlowRules;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
-import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
-import com.sorcery.epicfightsorcery.hitstop.HitKind;
-import com.sorcery.epicfightsorcery.hitstop.HitStop;
+import com.sorcery.epicfightsorcery.combat.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitKind;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitStop;
+import com.sorcery.epicfightsorcery.combat.rules.HeldStill;
+import com.sorcery.epicfightsorcery.combat.rules.KillingBlowRules;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dev.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialHit;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -41,7 +41,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the impact of a heavy blow ({@code special/HeavyImpact}), with Final Blow and the Trickster's headbutt and stomp. The kick of the slide, the other
+ * GameTests of the impact of a heavy blow ({@code combat/special/HeavyImpact}), with Final Blow and the Trickster's headbutt and stomp. The kick of the slide, the other
  * one, is in {@link SlideGameTests}. The player's way and the ticks of the enemy are played here, one after the other, as in
  * the game. What the held picture, the shudder and the sound are like is the author's check in game.
  */
@@ -127,7 +127,7 @@ public final class HeavyImpactGameTests {
             // Whoever dies plays Epic Fight's own death for one tick, and it moves him a little.
             double sways = enemy == Enemy.IS_KILLED ? 0.1 : 0.0;
             boolean stays = seen.inTheImpact() < 0.1 + sways && seen.between() > 0.5 - sways;
-            // Whoever it kills flies further (combat/KillingBlow).
+            // Whoever it kills flies further (combat/rules/KillingBlow).
             double normal = KillingBlowRules.flies(SorceryConfig.SPECIAL.push(blow.hit), FightingStyleRules.liftSpeed(SorceryConfig.SPECIAL.lift(blow.hit), 0.08), 0.08);
             double dead = KillingBlowRules.blocks(normal, SorceryConfig.STYLE.killingBlowTimes.get().floatValue(), blow.hit.whenItKills());
             double least = enemy == Enemy.IS_KILLED ? dead * 0.8 - 0.3 : blow.least;

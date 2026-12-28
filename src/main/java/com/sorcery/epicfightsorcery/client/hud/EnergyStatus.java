@@ -1,14 +1,14 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
-import com.sorcery.epicfightsorcery.ce.CeModel;
-import com.sorcery.epicfightsorcery.ce.FocusCharge;
-import com.sorcery.epicfightsorcery.ce.FocusSigns;
 import com.sorcery.epicfightsorcery.client.ui.ArrangeScreen;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.SorceryView;
+import com.sorcery.epicfightsorcery.energy.focus.CeModel;
+import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
+import com.sorcery.epicfightsorcery.energy.focus.FocusSigns;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
 import java.lang.ref.WeakReference;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;

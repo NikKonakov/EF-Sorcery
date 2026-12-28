@@ -2,8 +2,8 @@ package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.client.VanishView;
 import com.sorcery.epicfightsorcery.client.hitstop.HitStopClient;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.flash.ZoneView;
+import com.sorcery.epicfightsorcery.combat.flash.ZoneView;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -25,7 +25,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * They are its only clock. A bolt whose second is over crumbles, one that a blow takes is torn away, the last one breaks apart, and a
  * further Black Flash lets them grow again.
  * <p>
- * How much is left comes from what everybody is told of his Zone ({@code flash/ZoneView}). Its clock stands while the picture of a further
+ * How much is left comes from what everybody is told of his Zone ({@code combat/flash/ZoneView}). Its clock stands while the picture of a further
  * Black Flash does, and so do they. In first person they are not seen: they stand behind his eyes.
  */
 final class ZoneWings implements DrawnEffect {

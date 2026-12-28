@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 /**
  * A switch for something the player's own game draws, an effect or a sign, that a tester takes away and brings back (the author:
  * "in the test UI all of this has to be possible to switch on and off"). The switches the server keeps are
- * {@code testui/TestSwitch}.
+ * {@code dev/testui/TestSwitch}.
  * <p>
  * <b>A new one is one value and one button.</b> The feature declares {@code ClientSwitch.of("word", "Name", "what is seen")},
  * asks {@link #isOn()} where it draws, and puts {@link #button()} into a row of its tab ({@code client/testui/TestTools}). The

@@ -19,7 +19,7 @@ import yesman.epicfight.api.utils.math.Vec2i;
 import yesman.epicfight.config.ClientConfig;
 
 /**
- * Draws the empty slot ({@code hotbar/EmptySlot}) beside the hotbar, for whoever has one.
+ * Draws the empty slot ({@code combat/hotbar/EmptySlot}) beside the hotbar, for whoever has one.
  * {@link EmptySlotPlace} works out where. It is an element
  * of the interface like the bars, so a player whose hotbar looks different can move it with F7.
  */

@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
-import com.sorcery.epicfightsorcery.special.ZoneShadow;
+import com.sorcery.epicfightsorcery.combat.special.ZoneShadow;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;

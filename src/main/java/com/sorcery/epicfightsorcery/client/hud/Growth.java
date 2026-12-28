@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
-import com.sorcery.epicfightsorcery.data.CeStep;
-import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.core.data.CeStep;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import java.util.Set;
 
 /**

@@ -8,7 +8,7 @@ import yesman.epicfight.skill.SkillSlots;
 
 /**
  * A dash or dodge that was pressed a little too early: Epic Fight tries it again for a moment, and it comes with the skill key as it was at the press
- * ({@code energy/StartedSkills}). Noted by {@code mixin/client/ControlEngineMixin} and, in the block, by {@link HeldGuard}, on the client's main thread only.
+ * ({@code energy/skills/StartedSkills}). Noted by {@code mixin/client/ControlEngineMixin} and, in the block, by {@link HeldGuard}, on the client's main thread only.
  */
 public final class EarlyDodge {
     private EarlyDodge() {}

@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
-import com.sorcery.epicfightsorcery.fist.StruckPicture;
+import com.sorcery.epicfightsorcery.combat.fist.StruckPicture;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.client.Camera;

@@ -1,10 +1,10 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.defense.StyleDefense;
-import com.sorcery.epicfightsorcery.fist.BlowPause;
-import com.sorcery.epicfightsorcery.flash.FlashHold;
-import com.sorcery.epicfightsorcery.special.FlashCheck;
+import com.sorcery.epicfightsorcery.combat.defense.StyleDefense;
+import com.sorcery.epicfightsorcery.combat.fist.BlowPause;
+import com.sorcery.epicfightsorcery.combat.flash.FlashHold;
+import com.sorcery.epicfightsorcery.combat.special.FlashCheck;
 import net.minecraft.client.player.Input;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -27,7 +27,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  * does not sink: a body that slides away in a pose that does not change would look like a fault.
  * <p>
  * With a late tap he can be in his next blow already, or in none ({@link FlashHold#isHeld}). Then that one goes on, and he stands all the same
- * until the picture is over. After a special the clip itself keeps him ({@code special/SpecialAnimation}).
+ * until the picture is over. After a special the clip itself keeps him ({@code combat/special/SpecialAnimation}).
  * <p>
  * While somebody in the Zone is about to land a Black Flash on him ({@link FlashCheck}) he neither walks nor jumps either, and he can still
  * dodge, block and strike.

@@ -3,8 +3,8 @@ package com.sorcery.epicfightsorcery.client.book;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.book.EnergyPage;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
+import com.sorcery.epicfightsorcery.progress.book.EnergyPage;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 

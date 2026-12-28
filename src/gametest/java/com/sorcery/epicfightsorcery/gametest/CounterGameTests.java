@@ -1,18 +1,18 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.Stuns;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.combat.rules.Stuns;
+import com.sorcery.epicfightsorcery.combat.special.ChaseRules;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPress;
+import com.sorcery.epicfightsorcery.combat.special.SpecialProtection;
+import com.sorcery.epicfightsorcery.combat.special.StanceAnimation;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
-import com.sorcery.epicfightsorcery.special.ChaseRules;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
-import com.sorcery.epicfightsorcery.special.SpecialPress;
-import com.sorcery.epicfightsorcery.special.SpecialProtection;
-import com.sorcery.epicfightsorcery.special.StanceAnimation;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
@@ -33,7 +33,7 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the Brawler's Counter Barrage ({@code special/Counter}): he waits in a stance, and whoever strikes at him from close by gets
+ * GameTests of the Brawler's Counter Barrage ({@code combat/special/Counter}): he waits in a stance, and whoever strikes at him from close by gets
  * a hook, seventeen punches and a last blow. How it looks and how he travels is the author's check in game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -296,7 +296,7 @@ public final class CounterGameTests {
         while (answers(patch) && !Stuns.isKnockedDown(first)) {
             tick(patch);
         }
-        // The last blow of the answer is a heavy one: while its picture stands nothing hurts him (special/Protection). He hears of the
+        // The last blow of the answer is a heavy one: while its picture stands nothing hurts him (combat/special/Protection). He hears of the
         // hit a tick after it.
         tick(patch);
         for (int picture = 0; picture < UntouchableGameTests.PICTURE_AT_MOST && SpecialProtection.isUntouchable(patch.getOriginal()); picture++) {

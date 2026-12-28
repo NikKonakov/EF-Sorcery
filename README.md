@@ -103,42 +103,46 @@ All version numbers live in `gradle.properties`. The dev runtime also includes a
 ```
 src/main/java/com/sorcery/epicfightsorcery/
 ├── EpicFightSorcery.java        # mod entry point (@Mod)
-├── SorcerySkillSlots.java       # custom Epic Fight skill slots
-├── SorcerySkillCategories.java  # custom Epic Fight skill categories
 ├── SorceryPlayerDataSetup.java  # registers player data, config and the command
 ├── SorceryFightSetup.java       # registers the fight rules: cursed energy, combat, feats, Divergent Fist, the style ladder
-├── data/                        # player data: path, cursed energy, progress, meters
-├── network/                     # the packets that send player data to clients
-├── config/                      # every tunable number (server config) and the balance profiles
-├── command/                     # the /sorcery command: path, style, stage, energy, focus, trial, stats, config; dummy and test in the development run
-├── ce/                          # cursed energy and the Focus: gain, the energy key, hold, the blow with energy
-├── combat/                      # what counts as a real fight; stuns; whom a blow may meet
-├── feat/                        # feats: the registry and how one is earned
-├── technique/                   # Divergent Fist: when a punch fires it, what it takes from the Focus, its second impact
-├── fist/                        # a Sorcerer's bare hands: the fighting styles and the style ladder (Lag, Echo, Rhythm, Mastery)
-├── weapon/                      # the fighting styles with a weapon in the hand: which weapons a style knows, and its series with them
-├── flash/                       # Black Flash and the Zone: the rules of the gauge, the delivering moves, the blow and the state after it
-├── special/                     # the special moves of the fighting styles: which one the key gives, how it runs, what it hits
-├── fx/                          # one message that tells clients what a move with cursed energy did, to draw it
-├── cemoves/                     # CE Guard with its parry and the locked guard slot, the bare-hand guard, the dash out of a block
-├── cooldown/                    # everything of a player that has to wait, in one list: for the icons, the test panel and the switch "No cooldowns"
-├── defense/                     # block, parry, counter, dash and dodge of each bare-hand fighting style
-├── energy/                      # the skills of cursed energy: what the violet bar is spent on, one class for each (Outburst, Thorns, Break free, Quick legs, Ricochet, Pierce, Rubble, Rebound, Borrowed time, the Cursed jump with its pushes off the air and the jump at an enemy; and the Redirect, kept as an idea and off)
-├── stance/                      # the battle-mode stance
-├── dummy/                       # the training dummies of the development run: the endless one, the two that can die, each also as one that can be thrown, and the one that shoots
-├── testui/                      # debug mode and the test panel's rows (server side)
-├── fightlog/                    # the fight log: what a fight did, on the HUD and in a file, debug mode only
-├── text/                        # one way to write a number in chat, the fight log and the test panel
-├── hitstop/                     # hit-stop: which hit holds the picture, for how long, and what its effect is made of
-├── sound/                       # the mod's own sounds: which blow sounds how, the feet in a dodge, and the step in a style's walk and run
-├── hotbar/                      # the empty slot beside a Sorcerer's hotbar: bare hands whatever he picks up
-├── mixin/                       # the few changes made inside Epic Fight's own classes and, for the empty slot, the game's (client/: only on a game client)
-├── book/                        # the Sorcery book: path choice rule, what the tabs show
-├── item/                        # the Cursed Relic, the Sorcery Book as an item
-├── entity/                      # the Cursed mobs, and the stone of the Rubble
-├── world/                       # natural spawning of Cursed mobs, set-up of milestone M5
-├── awakening/                   # the awakening kill and Reinforcement
-├── hint/                        # hints at a later version: the line a dying Cursed mob sometimes says
+├── core/                        # what every part of the mod stands on
+│   ├── data/                    # player data: path, cursed energy, progress, meters
+│   ├── network/                 # the packets that send player data to clients
+│   ├── config/                  # every tunable number (server config) and the balance profiles
+│   ├── command/                 # the /sorcery command: path, style, stage, energy, focus, trial, stats, config; dummy and test in the development run
+│   └── text/                    # one way to write a number in chat, the fight log and the test panel
+├── combat/                      # the fight: its rules, and every blow, block and move of a Sorcerer
+│   ├── rules/                   # what counts as a real fight; stuns; whom a blow may meet
+│   ├── fist/                    # a Sorcerer's bare hands: the fighting styles and the style ladder (Lag, Echo, Rhythm, Mastery)
+│   ├── weapon/                  # the fighting styles with a weapon in the hand: which weapons a style knows, and its series with them
+│   ├── defense/                 # block, parry, counter, dash and dodge of each bare-hand fighting style
+│   ├── guard/                   # CE Guard with its parry and the locked guard slot, the bare-hand guard, the dash out of a block
+│   ├── divergent/               # Divergent Fist: when a punch fires it, what it takes from the Focus, its second impact
+│   ├── special/                 # the special moves of the fighting styles: which one the key gives, how it runs, what it hits
+│   ├── flash/                   # Black Flash and the Zone: the rules of the gauge, the delivering moves, the blow and the state after it
+│   ├── stance/                  # the battle-mode stance
+│   ├── hitstop/                 # hit-stop: which hit holds the picture, for how long, and what its effect is made of
+│   ├── cooldown/                # everything of a player that has to wait, in one list: for the icons, the test panel and the switch "No cooldowns"
+│   └── hotbar/                  # the empty slot beside a Sorcerer's hotbar: bare hands whatever he picks up
+├── energy/                      # cursed energy: how it is gained and what it is spent on
+│   ├── focus/                   # cursed energy and the Focus: gain, the energy key, hold, the blow with energy
+│   └── skills/                  # the skills of cursed energy: what the violet bar is spent on, one class for each (Outburst, Thorns, Break free, Quick legs, Ricochet, Pierce, Rubble, Rebound, Borrowed time, the Cursed jump with its pushes off the air and the jump at an enemy; and the Redirect, kept as an idea and off)
+├── progress/                    # how a player becomes a Sorcerer and grows
+│   ├── feat/                    # feats: the registry and how one is earned
+│   ├── book/                    # the Sorcery book: path choice rule, what the tabs show
+│   ├── awakening/               # the awakening kill and Reinforcement
+│   └── hint/                    # hints at a later version: the line a dying Cursed mob sometimes says
+├── world/                       # what the mod adds to the world
+│   ├── item/                    # the Cursed Relic, the Sorcery Book as an item
+│   ├── entity/                  # the Cursed mobs, and the stone of the Rubble
+│   └── spawn/                   # natural spawning of Cursed mobs, set-up of milestone M5
+├── effects/                     # what the server tells clients to show and play
+│   ├── moments/                 # one message that tells clients what a move with cursed energy did, to draw it
+│   └── sound/                   # the mod's own sounds: which blow sounds how, the feet in a dodge, and the step in a style's walk and run
+├── dev/                         # what is there for testing
+│   ├── testui/                  # debug mode and the test panel's rows (server side)
+│   ├── fightlog/                # the fight log: what a fight did, on the HUD and in a file, debug mode only
+│   └── dummy/                   # the training dummies of the development run: the endless one, the two that can die, each also as one that can be thrown, and the one that shoots
 ├── client/                      # client-only code: book screen, mob renderers, HUD (hud/), test panel and
 │                                #   fight log (testui/), the held picture of the hit-stop (hitstop/), the
 │                                #   effects in the world, drawn by the mod (fx/), the energy key (charge/), the notice of a
@@ -150,7 +154,8 @@ src/main/java/com/sorcery/epicfightsorcery/
 │   ├── dig/                     # hit or dig in battle mode, and the test switch /sorcery test blocks
 │   └── ui/                      # the interface: UiBuilder, its colors and buttons, windows with
 │                                #   a title bar, and the F7 screen on which all of it is used
-└── registry/                    # animations, movesets, item presets, skills, attachments, items, the creative tab, entities, particles, tags
+├── mixin/                       # the few changes made inside Epic Fight's own classes and, for the empty slot, the game's (client/: only on a game client)
+└── registry/                    # animations, movesets, item presets, skills and their slots, attachments, items, the creative tab, entities, particles, tags
 src/test/java/                   # unit tests, run by ./gradlew build
 src/gametest/java/               # tests that run inside a dedicated server (./gradlew runGameTestServer); not in the built jar
 src/main/resources/
@@ -232,7 +237,7 @@ On F7 the element then has two arrows more among its buttons; with the mouse on 
 
 ### Windows
 
-`.window()` is all a test panel needs to be used like a window of Windows. The title bar shows the element's name and, while F7 is open, its buttons; `draw` draws only the content under it, and the ground comes from the window. In play the mouse turns the camera, so **F7** frees it, on the same screen as for every other element: click a button, drag the window, turn the wheel over it for its size. A window that was hidden completely leaves a dim title bar there, with an eye that brings it back. F7 or Esc goes back to the game. In the development run an operator has the window **Test menu** there (`client/testui/TestTools`): test mode, and seven tabs. "Set" has the meters that never run out, the path, style, step and the dummy, "Skills" the switches of the energy skills, "Fight" those of the rules of the fight, Black Flash and the Zone, "Config" the numbers to tune while playing, "View" the camera, "Effects" one button for each effect, "More" the test windows and the book. A press runs the command its hint names and writes nothing into the chat (`command/MenuCommands`); when it cannot work, a red line in the menu says why.
+`.window()` is all a test panel needs to be used like a window of Windows. The title bar shows the element's name and, while F7 is open, its buttons; `draw` draws only the content under it, and the ground comes from the window. In play the mouse turns the camera, so **F7** frees it, on the same screen as for every other element: click a button, drag the window, turn the wheel over it for its size. A window that was hidden completely leaves a dim title bar there, with an eye that brings it back. F7 or Esc goes back to the game. In the development run an operator has the window **Test menu** there (`client/testui/TestTools`): test mode, and seven tabs. "Set" has the meters that never run out, the path, style, step and the dummy, "Skills" the switches of the energy skills, "Fight" those of the rules of the fight, Black Flash and the Zone, "Config" the numbers to tune while playing, "View" the camera, "Effects" one button for each effect, "More" the test windows and the book. A press runs the command its hint names and writes nothing into the chat (`core/command/MenuCommands`); when it cannot work, a red line in the menu says why.
 
 Everything a player changes there is saved to `config/epicfight_sorcery-hud-places.txt`.
 

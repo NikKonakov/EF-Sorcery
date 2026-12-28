@@ -1,11 +1,11 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.combat.stance.StanceRules;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAnimations;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
-import com.sorcery.epicfightsorcery.stance.StanceRules;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import yesman.epicfight.api.animation.LivingMotion;
@@ -22,10 +22,10 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * The pose of the battle-mode stance for a Sorcerer with a weapon in the main hand.
  * <p>
  * A Sorcerer who turns battle mode on takes a stance: for a moment they are slowed, then the
- * Focus gets a small charge (milestone M2, {@code ce/FocusCharge.beginStance}; the author's
+ * Focus gets a small charge (milestone M2, {@code energy/focus/FocusCharge.beginStance}; the author's
  * request). With bare hands nothing has to be done here: {@link EntryIntoStance} shows
  * how he gets ready, and under it lie the stance and the walk of the player's fighting style.
- * A weapon that belongs to the player's style has a stance of its own ({@code weapon/StyleWithWeapon}), and it stays. With any
+ * A weapon that belongs to the player's style has a stance of its own ({@code combat/weapon/StyleWithWeapon}), and it stays. With any
  * other one Epic Fight would show its idle for that weapon, so while the wind-up lasts this class shows the plain style's
  * stance instead, {@code biped/living/divergent_fist_b_idle}. When the wind-up ends or is cancelled the player is
  * back in Epic Fight's clips.

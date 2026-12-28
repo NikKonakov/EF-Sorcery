@@ -3,16 +3,16 @@ package com.sorcery.epicfightsorcery.gametest;
 import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.plays;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.flash.FlashGauge;
-import com.sorcery.epicfightsorcery.flash.FlashMove;
-import com.sorcery.epicfightsorcery.flash.Zone;
+import com.sorcery.epicfightsorcery.combat.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.combat.flash.FlashMove;
+import com.sorcery.epicfightsorcery.combat.flash.Zone;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.combat.special.ZoneGlideRules;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
-import com.sorcery.epicfightsorcery.special.SpecialPhases;
-import com.sorcery.epicfightsorcery.special.ZoneGlideRules;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -25,7 +25,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.gameasset.Animations;
 
 /**
- * GameTests of the Brawler's special out of a run in the Zone ({@code special/ZoneGlide}): when the key gives it, that its blow is a Black Flash and lengthens the
+ * GameTests of the Brawler's special out of a run in the Zone ({@code combat/special/ZoneGlide}): when the key gives it, that its blow is a Black Flash and lengthens the
  * Zone, what the stance costs of the Zone, and how fast he turns. Everything begins with a press of the special key at the end of a run.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)

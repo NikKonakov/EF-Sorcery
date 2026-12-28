@@ -14,7 +14,7 @@ import java.util.stream.IntStream;
 record ScreenSpark(double before, double stands, int fromTheEnd) {
 
     static final int MOST = 5;
-    /** Earlier than so many seconds before the blow the server has seen nobody in its reach ({@code flash/FlashForesight}). */
+    /** Earlier than so many seconds before the blow the server has seen nobody in its reach ({@code combat/flash/FlashForesight}). */
     static final double EARLIEST = 0.40;
     /** Above 1 they come faster and faster. */
     private static final double HURRIES = 1.32;

@@ -1,0 +1,363 @@
+package com.sorcery.epicfightsorcery.effects.moments;
+
+import com.sorcery.epicfightsorcery.energy.focus.ChargeEffects;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
+import javax.annotation.Nullable;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+/**
+ * Tells every client near what a move, mostly one with cursed energy, has just done, so that it can be drawn:
+ * one method for each {@link FxMoment}. A rule calls it once, after it is done, with the values it
+ * has used. What it looks like is decided in {@code client/fx/SpecialFxClient}.
+ */
+public final class SpecialFx {
+    private SpecialFx() {}
+
+    /** What a client draws for a moment. Set by the client-only code; on a dedicated server nobody sets it. */
+    private static volatile Consumer<SpecialFxPayload> clientSide = payload -> {};
+
+    /** The moment that was sent last, to anybody. Only GameTests read it: their players have no client that could answer. */
+    @Nullable
+    private static SpecialFxPayload lastSent;
+
+    /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
+    public static void registerPayloads(PayloadRegistrar registrar) {
+        registrar.playToClient(SpecialFxPayload.TYPE, SpecialFxPayload.STREAM_CODEC, SpecialFx::onPayload);
+    }
+
+    /** Runs on the client. It names no client-only class, so a dedicated server can load it. */
+    private static void onPayload(SpecialFxPayload payload, IPayloadContext context) {
+        clientSide.accept(payload);
+    }
+
+    /** Called once by the client-only code: how a moment is drawn. */
+    public static void onClient(Consumer<SpecialFxPayload> handler) {
+        clientSide = handler;
+    }
+
+    // =====================================================================
+    // The moments
+    // =====================================================================
+
+    /**
+     * Server. A parry has filled this player's Focus.
+     *
+     * @param clip   the recoil that plays, or empty when the weapon has none
+     * @param filled how much the Focus grew, 0 to 1. Nothing is sent for 0
+     */
+    public static void focusFilled(ServerPlayer player, Optional<ResourceLocation> clip, float filled) {
+        if (!(filled > 0.0F) || ChargeEffects.hidden(player)) {
+            return;
+        }
+        Vec3 fists = ChargeEffects.fists(player);
+        Vec3 ahead = Vec3.directionFromRotation(0.0F, player.getYRot());
+        send(player, new SpecialFxPayload(FxMoment.FOCUS_FILLED, FxShape.NONE, player.getId(), clip, 0, List.of(),
+            fists.x, fists.y, fists.z, (float) ahead.x, (float) ahead.y, (float) ahead.z, 0.0F, 0.0F, 0.0F, filled, 0,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
+    /** Server. The stance is complete: the energy round this player runs into his fists. */
+    public static void energyGathered(ServerPlayer player) {
+        ofTheBody(player, FxMoment.ENERGY_GATHERED, 0);
+    }
+
+    /** Server. Cursed energy bursts out of both his fists. */
+    public static void energyBreaksOut(ServerPlayer player) {
+        ofTheBody(player, FxMoment.ENERGY_BREAKS_OUT, 0);
+    }
+
+    /** Server. This player has reached a new step. */
+    public static void newStep(ServerPlayer player) {
+        ofTheBody(player, FxMoment.NEW_STEP, 0);
+    }
+
+    /** Server. The hold of this player's Black Flash is over and the struck enemy flies far: black clots stay behind him. */
+    public static void flashThrows(ServerPlayer player, Entity struck) {
+        aboutAnother(player, struck, FxMoment.FLASH_THROWS, 0);
+    }
+
+    /** Server. The hold is over and the struck enemy is too heavy to fly. @param way of the blow, one block long and level */
+    public static void flashStaysIn(ServerPlayer player, Entity struck, Vec3 way) {
+        aboutOthers(player, List.of(struck), FxMoment.FLASH_STAYS_IN, way, 0, 0.0F, 0);
+    }
+
+    /** Server. The hold is over and the struck body cannot move at all: the energy goes on behind it for so many blocks. */
+    public static void flashGoesThrough(ServerPlayer player, Entity struck, Vec3 way, double blocks) {
+        send(player, new SpecialFxPayload(FxMoment.FLASH_GOES_THROUGH, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(struck.getId()),
+            struck.getX(), struck.getY(), struck.getZ(), (float) way.x, (float) way.y, (float) way.z, (float) blocks, 0.0F, 0.0F, 0.0F, 0,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
+    /**
+     * Server. The hold is over and all the energy goes into the ground under the struck enemy, who is not thrown.
+     *
+     * @param floor  the place on the floor
+     * @param blocks how far round it the ground breaks
+     */
+    public static void flashBreaksTheGround(ServerPlayer player, Vec3 floor, double blocks) {
+        send(player, new SpecialFxPayload(FxMoment.FLASH_BREAKS_GROUND, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
+            floor.x, floor.y, floor.z, 0.0F, 0.0F, 0.0F, (float) blocks, 0.0F, 0.0F, 0.0F, 0,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
+    /** Server. The struck enemy carries the mark of the Black Flash for so many ticks; asked again, the longer one counts. 0 = he carries none. */
+    public static void flashMarks(ServerPlayer player, Entity struck, int ticks) {
+        aboutAnother(player, struck, FxMoment.FLASH_MARKS, ticks);
+    }
+
+    /** Server. This player has dodged a blow of this enemy at the last moment. */
+    public static void dodgedInTime(ServerPlayer player, Entity striker) {
+        if (!ChargeEffects.hidden(player)) {
+            aboutAnother(player, striker, FxMoment.DODGED_IN_TIME, 0);
+        }
+    }
+
+    /**
+     * Server. The energy of this player's blow bursts out of somebody's back.
+     *
+     * @param place his middle
+     * @param way   where it goes, level and one block long
+     * @param reach how far, in blocks
+     * @param wide  how wide it is there; at him it is one block wide
+     */
+    public static void burstsThrough(ServerPlayer player, Vec3 place, Vec3 way, double reach, double wide) {
+        send(player, new SpecialFxPayload(FxMoment.BURSTS_THROUGH, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
+            place.x, place.y, place.z, (float) way.x, (float) way.y, (float) way.z, (float) reach, 1.0F, (float) wide, 0.0F, 0,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
+    /** Server. No light blow breaks this player off for so many ticks; 0 = that is over. */
+    public static void isSteady(ServerPlayer player, int ticks) {
+        ofTheBody(player, FxMoment.STEADY, ticks);
+    }
+
+    /** Server. This player has called the Focus for what he does next. */
+    public static void focusCalled(ServerPlayer player) {
+        ofTheBody(player, FxMoment.FOCUS_CALLED, 0);
+    }
+
+    /** Server. A skill of cursed energy with a wind-up begins. Call it after its clip was started. */
+    public static void skillBegins(ServerPlayer player) {
+        ofTheBody(player, FxMoment.SKILL_BEGINS, 0);
+    }
+
+    /**
+     * Server. An Outburst of this player lands now.
+     *
+     * @param met   everybody it meets
+     * @param reach blocks from him to its edge
+     */
+    public static void outburst(ServerPlayer player, List<? extends Entity> met, double reach) {
+        send(player, new SpecialFxPayload(FxMoment.OUTBURST, FxShape.NONE, player.getId(), Optional.empty(), 0, met.stream().map(Entity::getId).toList(),
+            player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F, 0.0F, (float) reach, 0.0F, 0.0F, 0.0F, 0,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
+    /** Server. The thorns in this player's guard have hurt whoever struck it. */
+    public static void thorns(ServerPlayer player, Entity attacker) {
+        if (!ChargeEffects.hidden(player)) {
+            aboutAnother(player, attacker, FxMoment.THORNS, 0);
+        }
+    }
+
+    /** Server. This player has broken free, and no blow stuns him for so many ticks. */
+    public static void brokeFree(ServerPlayer player, int ticks) {
+        ofTheBody(player, FxMoment.BROKE_FREE, ticks);
+    }
+
+    /** Server. The dash of this player that begins now is the quick one. */
+    public static void quickLegs(ServerPlayer player) {
+        ofTheBody(player, FxMoment.QUICK_LEGS, 0);
+    }
+
+    /** Server. The same energy in his legs, but it carries him up: until he is on the ground again. The clip of the jump cannot tell the clients that ({@code client/fx/QuickLegsLook}). */
+    public static void leapsUp(ServerPlayer player) {
+        ofTheBody(player, FxMoment.QUICK_LEGS, new Vec3(0.0, 1.0, 0.0), 0);
+    }
+
+    /** Server. The sole of one leg has met the air and throws him up ({@code energy/skills/AirPushes}). */
+    public static void pushesOffTheAir(ServerPlayer player, boolean withTheRightLeg) {
+        ofTheBody(player, FxMoment.AIR_PUSH, withTheRightLeg ? 0 : 1, Vec3.ZERO, 0);
+    }
+
+    /** Server. A parry of this player has led the blow of one enemy into another, and those two fight each other for so many ticks. */
+    public static void blowLedAway(ServerPlayer player, Entity striker, Entity other, int ticks) {
+        if (!ChargeEffects.hidden(player)) {
+            aboutOthers(player, List.of(striker, other), FxMoment.BLOW_LED_AWAY, Vec3.ZERO, 0, 0.0F, ticks);
+        }
+    }
+
+    /** Server. A wall sends somebody back to this player. @param flew the way he went into it, level and one block long */
+    public static void cameBack(ServerPlayer player, Entity target, Vec3 flew) {
+        aboutOthers(player, List.of(target), FxMoment.CAME_BACK, flew, 0, 0.0F, 0);
+    }
+
+    /** Server. A blow of this player went through one enemy and scratched these beside him. */
+    public static void pierced(ServerPlayer player, Entity target, List<? extends Entity> scratched) {
+        if (!ChargeEffects.hidden(player)) {
+            List<Entity> all = new ArrayList<>(scratched);
+            all.addFirst(target);
+            aboutOthers(player, all, FxMoment.PIERCED, Vec3.ZERO, 0, 0.0F, 0);
+        }
+    }
+
+    /**
+     * Server. A parry of this player turns a shot round at his arm.
+     *
+     * @param enemy into whom it will fly
+     * @param arm   where it turns round
+     * @param goes  the way to that enemy, one block long
+     * @param speed with which it will fly there, in blocks a tick
+     */
+    public static void shotTurnsRound(ServerPlayer player, Entity shot, Entity enemy, Vec3 arm, Vec3 goes, double speed) {
+        if (!ChargeEffects.hidden(player)) {
+            send(player, new SpecialFxPayload(FxMoment.SHOT_TURNS_ROUND, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(shot.getId(), enemy.getId()),
+                arm.x, arm.y, arm.z, (float) goes.x, (float) goes.y, (float) goes.z, (float) speed, 0.0F, 0.0F, 0.0F, 0,
+                player.level().getGameTime(), player.getRandom().nextInt()));
+        }
+    }
+
+    /**
+     * Server. This player owes somebody so many blows for his life; 0 = the debt is paid.
+     *
+     * @param creditor himself when the one he owes is not in this world
+     * @param bar   how much of his bar is left, 0 to 1
+     * @param ticks until it is empty
+     */
+    public static void owesBlows(ServerPlayer player, Entity creditor, int blows, float bar, int ticks) {
+        aboutOthers(player, List.of(creditor), FxMoment.OWES_BLOWS, Vec3.ZERO, blows, bar, ticks);
+    }
+
+    /** Server. The raised arms of this player have stopped a blow. @param energyPaid cursed energy has paid for it, or some of it */
+    public static void blowBlocked(ServerPlayer player, Entity attacker, boolean energyPaid) {
+        if (!ChargeEffects.hidden(player)) {
+            aboutOthers(player, List.of(attacker), FxMoment.BLOW_BLOCKED, Vec3.ZERO, 0, energyPaid ? 1.0F : 0.0F, 0);
+        }
+    }
+
+    /** Server. This player has parried a blow. @param slipsPast he got out of its line, and no arm met it */
+    public static void blowParried(ServerPlayer player, Entity attacker, boolean slipsPast) {
+        if (!ChargeEffects.hidden(player)) {
+            aboutOthers(player, List.of(attacker), FxMoment.BLOW_PARRIED, Vec3.ZERO, 0, slipsPast ? 1.0F : 0.0F, 0);
+        }
+    }
+
+    /**
+     * Server. This player has stopped a shot.
+     *
+     * @param place where his arm meets it
+     * @param goes  where it is sent; {@link Vec3#ZERO} = he gets out of its way
+     */
+    public static void shotStopped(ServerPlayer player, Entity shot, boolean parried, Vec3 place, Vec3 goes) {
+        if (!ChargeEffects.hidden(player)) {
+            Vec3 way = goes.normalize();
+            send(player, new SpecialFxPayload(FxMoment.SHOT_STOPPED, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(shot.getId()),
+                place.x, place.y, place.z, (float) way.x, (float) way.y, (float) way.z, 0.0F, 0.0F, 0.0F, parried ? 1.0F : 0.0F, 0,
+                player.level().getGameTime(), player.getRandom().nextInt()));
+        }
+    }
+
+    /**
+     * Server. A blow of this player tears a tiny mob apart. Send it while the mob is still in the world: a client draws the pieces from the mob it knows.
+     *
+     * @param way  of the blow, one block long
+     * @param foot the foot has met him, and not the fist
+     */
+    public static void tornApart(ServerPlayer player, Entity target, Vec3 way, boolean foot) {
+        aboutOthers(player, List.of(target), FxMoment.TORN_APART, way, foot ? 1 : 0, 0.0F, 0);
+    }
+
+    private static void aboutAnother(ServerPlayer player, Entity other, FxMoment moment, int ticks) {
+        aboutOthers(player, List.of(other), moment, Vec3.ZERO, 0, 0.0F, ticks);
+    }
+
+    /** A moment of one or more others. The place is that of the first of them. */
+    private static void aboutOthers(ServerPlayer player, List<Entity> others, FxMoment moment, Vec3 way, int blow, float strength, int ticks) {
+        Entity first = others.getFirst();
+        send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), blow, others.stream().map(Entity::getId).toList(),
+            first.getX(), first.getY(), first.getZ(), (float) way.x, (float) way.y, (float) way.z, 0.0F, 0.0F, 0.0F, strength, ticks,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
+    /** A moment that needs no place: it happens at his own body, and where his fists are each client knows better. */
+    private static void ofTheBody(ServerPlayer player, FxMoment moment, int ticks) {
+        ofTheBody(player, moment, Vec3.ZERO, ticks);
+    }
+
+    /** @param way where it takes him, as a vector of length 1 */
+    private static void ofTheBody(ServerPlayer player, FxMoment moment, Vec3 way, int ticks) {
+        ofTheBody(player, moment, 0, way, ticks);
+    }
+
+    private static void ofTheBody(ServerPlayer player, FxMoment moment, int blow, Vec3 way, int ticks) {
+        if (!ChargeEffects.hidden(player)) {
+            send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), blow, List.of(),
+                player.getX(), player.getY(), player.getZ(), (float) way.x, (float) way.y, (float) way.z, 0.0F, 0.0F, 0.0F, 0.0F, ticks,
+                player.level().getGameTime(), player.getRandom().nextInt()));
+        }
+    }
+
+    /**
+     * Server. The floor cracks under one foot. For anything bigger there is {@code combat/rules/FloorWave.crack}: Epic Fight's own
+     * cracks are never smaller than four or five blocks.
+     *
+     * @param inTheFloor a place inside the block under the foot
+     * @param blocks     how many blocks crack, the nearest first. Nothing is sent for 0
+     */
+    public static void floorCracked(ServerPlayer player, Vec3 inTheFloor, int blocks) {
+        if (blocks > 0) {
+            send(player, new SpecialFxPayload(FxMoment.FLOOR_CRACKED, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
+                inTheFloor.x, inTheFloor.y, inTheFloor.z, 0.0F, 0.0F, 0.0F, blocks, 0.0F, 0.0F, 0.0F, 0,
+                player.level().getGameTime(), player.getRandom().nextInt()));
+        }
+    }
+
+    /**
+     * Server. Stones fly out of a wide crack. Sent before the cracks themselves, because those put a stand-in block in the place of the real one.
+     *
+     * @param inTheFloor a place inside the block under the middle
+     * @param reach      how far the cracks go, in blocks
+     */
+    public static void floorBursts(ServerPlayer player, Vec3 inTheFloor, double reach) {
+        send(player, new SpecialFxPayload(FxMoment.FLOOR_BURSTS, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
+            inTheFloor.x, inTheFloor.y, inTheFloor.z, 0.0F, 0.0F, 0.0F, (float) reach, 0.0F, 0.0F, 0.0F, 0,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
+    /** Server. A wave of cursed energy runs over the floor. @param ticks until it is at its edge */
+    public static void energyRunsOut(ServerPlayer player, Vec3 middle, double reach, int ticks) {
+        onTheFloor(player, FxMoment.ENERGY_RUNS_OUT, middle, reach, ticks);
+    }
+
+    /** Server. Something of a move stays at a place: its edge is seen for so many ticks. */
+    public static void energyStands(ServerPlayer player, Vec3 middle, double radius, int ticks) {
+        onTheFloor(player, FxMoment.ENERGY_STANDS, middle, radius, ticks);
+    }
+
+    private static void onTheFloor(ServerPlayer player, FxMoment moment, Vec3 middle, double reach, int ticks) {
+        send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
+            middle.x, middle.y, middle.z, 0.0F, 0.0F, 0.0F, (float) reach, 0.0F, 0.0F, 0.0F, ticks,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
+    /** "Tracking" = the players whose client knows this player, normally everyone who can see them. "AndSelf" adds the player. */
+    private static void send(ServerPlayer player, SpecialFxPayload payload) {
+        lastSent = payload;
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, payload);
+    }
+
+    /** For tests. Null when nothing was sent since the game started. */
+    @Nullable
+    public static SpecialFxPayload lastSent() {
+        return lastSent;
+    }
+}

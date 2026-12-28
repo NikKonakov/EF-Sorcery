@@ -1,14 +1,14 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.authlib.GameProfile;
-import com.sorcery.epicfightsorcery.ce.EnergyKey;
-import com.sorcery.epicfightsorcery.ce.FocusGain;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.combat.special.LeapsGoOn;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dev.testui.TestUi;
+import com.sorcery.epicfightsorcery.energy.focus.EnergyKey;
+import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.special.LeapsGoOn;
-import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
-import com.sorcery.epicfightsorcery.testui.TestUi;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;

@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.energy.CursedJump;
+import com.sorcery.epicfightsorcery.energy.skills.CursedJump;
 import java.util.Set;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;

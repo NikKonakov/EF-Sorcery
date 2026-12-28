@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sorcery.epicfightsorcery.client.fx.EffectSheet.Cell;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

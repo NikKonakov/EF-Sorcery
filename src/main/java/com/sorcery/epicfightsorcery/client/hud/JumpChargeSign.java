@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.client.hud;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
-import com.sorcery.epicfightsorcery.energy.CursedJump;
+import com.sorcery.epicfightsorcery.energy.skills.CursedJump;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;

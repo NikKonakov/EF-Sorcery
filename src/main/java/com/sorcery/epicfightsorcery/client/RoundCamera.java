@@ -1,8 +1,8 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.special.EyesOnHim;
-import com.sorcery.epicfightsorcery.special.TurnRound;
+import com.sorcery.epicfightsorcery.combat.special.EyesOnHim;
+import com.sorcery.epicfightsorcery.combat.special.TurnRound;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;

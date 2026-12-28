@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.mixin;
 
-import com.sorcery.epicfightsorcery.fist.SorcererFist;
-import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
+import com.sorcery.epicfightsorcery.combat.fist.SorcererFist;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;

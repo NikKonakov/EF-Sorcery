@@ -1,40 +1,40 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.ce.FocusCharge;
-import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
-import com.sorcery.epicfightsorcery.combat.HoldRules;
-import com.sorcery.epicfightsorcery.combat.HoldStun;
-import com.sorcery.epicfightsorcery.combat.Stuns;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryData;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.fist.BlowOutcome;
-import com.sorcery.epicfightsorcery.fist.BlowPause;
-import com.sorcery.epicfightsorcery.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
+import com.sorcery.epicfightsorcery.combat.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.combat.fist.BlowPause;
+import com.sorcery.epicfightsorcery.combat.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.combat.guard.SorcererSkills;
+import com.sorcery.epicfightsorcery.combat.rules.HoldRules;
+import com.sorcery.epicfightsorcery.combat.rules.HoldStun;
+import com.sorcery.epicfightsorcery.combat.rules.Stuns;
+import com.sorcery.epicfightsorcery.combat.special.ChaseRules.Held;
+import com.sorcery.epicfightsorcery.combat.special.ChaseState;
+import com.sorcery.epicfightsorcery.combat.special.KneeBlows;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCast;
+import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPress;
+import com.sorcery.epicfightsorcery.combat.special.SpecialProtection;
+import com.sorcery.epicfightsorcery.combat.special.SpecialRules;
+import com.sorcery.epicfightsorcery.combat.special.SpecialSlot;
+import com.sorcery.epicfightsorcery.combat.special.StyleSpecialSkill;
+import com.sorcery.epicfightsorcery.combat.special.TurnRound;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryData;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.registry.BracedSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEffects;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.registry.SpecialClips;
-import com.sorcery.epicfightsorcery.special.ChaseRules.Held;
-import com.sorcery.epicfightsorcery.special.ChaseState;
-import com.sorcery.epicfightsorcery.special.KneeBlows;
-import com.sorcery.epicfightsorcery.special.SpecialCast;
-import com.sorcery.epicfightsorcery.special.SpecialHit;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
-import com.sorcery.epicfightsorcery.special.SpecialPress;
-import com.sorcery.epicfightsorcery.special.SpecialProtection;
-import com.sorcery.epicfightsorcery.special.SpecialRules;
-import com.sorcery.epicfightsorcery.special.SpecialSlot;
-import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
-import com.sorcery.epicfightsorcery.special.TurnRound;
-import com.sorcery.epicfightsorcery.technique.DivergentFist;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -581,7 +581,7 @@ public final class CartwheelGameTests {
 
     /**
      * After an ordinary hit before the last: the enemy doubles up right in front of him, and the next ordinary
-     * hit is the first of the series once more ({@code special/SeriesAnew}) and finds him. So it is with a second liver blow in the same series: how often he may use it is the
+     * hit is the first of the series once more ({@code combat/special/SeriesAnew}) and finds him. So it is with a second liver blow in the same series: how often he may use it is the
      * business of its cooldown alone, which this test goes round.
      */
     @GameTest(template = "empty")

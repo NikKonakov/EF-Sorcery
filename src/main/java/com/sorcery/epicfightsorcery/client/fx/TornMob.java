@@ -17,7 +17,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * A blow with Focus goes straight through a tiny mob ({@code special/TornApart}): a jagged slit of light for a blink, then two halves turn
+ * A blow with Focus goes straight through a tiny mob ({@code combat/special/TornApart}): a jagged slit of light for a blink, then two halves turn
  * their torn sides, violet with cursed energy, to whoever struck, go on with the blow and fall into pieces. It is his own model that is torn, no blood, and it is
  * over in about a second: in a crowd it says that the blow was not stopped, and is no show of its own.
  * <p>

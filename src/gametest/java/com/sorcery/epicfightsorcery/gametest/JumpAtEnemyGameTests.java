@@ -9,17 +9,17 @@ import static com.sorcery.epicfightsorcery.gametest.CursedJumpGameTests.leave;
 import static com.sorcery.epicfightsorcery.gametest.CursedJumpGameTests.ticks;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.config.EnergySkillsConfig;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.JumpShown;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.energy.CursedJump;
-import com.sorcery.epicfightsorcery.energy.CursedJumpRules;
-import com.sorcery.epicfightsorcery.energy.EnergySkill;
-import com.sorcery.epicfightsorcery.energy.JumpAtEnemy;
+import com.sorcery.epicfightsorcery.core.config.EnergySkillsConfig;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.JumpShown;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.energy.skills.CursedJump;
+import com.sorcery.epicfightsorcery.energy.skills.CursedJumpRules;
+import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.skills.JumpAtEnemy;
 import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -38,7 +38,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the cursed jump at an enemy who stands higher ({@code energy/JumpAtEnemy}): whom he means, the way he is sent, and the one blow at its end. Nobody
+ * GameTests of the cursed jump at an enemy who stands higher ({@code energy/skills/JumpAtEnemy}): whom he means, the way he is sent, and the one blow at its end. Nobody
  * moves a stand-in player, so for the blow he is put to where the way ends. The way itself is measured in {@code JumpAtEnemyRulesTest}.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)

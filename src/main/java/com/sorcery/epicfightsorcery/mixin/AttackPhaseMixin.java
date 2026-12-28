@@ -2,9 +2,9 @@ package com.sorcery.epicfightsorcery.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.sorcery.epicfightsorcery.combat.BlowTargets;
-import com.sorcery.epicfightsorcery.combat.LowReach;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.rules.BlowTargets;
+import com.sorcery.epicfightsorcery.combat.rules.LowReach;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;

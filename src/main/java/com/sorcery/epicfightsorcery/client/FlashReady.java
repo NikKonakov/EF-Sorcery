@@ -1,20 +1,20 @@
 package com.sorcery.epicfightsorcery.client;
 
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.flash.FlashForesight;
+import com.sorcery.epicfightsorcery.combat.flash.FlashForesight;
+import com.sorcery.epicfightsorcery.combat.special.PressDecision;
+import com.sorcery.epicfightsorcery.combat.special.PressFacts;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCharge;
+import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.SpecialIcons;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.ZoneForm;
+import com.sorcery.epicfightsorcery.combat.special.ZoneMove;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.special.PressDecision;
-import com.sorcery.epicfightsorcery.special.PressFacts;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialCharge;
-import com.sorcery.epicfightsorcery.special.SpecialHit;
-import com.sorcery.epicfightsorcery.special.SpecialIcons;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.ZoneForm;
-import com.sorcery.epicfightsorcery.special.ZoneMove;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
@@ -25,7 +25,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 /**
  * What the screen of a player with a full gauge says about his Focus: a special is a Black Flash only with its energy, unless it is the answer out of a
  * stance ({@link SpecialMove#waitsForABlow}) or a move of the Zone ({@link #iconInTheZone}). The server decides
- * ({@code special/Strengthened.hasEnergyForABlackFlash}); this goes by what it has told.
+ * ({@code combat/special/Strengthened.hasEnergyForABlackFlash}); this goes by what it has told.
  */
 public final class FlashReady {
     private FlashReady() {}

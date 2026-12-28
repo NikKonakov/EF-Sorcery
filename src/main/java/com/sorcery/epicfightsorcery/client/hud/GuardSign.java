@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.client.hud;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.cemoves.BareHandGuard;
+import com.sorcery.epicfightsorcery.combat.guard.BareHandGuard;
 import java.lang.ref.WeakReference;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;

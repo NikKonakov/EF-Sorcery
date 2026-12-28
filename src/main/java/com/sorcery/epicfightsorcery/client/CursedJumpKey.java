@@ -1,9 +1,9 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.energy.CursedJump;
-import com.sorcery.epicfightsorcery.energy.CursedJumpPayload;
-import com.sorcery.epicfightsorcery.energy.JumpKeyState;
+import com.sorcery.epicfightsorcery.energy.skills.CursedJump;
+import com.sorcery.epicfightsorcery.energy.skills.CursedJumpPayload;
+import com.sorcery.epicfightsorcery.energy.skills.JumpKeyState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
@@ -20,8 +20,8 @@ import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerP
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 
 /**
- * Client-only entry point for the cursed jump ({@code energy/CursedJump}): when both keys go down, the jump key is held back until it is clear whether it is a tap
- * or a charge ({@link JumpKeyState}), and the server hears of the charge. In the air a press is a push off it ({@code energy/AirPushes}). A jump key that goes down alone on the ground is the game's own, in the same tick as ever.
+ * Client-only entry point for the cursed jump ({@code energy/skills/CursedJump}): when both keys go down, the jump key is held back until it is clear whether it is a tap
+ * or a charge ({@link JumpKeyState}), and the server hears of the charge. In the air a press is a push off it ({@code energy/skills/AirPushes}). A jump key that goes down alone on the ground is the game's own, in the same tick as ever.
  */
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
 public final class CursedJumpKey {

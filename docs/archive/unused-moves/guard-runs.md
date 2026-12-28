@@ -22,7 +22,7 @@ Four runs for the battle mode in which he stays ready to fight while he runs. Lo
 ## How it comes back
 
 1. Move the clips from [clips/living](clips/living) to `biped/living/` over the present runs, without the `_guard` in the name.
-2. Take the footfalls of the four runs in `stance/Footfalls` from `1d016185`; `FootfallsTest` says whether they fit.
+2. Take the footfalls of the four runs in `combat/stance/Footfalls` from `1d016185`; `FootfallsTest` says whether they fit.
 3. The hits and specials out of a run begin with the arms of the present sprint. For these runs their first 0.2 seconds need the arms of the guard; for Brawler `df1a31a6` has them.
 
 ## Why they are worth knowing

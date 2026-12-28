@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 

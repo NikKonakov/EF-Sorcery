@@ -12,23 +12,23 @@ import static com.sorcery.epicfightsorcery.registry.SpecialParts.stopsAtEdges;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.strike;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.struck;
 
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.fist.RunUp;
-import com.sorcery.epicfightsorcery.fist.StruckPicture;
-import com.sorcery.epicfightsorcery.special.ChargeAheadAnimation;
-import com.sorcery.epicfightsorcery.special.MissAnimation;
-import com.sorcery.epicfightsorcery.special.SideAfterDodge;
-import com.sorcery.epicfightsorcery.special.SpecialAims;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialHit;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialPaths;
-import com.sorcery.epicfightsorcery.special.SpecialPhases;
-import com.sorcery.epicfightsorcery.special.SpecialTiming;
-import com.sorcery.epicfightsorcery.special.StanceAnimation;
-import com.sorcery.epicfightsorcery.special.TurnRound;
-import com.sorcery.epicfightsorcery.special.Untouchable;
-import com.sorcery.epicfightsorcery.special.ZoneBreachRules;
+import com.sorcery.epicfightsorcery.combat.fist.RunUp;
+import com.sorcery.epicfightsorcery.combat.fist.StruckPicture;
+import com.sorcery.epicfightsorcery.combat.special.ChargeAheadAnimation;
+import com.sorcery.epicfightsorcery.combat.special.MissAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SideAfterDodge;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAims;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.combat.special.SpecialTiming;
+import com.sorcery.epicfightsorcery.combat.special.StanceAnimation;
+import com.sorcery.epicfightsorcery.combat.special.TurnRound;
+import com.sorcery.epicfightsorcery.combat.special.Untouchable;
+import com.sorcery.epicfightsorcery.combat.special.ZoneBreachRules;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.world.InteractionHand;
@@ -46,7 +46,7 @@ import yesman.epicfight.api.utils.math.ValueModifier;
 import yesman.epicfight.gameasset.Armatures;
 
 /**
- * The special moves of the plain style ({@link com.sorcery.epicfightsorcery.data.FightingStyle#DIVERGENT}, Base for the player): how each clip is put together, and the
+ * The special moves of the plain style ({@link com.sorcery.epicfightsorcery.core.data.FightingStyle#DIVERGENT}, Base for the player): how each clip is put together, and the
  * times in it, in seconds on the clip's own timeline. {@link SorcerySpecials} registers them.
  */
 public final class PlainSpecials {
@@ -210,7 +210,7 @@ public final class PlainSpecials {
     private static final float BREACH_STRIKES_FROM = 1.20F;
     private static final float BREACH_HIT_WINDOW = 0.030F;
 
-    /** In the Zone in place of the flying kick: the forearms go up before him and he runs behind them, up to the first one on the line ({@code special/ZoneBreach}). */
+    /** In the Zone in place of the flying kick: the forearms go up before him and he runs behind them, up to the first one on the line ({@code combat/special/ZoneBreach}). */
     static ChargeAheadAnimation zoneBreach(AnimationAccessor<ChargeAheadAnimation> clip) {
         ChargeAheadAnimation run = new ChargeAheadAnimation(RUNNING_BLEND, clip, SpecialPhases.ZONE_BREACH, ZoneBreachRules.STANCE, ZoneBreachRules.ENDS);
         MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.runsInTheZone(ZoneBreachRules.WAY, SorceryConfig.STRENGTHENED.zoneBreachBlocks, BREACH_STANDS_OFF, other -> true);

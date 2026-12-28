@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
-import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;

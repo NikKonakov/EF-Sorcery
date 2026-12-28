@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import com.sorcery.epicfightsorcery.client.fx.EffectSwitches;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import org.junit.jupiter.api.Test;
 
 /** Which button of the test menu finds a sign outside the effects: by its tab and its words, as the menu's grid asks. */

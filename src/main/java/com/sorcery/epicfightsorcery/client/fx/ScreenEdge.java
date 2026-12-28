@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.flash.FlashModel;
+import com.sorcery.epicfightsorcery.combat.flash.FlashModel;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

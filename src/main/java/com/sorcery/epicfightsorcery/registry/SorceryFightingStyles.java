@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.LivingMotions;
 import yesman.epicfight.api.animation.types.StaticAnimation;
@@ -20,11 +20,11 @@ import yesman.epicfight.world.capabilities.item.WeaponCapability;
  * (see {@link FightingStyle}). Each style has its own stance, walk and run
  * ({@link #living}) and its own six hits ({@link SorceryStyleHits}).
  * <p>
- * The rules read a combo by position ({@code fist/FightingStyleRules.finisherIndex}), so its
+ * The rules read a combo by position ({@code combat/fist/FightingStyleRules.finisherIndex}), so its
  * length can change without a change to them. A new ground hit has to keep the speed rule,
- * {@code fist/FightingStyleRules.followsAttackSpeed}.
+ * {@code combat/fist/FightingStyleRules.followsAttackSpeed}.
  * <p>
- * The presets are never bound to an item. {@code fist/SorcererFist} builds a weapon capability
+ * The presets are never bound to an item. {@code combat/fist/SorcererFist} builds a weapon capability
  * from the preset of a Sorcerer's style and gives it to Epic Fight for the empty main hand. Like
  * {@code epicfight_sorcery:divergent_fist} they are in the fist category and add no numbers; a
  * style's numbers are in the config section {@code style}.

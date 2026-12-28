@@ -15,7 +15,7 @@ final class GroundColor {
     /**
      * The colour this block has in this place, as red, green and blue.
      *
-     * @param block the one that is really there ({@code combat/FloorWave.blockAt})
+     * @param block the one that is really there ({@code combat/rules/FloorWave.blockAt})
      */
     static int of(Level level, BlockPos place, BlockState block) {
         int ofTheLand = Minecraft.getInstance().getBlockColors().getColor(block, level, place, 0);

@@ -28,6 +28,8 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from posixpath import dirname, join, normpath
+from urllib.parse import unquote
 
 RESOURCE_ROOTS = ("src/main/resources", "src/generated/resources", "src/gametest/resources")
 JAVA_ROOT = "src/main/java"
@@ -57,7 +59,7 @@ ALLOWED_CLIENT_USES = {
     # Overrides HoldableSkill.gatherHoldArguments(SkillContainer, ControlEngine, CompoundTag), which
     # runs only on a client; its body asks client/GuardPress and nothing else. Overrides Skill.shouldDraw
     # and Skill.drawOnGui too, which only Epic Fight's battle interface calls; they ask client/hud/GuardSign.
-    "com/sorcery/epicfightsorcery/cemoves/CeGuardSkill.java": {
+    "com/sorcery/epicfightsorcery/combat/guard/CeGuardSkill.java": {
         "net.minecraft.client.gui.GuiGraphics",
         "yesman.epicfight.client.gui.BattleModeGui",
         "com.sorcery.epicfightsorcery.client.hud.GuardSign",
@@ -67,7 +69,7 @@ ALLOWED_CLIENT_USES = {
     # Overrides Skill.drawOnGui and Skill.gatherArguments(SkillContainer, ControlEngine, CompoundTag),
     # which run only on a client. The one calls client/SpecialSlotIcon and nothing else; the other, as
     # in Epic Fight's own dodge, asks client/HeldKeys and nothing else.
-    "com/sorcery/epicfightsorcery/special/StyleSpecialSkill.java": {
+    "com/sorcery/epicfightsorcery/combat/special/StyleSpecialSkill.java": {
         "net.minecraft.client.gui.GuiGraphics",
         "yesman.epicfight.client.gui.BattleModeGui",
         "yesman.epicfight.client.events.engine.ControlEngine",
@@ -584,13 +586,13 @@ def check_known_traps(repo, report):
     )
     # Every damage number is in the config. These files strike with one of those; a blow somewhere else has a clip,
     # and its number comes with it.
-    # Thorns and Pierce give on a share of a blow: that share is a config value, and what arrives is no blow (energy/Prick).
-    strikes = ("combat/FloorWave.java", "technique/DivergentFist.java", "energy/Prick.java")
+    # Thorns and Pierce give on a share of a blow: that share is a config value, and what arrives is no blow (energy/skills/Prick).
+    strikes = ("combat/rules/FloorWave.java", "combat/divergent/DivergentFist.java", "energy/skills/Prick.java")
     for java in repo.java:
         found = re.search(r"\.hurt\s*\(\s*[^)\s]|\.attack\s*\([^;]*InteractionHand", java.code)
         if found and not java.path.startswith(GAMETEST_ROOT + "/") and not java.path.endswith(strikes):
-            report.error(java.path, "deals damage by itself; give the blow a number in config/DamageKey and strike through "
-                         "combat/FloorWave.hit (AGENTS.md, \"A damage number\")", java.code.count("\n", 0, found.start()) + 1)
+            report.error(java.path, "deals damage by itself; give the blow a number in core/config/DamageKey and strike through "
+                         "combat/rules/FloorWave.hit (AGENTS.md, \"A damage number\")", java.code.count("\n", 0, found.start()) + 1)
         for pattern, message in traps:
             found = re.search(pattern, java.code)
             if found:
@@ -674,26 +676,97 @@ def check_layout(repo, report):
     """Every package of the mod has its line in the project layout of README.md, and the other way round.
 
     People and agents look there to see where code belongs. In the layout, a
-    package is a line such as "├── combat/   # who is in a real fight" below
-    the path of the mod's root package. Sub-packages need no line.
+    package is a line such as "├── registry/   # items, skills" below the path
+    of the mod's root package. A folder without classes of its own, such as
+    combat/, only groups packages: each package in it needs a line too, one step
+    further in. Below a package that has classes, a line is free to be left out.
     """
     entry = next((java.path for java in repo.java if java.path.endswith("/EpicFightSorcery.java")), None)
     if not entry:
         report.error(JAVA_ROOT, "has no EpicFightSorcery.java, so the mod's root package cannot be found")
         return
     root = entry[:entry.rindex("/") + 1]
-    packages = {java.path[len(root):].split("/")[0] for java in repo.java
-                if java.path.startswith(root) and "/" in java.path[len(root):]}
-    tree = re.search(r"^%s\n((?:[├└│].*\n)+)" % re.escape(root), repo.read("README.md") or "", re.M)
+    # "combat/fist" for every folder with a class in it, and every folder above one.
+    with_classes = {java.path[len(root):].rpartition("/")[0] for java in repo.java if java.path.startswith(root)} - {""}
+    packages = {"/".join(parts[:depth]) for parts in (name.split("/") for name in with_classes)
+                for depth in range(1, len(parts) + 1)}
+
+    def needs_a_line(package):
+        above = package.split("/")[:-1]
+        return not any("/".join(above[:depth]) in with_classes for depth in range(1, len(above) + 1))
+
+    tree = re.search(r"^%s\n((?:(?:[├└│]|    ).*\n)+)" % re.escape(root), repo.read("README.md") or "", re.M)
     if not tree:
         report.error("README.md", 'has no project layout: a line with only "%s", then the tree of packages' % root)
         return
-    # Only a line with a description counts.
-    named = set(re.findall(r"^[├└]── (\w+)/ +# *\S", tree.group(1), re.M))
-    for package in sorted(packages - named):
+    named, above = set(), []
+    for indent, name, description in re.findall(r"^((?:│   |    )*)[├└]── (\w+)/( +# *\S)?", tree.group(1), re.M):
+        above = above[:len(indent) // 4] + [name]
+        if description:  # Only a line with a description counts.
+            named.add("/".join(above))
+    for package in sorted(filter(needs_a_line, packages - named)):
         report.error("README.md", 'the project layout has no line for the package "%s"; add one that says what it is for' % package)
     for package in sorted(named - packages):
         report.error("README.md", 'the project layout names the package "%s", which does not exist' % package)
+
+
+def markdown_lines(text):
+    """(line number, line) of a Markdown text, without its code blocks."""
+    fence = None
+    for number, line in enumerate(text.splitlines(), 1):
+        mark = re.match(r" *(```+|~~~+)", line)
+        if mark and fence is None:
+            fence = mark.group(1)
+        elif fence is not None:
+            if mark and mark.group(1).startswith(fence):
+                fence = None
+        else:
+            yield number, line
+
+
+def heading_anchors(text):
+    """The names GitHub gives the headings of a Markdown text, for links such as file.md#a-heading."""
+    anchors = set(re.findall(r"<a (?:id|name)=\"([^\"]+)\"", text))
+    for _, line in markdown_lines(text):
+        heading = re.match(r"#{1,6} +(.*?)[ #]*$", line)
+        if heading:
+            words = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading.group(1))
+            name = re.sub(r"[^\w\- ]", "", words.lower()).replace(" ", "-")
+            anchor, again = name, 0
+            while anchor in anchors:
+                again += 1
+                anchor = "%s-%d" % (name, again)
+            anchors.add(anchor)
+    return anchors
+
+
+def check_links(repo, report):
+    """A link in a Markdown file leads to a file that is there, and to a heading that is there.
+
+    A document that moves leaves links behind, and nothing else notices. Links
+    to web pages are not followed: the check needs no network.
+    """
+    files = set(repo.files)
+    folders = {"."} | {f[:i] for f in files for i, letter in enumerate(f) if letter == "/"}
+    anchors = {}
+    for f in repo.files:
+        if not f.endswith(".md"):
+            continue
+        for number, line in markdown_lines(repo.read(f) or ""):
+            line = re.sub(r"(`+).+?\1", "", line)
+            targets = re.findall(r"\]\(<?([^)\s>]+)", line) + re.findall(r"^ {0,3}\[[^\]]+\]: +<?([^\s>]+)", line)
+            for target in targets:
+                if re.match(r"[a-zA-Z][\w+.-]*:|//", target):
+                    continue
+                path, _, anchor = target.partition("#")
+                path = normpath(join(dirname(f), unquote(path))) if path else f
+                if path not in files and path not in folders:
+                    report.error(f, 'links to "%s", which does not exist' % target, number)
+                elif anchor and path.endswith(".md"):
+                    if path not in anchors:
+                        anchors[path] = heading_anchors(repo.read(path) or "")
+                    if unquote(anchor) not in anchors[path]:
+                        report.error(f, 'links to "%s", but %s has no such heading' % (target, path), number)
 
 
 CHECKS = (
@@ -710,6 +783,7 @@ CHECKS = (
     ("mod-metadata", check_mod_metadata),
     ("committed-files", check_committed_files),
     ("layout", check_layout),
+    ("links", check_links),
 )
 
 

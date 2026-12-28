@@ -1,32 +1,32 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.ce.CeTuning;
-import com.sorcery.epicfightsorcery.ce.FocusCharge;
-import com.sorcery.epicfightsorcery.ce.FocusGain;
-import com.sorcery.epicfightsorcery.combat.CombatTracker;
-import com.sorcery.epicfightsorcery.combat.Stuns;
-import com.sorcery.epicfightsorcery.config.BalanceProfile;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryData;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.data.TechniqueStage;
-import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
-import com.sorcery.epicfightsorcery.feat.FeatGrants;
-import com.sorcery.epicfightsorcery.feat.Feats;
-import com.sorcery.epicfightsorcery.fist.StyleLadder;
-import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
+import com.sorcery.epicfightsorcery.combat.fist.StyleLadder;
+import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
+import com.sorcery.epicfightsorcery.combat.rules.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.rules.Stuns;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialRules;
+import com.sorcery.epicfightsorcery.core.config.BalanceProfile;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryData;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
+import com.sorcery.epicfightsorcery.core.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.dev.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.dev.testui.TestUi;
+import com.sorcery.epicfightsorcery.energy.focus.CeTuning;
+import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
+import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
+import com.sorcery.epicfightsorcery.progress.feat.FeatGrants;
+import com.sorcery.epicfightsorcery.progress.feat.Feats;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialRules;
-import com.sorcery.epicfightsorcery.technique.DivergentFist;
-import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
-import com.sorcery.epicfightsorcery.testui.TestUi;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -462,7 +462,7 @@ public final class TechniqueGameTests {
         helper.runAfterDelay(100, () -> {
             helper.assertTrue(dummy.isAlive() && dummy.position().distanceTo(feet) < 0.05,
                 "nobody hit the dummy for four seconds and it is not back: " + dummy.position() + ", its place " + feet);
-            // A stun as a blow of the mod gives it, a second long: one asked of Epic Fight directly is over after three ticks (combat/Stuns).
+            // A stun as a blow of the mod gives it, a second long: one asked of Epic Fight directly is over after three ticks (combat/rules/Stuns).
             helper.assertTrue(Stuns.apply(dummy, 1.0F) && TrainingDummy.isStunned(dummy), "the dummy took no stun");
         });
         helper.runAfterDelay(103, () -> helper.assertTrue(dummy.getName().getString().contains("STUNNED") && dummy.isCustomNameVisible(),
@@ -1256,7 +1256,7 @@ public final class TechniqueGameTests {
         helper.assertTrue(Math.abs(data.getCursedEnergy() - 42.0F) < 0.001F, "setting the Focus changed the cursed energy");
 
         // A feat by its short name; granting it opens its CE step, which is why "cestep" is gone.
-        com.sorcery.epicfightsorcery.data.CeStep guard = com.sorcery.epicfightsorcery.data.CeStep.CE_GUARD;
+        com.sorcery.epicfightsorcery.core.data.CeStep guard = com.sorcery.epicfightsorcery.core.data.CeStep.CE_GUARD;
         helper.assertTrue(!data.hasCeStep(guard), "a fresh Sorcerer already has CE Guard");
         server.getCommands().performPrefixedCommand(operator, "sorcery trial ce_guard");
         helper.assertTrue(data.hasCeStep(guard) && data.getFeats().contains(Feats.CE_GUARD.id()),
@@ -1276,7 +1276,7 @@ public final class TechniqueGameTests {
         server.getCommands().performPrefixedCommand(operator, "sorcery cestep unlock ce_rush");
         server.getCommands().performPrefixedCommand(operator, "sorcery reset");
         helper.assertTrue(Math.abs(data.getCursedEnergy() - 42.0F) < 0.001F && data.getStyleStep() == StyleStep.ECHO
-            && !data.hasCeStep(com.sorcery.epicfightsorcery.data.CeStep.CE_RUSH) && data.isSorcerer(),
+            && !data.hasCeStep(com.sorcery.epicfightsorcery.core.data.CeStep.CE_RUSH) && data.isSorcerer(),
             "a command of the old scheme still does something");
 
         // Reading commands must not fail or change anything.
@@ -1285,7 +1285,7 @@ public final class TechniqueGameTests {
         helper.assertTrue(data.isSorcerer() && data.getStyleStep() == StyleStep.ECHO, "a reading command changed the player");
 
         // The words for testing exist in this run, which is not a built jar.
-        helper.assertTrue(com.sorcery.epicfightsorcery.command.SorceryCommand.debugIsRegistered(),
+        helper.assertTrue(com.sorcery.epicfightsorcery.core.command.SorceryCommand.debugIsRegistered(),
             "the words for testing are not registered in a run that is not a built jar");
         // Plan decisions 4.8 and 4.9: only "test goals" lets the goals of the later steps travel
         // to the player's own client; typed again, it hides them.
@@ -1321,7 +1321,7 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * An old name of a command answers with the new one ({@code command/OldNames}): the server's own
+     * An old name of a command answers with the new one ({@code core/command/OldNames}): the server's own
      * dispatcher knows no such command, so this also proves that NeoForge's event comes for a line
      * that fits none. Someone without operator rights gets Minecraft's usual answer.
      */

@@ -3,8 +3,8 @@ package com.sorcery.epicfightsorcery.client.book;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.special.SpecialRules;
+import com.sorcery.epicfightsorcery.combat.special.SpecialRules;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import org.junit.jupiter.api.Test;
 
 class KillsLeftViewTest {

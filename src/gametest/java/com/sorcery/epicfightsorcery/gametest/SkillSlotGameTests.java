@@ -1,15 +1,15 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.HumanSkills;
-import com.sorcery.epicfightsorcery.data.SorceryData;
-import com.sorcery.epicfightsorcery.data.SorceryPath;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.combat.guard.SorcererSkills;
+import com.sorcery.epicfightsorcery.combat.special.SpecialSlot;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.HumanSkills;
+import com.sorcery.epicfightsorcery.core.data.SorceryData;
+import com.sorcery.epicfightsorcery.core.data.SorceryPath;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
-import com.sorcery.epicfightsorcery.special.SpecialSlot;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +35,7 @@ import yesman.epicfight.world.capabilities.skill.PlayerSkills;
 import yesman.epicfight.world.entity.DeathHarvestOrb;
 
 /**
- * GameTests of the skills that come and go with the path ({@code cemoves/SorcererSkills}): what a
+ * GameTests of the skills that come and go with the path ({@code combat/guard/SorcererSkills}): what a
  * Sorcerer is given, and that a Human has what was equipped before.
  * They ask Epic Fight's own object for a player what its slots hold and which skills it
  * lists as learned. The rule for every case is in {@code SkillSlotRulesTest}.

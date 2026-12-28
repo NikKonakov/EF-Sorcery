@@ -2,12 +2,12 @@ package com.sorcery.epicfightsorcery.client.book;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.book.StepNode;
 import com.sorcery.epicfightsorcery.client.BrawlerColour;
 import com.sorcery.epicfightsorcery.client.book.window.FrameShape;
 import com.sorcery.epicfightsorcery.client.book.window.WindowArea;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPath;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPath;
+import com.sorcery.epicfightsorcery.progress.book.StepNode;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 

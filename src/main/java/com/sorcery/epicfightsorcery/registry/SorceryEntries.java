@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.registry;
 
-import com.sorcery.epicfightsorcery.ce.EntryCue;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.energy.focus.EntryCue;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -20,7 +20,7 @@ import yesman.epicfight.gameasset.Armatures;
  * cracks his neck. The Brawler has two of these, one for each arm, and the server draws which one, so that everybody
  * sees the same arm.
  * <p>
- * {@code ce/FocusCharge} begins the stance and holds it at least as long as the clip runs ({@link #ticks}).
+ * {@code energy/focus/FocusCharge} begins the stance and holds it at least as long as the clip runs ({@link #ticks}).
  * {@code client/EntryIntoStance} says when the clip is shown. Each clip ends in the first picture of the style's
  * stance ({@code StanceClipsTest}).
  * <p>

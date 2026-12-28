@@ -1,18 +1,18 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.HeldStill;
-import com.sorcery.epicfightsorcery.combat.HoldRules;
-import com.sorcery.epicfightsorcery.combat.KillingBlowRules;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.combat.rules.HeldStill;
+import com.sorcery.epicfightsorcery.combat.rules.HoldRules;
+import com.sorcery.epicfightsorcery.combat.rules.KillingBlowRules;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
-import com.sorcery.epicfightsorcery.special.SpecialPaths;
-import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -186,7 +186,7 @@ public final class SlideGameTests {
     }
 
     private static void checkTheKick(String what, Slide slide, List<String> wrong) {
-        // Whoever it kills flies further (combat/KillingBlow).
+        // Whoever it kills flies further (combat/rules/KillingBlow).
         float times = slide.enemy.isDeadOrDying() ? SorceryConfig.STYLE.killingBlowTimes.get().floatValue() : 1.0F;
         boolean flies = slide.back > 4.2 * times && slide.back < Math.min(7.0 * times, KillingBlowRules.MOST + 0.5) && slide.up > 0.2 && slide.up < 0.6;
         // The player flies on behind him and never through him.

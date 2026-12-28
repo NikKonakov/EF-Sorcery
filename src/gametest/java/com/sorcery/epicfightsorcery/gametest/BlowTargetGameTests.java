@@ -7,12 +7,12 @@ import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.put;
 import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.sorcerer;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.BlowTargets;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.combat.rules.BlowTargets;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dev.dummy.TrainingDummy;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
@@ -31,7 +31,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
-/** GameTests of the one place that says whom a blow or a skill may meet ({@code combat/BlowTargets}), with real bodies, and of specials that ask there. */
+/** GameTests of the one place that says whom a blow or a skill may meet ({@code combat/rules/BlowTargets}), with real bodies, and of specials that ask there. */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class BlowTargetGameTests {

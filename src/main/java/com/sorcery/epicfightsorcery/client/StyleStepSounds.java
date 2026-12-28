@@ -1,9 +1,9 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.FloorWave;
-import com.sorcery.epicfightsorcery.sound.StyleSteps;
-import com.sorcery.epicfightsorcery.stance.Footfalls;
+import com.sorcery.epicfightsorcery.combat.rules.FloorWave;
+import com.sorcery.epicfightsorcery.combat.stance.Footfalls;
+import com.sorcery.epicfightsorcery.effects.sound.StyleSteps;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;

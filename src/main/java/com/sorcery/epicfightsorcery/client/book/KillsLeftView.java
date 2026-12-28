@@ -1,14 +1,14 @@
 package com.sorcery.epicfightsorcery.client.book;
 
-import com.sorcery.epicfightsorcery.book.BookMove;
-import com.sorcery.epicfightsorcery.book.MovesPage;
-import com.sorcery.epicfightsorcery.book.StyleProgress.SpecialGoal;
 import com.sorcery.epicfightsorcery.client.BrawlerColour;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 import com.sorcery.epicfightsorcery.client.ui.UiTheme;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.special.SpecialIcons;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialIcons;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.progress.book.BookMove;
+import com.sorcery.epicfightsorcery.progress.book.MovesPage;
+import com.sorcery.epicfightsorcery.progress.book.StyleProgress.SpecialGoal;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;

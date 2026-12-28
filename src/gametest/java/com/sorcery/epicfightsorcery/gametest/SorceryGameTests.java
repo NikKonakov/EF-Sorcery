@@ -1,10 +1,10 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.cemoves.DashRules;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.hint.LastWords;
+import com.sorcery.epicfightsorcery.combat.guard.DashRules;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.progress.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
@@ -109,7 +109,7 @@ public final class SorceryGameTests {
 
     /**
      * Epic Fight's guard accepts bare hands and plain items (the stand-in in
-     * {@code cemoves/BareHandGuard}).
+     * {@code combat/guard/BareHandGuard}).
      * <p>
      * The stand-in changes each guard skill while Epic Fight builds it, and that works only if
      * the mod's listener was registered before the skills were built. Nothing fails loudly when
@@ -167,7 +167,7 @@ public final class SorceryGameTests {
     }
 
     /**
-     * A Cursed mob killed by a player reaches the rule of its last words ({@code hint/LastWords});
+     * A Cursed mob killed by a player reaches the rule of its last words ({@code progress/hint/LastWords});
      * a plain mob does not, and neither does a Cursed one while hints are off in the config.
      * <p>
      * The line itself is not seen here: a stand-in player has no screen and gets no player ticks.

@@ -15,7 +15,7 @@ import yesman.epicfight.world.entity.DeathHarvestOrb;
 /**
  * An orb of Epic Fight's passive skill Death Harvest flies to the player for up to two seconds
  * after a kill and then charges the skill of the weapon. It takes for granted that there is one,
- * and would stop the server if not. This mod empties that slot ({@code special/SpecialSlot}), for
+ * and would stop the server if not. This mod empties that slot ({@code combat/special/SpecialSlot}), for
  * example when the kill has awakened the player. Such an orb has nothing to charge and vanishes.
  */
 @Mixin(value = DeathHarvestOrb.class, remap = false)

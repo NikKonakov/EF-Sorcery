@@ -1,12 +1,12 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.defense.DefenseStep;
+import com.sorcery.epicfightsorcery.combat.defense.DefenseStep;
+import com.sorcery.epicfightsorcery.combat.special.VanishRules;
+import com.sorcery.epicfightsorcery.combat.special.Vanishing;
+import com.sorcery.epicfightsorcery.combat.special.ZoneShadow;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.mixin.client.CameraInvoker;
-import com.sorcery.epicfightsorcery.special.VanishRules;
-import com.sorcery.epicfightsorcery.special.Vanishing;
-import com.sorcery.epicfightsorcery.special.ZoneShadow;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.player.LocalPlayer;

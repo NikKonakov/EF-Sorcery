@@ -1,43 +1,43 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.ce.FocusCharge;
-import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
-import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
-import com.sorcery.epicfightsorcery.combat.HoldStun;
-import com.sorcery.epicfightsorcery.combat.Stuns;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.CeStep;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryData;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
-import com.sorcery.epicfightsorcery.fist.BlowPause;
-import com.sorcery.epicfightsorcery.fist.PhasedClip;
-import com.sorcery.epicfightsorcery.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
+import com.sorcery.epicfightsorcery.combat.divergent.TimedHit;
+import com.sorcery.epicfightsorcery.combat.fist.BlowPause;
+import com.sorcery.epicfightsorcery.combat.fist.PhasedClip;
+import com.sorcery.epicfightsorcery.combat.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.combat.guard.CeGuardSkill;
+import com.sorcery.epicfightsorcery.combat.guard.SorcererSkills;
+import com.sorcery.epicfightsorcery.combat.rules.HoldStun;
+import com.sorcery.epicfightsorcery.combat.rules.Stuns;
+import com.sorcery.epicfightsorcery.combat.special.ChaseRules;
+import com.sorcery.epicfightsorcery.combat.special.ChaseState;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCast;
+import com.sorcery.epicfightsorcery.combat.special.SpecialEffects;
+import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPress;
+import com.sorcery.epicfightsorcery.combat.special.SpecialRules;
+import com.sorcery.epicfightsorcery.combat.special.SpecialSlot;
+import com.sorcery.epicfightsorcery.combat.special.StyleSpecialSkill;
+import com.sorcery.epicfightsorcery.combat.special.TurnRound;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.CeStep;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryData;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
+import com.sorcery.epicfightsorcery.dev.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.registry.FoldingSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.registry.SpecialClips;
-import com.sorcery.epicfightsorcery.special.ChaseRules;
-import com.sorcery.epicfightsorcery.special.ChaseState;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialCast;
-import com.sorcery.epicfightsorcery.special.SpecialEffects;
-import com.sorcery.epicfightsorcery.special.SpecialHit;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
-import com.sorcery.epicfightsorcery.special.SpecialPaths;
-import com.sorcery.epicfightsorcery.special.SpecialPhases;
-import com.sorcery.epicfightsorcery.special.SpecialPress;
-import com.sorcery.epicfightsorcery.special.SpecialRules;
-import com.sorcery.epicfightsorcery.special.SpecialSlot;
-import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
-import com.sorcery.epicfightsorcery.special.TurnRound;
-import com.sorcery.epicfightsorcery.technique.DivergentFist;
-import com.sorcery.epicfightsorcery.technique.TimedHit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -87,7 +87,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the Trickster's chase ({@code special/Chasing}): a hit lands, the key is pressed, and the
+ * GameTests of the Trickster's chase ({@code combat/special/Chasing}): a hit lands, the key is pressed, and the
  * right leap follows. Everything of a test but one happens within one tick of the server, so the pause
  * between two chases is not seen here; {@code ChaseRulesTest} has it.
  * <p>
@@ -828,7 +828,7 @@ public final class ChaseGameTests {
 
     /**
      * A whole chase out of the third hit of the series, in real time, every leap as late as it can be: the enemy
-     * is stunned from that hit to the last kick without a gap ({@code combat/HoldStun}), and free after it.
+     * is stunned from that hit to the last kick without a gap ({@code combat/rules/HoldStun}), and free after it.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aSlowChaseHoldsHimFromTheFirstKickToTheLast(GameTestHelper helper) {
@@ -1532,7 +1532,7 @@ public final class ChaseGameTests {
 
     /**
      * Each key its clip; without a floor behind him, and at a spider, the leap forward in place of the way round.
-     * "Sneak" gives it too: its own move, the low sweep, is put aside (special/PutAside).
+     * "Sneak" gives it too: its own move, the low sweep, is put aside (combat/special/PutAside).
      */
     @GameTest(template = "empty")
     public static void aHeldKeyPicksTheLeap(GameTestHelper helper) {
@@ -1613,7 +1613,7 @@ public final class ChaseGameTests {
     /**
      * After the way round his body looks at the enemy where he really is, also when that one has moved since the kick, and his next punch
      * lands (the move held him so fast that he could not turn). The player's own view is a client's
-     * ({@code client/RoundCamera}, {@code special/EyesOnHim}): here it is put where the body looks.
+     * ({@code client/RoundCamera}, {@code combat/special/EyesOnHim}): here it is put where the body looks.
      */
     @GameTest(template = "empty")
     public static void roundTheEnemyHeLooksAtHimWhereverHeIs(GameTestHelper helper) {

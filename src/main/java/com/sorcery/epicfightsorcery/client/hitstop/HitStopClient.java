@@ -2,13 +2,13 @@ package com.sorcery.epicfightsorcery.client.hitstop;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.fx.StyleHits;
-import com.sorcery.epicfightsorcery.hitstop.HitKind;
-import com.sorcery.epicfightsorcery.hitstop.HitStop;
-import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
-import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
-import com.sorcery.epicfightsorcery.hitstop.HoldTimeline;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitKind;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitStop;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitStopPayload;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitStopRules;
+import com.sorcery.epicfightsorcery.combat.hitstop.HoldTimeline;
+import com.sorcery.epicfightsorcery.combat.special.TurnRound;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
-import com.sorcery.epicfightsorcery.special.TurnRound;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -36,7 +36,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
- * The client's half of the hit-stop ({@code hitstop/HitStop} is the server's): it holds the
+ * The client's half of the hit-stop ({@code combat/hitstop/HitStop} is the server's): it holds the
  * picture of an entity for a moment and then lets it catch up with the game.
  * <p>
  * Two things are held:
@@ -51,7 +51,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  *       the whole model outside the pose.</li>
  * </ul>
  * After a hit of the mod's own styles both wait until the attacker's clip shows the struck picture: the box at the fist
- * touches a body before the arm is stretched ({@code fist/StruckPicture}). Until then the target already gives way, but
+ * touches a body before the arm is stretched ({@code combat/fist/StruckPicture}). Until then the target already gives way, but
  * stays in his place, so that the fist arrives in him and not behind him.
  * <p>
  * The effect of the blow begins together with the hold ({@code client/fx/StyleHits}).
@@ -218,7 +218,7 @@ public final class HitStopClient {
         if (target != null) {
             Vec3 shift = target instanceof LivingEntity living ? shift(living, now, partialTick) : Vec3.ZERO;
             if (payload.look().kind() == HitKind.BLACK_FLASH && !payload.heavy()) {
-                // With an ordinary attack it is heard when the arm is there. The thunder of a special comes from the server ({@code special/BlackFlash}).
+                // With an ordinary attack it is heard when the arm is there. The thunder of a special comes from the server ({@code combat/special/BlackFlash}).
                 level.playLocalSound(target.getX(), target.getY(), target.getZ(), SorcerySounds.FLASH_HIT.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
             }
             StyleHits.landed(payload, held, level.getEntity(payload.attackerId()), target, target.getPosition(partialTick).add(shift), partialTick);

@@ -1,34 +1,34 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.Stuns;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.fist.BlowOutcome;
-import com.sorcery.epicfightsorcery.flash.FlashGauge;
-import com.sorcery.epicfightsorcery.flash.FlashHold;
-import com.sorcery.epicfightsorcery.flash.FlashImpact;
-import com.sorcery.epicfightsorcery.flash.FlashMove;
-import com.sorcery.epicfightsorcery.flash.Zone;
-import com.sorcery.epicfightsorcery.flash.ZoneTuning;
-import com.sorcery.epicfightsorcery.fx.FxMoment;
-import com.sorcery.epicfightsorcery.fx.SpecialFx;
-import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
+import com.sorcery.epicfightsorcery.combat.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.combat.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.combat.flash.FlashHold;
+import com.sorcery.epicfightsorcery.combat.flash.FlashImpact;
+import com.sorcery.epicfightsorcery.combat.flash.FlashMove;
+import com.sorcery.epicfightsorcery.combat.flash.Zone;
+import com.sorcery.epicfightsorcery.combat.flash.ZoneTuning;
+import com.sorcery.epicfightsorcery.combat.rules.Stuns;
+import com.sorcery.epicfightsorcery.combat.special.BlackFlash;
+import com.sorcery.epicfightsorcery.combat.special.FlashCheck;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCast;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.effects.moments.FxMoment;
+import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
+import com.sorcery.epicfightsorcery.effects.moments.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEffects;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.registry.SpecialClips;
-import com.sorcery.epicfightsorcery.special.BlackFlash;
-import com.sorcery.epicfightsorcery.special.FlashCheck;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialCast;
-import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.technique.DivergentFist;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -57,7 +57,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The Black Flash in the game ({@code special/BlackFlash}): with a full gauge the next delivering special with Focus is one, and it does to the
+ * The Black Flash in the game ({@code combat/special/BlackFlash}): with a full gauge the next delivering special with Focus is one, and it does to the
  * enemy what fits that special. The sizes are checked by {@code FlashStrikeTest}; here Epic Fight plays the clips and deals the blows.
  * <p>
  * The whole move runs within one tick of the world, so whatever is counted in ticks is counted by the test itself.

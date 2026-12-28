@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
-import com.sorcery.epicfightsorcery.ce.FocusSigns;
+import com.sorcery.epicfightsorcery.energy.focus.FocusSigns;
 
 /**
  * What the energy key does to the display (the author: "the interface shows not only an amount
@@ -59,7 +59,7 @@ final class FocusPress {
     /**
      * Tells it how things stand in this frame.
      *
-     * @param key   the energy key is shown as on ({@code ce/FocusSigns.showsKeyOn})
+     * @param key   the energy key is shown as on ({@code energy/focus/FocusSigns.showsKeyOn})
      * @param ready the Focus pays for one
      * @param blow  a blow took a piece of the Focus just now; it may stay true for some frames
      * @param secondImpactSeconds how long after that blow its second impact lands, 0 when it has none

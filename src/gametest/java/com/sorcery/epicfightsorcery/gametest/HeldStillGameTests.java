@@ -2,21 +2,21 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.logging.LogUtils;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.HeldStill;
-import com.sorcery.epicfightsorcery.combat.HoldStun;
-import com.sorcery.epicfightsorcery.combat.Stuns;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
-import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
-import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.combat.fist.FightingStyleEffects;
+import com.sorcery.epicfightsorcery.combat.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.combat.rules.HeldStill;
+import com.sorcery.epicfightsorcery.combat.rules.HoldStun;
+import com.sorcery.epicfightsorcery.combat.rules.Stuns;
+import com.sorcery.epicfightsorcery.combat.special.ChaseState;
+import com.sorcery.epicfightsorcery.combat.special.SpecialEffects;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dev.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
-import com.sorcery.epicfightsorcery.special.ChaseState;
-import com.sorcery.epicfightsorcery.special.SpecialEffects;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -45,7 +45,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the hold for whoever Epic Fight does not animate ({@code combat/HeldStill}): the specials with more than one blow against
+ * GameTests of the hold for whoever Epic Fight does not animate ({@code combat/rules/HeldStill}): the specials with more than one blow against
  * slimes (the author plays against them), every punch against them, and that the hold always ends. The slide has its own in
  * {@link SlideGameTests}.
  */

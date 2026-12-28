@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.registry;
 
-import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import java.util.EnumMap;
 import java.util.Map;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -102,7 +102,7 @@ public final class SorceryStandardMotions {
                 // The class of Epic Fight's own landing: it locks the player for the whole clip. The clips
                 // are as long as Epic Fight's (0.833 s), so a high fall costs a Sorcerer no more than before.
                 // Their files under data/ give them the low priority of Epic Fight's landing; without one the
-                // class takes the highest and would switch off the arms' layers. Riders: fist/MountedLanding.
+                // class takes the highest and would switch off the arms' layers. Riders: combat/fist/MountedLanding.
                 builder.nextAccessor(clip + "landing", (accessor) ->
                     new LongHitAnimation(LANDING_BLEND, accessor, Armatures.BIPED))));
         }

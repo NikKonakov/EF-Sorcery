@@ -1,12 +1,12 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.Stuns;
-import com.sorcery.epicfightsorcery.testui.EnemyState;
-import com.sorcery.epicfightsorcery.testui.EnemyState.Kind;
-import com.sorcery.epicfightsorcery.testui.EnemyWatch;
-import com.sorcery.epicfightsorcery.testui.TestPanelSources;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.combat.rules.Stuns;
+import com.sorcery.epicfightsorcery.dev.testui.EnemyState.Kind;
+import com.sorcery.epicfightsorcery.dev.testui.EnemyState;
+import com.sorcery.epicfightsorcery.dev.testui.EnemyWatch;
+import com.sorcery.epicfightsorcery.dev.testui.TestPanelSources;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;

@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
-import com.sorcery.epicfightsorcery.special.StanceEntry;
+import com.sorcery.epicfightsorcery.combat.special.StanceEntry;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 

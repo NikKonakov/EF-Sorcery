@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
-import com.sorcery.epicfightsorcery.ce.FocusCue;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
+import com.sorcery.epicfightsorcery.energy.focus.FocusCue;
 import java.util.function.DoubleToIntFunction;
 
 /**

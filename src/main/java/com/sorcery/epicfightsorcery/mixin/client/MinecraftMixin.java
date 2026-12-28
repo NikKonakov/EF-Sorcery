@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * The number keys and the pick key lead out of the empty slot ({@code hotbar/EmptySlot}). There is
+ * The number keys and the pick key lead out of the empty slot ({@code combat/hotbar/EmptySlot}). There is
  * no event for them, and the number of the selected slot does not tell: with the sixth slot
  * beside the empty one, the key 6 selects what is selected already.
  * <p>

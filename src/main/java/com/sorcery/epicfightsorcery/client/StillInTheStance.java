@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
-import com.sorcery.epicfightsorcery.special.StandsStill;
+import com.sorcery.epicfightsorcery.combat.special.StandsStill;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;

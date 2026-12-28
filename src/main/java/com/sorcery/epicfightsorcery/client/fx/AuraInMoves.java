@@ -1,8 +1,8 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
-import com.sorcery.epicfightsorcery.data.EnergyShown;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.core.data.EnergyShown;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;

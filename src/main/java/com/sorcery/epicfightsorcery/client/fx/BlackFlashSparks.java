@@ -1,13 +1,13 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
-import com.sorcery.epicfightsorcery.data.FlashShown;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.fist.StruckPicture;
-import com.sorcery.epicfightsorcery.flash.FlashComing;
-import com.sorcery.epicfightsorcery.flash.FlashMove;
+import com.sorcery.epicfightsorcery.combat.fist.StruckPicture;
+import com.sorcery.epicfightsorcery.combat.flash.FlashComing;
+import com.sorcery.epicfightsorcery.combat.flash.FlashMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.core.data.FlashShown;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -160,7 +160,7 @@ final class BlackFlashSparks {
         return met == null ? null : plan.stream().filter(spark -> spark.standsAt(left)).findFirst().orElse(null);
     }
 
-    /** Whom the server has seen in front of him ({@code special/FlashCheck}). It tells the two fighters only, and nobody else is to see a spark. */
+    /** Whom the server has seen in front of him ({@code combat/special/FlashCheck}). It tells the two fighters only, and nobody else is to see a spark. */
     @Nullable
     private LivingEntity whomTheServerSees() {
         LivingEntity viewer = Minecraft.getInstance().player;

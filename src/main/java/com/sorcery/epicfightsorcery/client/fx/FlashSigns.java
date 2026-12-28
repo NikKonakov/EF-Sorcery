@@ -1,10 +1,10 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.data.FlashShown;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.flash.FlashModel;
-import com.sorcery.epicfightsorcery.flash.FlashView;
+import com.sorcery.epicfightsorcery.combat.flash.FlashModel;
+import com.sorcery.epicfightsorcery.combat.flash.FlashView;
+import com.sorcery.epicfightsorcery.core.data.FlashShown;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,8 +28,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * bolts on the fists that everybody sees. There is no bar and no number. In the Zone the edge belongs to the wire that says so
  * ({@link ZoneWire}), and the gauge keeps only its bolts from the sides: in the corners the two would tangle.
  * <p>
- * The corners show what his own game is told ({@code flash/FlashView}); on the fists there is only what everybody is told
- * ({@code data/FlashShown}).
+ * The corners show what his own game is told ({@code combat/flash/FlashView}); on the fists there is only what everybody is told
+ * ({@code core/data/FlashShown}).
  */
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
 public final class FlashSigns {

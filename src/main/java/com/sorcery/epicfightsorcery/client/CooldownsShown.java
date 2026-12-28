@@ -1,8 +1,8 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.client.book.CooldownArt;
-import com.sorcery.epicfightsorcery.special.SpecialCooldown;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCooldown;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import java.util.ArrayList;
 import java.util.List;
 

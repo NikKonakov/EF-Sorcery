@@ -1,19 +1,19 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.config.EnergySkillsConfig;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.energy.CursedJump;
-import com.sorcery.epicfightsorcery.energy.CursedJumpAnimation;
-import com.sorcery.epicfightsorcery.energy.CursedJumpRules;
-import com.sorcery.epicfightsorcery.energy.EnergySkill;
-import com.sorcery.epicfightsorcery.energy.SkillKey;
-import com.sorcery.epicfightsorcery.energy.StartedSkills;
+import com.sorcery.epicfightsorcery.core.config.EnergySkillsConfig;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.energy.skills.CursedJump;
+import com.sorcery.epicfightsorcery.energy.skills.CursedJumpAnimation;
+import com.sorcery.epicfightsorcery.energy.skills.CursedJumpRules;
+import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
+import com.sorcery.epicfightsorcery.energy.skills.StartedSkills;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -31,7 +31,7 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the cursed jump ({@code energy/CursedJump}): what a charge costs and how fast it sends him up, and what ends it. A stand-in player does not tick, so each
+ * GameTests of the cursed jump ({@code energy/skills/CursedJump}): what a charge costs and how fast it sends him up, and what ends it. A stand-in player does not tick, so each
  * tick is done by hand, and nobody moves him: the speed the server gives him is what is measured. The jump key itself is on the client ({@code CursedJumpRulesTest}).
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)

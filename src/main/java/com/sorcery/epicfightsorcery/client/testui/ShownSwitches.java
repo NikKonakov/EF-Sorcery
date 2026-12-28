@@ -4,7 +4,7 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.sorcery.epicfightsorcery.client.ui.ClientNumber;
 import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
-import com.sorcery.epicfightsorcery.fist.PauseBalance;
+import com.sorcery.epicfightsorcery.combat.fist.PauseBalance;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;

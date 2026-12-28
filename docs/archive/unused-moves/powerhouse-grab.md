@@ -34,4 +34,4 @@ The author, December 24: in the game it did not take hold of the enemy, and "let
 
 ## How to bring it back
 
-First find out why the enemy was not taken. Then take the four clips and `Lifting.java` out of `85ecb69`. A lot has changed since: the enemy is held by `combat/HoldStun` now, and Powerhouse's jump in the air (`special/AirDrop`) shows how a clip for the enemy is played and ended.
+First find out why the enemy was not taken. Then take the four clips and `Lifting.java` out of `85ecb69`. A lot has changed since: the enemy is held by `combat/rules/HoldStun` now, and Powerhouse's jump in the air (`combat/special/AirDrop`) shows how a clip for the enemy is played and ended.

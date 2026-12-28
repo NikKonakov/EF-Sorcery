@@ -53,7 +53,7 @@ As of: December 27, 2026.
 ## Rules
 
 - **Not in here:** moves that only wait for their turn. What is being built stands in [steps.md](../../plan/steps.md).
-- **To put a move aside:** one line in `special/PutAside` and a page here.
+- **To put a move aside:** one line in `combat/special/PutAside` and a page here.
 - **To bring one back:** the last part of its page.
 - **Why the clips lie here:** Epic Fight reads every file under `animmodels/animations/` and writes an error for each clip that no code registers (`AnimationManager.readResourcepackAnimation`). In this folder they are not in the built mod.
 - **To put a clip back,** or only to watch it:

@@ -1,14 +1,14 @@
 package com.sorcery.epicfightsorcery.registry;
 
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.fist.BlowPause;
-import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
-import com.sorcery.epicfightsorcery.fist.SeriesEnd;
-import com.sorcery.epicfightsorcery.hitstop.HitKind;
-import com.sorcery.epicfightsorcery.sound.BlowSounds;
-import com.sorcery.epicfightsorcery.weapon.RushBehind;
-import com.sorcery.epicfightsorcery.weapon.WeaponKind;
+import com.sorcery.epicfightsorcery.combat.fist.BlowPause;
+import com.sorcery.epicfightsorcery.combat.fist.BlowPauseRules;
+import com.sorcery.epicfightsorcery.combat.fist.SeriesEnd;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitKind;
+import com.sorcery.epicfightsorcery.combat.weapon.RushBehind;
+import com.sorcery.epicfightsorcery.combat.weapon.WeaponKind;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.effects.sound.BlowSounds;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -33,7 +33,7 @@ import yesman.epicfight.registry.entries.EpicFightParticles;
 import yesman.epicfight.world.damagesource.StunType;
 
 /**
- * The series of the fighting styles with a weapon the style knows ({@code weapon/OwnWeapons}), and the stance each begins in.
+ * The series of the fighting styles with a weapon the style knows ({@code combat/weapon/OwnWeapons}), and the stance each begins in.
  * <p>
  * The author's rule for every one of them: a hit starts where the one before has ended. So a clip begins in the picture in which the
  * clip before it stands, and the next hit may start only there: with the weapon in the middle of its way it would jump

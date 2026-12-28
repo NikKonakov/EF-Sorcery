@@ -1,22 +1,22 @@
 package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.cemoves.DashRules;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.defense.DefenseMove;
-import com.sorcery.epicfightsorcery.defense.DefensePaths;
-import com.sorcery.epicfightsorcery.defense.DefenseStep;
-import com.sorcery.epicfightsorcery.defense.GuardPunish;
-import com.sorcery.epicfightsorcery.defense.GuardZone;
-import com.sorcery.epicfightsorcery.defense.StyleDefense;
-import com.sorcery.epicfightsorcery.energy.QuickLegs;
-import com.sorcery.epicfightsorcery.fist.BlowPause;
-import com.sorcery.epicfightsorcery.fist.HitSplash;
-import com.sorcery.epicfightsorcery.fist.OrdinaryHit;
-import com.sorcery.epicfightsorcery.sound.FootSounds;
-import com.sorcery.epicfightsorcery.special.SpecialPaths;
-import com.sorcery.epicfightsorcery.special.TurnRound;
+import com.sorcery.epicfightsorcery.combat.defense.DefenseMove;
+import com.sorcery.epicfightsorcery.combat.defense.DefensePaths;
+import com.sorcery.epicfightsorcery.combat.defense.DefenseStep;
+import com.sorcery.epicfightsorcery.combat.defense.GuardPunish;
+import com.sorcery.epicfightsorcery.combat.defense.GuardZone;
+import com.sorcery.epicfightsorcery.combat.defense.StyleDefense;
+import com.sorcery.epicfightsorcery.combat.fist.BlowPause;
+import com.sorcery.epicfightsorcery.combat.fist.HitSplash;
+import com.sorcery.epicfightsorcery.combat.fist.OrdinaryHit;
+import com.sorcery.epicfightsorcery.combat.guard.DashRules;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.combat.special.TurnRound;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.effects.sound.FootSounds;
+import com.sorcery.epicfightsorcery.energy.skills.QuickLegs;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +49,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * <p>
  * Registered here and not in {@code SorceryAnimations}, for the reason {@link SorceryStyleHits} gives: only times
  * differ, and a reader should see those together. All numbers are seconds on the clip's own timeline. What the moves
- * do is in {@code defense/StyleDefense}.
+ * do is in {@code combat/defense/StyleDefense}.
  */
 public final class SorceryDefense {
     private SorceryDefense() {}
@@ -192,7 +192,7 @@ public final class SorceryDefense {
             () -> SorceryConfig.STYLE.defense(FightingStyle.STEP_IN).blocks(move));
     }
 
-    /** The style's dash with cursed energy ({@code energy/QuickLegs}): the same drawing, farther and faster. */
+    /** The style's dash with cursed energy ({@code energy/skills/QuickLegs}): the same drawing, farther and faster. */
     public static AnimationAccessor<DefenseStep> quickDash(FightingStyle style) {
         return QUICK_DASH.get(style);
     }
@@ -251,7 +251,7 @@ public final class SorceryDefense {
     }
 
     /**
-     * The parry that sends a shot into an enemy ({@code energy/Ricochet}): the style's own parry, and then his palm drives after it.
+     * The parry that sends a shot into an enemy ({@code energy/skills/Ricochet}): the style's own parry, and then his palm drives after it.
      *
      * @param rightArm which arm does it
      * @param aside    the enemy stands out to the side of that arm; else ahead of him
@@ -301,7 +301,7 @@ public final class SorceryDefense {
         return blowOf(clip).filter(OrdinaryHit.PUNISH::equals).isPresent();
     }
 
-    /** Adds the block of a style to its moveset. The clip for a broken guard stays Epic Fight's ({@code cemoves/BareHandGuard}). */
+    /** Adds the block of a style to its moveset. The clip for a broken guard stays Epic Fight's ({@code combat/guard/BareHandGuard}). */
     static Moveset.Builder addTo(Moveset.Builder moveset, FightingStyle style) {
         Clips clips = of(style);
         return moveset

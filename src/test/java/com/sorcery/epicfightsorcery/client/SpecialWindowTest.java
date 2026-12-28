@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.sorcery.epicfightsorcery.client.SpecialWindow.State;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.IOException;

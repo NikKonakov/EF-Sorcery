@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.client.ui;
 
 import com.sorcery.epicfightsorcery.client.BrawlerColour;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 
 /**
  * A colour in five steps, from nearly black to nearly white. A screen or a page takes one, and its

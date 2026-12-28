@@ -9,16 +9,16 @@ import static com.sorcery.epicfightsorcery.gametest.CursedJumpGameTests.leave;
 import static com.sorcery.epicfightsorcery.gametest.CursedJumpGameTests.ticks;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.config.EnergySkillsConfig;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.energy.AirPushes;
-import com.sorcery.epicfightsorcery.energy.CursedJump;
-import com.sorcery.epicfightsorcery.energy.CursedJumpRules;
-import com.sorcery.epicfightsorcery.energy.SkillKey;
+import com.sorcery.epicfightsorcery.core.config.EnergySkillsConfig;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.energy.skills.AirPushes;
+import com.sorcery.epicfightsorcery.energy.skills.CursedJump;
+import com.sorcery.epicfightsorcery.energy.skills.CursedJumpRules;
+import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
 import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -36,7 +36,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the pushes off the air ({@code energy/AirPushes}): when they come, what they cost, what takes them and what they do to a fall. Nobody moves a stand-in
+ * GameTests of the pushes off the air ({@code energy/skills/AirPushes}): when they come, what they cost, what takes them and what they do to a fall. Nobody moves a stand-in
  * player, so the speed the server gives him is what is measured. The key is on the client ({@code CursedJumpRulesTest}).
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)

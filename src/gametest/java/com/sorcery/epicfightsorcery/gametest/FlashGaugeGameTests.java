@@ -1,19 +1,19 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.ce.FocusGain;
-import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FlashShown;
-import com.sorcery.epicfightsorcery.data.SorceryData;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.flash.FlashGauge;
-import com.sorcery.epicfightsorcery.flash.FlashModel;
-import com.sorcery.epicfightsorcery.flash.FlashTuning;
-import com.sorcery.epicfightsorcery.flash.FlashView;
-import com.sorcery.epicfightsorcery.network.SorceryStatePayload;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.combat.flash.FlashModel;
+import com.sorcery.epicfightsorcery.combat.flash.FlashTuning;
+import com.sorcery.epicfightsorcery.combat.flash.FlashView;
+import com.sorcery.epicfightsorcery.combat.guard.SorcererSkills;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FlashShown;
+import com.sorcery.epicfightsorcery.core.data.SorceryData;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
+import com.sorcery.epicfightsorcery.core.network.SorceryStatePayload;
+import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -33,7 +33,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The gauge of Black Flash in the game ({@code flash/FlashGauge}): which blows and defences feed it, what lowers it, and
+ * The gauge of Black Flash in the game ({@code combat/flash/FlashGauge}): which blows and defences feed it, what lowers it, and
  * that a full one is locked. The sizes themselves are checked by {@code FlashModelTest} and {@code FlashStateTest}; here the
  * game decides who counts as an opponent and what counts as one blow.
  * <p>
@@ -200,7 +200,7 @@ public final class FlashGaugeGameTests {
     }
 
     /**
-     * A parry and a blow he slipped feed the gauge by the same call that fills the Focus ({@code ce/FocusGain}): of the blows
+     * A parry and a blow he slipped feed the gauge by the same call that fills the Focus ({@code energy/focus/FocusGain}): of the blows
      * one dodge slips only the first counts, and a defence is never "the same again".
      */
     @GameTest(template = "empty")

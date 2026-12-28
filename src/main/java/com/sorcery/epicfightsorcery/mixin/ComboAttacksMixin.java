@@ -2,9 +2,9 @@ package com.sorcery.epicfightsorcery.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.sorcery.epicfightsorcery.combat.Airborne;
-import com.sorcery.epicfightsorcery.fist.RamFromAfar;
-import com.sorcery.epicfightsorcery.special.SpecialPress;
+import com.sorcery.epicfightsorcery.combat.fist.RamFromAfar;
+import com.sorcery.epicfightsorcery.combat.rules.Airborne;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPress;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;

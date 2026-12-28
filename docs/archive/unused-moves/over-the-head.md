@@ -22,4 +22,4 @@ It is the most acrobatic of all his ideas, and the palms stay on the enemy's hea
 
 ## How to bring it back
 
-Together with the cursed technique. How he gets behind the enemy is solved in the Kick from Behind: `SpecialPaths.mayGoRound`, `special/TurnRound` and the client's `RoundCamera`.
+Together with the cursed technique. How he gets behind the enemy is solved in the Kick from Behind: `SpecialPaths.mayGoRound`, `combat/special/TurnRound` and the client's `RoundCamera`.

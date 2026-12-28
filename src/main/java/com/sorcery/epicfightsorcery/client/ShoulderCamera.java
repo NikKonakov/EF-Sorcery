@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.client;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.command.SorceryCommand;
+import com.sorcery.epicfightsorcery.core.command.SorceryCommand;
 import java.util.function.DoubleConsumer;
 import javax.annotation.Nullable;
 import net.minecraft.client.CameraType;

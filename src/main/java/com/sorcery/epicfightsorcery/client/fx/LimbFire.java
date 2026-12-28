@@ -2,8 +2,8 @@ package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.VanishView;
-import com.sorcery.epicfightsorcery.data.EnergyShown;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.EnergyShown;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;

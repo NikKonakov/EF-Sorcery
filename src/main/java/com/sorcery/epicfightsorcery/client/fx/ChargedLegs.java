@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
-import com.sorcery.epicfightsorcery.energy.CursedJump;
+import com.sorcery.epicfightsorcery.energy.skills.CursedJump;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;

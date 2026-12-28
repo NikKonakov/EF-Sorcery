@@ -1,11 +1,11 @@
 package com.sorcery.epicfightsorcery.client.book;
 
-import com.sorcery.epicfightsorcery.book.BookState;
 import com.sorcery.epicfightsorcery.client.BrawlerColour;
 import com.sorcery.epicfightsorcery.client.book.backdrop.StarTrail;
 import com.sorcery.epicfightsorcery.client.book.window.StrikeEdge;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.progress.book.BookState;
 
 /**
  * The Style page and the window where a style is chosen are in the colour of the style: the

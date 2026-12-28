@@ -1,26 +1,26 @@
 package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.WhipAnimation;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.config.StyleConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.defense.GuardZone;
-import com.sorcery.epicfightsorcery.fist.BlowOutcome;
-import com.sorcery.epicfightsorcery.fist.BesideBox;
-import com.sorcery.epicfightsorcery.fist.BlowBox;
-import com.sorcery.epicfightsorcery.fist.BlowPause;
-import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
-import com.sorcery.epicfightsorcery.fist.HitSplash;
-import com.sorcery.epicfightsorcery.fist.PhaseClock;
-import com.sorcery.epicfightsorcery.fist.PhasedClip;
-import com.sorcery.epicfightsorcery.fist.RunUp;
-import com.sorcery.epicfightsorcery.fist.SeriesEnd;
-import com.sorcery.epicfightsorcery.fist.SprintHit;
-import com.sorcery.epicfightsorcery.hitstop.HitKind;
-import com.sorcery.epicfightsorcery.sound.BlowSounds;
-import com.sorcery.epicfightsorcery.special.MissAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.combat.defense.GuardZone;
+import com.sorcery.epicfightsorcery.combat.fist.BesideBox;
+import com.sorcery.epicfightsorcery.combat.fist.BlowBox;
+import com.sorcery.epicfightsorcery.combat.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.combat.fist.BlowPause;
+import com.sorcery.epicfightsorcery.combat.fist.BlowPauseRules;
+import com.sorcery.epicfightsorcery.combat.fist.HitSplash;
+import com.sorcery.epicfightsorcery.combat.fist.PhaseClock;
+import com.sorcery.epicfightsorcery.combat.fist.PhasedClip;
+import com.sorcery.epicfightsorcery.combat.fist.RunUp;
+import com.sorcery.epicfightsorcery.combat.fist.SeriesEnd;
+import com.sorcery.epicfightsorcery.combat.fist.SprintHit;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitKind;
+import com.sorcery.epicfightsorcery.combat.rules.WhipAnimation;
+import com.sorcery.epicfightsorcery.combat.special.MissAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.config.StyleConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.effects.sound.BlowSounds;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -78,7 +78,7 @@ import yesman.epicfight.world.damagesource.StunType;
  *       closes and is given only where that is no pose to stand in. The other hits have a number of their
  *       own: the limb still out, both feet down. The plain style's side kick is the exception: there the limb is a leg.</li>
  * </ul>
- * A click that comes before "next" is kept until then ({@code fist/KeptClick}).
+ * A click that comes before "next" is kept until then ({@code combat/fist/KeptClick}).
  * <p>
  * Where each number comes from, and how far each hit reaches, is in {@code docs/content/animations.md}.
  * <p>
@@ -308,7 +308,7 @@ public final class SorceryStyleHits {
                 HitSplash.cracksTheFloor(wide(air(clip, 0.360F, 0.450F, 0.550F, 0.650F, BRACED_BOTH)), 0.450F, 0.85))));
 
         // Folding, the files' "chase": one turn of the body runs through
-        // all four hits, and every hit that lands leads into a leap (special/ChaseRules). So nobody falls:
+        // all four hits, and every hit that lands leads into a leap (combat/special/ChaseRules). So nobody falls:
         // Epic Fight counts a hit on somebody who lies on the floor as blocked.
         HITS.put(FightingStyle.FOLDING, new Hits(List.of(
             // Hook in a long step, straight leg out of the turn, fist from above, both heels over the hands.
@@ -536,7 +536,7 @@ public final class SorceryStyleHits {
     /**
      * What every hit of the ground combo does. Impact, stun and particle are those of the punches it
      * replaces. It follows attack speed and has no speed of its own: the one speed rule of the
-     * styles, {@code fist/FightingStyleRules.followsAttackSpeed}.
+     * styles, {@code combat/fist/FightingStyleRules.followsAttackSpeed}.
      */
     private static ComboAttackAnimation struck(ComboAttackAnimation hit) {
         hit.phases[0].addProperty(AttackPhaseProperty.IMPACT_MODIFIER, ValueModifier.multiplier(SorceryAnimations.COMBO_IMPACT_MULTIPLIER))
@@ -559,7 +559,7 @@ public final class SorceryStyleHits {
     /**
      * The hit out of a sprint, drawn as one charge ({@link RunUp}): he runs on from the click, and with somebody near the clip
      * begins later. It stuns whom it meets where he stands (thrown on his back he could not be hit, and "the combo
-     * cannot go on"; {@code combat/HoldStun} gives the stun its length), and attack speed does not change it. How long the wind-up lasts and how far he goes are
+     * cannot go on"; {@code combat/rules/HoldStun} gives the stun its length), and attack speed does not change it. How long the wind-up lasts and how far he goes are
      * settings of the style, {@code style.<name>.sprint}; the rest after it is the same for all ({@link SprintHit}).
      *
      * @param arrives     the moment the limb is drawn to arrive
@@ -627,7 +627,7 @@ public final class SorceryStyleHits {
     /**
      * Epic Fight's classes for the attack out of a sprint and the one in the air multiply the damage by 1.1 and by 1.5.
      * All damage of the mod is a config value, so that is taken off again here:
-     * {@code fist/OrdinaryHit} holds both as start values and {@code fist/FightingStyleEffects} puts in what the config
+     * {@code combat/fist/OrdinaryHit} holds both as start values and {@code combat/fist/FightingStyleEffects} puts in what the config
      * says. A clip that stands in no moveset (the old hits of Folding, by command only) deals one plain punch.
      */
     private static void damageFromTheProfile(AttackAnimation hit) {

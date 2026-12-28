@@ -36,4 +36,4 @@ It was the only blow of his chase against a group: three zombies stand round you
 
 ## How to bring it back
 
-Take its line out of `special/PutAside`. The key, the line in the book, the icon and the numbers in the config come back with it. The tests `ChaseRulesTest` and `PutAsideTest` name it and have to follow.
+Take its line out of `combat/special/PutAside`. The key, the line in the book, the icon and the numbers in the config come back with it. The tests `ChaseRulesTest` and `PutAsideTest` name it and have to follow.

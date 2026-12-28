@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.client.book;
 
-import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;

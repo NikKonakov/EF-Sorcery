@@ -1,28 +1,28 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
-import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.CeStep;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryData;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.fist.BodySettles;
-import com.sorcery.epicfightsorcery.fist.FeetOnTheFloor;
-import com.sorcery.epicfightsorcery.fist.PauseMotion;
-import com.sorcery.epicfightsorcery.fist.SeriesEnd;
-import com.sorcery.epicfightsorcery.fist.SprintHit;
-import com.sorcery.epicfightsorcery.fist.BlowPause;
-import com.sorcery.epicfightsorcery.flash.FlashHold;
+import com.sorcery.epicfightsorcery.combat.fist.BlowPause;
+import com.sorcery.epicfightsorcery.combat.fist.BodySettles;
+import com.sorcery.epicfightsorcery.combat.fist.FeetOnTheFloor;
+import com.sorcery.epicfightsorcery.combat.fist.PauseMotion;
+import com.sorcery.epicfightsorcery.combat.fist.SeriesEnd;
+import com.sorcery.epicfightsorcery.combat.fist.SprintHit;
+import com.sorcery.epicfightsorcery.combat.flash.FlashHold;
+import com.sorcery.epicfightsorcery.combat.guard.CeGuardSkill;
+import com.sorcery.epicfightsorcery.combat.guard.SorcererSkills;
+import com.sorcery.epicfightsorcery.combat.special.ChaseRules;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.combat.special.SpecialSlot;
+import com.sorcery.epicfightsorcery.combat.special.StyleSpecialSkill;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.CeStep;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryData;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryFightingStyles;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
-import com.sorcery.epicfightsorcery.special.ChaseRules;
-import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
-import com.sorcery.epicfightsorcery.special.SpecialSlot;
-import com.sorcery.epicfightsorcery.special.StyleSpecialSkill;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -408,7 +408,7 @@ public final class BlowPauseGameTests {
 
     /**
      * An attack can be broken off in its wind-up, before it goes through. So nobody stops an ordinary hit while its blow
-     * is under way, from the moment its window opens until it closes, and before and after that anybody does ({@code special/Protection}).
+     * is under way, from the moment its window opens until it closes, and before and after that anybody does ({@code combat/special/Protection}).
      */
     @GameTest(template = "empty")
     public static void anOrdinaryBlowThatIsUnderWayIsNotBrokenOff(GameTestHelper helper) {

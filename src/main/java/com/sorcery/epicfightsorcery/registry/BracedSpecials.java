@@ -11,26 +11,26 @@ import static com.sorcery.epicfightsorcery.registry.SpecialParts.stopsAtEdges;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.strike;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.struck;
 
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.fist.HitSplash;
-import com.sorcery.epicfightsorcery.fist.RunUp;
-import com.sorcery.epicfightsorcery.fist.StruckPicture;
-import com.sorcery.epicfightsorcery.special.AirDrop;
-import com.sorcery.epicfightsorcery.special.ChargeAheadAnimation;
-import com.sorcery.epicfightsorcery.special.Lariat;
-import com.sorcery.epicfightsorcery.special.LariatRules;
-import com.sorcery.epicfightsorcery.special.MissAnimation;
-import com.sorcery.epicfightsorcery.special.SideAfterDodge;
-import com.sorcery.epicfightsorcery.special.SpecialAims;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialHit;
-import com.sorcery.epicfightsorcery.special.SpecialPaths;
-import com.sorcery.epicfightsorcery.special.SpecialPhases;
-import com.sorcery.epicfightsorcery.special.SpecialTiming;
-import com.sorcery.epicfightsorcery.special.TurnRound;
-import com.sorcery.epicfightsorcery.special.Untouchable;
-import com.sorcery.epicfightsorcery.special.ZoneRoller;
-import com.sorcery.epicfightsorcery.special.ZoneRollerRules;
+import com.sorcery.epicfightsorcery.combat.fist.HitSplash;
+import com.sorcery.epicfightsorcery.combat.fist.RunUp;
+import com.sorcery.epicfightsorcery.combat.fist.StruckPicture;
+import com.sorcery.epicfightsorcery.combat.special.AirDrop;
+import com.sorcery.epicfightsorcery.combat.special.ChargeAheadAnimation;
+import com.sorcery.epicfightsorcery.combat.special.Lariat;
+import com.sorcery.epicfightsorcery.combat.special.LariatRules;
+import com.sorcery.epicfightsorcery.combat.special.MissAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SideAfterDodge;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAims;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.combat.special.SpecialTiming;
+import com.sorcery.epicfightsorcery.combat.special.TurnRound;
+import com.sorcery.epicfightsorcery.combat.special.Untouchable;
+import com.sorcery.epicfightsorcery.combat.special.ZoneRoller;
+import com.sorcery.epicfightsorcery.combat.special.ZoneRollerRules;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import java.util.List;
 import javax.annotation.Nullable;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -105,7 +105,7 @@ public final class BracedSpecials {
     private static final float ROLLER_STRIKES_FROM = 1.15F;
     private static final float ROLLER_HIT_WINDOW = 0.030F;
 
-    /** In the Zone in place of the dropkick: he stamps, goes down behind the shoulder and runs, through everybody but those who stop him ({@code special/ZoneRoller}). */
+    /** In the Zone in place of the dropkick: he stamps, goes down behind the shoulder and runs, through everybody but those who stop him ({@code combat/special/ZoneRoller}). */
     static ChargeAheadAnimation zoneRoller(AnimationAccessor<ChargeAheadAnimation> clip) {
         ChargeAheadAnimation run = new ChargeAheadAnimation(RUNNING_BLEND, clip, SpecialPhases.ZONE_ROLLER, ZoneRollerRules.STANCE, ZoneRollerRules.ENDS);
         MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.runsInTheZone(ZoneRollerRules.WAY, SorceryConfig.STRENGTHENED.zoneRollerBlocks, ROLLER_STANDS_OFF,
@@ -220,7 +220,7 @@ public final class BracedSpecials {
 
     /**
      * The Powerhouse runs after whoever staggers from his broken block. The steps are made longer or shorter so that he is in front of him
-     * when both hands come down. He turns with the enemy and not with the player ({@code special/RunsAfter}).
+     * when both hands come down. He turns with the enemy and not with the player ({@code combat/special/RunsAfter}).
      */
     static SpecialAnimation runsAfter(AnimationAccessor<SpecialAnimation> clip) {
         // The blend only counts when he leaves out the push for the long bound.

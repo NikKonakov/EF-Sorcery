@@ -1,11 +1,11 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
-import com.sorcery.epicfightsorcery.energy.BreakFree;
-import com.sorcery.epicfightsorcery.energy.BreakFreePayload;
-import com.sorcery.epicfightsorcery.energy.DodgePress;
-import com.sorcery.epicfightsorcery.energy.EnergySkill;
+import com.sorcery.epicfightsorcery.combat.defense.StyleDodgeSkill;
+import com.sorcery.epicfightsorcery.energy.skills.BreakFree;
+import com.sorcery.epicfightsorcery.energy.skills.BreakFreePayload;
+import com.sorcery.epicfightsorcery.energy.skills.DodgePress;
+import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;

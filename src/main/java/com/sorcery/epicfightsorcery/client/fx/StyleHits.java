@@ -1,8 +1,8 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.hitstop.HitKind;
-import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitKind;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitStopPayload;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;

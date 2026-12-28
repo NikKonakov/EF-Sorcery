@@ -2,13 +2,13 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.plays;
 
-import com.sorcery.epicfightsorcery.ce.FocusCharge;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.flash.FlashGauge;
-import com.sorcery.epicfightsorcery.flash.FlashMove;
-import com.sorcery.epicfightsorcery.flash.Zone;
-import com.sorcery.epicfightsorcery.special.SpecialRules;
+import com.sorcery.epicfightsorcery.combat.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.combat.flash.FlashMove;
+import com.sorcery.epicfightsorcery.combat.flash.Zone;
+import com.sorcery.epicfightsorcery.combat.special.SpecialRules;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -17,7 +17,7 @@ import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.gameasset.Animations;
 
-/** One press of the special key at the end of a run in the Zone, and what came of it: for the tests of the moves that the Zone makes of it ({@code special/ZoneForm}). */
+/** One press of the special key at the end of a run in the Zone, and what came of it: for the tests of the moves that the Zone makes of it ({@code combat/special/ZoneForm}). */
 abstract class ZoneRun {
     static final int NEVER = -1;
     /** Blocks over the floor at the end of a jump on the run: he runs all the same. */

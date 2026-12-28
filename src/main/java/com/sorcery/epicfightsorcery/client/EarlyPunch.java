@@ -1,14 +1,14 @@
 package com.sorcery.epicfightsorcery.client;
 
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.defense.DefenseStep;
-import com.sorcery.epicfightsorcery.fist.KeptClick;
-import com.sorcery.epicfightsorcery.fist.SeriesEnd;
+import com.sorcery.epicfightsorcery.combat.defense.DefenseStep;
+import com.sorcery.epicfightsorcery.combat.fist.KeptClick;
+import com.sorcery.epicfightsorcery.combat.fist.SeriesEnd;
+import com.sorcery.epicfightsorcery.combat.special.Chasing;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPress;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
-import com.sorcery.epicfightsorcery.special.Chasing;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialPress;
 import javax.annotation.Nullable;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
@@ -93,7 +93,7 @@ public final class EarlyPunch {
     /**
      * Before Epic Fight counts its note down, once a tick. In a special after which the series goes on, a click for the next hit waits until he is free,
      * and so does the special key when it gives him another special there. Which special it is makes no difference: the
-     * server says that the series goes on ({@code special/ChasePayload}), so a click before the hit has Epic Fight's own time until then.
+     * server says that the series goes on ({@code combat/special/ChasePayload}), so a click before the hit has Epic Fight's own time until then.
      * And the special key of somebody whom a blow has thrown up waits until he lands.
      *
      * @param slot      what the noted key is for; null when no key is noted

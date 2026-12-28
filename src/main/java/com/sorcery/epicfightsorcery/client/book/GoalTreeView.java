@@ -3,10 +3,10 @@ package com.sorcery.epicfightsorcery.client.book;
 import java.util.Arrays;
 import java.util.List;
 
-import com.sorcery.epicfightsorcery.book.StepNode;
-import com.sorcery.epicfightsorcery.book.StepNode.State;
-import com.sorcery.epicfightsorcery.book.TreeNode;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
+import com.sorcery.epicfightsorcery.progress.book.StepNode.State;
+import com.sorcery.epicfightsorcery.progress.book.StepNode;
+import com.sorcery.epicfightsorcery.progress.book.TreeNode;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -19,7 +19,7 @@ import net.minecraft.util.FormattedCharSequence;
  * stands what to do.
  * <p>
  * It draws any list of {@link TreeNode} in the colour of its page. Which goals there are and what is
- * hidden was decided by the page, for example in {@code book/TrialsPage}.
+ * hidden was decided by the page, for example in {@code progress/book/TrialsPage}.
  */
 final class GoalTreeView {
 

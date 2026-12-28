@@ -1,22 +1,22 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.ce.FocusCharge;
-import com.sorcery.epicfightsorcery.ce.FocusGain;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.SorceryData;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.flash.FlashGauge;
-import com.sorcery.epicfightsorcery.flash.FlashModel;
-import com.sorcery.epicfightsorcery.flash.FlashMove;
-import com.sorcery.epicfightsorcery.flash.Zone;
-import com.sorcery.epicfightsorcery.flash.ZoneTuning;
-import com.sorcery.epicfightsorcery.flash.ZoneView;
-import com.sorcery.epicfightsorcery.network.SorceryStatePayload;
-import com.sorcery.epicfightsorcery.technique.DivergentFist;
-import com.sorcery.epicfightsorcery.technique.TimedHit;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
+import com.sorcery.epicfightsorcery.combat.divergent.TimedHit;
+import com.sorcery.epicfightsorcery.combat.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.combat.flash.FlashModel;
+import com.sorcery.epicfightsorcery.combat.flash.FlashMove;
+import com.sorcery.epicfightsorcery.combat.flash.Zone;
+import com.sorcery.epicfightsorcery.combat.flash.ZoneTuning;
+import com.sorcery.epicfightsorcery.combat.flash.ZoneView;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.SorceryData;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
+import com.sorcery.epicfightsorcery.core.network.SorceryStatePayload;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
+import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -31,7 +31,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The Zone in the game ({@code flash/Zone}). Its lengths are checked by {@code ZoneModelTest} and {@code ZoneStateTest}, and that a real
+ * The Zone in the game ({@code combat/flash/Zone}). Its lengths are checked by {@code ZoneModelTest} and {@code ZoneStateTest}, and that a real
  * Black Flash opens it by {@link BlackFlashGameTests}; here the game decides what a blow in it does, what a blow with energy costs, and
  * what ends it.
  */

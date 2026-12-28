@@ -2,9 +2,9 @@ package com.sorcery.epicfightsorcery.client.testui;
 
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import com.sorcery.epicfightsorcery.client.ui.UiTheme;
-import com.sorcery.epicfightsorcery.testui.EnemyState;
-import com.sorcery.epicfightsorcery.testui.TestPanelLayout;
-import com.sorcery.epicfightsorcery.text.NumberText;
+import com.sorcery.epicfightsorcery.core.text.NumberText;
+import com.sorcery.epicfightsorcery.dev.testui.EnemyState;
+import com.sorcery.epicfightsorcery.dev.testui.TestPanelLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
  * his stun still lasts, how long the last one was, and his health. While he can do
  * nothing the whole headline is gold, so that it is seen without looking at it.
  * <p>
- * The client only draws. The server chooses the enemy and counts ({@code testui/EnemyWatch}).
+ * The client only draws. The server chooses the enemy and counts ({@code dev/testui/EnemyWatch}).
  */
 final class EnemyStatusHud {
     private EnemyStatusHud() {}

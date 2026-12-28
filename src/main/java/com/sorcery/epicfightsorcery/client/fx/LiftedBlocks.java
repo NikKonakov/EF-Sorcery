@@ -1,11 +1,11 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
-import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.client.VanishView;
-import com.sorcery.epicfightsorcery.data.EnergyShown;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.fist.PhasedClip;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.fist.PhasedClip;
+import com.sorcery.epicfightsorcery.combat.rules.FloorWave;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.core.data.EnergyShown;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;

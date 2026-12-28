@@ -2,8 +2,8 @@ package com.sorcery.epicfightsorcery.client.book;
 
 import java.util.List;
 
-import com.sorcery.epicfightsorcery.book.StatGrade;
-import com.sorcery.epicfightsorcery.book.TechniqueStats;
+import com.sorcery.epicfightsorcery.progress.book.StatGrade;
+import com.sorcery.epicfightsorcery.progress.book.TechniqueStats;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 

@@ -5,10 +5,10 @@ import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiFit;
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import com.sorcery.epicfightsorcery.client.ui.UiTheme;
-import com.sorcery.epicfightsorcery.command.MenuCommandPayload;
+import com.sorcery.epicfightsorcery.core.command.MenuCommandPayload;
+import com.sorcery.epicfightsorcery.dev.testui.TestPanel;
+import com.sorcery.epicfightsorcery.dev.testui.TestPanelLayout;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.testui.TestPanel;
-import com.sorcery.epicfightsorcery.testui.TestPanelLayout;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -25,7 +25,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * {@code client/ui/UiBuilder}, as for every element; {@link TestUiClient} declares it.
  * <p>
  * The client only draws. The rows come from the server, which sends them only while the player
- * has debug mode on ({@code testui/TestUi}); with debug mode off there is nothing to draw.
+ * has debug mode on ({@code dev/testui/TestUi}); with debug mode off there is nothing to draw.
  * <p>
  * The groups stand in as many columns as the screen's height asks for. The short view has only
  * the rows that matter in a fight ({@link TestPanel.Snapshot#shortView}).

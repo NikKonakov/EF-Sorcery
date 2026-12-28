@@ -26,7 +26,7 @@ JAVA = "src/main/java/com/sorcery/epicfightsorcery/"
 
 # The project layout as README.md draws it. The folders below docs/ are not packages.
 LAYOUT = ("```\n" + JAVA + "\n├── EpicFightSorcery.java  # entry point\n├── registry/  # items\n├── book/  # the book\n"
-          "└── client/  # screens\ndocs/\n└── research/  # notes\n```\n")
+          "└── client/  # screens\n    └── book/  # pages\ndocs/\n└── research/  # notes\n```\n")
 
 
 def png(width, height):
@@ -134,10 +134,14 @@ class CheckRepoTest(unittest.TestCase):
         others = [p for p in report.errors() if p[1] != check]
         self.assertEqual([], others, "another check fired too")
 
-    def test_the_correct_mod_passes_every_check(self):
-        report = self.run_on()
+    def expect_clean(self, changes=None):
+        """No check may report anything."""
+        report = self.run_on(changes)
         self.assertEqual([], report.errors())
         self.assertEqual([], report.warnings())
+
+    def test_the_correct_mod_passes_every_check(self):
+        self.expect_clean()
 
     def test_json_broken_file(self):
         self.expect("json", "not valid JSON", {DATA + "loot_table/gameplay/relic_drop.json": '{"pools": [}'})
@@ -275,9 +279,43 @@ class CheckRepoTest(unittest.TestCase):
         code = "package com.sorcery.epicfightsorcery.book;\n// \u0443\u0434\u0430\u0440 \u043a\u0443\u043b\u0430\u043a\u043e\u043c\nclass Extra { }"
         self.expect("committed-files", "Russian text", {JAVA + "book/Extra.java": code})
 
+    def test_links_to_a_file_that_is_gone(self):
+        self.expect("links", '"b.md", which does not exist', {"docs/a.md": "Read [the plan](b.md).\n"})
+        self.expect("links", '"b.md", which does not exist', {"docs/a.md": "Read [the plan].\n\n[the plan]: b.md\n"})
+
+    def test_links_to_a_heading_that_is_gone(self):
+        self.expect("links", "docs/b.md has no such heading",
+                    {"docs/a.md": "[Old](b.md#2-old-name)\n", "docs/b.md": "## 2. New name\n"})
+        self.expect("links", "docs/a.md has no such heading", {"docs/a.md": "[Below](#below)\n"})
+
+    def test_links_that_are_right(self):
+        self.expect_clean({
+            "docs/a.md": "[File](plan/b.md) [heading](plan/b.md#2-the-files-name-x) [twice](plan/b.md#again-1)\n"
+                         "[folder](plan/) [up](../README.md) [web](https://example.com/x.md#y) [here](#top)\n# Top\n",
+            "docs/plan/b.md": "## 2. The file's `name`, x\n## Again\n## Again\n"})
+
+    def test_links_in_code_are_not_links(self):
+        self.expect_clean({"docs/a.md": "Write `[text](gone.md)`.\n```\n[text](gone.md)\n# No heading\n```\n"})
+
     def test_layout_new_package_has_no_line(self):
         code = "package com.sorcery.epicfightsorcery.combat;\nclass Extra { }"
         self.expect("layout", 'no line for the package "combat"', {JAVA + "combat/Extra.java": code})
+
+    def test_layout_a_package_in_a_group_needs_its_line(self):
+        code = "package com.sorcery.epicfightsorcery.combat.fist;\nclass Extra { }"
+        group = LAYOUT.replace("├── book/", "├── combat/  # the fight\n├── book/")
+        self.expect("layout", 'no line for the package "combat/fist"',
+                    {"README.md": group, JAVA + "combat/fist/Extra.java": code})
+        described = group.replace("├── book/", "│   └── fist/  # bare hands\n├── book/")
+        self.expect_clean({"README.md": described, JAVA + "combat/fist/Extra.java": code})
+
+    def test_layout_a_package_below_one_with_classes_needs_none(self):
+        self.expect_clean({JAVA + "book/pages/Extra.java":
+                           "package com.sorcery.epicfightsorcery.book.pages;\nclass Extra { }"})
+
+    def test_layout_names_a_package_in_the_wrong_group(self):
+        self.expect("layout", '"registry/relics", which does not exist',
+                    {"README.md": LAYOUT.replace("├── book/", "│   └── relics/  # relics\n├── book/")})
 
     def test_layout_line_without_a_description(self):
         self.expect("layout", 'no line for the package "book"', {"README.md": LAYOUT.replace("book/  # the book", "book/")})

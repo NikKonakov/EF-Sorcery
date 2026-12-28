@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.mixin;
 
-import com.sorcery.epicfightsorcery.weapon.StyleWithWeapon;
+import com.sorcery.epicfightsorcery.combat.weapon.StyleWithWeapon;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.world.InteractionHand;

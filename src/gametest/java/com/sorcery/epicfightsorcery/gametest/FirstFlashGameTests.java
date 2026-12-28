@@ -2,34 +2,34 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.logging.LogUtils;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.OncePerSwing;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryData;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.fist.StruckPicture;
-import com.sorcery.epicfightsorcery.flash.FirstFlashTuning;
-import com.sorcery.epicfightsorcery.flash.FlashGauge;
-import com.sorcery.epicfightsorcery.flash.FlashHold;
-import com.sorcery.epicfightsorcery.flash.FlashModel;
-import com.sorcery.epicfightsorcery.flash.FlashMove;
-import com.sorcery.epicfightsorcery.flash.FlashStep;
-import com.sorcery.epicfightsorcery.flash.FlashStrike;
-import com.sorcery.epicfightsorcery.flash.FlashTries;
-import com.sorcery.epicfightsorcery.flash.Zone;
-import com.sorcery.epicfightsorcery.hitstop.HitStop;
-import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
+import com.sorcery.epicfightsorcery.combat.divergent.TimedHit;
+import com.sorcery.epicfightsorcery.combat.fist.StruckPicture;
+import com.sorcery.epicfightsorcery.combat.flash.FirstFlashTuning;
+import com.sorcery.epicfightsorcery.combat.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.combat.flash.FlashHold;
+import com.sorcery.epicfightsorcery.combat.flash.FlashModel;
+import com.sorcery.epicfightsorcery.combat.flash.FlashMove;
+import com.sorcery.epicfightsorcery.combat.flash.FlashStep;
+import com.sorcery.epicfightsorcery.combat.flash.FlashStrike;
+import com.sorcery.epicfightsorcery.combat.flash.FlashTries;
+import com.sorcery.epicfightsorcery.combat.flash.Zone;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitStop;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitStopPayload;
+import com.sorcery.epicfightsorcery.combat.rules.OncePerSwing;
+import com.sorcery.epicfightsorcery.combat.special.BlackFlash;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCast;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryData;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEffects;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
-import com.sorcery.epicfightsorcery.special.BlackFlash;
-import com.sorcery.epicfightsorcery.special.SpecialCast;
-import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.technique.DivergentFist;
-import com.sorcery.epicfightsorcery.technique.TimedHit;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -50,7 +50,7 @@ import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The first Black Flash in the game ({@code flash/FlashStep}): which blow can be it, that it opens the step at once and says so later. The
+ * The first Black Flash in the game ({@code combat/flash/FlashStep}): which blow can be it, that it opens the step at once and says so later. The
  * chance itself is checked by {@code FirstFlashTest}; on this server only a certain one happens.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)

@@ -4,15 +4,15 @@ import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.RUNWAY;
 import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.plays;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.flash.Zone;
+import com.sorcery.epicfightsorcery.combat.flash.Zone;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.combat.special.ZoneBreachRules;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
-import com.sorcery.epicfightsorcery.special.SpecialPhases;
-import com.sorcery.epicfightsorcery.special.ZoneBreachRules;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,7 +30,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * GameTests of the Base style's special out of a run in the Zone ({@code special/ZoneBreach}): what his forearms stop and when, that the fist meets the first one
+ * GameTests of the Base style's special out of a run in the Zone ({@code combat/special/ZoneBreach}): what his forearms stop and when, that the fist meets the first one
  * on the line, and that he runs as far as set. Everything begins with a press of the special key at the end of a run.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)

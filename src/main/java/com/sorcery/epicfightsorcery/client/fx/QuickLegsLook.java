@@ -1,8 +1,8 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.client.VanishView;
-import com.sorcery.epicfightsorcery.defense.DefenseStep;
-import com.sorcery.epicfightsorcery.energy.CursedRun;
+import com.sorcery.epicfightsorcery.combat.defense.DefenseStep;
+import com.sorcery.epicfightsorcery.energy.skills.CursedRun;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import java.util.ArrayList;
 import java.util.HashSet;

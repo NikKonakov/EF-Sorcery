@@ -1,18 +1,18 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
-import com.sorcery.epicfightsorcery.energy.EnergySkill;
-import com.sorcery.epicfightsorcery.energy.Rubble;
-import com.sorcery.epicfightsorcery.energy.RubbleForm;
-import com.sorcery.epicfightsorcery.energy.SkillKey;
-import com.sorcery.epicfightsorcery.entity.RubbleStone;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dev.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.skills.Rubble;
+import com.sorcery.epicfightsorcery.energy.skills.RubbleForm;
+import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.world.entity.RubbleStone;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
@@ -27,7 +27,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The Rubble ({@code energy/Rubble}): who gets it and when, what it costs, that a blow breaks it off, and what the stone does. A stand-in is moved
+ * The Rubble ({@code energy/skills/Rubble}): who gets it and when, what it costs, that a blow breaks it off, and what the stone does. A stand-in is moved
  * by nobody and stands in the air, so how it looks, and whether the stone lies in the hands, is the author's check in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)

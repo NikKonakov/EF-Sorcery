@@ -32,4 +32,4 @@ The author picked the Spinning Top for the same key. **What was lost with it:** 
 
 ## How to bring it back
 
-In `SpecialRules.pick`, Folding, standing: `CHASE_START` in place of `CHASE_TOP`, or as a second choice, for example when nobody is within 3 blocks. Take the line of its phases out of `special/PutAside`.
+In `SpecialRules.pick`, Folding, standing: `CHASE_START` in place of `CHASE_TOP`, or as a second choice, for example when nobody is within 3 blocks. Take the line of its phases out of `combat/special/PutAside`.

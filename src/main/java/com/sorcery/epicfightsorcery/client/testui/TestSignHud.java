@@ -2,8 +2,8 @@ package com.sorcery.epicfightsorcery.client.testui;
 
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import com.sorcery.epicfightsorcery.client.ui.UiTheme;
-import com.sorcery.epicfightsorcery.testui.TestPanel;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.dev.testui.TestPanel;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;

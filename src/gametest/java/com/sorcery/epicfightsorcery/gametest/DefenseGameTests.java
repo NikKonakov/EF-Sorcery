@@ -2,51 +2,51 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.logging.LogUtils;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.ce.FocusCharge;
-import com.sorcery.epicfightsorcery.cemoves.ParryTimer;
-import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
-import com.sorcery.epicfightsorcery.combat.HeldStill;
-import com.sorcery.epicfightsorcery.combat.HoldStun;
-import com.sorcery.epicfightsorcery.combat.Stuns;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.defense.DefenseMove;
-import com.sorcery.epicfightsorcery.defense.DefenseNumbers;
-import com.sorcery.epicfightsorcery.defense.DefenseState;
-import com.sorcery.epicfightsorcery.defense.DefenseStep;
-import com.sorcery.epicfightsorcery.defense.DodgesLeft;
-import com.sorcery.epicfightsorcery.defense.GuardZone;
-import com.sorcery.epicfightsorcery.defense.PerfectDodgeLimit;
-import com.sorcery.epicfightsorcery.defense.PerfectDodgeRules;
-import com.sorcery.epicfightsorcery.defense.PerfectDodges;
-import com.sorcery.epicfightsorcery.defense.SideDodges;
-import com.sorcery.epicfightsorcery.defense.StyleDefense;
-import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
-import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
-import com.sorcery.epicfightsorcery.energy.EnergySkill;
-import com.sorcery.epicfightsorcery.energy.Outburst;
-import com.sorcery.epicfightsorcery.energy.QuickLegs;
-import com.sorcery.epicfightsorcery.energy.Redirect;
-import com.sorcery.epicfightsorcery.energy.SkillKey;
-import com.sorcery.epicfightsorcery.energy.StartedSkills;
-import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
-import com.sorcery.epicfightsorcery.fist.FightingStyleRules.Finisher;
-import com.sorcery.epicfightsorcery.fist.SprintHit;
-import com.sorcery.epicfightsorcery.fx.FxMoment;
-import com.sorcery.epicfightsorcery.fx.SpecialFx;
-import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
+import com.sorcery.epicfightsorcery.combat.defense.DefenseMove;
+import com.sorcery.epicfightsorcery.combat.defense.DefenseNumbers;
+import com.sorcery.epicfightsorcery.combat.defense.DefenseState;
+import com.sorcery.epicfightsorcery.combat.defense.DefenseStep;
+import com.sorcery.epicfightsorcery.combat.defense.DodgesLeft;
+import com.sorcery.epicfightsorcery.combat.defense.GuardZone;
+import com.sorcery.epicfightsorcery.combat.defense.PerfectDodgeLimit;
+import com.sorcery.epicfightsorcery.combat.defense.PerfectDodgeRules;
+import com.sorcery.epicfightsorcery.combat.defense.PerfectDodges;
+import com.sorcery.epicfightsorcery.combat.defense.SideDodges;
+import com.sorcery.epicfightsorcery.combat.defense.StyleDefense;
+import com.sorcery.epicfightsorcery.combat.defense.StyleDodgeSkill;
+import com.sorcery.epicfightsorcery.combat.fist.FightingStyleEffects;
+import com.sorcery.epicfightsorcery.combat.fist.FightingStyleRules.Finisher;
+import com.sorcery.epicfightsorcery.combat.fist.SprintHit;
+import com.sorcery.epicfightsorcery.combat.guard.ParryTimer;
+import com.sorcery.epicfightsorcery.combat.guard.SorcererSkills;
+import com.sorcery.epicfightsorcery.combat.rules.HeldStill;
+import com.sorcery.epicfightsorcery.combat.rules.HoldStun;
+import com.sorcery.epicfightsorcery.combat.rules.Stuns;
+import com.sorcery.epicfightsorcery.combat.special.ChaseRules;
+import com.sorcery.epicfightsorcery.combat.special.ChaseState;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.combat.special.SpecialSlot;
+import com.sorcery.epicfightsorcery.combat.special.TurnRound;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dev.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.effects.moments.FxMoment;
+import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
+import com.sorcery.epicfightsorcery.effects.moments.SpecialFxPayload;
+import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
+import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.skills.Outburst;
+import com.sorcery.epicfightsorcery.energy.skills.QuickLegs;
+import com.sorcery.epicfightsorcery.energy.skills.Redirect;
+import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
+import com.sorcery.epicfightsorcery.energy.skills.StartedSkills;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
-import com.sorcery.epicfightsorcery.special.ChaseRules;
-import com.sorcery.epicfightsorcery.special.ChaseState;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
-import com.sorcery.epicfightsorcery.special.SpecialPaths;
-import com.sorcery.epicfightsorcery.special.SpecialSlot;
-import com.sorcery.epicfightsorcery.special.TurnRound;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -100,7 +100,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageSources;
 
 /**
- * GameTests of how the fighting styles defend themselves ({@code defense/StyleDefense}): every style with its own
+ * GameTests of how the fighting styles defend themselves ({@code combat/defense/StyleDefense}): every style with its own
  * block, parry, answer, dash and dodges, and what these do. The plain rules are in {@code DefenseRulesTest}.
  * <p>
  * What they cannot see: how far a dash goes, because the player's own client moves the player and a stand-in has none,
@@ -409,7 +409,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * The tester's switch "Zone at once" ({@code defense/ZoneAtOnce}): with the guard up the special key gives the Zone with no blow before it, his
+     * The tester's switch "Zone at once" ({@code combat/defense/ZoneAtOnce}): with the guard up the special key gives the Zone with no blow before it, his
      * screen is told that the key is the Zone, and it does not rest. Without the switch the same press gives nothing.
      */
     @GameTest(template = "empty")
@@ -2063,7 +2063,7 @@ public final class DefenseGameTests {
     }
 
     /**
-     * The perfect dodge ({@code defense/PerfectDodges}): a blow that goes past at the last moment gives back the stamina of the move and
+     * The perfect dodge ({@code combat/defense/PerfectDodges}): a blow that goes past at the last moment gives back the stamina of the move and
      * ends its rest, so the same move is let through again at once. An arrow, a blow that comes late, a second blow past the same dodge
      * and the next dodge with no blow of his own in between give nothing. For Folding every blow he dodges counts. A dash in which blows
      * reach him, that of the plain and the braced style, gives nothing at all.

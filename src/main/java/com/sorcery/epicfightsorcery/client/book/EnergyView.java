@@ -1,14 +1,14 @@
 package com.sorcery.epicfightsorcery.client.book;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.sorcery.epicfightsorcery.book.BookText;
-import com.sorcery.epicfightsorcery.book.StepNode;
 import com.sorcery.epicfightsorcery.client.SkillKeyClient;
 import com.sorcery.epicfightsorcery.client.book.backdrop.EnergyFlame;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.energy.EnergySkill;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import com.sorcery.epicfightsorcery.progress.book.BookText;
+import com.sorcery.epicfightsorcery.progress.book.StepNode;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.Util;
@@ -23,7 +23,7 @@ import net.minecraft.network.chat.Component;
  * of them off. Everything is on one page, with no pages of its own to switch.
  * <p>
  * <b>For the time being</b> (the author, Dec 27): what the stages and the skills ask for is made anew together with the balance. Until then a stage is a number,
- * the open ones are today's steps of {@link com.sorcery.epicfightsorcery.book.EnergyPage}, and the list names every skill the player has, with no locks.
+ * the open ones are today's steps of {@link com.sorcery.epicfightsorcery.progress.book.EnergyPage}, and the list names every skill the player has, with no locks.
  */
 final class EnergyView {
 

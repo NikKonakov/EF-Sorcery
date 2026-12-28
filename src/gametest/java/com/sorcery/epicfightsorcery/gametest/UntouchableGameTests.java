@@ -1,15 +1,15 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.combat.special.ChaseState;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.combat.special.Untouchable;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
-import com.sorcery.epicfightsorcery.special.ChaseState;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
-import com.sorcery.epicfightsorcery.special.Untouchable;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,7 +29,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.StunType;
 
 /**
- * GameTests of the second part of a special, in which nothing gets at him ({@code special/Untouchable}). The slide's kick
+ * GameTests of the second part of a special, in which nothing gets at him ({@code combat/special/Untouchable}). The slide's kick
  * has its own in {@link SlideGameTests}.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
@@ -43,7 +43,7 @@ public final class UntouchableGameTests {
      * @param needs blows that have to land before it may begin; 0 = it begins with another clip, or when a block is over
      * @param blows all it has
      * @param from  seconds in the clip before which it may not begin
-     * @param heavy its last blow has weight: nothing hurts him either while its picture stands ({@code special/Protection})
+     * @param heavy its last blow has weight: nothing hurts him either while its picture stands ({@code combat/special/Protection})
      */
     private record Case(FightingStyle style, SpecialMove move, int needs, int blows, double from, boolean heavy) {}
 

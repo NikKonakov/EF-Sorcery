@@ -1,16 +1,16 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.energy.CursedRun;
-import com.sorcery.epicfightsorcery.energy.EnergySkill;
-import com.sorcery.epicfightsorcery.energy.QuickLegs;
-import com.sorcery.epicfightsorcery.energy.SkillKey;
-import com.sorcery.epicfightsorcery.flash.Zone;
+import com.sorcery.epicfightsorcery.combat.flash.Zone;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.energy.skills.CursedRun;
+import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.skills.QuickLegs;
+import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -30,7 +30,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the cursed sprint ({@code energy/CursedRun}): when it comes, how fast it is and how far it goes, and what ends it. A stand-in player does not tick
+ * GameTests of the cursed sprint ({@code energy/skills/CursedRun}): when it comes, how fast it is and how far it goes, and what ends it. A stand-in player does not tick
  * or move, so each tick and each step is done by hand. That it looks and feels like a run shows only in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)

@@ -1,9 +1,9 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.defense.DefenseNumbers;
-import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
+import com.sorcery.epicfightsorcery.combat.defense.DefenseNumbers;
+import com.sorcery.epicfightsorcery.combat.defense.StyleDodgeSkill;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import yesman.epicfight.api.client.event.EpicFightClientEventHooks;

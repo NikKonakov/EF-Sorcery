@@ -9,28 +9,28 @@ import static com.sorcery.epicfightsorcery.registry.SpecialParts.staggers;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.struck;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.WhipAnimation;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.fist.RunUp;
-import com.sorcery.epicfightsorcery.fist.StruckPicture;
-import com.sorcery.epicfightsorcery.hitstop.HitKind;
-import com.sorcery.epicfightsorcery.special.AirDrop;
-import com.sorcery.epicfightsorcery.special.HeavyImpact;
-import com.sorcery.epicfightsorcery.special.Lariat;
-import com.sorcery.epicfightsorcery.special.BraceAnimation;
-import com.sorcery.epicfightsorcery.special.DrivenDown;
-import com.sorcery.epicfightsorcery.special.FeintAnimation;
-import com.sorcery.epicfightsorcery.special.GlideAnimation;
-import com.sorcery.epicfightsorcery.special.MissAnimation;
-import com.sorcery.epicfightsorcery.special.ChargeAheadAnimation;
-import com.sorcery.epicfightsorcery.special.ShadowStanceAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialHit;
-import com.sorcery.epicfightsorcery.special.SpecialPaths;
-import com.sorcery.epicfightsorcery.special.SpecialPhases;
-import com.sorcery.epicfightsorcery.special.SpecialTiming;
-import com.sorcery.epicfightsorcery.special.StanceAnimation;
-import com.sorcery.epicfightsorcery.special.StompPath;
+import com.sorcery.epicfightsorcery.combat.fist.RunUp;
+import com.sorcery.epicfightsorcery.combat.fist.StruckPicture;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitKind;
+import com.sorcery.epicfightsorcery.combat.rules.WhipAnimation;
+import com.sorcery.epicfightsorcery.combat.special.AirDrop;
+import com.sorcery.epicfightsorcery.combat.special.BraceAnimation;
+import com.sorcery.epicfightsorcery.combat.special.ChargeAheadAnimation;
+import com.sorcery.epicfightsorcery.combat.special.DrivenDown;
+import com.sorcery.epicfightsorcery.combat.special.FeintAnimation;
+import com.sorcery.epicfightsorcery.combat.special.GlideAnimation;
+import com.sorcery.epicfightsorcery.combat.special.HeavyImpact;
+import com.sorcery.epicfightsorcery.combat.special.Lariat;
+import com.sorcery.epicfightsorcery.combat.special.MissAnimation;
+import com.sorcery.epicfightsorcery.combat.special.ShadowStanceAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.combat.special.SpecialTiming;
+import com.sorcery.epicfightsorcery.combat.special.StanceAnimation;
+import com.sorcery.epicfightsorcery.combat.special.StompPath;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import java.util.List;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
@@ -42,7 +42,7 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.gameasset.Armatures;
 
 /**
- * The clips of the special moves (build plan, block 3; package {@code special/} runs them): the
+ * The clips of the special moves (build plan, block 3; package {@code combat/special/} runs them): the
  * author's picks for the four fighting styles. The numbers are seconds on
  * each clip's own timeline and belong to the drawing. Where they come from is in
  * {@code docs/content/animations.md}. How long wind-up, attack and endlag really last is a config value
@@ -65,7 +65,7 @@ public final class SorcerySpecials {
     static AnimationAccessor<ActionAnimation> ANSWER_STANCE_SHORT_ENTRY;
     static AnimationAccessor<ActionAnimation> BRACE_SHORT_ENTRY;
 
-    // The endings of the specials out of a run as they were before Dec 27, kept for later ({@code special/RunEndings}): four of a miss, and the pictures after a hit.
+    // The endings of the specials out of a run as they were before Dec 27, kept for later ({@code combat/special/RunEndings}): four of a miss, and the pictures after a hit.
     public static AnimationAccessor<MissAnimation> FLYING_KICK_MISS_BEFORE;
     public static AnimationAccessor<MissAnimation> SLIDE_MISS_BEFORE;
     public static AnimationAccessor<MissAnimation> DROPKICK_MISS_BEFORE;
@@ -257,21 +257,21 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> AIR_KICK_LUNGE;
     /** Whom that kick has met: he folds over, flies, hits the floor, turns up in the air and comes down on his feet. */
     public static AnimationAccessor<LongHitAnimation> KICKED_OFF;
-    /** The Brawler's slide with Focus ({@code special/Vanishing}): the sprinter's start and the run, the moment nobody sees him, how he appears, and the stop. */
+    /** The Brawler's slide with Focus ({@code combat/special/Vanishing}): the sprinter's start and the run, the moment nobody sees him, how he appears, and the stop. */
     public static AnimationAccessor<MissAnimation> SPRINT_START;
     public static AnimationAccessor<ActionAnimation> SPRINT_GONE;
     public static AnimationAccessor<ActionAnimation> SPRINT_BEHIND;
     public static AnimationAccessor<MissAnimation> SPRINT_STOP;
-    /** The Brawler's in the Zone ({@code special/ZoneGlide}): the stance and the glide, and its blow. */
+    /** The Brawler's in the Zone ({@code combat/special/ZoneGlide}): the stance and the glide, and its blow. */
     public static AnimationAccessor<GlideAnimation> ZONE_GLIDE;
     public static AnimationAccessor<SpecialAnimation> ZONE_BLOW;
-    /** The Base style's in the Zone ({@code special/ZoneBreach}): the stance and the run behind the forearms, and the fist. */
+    /** The Base style's in the Zone ({@code combat/special/ZoneBreach}): the stance and the run behind the forearms, and the fist. */
     public static AnimationAccessor<ChargeAheadAnimation> ZONE_BREACH;
     public static AnimationAccessor<SpecialAnimation> ZONE_BREACH_BLOW;
-    /** The Powerhouse's in the Zone ({@code special/ZoneRoller}): the stance and the run behind the shoulder, and both fists. */
+    /** The Powerhouse's in the Zone ({@code combat/special/ZoneRoller}): the stance and the run behind the shoulder, and both fists. */
     public static AnimationAccessor<ChargeAheadAnimation> ZONE_ROLLER;
     public static AnimationAccessor<SpecialAnimation> ZONE_ROLLER_BLOW;
-    /** The Trickster's in the Zone ({@code special/ZoneShadow}): the stance, the way on which he is gone, and his blow. */
+    /** The Trickster's in the Zone ({@code combat/special/ZoneShadow}): the stance, the way on which he is gone, and his blow. */
     public static AnimationAccessor<ShadowStanceAnimation> ZONE_SHADOW;
     public static AnimationAccessor<ActionAnimation> ZONE_SHADOW_GONE;
     public static AnimationAccessor<SpecialAnimation> ZONE_SHADOW_BLOW;
@@ -289,7 +289,7 @@ public final class SorcerySpecials {
     public static AnimationAccessor<KnockdownAnimation> THROWN_AFTER;
     /** Epic Fight's death, the same for whoever a heavy blow has killed. */
     public static AnimationAccessor<LongHitAnimation> DIES_THROWN;
-    /** The same without the wait, for whoever another closing blow has killed ({@code combat/KillingBlow}). */
+    /** The same without the wait, for whoever another closing blow has killed ({@code combat/rules/KillingBlow}). */
     public static AnimationAccessor<LongHitAnimation> DIES_THROWN_AT_ONCE;
     /** {@link #THROWN} for whom somebody else has run into: he falls at once and goes no further than the push says. */
     public static AnimationAccessor<KnockdownAnimation> KNOCKED_OVER;

@@ -1,12 +1,12 @@
 package com.sorcery.epicfightsorcery.registry;
 
-import com.sorcery.epicfightsorcery.energy.AirPushes;
-import com.sorcery.epicfightsorcery.energy.CursedJump;
-import com.sorcery.epicfightsorcery.energy.CursedJumpAnimation;
-import com.sorcery.epicfightsorcery.energy.JumpAtEnemy;
-import com.sorcery.epicfightsorcery.energy.RubbleAnimation;
-import com.sorcery.epicfightsorcery.energy.RubbleForm;
-import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.energy.skills.AirPushes;
+import com.sorcery.epicfightsorcery.energy.skills.CursedJump;
+import com.sorcery.epicfightsorcery.energy.skills.CursedJumpAnimation;
+import com.sorcery.epicfightsorcery.energy.skills.JumpAtEnemy;
+import com.sorcery.epicfightsorcery.energy.skills.RubbleAnimation;
+import com.sorcery.epicfightsorcery.energy.skills.RubbleForm;
 import java.util.EnumMap;
 import java.util.Map;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -17,33 +17,33 @@ import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.gameasset.Armatures;
 
 /**
- * What the body does with a skill of cursed energy ({@code energy/}). One drawing each for every style and every
+ * What the body does with a skill of cursed energy ({@code energy/skills/}). One drawing each for every style and every
  * weapon; the stance of the style takes over at its end.
  */
 public final class SorceryBodyClips {
     private SorceryBodyClips() {}
 
-    /** Off the back and onto the feet in one movement ({@code energy/BreakFree}). */
+    /** Off the back and onto the feet in one movement ({@code energy/skills/BreakFree}). */
     public static AnimationAccessor<DodgeAnimation> KIP_UP;
 
-    /** He tears a stone out of the ground, heaves it over his head and throws it ({@code energy/Rubble}): a drawing for each form. */
+    /** He tears a stone out of the ground, heaves it over his head and throws it ({@code energy/skills/Rubble}): a drawing for each form. */
     private static final Map<RubbleForm, AnimationAccessor<RubbleAnimation>> RUBBLE = new EnumMap<>(RubbleForm.class);
 
     public static AnimationAccessor<RubbleAnimation> rubble(RubbleForm form) {
         return RUBBLE.get(form);
     }
 
-    /** The cursed jump ({@code energy/CursedJump}): he sinks and waits, he jumps, he lands. */
+    /** The cursed jump ({@code energy/skills/CursedJump}): he sinks and waits, he jumps, he lands. */
     public static AnimationAccessor<CursedJumpAnimation> JUMP_CHARGE;
     public static AnimationAccessor<CursedJumpAnimation> JUMP;
     public static AnimationAccessor<CursedJumpAnimation> JUMP_LAND;
     /** The crouch with the hand at an enemy above him, and the one he goes back into when there is none any more. */
     public static AnimationAccessor<CursedJumpAnimation> JUMP_CHARGE_AIMED;
     public static AnimationAccessor<CursedJumpAnimation> JUMP_CHARGE_ON;
-    /** The jump at that enemy ({@code energy/JumpAtEnemy}), and the blow at its end. */
+    /** The jump at that enemy ({@code energy/skills/JumpAtEnemy}), and the blow at its end. */
     public static AnimationAccessor<CursedJumpAnimation> JUMP_AT_ENEMY;
     public static AnimationAccessor<CursedJumpAnimation> JUMP_AT_ENEMY_BLOW;
-    /** One push off the air with each leg ({@code energy/AirPushes}). */
+    /** One push off the air with each leg ({@code energy/skills/AirPushes}). */
     public static AnimationAccessor<CursedJumpAnimation> AIR_PUSH_RIGHT;
     public static AnimationAccessor<CursedJumpAnimation> AIR_PUSH_LEFT;
 

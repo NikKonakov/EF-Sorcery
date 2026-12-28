@@ -1,8 +1,8 @@
 package com.sorcery.epicfightsorcery.client;
 
-import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.special.SpecialSlot;
+import com.sorcery.epicfightsorcery.combat.guard.SorcererSkills;
+import com.sorcery.epicfightsorcery.combat.special.SpecialSlot;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -17,7 +17,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 /**
  * What the player at this computer cannot choose because of their path, and why. Any screen that
  * draws a closed slot or a forbidden skill asks here and has no rule of its own. It answers from
- * the list the server goes by ({@code cemoves/SorcererSlots}, and {@code special/SpecialSlot} for
+ * the list the server goes by ({@code combat/guard/SorcererSlots}, and {@code combat/special/SpecialSlot} for
  * the skill of a weapon); the server does the refusing.
  * <p>
  * An empty answer means "free". The text is ready to be shown to the player.

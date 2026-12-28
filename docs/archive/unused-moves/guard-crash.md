@@ -22,7 +22,7 @@ One charge out of the run behind crossed forearms: he pushes off, carries the en
 - Asked for by the author on December 23, in the build since then. Drawn anew as one charge on December 25 (`e0fd6ec`).
 - Last commit with it on the key: `9df59a2`.
 - Clips: [divergent_fist_b_guard_ram_charge](../../../src/main/resources/assets/epicfight_sorcery/animmodels/animations/biped/skill/divergent_fist_b_guard_ram_charge.json), [divergent_fist_b_guard_ram_charge_miss](../../../src/main/resources/assets/epicfight_sorcery/animmodels/animations/biped/skill/divergent_fist_b_guard_ram_charge_miss.json).
-- Code: `SpecialMove.GUARD_CRASH`, `SpecialHit.CRASH_RAM`, `SpecialPhases.GUARD_CRASH`, `special/Ramming`. Roadmap questions 120 and 205.
+- Code: `SpecialMove.GUARD_CRASH`, `SpecialHit.CRASH_RAM`, `SpecialPhases.GUARD_CRASH`, `combat/special/Ramming`. Roadmap questions 120 and 205.
 
 ## Why it was made
 
@@ -34,4 +34,4 @@ The author described a flying kick for the same key and took its drawing on Dece
 
 ## How to bring it back
 
-Take its line out of `special/PutAside` and give it a key: `SpecialRules.pick`, or a row in `special/FollowUps`. The next pull request may do that. The tests `SpecialRulesTest` and `PutAsideTest` name it and have to follow.
+Take its line out of `combat/special/PutAside` and give it a key: `SpecialRules.pick`, or a row in `combat/special/FollowUps`. The next pull request may do that. The tests `SpecialRulesTest` and `PutAsideTest` name it and have to follow.

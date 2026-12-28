@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * The mouse wheel and the shoulder buttons of a controller reach the empty slot
- * ({@code hotbar/EmptySlot}). Both go through this one method, which only a client calls; Epic Fight
+ * ({@code combat/hotbar/EmptySlot}). Both go through this one method, which only a client calls; Epic Fight
  * stops them at the same place while a blow runs.
  */
 @Mixin(Inventory.class)

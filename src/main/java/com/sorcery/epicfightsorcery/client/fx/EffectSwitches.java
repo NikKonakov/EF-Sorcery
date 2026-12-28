@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.sorcery.epicfightsorcery.client.ui.ClientNumber;
 import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
 import com.sorcery.epicfightsorcery.client.ui.UiDial;
-import com.sorcery.epicfightsorcery.text.NumberText;
+import com.sorcery.epicfightsorcery.core.text.NumberText;
 import java.util.List;
 
 /**

@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.client.VanishView;
-import com.sorcery.epicfightsorcery.defense.DefenseStep;
+import com.sorcery.epicfightsorcery.combat.defense.DefenseStep;
 import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;

@@ -1,10 +1,10 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.ce.FocusCue;
-import com.sorcery.epicfightsorcery.ce.FocusSigns;
 import com.sorcery.epicfightsorcery.client.fx.BlackFlashView;
 import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
+import com.sorcery.epicfightsorcery.energy.focus.FocusCue;
+import com.sorcery.epicfightsorcery.energy.focus.FocusSigns;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;

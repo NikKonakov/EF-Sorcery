@@ -2,8 +2,8 @@ package com.sorcery.epicfightsorcery.mixin;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.sorcery.epicfightsorcery.cemoves.BareHandGuard;
-import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
+import com.sorcery.epicfightsorcery.combat.guard.BareHandGuard;
+import com.sorcery.epicfightsorcery.combat.guard.CeGuardSkill;
 import java.util.function.BiFunction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;

@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.client.hud;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.ce.FocusSigns;
+import com.sorcery.epicfightsorcery.energy.focus.FocusSigns;
 import org.junit.jupiter.api.Test;
 
 /** What the display shows of the energy key, frame by frame. */

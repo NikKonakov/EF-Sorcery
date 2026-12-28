@@ -1,16 +1,16 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.awakening.Reinforcement;
-import com.sorcery.epicfightsorcery.ce.CeModel;
-import com.sorcery.epicfightsorcery.ce.FocusCharge;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.SorceryPath;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.fist.SorcererFist;
-import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
-import com.sorcery.epicfightsorcery.hotbar.EmptySlotPayload;
-import com.sorcery.epicfightsorcery.hotbar.HeldWeapon;
+import com.sorcery.epicfightsorcery.combat.fist.SorcererFist;
+import com.sorcery.epicfightsorcery.combat.hotbar.EmptySlot;
+import com.sorcery.epicfightsorcery.combat.hotbar.EmptySlotPayload;
+import com.sorcery.epicfightsorcery.combat.hotbar.HeldWeapon;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.SorceryPath;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.energy.focus.CeModel;
+import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
+import com.sorcery.epicfightsorcery.progress.awakening.Reinforcement;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySkills;
 import java.util.List;

@@ -1,9 +1,9 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.sorcery.epicfightsorcery.energy.Rubble;
-import com.sorcery.epicfightsorcery.energy.RubbleForm;
-import com.sorcery.epicfightsorcery.entity.RubbleStone;
+import com.sorcery.epicfightsorcery.energy.skills.Rubble;
+import com.sorcery.epicfightsorcery.energy.skills.RubbleForm;
+import com.sorcery.epicfightsorcery.world.entity.RubbleStone;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -130,7 +130,7 @@ final class RubbleEnergy implements DrawnEffect {
         tornFrom();
     }
 
-    /** Where he tore it out: the same place as on the server ({@code energy/Rubble}), as far as this client knows it. */
+    /** Where he tore it out: the same place as on the server ({@code energy/skills/Rubble}), as far as this client knows it. */
     private void tornFrom() {
         Entity owner = stone.owner();
         LivingEntityPatch<?> patch = owner == null || stone.stage() != RubbleStone.Stage.TORN || stone.tickCount > JUST_TORN ? null : EpicFightCapabilities.getEntityPatch(owner, LivingEntityPatch.class);

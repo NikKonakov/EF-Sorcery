@@ -1,9 +1,9 @@
 package com.sorcery.epicfightsorcery.client.book;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.sorcery.epicfightsorcery.book.BookMove;
 import com.sorcery.epicfightsorcery.client.charge.ChargeKey;
 import com.sorcery.epicfightsorcery.client.ui.UiTheme;
+import com.sorcery.epicfightsorcery.progress.book.BookMove;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.Font;

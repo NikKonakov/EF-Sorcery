@@ -1,15 +1,6 @@
 package com.sorcery.epicfightsorcery.client.book;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.sorcery.epicfightsorcery.book.BookMove;
-import com.sorcery.epicfightsorcery.book.BookMove.Group;
-import com.sorcery.epicfightsorcery.book.BookMove.When;
-import com.sorcery.epicfightsorcery.book.GuideMove;
-import com.sorcery.epicfightsorcery.book.MoveOrder;
-import com.sorcery.epicfightsorcery.book.MoveOrder.Section;
-import com.sorcery.epicfightsorcery.book.MoveTrait;
-import com.sorcery.epicfightsorcery.book.MovesPage;
-import com.sorcery.epicfightsorcery.book.StylePage;
 import com.sorcery.epicfightsorcery.client.BrawlerColour;
 import com.sorcery.epicfightsorcery.client.EmptySlotClient;
 import com.sorcery.epicfightsorcery.client.FistsInBattle;
@@ -18,15 +9,24 @@ import com.sorcery.epicfightsorcery.client.fx.EffectSwitches;
 import com.sorcery.epicfightsorcery.client.ui.FlashSign;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 import com.sorcery.epicfightsorcery.client.ui.UiTheme;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.special.ChaseRules;
-import com.sorcery.epicfightsorcery.special.SpecialIcons;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.Strengthened;
-import com.sorcery.epicfightsorcery.special.StrengthenedRules;
-import com.sorcery.epicfightsorcery.special.WhenFocusCounts;
+import com.sorcery.epicfightsorcery.combat.special.ChaseRules;
+import com.sorcery.epicfightsorcery.combat.special.SpecialIcons;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.Strengthened;
+import com.sorcery.epicfightsorcery.combat.special.StrengthenedRules;
+import com.sorcery.epicfightsorcery.combat.special.WhenFocusCounts;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
+import com.sorcery.epicfightsorcery.progress.book.BookMove.Group;
+import com.sorcery.epicfightsorcery.progress.book.BookMove.When;
+import com.sorcery.epicfightsorcery.progress.book.BookMove;
+import com.sorcery.epicfightsorcery.progress.book.GuideMove;
+import com.sorcery.epicfightsorcery.progress.book.MoveOrder.Section;
+import com.sorcery.epicfightsorcery.progress.book.MoveOrder;
+import com.sorcery.epicfightsorcery.progress.book.MoveTrait;
+import com.sorcery.epicfightsorcery.progress.book.MovesPage;
+import com.sorcery.epicfightsorcery.progress.book.StylePage;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -468,7 +468,7 @@ final class MovesView {
     private static HintBox hintOf(Font font, UiAccent accent, FightingStyle style, BookMove move, String first, String last) {
         StringBuilder table = new StringBuilder(first).append(Component.translatable(move.descriptionKey(), numbersOf(move)).getString());
         if (move.when() == When.IN_A_ROW) {
-            // True of every attack (special/Protection). It stands once, in the hint of the first one.
+            // True of every attack (combat/special/Protection). It stands once, in the hint of the first one.
             table.append(HintTable.ROW_END).append(row("attacks", Component.translatable(TEXT + "wind_up")));
             if (EmptySlotClient.isReachable()) {
                 table.append(row("hands_full", Component.translatable(

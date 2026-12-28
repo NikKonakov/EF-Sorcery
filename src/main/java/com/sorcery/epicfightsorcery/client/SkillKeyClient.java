@@ -2,11 +2,11 @@ package com.sorcery.epicfightsorcery.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.energy.SkillKeyHeard;
-import com.sorcery.epicfightsorcery.energy.SkillKeyPayload;
-import com.sorcery.epicfightsorcery.energy.SkillKeyState;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.energy.skills.SkillKeyHeard;
+import com.sorcery.epicfightsorcery.energy.skills.SkillKeyPayload;
+import com.sorcery.epicfightsorcery.energy.skills.SkillKeyState;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -28,7 +28,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 /**
  * Client-only entry point for the skill key, the key of the skills of cursed energy (the author: "a second key").
  * It registers the key and tells the server when it goes down and when it comes up. Which move becomes a
- * skill is decided by the server ({@code energy/SkillKey}). This client also lets its own player hear his key light the energy and put it out.
+ * skill is decided by the server ({@code energy/skills/SkillKey}). This client also lets its own player hear his key light the energy and put it out.
  */
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
 public final class SkillKeyClient {

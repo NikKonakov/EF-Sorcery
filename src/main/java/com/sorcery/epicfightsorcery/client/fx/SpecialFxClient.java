@@ -1,11 +1,11 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.FloorWave;
-import com.sorcery.epicfightsorcery.defense.DefenseStep;
-import com.sorcery.epicfightsorcery.fx.FxMoment;
-import com.sorcery.epicfightsorcery.fx.SpecialFx;
-import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
+import com.sorcery.epicfightsorcery.combat.defense.DefenseStep;
+import com.sorcery.epicfightsorcery.combat.rules.FloorWave;
+import com.sorcery.epicfightsorcery.effects.moments.FxMoment;
+import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
+import com.sorcery.epicfightsorcery.effects.moments.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import java.util.EnumSet;
@@ -36,7 +36,7 @@ import yesman.epicfight.world.level.block.FractureBlock;
 import yesman.epicfight.world.level.block.FractureBlockState;
 
 /**
- * Draws the moments the server tells about ({@code fx/SpecialFx}). The one place that decides what
+ * Draws the moments the server tells about ({@code effects/moments/SpecialFx}). The one place that decides what
  * they look like. The energy and the new step are drawn by the mod ({@link DrawnEffect}); the sparks of a parry are still
  * vanilla particles.
  * <p>

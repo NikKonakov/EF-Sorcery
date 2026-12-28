@@ -5,7 +5,7 @@ import java.util.function.LongConsumer;
 
 import com.sorcery.epicfightsorcery.client.book.window.BlackCrack;
 import com.sorcery.epicfightsorcery.client.book.window.WindowArea;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 

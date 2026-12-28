@@ -5,11 +5,11 @@ import com.sorcery.epicfightsorcery.client.ui.UiBuilder;
 import com.sorcery.epicfightsorcery.client.ui.UiPlace;
 import com.sorcery.epicfightsorcery.client.ui.UiSign;
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
-import com.sorcery.epicfightsorcery.cooldown.Cooldown;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.defense.DefenseState.Rest;
-import com.sorcery.epicfightsorcery.energy.CursedRun;
-import com.sorcery.epicfightsorcery.energy.EnergySkill;
+import com.sorcery.epicfightsorcery.combat.cooldown.Cooldown;
+import com.sorcery.epicfightsorcery.combat.defense.DefenseState.Rest;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.energy.skills.CursedRun;
+import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
 import java.lang.ref.WeakReference;
 import java.util.EnumMap;
 import java.util.Map;
@@ -33,7 +33,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  * tells this client, so with "No cooldowns" on no window rests.
  * <p>
  * Whether a skill is his goes by the server's settings and by what a tester has switched for himself alone, which the server tells
- * this client too ({@code cooldown/CooldownsPayload}).
+ * this client too ({@code combat/cooldown/CooldownsPayload}).
  * <p>
  * A part of the interface like the bars: the player can move, size and hide it on F7.
  */

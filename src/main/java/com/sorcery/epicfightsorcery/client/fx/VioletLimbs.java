@@ -1,9 +1,9 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
-import com.sorcery.epicfightsorcery.data.EnergyShown;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.energy.CursedJump;
-import com.sorcery.epicfightsorcery.special.ZoneBreach;
+import com.sorcery.epicfightsorcery.combat.special.ZoneBreach;
+import com.sorcery.epicfightsorcery.core.data.EnergyShown;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.energy.skills.CursedJump;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;

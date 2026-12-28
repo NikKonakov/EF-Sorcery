@@ -4,7 +4,7 @@ import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * The mod's one mark for a special that can be a Black Flash: a black bolt with a red edge. Before that step is open it is only a shadow. Which specials
- * have it says {@code flash/FlashMove.leadsToOne}, for every place that draws it.
+ * have it says {@code combat/flash/FlashMove.leadsToOne}, for every place that draws it.
  */
 public final class FlashSign {
     private static final String[] ROWS = {

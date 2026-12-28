@@ -1,17 +1,17 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.cooldown.Cooldown;
-import com.sorcery.epicfightsorcery.cooldown.Cooldowns;
-import com.sorcery.epicfightsorcery.cooldown.CooldownsPayload;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.defense.DefenseState;
-import com.sorcery.epicfightsorcery.energy.EnergySkill;
+import com.sorcery.epicfightsorcery.combat.cooldown.Cooldown;
+import com.sorcery.epicfightsorcery.combat.cooldown.Cooldowns;
+import com.sorcery.epicfightsorcery.combat.cooldown.CooldownsPayload;
+import com.sorcery.epicfightsorcery.combat.defense.DefenseState;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCooldown;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.dev.testui.RestsOffForTest;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.special.SpecialCooldown;
-import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
-import com.sorcery.epicfightsorcery.testui.RestsOffForTest;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
@@ -24,7 +24,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
-/** GameTests of the one list of everything that rests ({@code cooldown/Cooldown}): "No cooldowns" holds for all of it, and the player's own client knows of it. */
+/** GameTests of the one list of everything that rests ({@code combat/cooldown/Cooldown}): "No cooldowns" holds for all of it, and the player's own client knows of it. */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
 // Without this line NeoForge would look for the structure "cooldowngametests.empty" instead of "empty".
 @PrefixGameTestTemplate(false)

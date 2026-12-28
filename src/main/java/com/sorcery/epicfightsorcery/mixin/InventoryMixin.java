@@ -1,8 +1,8 @@
 package com.sorcery.epicfightsorcery.mixin;
 
-import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
-import com.sorcery.epicfightsorcery.hotbar.EmptySlotHolder;
-import com.sorcery.epicfightsorcery.hotbar.EmptySlotRules;
+import com.sorcery.epicfightsorcery.combat.hotbar.EmptySlot;
+import com.sorcery.epicfightsorcery.combat.hotbar.EmptySlotHolder;
+import com.sorcery.epicfightsorcery.combat.hotbar.EmptySlotRules;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;

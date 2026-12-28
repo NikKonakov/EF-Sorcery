@@ -1,9 +1,9 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.combat.stance.EntryShow;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryEntries;
-import com.sorcery.epicfightsorcery.stance.EntryShow;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.neoforged.api.distmarker.Dist;

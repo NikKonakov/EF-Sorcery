@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.client.book;
 
-import com.sorcery.epicfightsorcery.book.StepNode;
+import com.sorcery.epicfightsorcery.progress.book.StepNode;
 import net.minecraft.client.gui.GuiGraphics;
 
 /** What a step and an open or closed way to it look like, the same on every page that has them. */
