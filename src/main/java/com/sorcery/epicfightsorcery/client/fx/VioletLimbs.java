@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.sorcery.epicfightsorcery.data.EnergyShown;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.energy.CursedJump;
+import com.sorcery.epicfightsorcery.special.ZoneBreach;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -75,7 +76,7 @@ final class VioletLimbs implements DrawnEffect {
             return;
         }
         for (AbstractClientPlayer player : level.players()) {
-            if (showsTheKey(player) || lightsTheLegs() && chargesAJump(player)) {
+            if (showsTheKey(player) || runsBehindHisForearms(player) || lightsTheLegs() && chargesAJump(player)) {
                 of(player);
             }
         }
@@ -138,9 +139,15 @@ final class VioletLimbs implements DrawnEffect {
         return EffectSwitches.SKILL_KEY.isOn() && SorceryPlayers.view(player).skillKey() && (!EffectSwitches.SKILL_LIMBS.isOn() || LimbPlace.isHisOwnView(player));
     }
 
+    /** In the Zone the Base style runs behind them, and they stop what comes from the front: he is to be seen as covered. */
+    private static boolean runsBehindHisForearms(AbstractClientPlayer player) {
+        LivingEntityPatch<?> patch = EffectSwitches.SKILL_LIMBS.isOn() ? EpicFightCapabilities.getEntityPatch(player, LivingEntityPatch.class) : null;
+        return patch != null && ZoneBreach.isBehindHisForearms(patch);
+    }
+
     private Set<Limb> violetNow(float seconds) {
         Set<Limb> violet = EnumSet.noneOf(Limb.class);
-        if (showsTheKey(player)) {
+        if (showsTheKey(player) || runsBehindHisForearms(player)) {
             violet.addAll(Limb.FISTS);
         }
         works = skill.goesOn(seconds);

@@ -6,7 +6,7 @@ import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
-/** A stance and a run in the Zone that nobody steers ({@link ZoneRoller}). Up to the push he turns with the player, and from then on he runs straight on, wherever the player looks. */
+/** A stance and a run in the Zone that nobody steers ({@link ZoneRoller}, {@link ZoneBreach}). Up to the push he turns with the player, and from then on he runs straight on, wherever the player looks. */
 public final class ChargeAheadAnimation extends ZoneStanceAnimation {
 
     private final float setsOut;

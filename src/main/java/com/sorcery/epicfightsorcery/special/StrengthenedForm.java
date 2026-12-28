@@ -185,6 +185,11 @@ abstract class StrengthenedForm {
         return false;
     }
 
+    /** Are his forearms up before him, so that blows and shots from the front end there ({@link SpecialProtection})? */
+    boolean coversTheFront() {
+        return false;
+    }
+
     /** What was shot has hit him, and he stands there as if nothing had: he will answer it. */
     boolean standsFirm() {
         return false;

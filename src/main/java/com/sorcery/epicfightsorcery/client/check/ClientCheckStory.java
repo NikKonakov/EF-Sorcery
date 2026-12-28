@@ -33,6 +33,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.ZoneGlideRules;
+import com.sorcery.epicfightsorcery.special.ZoneBreachRules;
 import com.sorcery.epicfightsorcery.special.ZoneRollerRules;
 import com.sorcery.epicfightsorcery.special.ZoneShadowRules;
 import com.sorcery.epicfightsorcery.weapon.WeaponKind;
@@ -102,6 +103,8 @@ final class ClientCheckStory {
     private static final double A_SHADOW_AWAY = 13.0;
     /** The run before the stance, and somebody whom he meets half on his way. */
     private static final double A_ROLLER_AWAY = 8.9;
+    /** The same, and nearly all of his way. */
+    private static final double A_BREACH_AWAY = 12.4;
     /** The Trickster comes down where he looks, and with a level view that is so far away. */
     private static final double A_LEAP_AWAY = 6.5;
     /** Nearer than this the Powerhouse jumps onto a head with Focus. */
@@ -792,6 +795,7 @@ final class ClientCheckStory {
         check.until("the end of the Zone", 40 * SECOND, () -> !SorceryPlayers.view(GAME.player).inZone());
         zoneShadow();
         zoneRoller();
+        zoneBreach();
         check.command("sorcery test camera");
         check.command(CLEAR);
     }
@@ -939,6 +943,17 @@ final class ClientCheckStory {
         check.until("he pushes", 3 * SECOND, () -> isAt(SorcerySpecials.ZONE_ROLLER, ZoneRollerRules.STRIKES_AT_LAST - 0.2F));
         check.pictures("zone-roller-pushes");
         isStruckByTheZonesSpecial("zone-roller", 2 * SECOND);
+    }
+
+    /** The Base style runs behind his forearms, violet blocks on them, and opens his guard for the fist. */
+    private void zoneBreach() {
+        specialOfTheZone("zone-breach", FightingStyle.DIVERGENT, A_BREACH_AWAY);
+        check.until("the stance behind the forearms", 2 * SECOND, () -> isAt(SorcerySpecials.ZONE_BREACH, ZoneBreachRules.STANCE.from()));
+        check.letGo(GAME.options.keyUp);
+        check.pictures("zone-breach-stands");
+        check.until("he runs behind them", 3 * SECOND, () -> isAt(SorcerySpecials.ZONE_BREACH, ZoneBreachRules.SETS_OUT + 0.25F));
+        check.pictures("zone-breach-runs");
+        isStruckByTheZonesSpecial("zone-breach", 2 * SECOND);
     }
 
     private void meetsFree(String enemy) {

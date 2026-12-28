@@ -9,6 +9,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
@@ -19,12 +20,16 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageTypeTags;
 
 /**
- * A blow stopped with the raised forearms during a move of the mod's own, with no guard held: two specials
- * ({@code special/SpecialMoves}) and the dash of the plain style ({@code defense/StyleDefense}) have such a moment.
+ * A blow stopped with the raised forearms during a move of the mod's own, with no guard held: some specials
+ * ({@code special/SpecialProtection}) and the dash of the plain style ({@code defense/StyleDefense}) have such a moment.
  * It costs nothing, because the player has given up something else for it. Server thread only.
  */
 public final class ForearmBlock {
     private ForearmBlock() {}
+
+    /** Blocks from his feet to the crossed forearms. */
+    private static final double ARMS_AHEAD = 0.5;
+    private static final double ARMS_HIGH = 1.2;
 
     /** The blow that was stopped last. Compared by identity, so that {@link #stopped} answers for this one blow only. */
     private static WeakReference<TakeDamageEvent.Income> last = new WeakReference<>(null);
@@ -75,6 +80,36 @@ public final class ForearmBlock {
             attackerPatch.onAttackBlocked(source, patch);
         }
         return attacker;
+    }
+
+    /**
+     * Stops what was shot at him if it comes from the front and a shield could stop it: it drops off the forearms. Not for an ordinary guard, which has rules of
+     * its own for shots ({@code cemoves/ShotAside}).
+     *
+     * @return what it was, or null when it goes through
+     */
+    @Nullable
+    public static Entity stopShot(ServerPlayerPatch patch, TakeDamageEvent.Income event) {
+        DamageSource source = event.getDamageSource();
+        Entity shot = source.getDirectEntity();
+        if (shot == null || !source.is(DamageTypeTags.IS_PROJECTILE) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(DamageTypeTags.IS_EXPLOSION)
+                || source.is(DamageTypeTags.BYPASSES_ARMOR) || !comesFromTheFront(patch, shot, source.getSourcePosition())) {
+            return null;
+        }
+        ServerPlayer player = patch.getOriginal();
+        last = new WeakReference<>(event);
+        event.cancel();
+        event.setResult(AttackResult.ResultType.BLOCKED);
+        patch.playSound(SorcerySounds.BLOCK_PLAIN.get(), 0.0F, 0.0F);
+        Vec3 arm = player.position().add(Vec3.directionFromRotation(0.0F, patch.getYRot()).scale(ARMS_AHEAD)).add(0.0, ARMS_HIGH, 0.0);
+        SpecialFx.shotStopped(player, shot, false, arm, shot.getDeltaMovement().scale(-1.0));
+        return shot;
+    }
+
+    /** Does a shot come from the half in front of him? By the way it flies, and only when it does not move by the place it came from. */
+    public static boolean comesFromTheFront(ServerPlayerPatch patch, @Nullable Entity shot, @Nullable Vec3 from) {
+        Vec3 way = shot == null ? Vec3.ZERO : shot.getDeltaMovement();
+        return way.horizontalDistanceSqr() > 0.0 ? isInFront(patch, patch.getOriginal().position().subtract(way)) : from != null && isInFront(patch, from);
     }
 
     /** Was this blow stopped here, and so by no guard? It then earns no feat of the guard and has its own line in the fight log. */

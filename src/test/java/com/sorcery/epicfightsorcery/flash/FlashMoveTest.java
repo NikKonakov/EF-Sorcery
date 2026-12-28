@@ -32,8 +32,8 @@ class FlashMoveTest {
     }
 
     @Test
-    void theEvenStyleHasTwo() {
-        assertEquals(List.of(FlashMove.RETURN_BLOW, FlashMove.FLYING_KICK), FlashMove.of(FightingStyle.DIVERGENT));
+    void theEvenStyleHasTwoAndOneInTheZone() {
+        assertEquals(List.of(FlashMove.RETURN_BLOW, FlashMove.FLYING_KICK, FlashMove.ZONE_BREACH), FlashMove.of(FightingStyle.DIVERGENT));
     }
 
     @Test
@@ -41,7 +41,7 @@ class FlashMoveTest {
         assertEquals(List.of(FlashMove.LIVER_BLOW, FlashMove.COUNTER_BARRAGE, FlashMove.COUNTER_SHOT, FlashMove.FINAL_BLOW, FlashMove.ZONE_GLIDE), FlashMove.of(FightingStyle.STEP_IN));
     }
 
-    private static final Set<FlashMove> NOT_IN_THE_GUIDE = EnumSet.of(FlashMove.COUNTER_SHOT, FlashMove.ZONE_GLIDE, FlashMove.ZONE_SHADOW, FlashMove.ZONE_ROLLER);
+    private static final Set<FlashMove> NOT_IN_THE_GUIDE = EnumSet.of(FlashMove.COUNTER_SHOT, FlashMove.ZONE_GLIDE, FlashMove.ZONE_SHADOW, FlashMove.ZONE_ROLLER, FlashMove.ZONE_BREACH);
 
     /** The guide in the book marks them: every one of the twelve has a line there. The answer stance strikes the blows of Return Blow, the answer to a shot shares the line of Counter Barrage, and those of the Zone are the specials out of a run everywhere else. */
     @Test
@@ -107,6 +107,7 @@ class FlashMoveTest {
         assertEquals(Type.ENDER, FlashMove.LONG_RUSH.type());
         assertEquals(Type.ENDER, FlashMove.ZONE_SHADOW.type());
         assertEquals(Type.ENDER, FlashMove.ZONE_ROLLER.type());
+        assertEquals(Type.ENDER, FlashMove.ZONE_BREACH.type());
     }
 
     @Test
@@ -127,9 +128,9 @@ class FlashMoveTest {
     }
 
     @Test
-    void onlyTheBrawlerHasAllThreeTypes() {
-        // Named so that a change shows: Base has no ender, the Powerhouse no extender, the Trickster no starter.
-        assertEquals(EnumSet.of(Type.STARTER, Type.EXTENDER), types(FightingStyle.DIVERGENT));
+    void baseAndTheBrawlerHaveAllThreeTypes() {
+        // Named so that a change shows: Base has its only ender in the Zone, the Powerhouse no extender, the Trickster no starter.
+        assertEquals(EnumSet.allOf(Type.class), types(FightingStyle.DIVERGENT));
         assertEquals(EnumSet.allOf(Type.class), types(FightingStyle.STEP_IN));
         assertEquals(EnumSet.of(Type.STARTER, Type.ENDER), types(FightingStyle.BRACED));
         assertEquals(EnumSet.of(Type.EXTENDER, Type.ENDER), types(FightingStyle.FOLDING));

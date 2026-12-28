@@ -14,7 +14,9 @@ public enum ZoneMove {
     /** The Trickster: he picks one, is gone and strikes right in front of that one ({@link ZoneShadow}). */
     SHADOW("zone_shadow", FightingStyle.FOLDING, SpecialMove.CHASE_START, SpecialPhases.ZONE_SHADOW, 0.70F, true),
     /** The Powerhouse: the shoulder first, everybody he meets goes along, and both fists throw the heap apart ({@link ZoneRoller}). */
-    ROLLER("zone_roller", FightingStyle.BRACED, SpecialMove.DROPKICK, SpecialPhases.ZONE_ROLLER, 0.55F, false);
+    ROLLER("zone_roller", FightingStyle.BRACED, SpecialMove.DROPKICK, SpecialPhases.ZONE_ROLLER, 0.55F, false),
+    /** Base: a run behind the crossed forearms, which stop what comes from the front, and a fist ({@link ZoneBreach}). */
+    BREACH("zone_breach", FightingStyle.DIVERGENT, SpecialMove.FLYING_KICK, SpecialPhases.ZONE_BREACH, 0.45F, false);
 
     private final String id;
     private final FightingStyle style;

@@ -364,6 +364,11 @@ public final class Strengthened {
         return cast.form != null && cast.form.waitsOn(time);
     }
 
+    /** See {@link StrengthenedForm#coversTheFront}. */
+    static boolean coversTheFront(SpecialCast cast) {
+        return cast.form != null && cast.part == SpecialCast.Part.NEW && cast.form.coversTheFront();
+    }
+
     /** See {@link StrengthenedForm#standsFirm}. */
     static boolean standsFirm(SpecialCast cast) {
         return cast.form != null && cast.form.standsFirm();

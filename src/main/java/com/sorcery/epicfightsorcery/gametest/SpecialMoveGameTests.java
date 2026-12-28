@@ -409,7 +409,7 @@ public final class SpecialMoveGameTests {
             SorcerySpecials.CHASE_ROUND_RIGHT, SorcerySpecials.CHASE_ROUND_LEFT,
             SorcerySpecials.CHASE_LOW, SorcerySpecials.CHASE_RUSH, SorcerySpecials.CHASE_TOP, SorcerySpecials.CHASE_TOP_TRAVELS,
             SorcerySpecials.COUNTER_ANSWER, SorcerySpecials.COUNTER_LUNGE, SorcerySpecials.COUNTER_BEHIND_HOOK, SorcerySpecials.ZONE_BLOW, SorcerySpecials.ZONE_SHADOW_BLOW,
-            SorcerySpecials.ZONE_ROLLER_BLOW,
+            SorcerySpecials.ZONE_ROLLER_BLOW, SorcerySpecials.ZONE_BREACH_BLOW,
             SorcerySpecials.KNEE_UP, SorcerySpecials.KNEE_BLOWS));
         for (SpecialPhases phases : SpecialPhases.values()) {
             clips.addAll(SpecialClips.nearOf(phases));

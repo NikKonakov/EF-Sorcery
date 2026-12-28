@@ -491,6 +491,7 @@ class SorceryConfigTest {
         keys.put("strengthened.longLeapBlocks", 12.0);
         keys.put("strengthened.zoneShadowBlocks", 16.0);
         keys.put("strengthened.zoneRollerBlocks", 6.0);
+        keys.put("strengthened.zoneBreachBlocks", 6.6);
         keys.put("strengthened.glideBlocks", 15.0);
         keys.put("strengthened.farStompBlocks", 6.0);
         keys.put("strengthened.farStompHopBlocks", 2.5);

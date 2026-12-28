@@ -209,7 +209,7 @@ final class VanishingForms {
 
         @Override
         boolean lets(ServerPlayerPatch patch, SpecialCast cast, DamageSource shot) {
-            if (!on || !Counter.isListening(patch, cast) || !comesFromTheFront(patch, shot.getDirectEntity(), shot.getSourcePosition())) {
+            if (!on || !Counter.isListening(patch, cast) || !ForearmBlock.comesFromTheFront(patch, shot.getDirectEntity(), shot.getSourcePosition())) {
                 return false;
             }
             slips(patch, cast, shot.getEntity());
@@ -275,20 +275,13 @@ final class VanishingForms {
                 shooter == null ? "Nobody knows who shot." : "It came from " + shooter.getName().getString() + ".");
         }
 
-        /** Does he see where it comes from? Only what comes from the front half, as with every other blow at the stance. */
-        private static boolean comesFromTheFront(ServerPlayerPatch patch, @Nullable Entity shot, @Nullable Vec3 from) {
-            Vec3 way = shot == null ? Vec3.ZERO : shot.getDeltaMovement();
-            return way.horizontalDistanceSqr() > 0.0 ? ForearmBlock.isInFront(patch, patch.getOriginal().position().subtract(way))
-                : from != null && ForearmBlock.isInFront(patch, from);
-        }
-
         /** Something flies at him that will be in him two ticks from now, with no wall before it. */
         private static Optional<Projectile> aboutToHit(ServerPlayerPatch patch) {
             ServerPlayer player = patch.getOriginal();
             AABB body = player.getBoundingBox().inflate(NEAR_MISS);
             return player.level().getEntitiesOfClass(Projectile.class, body.inflate(LOOKS), shot -> shot.getOwner() != player
                 && body.clip(shot.position(), shot.position().add(shot.getDeltaMovement().scale(TICKS_BEFORE))).isPresent()
-                && comesFromTheFront(patch, shot, null) && Vanishing.nothingBetween(player, shot.position())).stream().findFirst();
+                && ForearmBlock.comesFromTheFront(patch, shot, null) && Vanishing.nothingBetween(player, shot.position())).stream().findFirst();
         }
 
         private void goes(ServerPlayerPatch patch, SpecialCast cast) {

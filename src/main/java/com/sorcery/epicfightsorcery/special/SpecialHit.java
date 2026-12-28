@@ -74,6 +74,11 @@ public enum SpecialHit {
      * fly up and apart. A block stops it, because the run can be seen from far.
      */
     ZONE_ROLLER("zoneRoller", 4.6, 2.6, SpecialHit.KNOCKDOWN),
+    /**
+     * The Base style's right fist at the end of his run behind the forearms in the Zone ({@link ZoneBreach}): it throws the one who stood on the line. A block stops
+     * it, because the run can be seen from far.
+     */
+    ZONE_BREACH("zoneBreach", 5.6, 2.2, SpecialHit.KNOCKDOWN),
     /** A short hook under the ribs: he folds over the fist and stays in reach ({@link #leavesHimStanding}). A block stops it. The push counts for whoever it kills. */
     LIVER_BLOW("liverBlow", 2.8, 0.5, 0.8F),
     /**
@@ -213,7 +218,7 @@ public enum SpecialHit {
     /** Whose special it belongs to. */
     public FightingStyle style() {
         return switch (this) {
-            case TWO_HAND_PUSH, FLYING_KICK, AXE_KICK, AXE_SPLASH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_STRAIGHT, BACK_KICK, CRASH_RAM -> FightingStyle.DIVERGENT;
+            case TWO_HAND_PUSH, FLYING_KICK, AXE_KICK, AXE_SPLASH, RETURN_RIGHT_JAB, RETURN_LEFT_JAB, RETURN_STRAIGHT, BACK_KICK, CRASH_RAM, ZONE_BREACH -> FightingStyle.DIVERGENT;
             case FINAL_BLOW, SLIDE_TOUCH, SLIDE_KICK, LIVER_BLOW, KNEE_UP, KNEE_HOOK, KNEE_FIST_DOWN, KNEE_CHIN, CARTWHEEL_KICK, COUNTER_HOOK, COUNTER_PUNCH, COUNTER_LAST,
                  COUNTER_SHOT, RISING_UPPERCUT, AIR_KICK, AIR_KICK_FISTS, ZONE_GLIDE -> FightingStyle.STEP_IN;
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_STOMP, ELBOW_DROP, ELBOW_SPLASH, AIR_LARIAT, SHOULDER_SHOVE,
@@ -265,6 +270,7 @@ public enum SpecialHit {
             case CHASE_UP -> 1.5;
             case RISING_UPPERCUT -> 3.3;
             case ZONE_SHADOW, ZONE_ROLLER -> 0.9;
+            case ZONE_BREACH -> 0.8;
             case AIR_KICK, COUNTER_SHOT -> 0.5;
             case FINAL_BLOW, COUNTER_LAST -> 0.3;
             case FLYING_KICK, BACK_KICK, SLIDE_KICK, CARTWHEEL_KICK, AIR_KICK_FISTS, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP, CHASE_RUSH -> 0.4;
@@ -308,7 +314,8 @@ public enum SpecialHit {
     public HitKind impact() {
         return switch (this) {
             case FINAL_BLOW -> HitKind.HEAVIEST;
-            case FLYING_KICK, BACK_KICK, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_LAST, COUNTER_SHOT, AIR_KICK, AIR_KICK_FISTS, AIR_LARIAT, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP, ZONE_SHADOW, ZONE_ROLLER -> HitKind.HEAVY;
+            case FLYING_KICK, BACK_KICK, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_LAST, COUNTER_SHOT, AIR_KICK, AIR_KICK_FISTS, AIR_LARIAT, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP, ZONE_SHADOW, ZONE_ROLLER,
+                 ZONE_BREACH -> HitKind.HEAVY;
             // As long as a special without weight: after the uppercut he has to follow the enemy up, and after the others the series goes on.
             case RISING_UPPERCUT, LIVER_BLOW, KNEE_UP -> HitKind.SPECIAL;
             default -> null;

@@ -159,14 +159,18 @@ public final class SpecialProtection {
             AnswerStance.isStruckAt(patch, cast, event);
             return;
         }
-        if (!shortBlockUp(patch)) {
+        if (Strengthened.coversTheFront(cast) && !event.isCanceled() && ForearmBlock.stopShot(patch, event) != null) {
+            FightLog.add(player, "The run behind the forearms stopped a shot", "It came from the front, at no cost.");
+            return;
+        }
+        if (!shortBlockUp(patch) && !Strengthened.coversTheFront(cast)) {
             return;
         }
         LivingEntity attacker = ForearmBlock.stop(patch, event);
         if (attacker == null) {
             return;
         }
-        FightLog.add(player, cast.move.words() + " blocked " + attacker.getName().getString(),
+        FightLog.add(player, (Strengthened.coversTheFront(cast) ? "The run behind the forearms" : cast.move.words()) + " blocked " + attacker.getName().getString(),
             "Stopped with the raised forearms, at no cost.");
     }
 

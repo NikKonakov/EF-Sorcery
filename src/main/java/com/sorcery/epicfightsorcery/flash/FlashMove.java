@@ -23,10 +23,15 @@ import java.util.Optional;
  * Plain Java without a Minecraft import.
  */
 public enum FlashMove {
-    /** Base: block, two jabs, then this straight. Series and defence in one, so the even style has two moves and not three. */
+    /** Base: block, two jabs, then this straight. Series and defence in one, so the even style has two moves and not three everywhere outside the Zone. */
     RETURN_BLOW(SpecialHit.RETURN_STRAIGHT, Situation.DEFENCE, Type.EXTENDER),
     /** Base, out of a run. */
     FLYING_KICK(SpecialHit.FLYING_KICK, Situation.SIGNATURE, Type.STARTER),
+    /**
+     * Base, out of a run, only in the Zone (the author, Dec 28): he runs behind his forearms, which stop what comes from the front, and this fist throws the one he
+     * comes to. His only one that ends a fight.
+     */
+    ZONE_BREACH(SpecialHit.ZONE_BREACH, Situation.SIGNATURE, Type.ENDER),
     /** Brawler, after a hit of his series with a side key. Its own push is the smallest, so the enemy lands nearest. */
     LIVER_BLOW(SpecialHit.LIVER_BLOW, Situation.SERIES, Type.EXTENDER),
     /** Brawler: he waits for a blow, slips it, and the last punch of the barrage is the one. */

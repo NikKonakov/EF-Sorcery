@@ -15,6 +15,7 @@ import static com.sorcery.epicfightsorcery.registry.SpecialParts.struck;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.RunUp;
 import com.sorcery.epicfightsorcery.fist.StruckPicture;
+import com.sorcery.epicfightsorcery.special.ChargeAheadAnimation;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
 import com.sorcery.epicfightsorcery.special.SideAfterDodge;
 import com.sorcery.epicfightsorcery.special.SpecialAims;
@@ -27,6 +28,7 @@ import com.sorcery.epicfightsorcery.special.SpecialTiming;
 import com.sorcery.epicfightsorcery.special.StanceAnimation;
 import com.sorcery.epicfightsorcery.special.TurnRound;
 import com.sorcery.epicfightsorcery.special.Untouchable;
+import com.sorcery.epicfightsorcery.special.ZoneBreachRules;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.world.InteractionHand;
@@ -201,6 +203,28 @@ public final class PlainSpecials {
     static SpecialAnimation push(AnimationAccessor<SpecialAnimation> clip, SpecialTiming timing, float commits, MoveCoordFunctions.MoveCoordSetter way) {
         return stopsAtEdges(new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.TWO_HAND_PUSH), SpecialAims::pushEverybodyAhead,
             strike(timing, 0.0F, commits, timing.strikes(), fist(body().toolR), fist(body().toolL))), way);
+    }
+
+    /** In {@link SorcerySpecials#ZONE_BREACH}: blocks to the enemy's middle at which he runs no further. In the blow: where that one stands when the fist arrives. */
+    private static final float BREACH_STANDS_OFF = 1.55F;
+    private static final float BREACH_STRIKES_FROM = 1.20F;
+    private static final float BREACH_HIT_WINDOW = 0.030F;
+
+    /** In the Zone in place of the flying kick: the forearms go up before him and he runs behind them, up to the first one on the line ({@code special/ZoneBreach}). */
+    static ChargeAheadAnimation zoneBreach(AnimationAccessor<ChargeAheadAnimation> clip) {
+        ChargeAheadAnimation run = new ChargeAheadAnimation(RUNNING_BLEND, clip, SpecialPhases.ZONE_BREACH, ZoneBreachRules.STANCE, ZoneBreachRules.ENDS);
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.runsInTheZone(ZoneBreachRules.WAY, SorceryConfig.STRENGTHENED.zoneBreachBlocks, BREACH_STANDS_OFF, other -> true);
+        run.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        return run;
+    }
+
+    /** The forearms open, the last step lands, and the hips bring the right fist. With nobody there he stands in that pose. */
+    static SpecialAnimation zoneBreachBlow(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.ZONE_BREACH, ZoneBreachRules.HITS + BREACH_HIT_WINDOW, 0.550F, 1.250F);
+        return stopsAtEdges(new SpecialAnimation(0.05F, clip, timing, List.of(SpecialHit.ZONE_BREACH), SpecialAims::strikeInTheRush,
+            strike(timing, 0.0F, 0.0F, ZoneBreachRules.HITS - BREACH_HIT_WINDOW, fist(body().toolR))), SpecialPaths.endsInFront(ZoneBreachRules.HITS, BREACH_STRIKES_FROM));
     }
 
     /**

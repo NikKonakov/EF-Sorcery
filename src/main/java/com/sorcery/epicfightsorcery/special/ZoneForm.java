@@ -70,6 +70,7 @@ public abstract class ZoneForm extends StrengthenedForm {
             case GLIDE -> new ZoneGlide();
             case SHADOW -> new ZoneShadow();
             case ROLLER -> new ZoneRoller();
+            case BREACH -> new ZoneBreach();
         };
     }
 

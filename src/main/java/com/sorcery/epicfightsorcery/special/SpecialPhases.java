@@ -56,6 +56,11 @@ public enum SpecialPhases {
      * or shorter; the run; and the endlags of the blow with both fists.
      */
     ZONE_ROLLER("zoneRoller", new Lengths(0.72F, 1.17F, 0.60F, 0.90F, 1.40F)),
+    /**
+     * The Base style's flying kick without Focus in the Zone ({@link ZoneBreach}). From the press until he runs, of which only the stance behind the forearms is made
+     * longer or shorter; the run; and the endlags of the blow.
+     */
+    ZONE_BREACH("zoneBreach", new Lengths(0.64F, 0.92F, 0.50F, 0.80F, 1.30F)),
     /** To the side: the slip and the leap round him are all of its wind-up. */
     LIVER_BLOW("liverBlowAside", new Lengths(0.46F, 0.05F, 0.25F, 0.60F, 0.95F)),
     /** The leg goes up out of the step, and he stands on the other one until it is down again. */

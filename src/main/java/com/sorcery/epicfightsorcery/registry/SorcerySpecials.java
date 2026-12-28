@@ -265,6 +265,9 @@ public final class SorcerySpecials {
     /** In the Zone with the next Black Flash ready ({@code special/ZoneGlide}): the stance and the glide, and its blow. */
     public static AnimationAccessor<GlideAnimation> ZONE_GLIDE;
     public static AnimationAccessor<SpecialAnimation> ZONE_BLOW;
+    /** The Base style's in the Zone ({@code special/ZoneBreach}): the stance and the run behind the forearms, and the fist. */
+    public static AnimationAccessor<ChargeAheadAnimation> ZONE_BREACH;
+    public static AnimationAccessor<SpecialAnimation> ZONE_BREACH_BLOW;
     /** The Powerhouse's in the Zone ({@code special/ZoneRoller}): the stance and the run behind the shoulder, and both fists. */
     public static AnimationAccessor<ChargeAheadAnimation> ZONE_ROLLER;
     public static AnimationAccessor<SpecialAnimation> ZONE_ROLLER_BLOW;
@@ -632,6 +635,10 @@ public final class SorcerySpecials {
         // --- Step-in, out of a run in the Zone ---
         ZONE_GLIDE = builder.nextAccessor("biped/skill/compact_b_zone_glide", StepInSpecials::zoneGlide);
         ZONE_BLOW = builder.nextAccessor("biped/skill/compact_b_zone_blow", StepInSpecials::zoneBlow);
+
+        // --- Plain, out of a run in the Zone ---
+        ZONE_BREACH = builder.nextAccessor("biped/skill/divergent_fist_b_zone_breach", PlainSpecials::zoneBreach);
+        ZONE_BREACH_BLOW = builder.nextAccessor("biped/skill/divergent_fist_b_zone_breach_blow", PlainSpecials::zoneBreachBlow);
 
         // --- Braced, out of a run in the Zone ---
         ZONE_ROLLER = builder.nextAccessor("biped/skill/planted_b_zone_roller", BracedSpecials::zoneRoller);
