@@ -15,6 +15,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.EventPriority;
@@ -158,7 +159,7 @@ public final class CombatTracker {
      * kill by the second impact, no health lost, a Cursed mob) stays.
      * <p>
      * This is the one place where a rule of the mod asks for debug mode. Do not ask it anywhere
-     * else: ask {@link #canFight}, {@link #canBeOpponent}, {@link #isFighting} or {@link #verdict}.
+     * else: ask {@link #canFight}, {@link #canBeOpponent(ServerPlayer, Entity)}, {@link #isFighting} or {@link #verdict}.
      */
     private static boolean debugLifts(ServerPlayer player) {
         return TestUi.shows(player);
@@ -193,21 +194,34 @@ public final class CombatTracker {
     }
 
     /**
-     * The same, but a mob out of a spawner counts too. The Focus asks this way ({@code ce/FocusGain}): it holds
+     * The same, but a mob out of a spawner counts too when the caller says so. The Focus asks this way ({@code ce/FocusGain}): it holds
      * one bar at most and drains, so a spawner is no farm for it.
      */
-    public static boolean canBeOpponentAlsoFromASpawner(ServerPlayer player, Entity entity) {
-        Limit limit = CombatRules.limitOfOpponent(entity instanceof Mob, entity instanceof Player,
-            entity.getType().is(SorceryTags.FEAT_EXCLUDED), false);
-        return FightVerdict.of(debugLifts(player), limit).counts();
+    public static boolean canBeOpponent(ServerPlayer player, Entity entity, boolean alsoFromASpawner) {
+        return FightVerdict.of(debugLifts(player), limitOfOpponent(entity, alsoFromASpawner)).counts();
+    }
+
+    /**
+     * The one answer to "does a blow against him give something?": the cursed energy, the Focus and the gauge of Black Flash ask here
+     * ({@link CombatRules#givesAGain}). A cow gives nothing until it fights back, but in debug mode, where every hit opens a fight.
+     *
+     * @param alsoFromASpawner true for a bar that holds little and drains, false for the pool of cursed energy
+     */
+    public static boolean givesAGain(ServerPlayer player, Entity target, boolean alsoFromASpawner) {
+        // "Enemy" is vanilla's marker for mobs that are always hostile.
+        return CombatRules.givesAGain(canBeOpponent(player, target, alsoFromASpawner), target instanceof Enemy, isFighting(player, target));
     }
 
     private static Limit limitOfOpponent(Entity entity) {
+        return limitOfOpponent(entity, false);
+    }
+
+    private static Limit limitOfOpponent(Entity entity, boolean alsoFromASpawner) {
         return CombatRules.limitOfOpponent(
             entity instanceof Mob,
             entity instanceof Player,
             entity.getType().is(SorceryTags.FEAT_EXCLUDED),
-            entity instanceof Mob mob && isFromSpawner(mob));
+            !alsoFromASpawner && entity instanceof Mob mob && isFromSpawner(mob));
     }
 
     /** Can this player be in a real fight? Not in creative, spectator or peaceful. */

@@ -32,6 +32,17 @@ public final class CombatRules {
     }
 
     /**
+     * Does a blow against him give something: cursed energy, Focus, a piece of the gauge of Black Flash?
+     *
+     * @param canBeOpponent nothing keeps him from being an opponent ({@link #limitOfOpponent})
+     * @param alwaysHostile he is of a kind that is always hostile, like a zombie
+     * @param isFought      the player is in a fight with him: a cow counts once it fights back
+     */
+    public static boolean givesAGain(boolean canBeOpponent, boolean alwaysHostile, boolean isFought) {
+        return canBeOpponent && (alwaysHostile || isFought);
+    }
+
+    /**
      * What keeps this player from being in a real fight at all? Creative or spectator mode and
      * peaceful difficulty: there is no danger there, so nothing is earned. A dead player fights nobody.
      */

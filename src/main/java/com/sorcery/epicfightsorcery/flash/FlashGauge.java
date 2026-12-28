@@ -33,7 +33,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -255,7 +254,7 @@ public final class FlashGauge {
                                    @Nullable SpecialMove special, String blow) {
         // A splash, and all but one under a blow on the floor, are not the blow itself: the same hits that fill no cursed energy.
         // The second impact is no blow of its own.
-        if (!(damage > 0.0F) || !counts(player) || !isBareHand(usedItem) || !isOpponent(player, target)
+        if (!(damage > 0.0F) || !counts(player) || !isBareHand(usedItem) || !feedsTheGauge(player, target)
                 || HitSplash.isStriking() || DivergentFist.isStriking() || !SpecialBlows.mayGiveEnergy(player)) {
             return 0.0F;
         }
@@ -277,13 +276,9 @@ public final class FlashGauge {
         return memory.timedAt == now ? gain + feed(player, FlashModel.Feed.TIMED_HIT, "") : gain;
     }
 
-    /**
-     * A mob, not a player, not on the exclusion tag; one out of a spawner counts, because the gauge drains and is lost with
-     * the fight. "Enemy" is vanilla's marker for mobs that are always hostile, like a zombie: a cow counts once it fights back.
-     */
-    private static boolean isOpponent(ServerPlayer player, Entity entity) {
-        return CombatTracker.canBeOpponentAlsoFromASpawner(player, entity)
-            && (entity instanceof Enemy || CombatTracker.isFighting(player, entity));
+    /** Does he count for the gauge? A mob out of a spawner does, because the gauge drains and is lost with the fight. */
+    private static boolean feedsTheGauge(ServerPlayer player, LivingEntity other) {
+        return CombatTracker.givesAGain(player, other, true);
     }
 
     // =====================================================================
@@ -308,7 +303,7 @@ public final class FlashGauge {
      */
     public static float shotAnswered(ServerPlayer player, LivingEntity shooter, SpecialMove by) {
         Memory memory = memoryOf(player);
-        if (!counts(player) || !isBareHand(player.getMainHandItem()) || !isOpponent(player, shooter) || memory.special == by) {
+        if (!counts(player) || !isBareHand(player.getMainHandItem()) || !feedsTheGauge(player, shooter) || memory.special == by) {
             return 0.0F;
         }
         memory.special = by;
@@ -324,7 +319,7 @@ public final class FlashGauge {
      * @return how much the gauge grew at once, 0 to 1
      */
     public static float timedHit(ServerPlayer player, LivingEntity target, long touchedAt) {
-        if (!counts(player) || !isOpponent(player, target)) {
+        if (!counts(player) || !feedsTheGauge(player, target)) {
             return 0.0F;
         }
         Memory memory = memoryOf(player);

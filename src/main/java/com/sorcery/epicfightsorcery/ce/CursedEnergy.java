@@ -15,7 +15,6 @@ import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Enemy;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -136,17 +135,12 @@ public final class CursedEnergy {
     }
 
     /**
-     * A Sorcerer's hit gives cursed energy when its target counts: a mob that can be an opponent
-     * (not a player, not from a spawner, not on the exclusion tag) and is either a hostile kind
-     * of mob or one the player is already fighting. Punching a cow gives nothing, except in debug mode, where every hit opens a fight.
+     * A Sorcerer's hit gives cursed energy when its target counts ({@link CombatTracker#givesAGain}). A mob out of a spawner
+     * does not, so that a mob farm fills no pool.
      */
     public static void hitDealt(ServerPlayer player, LivingEntity target, float damage, float targetHealthBefore) {
         SorceryData data = SorceryPlayers.get(player);
-        if (!data.isSorcerer() || !CombatTracker.canBeOpponent(player, target) || !SpecialBlows.mayGiveEnergy(player) || isRunningDown(player)) {
-            return;
-        }
-        // "Enemy" is vanilla's marker for mobs that are always hostile, like a zombie.
-        if (!(target instanceof Enemy) && !CombatTracker.isFighting(player, target)) {
+        if (!data.isSorcerer() || !CombatTracker.givesAGain(player, target, false) || !SpecialBlows.mayGiveEnergy(player) || isRunningDown(player)) {
             return;
         }
         CeTuning tuning = SorceryConfig.ceTuning();

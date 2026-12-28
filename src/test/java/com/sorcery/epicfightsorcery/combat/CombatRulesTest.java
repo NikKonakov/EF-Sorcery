@@ -1,6 +1,8 @@
 package com.sorcery.epicfightsorcery.combat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.combat.FightVerdict.Limit;
 import org.junit.jupiter.api.Test;
@@ -53,5 +55,13 @@ class CombatRulesTest {
         assertEquals(Limit.DEAD, CombatRules.limitOfPlayer(false, false, false, false));
         // Named before creative, because debug mode lifts creative and not this.
         assertEquals(Limit.DEAD, CombatRules.limitOfPlayer(true, false, true, false));
+    }
+
+    @Test
+    void aBlowGivesSomethingAgainstAHostileKindOrWhoeverFightsBack() {
+        assertTrue(CombatRules.givesAGain(true, true, false), "a zombie, also with the very first blow");
+        assertTrue(CombatRules.givesAGain(true, false, true), "a wolf that fights him");
+        assertFalse(CombatRules.givesAGain(true, false, false), "a cow");
+        assertFalse(CombatRules.givesAGain(false, true, true), "whoever can be no opponent gives nothing, whatever he does");
     }
 }

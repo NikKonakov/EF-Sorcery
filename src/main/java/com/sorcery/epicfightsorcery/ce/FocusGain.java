@@ -20,7 +20,6 @@ import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -141,11 +140,7 @@ public final class FocusGain {
      * @return how much the Focus grew, 0 to 1
      */
     public static float blowLanded(ServerPlayer player, LivingEntity target, float damage, ItemStack usedItem) {
-        if (!(damage > 0.0F) || !SorceryPlayers.get(player).isSorcerer() || !isOpponent(player, target)) {
-            return 0.0F;
-        }
-        // "Enemy" is vanilla's marker for mobs that are always hostile, like a zombie. A cow counts once it fights back.
-        if (!(target instanceof Enemy) && !CombatTracker.isFighting(player, target)) {
+        if (!(damage > 0.0F) || !SorceryPlayers.get(player).isSorcerer() || !CombatTracker.givesAGain(player, target, spawnerMobsCount())) {
             return 0.0F;
         }
         if (HitSplash.isStriking() || !SpecialBlows.mayGiveEnergy(player) || FocusCharge.spentInThisSwing(player)) {
@@ -215,7 +210,7 @@ public final class FocusGain {
      * "Can be an opponent" and not "is fought": the first blow of a fight comes here before the fight is open.
      */
     private static float defended(ServerPlayer player, FocusGainRules.Action action, @Nullable Entity opponent) {
-        if (opponent == null || !SorceryPlayers.get(player).isSorcerer() || !isOpponent(player, opponent)) {
+        if (opponent == null || !SorceryPlayers.get(player).isSorcerer() || !CombatTracker.canBeOpponent(player, opponent, spawnerMobsCount())) {
             return 0.0F;
         }
         return give(player, action, false);
@@ -225,14 +220,9 @@ public final class FocusGain {
     // Shared
     // =====================================================================
 
-    /**
-     * A mob, not a player, not on the exclusion tag. A mob out of a spawner counts while
-     * {@code focus.gain.spawnerMobs} is on: the Focus holds one bar at most and drains, so there is no farm to close.
-     */
-    private static boolean isOpponent(ServerPlayer player, Entity entity) {
-        return SorceryConfig.ENERGY.focusGainSpawnerMobs.get()
-            ? CombatTracker.canBeOpponentAlsoFromASpawner(player, entity)
-            : CombatTracker.canBeOpponent(player, entity);
+    /** {@code focus.gain.spawnerMobs}: the Focus holds one bar at most and drains, so there is no farm to close. */
+    private static boolean spawnerMobsCount() {
+        return SorceryConfig.ENERGY.focusGainSpawnerMobs.get();
     }
 
     private static float give(ServerPlayer player, FocusGainRules.Action action, boolean weapon) {
