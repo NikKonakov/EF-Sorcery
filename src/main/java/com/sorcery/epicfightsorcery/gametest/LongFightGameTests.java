@@ -87,6 +87,7 @@ public final class LongFightGameTests {
      * he calls for more specials. With keys at random alone he would hardly ever have one.
      */
     private static final int BLACK_FLASH_EVERY = 1200;
+    private static final double CLOSE = 1.5;
     private static final double TOO_FAR = 14.0;
     /** So far from the room of the test. */
     private static final double ASIDE = 24.0;
@@ -261,6 +262,13 @@ public final class LongFightGameTests {
             return enemy;
         }
 
+        /** Only a client carries a player to whom he runs or leaps at, so here the enemy comes to him. */
+        private void standsBeforeHim(Mob enemy) {
+            Vec3 before = player.position().add(player.getForward().multiply(1.0, 0.0, 1.0).normalize().scale(CLOSE));
+            enemy.teleportTo(before.x, middle.y, before.z);
+            enemy.setTarget(player);
+        }
+
         private void presses(ServerPlayerPatch patch) {
             if (wantsABlackFlash) {
                 if (focusUntil <= tick) {
@@ -350,6 +358,9 @@ public final class LongFightGameTests {
             if (!move.isEmpty() && !move.equals(moveBefore)) {
                 moves.merge(move, 1, Integer::sum);
                 timesItCouldBeOne += FlashGauge.isLockedBeforeThisBlow(player) && SpecialMoves.moveRunning(player).filter(now -> FlashMove.canDeliver(now, style)).isPresent() ? 1 : 0;
+                if (wantsABlackFlash) {
+                    enemies.stream().findFirst().ifPresent(this::standsBeforeHim);
+                }
             }
             moveBefore = move;
 
