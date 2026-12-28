@@ -267,6 +267,7 @@ public final class Strengthened {
         if (cast.form != null) {
             cast.form.isOver(player, cast);
         }
+        TornApart.finishes(player, cast);
     }
 
     /** Its new part, when that can still come and the Focus is enough for it. Else the late second impact, until its blow. */

@@ -99,6 +99,35 @@ public final class SpecialAims {
         }
     }
 
+    /**
+     * The uppercut: one enemy, the first in front. With Focus no tiny mob takes it from somebody bigger who is in reach behind: the fist tears the tiny ones
+     * on its way and lifts that one ({@link TornApart}).
+     */
+    public static void strikeUpwards(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        LivingEntity first = staysWithHim(patch);
+        SpecialCast cast = castOf(patch);
+        List<LivingEntity> tiny = List.of();
+        if (first != null && !cast.isForHimAlone && TornApart.mayTear(patch.getOriginal(), cast, first)) {
+            ServerPlayer player = patch.getOriginal();
+            SpecialPaths.Ahead bigger = SpecialPaths.whoIsAhead(player, patch.getYRot(), STORM_FINDS,
+                other -> !TornApart.isTiny(other) && FloorWave.isEnemyOf(player, other) && player.hasLineOfSight(other)
+                    && !cast.form.isUselessOn(patch, cast, other)).orElse(null);
+            if (bigger != null) {
+                cast.target = bigger.who();
+                tiny = TornApart.onTheWayTo(player, patch.getYRot(), bigger);
+            }
+        }
+        strikeTheSameAgain(patch, clip, phase);
+        SpecialHit hit = clip.hitOf(phase);
+        for (LivingEntity one : tiny) {
+            cast.torn.add(one);
+            SpecialBlows.during(patch, hit, SorceryConfig.BALANCE.damage(hit), null, false, () -> hit(patch, clip, phase, one));
+            if (one.isAlive()) {
+                cast.torn.remove(one); // He may not be hurt by this player.
+            }
+        }
+    }
+
     /** Whom these blows are for now. */
     @Nullable
     private static LivingEntity staysWithHim(ServerPlayerPatch patch) {

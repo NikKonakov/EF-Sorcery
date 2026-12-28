@@ -1087,6 +1087,7 @@
   "epicfight_sorcery.configuration.returnJabShare": "Return Blow: part of the Focus for a jab",
   "epicfight_sorcery.configuration.burstBlocks": "Final Blow: the burst reaches (blocks)",
   "epicfight_sorcery.configuration.burstWideBlocks": "Final Blow: width of the burst at its end (blocks)",
+  "epicfight_sorcery.configuration.tornUpToHealth": "Uppercut, Final Blow: tears mobs of up to so much health",
   "epicfight_sorcery.configuration.roomAboveBlocks": "Free room above for a part high in the air (blocks)",
   "epicfight_sorcery.configuration.lungeBlocks": "Air Kick: the lunge goes after him up to (blocks)",
   "epicfight_sorcery.configuration.vanishBlocks": "Out of a run: he comes out behind an enemy up to (blocks)",

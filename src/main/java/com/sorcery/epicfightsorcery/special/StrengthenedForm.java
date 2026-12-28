@@ -133,6 +133,11 @@ abstract class StrengthenedForm {
         return 0.0F;
     }
 
+    /** Is this tiny mob to live until the new part, which tears it apart ({@link TornApart})? Asked before a blow, and only true for the one the form is about. */
+    boolean wantsToTear(SpecialCast cast, LivingEntity target) {
+        return false;
+    }
+
     /** The blow has met nobody. Does the new part come all the same, for somebody it can reach? Then no ending of a miss begins. */
     boolean goesOnAfterAMiss(ServerPlayer player) {
         return false;

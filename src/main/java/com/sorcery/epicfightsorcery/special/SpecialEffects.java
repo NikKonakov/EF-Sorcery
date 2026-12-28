@@ -238,6 +238,13 @@ public final class SpecialEffects {
             * (1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
     }
 
+    /** Does this blow take him off the floor, and at least half as high as it would take a zombie? */
+    static boolean takesOff(LivingEntity target, SpecialHit hit) {
+        HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
+        double wanted = FightingStyleRules.liftSpeed(SorceryConfig.SPECIAL.lift(hit), target.getGravity());
+        return patch != null && wanted > 0.0 && liftSpeed(target, patch, hit) >= wanted / 2.0;
+    }
+
     /** Throws him straight up, so many blocks high whatever he weighs. */
     static void liftUp(LivingEntity target, float blocks) {
         target.setDeltaMovement(0.0, FightingStyleRules.liftSpeed(blocks, target.getGravity()), 0.0);

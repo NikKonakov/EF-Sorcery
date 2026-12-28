@@ -249,7 +249,7 @@ public final class StepInSpecials {
     static SpecialAnimation uppercut(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.RISING_UPPERCUT, 0.205F, 0.275F, UPPERCUT_MISSED, 0.715F, 1.220F).down();
         SpecialAnimation leap = struck(StruckPicture.at(UPPERCUT_ARRIVES), new SpecialAnimation(LEAP_BLEND, clip, timing, List.of(SpecialHit.RISING_UPPERCUT),
-            SpecialAims::strikeTheSameAgain, strike(timing, 0.0F, 0.180F, timing.strikes(), fist(body().toolR))));
+            SpecialAims::strikeUpwards, strike(timing, 0.0F, 0.180F, timing.strikes(), fist(body().toolR))));
         leap.addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, UPPERCUT_LANDS));
         leap.givesNoPunchUntil(UPPERCUT_LANDS);
         return offTheFloor(leap, SpecialPaths.asHighAs(SpecialPaths.fittedTo(UPPERCUT_ARRIVES, 0.78F, () -> LEAPS_FURTHER),

@@ -125,6 +125,11 @@ public final class Stuns {
         return ticks > 0 && !SpecialProtection.isSteady(target) && flinch(target, new Wanted(target, ticks, whip, goesOn));
     }
 
+    /** Has he no flinch to play, a slime for example, so that a stun only makes him stand still? */
+    public static boolean onlyStandsStill(LivingEntity target) {
+        return HeldStill.fits(target);
+    }
+
     /** Is a stun of the mod beginning for him right now? */
     public static boolean isGivenNow(LivingEntity target) {
         return wanted != null && wanted.target() == target;

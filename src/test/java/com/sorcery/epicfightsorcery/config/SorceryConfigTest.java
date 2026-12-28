@@ -469,6 +469,7 @@ class SorceryConfigTest {
         keys.put("strengthened.returnJabShare", 0.25);
         keys.put("strengthened.burstBlocks", 5.0);
         keys.put("strengthened.burstWideBlocks", 4.0);
+        keys.put("strengthened.tornUpToHealth", 4.0);
         keys.put("strengthened.roomAboveBlocks", 3.0);
         keys.put("strengthened.lungeBlocks", 7.0);
         keys.put("strengthened.vanishBlocks", 10.0);

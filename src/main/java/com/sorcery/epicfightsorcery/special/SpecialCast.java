@@ -82,6 +82,8 @@ public final class SpecialCast {
     private final List<Entity> crowd = new ArrayList<>();
     /** Whom only the rule of the last blow has kept alive: that blow kills them ({@link LastBlowKills}). */
     final Set<LivingEntity> spared = new HashSet<>();
+    /** Tiny ones whom the first blow has left half a heart, so that the new part tears them apart ({@link TornApart}). */
+    final Set<LivingEntity> torn = new HashSet<>();
     /** That last blow has landed on somebody in this tick; null in every other one. */
     @Nullable SpecialHit lastBlow;
     /** Where the body of whoever the headbutt has killed will hit the floor; null before and after. */

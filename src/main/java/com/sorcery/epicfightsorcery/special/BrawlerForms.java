@@ -137,6 +137,11 @@ final class BrawlerForms {
         private boolean landed;
 
         @Override
+        boolean wantsToTear(SpecialCast cast, LivingEntity target) {
+            return !landed;
+        }
+
+        @Override
         boolean isUselessOn(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target) {
             return !landed && !HoldStun.canBeHeld(target);
         }
@@ -161,7 +166,9 @@ final class BrawlerForms {
                 // The clip gives half a block backwards, and that is to be along the line of the fist.
                 target.lookAt(EntityAnchorArgument.Anchor.FEET, target.position().subtract(way));
             }
-            cast.waves.add(new Burst(player, target, way, pays(player, cast, price(player, cast)), delay()));
+            // From here on the burst has him, whatever becomes of the clip.
+            boolean isTorn = cast.torn.remove(target);
+            cast.waves.add(new Burst(player, target, isTorn, way, pays(player, cast, price(player, cast)), delay()));
             FightLog.note(player, target.getName().getString() + " folds over the fist. The energy goes on through him.");
             return true;
         }
@@ -176,15 +183,18 @@ final class BrawlerForms {
 
         private final ServerLevel level;
         private final LivingEntity main;
+        /** He is tiny, and the burst tears him apart ({@link TornApart}). */
+        private final boolean isTorn;
         private final Vec3 way;
         private final float paid;
         /** Where he was seen last. */
         private Vec3 place;
         private int ticksLeft;
 
-        private Burst(ServerPlayer owner, LivingEntity main, Vec3 way, float paid, int ticksLeft) {
+        private Burst(ServerPlayer owner, LivingEntity main, boolean isTorn, Vec3 way, float paid, int ticksLeft) {
             this.level = owner.serverLevel();
             this.main = main;
+            this.isTorn = isTorn;
             this.way = way;
             this.paid = paid;
             this.place = main.position();
@@ -193,6 +203,9 @@ final class BrawlerForms {
 
         @Override
         public boolean runsOn(ServerPlayer player) {
+            if (isTorn && (!player.isAlive() || player.level() != level)) {
+                TornApart.diesAlone(main);
+            }
             if (!player.isAlive()) {
                 return false;
             }
@@ -222,6 +235,9 @@ final class BrawlerForms {
             energy.isSharedBy((int) behind.stream().filter(other -> other != meant).count());
             if (heIsThere) {
                 strikes(player, energy, main, false);
+                if (isTorn) {
+                    TornApart.tears(player, main, way, false);
+                }
             }
             behind.forEach(other -> strikes(player, energy, other, true));
             SpecialFx.burstsThrough(player, place.add(0.0, main.getBbHeight() * MIDDLE, 0.0), way, SorceryConfig.STRENGTHENED.burstBlocks.get(), SorceryConfig.STRENGTHENED.burstWideBlocks.get());
@@ -420,6 +436,8 @@ final class BrawlerForms {
     static final class KicksAtTheTop extends AboutOne {
         /** How far off he may be up there: the kick finds him by itself from about two blocks and has a little more to go. */
         private static final double IS_NEAR = 4.0;
+        /** Blocks away at which a slime comes down: nothing holds one in the air, and as light as it is the blow alone would send it out of reach. */
+        private static final float SLIMES_STAY = 0.5F;
 
         /** The uppercut is itself the new part of another special, which has asked for the room and paid for both. */
         private final boolean isPaid;
@@ -431,14 +449,51 @@ final class BrawlerForms {
 
         @Override
         boolean isUselessOn(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target) {
+            if (met != null && target != met) {
+                return false; // A tiny one on the way to him ({@link TornApart}).
+            }
             ServerPlayer player = patch.getOriginal();
-            return !Stuns.canBeStunned(target) || met == null && (SpecialBlows.isGuardingAgainst(target, player) || !SpecialPaths.hasRoomAbove(player) || !SpecialPaths.hasRoomAbove(target));
+            return !Stuns.canBeStunned(target) && !fliesWithoutAFlinch(target) || met == null && (SpecialBlows.isGuardingAgainst(target, player) || !SpecialPaths.hasRoomAbove(player) || !SpecialPaths.hasRoomAbove(target));
         }
 
         @Override
         boolean mayStillCome(ServerPlayer player, SpecialCast cast) {
             // Until the impact is over he has not taken off yet.
             return !cast.struck.isEmpty() || HeavyImpact.isInTheAir(met);
+        }
+
+        @Override
+        boolean wantsToTear(SpecialCast cast, LivingEntity target) {
+            return met == null && target == cast.target;
+        }
+
+        /** A slime or a chicken has no flinch, but it flies as everybody else, and the kick meets it. */
+        private static boolean fliesWithoutAFlinch(LivingEntity target) {
+            return Stuns.onlyStandsStill(target) && SpecialEffects.takesOff(target, SpecialHit.RISING_UPPERCUT);
+        }
+
+        @Override
+        float throwsSoFar(LivingEntity target) {
+            return target == met && Stuns.onlyStandsStill(target) ? SLIMES_STAY : 0.0F;
+        }
+
+        /** Whoever has a fall to play is busy with it until the kick. A slime would be free at once, and hurt him by its touch. */
+        @Override
+        float untilTheNewPart(ServerPlayerPatch patch, SpecialCast cast, float time) {
+            if (met == null || !Stuns.onlyStandsStill(met) || !(SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation leap)) {
+                return 0.0F;
+            }
+            SpecialAnimation kick = SorcerySpecials.AIR_KICK.get();
+            return leap.clock(patch).after(BlowOutcome.HIT).secondsBetween(time, Math.max(time, StepInSpecials.UPPERCUT_AT_THE_TOP))
+                + kick.clock(patch).after(BlowOutcome.MISSED).secondsUntil(kick.phases[0].contact);
+        }
+
+        @Override
+        void beginsLate(ServerPlayerPatch patch, SpecialCast cast) {
+            // Once he flies a hold would take the flight away.
+            if (Stuns.onlyStandsStill(met) && cast.struck.stream().anyMatch(struck -> struck.target() == met)) {
+                HoldStun.halfABlow(patch.getOriginal(), met, untilTheNewPart(patch, cast, Math.max(0.0F, SpecialMoves.timeIn(patch, SpecialMoves.clipOf(cast)))));
+            }
         }
 
         @Override

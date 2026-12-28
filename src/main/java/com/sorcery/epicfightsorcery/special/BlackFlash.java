@@ -269,6 +269,8 @@ public final class BlackFlash {
         FlashMove move = FlashMove.of(hit).orElseThrow();
         float seconds = freezeSeconds();
         cast.flash = new Landed(move, target);
+        // Whoever dies of a Black Flash stays in its picture, a tiny mob too.
+        cast.torn.remove(target);
         FlashGauge.spent(player, cast.move);
         if (Boolean.TRUE.equals(cast.firstFlash)) {
             FlashStep.opens(player, Optional.of(move), seconds);

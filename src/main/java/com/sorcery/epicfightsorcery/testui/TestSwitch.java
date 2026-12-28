@@ -29,6 +29,7 @@ import com.sorcery.epicfightsorcery.special.LeapsGoOn;
 import com.sorcery.epicfightsorcery.special.RunEndings;
 import com.sorcery.epicfightsorcery.special.SeriesAnew;
 import com.sorcery.epicfightsorcery.special.Strengthened;
+import com.sorcery.epicfightsorcery.special.TornApart;
 import com.sorcery.epicfightsorcery.special.WhenFocusCounts;
 import com.sorcery.epicfightsorcery.special.ZoneGlide;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
@@ -158,7 +159,9 @@ public enum TestSwitch {
     SERIES_ANEW("seriesanew", "Series from the start", "After a special that goes on with your series the series begins again with its first hit. Off: the hit comes that would have come without it",
         player -> !SeriesAnew.isOffForTest(player), SeriesAnew::toggleForTest, SeriesAnew::isOffForTest),
     SECOND_HOOK("secondhook", "Black Flash with the second hook", "Focus pressed after the Brawler's Liver Blow brings the second hook, and with a full gauge that one is a Black Flash and takes the Focus. Off: it is an ordinary hook, and the gauge stays full",
-        player -> !BlackFlash.isSecondHookOffForTest(player), BlackFlash::toggleSecondHookForTest, BlackFlash::isSecondHookOffForTest);
+        player -> !BlackFlash.isSecondHookOffForTest(player), BlackFlash::toggleSecondHookForTest, BlackFlash::isSecondHookOffForTest),
+    TORN_APART("torn", "Tiny mobs are torn", "The Brawler's uppercut and Final Blow with Focus leave a tiny mob half a heart, and the kick in the air or the burst tears it apart. Off: it dies of the first blow, and nothing follows",
+        player -> !TornApart.isOffForTest(player), TornApart::toggleForTest, TornApart::isOffForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

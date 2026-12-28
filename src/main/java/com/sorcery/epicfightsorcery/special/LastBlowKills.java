@@ -19,6 +19,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * lands on anybody, everybody else near him whom they have spared dies with that one ({@link #takesTheOthers}); after the spinning top everybody, wherever
  * he is by then and whether it lands or not ({@link SpecialHit#takesThemFromAnywhere}).
  * <p>
+ * A tiny mob that a strengthened special is to tear apart is left alive by its first blow in the same way ({@link TornApart}).
+ * <p>
  * Only the player's own blows are held back. Fire, another player and the second impact of an earlier punch still kill in between.
  */
 final class LastBlowKills {
@@ -39,7 +41,12 @@ final class LastBlowKills {
         float damage = event.getNewDamage();
         float left = target.getHealth() + target.getAbsorptionAmount();
         SpecialCast cast = SpecialMoves.castOf(player);
-        if (SpecialBlows.hitOfBlow().filter(SpecialHit::leavesHimAlive).isPresent()) {
+        if (cast.torn.contains(target)) {
+            event.setNewDamage(Math.max(damage, left));
+        } else if (TornApart.keeps(player, cast, target)) {
+            cast.torn.add(target);
+            event.setNewDamage(SpecialRules.leavingHimAlive(damage, left));
+        } else if (SpecialBlows.hitOfBlow().filter(SpecialHit::leavesHimAlive).isPresent()) {
             float sparing = SpecialRules.leavingHimAlive(damage, left);
             if (sparing < damage) {
                 cast.spared.add(target);

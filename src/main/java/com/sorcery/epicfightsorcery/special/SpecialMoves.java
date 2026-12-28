@@ -229,6 +229,7 @@ public final class SpecialMoves {
         // From here on it waits, whatever becomes of it: a hit, a block, a miss, or a blow that breaks it off.
         SpecialCooldowns.begins(player, asked);
         SpecialMove move = Strengthened.becomes(player, asked);
+        TornApart.finishes(player, castOf(player));
         SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE);
         cast.waves.addAll(castOf(player).waves);
         cast.sentAway.addAll(castOf(player).sentAway);
@@ -382,6 +383,7 @@ public final class SpecialMoves {
         SpecialCast cast = new SpecialCast(move, SpecialCast.Part.MOVE);
         cast.waves.addAll(before.waves);
         cast.sentAway.addAll(before.sentAway);
+        cast.torn.addAll(before.torn);
         cast.nextOfTheSeries = before.nextOfTheSeries;
         return cast;
     }
@@ -444,6 +446,7 @@ public final class SpecialMoves {
         SpecialCast cast = castOf(player);
         Chasing.tick(patch);
         LastBlowKills.takesTheOthers(patch, cast);
+        TornApart.tick(patch, cast);
         KillingBlow.tick(player);
         cast.waves.removeIf(wave -> !wave.runsOn(player));
         cast.sentAway.removeIf(enemy -> !enemy.mayStillHit(player));

@@ -19,6 +19,7 @@ public final class StrengthenedConfig {
 
     public final ModConfigSpec.DoubleValue burstBlocks;
     public final ModConfigSpec.DoubleValue burstWideBlocks;
+    public final ModConfigSpec.DoubleValue tornUpToHealth;
     public final ModConfigSpec.DoubleValue roomAboveBlocks;
     public final ModConfigSpec.DoubleValue lungeBlocks;
     public final ModConfigSpec.DoubleValue vanishBlocks;
@@ -79,6 +80,10 @@ public final class StrengthenedConfig {
         burstWideBlocks = file.track(builder
             .comment("How wide it is at its far end. At the enemy it is one block wide.")
             .defineInRange("burstWideBlocks", 4.0, 1.0, 12.0));
+        tornUpToHealth = file.track(builder
+            .comment("The Brawler's Rising Uppercut and Final Blow: a mob that has no more health than this at its best, not a wounded one, is left half a heart by the",
+                "first blow, and the kick in the air or the burst tears it apart. 4 = small and middle slimes, chickens, rabbits. 0 = nobody.")
+            .defineInRange("tornUpToHealth", 4.0, 0.0, 40.0));
         roomAboveBlocks = file.track(builder
             .comment("A part high in the air needs so many free blocks above: the kick after the Brawler's Rising Uppercut above both of them,",
                 "the Powerhouse's jump onto a head, in place of his lariat, above that head, and the Trickster's long leap above himself.",

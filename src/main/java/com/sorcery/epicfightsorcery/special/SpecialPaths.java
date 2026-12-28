@@ -682,6 +682,11 @@ public final class SpecialPaths {
         return Optional.ofNullable(first(mover, start, yaw, reach, LivingEntity::isAlive));
     }
 
+    /** The nearest one in front of him who counts. */
+    static Optional<Ahead> whoIsAhead(LivingEntity mover, float yaw, double reach, Predicate<LivingEntity> counts) {
+        return Optional.ofNullable(first(mover, mover.position(), yaw, reach, other -> other.isAlive() && counts.test(other)));
+    }
+
     /** Is this one in front of that place, no further beside the line than this? */
     static Optional<Ahead> isAhead(LivingEntity who, Vec3 start, float yaw, double beside) {
         Vec3 ahead = ahead(yaw);
