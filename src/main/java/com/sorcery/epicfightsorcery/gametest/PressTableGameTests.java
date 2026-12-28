@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.LeapsGoOn;
+import com.sorcery.epicfightsorcery.special.PressNotes;
 import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -117,6 +118,7 @@ public final class PressTableGameTests {
         SpecialCooldowns.clear(fight.player);
         // As in play: the tests of the leaps switch it off.
         LeapsGoOn.switchForTest(fight.player, true);
+        PressNotes.forget(fight.player);
         FocusSignals.forget(fight.player);
         // The round before has left him in its clip.
         fight.patch.toEpicFightMode(false);
@@ -160,6 +162,7 @@ public final class PressTableGameTests {
             came = 'w';
         }
         LeapsGoOn.switchForTest(fight.player, false);
+        PressNotes.lastDifference(fight.player).ifPresent(words -> LOGGER.info("Press table, beside the rules: tap at {}{}: {}", tap - BEGINS, fullGauge ? ", full gauge" : "", words));
         fight.isOver("", true, new ArrayList<>());
         return came;
     }

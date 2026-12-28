@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.special.PressDecision.Comes;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import com.sorcery.epicfightsorcery.testui.Testers;
@@ -245,11 +246,14 @@ public final class Strengthened {
     static void tick(ServerPlayerPatch patch, SpecialCast cast, float time) {
         ServerPlayer player = patch.getOriginal();
         if (LatePress.isNew(player, cast) && cast.focusComesIn == SpecialCast.NOT_CALLED) {
+            PressDecision.Answer meant = PressNotes.meant(patch, cast, time);
+            Comes came = Comes.IT_WAITS_FOR_THE_NEXT;
             int comesIn = notTooLate(patch, cast, time, notAfterTheBlackFlash(patch, cast, time, FocusCharge.ticksUntilTheFocusComes(player)));
             boolean turns = takesAPressNow(patch, cast, time, comesIn);
             boolean joins = joinsTheBlow(player, cast, time, comesIn);
             if (WhenFocusCounts.isTooLate(player, cast, time, LatePress.at(player))) {
                 WhenFocusCounts.refuses(player, cast);
+                came = Comes.ORDINARY;
             } else if (LatePress.isForTheNextLeapToo(player, cast)) {
                 // This one has its energy already.
                 cast.goesOnToo = true;
@@ -258,11 +262,16 @@ public final class Strengthened {
                 float needed = joins ? SpecialCharge.needed(player, cast) : cast.form.needs(player, cast);
                 if (SpecialCharge.couldStillCarryEnergy(player, cast, needed)) {
                     cast.focusComesIn = comesIn;
+                    came = whatComes(player, cast, time, turns);
                     FightLog.note(player, "Focus was pressed in the middle of the special.");
-                } else if (LatePress.isRefused(player, cast)) {
-                    cast.saidTooLittle |= SpecialCharge.tellsOfTooLittle(player, needed, cast.focusGained);
+                } else {
+                    came = Comes.ORDINARY;
+                    if (LatePress.isRefused(player, cast)) {
+                        cast.saidTooLittle |= SpecialCharge.tellsOfTooLittle(player, needed, cast.focusGained);
+                    }
                 }
             }
+            PressNotes.compares(player, cast, meant, came);
         }
         cast.focusComesIn = notAfterTheBlackFlash(patch, cast, time, cast.focusComesIn);
         // A key that was down when he began may be let go meanwhile.
@@ -272,6 +281,20 @@ public final class Strengthened {
         if (cast.form != null) {
             cast.form.tick(patch, cast, time);
         }
+    }
+
+    /** For {@link PressNotes}: what a press that has just been taken will come to. */
+    private static Comes whatComes(ServerPlayer player, SpecialCast cast, float time, boolean turns) {
+        boolean isAfterItsBlow = !isBeforeItsBlow(cast, time);
+        boolean isPaid = turns && SpecialCharge.couldStillCarryEnergy(player, cast, cast.form.needs(player, cast));
+        boolean isAFlash = cast.move == SpecialMove.CHASE_OFF ? isPaid && FlashGauge.isLockedBeforeThisBlow(player)
+            : isAfterItsBlow ? makesTheSecondHookABlackFlash(player, cast) : wouldBeABlackFlash(player, cast);
+        return isAFlash ? Comes.BLACK_FLASH : !isPaid ? Comes.A_LATE_IMPACT : isAfterItsBlow ? Comes.THE_FOLLOW_UP_ALONE : Comes.STRENGTHENED;
+    }
+
+    /** For {@link PressNotes}: could a press in this moment still bring the new part, however long the Focus needs? */
+    static boolean wouldTurn(ServerPlayerPatch patch, SpecialCast cast, float time) {
+        return takesAPressNow(patch, cast, time, 0);
     }
 
     /** See {@link StrengthenedForm#isOver}. */
