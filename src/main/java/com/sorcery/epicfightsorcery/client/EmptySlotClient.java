@@ -104,6 +104,10 @@ public final class EmptySlotClient {
             FistsInBattle.tick(player);
             // Whatever ended the choice, a pick in creative mode or another mod: the server learns it here at the latest.
             tellServer(player);
+        } else {
+            // No world: whoever was in the last one would keep all of it in memory.
+            toldFor = null;
+            FistsInBattle.forget();
         }
     }
 

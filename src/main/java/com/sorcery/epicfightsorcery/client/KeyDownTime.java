@@ -5,6 +5,8 @@ import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import yesman.epicfight.api.client.input.InputManager;
 import yesman.epicfight.api.client.input.action.EpicFightInputAction;
 import yesman.epicfight.api.event.EpicFightEventHooks;
@@ -32,6 +34,13 @@ public final class KeyDownTime {
     public KeyDownTime() {
         // The same event also fires on the server when the request arrives; onCastSkill ignores that one.
         EpicFightEventHooks.Player.CAST_SKILL.registerEvent(KeyDownTime::onCastSkill);
+        NeoForge.EVENT_BUS.addListener(KeyDownTime::onLeave);
+    }
+
+    /** What the keys have left behind belongs to the world that is left. */
+    private static void onLeave(ClientPlayerNetworkEvent.LoggingOut event) {
+        EarlyPunch.forget();
+        HeldGuard.forget();
     }
 
     /** Before Epic Fight looks at its keys, once a tick ({@code mixin/client/ControlEngineMixin}). */

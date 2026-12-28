@@ -48,7 +48,12 @@ public final class HeldGuard {
      */
     @Nullable
     public static Early beforeTheKeys(ControlEngine engine, LocalPlayerPatch patch, boolean hasItsKey) {
-        if (!patch.isEpicFightMode() || Minecraft.getInstance().isPaused()) {
+        if (!patch.isEpicFightMode()) {
+            // Else the key would be there again the next time battle mode begins, and a move would come by itself.
+            forget();
+            return null;
+        }
+        if (Minecraft.getInstance().isPaused()) {
             return null;
         }
         if (patch.getHoldingSkill() instanceof GuardSkill guard) {
@@ -69,6 +74,11 @@ public final class HeldGuard {
         early = null;
         // A blow that got through has ended the block, and what he wanted before it.
         return waiting == null || patch.getEntityState().hurt() ? null : waiting;
+    }
+
+    /** Nobody wants the key any more: battle mode or the world is left ({@link KeyDownTime}). */
+    static void forget() {
+        early = null;
     }
 
     private static void tryAgain(ControlEngine engine, LocalPlayerPatch patch) {

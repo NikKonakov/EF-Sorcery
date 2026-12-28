@@ -40,6 +40,11 @@ public final class EarlyPunch {
     @Nullable
     private static Kept kept;
 
+    /** The world is left ({@link KeyDownTime}). The player who made the click would keep that whole world in memory. */
+    static void forget() {
+        kept = null;
+    }
+
     /**
      * Epic Fight has just noted a key that came too early.
      *

@@ -36,6 +36,11 @@ public final class FistsInBattle {
     private static LocalPlayer waitingFor;
     private static int waitingSlot;
 
+    /** No player is there any more. */
+    static void forget() {
+        waitingFor = null;
+    }
+
     /** Battle mode is about to begin, by the key, by a weapon in the hand or by a command. */
     public static void onBattleModeBegins(LocalPlayerPatch patch) {
         LocalPlayer player = patch.getOriginal();
