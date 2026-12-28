@@ -244,7 +244,7 @@ public final class Strengthened {
     static void tick(ServerPlayerPatch patch, SpecialCast cast, float time) {
         ServerPlayer player = patch.getOriginal();
         if (LatePress.isNew(player, cast) && cast.focusComesIn == SpecialCast.NOT_CALLED) {
-            int comesIn = notAfterItsBlow(patch, cast, time, notAfterTheBlackFlash(patch, cast, time, FocusCharge.ticksUntilTheFocusComes(player)));
+            int comesIn = notTooLate(patch, cast, time, notAfterTheBlackFlash(patch, cast, time, FocusCharge.ticksUntilTheFocusComes(player)));
             boolean turns = takesAPressNow(patch, cast, time, comesIn);
             if (WhenFocusCounts.isTooLate(player, cast, time, LatePress.at(player))) {
                 WhenFocusCounts.refuses(player, cast);
@@ -319,16 +319,19 @@ public final class Strengthened {
     }
 
     /**
-     * The same for a blow that is no Black Flash: until it lands a press counts, and where the Focus would come only after it, it comes at once. In a leap that
-     * another one follows such a press is for the next one.
+     * The same for a blow that is no Black Flash. It is the moment of the press that counts: until its blow for the special, and for as long after it as what
+     * follows can be called ({@link WhenFocusCounts#lateSeconds}). Where the Focus would come only when that is over, it comes at once. In a leap that another one
+     * follows such a press is for the next one.
      */
-    private static int notAfterItsBlow(ServerPlayerPatch patch, SpecialCast cast, float time, int comesIn) {
+    private static int notTooLate(ServerPlayerPatch patch, SpecialCast cast, float time, int comesIn) {
         ServerPlayer player = patch.getOriginal();
-        if (comesIn <= 0 || LatePress.opensTheNextLeap(player, cast) || !LatePress.mayJoinTheBlow(player, cast, time)
-                || !(SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip)) {
+        if (comesIn <= 0 || LatePress.opensTheNextLeap(player, cast)) {
             return comesIn;
         }
-        return isSoonerThan(patch, clip, time, clip.phases[clip.phases.length - 1], comesIn) ? 0 : comesIn;
+        boolean comesTooLate = LatePress.mayJoinTheBlow(player, cast, time)
+            ? SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip && isSoonerThan(patch, clip, time, clip.phases[clip.phases.length - 1], comesIn)
+            : !takesAPressNow(patch, cast, time, comesIn) && takesAPressNow(patch, cast, time, 0);
+        return comesTooLate ? 0 : comesIn;
     }
 
     /** Does this blow come before the Focus that needs so many ticks? One tick to spare: what comes in a tick is there for the blows of the next. */
@@ -379,7 +382,7 @@ public final class Strengthened {
             return stillCounts ? FocusCue.TAKEN : FocusCue.NONE;
         }
         boolean isComing = cast.focusComesIn != SpecialCast.NOT_CALLED;
-        int comesIn = notAfterItsBlow(patch, cast, time, notAfterTheBlackFlash(patch, cast, time, isComing ? cast.focusComesIn : SorceryConfig.STRENGTHENED.focusComesTicks()));
+        int comesIn = notTooLate(patch, cast, time, notAfterTheBlackFlash(patch, cast, time, isComing ? cast.focusComesIn : SorceryConfig.STRENGTHENED.focusComesTicks()));
         boolean turns = takesAPressNow(patch, cast, time, comesIn);
         boolean joins = LatePress.mayJoinTheBlow(player, cast, time + comesIn * TICK);
         if (!isComing && (LatePress.isOffForTest(player) || WhenFocusCounts.isTooLate(player, cast, time, StrengthenedForm.now(player))) || !turns && !joins) {

@@ -317,6 +317,34 @@ public final class LatePressGameTests {
         FormFight.done(helper, wrong);
     }
 
+    /**
+     * Half a second after the blow the follow-up can still be called, and it is the press that has to be in time: the Focus, which needs its quarter of a second,
+     * comes sooner then.
+     */
+    @GameTest(template = "empty")
+    public static void afterTheBlowThePressHasToBeInTimeAndNotTheFocus(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        int lateTicks = (int) Math.round(SorceryConfig.STRENGTHENED.lateSeconds.get() * 20.0);
+        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.25);
+        // The key is seen in the tick after.
+        for (int after : new int[] {1, lateTicks - 3, lateTicks + 1}) {
+            FormFight fight = fight(helper, FightingStyle.DIVERGENT);
+            int[] landedAt = {NEVER};
+            fight.starts(SpecialMove.AXE_KICK).goesOn(FormFight.TICKS, tick -> {
+                if (landedAt[0] == NEVER && !fight.losses.getFirst().isEmpty()) {
+                    landedAt[0] = tick;
+                }
+                if (landedAt[0] != NEVER && tick == landedAt[0] + after) {
+                    FocusCharge.setKeyHeld(fight.player, true);
+                }
+            });
+            boolean falls = fight.focus() < CLOSE;
+            fight.isOver("pressed " + after + " ticks after the blow, the second heel falls " + falls, landedAt[0] != NEVER && falls == after < lateTicks, wrong);
+        }
+        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.0);
+        FormFight.done(helper, wrong);
+    }
+
     /** One tap, and Focus for one leap only: this leap has it, no other one comes, and the tap does not wait for his next punch. */
     @GameTest(template = "empty")
     public static void aTapThatBringsNoLeapIsGone(GameTestHelper helper) {
