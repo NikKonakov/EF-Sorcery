@@ -320,7 +320,7 @@ public final class SpecialMoves {
             cast.saidTooLittle = !Strengthened.leavesItToTheBlackFlash(player, cast) && SpecialCharge.tellsOfTooLittle(player, needed, 0.0F);
         } else if (move == SpecialMove.CHASE_OFF && cast.withEnergy && !cast.flipsFar && !cast.laysDown) {
             FightLog.note(player, "The long rush will not follow: it needs the Focus of two leaps.");
-            cast.saidTooLittle = SpecialCharge.tellsOfTooLittle(player, Chasing.neededForTheRush(), 0.0F);
+            cast.saidTooLittle = SpecialCharge.tellsOfTooLittle(player, SpecialCharge.priceOfALeap(true, false), 0.0F);
         }
     }
 

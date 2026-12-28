@@ -284,8 +284,8 @@ final class TricksterForms {
 
         @Override
         float needs(ServerPlayer player, SpecialCast cast) {
-            return cast.touched ? Math.min(1.0F, SorceryConfig.SPECIAL.chaseLimits().focusShare() * SorceryConfig.STRENGTHENED.lateCostsTimes.get().floatValue())
-                : Chasing.neededForTheRush();
+            // The kick is over then: only the rush is left to pay for.
+            return SpecialCharge.priceOfALeap(!cast.touched, cast.touched);
         }
 
         @Override

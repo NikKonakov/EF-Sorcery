@@ -130,7 +130,7 @@ public final class SpecialBlows {
      */
     public static float focusPart(ServerPlayer player) {
         SpecialCast cast = SpecialMoves.castOf(player);
-        return isStriking(player) && cast.move != null && cast.move.isLeap() ? SpecialCharge.leapTakes(cast) : 0.0F;
+        return isStriking(player) && cast.move != null && cast.move.isLeap() ? SpecialCharge.needed(player, cast) : 0.0F;
     }
 
     /** How many times the usual price that is, for the same energy: more after a late press ({@link LatePress}). */

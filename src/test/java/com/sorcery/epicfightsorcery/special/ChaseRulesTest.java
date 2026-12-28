@@ -66,6 +66,17 @@ class ChaseRulesTest {
         assertFalse(ChaseRules.rushFollows(SpecialMove.CHASE_FORWARD, true, false, 1.0F, LIMITS));
     }
 
+    @Test
+    void aLeapHasOnePriceAndALateOneIsDearerButNeverMoreThanAFullFocus() {
+        float share = LIMITS.focusShare();
+        assertEquals(share, ChaseRules.price(false, 1.0F, LIMITS));
+        assertEquals(2.0F * share, ChaseRules.price(false, 2.0F, LIMITS));
+        assertEquals(2.0F * share, ChaseRules.price(true, 1.0F, LIMITS), "the push-off and its rush");
+        Limits dear = new Limits(3, 1, 0.6F, 40, true);
+        assertEquals(1.0F, ChaseRules.price(false, 2.0F, dear));
+        assertFalse(ChaseRules.rushFollows(SpecialMove.CHASE_OFF, true, false, 1.0F, dear), "no Focus holds two such leaps");
+    }
+
     /** Two leaps are done and one more hit has landed: the flip alone would still fit, the rush after it would not, so both begin a new chase. */
     @Test
     void thePushOffWithItsRushIsNeverTheLastLeapAfterAHit() {

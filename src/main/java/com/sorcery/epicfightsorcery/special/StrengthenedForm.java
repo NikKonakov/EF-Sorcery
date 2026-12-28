@@ -234,7 +234,7 @@ abstract class StrengthenedForm {
     static float price(ServerPlayer player, SpecialCast cast) {
         SorceryData data = SorceryPlayers.get(player);
         if (cast.move != null && cast.move.isLeap()) {
-            float share = SpecialCharge.leapTakes(cast);
+            float share = SpecialCharge.needed(player, cast);
             return SpecialRules.holds(Math.max(0.0F, data.getFocus() - cast.focusGained), share) ? share : 0.0F;
         }
         return DivergentFistRules.planSpecial(data.getStyleStep(), Math.max(0.0F, data.getFocus() - cast.focusGained), true, true,

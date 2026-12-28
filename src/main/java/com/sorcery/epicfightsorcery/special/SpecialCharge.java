@@ -40,27 +40,31 @@ public final class SpecialCharge {
 
     /** What the Focus has to hold for this special with energy, 0 to 1. */
     static float needed(ServerPlayer player, SpecialMove move) {
-        return move.isLeap() ? nextLeapNeeds(player, WhenFocusCounts.isCalledAfterTheHit(player, SpecialMoves.castOf(player)))
-            : needed(SorceryPlayers.get(player).getStyleStep(), move);
+        return move.isLeap() ? priceOfALeap(false, isTheNextLeapLate(player)) : neededForABlow(SorceryPlayers.get(player).getStyleStep());
     }
 
-    private static float needed(StyleStep step, SpecialMove move) {
-        return move.isLeap() ? SorceryConfig.SPECIAL.chaseLimits().focusShare() : DivergentFistRules.focusNeeded(step, SorceryConfig.divergentTuning());
+    /** Every special but the Trickster's leaps: what the Focus has to hold. It takes all of it then. */
+    private static float neededForABlow(StyleStep step) {
+        return DivergentFistRules.focusNeeded(step, SorceryConfig.divergentTuning());
     }
 
-    /** What the Focus has to hold for a leap that begins now. @param isLate the leap before it had hit when he called for it */
-    private static float nextLeapNeeds(ServerPlayer player, boolean isLate) {
-        return Math.min(1.0F, SorceryConfig.SPECIAL.chaseLimits().focusShare() * (isLate ? LatePress.howMuchMore() : 1.0F));
+    /**
+     * What a leap of the Trickster takes from the Focus, 0 to 1 ({@link ChaseRules#price}). Any side may ask.
+     *
+     * @param withTheRush the push off the enemy together with the long rush out of it
+     * @param isLate      he has called for it only after the blow before it had met somebody ({@link LatePress#isLate})
+     */
+    public static float priceOfALeap(boolean withTheRush, boolean isLate) {
+        return ChaseRules.price(withTheRush, isLate ? LatePress.howMuchMore() : 1.0F, SorceryConfig.SPECIAL.chaseLimits());
     }
 
-    /** The same for a special that has begun: Focus pressed since then costs more ({@link LatePress#times}). */
+    private static boolean isTheNextLeapLate(ServerPlayer player) {
+        return WhenFocusCounts.isCalledAfterTheHit(player, SpecialMoves.castOf(player));
+    }
+
+    /** The same for a special that has begun: a leap that he has called late costs more. A leap takes just that. */
     static float needed(ServerPlayer player, SpecialCast cast) {
-        return cast.move.isLeap() ? leapTakes(cast) : needed(player, cast.move);
-    }
-
-    /** What this leap of the Trickster takes from the Focus, 0 to 1. */
-    static float leapTakes(SpecialCast cast) {
-        return Math.min(1.0F, SorceryConfig.SPECIAL.chaseLimits().focusShare() * LatePress.times(cast));
+        return cast.move.isLeap() ? priceOfALeap(false, LatePress.isLate(cast)) : neededForABlow(SorceryPlayers.get(player).getStyleStep());
     }
 
     /**
@@ -71,10 +75,10 @@ public final class SpecialCharge {
     public static boolean holdsForABlackFlash(SorceryView view, @Nullable SpecialMove move) {
         if (move == null) {
             return view.inZone() && SorceryConfig.FLASH.strengthenedFree.get()
-                || SpecialRules.holds(view.focus(), DivergentFistRules.focusNeeded(view.styleStep(), SorceryConfig.divergentTuning()));
+                || SpecialRules.holds(view.focus(), neededForABlow(view.styleStep()));
         }
         // Push Off itself is never one: the long rush after it is.
-        float needed = move == SpecialMove.CHASE_OFF ? Chasing.neededForTheRush() : needed(view.styleStep(), move);
+        float needed = move.isLeap() ? priceOfALeap(move == SpecialMove.CHASE_OFF, false) : neededForABlow(view.styleStep());
         return SpecialRules.carriesEnergy(true, view.styleStep(), SorceryConfig.SPECIAL.energyFrom(), view.focus(), needed);
     }
 
@@ -102,14 +106,13 @@ public final class SpecialCharge {
 
     /** The same for any leap of the Trickster's chase: they all have one price. */
     static boolean aLeapCarriesEnergy(ServerPlayer player) {
-        return carriesEnergy(player, FocusCharge.asksEnergy(player), nextLeapNeeds(player, WhenFocusCounts.isCalledAfterTheHit(player, SpecialMoves.castOf(player))));
+        return carriesEnergy(player, FocusCharge.asksEnergy(player), priceOfALeap(false, isTheNextLeapLate(player)));
     }
 
     /** Would a leap carry energy with the energy key on? He has the step for it, and the Focus holds a leap's share. */
     static boolean aLeapCouldCarryEnergy(ServerPlayer player) {
         boolean isOn = FocusCharge.asksEnergy(player);
-        return carriesEnergy(player, true, nextLeapNeeds(player, isOn ? WhenFocusCounts.isCalledAfterTheHit(player, SpecialMoves.castOf(player))
-            : WhenFocusCounts.wouldBeCalledAfterTheHit(player, SpecialMoves.castOf(player))));
+        return carriesEnergy(player, true, priceOfALeap(false, isOn ? isTheNextLeapLate(player) : WhenFocusCounts.wouldBeCalledAfterTheHit(player, SpecialMoves.castOf(player))));
     }
 
     private static boolean carriesEnergy(ServerPlayer player, boolean keyOn, float needed) {

@@ -82,8 +82,13 @@ public final class LatePress {
      * out of it was called, that one costs more.
      */
     static float times(SpecialCast cast) {
+        return isLate(cast) ? howMuchMore() : 1.0F;
+    }
+
+    /** Has this leap the dearer price? */
+    static boolean isLate(SpecialCast cast) {
         return cast.move != null && cast.move.isLeap() && (cast.calledAfterTheHit || cast.rushIsLate
-            || cast.everyLatePressCostsMore && !cast.askedInTime && cast.move != SpecialMove.CHASE_OFF) ? howMuchMore() : 1.0F;
+            || cast.everyLatePressCostsMore && !cast.askedInTime && cast.move != SpecialMove.CHASE_OFF);
     }
 
     static float howMuchMore() {

@@ -144,6 +144,17 @@ public final class ChaseRules {
             || leap == SpecialMove.CHASE_STORM;
     }
 
+    /**
+     * What a leap takes from the Focus, 0 to 1. The one place for it: the server, the ring at the crosshair and the book's signs ask here
+     * ({@code SpecialCharge.priceOfALeap}).
+     *
+     * @param withTheRush the push off the enemy and the long rush out of it, which are two leaps: more than a full Focus, where one alone takes more than half
+     * @param times       how much dearer it is: 1, or more when he has called for it only after the blow before it had met somebody
+     */
+    public static float price(boolean withTheRush, float times, Limits limits) {
+        return withTheRush ? 2.0F * limits.focusShare() : Math.min(1.0F, limits.focusShare() * times);
+    }
+
     /** The leaps that this one is, with what follows it by itself: with Focus for both, the push off the enemy and the long rush are two. */
     public static int leapsIn(SpecialMove leap, boolean paid, float focus, Limits limits) {
         return rushFollows(leap, paid, false, focus, limits) ? 2 : 1;
@@ -157,6 +168,6 @@ public final class ChaseRules {
      * @param isLast it is the last leap of its chase
      */
     public static boolean rushFollows(SpecialMove leap, boolean paid, boolean isLast, float focus, Limits limits) {
-        return leap == SpecialMove.CHASE_OFF && paid && !isLast && SpecialRules.holds(focus - limits.focusShare(), limits.focusShare());
+        return leap == SpecialMove.CHASE_OFF && paid && !isLast && SpecialRules.holds(focus, price(true, 1.0F, limits));
     }
 }

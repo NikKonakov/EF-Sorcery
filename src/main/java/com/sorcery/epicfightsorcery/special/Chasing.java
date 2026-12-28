@@ -324,11 +324,6 @@ public final class Chasing {
         return ChaseRules.rushFollows(leap, paid, isLast, SorceryPlayers.get(player).getFocus(), SorceryConfig.SPECIAL.chaseLimits());
     }
 
-    /** What the Focus has to hold for a push-off that the long rush follows, 0 to 1. Public for the GameTests. */
-    public static float neededForTheRush() {
-        return 2.0F * SorceryConfig.SPECIAL.chaseLimits().focusShare();
-    }
-
     /**
      * Server. A leap begins. True when it is the last one of its chase, which lays the enemy down.
      *

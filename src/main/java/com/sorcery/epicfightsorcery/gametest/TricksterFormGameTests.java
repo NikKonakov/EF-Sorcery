@@ -21,6 +21,7 @@ import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.Chasing;
 import com.sorcery.epicfightsorcery.special.LeapsGoOn;
+import com.sorcery.epicfightsorcery.special.SpecialCharge;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
@@ -373,7 +374,7 @@ public final class TricksterFormGameTests {
                 // A stand-in stays where he is, so the one he kicks has to stay too, or the rush would not reach him.
                 staysNear(fight);
             });
-            float left = 1.0F - Chasing.neededForTheRush();
+            float left = 1.0F - SpecialCharge.priceOfALeap(true, false);
             fight.isOver("pressed in tick " + pressedAt + " " + seen, seen.far() == (pressedAt == 3) && seen.rushed() && fight.losses.getFirst().size() == 2
                 && Math.abs(fight.focus() - left) < CLOSE, wrong);
         }
@@ -392,7 +393,7 @@ public final class TricksterFormGameTests {
             }
             PushedOff seen = PushedOff.of(fight, tick -> { });
             fight.isOver("with the key " + key + " " + seen, !seen.far() && !seen.rushed()
-                && Math.abs(seen.tooLittle() - (key ? Chasing.neededForTheRush() : 0.0F)) < CLOSE, wrong);
+                && Math.abs(seen.tooLittle() - (key ? SpecialCharge.priceOfALeap(true, false) : 0.0F)) < CLOSE, wrong);
         }
         FormFight.done(helper, wrong);
     }
