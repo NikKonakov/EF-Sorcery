@@ -83,6 +83,8 @@ final class MovesView {
     private static final int HIT = 10;
     /** The most between two headings of one column, when there is room to spare. */
     private static final int WIDEST_GAP = 6;
+    /** The most under each special, so that a name does not touch the words of the one above. It gets the spare room first. */
+    private static final int WIDEST_AIR = 3;
     /** The icons of the specials at half their size. */
     private static final float ICON_SCALE = 0.5F;
     /** From the left of a column to its texts. */
@@ -220,10 +222,11 @@ final class MovesView {
 
     private void drawColumn(GuiGraphics graphics, List<Section> column, int x, int top) {
         int gap = gapOf(column);
+        int air = airOf(column);
         int y = top;
         for (Section section : column) {
             this.drawHead(graphics, section.head(), x, y);
-            y += heightOf(section) + gap;
+            y += heightOf(section) + air * specialsIn(List.of(section)) + gap;
         }
         eachMove(column, top, (move, at) -> {
             if (move.isHit()) {
@@ -235,17 +238,26 @@ final class MovesView {
     }
 
     private static int gapOf(List<Section> column) {
-        return Math.clamp((ROOM - heightOf(column)) / Math.max(1, column.size() - 1), 0, WIDEST_GAP);
+        return Math.clamp((ROOM - heightOf(column) - airOf(column) * specialsIn(column)) / Math.max(1, column.size() - 1), 0, WIDEST_GAP);
+    }
+
+    private static int airOf(List<Section> column) {
+        return Math.clamp((ROOM - heightOf(column)) / Math.max(1, specialsIn(column)), 0, WIDEST_AIR);
+    }
+
+    private static int specialsIn(List<Section> column) {
+        return (int) column.stream().flatMap(section -> section.moves().stream()).filter(move -> !move.isHit()).count();
     }
 
     /** @param at is told each move and where it stands */
     private static void eachMove(List<Section> column, int y, ObjIntConsumer<GuideMove> at) {
         int gap = gapOf(column);
+        int air = airOf(column);
         for (Section section : column) {
             y += HEAD;
             for (GuideMove move : section.moves()) {
                 at.accept(move, y);
-                y += heightOf(move);
+                y += heightOf(move) + (move.isHit() ? 0 : air);
             }
             y += gap;
         }
