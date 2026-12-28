@@ -72,6 +72,7 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.EntityHitResult;
@@ -674,6 +675,9 @@ public final class DefenseGameTests {
         ServerPlayer rival = TestPlayers.join(helper);
         MinecraftServer server = helper.getLevel().getServer();
         boolean before = server.isPvpAllowed();
+        // High above the walls the game builds round a test, which would stand between them, and all of it in one chunk, which is loaded.
+        ChunkPos chunk = player.chunkPosition();
+        player.setPos(chunk.getMinBlockX() + 8.5, player.getY() + 40.0, chunk.getMinBlockZ() + 5.5);
         Vec3 near = player.position().add(0.0, 0.0, 1.2);
         Vec3 beyondTheZone = player.position().add(0.0, 0.0, 3.3);
         server.setPvpAllowed(true);

@@ -185,8 +185,12 @@ public final class AirPushGameTests {
             player.setPos(floor);
             leave(patch);
 
+            // A stand-in that is asked for anew has every switch as usual again.
             patch = jumped(helper);
             player = patch.getOriginal();
+            if (!goesOn) {
+                TestSwitch.STARTED_GO_ON.flip(player);
+            }
             floor = player.position();
             player.setPos(floor.add(0.0, 6.0, 0.0));
             SkillKey.setHeld(player, false);

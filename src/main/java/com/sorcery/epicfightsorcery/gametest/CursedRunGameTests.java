@@ -194,7 +194,10 @@ public final class CursedRunGameTests {
             boolean onePress = CursedRun.isRunning(player) == (sprintOn && !dashOn);
             float forOnePress = full - SorceryPlayers.get(player).getCursedEnergy();
             SkillKey.setHeld(player, false);
+            // A sprint goes on without its key: he lets the run go.
+            player.setSprinting(false);
             ticks(player, 1);
+            player.setSprinting(true);
             player.removeData(SorceryAttachments.CURSED_RUN);
             SorceryPlayers.get(player).setCursedEnergy(full);
             // The key held, and then the dash and the dodge.
