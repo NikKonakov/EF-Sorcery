@@ -16,6 +16,7 @@ import com.sorcery.epicfightsorcery.defense.DefenseNumbers;
 import com.sorcery.epicfightsorcery.defense.DefenseState;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.defense.DodgesLeft;
+import com.sorcery.epicfightsorcery.defense.GuardZone;
 import com.sorcery.epicfightsorcery.defense.PerfectDodgeLimit;
 import com.sorcery.epicfightsorcery.defense.PerfectDodgeRules;
 import com.sorcery.epicfightsorcery.defense.PerfectDodges;
@@ -24,6 +25,7 @@ import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.Outburst;
 import com.sorcery.epicfightsorcery.energy.QuickLegs;
 import com.sorcery.epicfightsorcery.energy.Redirect;
 import com.sorcery.epicfightsorcery.energy.SkillKey;
@@ -54,14 +56,17 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -656,6 +661,41 @@ public final class DefenseGameTests {
             }
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /**
+     * An Outburst meets another player he may hurt, as the plain Zone it replaces does, beside an enemy too. With fights between players switched off, and out of
+     * its reach, it does not. Two real players: a stand-in may never hurt one.
+     */
+    @GameTest(template = "empty")
+    public static void anOutburstMeetsAnotherPlayer(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.join(helper);
+        ServerPlayer rival = TestPlayers.join(helper);
+        MinecraftServer server = helper.getLevel().getServer();
+        boolean before = server.isPvpAllowed();
+        Vec3 near = player.position().add(0.0, 0.0, 1.2);
+        Vec3 beyondTheZone = player.position().add(0.0, 0.0, 3.3);
+        server.setPvpAllowed(true);
+        rival.setPos(near);
+        boolean plain = GuardZone.met(player, 0.0F, false).contains(rival);
+        boolean atHand = GuardZone.met(player, 0.0F, true).contains(rival);
+        rival.setPos(beyondTheZone);
+        boolean plainFar = GuardZone.met(player, 0.0F, false).contains(rival);
+        boolean far = GuardZone.met(player, 0.0F, true).contains(rival);
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        zombie.setPos(near);
+        List<LivingEntity> both = GuardZone.met(player, 0.0F, true);
+        boolean besideAnEnemy = both.contains(rival) && both.contains(zombie);
+        zombie.discard();
+        rival.setPos(player.position().add(0.0, 0.0, Outburst.reach() + 1.0));
+        boolean outOfReach = GuardZone.met(player, 0.0F, true).contains(rival);
+        rival.setPos(near);
+        server.setPvpAllowed(false);
+        boolean inPeace = GuardZone.met(player, 0.0F, true).contains(rival);
+        server.setPvpAllowed(before);
+        helper.assertTrue(plain && atHand && !plainFar && far && besideAnEnemy && !outOfReach && !inPeace, "another player is met: by the Zone " + plain + ", by an Outburst " + atHand
+            + "; 3.3 blocks away by the Zone " + plainFar + ", by an Outburst " + far + ", beside an enemy " + besideAnEnemy + "; out of its reach " + outOfReach + ", with fights between players off " + inPeace);
         helper.succeed();
     }
 

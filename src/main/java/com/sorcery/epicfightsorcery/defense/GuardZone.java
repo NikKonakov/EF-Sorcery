@@ -60,16 +60,17 @@ public final class GuardZone extends ComboAttackAnimation {
             && (playing.getAnimation().get().isLinkAnimation() || playing.getElapsedTime() < zone.phases[0].contact);
     }
 
-    /** Everybody the Zone of this player meets now: enemies, or the nearest other one when there is none. */
-    private static List<LivingEntity> met(ServerPlayerPatch patch) {
-        ServerPlayer player = patch.getOriginal();
-        // With cursed energy in it the same sweep is an Outburst: further, and all round.
-        boolean outburst = StyleDefense.isOutburst(player);
+    /**
+     * Everybody the Zone of this player meets now: enemies, or the nearest other one when there is none. Public for the GameTests.
+     *
+     * @param outburst with cursed energy in it the same sweep is an Outburst: further, all round, and it meets whom {@link Outburst#meets} names
+     */
+    public static List<LivingEntity> met(ServerPlayer player, float yaw, boolean outburst) {
         double toEachSide = Math.toRadians((outburst ? Outburst.degrees() : SorceryConfig.STYLE.zoneDegrees.get()) / 2.0);
-        List<LivingEntity> there = FloorWave.inFrontOf(player, player.position(), patch.getYRot(),
+        List<LivingEntity> there = FloorWave.inFrontOf(player, player.position(), yaw,
             outburst ? Outburst.reach() : SorceryConfig.STYLE.zoneReach.get(), Math.cos(toEachSide) - ON_THE_EDGE);
-        List<LivingEntity> enemies = there.stream().filter(other -> FloorWave.isEnemyOf(player, other)).toList();
-        // The plain Zone takes the nearest other one when no enemy is there. An Outburst reaches all round and far: it takes enemies only.
+        List<LivingEntity> enemies = there.stream().filter(other -> outburst ? Outburst.meets(player, other) : FloorWave.isEnemyOf(player, other)).toList();
+        // The plain Zone takes the nearest other one when no enemy is there. An Outburst reaches all round and far: it leaves a villager or a cow alone.
         return enemies.isEmpty() && !outburst ? there.stream().limit(1).toList() : enemies;
     }
 
@@ -84,7 +85,7 @@ public final class GuardZone extends ComboAttackAnimation {
             if (!(patch instanceof ServerPlayerPatch player)) {
                 return List.of();
             }
-            List<Entity> met = List.copyOf(met(player));
+            List<Entity> met = List.copyOf(met(player.getOriginal(), player.getYRot(), StyleDefense.isOutburst(player.getOriginal())));
             if (StyleDefense.outburstLands(player.getOriginal())) {
                 SpecialFx.outburst(player.getOriginal(), met, Outburst.reach());
                 EnergyVoice.burstsOut(player.getOriginal());
