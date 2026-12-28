@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.energy;
 
+import com.sorcery.epicfightsorcery.combat.ThroughProtection;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,16 +28,7 @@ final class Prick {
     /** The same with a source of its own. */
     static boolean hurts(DamageSource source, LivingEntity target, float damage) {
         Vec3 motionBefore = target.getDeltaMovement();
-        // After any hit a mob ignores weaker damage for half a second. A prick must neither be swallowed by that time
-        // nor start it: else it would eat the player's own next punch.
-        int invulnerableBefore = target.invulnerableTime;
-        target.invulnerableTime = 0;
-        boolean hurt;
-        try {
-            hurt = target.hurt(source, damage);
-        } finally {
-            target.invulnerableTime = invulnerableBefore;
-        }
+        boolean hurt = ThroughProtection.hit(target, () -> target.hurt(source, damage));
         if (target.isAlive()) {
             target.setDeltaMovement(motionBefore);
         }

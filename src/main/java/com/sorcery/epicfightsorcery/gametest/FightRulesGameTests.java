@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.ce.StanceWindup;
 import com.sorcery.epicfightsorcery.ce.WeaponTuning;
 import com.sorcery.epicfightsorcery.combat.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
+import com.sorcery.epicfightsorcery.combat.ThroughProtection;
 import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.CeStep;
@@ -73,6 +74,35 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSources;
 public final class FightRulesGameTests {
 
     private FightRulesGameTests() {
+    }
+
+    /**
+     * A zombie has just been hit, so the game lets nothing weaker through for half a second. A weak hit through {@link ThroughProtection} hurts it
+     * all the same, and the half second goes on as if nothing had been, also when something throws out of the hit.
+     */
+    @GameTest(template = "empty")
+    public static void aHitThroughTheProtectionHurtsAndPutsItBack(GameTestHelper helper) {
+        Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        DamageSource source = zombie.damageSources().generic();
+        zombie.hurt(source, 5.0F);
+        int left = zombie.invulnerableTime;
+        float before = zombie.getHealth();
+        helper.assertTrue(left > 10 && !zombie.hurt(source, 1.0F), "the game itself lets a weaker hit through: this test shows nothing");
+
+        helper.assertTrue(ThroughProtection.hit(zombie, () -> zombie.hurt(source, 1.0F)) && zombie.getHealth() < before, "the weak hit did not hurt");
+        helper.assertTrue(zombie.invulnerableTime == left, "the half second was " + left + " ticks and is " + zombie.invulnerableTime);
+
+        boolean thrown = false;
+        try {
+            ThroughProtection.<Boolean>hit(zombie, () -> {
+                throw new IllegalStateException("another mod");
+            });
+        } catch (IllegalStateException expected) {
+            thrown = true;
+        }
+        helper.assertTrue(thrown && zombie.invulnerableTime == left, "after a hit that threw the half second is " + zombie.invulnerableTime + " ticks and not " + left);
+        zombie.discard();
+        helper.succeed();
     }
 
     /**

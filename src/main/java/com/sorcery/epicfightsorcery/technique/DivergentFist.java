@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.combat.Stuns;
+import com.sorcery.epicfightsorcery.combat.ThroughProtection;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
@@ -516,23 +517,16 @@ public final class DivergentFist {
         DamageSource source = new DamageSource(
             player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE_TYPE),
             player, player);
-        // After any hit a mob ignores weaker damage for half a second (vanilla's
-        // "invulnerable time"), and a later punch of the same combo can have landed a moment
-        // ago, or the configured delay can be shorter than that half second. Epic Fight's own
-        // attacks clear that timer around their damage and put it back
-        // (AttackAnimation.java:241-245); the energy does the same.
-        int invulnerableBefore = target.invulnerableTime;
-        target.invulnerableTime = 0;
         striking = true;
         strikingTarget = target;
         strikingDamageApplied = 0.0F;
         try {
-            return target.hurt(source, damage);
+            // A later punch of the same combo can have landed a moment ago, or the configured delay can be shorter than the half second after a hit.
+            return ThroughProtection.hit(target, () -> target.hurt(source, damage));
         } finally {
             // "finally" runs even if hurt() throws, so the flag can never stay switched on.
             striking = false;
             strikingTarget = null;
-            target.invulnerableTime = invulnerableBefore;
         }
     }
 

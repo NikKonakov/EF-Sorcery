@@ -225,11 +225,7 @@ public final class FloorWave {
         if (!target.isAlive() || patch.getCurrentlyAttackTriedEntities().contains(target) || patch.isTargetInvulnerable(target)) {
             return;
         }
-        // After any hit a mob ignores weaker damage for half a second; Epic Fight clears that for its own hits too.
-        int invulnerableBefore = target.invulnerableTime;
-        target.invulnerableTime = 0;
-        AttackResult result = patch.attack(source, target, InteractionHand.MAIN_HAND);
-        target.invulnerableTime = invulnerableBefore;
+        AttackResult result = ThroughProtection.hit(target, () -> patch.attack(source, target, InteractionHand.MAIN_HAND));
         if (result.resultType.dealtDamage()) {
             target.level().playSound(null, target.getX(), target.getY(), target.getZ(), sound, target.getSoundSource(), volume, pitch);
         }

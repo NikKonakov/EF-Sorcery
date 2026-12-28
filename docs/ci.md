@@ -266,6 +266,7 @@ These two classes cannot see how far a move travels, because a player's own clie
 
 Milestone M2 keeps its GameTests in a class of its own, `gametest/FightRulesGameTests.java`, so that two pull requests which both add a test do not edit the same lines. Its tests:
 
+- `aHitThroughTheProtectionHurtsAndPutsItBack`: a zombie that has just been hit takes a weaker hit all the same when it comes through `combat/ThroughProtection`, and his half second goes on as before, also when something throws out of the hit.
 - `cursedEnergyNumbersComeFromTheLoadedConfig`: the armor rule and the four config keys of step 2.1 reach the CE maths from the config a running server has loaded.
 - `mobsFromASpawnerAreNotOpponents`: in a running server an ordinary mob can be an opponent in a real fight, and a mob from a monster spawner or an armor stand cannot (step 2.2).
 - `aFeatIsGrantedOnceAndOpensItsStep`: a feat is granted to a player once, opens its CE step, and a Human cannot earn it (step 2.3).
