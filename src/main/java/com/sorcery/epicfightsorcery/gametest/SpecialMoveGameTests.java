@@ -418,6 +418,7 @@ public final class SpecialMoveGameTests {
             clips.add(SpecialClips.sideOf(SpecialMove.LIVER_BLOW, toTheLeft).kick());
             clips.add(SpecialClips.sideOf(SpecialMove.CARTWHEEL_KICK, toTheLeft).kick());
             clips.add(SpecialClips.sideOf(SpecialMove.BACK_KICK, toTheLeft).kick());
+            clips.add(SpecialClips.afterADodge(SpecialMove.BACK_KICK, toTheLeft).orElseThrow());
         }
         liftingClips().stream().filter(clip -> !clips.contains(clip)).forEach(clips::add);
         return clips;

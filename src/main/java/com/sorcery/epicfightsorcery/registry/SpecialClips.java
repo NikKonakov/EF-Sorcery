@@ -26,8 +26,16 @@ public final class SpecialClips {
      */
     public record Miss(AnimationAccessor<MissAnimation> clip, float from) {}
 
-    /** The clips of a blow to one side. The two sides are drawn apart, because he begins and ends in his own stance. */
-    public record Side(AnimationAccessor<SpecialAnimation> kick, Miss miss) {}
+    /**
+     * The clips of a blow to one side. The two sides are drawn apart, because he begins and ends in his own stance.
+     *
+     * @param afterADodge the drawing of the blow for the one that follows a dodge ({@code special/SideAfterDodge}); null when that is the same one
+     */
+    public record Side(AnimationAccessor<SpecialAnimation> kick, Miss miss, @Nullable AnimationAccessor<SpecialAnimation> afterADodge) {
+        public Side(AnimationAccessor<SpecialAnimation> kick, Miss miss) {
+            this(kick, miss, null);
+        }
+    }
 
     /**
      * The clips of a move.
@@ -106,6 +114,12 @@ public final class SpecialClips {
     public static Side sideOf(SpecialMove move, boolean toTheLeft) {
         Clips clips = of(move);
         return Optional.ofNullable(toTheLeft ? clips.left() : clips.right()).orElseThrow();
+    }
+
+    /** The drawing of its own for a blow to the side that follows a dodge; empty when the usual one only begins later. */
+    public static Optional<AnimationAccessor<SpecialAnimation>> afterADodge(SpecialMove move, boolean toTheLeft) {
+        Clips clips = of(move);
+        return Optional.ofNullable(toTheLeft ? clips.left() : clips.right()).map(Side::afterADodge);
     }
 
     /**

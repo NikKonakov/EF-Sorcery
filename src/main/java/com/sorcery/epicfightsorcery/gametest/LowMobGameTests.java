@@ -63,6 +63,8 @@ public final class LowMobGameTests {
     /** From the edge of one body to the edge of the other. */
     private static final double RIGHT_IN_FRONT = 0.2;
     private static final double HALF_A_PLAYER = 0.3;
+    /** The Base style's hit in the air met a zombie two blocks away: so far it is from him to the near side of that body. */
+    private static final double REACHED_BEFORE = 1.7;
     /** Into the air he goes so high; a jump is 1.25. */
     private static final double IN_A_JUMP = 1.0;
     /** The specials whose place is in the air. The elbow drop has rules of its own there ({@code AirDropGameTests}). */
@@ -203,6 +205,27 @@ public final class LowMobGameTests {
         }
         SpecialMoveGameTests.runway(helper, Blocks.AIR, RUNWAY_BLOCKS, null);
         helper.assertTrue(wrong.isEmpty(), "missed: " + String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** The Base style's hit in the air goes far down since Dec 28: whoever it met then, as far away, it still meets. */
+    @GameTest(template = "empty")
+    public static void theHitDownOutOfTheAirReachesAsFarAsItDid(GameTestHelper helper) {
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, RUNWAY_BLOCKS, null);
+        ServerPlayer player = sorcerer(helper, "sorcery_test_air_reach", FightingStyle.DIVERGENT);
+        ServerPlayerPatch patch = patchOf(helper, player);
+        Move hit = ofAHit(FightingStyle.DIVERGENT, "in the air", true, SorceryStyleHits.of(FightingStyle.DIVERGENT).air());
+        List<String> wrong = new ArrayList<>();
+        for (Mob mob : List.of(tough(put(helper, EntityType.ZOMBIE, RUNWAY)), Low.BABY_ZOMBIE.put(helper, RUNWAY), Low.SPIDER.put(helper, RUNWAY))) {
+            String who = (mob.isBaby() ? "a small " : "a ") + mob.getType().toShortString();
+            mob.setPos(RUNWAY.add(0.0, 0.0, REACHED_BEFORE + mob.getBbWidth() / 2.0));
+            if (!meets(patch, hit, mob)) {
+                wrong.add(who);
+            }
+        }
+        leave(player);
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, RUNWAY_BLOCKS, null);
+        helper.assertTrue(wrong.isEmpty(), "missed " + REACHED_BEFORE + " blocks from the body: " + String.join(", ", wrong));
         helper.succeed();
     }
 

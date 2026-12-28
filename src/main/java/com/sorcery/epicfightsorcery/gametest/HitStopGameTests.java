@@ -249,6 +249,8 @@ public final class HitStopGameTests {
         for (SpecialMove move : SpecialMove.values()) {
             clips.add(SpecialClips.firstOf(move));
             SpecialClips.leftOf(move).ifPresent(clips::add);
+            SpecialClips.afterADodge(move, false).ifPresent(clips::add);
+            SpecialClips.afterADodge(move, true).ifPresent(clips::add);
         }
         for (AssetAccessor<? extends StaticAnimation> clip : clips) {
             // Three moves begin with a stance in which nothing strikes.

@@ -17,7 +17,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 public final class ZoneGlide extends ZoneForm {
 
     /** Blocks to the enemy's middle at which the blow takes over. In the blow he goes on for as long as it takes to be at him. */
-    private static final double STRIKES_FROM = 2.1;
+    private static final double STRIKES_FROM = 2.25;
     /** The front foot in the stance, seen from him, and how wide the floor breaks under it at the stamp and at the burst. */
     private static final double FOOT_AHEAD = 0.4;
     private static final double STAMP_BREAKS = 1.0;

@@ -142,8 +142,10 @@ public final class StepInSpecials {
     /** In {@link SorcerySpecials#SPRINT_START}: the rear leg pushes him off. */
     public static final float SPRINT_PUSHES_OFF = 0.620F;
     /** In {@link SorcerySpecials#ZONE_GLIDE}: blocks to the enemy's middle at which he glides no further. In {@link SorcerySpecials#ZONE_BLOW}: the fist arrives. */
-    private static final float GLIDE_STANDS_OFF = 1.55F;
+    private static final float GLIDE_STANDS_OFF = 1.66F;
     private static final float GLIDE_BLOW_ARRIVES = 0.160F;
+    /** Blocks between him and the enemy's middle then. */
+    private static final float GLIDE_BLOW_STANDS_OFF = 1.31F;
     /** In every stance: it answers up to here, and from here it can be played once more without anything to see of it. */
     public static final float STANCE_CLOSES = 1.250F;
     public static final float STANCE_AGAIN = 0.300F;
@@ -316,7 +318,7 @@ public final class StepInSpecials {
     static SpecialAnimation zoneBlow(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.ZONE_GLIDE, 0.200F, 0.620F, 1.060F);
         return stopsAtEdges(new SpecialAnimation(0.05F, clip, timing, List.of(SpecialHit.ZONE_GLIDE), SpecialAims::strikeInTheRush,
-            strike(timing, 0.0F, 0.0F, GLIDE_BLOW_ARRIVES - 0.030F, fist(body().toolR))), SpecialPaths.endsInFront(GLIDE_BLOW_ARRIVES, 1.20F));
+            strike(timing, 0.0F, 0.0F, GLIDE_BLOW_ARRIVES - 0.030F, fist(body().toolR))), SpecialPaths.endsInFront(GLIDE_BLOW_ARRIVES, GLIDE_BLOW_STANDS_OFF));
     }
 
     /** Nobody to come out behind: he brakes, slides and stands. */

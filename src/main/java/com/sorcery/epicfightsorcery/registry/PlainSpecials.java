@@ -228,20 +228,18 @@ public final class PlainSpecials {
     }
 
     /**
-     * The two clips of the back kick to one side. The roll ends a block beside the enemy's line, with the back to him, and from there hands and leg push
+     * The clips of the back kick to one side. The roll ends a block beside the enemy's line, with the back to him, and from there hands and leg push
      * him at that one, half across the line. His player's own client moves him, and the server sees it a little late: so the box at the
      * foot is wide. After a miss the leg pulls him off his hands and he falls on his belly.
+     * Out of a dodge he comes without the roll, and that one has its own file: the same kick with the short roll of before, behind which it begins.
      *
-     * @param file of the kick; the name of the other one begins with it
+     * @param file of the kick; the names of the others begin with it
      */
     static SpecialClips.Side backKick(AnimationBuilder builder, String file, boolean toTheLeft) {
         float turns = toTheLeft ? BACK_KICK_TURNS : -BACK_KICK_TURNS;
-        AnimationAccessor<SpecialAnimation> kick = builder.nextAccessor(file, clip -> {
-            SpecialTiming timing = SpecialTiming.of(SpecialPhases.BACK_KICK, ROLLS_FROM, 0.583F, KICKED_BACK, 1.267F, 1.317F);
-            SpecialAnimation blow = stopsAtEdges(struck(StruckPicture.UP, new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.BACK_KICK), null,
-                strike(timing, 0.0F, 0.0F, timing.strikes(), JointColliderPair.of(toTheLeft ? body().legL : body().legR, WIDE_FOOT))).slipsBlows(ROLLS_FROM, ROLLS_UNTIL)),
-                SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.100F, ROLLS_UNTIL), BACK_KICK_ARRIVES, BACK_KICKS_FROM, () -> ROLLS_FURTHER));
-            TurnRound.addTo(blow, new TurnRound.Turn(1.110F, turns, 0.100F, 0.700F));
+        AnimationAccessor<SpecialAnimation> kick = builder.nextAccessor(file, clip -> backKick(clip, toTheLeft));
+        AnimationAccessor<SpecialAnimation> afterADodge = builder.nextAccessor(file + "_dodged", clip -> {
+            SpecialAnimation blow = backKick(clip, toTheLeft);
             TurnRound.maySetOutAt(blow, 0.375F);
             // He turns his back and drops onto his hands, and the leg comes.
             return blow.mayFollowADodge(new SideAfterDodge.Later(0.355F, 0.455F, BACK_KICK_ARRIVES, 1.066F, BACK_KICKS_FROM));
@@ -250,7 +248,16 @@ public final class PlainSpecials {
             // He falls first and turns on the floor.
             endsTurned(new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.BACK_KICK, 1.000F, 1.050F).down().movingOn()),
                 new TurnRound.Turn(0.930F, turns, 0.100F - KICKED_BACK, 0.700F - KICKED_BACK)));
-        return new SpecialClips.Side(kick, new SpecialClips.Miss(miss, KICKED_BACK));
+        return new SpecialClips.Side(kick, new SpecialClips.Miss(miss, KICKED_BACK), afterADodge);
+    }
+
+    private static SpecialAnimation backKick(AnimationAccessor<SpecialAnimation> clip, boolean toTheLeft) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.BACK_KICK, ROLLS_FROM, 0.583F, KICKED_BACK, 1.267F, 1.317F);
+        SpecialAnimation blow = stopsAtEdges(struck(StruckPicture.UP, new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.BACK_KICK), null,
+            strike(timing, 0.0F, 0.0F, timing.strikes(), JointColliderPair.of(toTheLeft ? body().legL : body().legR, WIDE_FOOT))).slipsBlows(ROLLS_FROM, ROLLS_UNTIL)),
+            SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(0.100F, ROLLS_UNTIL), BACK_KICK_ARRIVES, BACK_KICKS_FROM, () -> ROLLS_FURTHER));
+        TurnRound.addTo(blow, new TurnRound.Turn(1.110F, toTheLeft ? BACK_KICK_TURNS : -BACK_KICK_TURNS, 0.100F, 0.700F));
+        return blow;
     }
 
     /**

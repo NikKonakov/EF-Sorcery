@@ -11,6 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.property.MoveCoordFunctions;
 import yesman.epicfight.api.animation.property.MoveCoordFunctions.MoveCoordSetter;
@@ -67,7 +68,8 @@ public final class SideAfterDodge {
                 && other.isPickable() && SpecialPaths.isWorthAChase(patch, other) && other.distanceTo(player) <= FINDS
                 && other.position().subtract(player.position()).multiply(1.0, 0.0, 1.0).normalize().dot(looks) > BESIDE)
             .stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
-        StaticAnimation begins = (toTheLeft ? SpecialClips.leftOf(move).orElseThrow() : SpecialClips.firstOf(move)).get();
+        StaticAnimation begins = SpecialClips.afterADodge(move, toTheLeft).<StaticAnimation>map(AnimationAccessor::get)
+            .orElseGet(() -> (toTheLeft ? SpecialClips.leftOf(move).orElseThrow() : SpecialClips.firstOf(move)).get());
         if (enemy == null || !(begins instanceof SpecialAnimation clip) || clip.later() == null) {
             return new Aim(move, toTheLeft, player.getYRot(), enemy);
         }

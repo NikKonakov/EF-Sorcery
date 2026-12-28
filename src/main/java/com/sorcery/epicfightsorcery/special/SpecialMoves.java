@@ -259,6 +259,7 @@ public final class SpecialMoves {
         }
         cast.toTheLeft = toTheLeft && SpecialClips.leftOf(move).isPresent();
         if (afterADodge != null) {
+            cast.near = SpecialClips.afterADodge(move, cast.toTheLeft).orElse(cast.near);
             // He steps up to him, so the blow asks from where he is then.
             cast.target = SpecialAims.looksForOne(move) ? afterADodge.enemy() : null;
         } else if (SpecialAims.looksForOne(move)) {
@@ -722,7 +723,9 @@ public final class SpecialMoves {
      */
     public static float shorterWindUp(ServerPlayerPatch patch, SpecialAnimation clip) {
         SpecialCast cast = castOf(patch.getOriginal());
-        return cast.move == null || SpecialClips.firstOf(cast.move).get() != clip ? 0.0F : clip.comesEarlier(patch, cast.leavesOut);
+        boolean isIt = cast.move != null && (SpecialClips.firstOf(cast.move).get() == clip
+            || SpecialClips.afterADodge(cast.move, cast.toTheLeft).filter(own -> own.get() == clip).isPresent());
+        return isIt ? clip.comesEarlier(patch, cast.leavesOut) : 0.0F;
     }
 
     /** Is this clip the part of his special that is under way? */
