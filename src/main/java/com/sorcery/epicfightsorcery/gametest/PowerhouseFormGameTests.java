@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.flash.FlashTuning;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEffects;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
@@ -291,6 +292,20 @@ public final class PowerhouseFormGameTests {
         boolean[] answered = {false};
         isShotAt(gone, gone.with(EntityType.HUSK, 6.0, 0.0), 12, true, answered);
         gone.isOver("whoever shot is gone, answered " + answered[0], answered[0] && gone.focus() > 1.0F - CLOSE, wrong);
+        FormFight.done(helper, wrong);
+    }
+
+    /** Whoever has an answer for an archer fills the gauge of Black Flash with it as with nothing else. A crack that finds nobody gives nothing. */
+    @GameTest(template = "empty")
+    public static void theAnswerToAShotFillsTheGauge(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        FlashTuning tuning = SorceryConfig.FLASH.gaugeTuning();
+        for (boolean leaves : new boolean[] {false, true}) {
+            FormFight fight = fight(helper).withAnEmptyGauge();
+            isShotAt(fight, fight.with(EntityType.HUSK, 6.0, 0.0), 12, leaves, new boolean[1]);
+            float expected = leaves ? 0.0F : tuning.pieceShotAnswer() / tuning.piecesToFull();
+            fight.isOver("whoever shot is gone " + leaves + ", the gauge " + fight.gauge(), Math.abs(fight.gauge() - expected) < CLOSE, wrong);
+        }
         FormFight.done(helper, wrong);
     }
 

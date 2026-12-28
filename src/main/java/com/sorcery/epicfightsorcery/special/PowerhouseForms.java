@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
+import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.BracedSpecials;
@@ -663,7 +664,12 @@ final class PowerhouseForms {
                 StrengthenedForm.givesBack(player, paid, "Whoever shot is not there any more.");
                 return false;
             }
-            if (givesHisShare(player, shared(player, paid, shooter), shooter) || shooter instanceof Player) {
+            float health = shooter.getHealth();
+            boolean isShaken = givesHisShare(player, shared(player, paid, shooter), shooter);
+            if (shooter.getHealth() < health) {
+                FlashGauge.shotAnswered(player, shooter, SpecialMove.BRACE_ANSWER);
+            }
+            if (isShaken || shooter instanceof Player) {
                 if (canBeThrown(shooter)) {
                     Stuns.knockDown(shooter);
                 } else {

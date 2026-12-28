@@ -157,11 +157,22 @@ final class FormFight {
         return DivergentFist.waiting(player);
     }
 
-    /** So a Black Flash is ready. */
-    FormFight withAFullGauge() {
+    /** The gauge of Black Flash counts, and nothing is in it. */
+    FormFight withAnEmptyGauge() {
         SorceryPlayers.get(player).setStyleStep(StyleStep.BLACK_FLASH);
         patch.toEpicFightMode(false);
         FlashGauge.forget(player);
+        SorceryPlayers.get(player).setFlow(0.0F);
+        return this;
+    }
+
+    float gauge() {
+        return SorceryPlayers.get(player).getFlow();
+    }
+
+    /** So a Black Flash is ready. */
+    FormFight withAFullGauge() {
+        withAnEmptyGauge();
         SorceryPlayers.get(player).setFlow(1.0F);
         FlashGauge.tick(player);
         FlashGauge.tick(player);

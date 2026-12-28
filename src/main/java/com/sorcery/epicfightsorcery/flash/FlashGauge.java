@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
@@ -50,7 +51,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * <p>
  * What fills it: a bare-hand blow of battle mode that takes health from an opponent (a mob, as for the Focus: also one out
  * of a spawner, and a peaceful one only once it fights back). One swing counts once, however many enemies it meets, and a
- * special once, however many blows it has. A blow that carries energy counts like any other. A weapon fills nothing.
+ * special once, however many blows it has; the answer to a shot counts for more than any other. A blow that carries energy counts like any other. A weapon fills nothing.
  * <p>
  * It counts from the step Black Flash on ({@link #counts}).
  */
@@ -268,7 +269,8 @@ public final class FlashGauge {
                 return 0.0F;
             }
             memory.special = special;
-            return feed(player, FlashModel.Feed.SPECIAL, blow);
+            boolean answersAShot = SpecialBlows.hitOfBlow().filter(SpecialHit.COUNTER_SHOT::equals).isPresent();
+            return feed(player, answersAShot ? FlashModel.Feed.SHOT_ANSWER : FlashModel.Feed.SPECIAL, blow);
         }
         if (memory.hitAt == now || FED_IN_SWING.isDone(player)) {
             return 0.0F;
@@ -301,6 +303,20 @@ public final class FlashGauge {
      */
     public static float defended(ServerPlayer player) {
         return counts(player) && isBareHand(player.getMainHandItem()) ? feed(player, FlashModel.Feed.DEFENCE, "") : 0.0F;
+    }
+
+    /**
+     * His answer has reached whoever shot at him from far away without a blow of his own: the crack in the floor. A special counts once, this way too.
+     *
+     * @return how much the gauge grew, 0 to 1
+     */
+    public static float shotAnswered(ServerPlayer player, LivingEntity shooter, SpecialMove by) {
+        Memory memory = memoryOf(player);
+        if (!counts(player) || !isBareHand(player.getMainHandItem()) || !isOpponent(player, shooter) || memory.special == by) {
+            return 0.0F;
+        }
+        memory.special = by;
+        return feed(player, FlashModel.Feed.SHOT_ANSWER, "special " + by.id());
     }
 
     /**

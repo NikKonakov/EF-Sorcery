@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
 import com.sorcery.epicfightsorcery.flash.FlashModel;
+import com.sorcery.epicfightsorcery.flash.FlashTuning;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
@@ -323,6 +324,31 @@ public final class ShotAnswerGameTests {
         Run late = withAFullGauge(helper, StyleStep.BLACK_FLASH, true, FlashModel.lockTicks(SorceryConfig.FLASH.gaugeTuning()) - 10);
         check("the lock nearly over", late.lunged && !late.hooked && !late.wasABlackFlash && late.taken() > 0.0F && late.focus() < 0.002F, late, wrong);
         succeed(helper, wrong);
+    }
+
+    /** The lunge that lands fills the gauge of Black Flash as no other blow does; when he only slips, nothing does. */
+    @GameTest(template = "empty")
+    public static void theLungeAtAShooterFillsTheGauge(GameTestHelper helper) {
+        SpecialMoveGameTests.runway(helper, Blocks.STONE, LONG, null);
+        List<String> wrong = new ArrayList<>();
+        FlashTuning tuning = SorceryConfig.FLASH.gaugeTuning();
+        Run lunge = withAnEmptyGauge(new Run(helper, StyleStep.BLACK_FLASH).shooterAt(8.0, 0.0));
+        check("the lunge, the gauge " + lunge.gaugeLeft, lunge.lunged && lunge.taken() > 0.0F
+            && Math.abs(lunge.gaugeLeft - tuning.pieceShotAnswer() / tuning.piecesToFull()) < 0.001F, lunge, wrong);
+        Run slip = withAnEmptyGauge(new Run(helper, StyleStep.BLACK_FLASH));
+        check("a dispenser, the gauge " + slip.gaugeLeft, slip.slipped && slip.gaugeLeft == 0.0F, slip, wrong);
+        succeed(helper, wrong);
+    }
+
+    private static Run withAnEmptyGauge(Run run) {
+        run.patch.toEpicFightMode(false);
+        FlashGauge.forget(run.player);
+        SorceryPlayers.get(run.player).setFlow(0.0F);
+        run.play(0.5);
+        run.gaugeLeft = SorceryPlayers.get(run.player).getFlow();
+        run.patch.toVanillaMode(false);
+        FlashGauge.forget(run.player);
+        return run;
     }
 
     /** @param lockedFor ticks for which the gauge has been full already */
