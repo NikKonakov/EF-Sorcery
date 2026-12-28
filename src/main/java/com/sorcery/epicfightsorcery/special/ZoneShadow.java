@@ -26,7 +26,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * there again, takes one long step and strikes from the floor up. It is for that one enemy alone: everybody else he goes past. The blow can be blocked, parried and
  * dodged, and when it lands it is the next Black Flash.
  * <p>
- * With nobody to pick, without Focus and outside the Zone the key gives the leaps it always gives. When the picked one dies in the stance, the next one is picked,
+ * With nobody to pick, with Focus and outside the Zone the key gives the leaps it always gives. When the picked one dies in the stance, the next one is picked,
  * and with nobody left he stands up and nothing is taken. What it shares with the other moves of the Zone is in {@link ZoneForm}.
  * <p>
  * Server only, but for the questions of the client at its end; how he is moved is in {@link ShadowWay}, the times are in {@link ZoneShadowRules}.
@@ -49,7 +49,7 @@ public final class ZoneShadow extends ZoneForm {
     private boolean strikes;
 
     private ZoneShadow() {
-        super(SpecialPhases.ZONE_SHADOW, UNTIL_THE_BLOW, ZoneShadowRules.LEAP_STILL_RUNS, SorcerySpecials.ZONE_SHADOW);
+        super(SpecialPhases.ZONE_SHADOW, UNTIL_THE_BLOW, SorcerySpecials.ZONE_SHADOW);
     }
 
     /** For {@code testui/TestSwitch}. */
@@ -61,13 +61,13 @@ public final class ZoneShadow extends ZoneForm {
         OFF_FOR_TEST.toggle(player);
     }
 
-    /** Would the leap out of a run be this one now, if it had Focus? */
+    /** Would the leap out of a run without Focus be this one now? */
     static boolean comes(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         return !isOffForTest(player) && isInALongEnoughZone(player, SpecialPhases.ZONE_SHADOW, UNTIL_THE_BLOW) && ShadowWay.whom(patch).isPresent();
     }
 
-    /** The form of this special, when it is this one, or can still become it with Focus pressed right after the special key. */
+    /** The form of this special without Focus, when it is this one. */
     static Optional<StrengthenedForm> of(ServerPlayerPatch patch, SpecialCast cast) {
         return cast.move == SpecialMove.CHASE_START && cast.outOfARun && comes(patch) ? Optional.of(new ZoneShadow()) : Optional.empty();
     }
@@ -75,12 +75,6 @@ public final class ZoneShadow extends ZoneForm {
     @Override
     String words() {
         return "he picks one enemy and is gone, in place of the leap";
-    }
-
-    @Override
-    boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
-        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-        return super.isInTime(player, cast, beforeTheLastBlow) && patch != null && ShadowWay.whom(patch).isPresent();
     }
 
     @Override
@@ -151,7 +145,7 @@ public final class ZoneShadow extends ZoneForm {
     // For the client
     // =====================================================================
 
-    /** The player's own client, for what the screen says: a press on the run with Focus would be this one, when somebody is there to be picked. */
+    /** The player's own client, for what the screen says: a press on the run without Focus would be this one, when somebody is there to be picked. */
     public static boolean isShown(Player player) {
         return isShown(player, FightingStyle.FOLDING, TestSwitch.ZONE_SHADOW, SpecialPhases.ZONE_SHADOW, UNTIL_THE_BLOW);
     }

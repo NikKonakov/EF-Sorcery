@@ -73,7 +73,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The Black Flash in the game. While his gauge is full and locked, the next blow of a delivering move ({@link FlashMove}) that has its energy
- * ({@link Strengthened#hasEnergyForABlackFlash}; it takes nothing from the Focus) and takes health is one ({@link FlashStep} says when the very first one comes, which asks no gauge), and only the first enemy that blow meets gets it. What it does is decided by {@link FlashStrike}; in the order in which it is seen:
+ * ({@link Strengthened#hasEnergyForABlackFlash}, which also names those that need none; it takes nothing from the Focus) and takes health is one ({@link FlashStep} says when the very first one comes, which asks no gauge), and only the first enemy that blow meets gets it. What it does is decided by {@link FlashStrike}; in the order in which it is seen:
  * <ol>
  *   <li>{@link #lands}: the gauge is spent, the energy goes in with the fist, the rests of his dash and his specials are over, the Zone
  *       is on its way ({@link Zone}), and the

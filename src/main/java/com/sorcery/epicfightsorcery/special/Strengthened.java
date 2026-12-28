@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import com.sorcery.epicfightsorcery.testui.Testers;
 import java.util.List;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -54,6 +55,7 @@ public final class Strengthened {
         ServerPlayer player = patch.getOriginal();
         return move.isLeap() && Chasing.isThereOnlyWithFocus(player) || !isOffForTest(player) && switch (move) {
             case AIR_LARIAT -> PowerhouseForms.jumpsOntoAHead(player);
+            // In the Zone these two are another move without Focus as well, so it has to be known from the start which of the two he wants.
             case SLIDE -> ZoneGlide.comes(patch) || VanishingForms.SprintsThrough.isSomebodyAhead(patch);
             case CHASE_START -> SpecialPress.situation(patch) == SpecialRules.Situation.RUNNING && (ZoneShadow.comes(patch) || LongLeap.whom(patch).isPresent());
             case CHASE_STOMP -> StompPath.placeHeLooksAt(patch).isPresent();
@@ -78,12 +80,20 @@ public final class Strengthened {
         ServerPlayer player = patch.getOriginal();
         LatePress.begins(player, cast);
         cast.everyLatePressCostsMore = WhenFocusCounts.isOffForTest(player);
-        cast.form = cast.move == null || isOffForTest(player) ? null
-            : ZoneGlide.of(patch, cast).or(() -> ZoneShadow.of(patch, cast)).or(() -> BaseForms.of(cast.move)).or(() -> BrawlerForms.of(player, cast.move)).or(() -> PowerhouseForms.of(cast)).or(() -> TricksterForms.of(player, cast.move)).orElse(null);
+        cast.form = cast.move == null ? null : ofTheZone(patch, cast).or(() -> isOffForTest(player) ? Optional.empty() : withFocus(player, cast)).orElse(null);
         if (cast.form != null) {
             cast.form.on = cast.withEnergy;
             cast.form.takesOver(patch, cast);
         }
+    }
+
+    /** The ordinary special is another one in the Zone. With Focus, and also when that is only on its way, it is the strengthened one of everywhere. */
+    private static Optional<StrengthenedForm> ofTheZone(ServerPlayerPatch patch, SpecialCast cast) {
+        return cast.askedInTime ? Optional.empty() : ZoneGlide.of(patch, cast).or(() -> ZoneShadow.of(patch, cast));
+    }
+
+    private static Optional<StrengthenedForm> withFocus(ServerPlayer player, SpecialCast cast) {
+        return BaseForms.of(cast.move).or(() -> BrawlerForms.of(player, cast.move)).or(() -> PowerhouseForms.of(cast)).or(() -> TricksterForms.of(player, cast.move));
     }
 
     /** For {@code testui/TestSwitch}: the specials of this tester get no new part with Focus. */
@@ -134,12 +144,12 @@ public final class Strengthened {
 
     /**
      * Only a strengthened special is a Black Flash (the author: "not just an ordinary move"), but for the answer out of a stance that waits for a blow: there
-     * he has spent his strength already, and it comes by itself. Everywhere else Focus counts here for as long as it still counts for the
+     * he has spent his strength already, and it comes by itself, and for the moves of the Zone ({@link ZoneForm}). Everywhere else Focus counts here for as long as it still counts for the
      * blow itself; pressed after that blow it brings what follows, and a blow that follows is no Black Flash, but for the second Liver Blow
      * ({@link #makesTheSecondHookABlackFlash}). The long rush is there only because of its energy.
      */
     static boolean hasEnergyForABlackFlash(ServerPlayer player, SpecialCast cast) {
-        return BlackFlash.comesWithoutFocusForTest(player) || cast.answersACaughtBlow || cast.move != null && cast.move.waitsForABlow() || cast.withEnergy && (cast.part == SpecialCast.Part.RUSH || !cast.energyCameAfterTheBlow);
+        return BlackFlash.comesWithoutFocusForTest(player) || cast.answersACaughtBlow || cast.form != null && cast.form.isABlackFlashWithoutFocus() || cast.move != null && cast.move.waitsForABlow() || cast.withEnergy && (cast.part == SpecialCast.Part.RUSH || !cast.energyCameAfterTheBlow);
     }
 
     /**
@@ -235,9 +245,9 @@ public final class Strengthened {
     static void tick(ServerPlayerPatch patch, SpecialCast cast, float time) {
         ServerPlayer player = patch.getOriginal();
         if (LatePress.isNew(player, cast) && cast.focusComesIn == SpecialCast.NOT_CALLED) {
-            int comesIn = notTooLateForTheForm(patch, cast, time, notAfterTheBlackFlash(patch, cast, time, FocusCharge.ticksUntilTheFocusComes(player)));
+            int comesIn = notAfterTheBlackFlash(patch, cast, time, FocusCharge.ticksUntilTheFocusComes(player));
             boolean turns = takesAPressNow(patch, cast, time, comesIn);
-            if (isTooLate(player, cast, time, LatePress.at(player), turns)) {
+            if (WhenFocusCounts.isTooLate(player, cast, time, LatePress.at(player))) {
                 WhenFocusCounts.refuses(player, cast);
             } else if (LatePress.isForTheNextLeapToo(player, cast)) {
                 // This one has its energy already.
@@ -309,16 +319,6 @@ public final class Strengthened {
         return true;
     }
 
-    /** A press that is in time is not lost because the Focus needs a moment: for a form with a time of its own it comes at once then. @return the ticks it really takes */
-    private static int notTooLateForTheForm(ServerPlayerPatch patch, SpecialCast cast, float time, int comesIn) {
-        return comesIn > 0 && cast.form != null && cast.form.hasItsOwnTime() && !takesAPressNow(patch, cast, time, comesIn) && takesAPressNow(patch, cast, time, 0) ? 0 : comesIn;
-    }
-
-    /** @param turns the press would still make it a strengthened one */
-    private static boolean isTooLate(ServerPlayer player, SpecialCast cast, float time, long pressedAt, boolean turns) {
-        return !(turns && cast.form.hasItsOwnTime()) && WhenFocusCounts.isTooLate(player, cast, time, pressedAt);
-    }
-
     /** Could the Focus still make the special that runs a strengthened one? @param comesIn ticks until it is there */
     private static boolean takesAPressNow(ServerPlayerPatch patch, SpecialCast cast, float time, int comesIn) {
         return cast.form != null && !cast.form.on && isInTime(patch, cast, time, comesIn);
@@ -362,10 +362,10 @@ public final class Strengthened {
             return stillCounts ? FocusCue.TAKEN : FocusCue.NONE;
         }
         boolean isComing = cast.focusComesIn != SpecialCast.NOT_CALLED;
-        int comesIn = notTooLateForTheForm(patch, cast, time, notAfterTheBlackFlash(patch, cast, time, isComing ? cast.focusComesIn : SorceryConfig.STRENGTHENED.focusComesTicks()));
+        int comesIn = notAfterTheBlackFlash(patch, cast, time, isComing ? cast.focusComesIn : SorceryConfig.STRENGTHENED.focusComesTicks());
         boolean turns = takesAPressNow(patch, cast, time, comesIn);
         boolean joins = LatePress.mayJoinTheBlow(player, cast, time + comesIn * TICK);
-        if (!isComing && (LatePress.isOffForTest(player) || isTooLate(player, cast, time, StrengthenedForm.now(player), turns)) || !turns && !joins) {
+        if (!isComing && (LatePress.isOffForTest(player) || WhenFocusCounts.isTooLate(player, cast, time, StrengthenedForm.now(player))) || !turns && !joins) {
             return FocusCue.NONE;
         }
         return FocusCue.of(true, isComing, SpecialCharge.couldStillCarryEnergy(player, cast, turns ? cast.form.needs(player, cast) : SpecialCharge.needed(player, cast)));

@@ -857,7 +857,6 @@ final class ClientCheckStory {
         nextBlackFlashIsReady();
         meets(A_GLIDE_AWAY);
         check.run("remembers his health", this::remember);
-        check.hold(ChargeKey.CHARGE);
         check.hold(GAME.options.keyUp);
         check.hold(GAME.options.keySprint);
         check.pause(6);
@@ -874,7 +873,6 @@ final class ClientCheckStory {
         check.pictures("zone-glide-glides");
         check.until("the hit of zone-glide", 3 * SECOND, this::isStruck);
         burst("zone-glide-strikes");
-        check.letGo(ChargeKey.CHARGE);
         check.pause(3 * SECOND);
     }
 
@@ -890,7 +888,6 @@ final class ClientCheckStory {
         check.command("sorcery style " + FightingStyle.FOLDING.commandWord());
         meets(A_SHADOW_AWAY);
         check.run("remembers his health", this::remember);
-        check.hold(ChargeKey.CHARGE);
         check.hold(GAME.options.keyUp);
         check.hold(GAME.options.keySprint);
         check.pause(6);
@@ -907,7 +904,6 @@ final class ClientCheckStory {
         check.pictures("zone-shadow-on-his-way");
         check.until("the hit of zone-shadow", 2 * SECOND, this::isStruck);
         burst("zone-shadow-strikes");
-        check.letGo(ChargeKey.CHARGE);
         check.pause(3 * SECOND);
         check.command("sorcery style " + FightingStyle.STEP_IN.commandWord());
     }

@@ -54,4 +54,11 @@ class ZoneGlideRulesTest {
         assertEquals(3.0F, ZoneGlideRules.turned(0.0F, 3.0F, 4.0F), 0.001F);
         assertEquals(10.0F, ZoneGlideRules.turned(10.0F, 90.0F, 0.0F), 0.001F);
     }
+
+    @Test
+    void onlyTheGlideItselfGoesFurther() {
+        assertEquals(0.6F, ZoneGlideRules.stretched(0.6F, ZoneGlideRules.BURSTS, 20.0), 0.001F, "the way into the stance");
+        assertEquals(20.0F, ZoneGlideRules.stretched(ZoneGlideRules.DRAWN_BLOCKS, ZoneGlideRules.ENDS, 20.0), 0.001F, "the glide");
+        assertEquals(ZoneGlideRules.DRAWN_BLOCKS, ZoneGlideRules.stretched(ZoneGlideRules.DRAWN_BLOCKS, ZoneGlideRules.ENDS, ZoneGlideRules.DRAWN_BLOCKS), 0.001F, "as drawn");
+    }
 }

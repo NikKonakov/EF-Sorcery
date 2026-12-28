@@ -86,11 +86,6 @@ abstract class StrengthenedForm {
         return beforeTheLastBlow;
     }
 
-    /** Does {@link #isInTime} alone say until when a press counts, and not the start that every slow move has ({@link WhenFocusCounts})? */
-    boolean hasItsOwnTime() {
-        return false;
-    }
-
     /**
      * Would the new part do nothing to him, as to a golem that nothing holds or throws? Asked just before the blow takes his health: then the form
      * steps back, and the blow carries the energy as it does without a form.
@@ -164,6 +159,11 @@ abstract class StrengthenedForm {
 
     /** No clip of it plays any more: it is over, or something has broken it off. */
     void isOver(ServerPlayer player, SpecialCast cast) {}
+
+    /** Is its blow a Black Flash at a full gauge although it has no energy? Only the moves of the Zone ({@link ZoneForm}). */
+    boolean isABlackFlashWithoutFocus() {
+        return false;
+    }
 
     /** Has its new part nothing to do with the blow of this move that could be a Black Flash? Then it comes with a full gauge too. */
     boolean comesBesideABlackFlash() {

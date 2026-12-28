@@ -12,18 +12,18 @@ import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.testui.Testers;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * What a style's special out of a run becomes in the Zone, with Focus: a stance in which he charges for long, and then one blow that is the next Black Flash and so
+ * What a style's ordinary special out of a run becomes in the Zone: a stance in which he charges for long, and then one blow that is the next Black Flash and so
  * lengthens the Zone. {@link ZoneGlide} is the Brawler's and {@link ZoneShadow} the Trickster's. The same for all of them:
  * <ul>
+ *   <li>It asks for no Focus and takes none (the author, playing: "it works when the attack is not strengthened"). With Focus the key gives the strengthened special
+ *       that it gives everywhere. So unlike every other special its blow is a Black Flash without Focus too, when the next one is ready.</li>
  *   <li>In the Zone the player can rely on it: the next Black Flash need not be ready yet, it goes on getting ready in the stance. A blow that is none all the same
- *       carries the energy of every special, as a late second impact. Only when the Zone would be over before the blow the ordinary special comes.</li>
- *   <li>Focus pressed a moment after the special key makes it of the ordinary special, as long as that one is still a run.</li>
+ *       is an ordinary one. Only when the Zone would be over before the blow the special of outside the Zone comes.</li>
  *   <li>In the stance everything breaks him off, and that is its risk. So the Zone's clock stands meanwhile, but only for a stance that ends in the blow: one that
  *       is broken off has cost its time.</li>
  * </ul>
@@ -32,29 +32,22 @@ public abstract class ZoneForm extends StrengthenedForm {
 
     /** Testers whose Zone runs on in the stance. */
     private static final Testers CLOCK_RUNS_FOR_TEST = new Testers();
-    /** Seconds of blending out of the first steps of the ordinary special. */
-    private static final float TURNS_BLEND = 0.05F;
 
     private final SpecialPhases phases;
     private final float untilTheBlow;
-    private final float stillRuns;
     private final AnimationAccessor<? extends ZoneStanceAnimation> stance;
 
     /** He stands and charges. */
     boolean stands = true;
     private boolean theZoneWaits;
     private int stoodTicks;
-    /** The game time at which a late press has made it of the ordinary special. */
-    private long turnedAt = Long.MIN_VALUE;
 
     /**
      * @param untilTheBlow seconds after its attack until the blow has landed, and a tick or two for the connection
-     * @param stillRuns    seconds in the clip of the ordinary special until which that one can still turn into this
      */
-    ZoneForm(SpecialPhases phases, float untilTheBlow, float stillRuns, AnimationAccessor<? extends ZoneStanceAnimation> stance) {
+    ZoneForm(SpecialPhases phases, float untilTheBlow, AnimationAccessor<? extends ZoneStanceAnimation> stance) {
         this.phases = phases;
         this.untilTheBlow = untilTheBlow;
-        this.stillRuns = stillRuns;
         this.stance = stance;
     }
 
@@ -98,9 +91,6 @@ public abstract class ZoneForm extends StrengthenedForm {
 
     @Override
     final void takesOver(ServerPlayerPatch patch, SpecialCast cast) {
-        if (!on) {
-            return;
-        }
         clip = stance;
         cast.part = SpecialCast.Part.NEW;
         begins(patch, cast);
@@ -116,31 +106,9 @@ public abstract class ZoneForm extends StrengthenedForm {
         FightLog.note(player, "In the Zone: " + words() + "." + (theZoneWaits ? " The Zone waits." : ""));
     }
 
-    /** Two keys are seldom pressed in the same moment. As long as the ordinary special is still a run, the Focus makes this one of it. */
     @Override
-    boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
-        return !on && cast.part == SpecialCast.Part.MOVE && timeWhenItComes(player, cast) <= stillRuns && isInALongEnoughZone(player, phases, untilTheBlow);
-    }
-
-    @Override
-    final boolean hasItsOwnTime() {
+    final boolean isABlackFlashWithoutFocus() {
         return true;
-    }
-
-    @Override
-    final void isPressedLate(ServerPlayerPatch patch, SpecialCast cast) {
-        ServerPlayer player = patch.getOriginal();
-        turnedAt = now(player);
-        begins(patch, cast);
-        plays(patch, cast, stance, TURNS_BLEND);
-        player.setSprinting(false);
-        theZoneStands(player);
-    }
-
-    /** A blow that is no Black Flash, because the next one was not ready yet or the Zone has had all of its own: it carries the energy as every special does. */
-    @Override
-    final boolean isUselessOn(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target) {
-        return !BlackFlash.isLandingOn(patch.getOriginal(), target);
     }
 
     /** Its blow has not come yet. */
@@ -151,8 +119,7 @@ public abstract class ZoneForm extends StrengthenedForm {
 
     @Override
     final void tick(ServerPlayerPatch patch, SpecialCast cast, float time) {
-        // In the tick in which the ordinary special has turned into it, the time is still the one of that.
-        if (cast.part != SpecialCast.Part.NEW || turnedAt == now(patch.getOriginal())) {
+        if (cast.part != SpecialCast.Part.NEW) {
             return;
         }
         if (stands) {

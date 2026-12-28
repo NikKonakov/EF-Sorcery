@@ -116,7 +116,7 @@ public final class FlashMovesSign {
             .register();
     }
 
-    /** The special out of a run that is another one in the Zone, if he has the Focus ({@link ZoneGlide}, {@link ZoneShadow}); null when his is not, or outside the Zone. */
+    /** The special out of a run that is another one in the Zone ({@link ZoneGlide}, {@link ZoneShadow}); null when his is not, or outside the Zone. */
     @Nullable
     private static SpecialMove changedByTheZone() {
         LocalPlayer player = Minecraft.getInstance().player;
@@ -146,9 +146,6 @@ public final class FlashMovesSign {
         List<Row> rows = new ArrayList<>();
         SpecialMove inTheZone = changedByTheZone();
         if (inTheZone != null) {
-            if (!isThere() && !hasFocusFor(inTheZone)) {
-                rows.add(new Row(null, Component.translatable("ui.epicfight_sorcery.flash_moves.needs_focus"), true));
-            }
             // On this list these two mean what the Zone makes of them: outside it they are none.
             rows.add(new Row(inTheZone, Component.translatable("ui.epicfight_sorcery.flash_moves." + (inTheZone == SpecialMove.SLIDE ? "zone_glide" : "zone_shadow"))));
             if (!isThere()) {
@@ -175,6 +172,11 @@ public final class FlashMovesSign {
     private static SpecialMove moveOf(Row row, @Nullable LocalPlayerPatch patch) {
         return row.move() == null || patch == null ? row.move()
             : SpecialPress.moveShown(patch, HeldKeys.now()).filter(move -> move.strikesAs() == row.move()).orElse(row.move());
+    }
+
+    /** These two stand on the list only for what the Zone makes of them without Focus. The line goes dark while a press gives the strengthened special. */
+    private static boolean isOfTheZone(@Nullable SpecialMove move) {
+        return move == SpecialMove.SLIDE || move == SpecialMove.CHASE_START;
     }
 
     private static boolean hasFocusFor(@Nullable SpecialMove move) {
@@ -213,7 +215,7 @@ public final class FlashMovesSign {
             Row row = rows.get(i);
             List<FormattedCharSequence> lines = font.split(row.name(), room);
             int height = heightOf(lines.size(), font);
-            boolean ready = sample || row.isNotice() || hasFocusFor(moveOf(row, patch));
+            boolean ready = sample || row.isNotice() || (isOfTheZone(row.move()) ? patch != null && !FlashReady.isStrengthenedNow(patch.getOriginal(), row.move()) : hasFocusFor(moveOf(row, patch)));
             boolean lit = sample ? i == 0 : ready && !row.isNotice() && patch != null && isLit(row, patch);
             if (lit) {
                 graphics.fill(0, top, size.width(), top + height, GROUND);
@@ -268,7 +270,7 @@ public final class FlashMovesSign {
             return FightingStyleEffects.isInTheLastHit(patch);
         }
         ChaseRules.Held held = HeldKeys.now();
-        return !StyleDefense.takesTheSpecialKey(patch) && SpecialPress.moveNow(patch, held).isPresent()
+        return !StyleDefense.takesTheSpecialKey(patch) && (!isOfTheZone(row.move()) || FlashReady.iconInTheZone(patch.getOriginal(), row.move()).isPresent()) && SpecialPress.moveNow(patch, held).isPresent()
             && SpecialPress.moveShown(patch, held).map(SpecialMove::strikesAs).filter(row.move()::equals).isPresent();
     }
 }

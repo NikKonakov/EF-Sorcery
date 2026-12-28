@@ -42,12 +42,12 @@ public enum SpecialPhases {
     /** The slide with Focus: into the sprinter's start, the run up to where he is gone, and the stop when nobody is there any more. */
     VANISHING_SPRINT("vanishingSprint", new Lengths(0.62F, 0.30F, 0.92F, 0.92F, 0.92F)),
     /**
-     * The slide with Focus in the Zone ({@link ZoneGlide}). From the press to the burst, of which only the stance is made longer or shorter;
+     * The slide without Focus in the Zone ({@link ZoneGlide}). From the press to the burst, of which only the stance is made longer or shorter;
      * the glide up to the blow; and the endlags of the blow.
      */
     ZONE_GLIDE("zoneGlide", new Lengths(1.60F, 0.80F, 0.44F, 0.80F, 1.30F)),
     /**
-     * The Trickster's leap out of a run with Focus in the Zone ({@link ZoneShadow}). From the press until he is gone, of which only the stance is made longer or
+     * The Trickster's leap out of a run without Focus in the Zone ({@link ZoneShadow}). From the press until he is gone, of which only the stance is made longer or
      * shorter; the time in which he is gone; and the endlags of the blow.
      */
     ZONE_SHADOW("zoneShadow", new Lengths(2.50F, 0.50F, 0.60F, 0.90F, 1.70F)),

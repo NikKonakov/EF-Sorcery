@@ -15,7 +15,7 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * What the screen of a player with a full gauge says about his Focus: a special is a Black Flash only with its energy, unless it is the answer out of a
- * stance ({@link SpecialMove#waitsForABlow}). The server decides
+ * stance ({@link SpecialMove#waitsForABlow}) or a move of the Zone ({@link #iconInTheZone}). The server decides
  * ({@code special/Strengthened.hasEnergyForABlackFlash}); this goes by what it has told.
  */
 public final class FlashReady {
@@ -27,18 +27,27 @@ public final class FlashReady {
     }
 
     /**
-     * On the run in the Zone the special with Focus is another one ({@link ZoneGlide}, {@link ZoneShadow}), and the Focus is there: then the screen shows that one in
-     * place of the ordinary one. Empty when it is not.
+     * On the run in the Zone the special without Focus is another one ({@link ZoneGlide}, {@link ZoneShadow}): then the screen shows that one in place of the usual
+     * one. Empty when it is not, and while a press gives the strengthened special ({@link #isStrengthenedNow}).
      */
     public static Optional<ResourceLocation> iconInTheZone(Player player, SpecialMove move) {
         ResourceLocation icon = move == SpecialMove.SLIDE && ZoneGlide.isShown(player) ? SpecialIcons.zoneGlide()
             : move == SpecialMove.CHASE_START && ZoneShadow.isShownWithSomebody(player) ? SpecialIcons.zoneShadow() : null;
-        return Optional.ofNullable(icon).filter(there -> hasFocusFor(player, move));
+        return Optional.ofNullable(icon).filter(there -> !isStrengthenedNow(player, move));
     }
 
-    /** There is enough Focus for it, and the energy key is on: a press of the special key now would bring it. */
+    /** The energy key is on and the Focus is enough: a press of the special key now gives the strengthened one. */
+    public static boolean isStrengthenedNow(Player player, SpecialMove move) {
+        return isKeyOn(player) && SpecialCharge.holdsForABlackFlash(SorceryPlayers.view(player), move);
+    }
+
+    /** There is enough Focus for it, and the energy key is on, or it needs none: a press of the special key now would bring it. */
     static boolean comesNow(Player player, SpecialMove move) {
-        return hasFocusFor(player, move) && (comesWithoutFocus(player, move) || player.getData(SorceryAttachments.FOCUS_SIGNS).isKeyOn());
+        return iconInTheZone(player, move).isPresent() || hasFocusFor(player, move) && (comesWithoutFocus(player, move) || isKeyOn(player));
+    }
+
+    private static boolean isKeyOn(Player player) {
+        return player.getData(SorceryAttachments.FOCUS_SIGNS).isKeyOn();
     }
 
     private static boolean comesWithoutFocus(Player player, SpecialMove move) {

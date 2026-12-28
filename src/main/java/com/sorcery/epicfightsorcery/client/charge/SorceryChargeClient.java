@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -29,7 +30,8 @@ public final class SorceryChargeClient {
 
     public SorceryChargeClient(IEventBus modEventBus) {
         modEventBus.addListener(SorceryChargeClient::registerKeys);
-        NeoForge.EVENT_BUS.addListener(SorceryChargeClient::onClientTick);
+        // Before Epic Fight sends the skills of this tick: of two keys pressed at once the server has to hear of this one first.
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, SorceryChargeClient::onClientTick);
     }
 
     private static void registerKeys(RegisterKeyMappingsEvent event) {

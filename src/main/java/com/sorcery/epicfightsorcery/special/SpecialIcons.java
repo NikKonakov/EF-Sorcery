@@ -29,12 +29,12 @@ public final class SpecialIcons {
         };
     }
 
-    /** The icon of the glide that the slide with Focus is in the state after a Black Flash ({@link ZoneGlide}). */
+    /** The icon of the glide that the slide without Focus is in the state after a Black Flash ({@link ZoneGlide}). */
     public static ResourceLocation zoneGlide() {
         return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "textures/gui/skills/weapon_innate/with_focus/zone_glide.png");
     }
 
-    /** The icon of what the Trickster's leap out of a run with Focus is in that state ({@link ZoneShadow}). */
+    /** The icon of what the Trickster's leap out of a run without Focus is in that state ({@link ZoneShadow}). */
     public static ResourceLocation zoneShadow() {
         return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "textures/gui/skills/weapon_innate/with_focus/zone_shadow.png");
     }

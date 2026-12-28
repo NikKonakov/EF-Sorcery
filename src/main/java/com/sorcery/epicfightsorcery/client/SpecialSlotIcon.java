@@ -36,7 +36,7 @@ import yesman.epicfight.skill.SkillContainer;
  * <p>
  * While the gauge of Black Flash is locked, a special that would be one stands in a frame of black and red.
  * <p>
- * In the state after a Black Flash the Brawler's special on the run shows its glide in place of the slide, as long as the Focus is enough for it.
+ * In the state after a Black Flash the special on the run shows what the Zone makes of it, unless the energy key is on ({@link FlashReady#iconInTheZone}).
  * <p>
  * While he blocks, the key is the Zone and no special, and so is the slot ({@link #drawZone}).
  */

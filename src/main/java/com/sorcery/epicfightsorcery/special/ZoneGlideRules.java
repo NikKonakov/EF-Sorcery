@@ -18,11 +18,21 @@ public final class ZoneGlideRules {
     static final StancePace STANCE = new StancePace(STANDS_FROM, STANDS_UNTIL, BURSTS);
     /** The last picture of the glide. */
     public static final float ENDS = 2.350F;
+    /** Blocks between these two moments, as drawn. How many it really is says {@code strengthened.glideBlocks}. */
+    public static final float DRAWN_BLOCKS = 10.38F;
     /** The last picture in which the blow may still take over by itself, a tick and a hair before the clip would be over. */
     public static final float STRIKES_AT_LAST = ENDS - 0.053F;
 
-    /** Until this moment of the clip of the slide he still runs: his left foot lets go of the floor right after it. */
-    static final float SLIDE_STILL_RUNS = 0.500F;
+    /**
+     * How far the glide takes him between two moments of the clip: from the burst on longer or shorter steps than drawn, in the same time.
+     *
+     * @param drawn  blocks as drawn
+     * @param until  the later moment, in seconds
+     * @param blocks the whole way from the burst to the last picture
+     */
+    static float stretched(float drawn, float until, double blocks) {
+        return until <= BURSTS ? drawn : (float) (drawn * blocks / DRAWN_BLOCKS);
+    }
 
     /**
      * The yaw of the body a tick later, in degrees.

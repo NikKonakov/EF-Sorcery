@@ -14,8 +14,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The Brawler's special out of a run in the Zone (the author, Dec 27): he stops, stamps, charges in a stance, bursts forward off the front leg and glides over the
- * floor. The player steers him meanwhile, and the fist at the end is the next Black Flash: it closes the gap that the one before has opened. Without Focus, and
- * outside the Zone, the key gives the slide or the vanishing sprint. What it shares with the other moves of the Zone is in {@link ZoneForm}.
+ * floor. The player steers him meanwhile, and the fist at the end is the next Black Flash: it closes the gap that the one before has opened. With Focus the key gives
+ * the slide or the vanishing sprint of everywhere, and outside the Zone too. What it shares with the other moves of the Zone is in {@link ZoneForm}.
  * <p>
  * Server only; how he is drawn, turned and moved is in {@link GlideAnimation} and {@link SpecialPaths#glidesUpTo}, the times in {@link ZoneGlideRules}.
  */
@@ -36,7 +36,7 @@ public final class ZoneGlide extends ZoneForm {
     private boolean strikes;
 
     private ZoneGlide() {
-        super(SpecialPhases.ZONE_GLIDE, UNTIL_THE_BLOW, ZoneGlideRules.SLIDE_STILL_RUNS, SorcerySpecials.ZONE_GLIDE);
+        super(SpecialPhases.ZONE_GLIDE, UNTIL_THE_BLOW, SorcerySpecials.ZONE_GLIDE);
     }
 
     /** For {@code testui/TestSwitch}. */
@@ -48,18 +48,18 @@ public final class ZoneGlide extends ZoneForm {
         OFF_FOR_TEST.toggle(player);
     }
 
-    /** Would the slide be this one now, if it had Focus? Everywhere in the Zone (the author, playing: "the glide in the Zone does not work", it was the plain slide). */
+    /** Would the slide without Focus be this one now? Everywhere in the Zone (the author, playing: "the glide in the Zone does not work", it was the plain slide). */
     static boolean comes(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         return !isOffForTest(player) && isInALongEnoughZone(player, SpecialPhases.ZONE_GLIDE, UNTIL_THE_BLOW);
     }
 
-    /** The player's own client, for what the screen says: a press on the run with Focus would be this one. */
+    /** The player's own client, for what the screen says: a press on the run without Focus would be this one. */
     public static boolean isShown(Player player) {
         return isShown(player, FightingStyle.STEP_IN, TestSwitch.ZONE_GLIDE, SpecialPhases.ZONE_GLIDE, UNTIL_THE_BLOW);
     }
 
-    /** The form of this special, when it is this one, or can still become it with Focus pressed right after the special key. */
+    /** The form of this special without Focus, when it is this one. */
     static Optional<StrengthenedForm> of(ServerPlayerPatch patch, SpecialCast cast) {
         return cast.move == SpecialMove.SLIDE && comes(patch) ? Optional.of(new ZoneGlide()) : Optional.empty();
     }

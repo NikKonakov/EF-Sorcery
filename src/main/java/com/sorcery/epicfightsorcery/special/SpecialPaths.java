@@ -353,7 +353,7 @@ public final class SpecialPaths {
     }
 
     /**
-     * The way of a glide the player steers: as fast as drawn, and up to the first one ahead of where he faces now, wherever that one has gone meanwhile. There he
+     * The way of the glide that the player steers ({@link ZoneGlide}): as far as set, and up to the first one ahead of where he faces now, wherever that one has gone meanwhile. There he
      * waits for the blow. He glides through nobody.
      *
      * @param standOff blocks between him and that one's middle then
@@ -361,7 +361,7 @@ public final class SpecialPaths {
     public static MoveCoordSetter glidesUpTo(float standOff) {
         MoveCoordSetter ticks = tickByTick((clip, patch, from, to) -> {
             LivingEntity mover = patch.getOriginal();
-            float blocks = drawn(clip, from, to);
+            float blocks = ZoneGlideRules.stretched(drawn(clip, from, to), to, SorceryConfig.STRENGTHENED.glideBlocks.get());
             double room = distanceToFirst(mover, mover.position(), patch.getYRot(), Math.max(0.0F, blocks) + standOff + 1.0, other -> true) - standOff;
             return (float) Math.min(blocks, Math.max(0.0, room));
         });

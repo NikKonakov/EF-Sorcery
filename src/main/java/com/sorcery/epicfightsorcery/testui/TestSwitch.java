@@ -146,7 +146,7 @@ public enum TestSwitch {
         player -> !KneeBlows.isOffForTest(player), KneeBlows::toggleForTest, KneeBlows::isOffForTest),
     SOFT_LANDING("softlanding", "Soft landing", "The height of your own cursed jump does not hurt when you come down. A fall to a lower place still does. Off: it hurts as any fall",
         CursedJumpFall::isOn, CursedJumpFall::turnForTest, CursedJumpFall::isTurnedForTest),
-    ZONE_GLIDE("glide", "Zone glide", "In the Zone, with Focus, the Brawler's special out of a run is a stance and a long glide, and its blow is the next Black Flash when that is ready. Off: the slide or the vanishing sprint, as outside the Zone",
+    ZONE_GLIDE("glide", "Zone glide", "In the Zone, without Focus, the Brawler's special out of a run is a stance and a long glide, and its blow is the next Black Flash when that is ready. With Focus, or off: the slide or the vanishing sprint, as outside the Zone",
         player -> !ZoneGlide.isOffForTest(player), ZoneGlide::toggleForTest, ZoneGlide::isOffForTest),
     ZONE_WAITS("glidezone", "Zone waits in the stance", "While the Brawler or the Trickster charges for his special of the Zone, that loses no time. A stance that is broken off gives nothing. Off: the time runs",
         player -> !ZoneForm.doesTheClockRunForTest(player), ZoneForm::toggleClockForTest, ZoneForm::doesTheClockRunForTest),
@@ -172,9 +172,9 @@ public enum TestSwitch {
         ZoneAtOnce::isOnForTest, ZoneAtOnce::toggleForTest),
     /** The state after a Black Flash. */
     ZONE_ENDLESS("zoneendless", "Zone without end", "You are in the Zone without a Black Flash, it does not end, and the next Black Flash is always "
-        + "ready. A special still needs Focus to be one. Off: a Black Flash opens it, and it runs out",
+        + "ready. A special still needs Focus to be one, but for the moves of the Zone. Off: a Black Flash opens it, and it runs out",
         ZoneForTest::isOn, ZoneForTest::toggle),
-    ZONE_SHADOW("shadow", "Zone shadow", "In the Zone, with Focus, the Trickster's special out of a run picks one enemy, charges in a low stance, is gone and strikes right in front of him: the next Black Flash when that is ready. Off: the leap, as outside the Zone",
+    ZONE_SHADOW("shadow", "Zone shadow", "In the Zone, without Focus, the Trickster's special out of a run picks one enemy, charges in a low stance, is gone and strikes right in front of him: the next Black Flash when that is ready. With Focus, or off: the leap, as outside the Zone",
         player -> !ZoneShadow.isOffForTest(player), ZoneShadow::toggleForTest, ZoneShadow::isOffForTest);
 
     /** The meters that never run out, in the order a player reads them. */

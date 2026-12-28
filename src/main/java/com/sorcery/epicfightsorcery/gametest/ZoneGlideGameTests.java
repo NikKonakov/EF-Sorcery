@@ -88,38 +88,42 @@ public final class ZoneGlideGameTests {
         }
     }
 
-    /** The whole move: with the Zone's clock standing in the stance, and the blow of it lands as the next Black Flash, wherever on the way the enemy stands. */
+    /** The whole move, without Focus: with the Zone's clock standing in the stance, and the blow of it lands as the next Black Flash, wherever on the way the enemy stands. */
     @GameTest(template = "empty")
     public static void inTheZoneItIsAGlideAndTheNextBlackFlash(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        for (double ahead : new double[] {3.0, 7.0, 11.0}) {
+        for (double ahead : new double[] {3.0, 7.0, 11.0, 15.0}) {
             Try one = new Try(helper).isInTheZone();
             one.fight.with(EntityType.HUSK, ahead, 0.0);
+            float focus = one.fight.focus();
             one.hasRun().presses(WIND_UP + 30, () -> { });
             boolean waited = one.zoneAtThePress - one.zoneAtTheBurst <= 1;
             one.ends("an enemy " + ahead + " blocks ahead", one.glidesAt != ZoneRun.NEVER && Math.abs(one.burstsAt - WIND_UP) <= 2 && one.strikesAt > one.burstsAt && waited && one.flashes == 2
-                && one.zoneAtTheEnd > one.zoneAtThePress && !one.fight.losses.getFirst().isEmpty() && one.fight.focus() > 0.0F, wrong);
+                && one.zoneAtTheEnd > one.zoneAtThePress && !one.fight.losses.getFirst().isEmpty() && one.fight.focus() >= focus, wrong);
         }
         FormFight.done(helper, wrong);
     }
 
     /**
      * In the Zone he can rely on it: also right after the Black Flash before, when the Zone has had all of its own, and out of the end of a jump on the run. The next
-     * one goes on getting ready in the stance, and a fist that is none all the same is a blow with the energy of every special, for its price.
+     * one goes on getting ready in the stance, and a fist that is none all the same is an ordinary blow. It takes no Focus.
      */
     @GameTest(template = "empty")
     public static void inTheZoneItNeedsNoBlackFlashThatIsReady(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        for (String what : new String[] {"right after a Black Flash", "a second later", "a full Zone", "out of a hop"}) {
+        for (String what : new String[] {"right after a Black Flash", "a second later", "a full Zone", "out of a hop", "no Focus at all", "the energy key down, too little Focus"}) {
             Try one = new Try(helper).isInTheZone();
             one.fight.with(EntityType.HUSK, 7.0, 0.0);
-            boolean isOne = what.equals("a second later") || what.equals("out of a hop");
+            boolean isOne = what.equals("a second later") || what.equals("out of a hop") || what.contains("Focus");
             if (what.equals("a full Zone")) {
                 for (int more = 0; more < 10 && !Zone.isFull(one.fight.player); more++) {
                     Zone.flashLanded(one.fight.player, Optional.of(FlashMove.FINAL_BLOW), 0.0F);
                 }
             } else if (what.equals("out of a hop")) {
                 one.outOfAHop = true;
+            } else if (what.contains("Focus")) {
+                one.withFocus = what.startsWith("the energy key");
+                SorceryPlayers.get(one.fight.player).setFocus(0.0F);
             } else {
                 FlashGauge.spent(one.fight.player, null);
             }
@@ -132,32 +136,33 @@ public final class ZoneGlideGameTests {
             one.hasRun().presses(WIND_UP + 30, () -> { });
             boolean landed = !one.fight.losses.getFirst().isEmpty() && one.glidesAt != ZoneRun.NEVER && !one.slides && !one.vanishes;
             // Right after one it hangs on the way whether the next is ready in time, so there only the glide itself is asked for.
-            boolean asExpected = isOne ? one.flashes == before + 1 : !what.equals("a full Zone") || one.flashes == before && one.fight.focus() < focus;
+            boolean asExpected = isOne ? one.flashes == before + 1 : !what.equals("a full Zone") || one.flashes == before && one.fight.focus() >= focus;
             one.ends(what + ", " + before + " flashes before", landed && asExpected, wrong);
         }
         FormFight.done(helper, wrong);
     }
 
-    /** The author taps the energy key and does not hold it. A tap a moment after the special key still makes the glide of the slide; once he has thrown himself down it is too late. */
+    /** Which of the two he gets is known from the press on: a tap of the energy key after the special key changes nothing any more. */
     @GameTest(template = "empty")
-    public static void aTapOfTheEnergyKeyAMomentLaterMakesItTheGlideToo(GameTestHelper helper) {
+    public static void aTapOfTheEnergyKeyInItChangesNothing(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        for (int late : new int[] {2, 8, 14}) {
+        for (int late : new int[] {2, 14, WIND_UP + 4}) {
             Try one = new Try(helper).isInTheZone();
             one.fight.with(EntityType.HUSK, 11.0, 0.0);
             one.focusAt = late;
-            one.hasRun().presses(WIND_UP + 36, () -> { });
-            boolean glides = one.slides && one.glidesAt >= late && one.glidesAt <= late + 1 && one.burstsAt != ZoneRun.NEVER && one.flashes == 2;
-            one.ends("a tap " + late + " ticks after the special", late < 14 ? glides : one.slides && one.glidesAt == ZoneRun.NEVER, wrong);
+            float focus = one.fight.focus();
+            one.hasRun().presses(WIND_UP + 30, () -> { });
+            one.ends("a tap " + late + " ticks after the special", !one.slides && !one.vanishes && Math.abs(one.burstsAt - WIND_UP) <= 2 && one.flashes == 2
+                && one.fight.focus() >= focus, wrong);
         }
         FormFight.done(helper, wrong);
     }
 
-    /** Outside the Zone, when it is about to end, and with the switch off, the key gives what it gave before. */
+    /** With Focus, outside the Zone, when it is about to end, and with the switch off, the key gives what it gave before. */
     @GameTest(template = "empty")
     public static void everywhereElseTheKeyGivesWhatItGaveBefore(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        for (String what : new String[] {"outside the Zone", "about to end", "switched off", "no Focus"}) {
+        for (String what : new String[] {"outside the Zone", "about to end", "switched off", "with Focus"}) {
             Try one = new Try(helper);
             if (!what.equals("outside the Zone")) {
                 one.inTheZone();
@@ -169,8 +174,8 @@ public final class ZoneGlideGameTests {
                 }
             } else if (what.equals("switched off")) {
                 TestSwitch.ZONE_GLIDE.flip(one.fight.player);
-            } else if (what.equals("no Focus")) {
-                SorceryPlayers.get(one.fight.player).setFocus(0.0F);
+            } else {
+                one.withFocus = what.equals("with Focus");
             }
             one.hasRun().presses(12, () -> { });
             if (what.equals("switched off")) {
@@ -181,23 +186,25 @@ public final class ZoneGlideGameTests {
         FormFight.done(helper, wrong);
     }
 
-    /** With the energy key pressed together with the special it waits for the Focus, as the vanishing sprint does. */
+    /** Both keys at once are the strengthened special too, although the Focus is there only a moment later: the glide does not begin meanwhile. */
     @GameTest(template = "empty")
-    public static void pressedTogetherWithTheFocusItWaitsForIt(GameTestHelper helper) {
+    public static void pressedTogetherWithTheFocusItIsTheStrengthenedOne(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         Try one = new Try(helper).isInTheZone();
-        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.25);
         TestPlayers.letTheEnergyKeyGo(one.fight.player);
-        one.hasRun().presses(12, () -> { });
-        one.ends("both keys at once", Math.abs(one.glidesAt - 5) <= 1 && !one.slides && !one.vanishes, wrong);
-        // The same with a tap after the special: the Focus comes a quarter of a second later, or at once where that would be too late.
-        for (int late : new int[] {2, 8}) {
-            Try tapped = new Try(helper).isInTheZone();
-            tapped.focusAt = late;
-            tapped.hasRun().presses(16, () -> { });
-            tapped.ends("a tap " + late + " ticks after the special", tapped.slides && tapped.glidesAt >= late && tapped.glidesAt <= late + 6, wrong);
+        one.withFocus = true;
+        int[] tick = {0};
+        int[] begins = {ZoneRun.NEVER};
+        try {
+            SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.25);
+            one.hasRun().presses(12, () -> {
+                tick[0]++;
+                begins[0] = begins[0] == ZoneRun.NEVER && (one.slides || one.vanishes) ? tick[0] : begins[0];
+            });
+        } finally {
+            SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.0);
         }
-        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.0);
+        one.ends("both keys at once, begins at " + begins[0], one.glidesAt == ZoneRun.NEVER && begins[0] >= 4, wrong);
         FormFight.done(helper, wrong);
     }
 
@@ -241,6 +248,32 @@ public final class ZoneGlideGameTests {
             double ahead = one.fight.player.getZ() - SpecialMoveGameTests.RUNWAY.z;
             one.ends(steers ? "he looks aside" : "he looks ahead", one.strikesAt != ZoneRun.NEVER && ahead > 7.0 && one.sharpestTurn <= limit + 0.01
                 && (steers ? Math.abs(one.turned - look) < 1.0F && aside > 1.5 : aside < 0.2), wrong);
+        }
+        FormFight.done(helper, wrong);
+    }
+
+    /** The glide goes as far as it is set, and lasts as long. */
+    @GameTest(template = "empty")
+    public static void heGlidesAsFarAsSet(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        double usual = SorceryConfig.STRENGTHENED.glideBlocks.get();
+        double[] went = new double[2];
+        int[] strikes = new int[2];
+        double[] set = {8.0, 14.0};
+        try {
+            for (int which = 0; which < set.length; which++) {
+                SorceryConfig.STRENGTHENED.glideBlocks.set(set[which]);
+                Try one = new Try(helper).isInTheZone().hasRun();
+                one.presses(WIND_UP + 26, () -> { });
+                went[which] = one.fight.player.getZ() - SpecialMoveGameTests.RUNWAY.z;
+                strikes[which] = one.strikesAt;
+                one.ends("set to " + set[which], one.strikesAt != ZoneRun.NEVER, wrong);
+            }
+        } finally {
+            SorceryConfig.STRENGTHENED.glideBlocks.set(usual);
+        }
+        if (Math.abs(went[1] - went[0] - (set[1] - set[0])) > 1.0 || strikes[0] != strikes[1]) {
+            wrong.add("he went " + went[0] + " and " + went[1] + " blocks and struck at tick " + strikes[0] + " and " + strikes[1]);
         }
         FormFight.done(helper, wrong);
     }

@@ -19,9 +19,6 @@ public final class ZoneShadowRules {
     /** The last picture. It is drawn on a little further, for a server that is late. */
     static final float ENDS = 2.560F;
 
-    /** Until this moment of the clip of the ordinary leap he still runs: right after it he crouches for the jump. */
-    static final float LEAP_STILL_RUNS = 0.400F;
-
     // Seconds in the clip of the way.
     /** For so long he is gone. The clip is longer, for the same reason. */
     public static final float IS_GONE_FOR = 0.500F;

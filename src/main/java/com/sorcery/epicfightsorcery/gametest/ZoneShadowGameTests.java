@@ -6,7 +6,6 @@ import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.plays;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
@@ -149,9 +148,9 @@ public final class ZoneShadowGameTests {
         FormFight.done(helper, wrong);
     }
 
-    /** He can rely on it: also when the next Black Flash is not ready, and then the blow has the energy of every special, for its price. */
+    /** He can rely on it: also when the next Black Flash is not ready, and then it is an ordinary blow. It takes no Focus. */
     @GameTest(template = "empty")
-    public static void withoutABlackFlashThatIsReadyItIsAHeavyBlow(GameTestHelper helper) {
+    public static void withoutABlackFlashThatIsReadyItIsAnOrdinaryBlow(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         Try one = new Try(helper).isInTheZone();
         one.fight.with(EntityType.HUSK, 8.0, 0.0);
@@ -162,31 +161,30 @@ public final class ZoneShadowGameTests {
         float focus = one.fight.focus();
         one.runs();
         one.presses(WIND_UP + GONE + THE_REST, () -> { });
-        one.ends("a full Zone, " + before + " flashes before", one.cameAsItShould() && one.hasHit(0) && one.flashes == before && one.fight.focus() < focus, wrong);
+        one.ends("a full Zone, " + before + " flashes before", one.cameAsItShould() && one.hasHit(0) && one.flashes == before && one.fight.focus() >= focus, wrong);
         FormFight.done(helper, wrong);
     }
 
-    /** A tap of the energy key a moment after the special key still makes it of the leap, as long as he runs. Once he crouches for the jump it is too late. */
+    /** Which of the two he gets is known from the press on: a tap of the energy key after the special key changes nothing any more. */
     @GameTest(template = "empty")
-    public static void aTapOfTheEnergyKeyAMomentLaterMakesItOfTheLeap(GameTestHelper helper) {
+    public static void aTapOfTheEnergyKeyInItChangesNothing(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        for (int late : new int[] {2, 6, 12}) {
+        for (int late : new int[] {2, 12}) {
             Try one = new Try(helper).isInTheZone();
             one.fight.with(EntityType.HUSK, 12.0, 0.0);
             one.focusAt = late;
             one.runs();
-            one.presses(late < 12 ? late + WIND_UP + GONE + THE_REST : 20, () -> { });
-            boolean turned = one.leaps && one.standsAt >= late && one.standsAt <= late + 1 && one.goneAt != ZoneRun.NEVER && one.hasHit(0) && one.flashes == 2;
-            one.ends("a tap " + late + " ticks after the special", late < 12 ? turned : one.leaps && one.standsAt == ZoneRun.NEVER, wrong);
+            one.presses(WIND_UP + GONE + THE_REST, () -> { });
+            one.ends("a tap " + late + " ticks after the special", one.cameAsItShould() && one.hasHit(0) && one.flashes == 2, wrong);
         }
         FormFight.done(helper, wrong);
     }
 
-    /** Outside the Zone, when it is about to end, without Focus and with the switch off he leaps as before. */
+    /** Outside the Zone, when it is about to end, with Focus and with the switch off he leaps as before. */
     @GameTest(template = "empty")
     public static void everywhereElseHeLeaps(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        for (String what : new String[] {"outside the Zone", "about to end", "switched off", "no Focus"}) {
+        for (String what : new String[] {"outside the Zone", "about to end", "switched off", "with Focus"}) {
             Try one = new Try(helper);
             if (!what.equals("outside the Zone")) {
                 one.inTheZone();
@@ -198,8 +196,8 @@ public final class ZoneShadowGameTests {
                 }
             } else if (what.equals("switched off")) {
                 TestSwitch.ZONE_SHADOW.flip(one.fight.player);
-            } else if (what.equals("no Focus")) {
-                SorceryPlayers.get(one.fight.player).setFocus(0.0F);
+            } else {
+                one.withFocus = what.equals("with Focus");
             }
             one.runs();
             one.presses(12, () -> { });
@@ -211,7 +209,7 @@ public final class ZoneShadowGameTests {
         FormFight.done(helper, wrong);
     }
 
-    /** Focus and special pressed together in the last bit of a jump on the run: the Focus takes a moment, and that must not swallow the press. */
+    /** Pressed in the last bit of a jump on the run. */
     @GameTest(template = "empty")
     public static void outOfTheEndOfAJumpItComesToo(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -224,7 +222,7 @@ public final class ZoneShadowGameTests {
         FormFight.done(helper, wrong);
     }
 
-    /** It is a whole move: when it kills and the energy key is still down, no leap at somebody else follows by itself. */
+    /** It is a whole move: when it kills and the energy key was tapped in the stance, no leap at somebody else follows by itself. */
     @GameTest(template = "empty")
     public static void noLeapFollowsByItself(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -232,6 +230,7 @@ public final class ZoneShadowGameTests {
         LeapsGoOn.switchForTest(one.fight.player, true);
         one.fight.with(EntityType.HUSK, 8.0, 0.0).setHealth(1.0F);
         one.fight.with(EntityType.HUSK, 11.0, 0.5);
+        one.focusAt = WIND_UP - 5;
         one.runs();
         one.presses(WIND_UP + GONE + THE_REST, () -> { });
         LeapsGoOn.switchForTest(one.fight.player, false);

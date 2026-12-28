@@ -26,7 +26,9 @@ abstract class ZoneRun {
     final FormFight fight;
     private final SpecialMoveGameTests.Traveller traveller = new SpecialMoveGameTests.Traveller();
     private final List<? extends AnimationAccessor<? extends ActionAnimation>> clips;
-    /** The tick after the special in which the energy key is tapped; 0 = it was down before. */
+    /** The energy key is down before the special and stays down. */
+    boolean withFocus;
+    /** The tick after the special in which it is tapped; 0 = never. */
     int focusAt;
     boolean outOfAHop;
     int zoneAtThePress;
@@ -79,7 +81,7 @@ abstract class ZoneRun {
 
     /** @param eachTick what else happens, after everything of this tick */
     void presses(int ticks, Runnable eachTick) {
-        if (focusAt == 0) {
+        if (withFocus) {
             FocusCharge.setKeyHeld(fight.player, true);
         } else {
             TestPlayers.letTheEnergyKeyGo(fight.player);
