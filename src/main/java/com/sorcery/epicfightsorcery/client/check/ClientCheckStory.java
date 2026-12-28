@@ -430,12 +430,15 @@ final class ClientCheckStory {
     private static final double A_HIGH_JUMP = 5.6;
     /** So high the lowest one takes him at least. */
     private static final double A_LOW_JUMP = 2.6;
+    private static final double OFF_THE_FLOOR = 0.3;
     /** Higher than a plain jump, and higher than a plain jump with one push off the air. */
     private static final double ONE_PUSH_UP = 1.8;
     private static final double TWO_PUSHES_UP = 2.8;
     /** A ledge three blocks high, and an enemy on it. */
     private static final String A_LEDGE = "fill -2 -60 4 3 -58 9 minecraft:%s";
     private static final double ON_THE_LEDGE = 2.9;
+    /** Still well below him: near the top the blow begins, which is another clip. */
+    private static final double ON_HIS_WAY_UP = 1.0;
     private static final double ENEMY_ON_IT = 5.5;
     private static final float LOOKS_UP_AT_HIM = -25.0F;
     /** Blocks a tick downwards at which Epic Fight takes him for somebody who falls. */
@@ -572,11 +575,14 @@ final class ClientCheckStory {
     /** A plain jump and two pushes off the air, one with each leg, with the real keys: a new press of the jump key each time. */
     private void airPushes() {
         stands(0);
+        // Whoever was teleported hangs in the air for a tick, and nobody jumps there.
+        check.pause(SECOND / 2);
         check.hold(SkillKeyClient.KEY);
         // Slow ticks: a picture takes some frames.
         check.command("tick rate 5");
         check.tap(GAME.options.keyJump);
-        check.until("a tap is the plain jump, and two pushes are left", SECOND, () -> !GAME.player.onGround() && CursedJump.pushesLeft(GAME.player) == 2);
+        check.until("a tap with the skill key is the plain jump", SECOND / 2, () -> !GAME.player.onGround() && GAME.player.getY() > FLOOR + OFF_THE_FLOOR);
+        check.until("two pushes are left in the plain jump", SECOND / 4, () -> !GAME.player.onGround() && CursedJump.pushesLeft(GAME.player) == 2);
         check.pictureOf("air-push-both-shoes-lit", SECOND, () -> true);
         check.until("the plain jump is over its top", SECOND, () -> GAME.player.getDeltaMovement().y < 0.0);
         check.hold(GAME.options.keyJump);
@@ -609,7 +615,7 @@ final class ClientCheckStory {
         check.pictures("jump-at-enemy-charged");
         check.command("tick rate 5");
         check.letGo(GAME.options.keyJump);
-        check.until("he flies at him", SECOND, () -> plays(SorceryBodyClips.JUMP_AT_ENEMY) && GAME.player.getY() > FLOOR + ON_THE_LEDGE);
+        check.until("he flies at him", SECOND, () -> plays(SorceryBodyClips.JUMP_AT_ENEMY) && GAME.player.getY() > FLOOR + ON_HIS_WAY_UP);
         check.pictures("jump-at-enemy-flies");
         check.until("his fist meets him", 2 * SECOND, this::isStruck);
         check.pictures("jump-at-enemy-strikes");

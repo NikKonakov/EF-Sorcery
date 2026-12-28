@@ -59,6 +59,11 @@ public final class CursedJump {
     /** Seconds in the jump's clip by which his feet have left the ground on his own client, also when the word of the speed is late. */
     private static final float LEAVES_BY = 0.5F;
 
+    /** The game keeps his speed after the drag of the floor: the next step is about so many times as long. */
+    private static final double STEP_AFTER_DRAG = 2.0;
+    /** Blocks under his feet in which the floor has to be. */
+    private static final double JUST_BELOW = 0.1;
+
     /** The charge that takes the last of his energy must not fail by a rounding. */
     private static final double ROUNDED_DOWN = 0.9999;
 
@@ -104,6 +109,15 @@ public final class CursedJump {
         Player player = patch.getOriginal();
         return EnergySkill.CURSED_JUMP.has(player) && EnergySkill.CURSED_JUMP.seemsPayable(player, (float) SorceryConfig.ENERGY_SKILLS.cursedJumpLeastPrice.get().doubleValue())
             && player.onGround() && isFree(patch);
+    }
+
+    /**
+     * Client. The next step takes him off an edge. The jump key is held back for some ticks until it is clear what it means, and in the air it would come to nothing:
+     * at an edge it is the plain jump at once. Public for the GameTests.
+     */
+    public static boolean isAtAnEdge(Player player) {
+        Vec3 goes = player.getDeltaMovement();
+        return (goes.x != 0.0 || goes.z != 0.0) && player.level().noCollision(player, player.getBoundingBox().move(goes.x * STEP_AFTER_DRAG, -JUST_BELOW, goes.z * STEP_AFTER_DRAG));
     }
 
     /** Can his legs throw him anywhere now? On the ground, or off the air ({@link AirPushes}). */

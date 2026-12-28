@@ -52,7 +52,7 @@ public final class CursedJumpKey {
         Input input = event.getInput();
         // The key itself: while he charges Epic Fight takes the jump out of the input, and that is not a key that came up.
         boolean down = Minecraft.getInstance().options.keyJump.isDown();
-        switch (KEY.tick(down, SkillKeyClient.isOn(player), CursedJump.couldBegin(patch), CursedJump.couldPush(patch, sinceHisJump < THE_SERVER_ANSWERS))) {
+        switch (KEY.tick(down, SkillKeyClient.isOn(player), CursedJump.couldBegin(patch) && !CursedJump.isAtAnEdge(player), CursedJump.couldPush(patch, sinceHisJump < THE_SERVER_ANSWERS))) {
             case AS_PRESSED -> {
             }
             case HOLD_BACK -> input.jumping = false;

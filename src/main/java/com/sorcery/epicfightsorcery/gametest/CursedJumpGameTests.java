@@ -15,9 +15,12 @@ import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
@@ -201,6 +204,25 @@ public final class CursedJumpGameTests {
         TestSwitch.CURSED_JUMP.flip(player);
         leave(patch);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Whoever runs off an edge jumps there at once: held back, the jump would come in the air and be none. On the floor and where he only stands the key waits as ever. */
+    @GameTest(template = "empty")
+    public static void atAnEdgeTheKeyDoesNotWait(GameTestHelper helper) {
+        ServerPlayerPatch patch = jumper(helper, FightingStyle.STEP_IN);
+        ServerPlayer player = patch.getOriginal();
+        BlockPos floor = player.blockPosition().below();
+        BlockState before = helper.getLevel().getBlockState(floor);
+        helper.getLevel().setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+        boolean stands = CursedJump.isAtAnEdge(player);
+        player.setDeltaMovement(0.1, 0.0, 0.0);
+        boolean onTheFloor = CursedJump.isAtAnEdge(player);
+        player.setDeltaMovement(0.5, 0.0, 0.0);
+        boolean offIt = CursedJump.isAtAnEdge(player);
+        helper.getLevel().setBlockAndUpdate(floor, before);
+        leave(patch);
+        helper.assertTrue(!stands && !onTheFloor && offIt, "at an edge: as he stands " + stands + ", with a step that stays on the block " + onTheFloor + ", with one that leaves it " + offIt);
         helper.succeed();
     }
 
