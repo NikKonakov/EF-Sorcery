@@ -38,6 +38,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -78,6 +79,7 @@ public final class LongFightGameTests {
     private static final double TOO_FAR = 14.0;
     /** So far from the room of the test. */
     private static final double ASIDE = 24.0;
+    private static final double ENOUGH_HEALTH = 200.0;
     private static final float A_LITTLE = 0.001F;
 
     @GameTest(template = "empty", batch = "sorcery_long_fight_base", timeoutTicks = ALL_TICKS)
@@ -142,6 +144,8 @@ public final class LongFightGameTests {
             data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
             TestPlayers.letTheEnergyKeyGo(player);
             player.setOnGround(true);
+            // A golem and a vindicator in the same tick kill whoever has twenty.
+            player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(ENOUGH_HEALTH);
         }
 
         /** In the open: the room of a test has walls nobody sees, and it hangs over the floor. Only a client lets its player fall. */
@@ -249,7 +253,9 @@ public final class LongFightGameTests {
             if (random.nextInt(5) == 0) {
                 asks(patch.getSkill(SkillSlots.COMBO_ATTACKS), patch, new CompoundTag(), "attack");
             }
-            if (random.nextInt(12) == 0) {
+            // Most of his specials follow a hit that has landed, or he would never see what a series opens.
+            boolean hasJustHit = enemies.stream().anyMatch(enemy -> enemy.hurtTime > 0 && enemy.getLastHurtByMob() == player);
+            if (random.nextInt(hasJustHit ? 6 : 40) == 0) {
                 ChaseRules.Held held = ChaseRules.Held.values()[random.nextInt(ChaseRules.Held.values().length)];
                 if (ChaseGameTests.press(patch, held)) {
                     pressed("special " + held);
