@@ -17,6 +17,8 @@ import com.sorcery.epicfightsorcery.network.SorceryStatePayload;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -217,6 +219,68 @@ public final class ZoneGameTests {
         leave(helper, player);
         helper.assertTrue(ended && none, "switched off, the Zone " + (ended ? "began again" : "went on"));
         helper.succeed();
+    }
+
+    /**
+     * The tester's Zone without end: it is there in battle mode without a Black Flash and below the step of it, neither time, blows nor many Black
+     * Flashes end it, the gauge is ready again after each, and the others are told once. Battle mode left and entered brings it back, and switched off
+     * it runs out as any other.
+     */
+    @GameTest(template = "empty")
+    public static void theTestersZoneNeedsNothingAndDoesNotEnd(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        ServerPlayer player = fighter(helper, "sorcery_test_zone_endless");
+        ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        SorceryPlayers.get(player).setStyleStep(StyleStep.MASTERY);
+        ZoneTuning tuning = SorceryConfig.FLASH.zoneTuning();
+        long now = player.level().getGameTime();
+        bothPass(player, 5);
+        expects(wrong, !Zone.isIn(player) && SorceryPlayers.get(player).getFlow() == 0.0F, "there is one with the switch off");
+        TestSwitch.ZONE_ENDLESS.flip(player);
+        bothPass(player, 3);
+        expects(wrong, Zone.isIn(player) && FlashGauge.isLockedBeforeThisBlow(player), "no Zone or no full gauge after three ticks");
+        ZoneView told = Zone.shown(player);
+        for (int flash = 1; flash <= 2 * tuning.maxFlashes(); flash++) {
+            FlashGauge.spent(player, null);
+            Zone.flashLanded(player, Optional.empty(), 0.5F);
+            Zone.blowTaken(player);
+            bothPass(player, 5);
+            expects(wrong, !FlashGauge.isLockedBeforeThisBlow(player), "ready while the picture of Black Flash " + flash + " stands");
+            bothPass(player, 10);
+            expects(wrong, FlashGauge.isLockedBeforeThisBlow(player) && FlashGauge.staysLockedFor(player, 10_000), "not ready after Black Flash " + flash);
+        }
+        bothPass(player, 2 * Math.round(tuning.longSeconds() * FlashModel.TICKS));
+        expects(wrong, Zone.isIn(player) && told.equals(Zone.shown(player)) && told.secondsLeft(now) == tuning.shortSeconds(), "told " + told + ", later " + Zone.shown(player));
+
+        patch.toVanillaMode(false);
+        bothPass(player, 2);
+        expects(wrong, !Zone.isIn(player) && SorceryPlayers.get(player).getFlow() == 0.0F, "it goes on outside battle mode");
+        patch.toEpicFightMode(false);
+        bothPass(player, 3);
+        expects(wrong, Zone.isIn(player) && FlashGauge.isLockedBeforeThisBlow(player), "it does not come back with battle mode");
+
+        TestSwitch.ZONE_ENDLESS.flip(player);
+        bothPass(player, 1);
+        expects(wrong, Zone.isIn(player), "it breaks off when it is switched off");
+        bothPass(player, Math.round(tuning.shortSeconds() * FlashModel.TICKS));
+        expects(wrong, !Zone.isIn(player) && FlashGauge.view(player).asleep(), "switched off it does not run out");
+        leave(helper, player);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static void expects(List<String> wrong, boolean isSo, String otherwise) {
+        if (!isSo) {
+            wrong.add(otherwise);
+        }
+    }
+
+    /** The Zone and the gauge, as in a tick of the game. */
+    private static void bothPass(ServerPlayer player, int ticks) {
+        for (int tick = 0; tick < ticks; tick++) {
+            FlashGauge.tick(player);
+            Zone.tick(player);
+        }
     }
 
     private static ServerPlayer fighter(GameTestHelper helper, String name) {

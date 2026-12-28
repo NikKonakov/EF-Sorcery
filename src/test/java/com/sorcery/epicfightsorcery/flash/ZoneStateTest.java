@@ -51,6 +51,38 @@ class ZoneStateTest {
         assertEquals(Turn.BEGINS, zone.tick(T));
     }
 
+    /** For a tester: nothing ends it, and once he switches that off it runs out from its whole time. */
+    @Test
+    void oneWithoutEndLosesNothingAndThenRunsOutAsAnyOther() {
+        ZoneState zone = begun(Optional.empty());
+        ticksPass(zone, 100);
+        zone.neverEnds(true);
+        assertEquals(140, zone.ticksLeft());
+        ZoneView told = ZoneView.of(zone, 1000L);
+        for (int flash = 0; flash < 2 * T.maxFlashes(); flash++) {
+            zone.waits(FREEZE);
+            assertFalse(zone.standsForAPicture(), "the next one gets ready in a wind-up");
+            zone.flashLanded(Optional.of(FlashMove.FINAL_BLOW), FREEZE, T);
+            assertEquals(FREEZE, zone.standsTicks());
+            assertTrue(zone.standsForAPicture());
+            assertFalse(zone.blowTaken(T));
+            zone.goesOn(60);
+            ticksPass(zone, 200);
+            assertFalse(zone.isFull(T));
+        }
+        assertEquals(told, ZoneView.of(zone, 9000L), "nothing new to send");
+        assertTrue(told.isEndless());
+        assertEquals(7.0F, told.secondsLeft(9000.5), 0.0F);
+        zone.neverEnds(false);
+        assertEquals(140, ticksUntil(zone, Turn.ENDS));
+    }
+
+    private static void ticksPass(ZoneState zone, int ticks) {
+        for (int tick = 0; tick < ticks; tick++) {
+            assertEquals(Turn.NOTHING, zone.tick(T));
+        }
+    }
+
     /** The stance before the Brawler's glide: its time counts only when the burst comes. */
     @Test
     void itWaitsForAStanceAndTakesTheTimeBackFromOneThatWasBrokenOff() {

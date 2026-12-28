@@ -203,7 +203,7 @@ final class ZoneWings implements DrawnEffect {
         ZoneView zone = SorceryPlayers.view(player).zone();
         double clock = player.level().getGameTime() + (double) partialTick;
         // A further Black Flash has added its time already, but they grow when its picture is over.
-        left = before > 0.0 && zone.standsUntil() > clock ? before : zone.secondsLeft(clock);
+        left = before > 0.0 && zone.standsUntil() > clock && !zone.isEndless() ? before : zone.secondsLeft(clock);
         int now = Math.min(MOST, Mth.ceil(left - HARDLY));
         if (left - before <= AT_ONCE) {
             now = Math.min(now, standing); // The level's clock was put right by a tick or two; that brings none back.

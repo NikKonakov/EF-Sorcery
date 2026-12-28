@@ -12,7 +12,8 @@ package com.sorcery.epicfightsorcery.flash;
  * No Minecraft import.
  *
  * @param until       the game time at which the Zone ends; 0 when he is not in it
- * @param standsUntil the game time until which its clock stands, because the picture of a further Black Flash does; 0 when it runs
+ * @param standsUntil the game time until which its clock stands, because the picture of a further Black Flash does; 0 when it runs, {@link #NEVER} when
+ *                    it stands for good, for a tester
  * @param whole       what the time that is left is measured against, in ticks ({@link ZoneModel#whole})
  */
 public record ZoneView(long until, long standsUntil, int whole) {
@@ -20,9 +21,15 @@ public record ZoneView(long until, long standsUntil, int whole) {
     /** He is in no Zone. */
     public static final ZoneView NONE = new ZoneView(0L, 0L, 0);
 
+    /** A game time that no world reaches: 1700 years. A picture still counts in parts of a tick from it. */
+    static final long NEVER = 1L << 40;
+
     static ZoneView of(ZoneState zone, long now) {
         if (!zone.isIn()) {
             return NONE;
+        }
+        if (zone.isEndless()) {
+            return new ZoneView(NEVER + zone.ticksLeft(), NEVER, zone.whole());
         }
         int stands = zone.standsTicks();
         return new ZoneView(now + stands + zone.ticksLeft(), stands > 0 ? now + stands : 0L, zone.whole());
@@ -31,6 +38,11 @@ public record ZoneView(long until, long standsUntil, int whole) {
     /** Is he in the Zone, as far as this game was told? */
     public boolean isOn() {
         return until > 0L;
+    }
+
+    /** Does it last until a tester takes it away? */
+    public boolean isEndless() {
+        return standsUntil == NEVER;
     }
 
     /**

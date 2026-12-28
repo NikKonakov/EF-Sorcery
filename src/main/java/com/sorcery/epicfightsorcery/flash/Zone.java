@@ -61,7 +61,12 @@ public final class Zone {
         return stateOf(player).isIn();
     }
 
-    /** The same, or his Black Flash has just landed and the Zone begins when the picture moves again. */
+    /** Is he in one that lasts until he switches it off ({@link ZoneForTest})? */
+    static boolean isEndless(ServerPlayer player) {
+        return stateOf(player).isEndless();
+    }
+
+    /** In it, or his Black Flash has just landed and the Zone begins when the picture moves again. */
     static boolean isOnOrComing(ServerPlayer player) {
         ZoneState zone = stateOf(player);
         return zone.isIn() || zone.isComing();
@@ -99,7 +104,7 @@ public final class Zone {
     /** What the gauge has to know before it takes anything. */
     static void tells(ServerPlayer player, FlashState gauge) {
         ZoneState zone = stateOf(player);
-        FlashModel.Refill refill = !zone.isIn() || isFilledByBlowsForTest(player) ? FlashModel.Refill.BY_BLOWS
+        FlashModel.Refill refill = !zone.isIn() || isFilledByBlows(player) ? FlashModel.Refill.BY_BLOWS
             : zone.standsForAPicture() ? FlashModel.Refill.STANDS : FlashModel.Refill.BY_TIME;
         gauge.zoneIs(zone.isIn(), zone.isAsleep(), zone.isFull(SorceryConfig.FLASH.zoneTuning()), refill);
     }
@@ -111,7 +116,10 @@ public final class Zone {
     static FlashView locked(ServerPlayer player, float gauge, FlashState state) {
         ZoneState zone = stateOf(player);
         long now = player.level().getGameTime();
-        return zone.isIn() && !isFilledByBlowsForTest(player) ? FlashView.of(gauge, zone.ticksUntilItEnds(), zone.whole(), now)
+        if (zone.isEndless()) {
+            return new FlashView(gauge, ZoneView.NEVER, zone.whole(), false);
+        }
+        return zone.isIn() && !isFilledByBlows(player) ? FlashView.of(gauge, zone.ticksUntilItEnds(), zone.whole(), now)
             : FlashView.of(gauge, state.lockTicksLeft(), FlashModel.lockTicks(SorceryConfig.FLASH.gaugeTuning()), now);
     }
 
@@ -143,6 +151,11 @@ public final class Zone {
     /** Server. Is a further Black Flash of this player earned with blows, as outside the Zone, to compare the two? */
     public static boolean isFilledByBlowsForTest(ServerPlayer player) {
         return player.hasData(SorceryAttachments.ZONE_BY_BLOWS_FOR_TEST) && player.getData(SorceryAttachments.ZONE_BY_BLOWS_FOR_TEST);
+    }
+
+    /** Does the gauge fill with blows in his Zone too? In one without end it is always full. */
+    static boolean isFilledByBlows(ServerPlayer player) {
+        return isFilledByBlowsForTest(player) && !stateOf(player).isEndless();
     }
 
     /** {@code /sorcery test zonerest}: in the Zone the gauge fills with blows and not by itself; and back again. */
@@ -195,7 +208,7 @@ public final class Zone {
         ZoneState zone = stateOf(player);
         boolean alike = areMovesAlikeForTest(player);
         ZoneTuning tuning = alike ? SorceryConfig.FLASH.zoneTuning().allAlike() : SorceryConfig.FLASH.zoneTuning();
-        boolean further = zone.isIn();
+        boolean further = zone.isIn() && !zone.isEndless();
         boolean isNew = zone.isNew(move);
         int before = zone.ticksLeft();
         zone.flashLanded(move, Math.round(Math.max(0.0F, freezeSeconds) * FlashModel.TICKS), tuning);
@@ -228,6 +241,13 @@ public final class Zone {
     /** One game tick of this player. Public so that a GameTest can let time pass for a stand-in player, whom the game never ticks. */
     public static void tick(ServerPlayer player) {
         ZoneState zone = stateOf(player);
+        boolean withoutEnd = ZoneForTest.isOn(player) && isForTestNow(player);
+        if (withoutEnd && !zone.isIn() && !zone.isComing()) {
+            // The sleep after the last one does not count for him.
+            zone.clear();
+            zone.flashLanded(Optional.empty(), 0, SorceryConfig.FLASH.zoneTuning());
+        }
+        zone.neverEnds(withoutEnd);
         if (zone.isAtRest()) {
             // The usual case. A Zone in the save is one that a logout has ended.
             if (SorceryPlayers.get(player).isInZone()) {
@@ -260,6 +280,15 @@ public final class Zone {
             case WAKES -> FightLog.note(player, "The gauge of Black Flash takes again.");
             case NOTHING -> { }
         }
+        if (zone.isEndless() && !zone.standsForAPicture()) {
+            FlashGauge.fill(player);
+        }
+    }
+
+    /** Can a tester have his Zone without end right now? */
+    private static boolean isForTestNow(ServerPlayer player) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        return SorceryPlayers.isSorcerer(player) && player.isAlive() && !isOffForTest(player) && patch != null && patch.isEpicFightMode();
     }
 
     private static String seconds(int ticks) {
@@ -316,7 +345,7 @@ public final class Zone {
         }
         ZoneState zone = stateOf(player);
         panel.section("Zone")
-            .fightRow("Zone", isOffForTest(player) ? "off" : zone.isIn() ? seconds(zone.ticksLeft()) + " s left" + (zone.standsTicks() > 0 ? ", the clock stands" : "") : zone.isComing() ? "begins" : "not in it")
+            .fightRow("Zone", isOffForTest(player) ? "off" : zone.isEndless() ? "without end, for a test" : zone.isIn() ? seconds(zone.ticksLeft()) + " s left" + (zone.standsTicks() > 0 ? ", the clock stands" : "") : zone.isComing() ? "begins" : "not in it")
             .row("Black Flashes in it", zone.flashes() + " of " + SorceryConfig.FLASH.zoneTuning().maxFlashes())
             .row("The gauge sleeps", zone.isAsleep() ? seconds(zone.sleepTicksLeft()) + " s left" : "no");
     }

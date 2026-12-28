@@ -10,9 +10,9 @@ import net.minecraft.world.entity.player.Player;
  * the Zone after a Black Flash: "that one is not bad either"). With the switch on he is in the Zone without a Black Flash that
  * landed, it does not end, and the next Black Flash is always ready, so the moves of the Zone come at once.
  * <p>
- * This class keeps only who has the switch on. What it means is the Zone's to do ({@link Zone}): open one for such a player in battle
- * mode, keep its time whole, let no blow and no count of Black Flashes end it, and have the gauge full. Until the Zone asks
- * {@link #isOn}, the switch changes nothing.
+ * This class keeps only who has the switch on. {@link Zone#tick} does the rest: it opens one for a Sorcerer in battle mode, whatever his step,
+ * keeps it ({@link ZoneState#neverEnds}) and fills his gauge as soon as the picture of a Black Flash moves again. A special still has to be
+ * strengthened to be one. With the Zone switched off there is none.
  */
 public final class ZoneForTest {
     private ZoneForTest() {}

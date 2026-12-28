@@ -170,7 +170,7 @@ public enum TestSwitch {
         ZoneAtOnce::isOnForTest, ZoneAtOnce::toggleForTest),
     /** The state after a Black Flash. */
     ZONE_ENDLESS("zoneendless", "Zone without end", "You are in the Zone without a Black Flash, it does not end, and the next Black Flash is always "
-        + "ready. Off: a Black Flash opens it, and it runs out",
+        + "ready. A special still needs Focus to be one. Off: a Black Flash opens it, and it runs out",
         ZoneForTest::isOn, ZoneForTest::toggle);
 
     /** The meters that never run out, in the order a player reads them. */

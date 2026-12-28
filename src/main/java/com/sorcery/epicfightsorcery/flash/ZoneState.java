@@ -36,6 +36,8 @@ public final class ZoneState {
     private int lasted;
     private int flashes;
     private int sleepTicks;
+    /** For a tester: no time passes in it and nothing takes any. */
+    private boolean isEndless;
     /** What has landed a Black Flash in this Zone, the one that opened it counted. Empty stands for the ordinary attack. */
     private final Set<Optional<FlashMove>> used = new HashSet<>();
 
@@ -60,7 +62,12 @@ public final class ZoneState {
 
     /** Ticks from now until it ends when nothing happens to it. */
     public int ticksUntilItEnds() {
-        return standsTicks + ticksLeft;
+        return isEndless() ? Integer.MAX_VALUE : standsTicks + ticksLeft;
+    }
+
+    /** He is in a Zone that does not end by itself ({@link #neverEnds}). */
+    public boolean isEndless() {
+        return isEndless && isIn();
     }
 
     /** What the time that is left is measured against ({@link ZoneModel#whole}). */
@@ -88,7 +95,7 @@ public final class ZoneState {
 
     /** It has had all the Black Flashes it can hold, so none can land and the gauge takes nothing. */
     public boolean isFull(ZoneTuning tuning) {
-        return flashes > 0 && !ZoneModel.mayFlashAgain(flashes, tuning);
+        return flashes > 0 && !isEndless && !ZoneModel.mayFlashAgain(flashes, tuning);
     }
 
     /** True when there is nothing to count down. */
@@ -104,6 +111,12 @@ public final class ZoneState {
      */
     public void flashLanded(Optional<FlashMove> move, int afterTicks, ZoneTuning tuning) {
         Situation situation = move.map(FlashMove::situation).orElse(Situation.SERIES);
+        if (isEndless()) {
+            // It has nothing to gain: only the picture stands.
+            standsTicks = Math.max(standsTicks, afterTicks);
+            windsUp = false;
+            return;
+        }
         if (isIn()) {
             flashes++;
             ticksLeft = ZoneModel.afterNextFlash(ticksLeft, situation, used.add(move), tuning);
@@ -143,13 +156,26 @@ public final class ZoneState {
     public void goesOn(int gone) {
         standsTicks = 0;
         if (isIn()) {
-            ticksLeft = Math.max(1, ticksLeft - Math.max(0, gone));
+            ticksLeft = Math.max(1, ticksLeft - (isEndless ? 0 : Math.max(0, gone)));
+        }
+    }
+
+    /**
+     * For a tester ({@link ZoneForTest}). As long as it is so, the Zone he is in or that is coming has all of its time, blows take none of it, and it
+     * holds any number of Black Flashes. Once it is not, the Zone runs out as one that has just begun.
+     */
+    public void neverEnds(boolean isSo) {
+        isEndless = isSo;
+        if (isEndless()) {
+            ticksLeft = opensTicks;
+            whole = opensTicks;
+            flashes = 1;
         }
     }
 
     /** @return true when this blow has taken time from the Zone */
     public boolean blowTaken(ZoneTuning tuning) {
-        if (!isIn()) {
+        if (!isIn() || isEndless) {
             return false;
         }
         int before = ticksLeft;
@@ -172,6 +198,9 @@ public final class ZoneState {
         }
         if (standsTicks > 0) {
             standsTicks--;
+            return Turn.NOTHING;
+        }
+        if (isEndless()) {
             return Turn.NOTHING;
         }
         if (ticksLeft > 0) {
