@@ -137,9 +137,7 @@ public final class Strengthened {
                 || !(SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip)) {
             return comesIn;
         }
-        // One tick to spare: what comes in a tick is there for the blows of the next.
-        return BlackFlash.blowThatDelivers(patch.getOriginal(), clip).filter(blow -> time < blow.contact
-            && clip.secondsUntil(patch, SpecialMoves.shorterWindUp(patch, clip), time, blow.preDelay) <= (comesIn + 1) * TICK).isPresent() ? 0 : comesIn;
+        return BlackFlash.blowThatDelivers(patch.getOriginal(), clip).filter(blow -> time < blow.contact && isSoonerThan(patch, clip, time, blow, comesIn)).isPresent() ? 0 : comesIn;
     }
 
     /**
@@ -245,7 +243,7 @@ public final class Strengthened {
     static void tick(ServerPlayerPatch patch, SpecialCast cast, float time) {
         ServerPlayer player = patch.getOriginal();
         if (LatePress.isNew(player, cast) && cast.focusComesIn == SpecialCast.NOT_CALLED) {
-            int comesIn = notAfterItsBlow(player, cast, time, notAfterTheBlackFlash(patch, cast, time, FocusCharge.ticksUntilTheFocusComes(player)));
+            int comesIn = notAfterItsBlow(patch, cast, time, notAfterTheBlackFlash(patch, cast, time, FocusCharge.ticksUntilTheFocusComes(player)));
             boolean turns = takesAPressNow(patch, cast, time, comesIn);
             if (WhenFocusCounts.isTooLate(player, cast, time, LatePress.at(player))) {
                 WhenFocusCounts.refuses(player, cast);
@@ -323,10 +321,18 @@ public final class Strengthened {
      * The same for a blow that is no Black Flash: until it lands a press counts, and where the Focus would come only after it, it comes at once. In a leap that
      * another one follows such a press is for the next one.
      */
-    private static int notAfterItsBlow(ServerPlayer player, SpecialCast cast, float time, int comesIn) {
-        boolean comesTooLate = comesIn > 0 && !LatePress.opensTheNextLeap(player, cast) && LatePress.mayJoinTheBlow(player, cast, time)
-            && !LatePress.mayJoinTheBlow(player, cast, time + comesIn * TICK);
-        return comesTooLate ? 0 : comesIn;
+    private static int notAfterItsBlow(ServerPlayerPatch patch, SpecialCast cast, float time, int comesIn) {
+        ServerPlayer player = patch.getOriginal();
+        if (comesIn <= 0 || LatePress.opensTheNextLeap(player, cast) || !LatePress.mayJoinTheBlow(player, cast, time)
+                || !(SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip)) {
+            return comesIn;
+        }
+        return isSoonerThan(patch, clip, time, clip.phases[clip.phases.length - 1], comesIn) ? 0 : comesIn;
+    }
+
+    /** Does this blow come before the Focus that needs so many ticks? One tick to spare: what comes in a tick is there for the blows of the next. */
+    private static boolean isSoonerThan(ServerPlayerPatch patch, SpecialAnimation clip, float time, AttackAnimation.Phase blow, int comesIn) {
+        return clip.secondsUntil(patch, SpecialMoves.shorterWindUp(patch, clip), time, blow.preDelay) <= (comesIn + 1) * TICK;
     }
 
     /** Could the Focus still make the special that runs a strengthened one? @param comesIn ticks until it is there */
@@ -372,7 +378,7 @@ public final class Strengthened {
             return stillCounts ? FocusCue.TAKEN : FocusCue.NONE;
         }
         boolean isComing = cast.focusComesIn != SpecialCast.NOT_CALLED;
-        int comesIn = notAfterItsBlow(player, cast, time, notAfterTheBlackFlash(patch, cast, time, isComing ? cast.focusComesIn : SorceryConfig.STRENGTHENED.focusComesTicks()));
+        int comesIn = notAfterItsBlow(patch, cast, time, notAfterTheBlackFlash(patch, cast, time, isComing ? cast.focusComesIn : SorceryConfig.STRENGTHENED.focusComesTicks()));
         boolean turns = takesAPressNow(patch, cast, time, comesIn);
         boolean joins = LatePress.mayJoinTheBlow(player, cast, time + comesIn * TICK);
         if (!isComing && (LatePress.isOffForTest(player) || WhenFocusCounts.isTooLate(player, cast, time, StrengthenedForm.now(player))) || !turns && !joins) {

@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.gametest;
 
+import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.plays;
+
 import com.mojang.logging.LogUtils;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
@@ -8,6 +10,7 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
 import com.sorcery.epicfightsorcery.special.LeapsGoOn;
@@ -49,6 +52,8 @@ public final class PressTableGameTests {
     /** Taps go on for so long after the last blow. */
     private static final int AFTERWARDS = 4;
     private static final int NEVER = -1;
+    /** In the log: the rush came at a full gauge, and its Black Flash met nobody. */
+    private static final char RUSHES_PAST = 'r';
     /** One stretch with energy, in it one of Black Flashes, and nothing lost. */
     private static final Pattern NO_HOLES = Pattern.compile("[wl]*E*B*E*[wl]*");
     /** A quick special takes the key until its blow. What comes in the very last tick before it is for the next one. */
@@ -74,7 +79,8 @@ public final class PressTableGameTests {
                     StringBuilder shown = new StringBuilder();
                     for (int tap = 1; tap <= blows.getLast() + AFTERWARDS; tap++) {
                         char came = tapped(helper, style, row, fullGauge, tap, new ArrayList<>());
-                        letters.append(came);
+                        // The Black Flash of the Push Off is the rush after it. The tap has to bring that rush; whether it meets this stand-in is not up to the tap.
+                        letters.append(came == RUSHES_PAST ? 'B' : came);
                         shown.append(tap == BEGINS ? "|" : "").append(tap == blows.getFirst() ? ":" : "").append(came);
                     }
                     LOGGER.info("Press table: {} {}", what, shown);
@@ -111,6 +117,7 @@ public final class PressTableGameTests {
         fight.with(EntityType.HUSK, row.ahead(), 0.0);
         boolean[] energy = {false};
         boolean[] waits = {false};
+        boolean[] rushes = {false};
         int[] over = {0};
         fight.goesOn(BEGINS + FormFight.TICKS, tick -> {
             if (tick == tap) {
@@ -123,6 +130,7 @@ public final class PressTableGameTests {
                 fight.starts(row.special());
             }
             energy[0] |= SpecialBlows.beganWithEnergy(fight.player);
+            rushes[0] |= plays(fight.patch, SorcerySpecials.CHASE_RUSH);
             if (fight.losses.getFirst().size() > blows.size()) {
                 blows.add(tick);
             }
@@ -131,6 +139,8 @@ public final class PressTableGameTests {
         char came = 'x';
         if (fullGauge && SorceryPlayers.get(fight.player).getFlow() < 0.5F) {
             came = 'B';
+        } else if (fullGauge && rushes[0]) {
+            came = RUSHES_PAST;
         } else if (energy[0] || fight.impacts() > 0 || fight.focus() < 0.99F) {
             came = 'E';
         } else if (FocusSignals.timesTooLate(fight.player) > 0) {

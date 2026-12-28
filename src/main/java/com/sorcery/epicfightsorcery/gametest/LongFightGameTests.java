@@ -76,6 +76,8 @@ public final class LongFightGameTests {
     private static final int ENEMIES = 3;
     private static final int BLACK_FLASH_EVERY = 500;
     private static final double TOO_FAR = 14.0;
+    /** So far from the room of the test. */
+    private static final double ASIDE = 24.0;
     private static final float A_LITTLE = 0.001F;
 
     @GameTest(template = "empty", batch = "sorcery_long_fight_base", timeoutTicks = ALL_TICKS)
@@ -127,8 +129,10 @@ public final class LongFightGameTests {
             this.style = style;
             this.random = new Random(style.ordinal() + 1L);
             this.player = TestPlayers.join(helper);
-            this.middle = onTheFloor(helper, player.position());
+            this.middle = onTheFloor(helper, player.position().subtract(ASIDE, 0.0, ASIDE));
             player.teleportTo(middle.x, middle.y, middle.z);
+            // Tells the level that the player is somewhere else now.
+            helper.getLevel().getChunkSource().move(player);
             SorceryData data = SorceryPlayers.get(player);
             data.awaken();
             data.setFightingStyle(style);
@@ -140,7 +144,7 @@ public final class LongFightGameTests {
             player.setOnGround(true);
         }
 
-        /** The room of a test hangs over the floor, and only a client lets its player fall. */
+        /** In the open: the room of a test has walls nobody sees, and it hangs over the floor. Only a client lets its player fall. */
         private static Vec3 onTheFloor(GameTestHelper helper, Vec3 from) {
             BlockPos under = BlockPos.containing(from).below();
             while (helper.getLevel().getBlockState(under).isAir()) {

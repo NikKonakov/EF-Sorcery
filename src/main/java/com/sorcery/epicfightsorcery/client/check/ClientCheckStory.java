@@ -31,6 +31,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialRules;
 import com.sorcery.epicfightsorcery.special.ZoneGlideRules;
 import com.sorcery.epicfightsorcery.special.ZoneShadowRules;
 import com.sorcery.epicfightsorcery.weapon.WeaponKind;
@@ -92,6 +93,8 @@ final class ClientCheckStory {
     /** He walks while he holds the key for the special, and would stand in the enemy otherwise. */
     private static final double A_WALK_AWAY = 4.9;
     private static final double A_RUN_AWAY = 9.5;
+    /** Then the special key gives what it gives on the run, and the slot shows it. */
+    private static final int UNTIL_HE_RUNS = SpecialRules.SPRINT_TICKS + 3;
     /** The run before the stance and most of the way that he glides. */
     private static final double A_GLIDE_AWAY = 14.5;
     /** Room for the run-in and for his way with three images on it. */
@@ -859,7 +862,7 @@ final class ClientCheckStory {
         check.run("remembers his health", this::remember);
         check.hold(GAME.options.keyUp);
         check.hold(GAME.options.keySprint);
-        check.pause(6);
+        check.pause(UNTIL_HE_RUNS);
         // The slot and the list at the right say that the key gives the glide now.
         check.picture("zone-glide-is-shown");
         check.letGo(GAME.options.keySprint);
@@ -890,7 +893,7 @@ final class ClientCheckStory {
         check.run("remembers his health", this::remember);
         check.hold(GAME.options.keyUp);
         check.hold(GAME.options.keySprint);
-        check.pause(6);
+        check.pause(UNTIL_HE_RUNS);
         check.picture("zone-shadow-is-shown");
         check.letGo(GAME.options.keySprint);
         check.hold(ATTACK);
