@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
+import com.sorcery.epicfightsorcery.flash.FlashModel;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.SpecialCast;
@@ -230,7 +231,7 @@ public final class ShotAnswerGameTests {
         Run lunge = new Run(helper, StyleStep.MASTERY).shooterAt(8.0, 0.0).play(0.5);
         check("the lunge, open in " + lunge.couldBeStopped + " of " + lunge.onHisWay + " ticks", lunge.lunged && lunge.onHisWay > 4 && lunge.couldBeStopped == 0
             && lunge.taken() > 0.0F, lunge, wrong);
-        Run hook = withAFullGauge(helper, StyleStep.BLACK_FLASH, true);
+        Run hook = withAFullGauge(helper, StyleStep.BLACK_FLASH, true, 0);
         check("the hook, open in " + hook.couldBeStopped + " of " + hook.onHisWay + " ticks", hook.hooked && hook.onHisWay > 4 && hook.couldBeStopped == 0
             && hook.taken() > 0.0F, hook, wrong);
         succeed(helper, wrong);
@@ -301,32 +302,38 @@ public final class ShotAnswerGameTests {
     }
 
     /**
-     * With a full gauge the answer is a Black Flash: he comes out within one step, the shooter turns round, takes the hook and flies, and the gauge is
-     * empty. Before the step Black Flash, and with it switched off for a tester, it is the lunge, and the gauge stays as it is.
+     * With a full gauge the answer is a Black Flash: he comes out within one step, the shooter turns round, takes the hook and flies, the gauge is
+     * empty, and the Focus stays. Before the step Black Flash, with it switched off for a tester, and when the lock would be over before the hook,
+     * it is the lunge, and the gauge stays as it is.
      */
     @GameTest(template = "empty")
     public static void withAFullGaugeTheAnswerToAShotIsABlackFlash(GameTestHelper helper) {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, LONG, null);
         List<String> wrong = new ArrayList<>();
-        Run flash = withAFullGauge(helper, StyleStep.BLACK_FLASH, true);
+        Run flash = withAFullGauge(helper, StyleStep.BLACK_FLASH, true, 0);
         check("a full gauge, " + flash.gaugeLeft + " left, turned by " + flash.shooter.getYRot(), !flash.wasHit && flash.gone && flash.hooked && !flash.lunged
-            && flash.wasABlackFlash && flash.came() > 9.6 && flash.came() < 10.0 && flash.taken() > 0.0F && flash.gaugeLeft < 0.999F && flash.focus() < 0.002F
+            && flash.wasABlackFlash && flash.came() > 9.6 && flash.came() < 10.0 && flash.taken() > 0.0F && flash.gaugeLeft < 0.999F && flash.focus() > 0.999F
             && flash.shooter.getZ() - SpecialMoveGameTests.RUNWAY.z < 6.0 && Math.abs(Mth.wrapDegrees(flash.shooter.getYRot())) < 45.0F, flash, wrong);
-        Run early = withAFullGauge(helper, StyleStep.MASTERY, true);
+        Run early = withAFullGauge(helper, StyleStep.MASTERY, true, 0);
         check("before the step, " + early.gaugeLeft + " left", early.lunged && !early.hooked && !early.wasABlackFlash && early.taken() > 0.0F
             && early.gaugeLeft > 0.999F && early.focus() < 0.002F, early, wrong);
-        Run off = withAFullGauge(helper, StyleStep.BLACK_FLASH, false);
+        Run off = withAFullGauge(helper, StyleStep.BLACK_FLASH, false, 0);
         check("switched off, " + off.gaugeLeft + " left", off.lunged && !off.hooked && !off.wasABlackFlash && off.taken() > 0.0F && off.gaugeLeft > 0.999F, off, wrong);
+        // Ten ticks are fewer than he needs until the fist is there: then it is the lunge, which costs its Focus.
+        Run late = withAFullGauge(helper, StyleStep.BLACK_FLASH, true, FlashModel.lockTicks(SorceryConfig.FLASH.gaugeTuning()) - 10);
+        check("the lock nearly over", late.lunged && !late.hooked && !late.wasABlackFlash && late.taken() > 0.0F && late.focus() < 0.002F, late, wrong);
         succeed(helper, wrong);
     }
 
-    private static Run withAFullGauge(GameTestHelper helper, StyleStep step, boolean on) {
+    /** @param lockedFor ticks for which the gauge has been full already */
+    private static Run withAFullGauge(GameTestHelper helper, StyleStep step, boolean on, int lockedFor) {
         Run run = new Run(helper, step).shooterAt(8.0, 0.0);
         run.patch.toEpicFightMode(false);
         FlashGauge.forget(run.player);
         SorceryPlayers.get(run.player).setFlow(1.0F);
-        FlashGauge.tick(run.player);
-        FlashGauge.tick(run.player);
+        for (int tick = 0; tick < 2 + lockedFor; tick++) {
+            FlashGauge.tick(run.player);
+        }
         if (!on) {
             TestSwitch.SHOT_FLASH.flip(run.player);
         }

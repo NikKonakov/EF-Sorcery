@@ -162,7 +162,7 @@ final class VanishingForms {
 
     /**
      * The stance answers a shot as well: he lets it go past his shoulder, is gone, and comes out behind whoever shot, with a far lunge. For that he waits
-     * longer. With a full gauge the blow is a Black Flash: he comes out near him, and it is a left hook into his face. A blow from close by is answered as always, and the last of its punches sends the late second impact. With nobody to go to he only slips and
+     * longer. With a full gauge the blow is a Black Flash and takes no Focus: he comes out near him, and it is a left hook into his face. A blow from close by is answered as always, and the last of its punches sends the late second impact. With nobody to go to he only slips and
      * stands up free, and nothing is taken.
      */
     static final class AnswersAShot extends StrengthenedForm {
@@ -303,7 +303,9 @@ final class VanishingForms {
                 cast.hooksTheShooter = false;
                 place = Vanishing.placeToStrikeFrom(VanishRules.PLACES_FOR_A_LUNGE, player, shooter).orElse(null);
             }
-            if (place == null || !(pays(player, cast, price(player, cast)) > 0.0F)) {
+            // A Black Flash asks for the Focus and takes none of it, here too.
+            float focus = cast.hooksTheShooter ? price(player, cast) : place == null ? 0.0F : pays(player, cast, price(player, cast));
+            if (!(focus > 0.0F)) {
                 FightLog.note(player, "No lunge follows: whoever shot is not to be reached. Nothing is taken.");
                 standsUp(patch, cast);
                 return;

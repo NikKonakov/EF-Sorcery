@@ -15,9 +15,11 @@ import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.fist.HitSplash;
+import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
 import com.sorcery.epicfightsorcery.fist.RunAim;
 import com.sorcery.epicfightsorcery.fist.StruckPicture;
 import com.sorcery.epicfightsorcery.flash.FirstFlash;
+import com.sorcery.epicfightsorcery.flash.FlashForesight;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashHold;
 import com.sorcery.epicfightsorcery.flash.FlashImpact;
@@ -166,10 +168,12 @@ public final class BlackFlash {
 
     /**
      * Server. He is about to vanish from a shot: will the blow at whoever shot be one? Asked before he comes out, because he then stands elsewhere and
-     * strikes another blow.
+     * strikes another blow. The lock has to last until then: a hook that is none would have cost nothing.
      */
     static boolean comesFromBehind(ServerPlayer player, SpecialCast cast) {
-        return !SHOT_OFF_FOR_TEST.has(player) && Strengthened.leavesItToTheBlackFlash(player, cast);
+        Lengths hook = SorceryConfig.SPECIAL.lengths(SpecialPhases.COUNTER_BEHIND_HOOK);
+        return !SHOT_OFF_FOR_TEST.has(player) && Strengthened.leavesItToTheBlackFlash(player, cast)
+            && staysReadyFor(player, FlashForesight.ticks(Vanishing.IS_GONE_FOR + hook.windUp() + hook.attack()));
     }
 
     /** For {@code testui/TestSwitch}. */
