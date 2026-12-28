@@ -661,8 +661,8 @@ def check_committed_files(repo, report):
                 report.error(f, "has a leftover merge conflict marker", number)
                 break
         # A Russian word, not a single letter: docs may show one letter as an example.
-        # docs/ai-notes.md is the author's own notebook, and other lang files are translations.
-        if f != "docs/ai-notes.md" and "/lang/" not in f:
+        # docs/agents/ai-notes.md is the author's own notebook, and other lang files are translations.
+        if f != "docs/agents/ai-notes.md" and "/lang/" not in f:
             for number, line in enumerate(text.splitlines(), 1):
                 if re.search(r"[\u0400-\u04FF]{3}", line):
                     report.error(f, "has Russian text; everything committed is English (AGENTS.md)", number)

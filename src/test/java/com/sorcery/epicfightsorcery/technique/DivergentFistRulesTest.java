@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The rules of Divergent Fist at the four steps of the style ladder, one rule per test (build
- * plan {@code docs/plans/divergent-fist-v0.1.md}, sections 5 and 8). Read this file before
+ * plan {@code docs/archive/divergent-fist-v0.1.md}, sections 5 and 8). Read this file before
  * {@link DivergentFistRules}: each test name is a sentence about the game, and the numbers are
  * the ones a player sees with the default config.
  * <p>

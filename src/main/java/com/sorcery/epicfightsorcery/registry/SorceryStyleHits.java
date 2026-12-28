@@ -80,11 +80,11 @@ import yesman.epicfight.world.damagesource.StunType;
  * </ul>
  * A click that comes before "next" is kept until then ({@code fist/KeptClick}).
  * <p>
- * Where each number comes from, and how far each hit reaches, is in {@code docs/animations.md}.
+ * Where each number comes from, and how far each hit reaches, is in {@code docs/content/animations.md}.
  * <p>
  * A name that ends in {@code _follow} is a hit drawn a second time, so that the body goes with the
  * blow. Hits that a style had before are in
- * {@code docs/unused-moves}.
+ * {@code docs/archive/unused-moves}.
  * <p>
  * No clip lifts the player. Epic Fight switches that off for combo and sprint hits by itself;
  * for air hits it has to be done here (see {@link #air}).

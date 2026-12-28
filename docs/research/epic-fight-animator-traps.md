@@ -9,7 +9,7 @@ As of Dec 20, 2026. Epic Fight 21.17.3 (source commit `48910370`).
 5. [Not verified](#5-not-verified): what nobody has seen in game yet
 6. [Sources](#6-sources): files read
 
-Related: `docs/research/epic-fight-guide.md` (the API), `docs/animations.md` (the Divergent Fist clips), `docs/codex-intake.md` (bringing clips in), `docs/agent-coordination.md` (where things are).
+Related: `docs/research/epic-fight-guide.md` (the API), `docs/content/animations.md` (the Divergent Fist clips), `docs/agents/codex-intake.md` (bringing clips in), `docs/agents/agent-coordination.md` (where things are).
 
 ## 1. Start here
 
@@ -71,10 +71,10 @@ The author's screenshot of the cross shows rows 1, 5 and 6 at work: a Sorcerer h
 | Epic Fight greatsword guard | 19.3 | 0.725 |
 | Epic Fight sword guard | 22.7 | 0.716 |
 | Divergent Fist idle (old, by command only since Dec 23) | 0 (the torso is turned 44 degrees left instead) | 0.571 |
-| `divergent_fist_b_idle`, the plain style's stance | 33 | 0.702 |
-| `compact_b_idle`, Step-in | 24 | 0.630 |
-| `planted_b_idle`, Braced | 32 | 0.640 |
-| `loose_b_idle`, Folding | 30 | 0.735 |
+| `divergent_fist_b_idle`, Base's stance | 33 | 0.702 |
+| `compact_b_idle`, Brawler | 24 | 0.630 |
+| `planted_b_idle`, Powerhouse | 32 | 0.640 |
+| `loose_b_idle`, Trickster | 30 | 0.735 |
 | Divergent Fist run | 0 | 0.764 |
 | Standing at rest (no clip) | 0 | 0.764 |
 
@@ -123,7 +123,7 @@ The author's screenshot of the cross shows rows 1, 5 and 6 at work: a Sorcerer h
 
 - **What happens:** Epic Fight allows one animation builder per mod id. A second class cannot register clips of its own.
 - **Read in:** `AnimationRegistryEvent.newBuilder`.
-- **Avoid:** every clip is registered in `registry/SorceryAnimations.build`, new ones at the end. What moves with a clip is in `docs/agent-coordination.md`, section 3.
+- **Avoid:** every clip is registered in `registry/SorceryAnimations.build`, new ones at the end. What moves with a clip is in `docs/agents/agent-coordination.md`, section 3.
 
 ### 3.11 The guard has rules of its own
 

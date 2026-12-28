@@ -11,7 +11,7 @@ public final class UiKeys {
      * sized and hidden, and the buttons on the test windows can be clicked. Both need a free
      * mouse cursor, and in play the mouse turns the camera, so a screen has to open first.
      * <p>
-     * Default: F7, which vanilla and Epic Fight leave unused (docs/checks.md, section 2).
+     * Default: F7, which vanilla and Epic Fight leave unused (docs/agents/checks.md, section 2).
      * IN_GAME means it only counts while no screen is open. The name still says "move_hud"
      * because options.txt keeps a player's own choice of key under it.
      */

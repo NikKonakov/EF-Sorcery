@@ -7,7 +7,7 @@ import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
 /**
  * The rules of Divergent Fist as plain arithmetic: what one punch does with the Focus, and what
  * its second impact is worth (roadmap steps 3.2 and 3.3; build plan
- * {@code docs/plans/divergent-fist-v0.1.md}, blocks 1 and 2).
+ * {@code docs/archive/divergent-fist-v0.1.md}, blocks 1 and 2).
  * <p>
  * Divergent Fist is a fighting style whose punch is followed by a second impact of cursed
  * energy: it hits the same target a moment after the fist and stuns it. The fist itself gets

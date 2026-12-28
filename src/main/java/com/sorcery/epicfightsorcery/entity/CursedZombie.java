@@ -15,7 +15,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
  * <p>
  * It is its own entity type, not a tagged vanilla zombie: Epic Fight builds a
  * mob's fighting style before saved tags are loaded, so only a separate type
- * is recognised reliably (see section 9 of the roadmap).
+ * is recognised reliably (step 5.2 in docs/plan/steps.md).
  */
 public class CursedZombie extends Zombie {
 

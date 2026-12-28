@@ -30,7 +30,7 @@ class SorceryConfigTest {
     private static Map<String, Object> designDocKeys() {
         Map<String, Object> keys = new LinkedHashMap<>();
         keys.put("balance.profile", BalanceProfile.BALANCED);
-        // One section per profile (docs/plans/divergent-fist-v0.1.md, section 5). The numbers are
+        // One section per profile (docs/archive/divergent-fist-v0.1.md, section 5). The numbers are
         // the plan's, approved by the author, so they are checked.
         keys.put("profile.balanced.energyDamageLag", 6.0);
         keys.put("profile.balanced.energyDamageEcho", 9.0);
@@ -251,7 +251,7 @@ class SorceryConfigTest {
         keys.put("timedHit.lagSeconds", 0.15);
         keys.put("timedHit.missSeconds", 0.5);
         keys.put("timedHit.damageTimes", 1.5);
-        // The style ladder (build plan docs/plans/divergent-fist-v0.1.md, sections 5 and 8, which the author approved).
+        // The style ladder (build plan docs/archive/divergent-fist-v0.1.md, sections 5 and 8, which the author approved).
         // Not in the design doc. The defaults are the plan's
         // numbers, pinned here so that a change is a decision.
         keys.put("steps.lagMinFocus", 0.9);

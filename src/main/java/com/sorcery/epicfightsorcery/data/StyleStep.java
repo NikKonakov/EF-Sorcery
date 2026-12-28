@@ -4,7 +4,7 @@ import java.util.Optional;
 
 /**
  * How well a Sorcerer knows the bare-hand fighting style: the steps of the style ladder
- * (build plan {@code docs/plans/divergent-fist-v0.1.md}, block 2).
+ * (build plan {@code docs/archive/divergent-fist-v0.1.md}, block 2).
  * <p>
  * Every Sorcerer starts at Lag, and every move works from Lag. A higher step splits one full
  * Focus into more second impacts and is earned in a fight; the rules are in

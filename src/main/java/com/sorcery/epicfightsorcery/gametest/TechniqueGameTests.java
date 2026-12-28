@@ -68,7 +68,7 @@ import yesman.epicfight.world.damagesource.StunType;
 
 /**
  * GameTests of Divergent Fist and the four steps of its style ladder (roadmap steps 3.2 and 3.3,
- * build plan {@code docs/plans/divergent-fist-v0.1.md} blocks 1 and 2). They run inside the real
+ * build plan {@code docs/archive/divergent-fist-v0.1.md} blocks 1 and 2). They run inside the real
  * dedicated server of the "server-start" check, like the ones in {@link SorceryGameTests}, which
  * explains how such a test works.
  * <p>

@@ -1,8 +1,8 @@
 # Research for EF:Sorcery v0.1
 
-As of Dec 15, 2026. Findings gathered while planning v0.1. The plan itself is `docs/roadmap-v0.1.md`.
+As of Dec 28, 2026. What was read and found out about Epic Fight, NeoForge and effects. The plan itself is [steps.md](../plan/steps.md).
 
-**Everything here is unbuilt and untested in game. Treat it as notes, not as working code.**
+**These are notes, not working code.** The guide, `notes/`, `vfx-guide.md` and `vfx/` were written on Dec 15, before the mod was built: where they and the code differ, the code is right. The other pages describe what is built and were written with it. What Epic Fight does against its names is in [epic-fight-traps.md](../agents/epic-fight-traps.md).
 
 | File | What it covers |
 |---|---|

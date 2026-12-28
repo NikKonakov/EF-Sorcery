@@ -36,7 +36,7 @@ public final class SkillKeyClient {
     /**
      * Default: mouse button 5, the second side button under the thumb, which browsers use for "forward"; the energy key is
      * on button 4 beside it. Like that key it has to be held while the other fingers move, block and dodge, and
-     * docs/checks.md (section 2) finds the button free in vanilla, Epic Fight and the addons it lists. Weak sides: a mouse
+     * docs/agents/checks.md (section 2) finds the button free in vanilla, Epic Fight and the addons it lists. Weak sides: a mouse
      * with one side button or none has no place for it, and the thumb cannot hold both side buttons at once.
      * <p>
      * A plain key mapping, so it also counts outside battle mode. IN_GAME: only while no screen is open.

@@ -253,7 +253,7 @@ class SpecialRulesTest {
     /**
      * What a special that lands is worth against one enemy: at least the ordinary hits of its style in the same time,
      * and no more than a third above them.
-     * The seconds are what one ground hit of each style takes, on average ({@code docs/animations.md}, "Pace").
+     * The seconds are what one ground hit of each style takes, on average ({@code docs/content/animations.md}, "Pace").
      */
     @Test
     void aSpecialThatLandsIsWorthThePunchesOfTheSameTime() {

@@ -9,7 +9,7 @@ As of: 2026-12-25
 5. [What nobody has seen yet](#5-what-nobody-has-seen-yet): only the game can show it
 6. [Sources](#6-sources)
 
-Related: [AGENTS.md](../../AGENTS.md), [docs/ci.md](../ci.md).
+Related: [AGENTS.md](../../AGENTS.md), [docs/agents/ci.md](../agents/ci.md).
 
 ## 1. Start here
 

@@ -43,7 +43,7 @@ import yesman.epicfight.world.capabilities.item.WeaponCategory;
  * To add a test: write another {@code public static void} method that takes a
  * {@link GameTestHelper} and give it {@code @GameTest(template = "empty")}. It must call
  * {@code helper.succeed()} when it is satisfied; a test that never does fails after 5 seconds.
- * docs/ci.md, section 6, has an example.
+ * docs/agents/ci.md, section 6, has an example.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
 // Without this line NeoForge would look for the structure "sorcerygametests.empty" instead of "empty".

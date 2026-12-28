@@ -46,7 +46,7 @@ import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 
 /**
- * The style ladder in the running game (build plan {@code docs/plans/divergent-fist-v0.1.md},
+ * The style ladder in the running game (build plan {@code docs/archive/divergent-fist-v0.1.md},
  * block 2): it notices what a Sorcerer does in a fight, counts toward the next step, opens the
  * step and says so.
  * <p>

@@ -6,7 +6,7 @@
 #   server-start   starts a real dedicated server with the mod and runs the GameTests
 #   client-start   starts a real game window, plays a minute by itself and takes pictures
 #
-# A red check names the job; open it and read the Summary page first. docs/ci.md explains
+# A red check names the job; open it and read the Summary page first. docs/agents/ci.md explains
 # each check and what only a person in game can test.
 name: Build
 
@@ -90,7 +90,7 @@ jobs:
       - name: Check resources, ids and repository rules
         run: python3 tools/ci/check_repo.py
 
-      # The check that docs/animations.md, section 5, asks for after every Blender export.
+      # The check that docs/content/animations.md, section 4, asks for after every Blender export.
       - name: Check the animation clips
         run: python3 tools/clean_animations.py --check src/main/resources/assets/epicfight_sorcery/animmodels
 

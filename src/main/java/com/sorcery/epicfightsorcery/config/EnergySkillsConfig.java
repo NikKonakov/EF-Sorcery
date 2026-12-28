@@ -245,7 +245,7 @@ public final class EnergySkillsConfig {
         builder.comment("Redirect: a parry with the skill key on leads the blow into the enemy beside the attacker. The two then fight each other for a while.",
             "Such a parry does not fill the Focus. With nobody beside the attacker it is the plain parry and nothing is paid.").push("redirect");
         redirectOn = file.track(builder
-            .comment("true = every Sorcerer has this skill. Off: the author keeps it as an idea (docs/unused-moves/redirect.md).",
+            .comment("true = every Sorcerer has this skill. Off: the author keeps it as an idea (docs/archive/unused-moves/redirect.md).",
                 "A tester tries it with the switch \"Redirect\" of the test menu.")
             .define("redirectOn", false));
         redirectPrice = file.track(builder

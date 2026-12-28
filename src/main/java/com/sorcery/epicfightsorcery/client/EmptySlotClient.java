@@ -43,7 +43,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 public final class EmptySlotClient {
 
     /**
-     * Default: 0, the key right of the 9. Vanilla, Epic Fight and the addons in docs/checks.md
+     * Default: 0, the key right of the 9. Vanilla, Epic Fight and the addons in docs/agents/checks.md
      * (section 2) leave it free.
      */
     public static final KeyMapping KEY = new KeyMapping("key.epicfight_sorcery.empty_slot",

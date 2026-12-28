@@ -51,14 +51,14 @@ Progress comes from feats in real fights, so AFK farms earn nothing. Every numbe
 | M7 Book and path choice | The Sorcery book screen |
 | M8 Playtest and release | Balance, server checks, **v0.1** |
 
-Short plan and how the work is done: [ROADMAP.md](ROADMAP.md). Every step in detail: [docs/roadmap-v0.1.md](docs/roadmap-v0.1.md).
+The short plan: [docs/plan/roadmap.md](docs/plan/roadmap.md). Every step in detail: [docs/plan/steps.md](docs/plan/steps.md). Everything else that is written down: [docs/](docs/README.md).
 
 ## How this project is built
 
 This is a learning project, and since December 2026 it is built **with AI coding agents** (Claude Code) on purpose. Learning to direct them well is one of the project's goals.
 
-- **Agents** research the Epic Fight API, write code and tests on a branch and open a pull request.
-- **The author** decides the design, reviews every pull request, builds it, tests it in game and merges it.
+- **Agents** research the Epic Fight API, write code and tests, and put them as commits onto the one open pull request.
+- **The author** decides the design, reviews the pull request, builds it, tests it in game and merges it.
 - **Nothing reaches `main`** without a pull request and a review.
 
 The research the agents gathered is in [docs/research/](docs/research/README.md).
@@ -157,9 +157,11 @@ src/main/resources/
 ├── META-INF/neoforge.mods.toml  # mod metadata and dependencies
 └── assets/epicfight_sorcery/    # animations, sounds, textures, models and texts
 docs/
-├── roadmap-v0.1.md              # the v0.1 plan, step by step
-├── animations.md                # the clips of the four styles
-└── research/                    # Epic Fight API, VFX and texture notes
+├── plan/                        # the plan: roadmap, steps, open questions and every decision (decisions/)
+├── agents/                      # how the agents work: the areas of the code, the gate, CI, traps of Epic Fight
+├── content/                     # the clips and the music: what each one is and how to make one
+├── research/                    # Epic Fight API, VFX and texture notes
+└── archive/                     # what is out of use and kept: old plans, unused moves
 tools/                           # the automatic checks (ci/, clean_animations.py), the check of a clip delivery (intake/)
 build.gradle.kts                 # ModDevGradle build script
 gradle.properties                # mod id, version and dependency versions

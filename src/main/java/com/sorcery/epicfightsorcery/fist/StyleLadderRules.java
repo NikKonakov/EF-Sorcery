@@ -4,7 +4,7 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 
 /**
  * The rules of the style ladder as plain arithmetic (build plan
- * {@code docs/plans/divergent-fist-v0.1.md}, block 2): what a step is worth and how the next
+ * {@code docs/archive/divergent-fist-v0.1.md}, block 2): what a step is worth and how the next
  * one is reached.
  * <p>
  * The steps (Lag, Echo, Rhythm, Mastery, Black Flash) say how well a Sorcerer knows the bare-hand

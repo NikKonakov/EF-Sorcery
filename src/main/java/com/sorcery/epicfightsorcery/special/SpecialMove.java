@@ -6,7 +6,7 @@ import java.util.stream.Stream;
 
 /**
  * The special moves of the bare-hand fighting styles (build plan
- * {@code docs/plans/divergent-fist-v0.1.md}, block 3). One key,
+ * {@code docs/archive/divergent-fist-v0.1.md}, block 3). One key,
  * Epic Fight's own key for a weapon's skill, starts all of them; which one comes depends on the
  * style and on what the player is doing ({@link SpecialRules#pick}).
  * <p>

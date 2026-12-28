@@ -217,7 +217,7 @@ The Epic Fight hook line uses the API as read from Epic Fight's source (`BladeRu
 
 ## Combat music (after v0.1)
 
-The Zone alone has music since Dec 26, as slots for a resource pack: [zone-music.md](../zone-music.md). The rest of this section is for a fight as a whole.
+The Zone alone has music since Dec 26, as slots for a resource pack: [zone-music.md](../content/zone-music.md). The rest of this section is for a fight as a whole.
 
 **Make the music adaptive by layering: three stems of one track loop together, and the mod only changes their volume for calm, combat and Zone, plus a one-shot stinger on Black Flash.**
 

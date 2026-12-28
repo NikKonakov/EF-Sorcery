@@ -11,7 +11,7 @@ public final class ChargeKey {
     /**
      * Default: mouse button 4, the side button under the thumb that browsers use for "back".
      * The author moved it there from Z after playing: a charge has to be held while the other
-     * fingers move and attack. docs/checks.md (section 2) found the button free in vanilla,
+     * fingers move and attack. docs/agents/checks.md (section 2) found the button free in vanilla,
      * Epic Fight and the addons it lists. Vanilla's Controls screen calls it "Button 4".
      * <p>
      * It is a plain key mapping and not Epic Fight's own key type, so it also works outside

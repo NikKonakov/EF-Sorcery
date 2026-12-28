@@ -18,7 +18,7 @@ import net.minecraft.resources.ResourceLocation;
  * mod's own. Three can be earned and are shown in the book ({@link #ALL}). The four of the old
  * technique ladder ({@link #OLD_TECHNIQUE}) stay in the code for the innate techniques of later
  * releases: nothing in v0.1 earns them, and the book does not list them (build plan
- * {@code docs/plans/divergent-fist-v0.1.md}, block 2, rule 15). The bare hands' own ladder is
+ * {@code docs/archive/divergent-fist-v0.1.md}, block 2, rule 15). The bare hands' own ladder is
  * {@code fist/StyleLadder}, and its steps are not feats. Code names a feat by its constant ({@code Feats.CE_GUARD}); the command and saved
  * data name it by id.
  * <p>

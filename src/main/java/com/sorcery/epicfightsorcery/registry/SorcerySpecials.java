@@ -45,7 +45,7 @@ import yesman.epicfight.gameasset.Armatures;
  * The clips of the special moves (build plan, block 3; package {@code special/} runs them): the
  * author's picks for the four fighting styles. The numbers are seconds on
  * each clip's own timeline and belong to the drawing. Where they come from is in
- * {@code docs/animations.md}. How long wind-up, attack and endlag really last is a config value
+ * {@code docs/content/animations.md}. How long wind-up, attack and endlag really last is a config value
  * ({@link SpecialPhases}); each clip's {@link SpecialTiming} says where in the drawing they lie.
  * <p>
  * Here is the list of all clips in the order in which they are registered. How a clip is put together, with its times, is

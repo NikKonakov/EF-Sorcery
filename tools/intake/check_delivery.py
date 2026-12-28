@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks for a delivery of files made outside the repository (docs/codex-intake.md, section 5).
+"""Checks for a delivery of files made outside the repository (docs/agents/codex-intake.md, section 5).
 
 A delivery is an archive or a folder with animation clips, sounds or particles
 that an agent without GitHub access made. This script answers three questions
@@ -56,7 +56,7 @@ MAX_FILE_BYTES = 5 * 1024 * 1024
 MAX_KEYS_PER_SECOND = 60
 MAX_CLIP_BYTES = 250 * 1024
 
-# Paths below assets/epicfight_sorcery/ that a delivery may add (docs/codex-intake.md, section 3).
+# Paths below assets/epicfight_sorcery/ that a delivery may add (docs/agents/codex-intake.md, section 3).
 NAME = r"[a-z0-9_]+"
 ALLOWED_ASSET_PATHS = [
     (r"animmodels/animations/biped/(lab|combat|skill|living)/%s\.json" % NAME, "animation clip"),
@@ -167,7 +167,7 @@ def cmd_paths(args, report):
                 continue
             kind = next((what for pattern, what in ALLOWED_ASSET_PATHS if re.fullmatch(pattern, rest)), None)
             if kind is None:
-                report.problem("assets/%s: not a path a delivery may add (docs/codex-intake.md, section 3)" % below)
+                report.problem("assets/%s: not a path a delivery may add (docs/agents/codex-intake.md, section 3)" % below)
                 continue
             if os.path.getsize(full) > MAX_FILE_BYTES:
                 report.problem("assets/%s: over the 5 MB limit" % below)

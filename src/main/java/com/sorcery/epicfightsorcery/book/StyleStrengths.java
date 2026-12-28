@@ -162,7 +162,7 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
         return hits.stream().mapToDouble(hit -> DamageKey.of(hit).usual()).sum() / seconds;
     }
 
-    /** What one hit of the series takes on average at the style's own attack speed ({@code docs/animations.md}, "Pace"). */
+    /** What one hit of the series takes on average at the style's own attack speed ({@code docs/content/animations.md}, "Pace"). */
     public static double secondsPerHit(FightingStyle style) {
         return switch (style) {
             case DIVERGENT -> 0.42;
@@ -198,7 +198,7 @@ public record StyleStrengths(double hit, double damage, double reach, double ene
     // ------------------------------------------------------------------ Reach and crowds
 
     /**
-     * Blocks. The series as in the table of {@code docs/animations.md}, on average; the specials from the way in the clip up to
+     * Blocks. The series as in the table of {@code docs/content/animations.md}, on average; the specials from the way in the clip up to
      * the blow, and for a leap after a hit what it goes further to catch up.
      */
     private static double reach(FightingStyle style, BookMove move) {

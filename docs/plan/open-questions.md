@@ -1,0 +1,56 @@
+# What waits for the author
+
+Each line is a question only the author can answer. Until he does, the code does what the row says, and nobody has to wait for it. The number leads to the row in [decisions/](decisions/README.md) with the whole story. An answer goes into the row, and the line here goes away.
+
+The list was picked by reading all rows on Dec 28, 2026. A default that nobody objected to and that hurts nobody is not repeated here.
+
+## Shape of v0.1
+
+| Question | Row |
+| --- | --- |
+| Is CE Rush (step 6.2) still wanted, now that the energy skills of [#115](https://github.com/NikKonakov/EF-Sorcery/pull/115) exist? It is not started | [steps.md, M6](steps.md#m6-ce-moves-and-the-technique-ladder) |
+| The steps 6.3 to 6.5 (Control, Mastery, Maximum) are left for a later release. Does that stay so? | [95](decisions/001-100.md) |
+| When are the three weapon styles switched on, does each weapon get a special of its own, and what does energy do in a weapon? | [383](decisions/301-400.md) |
+
+## Answered by playing
+
+| Question | Row |
+| --- | --- |
+| Does a new player see why the Focus bar grows and what his next blow will do? | [175](decisions/101-200.md) |
+| Are three seconds right for a press of the energy key, and should a weapon get longer? | [173](decisions/101-200.md) |
+| The heel that bounces the enemy off the floor, and the same move when it misses: do they look right? | [183](decisions/101-200.md) |
+| Is a stagger of two seconds after the broken block right against a player? | [192](decisions/101-200.md) |
+| Should the cursed jump go farther? | [385](decisions/301-400.md) |
+| Are the marks on the combat icon the right ones? | [103](decisions/101-200.md) |
+
+## Rules of the fight
+
+| Question | Row |
+| --- | --- |
+| What does "more defensive" mean for the Base style, and is a blow after a block stronger? | [74](decisions/001-100.md) |
+| Should the Focus have two ways to be spent, and should damage grow with all of the cursed energy? | [93](decisions/001-100.md) |
+| Should other blows that go through a block also leave the blocker standing? | [180](decisions/101-200.md) |
+| Does an enemy who dodges the ram count as met? Today he does | [193](decisions/101-200.md) |
+| Should the strengthened counter answer a shot too? Not built | [200](decisions/101-200.md) |
+| Is the last blow of the answer stance a starter or an extender of a series? | [305](decisions/301-400.md) |
+| Should the empty hotbar slot switch battle mode on? Today it does not | [189](decisions/101-200.md) |
+| CE Guard is there from the start, so its feat opens nothing. What should it open, or should it go? | [348](decisions/301-400.md) |
+
+## Choices an agent made for a skill of cursed energy
+
+| Skill | Row |
+| --- | --- |
+| The skill key: no short press that waits, and a switch in the config | [292](decisions/201-300.md) |
+| Borrowed time | [295](decisions/201-300.md) |
+| Pierce | [316](decisions/301-400.md) |
+| Rubble | [317](decisions/301-400.md) |
+| Ricochet | [318](decisions/301-400.md) |
+
+## Sounds and looks
+
+| Question | Row |
+| --- | --- |
+| Does the heartbeat in the charge of Final Blow stay? It was an agent's idea | [329](decisions/301-400.md) |
+| The thunder of Black Flash and the Trickster's slip: do they sound right in the game? | [338, 339](decisions/301-400.md) |
+| The sounds of the parry, the broken guard and the sprint rush | [155](decisions/101-200.md) |
+| Should the F7 screen get the frame of the book? | [100](decisions/001-100.md) |

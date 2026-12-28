@@ -12,7 +12,7 @@ public final class BookKeys {
      * leaves H free. The first default was B; the author changed it
      * after playing, because Minecraft toggles its narrator on Ctrl+B and Left
      * Ctrl is the sprint key, so the book opened while sprinting switched the
-     * narrator on (docs/checks.md, section 2).
+     * narrator on (docs/agents/checks.md, section 2).
      * IN_GAME means the key only counts while no screen is open.
      */
     public static final KeyMapping OPEN_BOOK = new KeyMapping(

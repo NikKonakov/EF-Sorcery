@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The balance profiles and the relations between their default numbers
- * (docs/plans/divergent-fist-v0.1.md, section 5 and decisions 1.5, 1.6, 1.8, 1.9, 1.16).
+ * (docs/archive/divergent-fist-v0.1.md, section 5 and decisions 1.5, 1.6, 1.8, 1.9, 1.16).
  * No game is needed: the class under test is plain Java.
  */
 class BalanceProfileTest {

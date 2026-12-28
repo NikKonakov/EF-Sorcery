@@ -21,7 +21,7 @@ import net.neoforged.neoforge.client.event.SelectMusicEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * The music of the Zone, exactly as long as the Zone. Three slots that a resource pack fills ({@code docs/zone-music.md}):
+ * The music of the Zone, exactly as long as the Zone. Three slots that a resource pack fills ({@code docs/content/zone-music.md}):
  * <ul>
  *   <li>{@link SorcerySounds#ZONE_MUSIC_START}, once, in the moment the Zone begins;</li>
  *   <li>{@link SorcerySounds#ZONE_MUSIC_LOOP}, from the same moment on and again and again until it is over. It begins together with the
