@@ -235,6 +235,7 @@ final class TestTools {
                 button("All on", "Every effect and sign of this page is drawn, as a player has it", EffectSwitches.HITS.button().problem(), () -> EffectSwitches.areAll(true), () -> EffectSwitches.switchAll(true)),
                 button("All off", "Nothing of this page is drawn: the fight without effects", EffectSwitches.HITS.button().problem(), () -> EffectSwitches.areAll(false), () -> EffectSwitches.switchAll(false))))
             .row("Blows", List.of(EffectSwitches.HITS.button(), EffectSwitches.FIRE.button(), EffectSwitches.TIMED_HIT.button(), EffectSwitches.DODGE.button()))
+            .row("", List.of(EffectSwitches.TORN_MOBS.button()))
             .row("Energy", List.of(EffectSwitches.AURA.button(), EffectSwitches.AURA_IN_MOVES.button(), EffectSwitches.BODY_FIRE.button(), EffectSwitches.FOCUS_FLARE.button()))
             .row("Spending", List.of(EffectSwitches.BRIGHT_LINE.button(), EffectSwitches.FOCUS_BODY.button(), EffectSwitches.SKILL_LIMBS.button()))
             .row("Jump", List.of(EffectSwitches.JUMP_LEGS.button(), EffectSwitches.AIR_PUSHES.button(), EffectSwitches.JUMP_AIM.button()))

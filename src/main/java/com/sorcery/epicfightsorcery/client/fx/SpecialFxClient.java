@@ -90,6 +90,7 @@ public final class SpecialFxClient {
             ZoneWings.forgetAll();
             PickedSign.forgetAll();
             RubbleEnergy.forgetAll();
+            TornMob.forgetAll();
         });
         modEventBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
             event.registerEntityRenderer(SorceryEntities.RUBBLE_STONE.get(), RubbleStoneRenderer::new));
@@ -140,6 +141,13 @@ public final class SpecialFxClient {
             case BROKE_FREE -> BreakFreeLook.at(level.getEntity(payload.playerId()), payload.durationTicks(), payload.seed());
             case QUICK_LEGS -> QuickLegsLook.at(level.getEntity(payload.playerId()), payload.dirY() > 0.0F, payload.seed());
             case AIR_PUSH -> AirPush.at(level.getEntity(payload.playerId()), payload.blow() == 0);
+            case TORN_APART -> {
+                LivingEntity torn = struck(level, payload);
+                Entity player = level.getEntity(payload.playerId());
+                if (torn != null) {
+                    TornMob.at(level, torn, player == null ? torn.position() : player.position(), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.blow() == 1, payload.seed());
+                }
+            }
             case BLOW_LED_AWAY -> BlowLedAway.at(level.getEntity(payload.playerId()), struck(level, payload),
                 payload.targets().size() < 2 ? null : level.getEntity(payload.targets().get(1)), payload.durationTicks(), payload.seed());
             case CAME_BACK -> WallThrowsBack.at(level, struck(level, payload), new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.seed());

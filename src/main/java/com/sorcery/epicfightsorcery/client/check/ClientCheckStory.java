@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.client.fx.Afterimage;
 import com.sorcery.epicfightsorcery.client.fx.BlackFlashView;
 import com.sorcery.epicfightsorcery.client.fx.QuickLegsLook;
 import com.sorcery.epicfightsorcery.client.fx.SpendingFlash;
+import com.sorcery.epicfightsorcery.client.fx.TornMob;
 import com.sorcery.epicfightsorcery.client.testui.TestUiClient;
 import com.sorcery.epicfightsorcery.client.ui.ArrangeScreen;
 import com.sorcery.epicfightsorcery.client.ui.HudPositions;
@@ -54,6 +55,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -86,6 +88,8 @@ final class ClientCheckStory {
     /** He can be thrown. He appears far away and loses his will there, before he is set in front of the fighter: a mob without the switch NoAI would strike him first. */
     private static final String FREE_ENEMY = "summon epicfight_sorcery:cursed_husk 0.5 -60 %s {Rotation:[180f,0f],PersistenceRequired:1b,"
         + "attributes:[{id:\"minecraft:generic.max_health\",base:500},{id:\"minecraft:generic.movement_speed\",base:0}],Health:500f}";
+    /** With at most four health. The number is that of a slime with an edge of one block. */
+    private static final String TINY = "summon minecraft:%s 0.5 -60 %s {NoAI:1b,Rotation:[180f,0f],PersistenceRequired:1b,Size:1}";
     /** Blocks from the fighter at which a thrown one is in the air. */
     private static final double FLIES = 4.0;
     /** The enemy here never strikes by himself. */
@@ -142,6 +146,7 @@ final class ClientCheckStory {
         }
         story.timedHit();
         story.kneeAndThreeBlows();
+        story.tears();
         story.answerStance();
         story.vanishes();
         story.guards();
@@ -324,6 +329,59 @@ final class ClientCheckStory {
             check.until("blow " + blow + " after the knee", 2 * SECOND, () -> isAt(SorcerySpecials.KNEE_BLOWS, at));
             check.pictures("knee-blow-" + blow);
         }
+        check.letGo(ChargeKey.CHARGE);
+        check.pause(2 * SECOND);
+    }
+
+    /** Tiny mobs that the Brawler's fist and his kick with Focus go through. What is seen lasts a second, so the ticks are slow while it does. */
+    private void tears() {
+        check.command("sorcery style " + FightingStyle.STEP_IN.commandWord());
+        for (String mob : List.of("slime", "chicken")) {
+            standsBefore(mob, NEAR);
+            check.hold(ChargeKey.CHARGE);
+            check.hold(ATTACK);
+            check.pause(LONG_PRESS);
+            check.letGo(ATTACK);
+            // The wind-up is long, and nothing is to be seen of the tearing in it.
+            check.pause(SECOND);
+            comesApart("torn-" + mob, false);
+        }
+        standsBefore("slime", A_RUN_AWAY);
+        // One without a will of his own cannot be thrown, and the kick comes only when he is in the air.
+        check.command("data merge entity @e[type=minecraft:slime,limit=1] {NoAI:0b}");
+        onTheServer("he has no will of his own", player -> player.level()
+            .getEntitiesOfClass(Slime.class, player.getBoundingBox().inflate(2.0 * A_RUN_AWAY)).forEach(Slime::removeFreeWill));
+        check.command("tp @e[type=minecraft:slime,limit=1] 0.5 -60 " + A_RUN_AWAY + " 180 0");
+        check.pause(5);
+        check.hold(ChargeKey.CHARGE);
+        check.hold(GAME.options.keyUp);
+        check.hold(GAME.options.keySprint);
+        check.pause(12);
+        check.letGo(GAME.options.keySprint);
+        check.hold(ATTACK);
+        check.pause(LONG_PRESS);
+        check.letGo(ATTACK);
+        check.letGo(GAME.options.keyUp);
+        comesApart("torn-by-the-kick", true);
+    }
+
+    private void standsBefore(String mob, double where) {
+        check.command(CLEAR);
+        check.pause(2 * SECOND);
+        stands(0);
+        check.command(TINY.formatted(mob, where));
+        check.pause(SECOND);
+    }
+
+    private void comesApart(String name, boolean foot) {
+        check.command("tick rate 5");
+        check.pictureOf(name + "-slit", 4 * SECOND, () -> TornMob.isSeen(foot));
+        check.pictures(name + "-opens");
+        check.pause(2);
+        check.pictures(name + "-in-halves");
+        check.pause(4);
+        check.pictures(name + "-in-pieces");
+        check.command("tick rate 20");
         check.letGo(ChargeKey.CHARGE);
         check.pause(2 * SECOND);
     }

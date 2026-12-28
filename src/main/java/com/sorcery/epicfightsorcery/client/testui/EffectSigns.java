@@ -868,6 +868,21 @@ final class EffectSigns {
         "............",
         "............");
 
+    /** Two halves of a tiny mob, their torn sides violet. */
+    static final UiSign TORN_MOBS = sign(
+        "............",
+        "............",
+        ".wwv....vww.",
+        ".wwwv..vwww.",
+        ".wwv....vww.",
+        ".wwwv..vwww.",
+        ".wwv....vww.",
+        ".wwwv..vwww.",
+        "............",
+        "..w..v..w...",
+        "............",
+        "............");
+
     static final UiSign ZONE_WIRE = sign(
         "rrr.rrrr.rrr",
         "r..r....r..r",
@@ -1004,6 +1019,7 @@ final class EffectSigns {
         signs.put(EffectSwitches.FIRE.shownName(), FIRE);
         signs.put(EffectSwitches.AURA.shownName(), AURA);
         signs.put(EffectSwitches.AURA_IN_MOVES.shownName(), AURA_IN_MOVES);
+        signs.put(EffectSwitches.TORN_MOBS.shownName(), TORN_MOBS);
         signs.put(EffectSwitches.TIMED_HIT.shownName(), TIMED_HIT);
         signs.put(EffectSwitches.DODGE.shownName(), DODGE);
         signs.put(EffectSwitches.DODGE_SOUND.shownName(), DODGE_SOUND);

@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
 import com.sorcery.epicfightsorcery.testui.Testers;
 import java.util.ArrayList;
@@ -10,7 +11,6 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -33,6 +33,7 @@ public final class TornApart {
 
     /** More than the armor of anybody so small can take away. */
     private static final float KILLS = 100.0F;
+    private static final Vec3 UP = new Vec3(0.0, 1.0, 0.0);
 
     private static final Testers OFF_FOR_TEST = new Testers();
 
@@ -85,7 +86,7 @@ public final class TornApart {
         for (LivingEntity one : List.copyOf(cast.torn)) {
             if (one.isDeadOrDying() || one.isRemoved()) {
                 cast.torn.remove(one);
-                tears(patch.getOriginal(), one, SpecialPaths.ahead(TurnRound.facesThen(patch)), isByTheFoot(cast));
+                tears(patch.getOriginal(), one, wayOf(cast, SpecialPaths.ahead(TurnRound.facesThen(patch))), isByTheFoot(cast));
             }
         }
     }
@@ -94,7 +95,7 @@ public final class TornApart {
     static void finishes(ServerPlayer player, SpecialCast cast) {
         List<LivingEntity> left = List.copyOf(cast.torn);
         cast.torn.clear();
-        left.forEach(one -> tears(player, one, SpecialPaths.ahead(player.getYRot()), isByTheFoot(cast)));
+        left.forEach(one -> tears(player, one, wayOf(cast, SpecialPaths.ahead(player.getYRot())), isByTheFoot(cast)));
     }
 
     /** The one who was to tear him is dead or somewhere else, and he may not live on at half a heart. */
@@ -102,6 +103,15 @@ public final class TornApart {
         if (target.isAlive()) {
             target.kill();
         }
+    }
+
+    /** The leg of the kick goes round from his right to his left, the fist of the uppercut up and on; every other blow goes ahead. */
+    private static Vec3 wayOf(SpecialCast cast, Vec3 ahead) {
+        return switch (cast.move) {
+            case AIR_KICK -> UP.cross(ahead).add(ahead.scale(0.25)).add(UP.scale(0.2)).normalize();
+            case RISING_UPPERCUT -> ahead.scale(0.65).add(UP.scale(0.75)).normalize();
+            case null, default -> ahead;
+        };
     }
 
     private static boolean isByTheFoot(SpecialCast cast) {
@@ -128,16 +138,9 @@ public final class TornApart {
         if (!target.isDeadOrDying()) {
             return; // Something has saved him.
         }
-        isSeen(player, target, target.getBoundingBox().getCenter(), way, foot);
+        // He is still in the world here, with his model.
+        SpecialFx.tornApart(player, target, way, foot);
         FightLog.note(player, "The blow tears " + target.getName().getString() + " apart.");
         target.remove(Entity.RemovalReason.KILLED);
-    }
-
-    /**
-     * The one place for its look, in the tick he dies: he is still in the world here, with his model, and is taken out right after it. Until it has a look of
-     * its own there is the game's own puff, which a body leaves when it goes.
-     */
-    private static void isSeen(ServerPlayer player, LivingEntity target, Vec3 middle, Vec3 way, boolean foot) {
-        player.serverLevel().broadcastEntityEvent(target, EntityEvent.POOF);
     }
 }

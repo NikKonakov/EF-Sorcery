@@ -5,13 +5,17 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sorcery.epicfightsorcery.client.fx.EffectSheet.Cell;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.IntUnaryOperator;
 import java.util.function.ToIntFunction;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -58,11 +62,15 @@ final class Brush {
     /** A block of an effect through which the world is seen. @param opaque from 0, not to be seen, to 1 */
     private record SeenThrough(Vec3 middle, Vector3f size, Quaternionf turned, EffectColors colors, int brighter, double opaque) {}
 
+    /** One flat side of a mob in the mob's own picture. @param light of the place it is in, as the game packs it */
+    private record Skin(List<Solid.Corner> corners, Vec3 looks, int color, int light) {}
+
     private VertexConsumer corners;
     private int alpha = 0xFF;
     /** They have another picture than everything else here, so they are drawn together at the end. */
     private final List<Small> gameBlocks = new ArrayList<>();
     private final List<SeenThrough> seenThrough = new ArrayList<>();
+    private final Map<RenderType, List<Skin>> skins = new LinkedHashMap<>();
     private final Vec3 eye;
     private final Vec3 ahead;
     private final Vec3 up;
@@ -208,11 +216,42 @@ final class Brush {
         gameBlocks.add(new Small(state, level, middle, size, turned, light));
     }
 
-    /** Draws the blocks of the game, and after them what is seen through. Call it once, after everything else of this picture was handed to the game. */
+    /**
+     * A flat side of a mob, in his own picture.
+     *
+     * @param type  how the game draws him
+     * @param looks away from him, one block long
+     * @param color over his picture, as alpha, red, green and blue; white leaves it as it is
+     * @param light of the place he is in, as the game packs it
+     */
+    void skin(RenderType type, List<Solid.Corner> corners, Vec3 looks, int color, int light) {
+        skins.computeIfAbsent(type, any -> new ArrayList<>()).add(new Skin(corners, looks, color, light));
+    }
+
+    /** A flat piece of light with any number of corners. */
+    void flat(List<Vec3> corners, int color) {
+        inFours(corners).forEach(corner -> plain(corner, color));
+    }
+
+    /** The game wants four corners for each side: one with more is drawn as several, and one with three has its last one twice. */
+    private static <T> List<T> inFours(List<T> corners) {
+        List<T> fours = new ArrayList<>();
+        for (int i = 1; i + 1 < corners.size(); i += 2) {
+            fours.addAll(List.of(corners.getFirst(), corners.get(i), corners.get(i + 1), corners.get(Math.min(i + 2, corners.size() - 1))));
+        }
+        return fours;
+    }
+
+    /** Draws the blocks of the game and the skins of mobs, and after them what is seen through. Call it once, after everything else of this picture was handed to the game. */
     void finish(MultiBufferSource.BufferSource buffers) {
         if (!gameBlocks.isEmpty()) {
             gameBlocks(buffers);
         }
+        skins.forEach((type, sides) -> {
+            VertexConsumer skin = buffers.getBuffer(type);
+            sides.forEach(side -> draw(side, skin));
+            buffers.endBatch(type);
+        });
         if (!seenThrough.isEmpty()) {
             corners = buffers.getBuffer(EffectSheet.SEEN_THROUGH);
             for (SeenThrough block : seenThrough) {
@@ -220,6 +259,14 @@ final class Brush {
                 box(block.middle(), block.size(), block.turned(), looks -> block.colors().at(brightnessOf(looks) + block.brighter()), LightTexture.FULL_BRIGHT, false);
             }
             buffers.endBatch(EffectSheet.SEEN_THROUGH);
+        }
+    }
+
+    private void draw(Skin side, VertexConsumer skin) {
+        for (Solid.Corner corner : inFours(side.corners())) {
+            skin.addVertex((float) (corner.at().x - eye.x), (float) (corner.at().y - eye.y), (float) (corner.at().z - eye.z))
+                .setColor(side.color()).setUv(corner.u(), corner.v()).setOverlay(OverlayTexture.NO_OVERLAY).setLight(side.light())
+                .setNormal((float) side.looks().x, (float) side.looks().y, (float) side.looks().z);
         }
     }
 

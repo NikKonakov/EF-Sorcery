@@ -266,6 +266,16 @@ public final class SpecialFx {
         }
     }
 
+    /**
+     * Server. A blow of this player tears a tiny mob apart. Send it while the mob is still in the world: a client draws the pieces from the mob it knows.
+     *
+     * @param way  of the blow, one block long
+     * @param foot the foot has met him, and not the fist
+     */
+    public static void tornApart(ServerPlayer player, Entity target, Vec3 way, boolean foot) {
+        aboutOthers(player, List.of(target), FxMoment.TORN_APART, way, foot ? 1 : 0, 0.0F, 0);
+    }
+
     private static void aboutAnother(ServerPlayer player, Entity other, FxMoment moment, int ticks) {
         aboutOthers(player, List.of(other), moment, Vec3.ZERO, 0, 0.0F, ticks);
     }
