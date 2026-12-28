@@ -199,9 +199,8 @@ public final class LatePressGameTests {
     @GameTest(template = "empty")
     public static void whatComesTooLateIsForWhatFollows(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.25);
         FormFight fight = fight(helper, FightingStyle.FOLDING);
-        LeapsGoOn.switchForTest(fight.player, true);
+        TestPlayers.asShipped(fight.player);
         float[] least = {1.0F};
         boolean[] pressed = {false};
         fight.starts(SpecialMove.CHASE_STORM).goesOn(FormFight.TICKS, tick -> {
@@ -325,10 +324,10 @@ public final class LatePressGameTests {
     public static void afterTheBlowThePressHasToBeInTimeAndNotTheFocus(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         int lateTicks = (int) Math.round(SorceryConfig.STRENGTHENED.lateSeconds.get() * 20.0);
-        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.25);
         // The key is seen in the tick after.
         for (int after : new int[] {1, lateTicks - 3, lateTicks + 1}) {
             FormFight fight = fight(helper, FightingStyle.DIVERGENT);
+            TestPlayers.asShipped(fight.player);
             int[] landedAt = {NEVER};
             fight.starts(SpecialMove.AXE_KICK).goesOn(FormFight.TICKS, tick -> {
                 if (landedAt[0] == NEVER && !fight.losses.getFirst().isEmpty()) {

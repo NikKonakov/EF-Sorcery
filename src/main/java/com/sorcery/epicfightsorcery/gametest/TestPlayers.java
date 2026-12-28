@@ -106,6 +106,15 @@ final class TestPlayers {
     }
 
     /**
+     * The other way round from {@link #ordinaryPlay}, for a test that is about it: the Focus takes its time to come, and the leaps go on by themselves. Call it
+     * after the player is made, because each new one takes the time away again.
+     */
+    static void asShipped(ServerPlayer player) {
+        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(SorceryConfig.STRENGTHENED.focusWindUpSeconds.getDefault());
+        LeapsGoOn.switchForTest(player, true);
+    }
+
+    /**
      * The energy key is up and no press waits, as for a player who has not touched it. Only letting the key
      * go ({@code FocusCharge.setKeyHeld(player, false)}) would leave the press of {@link #ordinaryPlay}
      * waiting for its three seconds, and the clock of the world stands still within a test.

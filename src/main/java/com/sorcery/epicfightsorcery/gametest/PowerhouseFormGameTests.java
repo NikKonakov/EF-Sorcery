@@ -323,7 +323,6 @@ public final class PowerhouseFormGameTests {
     @GameTest(template = "empty")
     public static void hisOwnKeysStrengthenTheAnswerOutOfTheStance(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.25);
         for (boolean shot : new boolean[] {false, true}) {
             for (Pressed when : Pressed.values()) {
                 if (!shot || when != Pressed.AFTER_THE_CATCH) {
@@ -339,6 +338,7 @@ public final class PowerhouseFormGameTests {
     /** @param when null: the energy key stays up */
     private static void answersOutOfTheStance(GameTestHelper helper, boolean shot, @Nullable Pressed when, List<String> wrong) {
         FormFight fight = fight(helper);
+        TestPlayers.asShipped(fight.player);
         fight.player.getAbilities().invulnerable = false;
         fight.player.setData(SorceryAttachments.CHASE, new ChaseState());
         TestPlayers.weighsLikeAPlayer(fight.player);

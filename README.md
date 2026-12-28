@@ -13,11 +13,14 @@ Epic Fight turns Minecraft combat into an action-game system with animated attac
 
 - **Four fighting styles for bare hands:** Base guards and answers, Brawler is for duels, Powerhouse is slow and strong, Trickster is the most mobile. Each has its own hits, special moves, stance, walk and run.
 - **Defense:** block, parry, dash and dodge, different in each style. A blocked or parried blow can be answered at once.
-- **Divergent Fist:** a blow with energy lands a second time a moment later. Four steps to climb: Lag, Echo, Rhythm and Mastery.
+- **Divergent Fist:** a blow with energy lands a second time a moment later. Five steps to climb: Lag, Echo, Rhythm, Mastery and Black Flash.
+- **Specials with Focus:** the energy key makes a special stronger, and most of them become another move with it.
+- **Black Flash and the Zone:** a full gauge turns certain specials into a Black Flash, which opens the Zone for a few seconds. In it each style has a run special of its own.
+- **Energy skills:** the skill key spends cursed energy on the move that begins: a wider zone attack, a stronger block, a held jump, a faster run, a chunk of the ground.
 - **Becoming a Sorcerer:** choose it in the Sorcery book, or eat a Cursed Relic and win a close fight.
 - **Cursed mobs**, the **Sorcery book**, which lists every move of your style, and an interface you can rearrange with F7.
 
-Comes later: energy skills, stronger specials, Black Flash, more effects, then new Cursed mobs and the balance of damage.
+Comes later: how energy and its skills grow, new Cursed mobs, the balance of damage.
 
 ## Planned for v0.1
 
@@ -26,7 +29,7 @@ v0.1 is a player-versus-environment (PvE) release with two paths, Sorcerer and H
 | Feature | What it does |
 |---|---|
 | **Cursed energy (CE)** | Earned in real fights, not by standing still. Good fighting fills the Focus: blows that land, parries, dodges. A key puts the Focus into the next blow, and at the last step of a style into its specials too. A guard raised at the right moment parries |
-| **Divergent Fist** | A Sorcerer's bare hands get their own moveset. A hit with energy lands twice: the punch, then a delayed cursed-energy impact. It grows through the four steps of the style ladder: Lag, Echo, Rhythm and Mastery, one more impact per charge at each |
+| **Divergent Fist** | A Sorcerer's bare hands get their own moveset. A hit with energy lands twice: the punch, then a delayed cursed-energy impact. It grows through the steps of the style ladder, Lag, Echo, Rhythm and Mastery, one more impact per charge at each |
 | **Black Flash and the Zone** | The gauge, the blow and the Zone are built. At Mastery the first Black Flash comes by itself, by a chance that rises with the fighting, and opens the last step. From then on varied blows that land, parries and dodged blows fill the gauge. While it is full, certain specials of the style land as a Black Flash, which opens the Zone: for a few seconds every blow is harder and a strengthened attack costs no Focus |
 | **Cursed mobs and relics** | Rare cursed variants of hostile mobs, each dropping one Cursed Relic |
 | **Awakening** | A Human who eats a relic and wins a close fight awakens as a Sorcerer |
@@ -155,9 +158,9 @@ src/main/resources/
 └── assets/epicfight_sorcery/    # animations, sounds, textures, models and texts
 docs/
 ├── roadmap-v0.1.md              # the v0.1 plan, step by step
-├── animations.md                # the Divergent Fist clips
+├── animations.md                # the clips of the four styles
 └── research/                    # Epic Fight API, VFX and texture notes
-tools/                           # the automatic checks (ci/, clean_animations.py), the check of a clip delivery (intake/), a test datapack
+tools/                           # the automatic checks (ci/, clean_animations.py), the check of a clip delivery (intake/)
 build.gradle.kts                 # ModDevGradle build script
 gradle.properties                # mod id, version and dependency versions
 ```
@@ -227,7 +230,7 @@ On F7 the element then has two arrows more among its buttons; with the mouse on 
 
 ### Windows
 
-`.window()` is all a test panel needs to be used like a window of Windows. The title bar shows the element's name and, while F7 is open, its buttons; `draw` draws only the content under it, and the ground comes from the window. In play the mouse turns the camera, so **F7** frees it, on the same screen as for every other element: click a button, drag the window, turn the wheel over it for its size. A window that was hidden completely leaves a dim title bar there, with an eye that brings it back. F7 or Esc goes back to the game. In the development run an operator has the window **Test menu** there (`client/testui/TestTools`): test mode, and three tabs. "Set" has the meters that never run out, the path, style, step and the dummy, "Skills" the switches of the energy skills, "Fight" those of the rules of the fight, Black Flash and the Zone, "Config" the numbers to tune while playing, "More" the test windows and the book. A press runs the command its hint names and writes nothing into the chat (`command/MenuCommands`); when it cannot work, a red line in the menu says why.
+`.window()` is all a test panel needs to be used like a window of Windows. The title bar shows the element's name and, while F7 is open, its buttons; `draw` draws only the content under it, and the ground comes from the window. In play the mouse turns the camera, so **F7** frees it, on the same screen as for every other element: click a button, drag the window, turn the wheel over it for its size. A window that was hidden completely leaves a dim title bar there, with an eye that brings it back. F7 or Esc goes back to the game. In the development run an operator has the window **Test menu** there (`client/testui/TestTools`): test mode, and seven tabs. "Set" has the meters that never run out, the path, style, step and the dummy, "Skills" the switches of the energy skills, "Fight" those of the rules of the fight, Black Flash and the Zone, "Config" the numbers to tune while playing, "View" the camera, "Effects" one button for each effect, "More" the test windows and the book. A press runs the command its hint names and writes nothing into the chat (`command/MenuCommands`); when it cannot work, a red line in the menu says why.
 
 Everything a player changes there is saved to `config/epicfight_sorcery-hud-places.txt`.
 

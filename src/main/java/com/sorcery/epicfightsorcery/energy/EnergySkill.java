@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.energy;
 import com.sorcery.epicfightsorcery.ce.CeModel;
 import com.sorcery.epicfightsorcery.ce.CursedEnergy;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import java.util.Locale;
 import net.minecraft.server.level.ServerPlayer;
@@ -72,6 +73,11 @@ public enum EnergySkill {
      */
     public boolean has(Player player) {
         return SorceryPlayers.isSorcerer(player) && this.isOnFor(player);
+    }
+
+    /** Both sides. Does this style know the skill at all? The Trickster tears nothing out of the ground. */
+    public boolean suits(FightingStyle style) {
+        return this != RUBBLE || style != FightingStyle.FOLDING;
     }
 
     /** The same without asking whether he is a Sorcerer yet, for {@code testui/TestSwitch} too. */

@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.energy.SkillKey;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
@@ -128,6 +129,11 @@ public final class LongFightGameTests {
         private int focusUntil;
         private int runsUntil;
         private int airUntil;
+        private int skillUntil;
+        private int zones;
+        private boolean wasInTheZone;
+        private float energyBefore;
+        private int timesEnergyWent;
         private boolean isOver;
 
         Fight(GameTestHelper helper, FightingStyle style) {
@@ -147,6 +153,8 @@ public final class LongFightGameTests {
             data.unlockCeStep(CeStep.BLACK_FLASH);
             data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
             TestPlayers.letTheEnergyKeyGo(player);
+            // What only happens with the Focus still on its way, or in a leap nobody asked for, is what this is for.
+            TestPlayers.asShipped(player);
             player.setOnGround(true);
             // A golem and a vindicator in the same tick kill whoever has twenty.
             player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(ENOUGH_HEALTH);
@@ -221,6 +229,7 @@ public final class LongFightGameTests {
             player.getFoodData().setFoodLevel(20);
             if (tick % BLACK_FLASH_EVERY == 0) {
                 SorceryPlayers.get(player).setFlow(1.0F);
+                SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
             }
             enemies.stream().findFirst().ifPresent(enemy -> player.lookAt(EntityAnchorArgument.Anchor.EYES, enemy.getEyePosition()));
             presses(patch());
@@ -245,6 +254,13 @@ public final class LongFightGameTests {
                 pressed("Focus");
                 FocusCharge.setKeyHeld(player, true);
                 focusUntil = tick + 1 + random.nextInt(20);
+            }
+            if (skillUntil == tick) {
+                SkillKey.setHeld(player, false);
+            } else if (skillUntil < tick && random.nextInt(60) == 0) {
+                pressed("skill key");
+                SkillKey.setHeld(player, true);
+                skillUntil = tick + 1 + random.nextInt(30);
             }
             if (guardUntil == tick) {
                 patch.resetHolding();
@@ -303,6 +319,12 @@ public final class LongFightGameTests {
             is(isWithin(data.getFlow(), 1.0F), "gauge " + data.getFlow());
             is(isWithin(patch.getStamina(), patch.getMaxStamina()), "stamina " + patch.getStamina());
 
+            boolean isInTheZone = data.getZoneTicksLeft() > 0;
+            zones += isInTheZone && !wasInTheZone ? 1 : 0;
+            wasInTheZone = isInTheZone;
+            timesEnergyWent += data.getCursedEnergy() < energyBefore - A_LITTLE ? 1 : 0;
+            energyBefore = data.getCursedEnergy();
+
             String move = SpecialMoves.moveRunning(player).map(now -> now.id()).orElse("");
             if (!move.isEmpty() && !move.equals(moveBefore)) {
                 moves.merge(move, 1, Integer::sum);
@@ -341,13 +363,19 @@ public final class LongFightGameTests {
         /** All keys are up, and nobody attacks him any more. */
         private void rests() {
             FocusCharge.setKeyHeld(player, false);
+            SkillKey.setHeld(player, false);
+            if (SkillKey.isOn(player)) {
+                // With the switch a second press puts it out.
+                SkillKey.setHeld(player, true);
+                SkillKey.setHeld(player, false);
+            }
             patch().resetHolding();
             player.setSprinting(false);
             player.setOnGround(true);
             player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
             enemies.forEach(enemy -> enemy.setTarget(null));
-            LOGGER.info("Long fight, {}: longest without a free moment {} ticks in {}, longest stun of an enemy {}, specials {}", style.id(), longestLock, longestLockIn,
-                longestStun, moves);
+            LOGGER.info("Long fight, {}: longest without a free moment {} ticks in {}, longest stun of an enemy {}, Zones {}, energy went {} times, specials {}", style.id(),
+                longestLock, longestLockIn, longestStun, zones, timesEnergyWent, moves);
         }
 
         private void nothingIsLeft() {
@@ -375,6 +403,7 @@ public final class LongFightGameTests {
             ends();
             // Else it has tested nothing.
             helper.assertTrue(moves.size() > 3, "too few specials came: " + moves);
+            helper.assertTrue(zones > 0, "no Black Flash has opened the Zone, though the gauge was filled every " + BLACK_FLASH_EVERY + " ticks: " + moves);
             helper.succeed();
         }
 
@@ -400,6 +429,7 @@ public final class LongFightGameTests {
         private void ends() {
             isOver = true;
             keepsAwake(false);
+            TestPlayers.ordinaryPlay(player);
             enemies.forEach(Mob::discard);
         }
     }

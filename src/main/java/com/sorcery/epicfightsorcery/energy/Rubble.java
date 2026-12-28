@@ -118,7 +118,7 @@ public final class Rubble {
     public static boolean comes(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         return EnergyRules.comes(EnergySkill.RUBBLE.has(player), SkillKey.isOn(player), EnergySkill.RUBBLE.canPay(player, times(formOf(player))))
-            && SpecialPress.styleInHand(patch).filter(style -> style != FightingStyle.FOLDING).isPresent() && SpecialPress.standsFree(patch);
+            && SpecialPress.styleInHand(patch).filter(EnergySkill.RUBBLE::suits).isPresent() && SpecialPress.standsFree(patch);
     }
 
     /** Server. He bends down to the ground. */

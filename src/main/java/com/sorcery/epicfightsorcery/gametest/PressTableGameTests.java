@@ -111,13 +111,10 @@ public final class PressTableGameTests {
     /** Plays it once. {@code blows} gets the ticks in which the enemy loses health. */
     private static char tapped(GameTestHelper helper, FightingStyle style, Row row, boolean fullGauge, int tap, List<Integer> blows) {
         FormFight fight = new FormFight(helper, "sorcery_test_press_table", style);
-        // A new stand-in presses at once and without a wind-up.
-        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.25);
+        TestPlayers.asShipped(fight.player);
         TestPlayers.letTheEnergyKeyGo(fight.player);
         fight.player.setData(SorceryAttachments.CHASE, new ChaseState());
         SpecialCooldowns.clear(fight.player);
-        // As in play: the tests of the leaps switch it off.
-        LeapsGoOn.switchForTest(fight.player, true);
         PressNotes.forget(fight.player);
         FocusSignals.forget(fight.player);
         // The round before has left him in its clip.

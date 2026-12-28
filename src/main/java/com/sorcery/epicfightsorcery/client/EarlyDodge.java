@@ -34,6 +34,11 @@ public final class EarlyDodge {
         }
     }
 
+    /** The world is left ({@link KeyDownTime}): nobody of it is kept. */
+    static void forget() {
+        look(false);
+    }
+
     /** Was the dodge that is asked for now pressed with the skill key on? */
     static boolean hadTheSkillKey(LocalPlayer player) {
         return SkillKeyClient.isOn(player) || presser == player;

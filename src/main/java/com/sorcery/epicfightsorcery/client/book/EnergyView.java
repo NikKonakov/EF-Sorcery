@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.client.SkillKeyClient;
 import com.sorcery.epicfightsorcery.client.book.backdrop.EnergyFlame;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import java.util.ArrayList;
 import java.util.List;
@@ -80,7 +81,7 @@ final class EnergyView {
             return;
         }
         for (EnergySkill skill : EnergySkill.values()) {
-            if (skill.has(player)) {
+            if (skill.has(player) && skill.suits(SorceryPlayers.view(player).fightingStyle())) {
                 (skill.comesWithTheKey() ? this.withTheKey : this.without)
                     .add(new SkillLine(Component.translatable(BookText.skillKey(skill.id())), Component.translatable(BookText.skillHowKey(skill.id()))));
             }

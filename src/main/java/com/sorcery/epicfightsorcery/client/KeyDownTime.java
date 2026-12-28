@@ -40,6 +40,7 @@ public final class KeyDownTime {
     /** What the keys have left behind belongs to the world that is left. */
     private static void onLeave(ClientPlayerNetworkEvent.LoggingOut event) {
         EarlyPunch.forget();
+        EarlyDodge.forget();
         HeldGuard.forget();
     }
 

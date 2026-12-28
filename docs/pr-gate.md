@@ -35,7 +35,7 @@ A new commit after a pass needs a new look at what changed. A pass is not a merg
 
 | # | Check | What has to be shown |
 |---|---|---|
-| 1 | Green | `build`, `static-checks` and `server-start` are green on this commit, no test was dropped without a reason, and it merges cleanly into `main` |
+| 1 | Green | `build`, `static-checks`, `server-start` and `client-start` are green on this commit, no test was dropped without a reason, and it merges cleanly into `main` |
 | 2 | Works | Every promise of the task and the commit message has its place in the code and a test that fails without it. A rule of play has a GameTest. A clip or a screen has a picture drawn from the files on the branch |
 | 3 | Works together | Each system it touches is named, with what should happen and where the code does it (section 3) |
 | 4 | No obvious bugs | The usual traps below were looked for |

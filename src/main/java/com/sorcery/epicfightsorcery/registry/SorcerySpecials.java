@@ -262,7 +262,7 @@ public final class SorcerySpecials {
     public static AnimationAccessor<ActionAnimation> SPRINT_GONE;
     public static AnimationAccessor<ActionAnimation> SPRINT_BEHIND;
     public static AnimationAccessor<MissAnimation> SPRINT_STOP;
-    /** In the Zone with the next Black Flash ready ({@code special/ZoneGlide}): the stance and the glide, and its blow. */
+    /** The Brawler's in the Zone ({@code special/ZoneGlide}): the stance and the glide, and its blow. */
     public static AnimationAccessor<GlideAnimation> ZONE_GLIDE;
     public static AnimationAccessor<SpecialAnimation> ZONE_BLOW;
     /** The Base style's in the Zone ({@code special/ZoneBreach}): the stance and the run behind the forearms, and the fist. */

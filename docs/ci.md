@@ -136,7 +136,17 @@ Three things change once the ruleset is active:
 
 **A GameTest is a method that runs inside a real server. Use one when the question is "did the game accept this", which a unit test cannot answer.**
 
-The tests live in `src/main/java/com/sorcery/epicfightsorcery/gametest/SorceryGameTests.java`. Six exist:
+The tests live in `src/main/java/com/sorcery/epicfightsorcery/gametest/`, one class for each subject. Look for the class of yours before you make one, and take the player from there:
+
+| What you ask | The player | From |
+|---|---|---|
+| A rule, within one tick | a stand-in who never joins | `TestPlayers.standIn` |
+| What needs the game's own ticks or a client's packets | a real one | `TestPlayers.join` |
+| A whole special, with enemies and what each of them loses | a stand-in in a fight that is played tick by tick | `FormFight` |
+
+Every new player presses at once and his leaps stop after one. A test about the time the Focus needs calls `TestPlayers.asShipped` AFTER the player is made.
+
+The oldest six are in `SorceryGameTests`:
 
 | Test | Passes when |
 |---|---|
@@ -147,7 +157,7 @@ The tests live in `src/main/java/com/sorcery/epicfightsorcery/gametest/SorceryGa
 | `theGuardRecoilLetsGoBeforeTheNextBlockedHit` | The registered recoil clip of the temporary cross guard locks walking and turning before `DashRules.GUARD_RECOIL_LOCK_SECONDS` and no longer after it, and leaves skills usable at both sampled moments, so a dodge can start |
 | `onlyACursedMobHasLastWords` | A Cursed husk killed by a player reaches the rule of the last words (`hint/LastWords`); a plain husk does not, and a Cursed one does not while `hints.enabled` is off |
 
-A new test is one more method in that class:
+A new test is one more method in the class of its subject:
 
 ```java
 @GameTest(template = "empty")

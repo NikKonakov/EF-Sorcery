@@ -232,7 +232,6 @@ public final class FlashBlowsGameTests {
     @GameTest(template = "empty")
     public static void focusPressedJustBeforeTheBlowIsNotTooLateForTheBlackFlash(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.25);
         try {
             for (Move move : MOVES) {
                 if (WhenFocusCounts.kindOf(move.special()) == StrengthenedRules.Kind.SLOW) {
@@ -265,6 +264,7 @@ public final class FlashBlowsGameTests {
     /** The energy key goes down at the end of this tick of the special. @return the tick in which it is a Black Flash; 0 when it is none, and then the gauge has to be full still */
     private static int flashesAt(GameTestHelper helper, Move move, int pressedIn, List<String> wrong) {
         FormFight fight = fight(helper, move.style()).withAFullGauge();
+        TestPlayers.asShipped(fight.player);
         TestPlayers.letTheEnergyKeyGo(fight.player);
         // This is about the first blow of each.
         TestSwitch.SECOND_HOOK.flip(fight.player);
