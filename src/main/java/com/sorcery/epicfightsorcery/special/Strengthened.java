@@ -9,7 +9,9 @@ import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.special.PressDecision.Answer;
 import com.sorcery.epicfightsorcery.special.PressDecision.Comes;
+import com.sorcery.epicfightsorcery.special.PressDecision.Told;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestPanelSources;
 import com.sorcery.epicfightsorcery.testui.Testers;
@@ -20,7 +22,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
@@ -122,25 +123,15 @@ public final class Strengthened {
         return cast.flash != null || !isOffForTest(player) && hasEnergyForABlackFlash(player, cast) && wouldBeABlackFlash(player, cast);
     }
 
-    /** The gauge is full, and this move delivers the Black Flash: only its energy is asked for now. */
-    private static boolean wouldBeABlackFlash(ServerPlayer player, SpecialCast cast) {
-        return cast.move != null && cast.move != SpecialMove.CHASE_OFF && FlashGauge.isLockedBeforeThisBlow(player) && !Zone.isFull(player)
-            && SorceryPlayers.fightingStyleInUse(player).filter(style -> FlashMove.canDeliver(cast.move, style)).isPresent();
+    /** It has its energy, or its blow is a Black Flash without any: a press can bring it nothing more, but for what comes beside a Black Flash. */
+    static boolean needsNoMoreEnergy(ServerPlayer player, SpecialCast cast) {
+        return cast.withEnergy || !cast.askedInTime && leavesItToTheBlackFlash(player, cast) && !(cast.form != null && cast.form.comesBesideABlackFlash());
     }
 
-    /**
-     * A press counts for a Black Flash until its blow lands. The Focus needs a moment to come ({@code strengthened.focusWindUpSeconds}), and in a quick
-     * move the blow can be sooner: then it comes at once, and the flash is seen without the Focus before it.
-     *
-     * @param comesIn ticks until it is there
-     * @return the ticks it really takes
-     */
-    private static int notAfterTheBlackFlash(ServerPlayerPatch patch, SpecialCast cast, float time, int comesIn) {
-        if (comesIn <= 0 || cast.flash != null || cast.lastBlowDone || !wouldBeABlackFlash(patch.getOriginal(), cast)
-                || !(SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip)) {
-            return comesIn;
-        }
-        return BlackFlash.blowThatDelivers(patch.getOriginal(), clip).filter(blow -> time < blow.contact && isSoonerThan(patch, clip, time, blow, comesIn)).isPresent() ? 0 : comesIn;
+    /** The gauge is full, and this move delivers the Black Flash: only its energy is asked for now. */
+    static boolean wouldBeABlackFlash(ServerPlayer player, SpecialCast cast) {
+        return cast.move != null && cast.move != SpecialMove.CHASE_OFF && FlashGauge.isLockedBeforeThisBlow(player) && !Zone.isFull(player)
+            && SorceryPlayers.fightingStyleInUse(player).filter(style -> FlashMove.canDeliver(cast.move, style)).isPresent();
     }
 
     /**
@@ -245,56 +236,44 @@ public final class Strengthened {
     /** Every tick of the special, once it is known what its blows of this tick have come to: a late press, the Focus that comes, then the part that comes by itself. */
     static void tick(ServerPlayerPatch patch, SpecialCast cast, float time) {
         ServerPlayer player = patch.getOriginal();
-        if (LatePress.isNew(player, cast) && cast.focusComesIn == SpecialCast.NOT_CALLED) {
-            PressDecision.Answer meant = PressNotes.meant(patch, cast, time);
-            Comes came = Comes.IT_WAITS_FOR_THE_NEXT;
-            int comesIn = notTooLate(patch, cast, time, notAfterTheBlackFlash(patch, cast, time, FocusCharge.ticksUntilTheFocusComes(player)));
-            boolean turns = takesAPressNow(patch, cast, time, comesIn);
-            boolean joins = joinsTheBlow(player, cast, time, comesIn);
-            if (WhenFocusCounts.isTooLate(player, cast, time, LatePress.at(player))) {
-                WhenFocusCounts.refuses(player, cast);
-                came = Comes.ORDINARY;
-            } else if (LatePress.isForTheNextLeapToo(player, cast)) {
-                // This one has its energy already.
-                cast.goesOnToo = true;
-            } else if (turns || joins) {
-                // Too little for the new part, and enough for the blow alone: that one has it then, and he is told (focusIsThere).
-                float needed = joins ? SpecialCharge.needed(player, cast) : cast.form.needs(player, cast);
-                if (SpecialCharge.couldStillCarryEnergy(player, cast, needed)) {
-                    cast.focusComesIn = comesIn;
-                    came = whatComes(player, cast, time, turns);
-                    FightLog.note(player, "Focus was pressed in the middle of the special.");
-                } else {
-                    came = Comes.ORDINARY;
-                    if (LatePress.isRefused(player, cast)) {
-                        cast.saidTooLittle |= SpecialCharge.tellsOfTooLittle(player, needed, cast.focusGained);
-                    }
-                }
-            }
-            PressNotes.compares(player, cast, meant, came);
+        if (LatePress.isNew(player, cast) && cast.focusComesIn == SpecialCast.NOT_CALLED && cast.move != null) {
+            isPressed(patch, cast, time);
         }
-        cast.focusComesIn = notAfterTheBlackFlash(patch, cast, time, cast.focusComesIn);
+        if (cast.focusComesIn > 0) {
+            // The gauge may have filled meanwhile, and the blow that is a Black Flash now can be sooner than the Focus.
+            Answer answer = PressFacts.ofTheOneOnItsWay(patch, cast, time, cast.focusComesIn);
+            cast.focusComesIn = answer.comes().isEnergy() ? answer.theFocusComes() : cast.focusComesIn;
+        }
         // A key that was down when he began may be let go meanwhile.
         if (hasTheFocusCome(player, cast) && (cast.askedInTime || FocusCharge.asksEnergy(player))) {
-            focusIsThere(patch, cast, time, takesAPressNow(patch, cast, time, 0));
+            focusIsThere(patch, cast, time);
         }
         if (cast.form != null) {
             cast.form.tick(patch, cast, time);
         }
     }
 
-    /** For {@link PressNotes}: what a press that has just been taken will come to. */
-    private static Comes whatComes(ServerPlayer player, SpecialCast cast, float time, boolean turns) {
-        boolean isAfterItsBlow = !isBeforeItsBlow(cast, time);
-        boolean isPaid = turns && SpecialCharge.couldStillCarryEnergy(player, cast, cast.form.needs(player, cast));
-        boolean isAFlash = cast.move == SpecialMove.CHASE_OFF ? isPaid && FlashGauge.isLockedBeforeThisBlow(player)
-            : isAfterItsBlow ? makesTheSecondHookABlackFlash(player, cast) : wouldBeABlackFlash(player, cast);
-        return isAFlash ? Comes.BLACK_FLASH : !isPaid ? Comes.A_LATE_IMPACT : isAfterItsBlow ? Comes.THE_FOLLOW_UP_ALONE : Comes.STRENGTHENED;
-    }
-
-    /** For {@link PressNotes}: could a press in this moment still bring the new part, however long the Focus needs? */
-    static boolean wouldTurn(ServerPlayerPatch patch, SpecialCast cast, float time) {
-        return takesAPressNow(patch, cast, time, 0);
+    /** The energy key has gone down in the middle of it. {@link PressDecision} says what that gives. */
+    private static void isPressed(ServerPlayerPatch patch, SpecialCast cast, float time) {
+        ServerPlayer player = patch.getOriginal();
+        long at = LatePress.at(player);
+        Answer answer = PressFacts.of(patch, cast, time, at, FocusCharge.ticksUntilTheFocusComes(player));
+        if (answer.comes().isEnergy()) {
+            // Too little for the new part, and enough for the blow alone: that one has it then, and he is told when it is there.
+            cast.focusComesIn = answer.theFocusComes();
+            cast.pressedAt = at;
+            FightLog.note(player, "Focus was pressed in the middle of the special.");
+        } else if (answer.told() == Told.TOO_LATE) {
+            WhenFocusCounts.refuses(player, cast);
+        } else if (answer.told() == Told.TOO_LITTLE_FOCUS) {
+            if (LatePress.isRefused(player, cast)) {
+                float needed = cast.form == null || isBeforeItsBlow(cast, time) ? SpecialCharge.needed(player, cast) : cast.form.needs(player, cast);
+                cast.saidTooLittle |= SpecialCharge.tellsOfTooLittle(player, needed, cast.focusGained);
+            }
+        } else if (LatePress.isForTheNextLeapToo(player, cast)) {
+            // This one has its energy already.
+            cast.goesOnToo = true;
+        }
     }
 
     /** See {@link StrengthenedForm#isOver}. */
@@ -306,27 +285,32 @@ public final class Strengthened {
     }
 
     /** Its new part, when that can still come and the Focus is enough for it. Else the late second impact, until its blow. */
-    private static void focusIsThere(ServerPlayerPatch patch, SpecialCast cast, float time, boolean turns) {
+    private static void focusIsThere(ServerPlayerPatch patch, SpecialCast cast, float time) {
         ServerPlayer player = patch.getOriginal();
-        if (turns && SpecialCharge.couldStillCarryEnergy(player, cast, cast.form.needs(player, cast))) {
+        Answer answer = PressFacts.ofTheOneOnItsWay(patch, cast, time, 0);
+        if (!answer.comes().isEnergy()) {
+            return;
+        }
+        boolean turns = answer.comes() != Comes.A_LATE_IMPACT && takesAPressNow(patch, cast, time, 0);
+        cast.withEnergy = true;
+        cast.goesOnToo = !cast.askedInTime && LatePress.isForTheNextLeapToo(player, cast);
+        if (turns) {
             cast.form.on = true;
             cast.form.pressedLate = true;
-            cast.withEnergy = true;
-            cast.goesOnToo = !cast.askedInTime && LatePress.isForTheNextLeapToo(player, cast);
             cast.energyCameAfterTheBlow = cast.hits > 0 && !isBeforeTheLastBlow(cast, time);
             FightLog.note(player, "The Focus is there, and it still counts.");
             if (!leavesItToTheBlackFlash(player, cast)) {
                 cast.form.isPressedLate(patch, cast);
             }
-        } else if ((cast.askedInTime ? isBeforeItsBlow(cast, time) : LatePress.mayJoinTheBlow(player, cast, time)) && SpecialCharge.couldStillCarryEnergy(player, cast, SpecialCharge.needed(player, cast))) {
-            cast.withEnergy = true;
-            cast.goesOnToo = !cast.askedInTime && LatePress.isForTheNextLeapToo(player, cast);
-            FightLog.note(player, "The Focus is there: the special has energy, and no new part.");
-            if (cast.form != null) {
-                cast.form.on = true;
-                cast.form.stepsBack = true;
-                cast.saidTooLittle |= SpecialCharge.tellsOfTooLittle(player, cast.form.needs(player, cast), cast.focusGained);
-            }
+            return;
+        }
+        FightLog.note(player, "The Focus is there: the special has energy, and no new part.");
+        if (cast.form != null) {
+            cast.form.on = true;
+            cast.form.stepsBack = true;
+        }
+        if (answer.told() == Told.TOO_LITTLE_FOCUS) {
+            cast.saidTooLittle |= SpecialCharge.tellsOfTooLittle(player, cast.form.needs(player, cast), cast.focusGained);
         }
     }
 
@@ -344,42 +328,21 @@ public final class Strengthened {
         return true;
     }
 
-    /**
-     * The same for a blow that is no Black Flash. It is the moment of the press that counts: until its blow for the special, and for as long after it as what
-     * follows can be called ({@link WhenFocusCounts#lateSeconds}). Where the Focus would come only when that is over, it comes at once. In a leap that another one
-     * follows such a press is for the next one.
-     */
-    private static int notTooLate(ServerPlayerPatch patch, SpecialCast cast, float time, int comesIn) {
-        ServerPlayer player = patch.getOriginal();
-        if (comesIn <= 0 || LatePress.opensTheNextLeap(player, cast)) {
-            return comesIn;
-        }
-        boolean comesTooLate = LatePress.mayJoinTheBlow(player, cast, time)
-            ? SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip && isSoonerThan(patch, clip, time, clip.phases[clip.phases.length - 1], comesIn)
-            : !takesAPressNow(patch, cast, time, comesIn) && takesAPressNow(patch, cast, time, 0);
-        return comesTooLate ? 0 : comesIn;
-    }
-
-    /** Will the Focus be there for its blow? Not too late ({@link #notTooLate}) it always is, but in a leap that another one follows: its first kick is asked. */
-    private static boolean joinsTheBlow(ServerPlayer player, SpecialCast cast, float time, int comesIn) {
-        return LatePress.mayJoinTheBlow(player, cast, LatePress.opensTheNextLeap(player, cast) ? time + comesIn * TICK : time);
-    }
-
-    /** Does this blow come before the Focus that needs so many ticks? One tick to spare: what comes in a tick is there for the blows of the next. */
-    private static boolean isSoonerThan(ServerPlayerPatch patch, SpecialAnimation clip, float time, Phase blow, int comesIn) {
-        return clip.secondsUntil(patch, SpecialMoves.shorterWindUp(patch, clip), time, blow.preDelay) <= (comesIn + 1) * TICK;
-    }
-
     /** Could the Focus still make the special that runs a strengthened one? @param comesIn ticks until it is there */
-    private static boolean takesAPressNow(ServerPlayerPatch patch, SpecialCast cast, float time, int comesIn) {
+    static boolean takesAPressNow(ServerPlayerPatch patch, SpecialCast cast, float time, int comesIn) {
         return cast.form != null && !cast.form.on && isInTime(patch, cast, time, comesIn);
     }
 
     private static boolean isInTime(ServerPlayerPatch patch, SpecialCast cast, float time, int comesIn) {
         cast.form.comesIn = comesIn;
         boolean before = isBeforeTheLastBlow(cast, cast.form.waitsAfterTheBlow() ? time : time + comesIn * TICK);
-        return cast.part != SpecialCast.Part.OVER && (cast.form.comesBesideABlackFlash() || !leavesItToTheBlackFlash(patch.getOriginal(), cast))
-            && cast.form.isInTime(patch.getOriginal(), cast, before);
+        ServerPlayer player = patch.getOriginal();
+        if (!before && cast.form.landedAt != StrengthenedRules.NEVER && !cast.form.endsByItself()
+                && !StrengthenedRules.isInTime(cast.form.whenItComes(player), cast.form.landedAt, WhenFocusCounts.lateSeconds(player, cast))) {
+            return false;
+        }
+        return cast.part != SpecialCast.Part.OVER && (cast.form.comesBesideABlackFlash() || !leavesItToTheBlackFlash(player, cast))
+            && cast.form.isInTime(player, cast, before);
     }
 
     /** Does he wait on in the stance of Counter Barrage, or braced ({@link StrengthenedForm#waitsOn})? */
@@ -418,13 +381,12 @@ public final class Strengthened {
             return stillCounts ? FocusCue.TAKEN : FocusCue.NONE;
         }
         boolean isComing = cast.focusComesIn != SpecialCast.NOT_CALLED;
-        int comesIn = notTooLate(patch, cast, time, notAfterTheBlackFlash(patch, cast, time, isComing ? cast.focusComesIn : SorceryConfig.STRENGTHENED.focusComesTicks()));
-        boolean turns = takesAPressNow(patch, cast, time, comesIn);
-        boolean joins = joinsTheBlow(player, cast, time, comesIn);
-        if (!isComing && (LatePress.isOffForTest(player) || WhenFocusCounts.isTooLate(player, cast, time, StrengthenedForm.now(player))) || !turns && !joins) {
+        if (!isComing && LatePress.isOffForTest(player)) {
             return FocusCue.NONE;
         }
-        return FocusCue.of(true, isComing, SpecialCharge.couldStillCarryEnergy(player, cast, turns ? cast.form.needs(player, cast) : SpecialCharge.needed(player, cast)));
+        Answer answer = isComing ? PressFacts.ofTheOneOnItsWay(patch, cast, time, cast.focusComesIn)
+            : PressFacts.ofAPressNow(patch, cast, time, SorceryConfig.STRENGTHENED.focusComesTicks());
+        return FocusCue.of(answer.comes().isEnergy(), isComing, true);
     }
 
     /** Has the last blow of all not come yet? A stance that waits, and the answer out of one, have it still before them. */

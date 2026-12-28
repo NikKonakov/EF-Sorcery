@@ -121,6 +121,8 @@ public final class SpecialCast {
     boolean goesOnToo;
     /** Game time of the press that has been kept for that; {@link StrengthenedRules#NEVER} for none. */
     long keptPress = StrengthenedRules.NEVER;
+    /** Game time of the press whose Focus is on its way, or has come: one in the middle of the move. */
+    long pressedAt;
     /** The energy key was on in the tick before. */
     boolean keyWasOn;
     /** Game time at which the move began. */

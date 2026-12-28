@@ -69,7 +69,9 @@ class PressDecisionTest {
             assertEquals(Comes.STRENGTHENED, answer.comes(), ticks + " ticks before its blow");
             assertEquals(ticks > FOCUS_NEEDS ? FOCUS_NEEDS : 0, answer.theFocusComes(), "at once where the blow would be sooner");
         }
-        assertEquals(Comes.IT_WAITS_FOR_THE_NEXT, comes(plain(Kind.FAST), inIt(12), untilTheBlow(0), RICH));
+        assertEquals(Comes.THE_FOLLOW_UP_ALONE, comes(plain(Kind.FAST), inIt(12), untilTheBlow(0), RICH), "in the tick of its blow, where the new part comes after that");
+        assertEquals(Comes.IT_WAITS_FOR_THE_NEXT, comes(plain(Kind.FAST), inIt(12), new Moment(START, 0, 0, NEVER, 0, true, false, false), RICH), "and where it does not");
+        assertEquals(Comes.IT_WAITS_FOR_THE_NEXT, comes(plain(Kind.FAST), inIt(13), untilTheBlow(-1), RICH), "a tick later");
     }
 
     @Test
@@ -238,7 +240,7 @@ class PressDecisionTest {
             isTrue(comes != Comes.IT_WAITS_FOR_THE_NEXT || isRunning, "a press before the special is for it", facts, answer);
             isTrue(answer.told() != Told.TOO_LATE || isRunning && facts.move().kind() == Kind.SLOW && press.sinceItBegan() > START, "only a slow one says too late", facts, answer);
             isTrue(answer.told() != Told.TOO_LITTLE_FOCUS || stock.focus() < 0.66F, "too little only when it is", facts, answer);
-            isTrue(comes != Comes.THE_FOLLOW_UP_ALONE || !beforeItsBlow && facts.move().kind() == Kind.WITH_A_FOLLOW_UP, "the follow-up alone only after the blow", facts, answer);
+            isTrue(comes != Comes.THE_FOLLOW_UP_ALONE || !beforeItsBlow && (facts.move().kind() == Kind.WITH_A_FOLLOW_UP || facts.move().kind() == Kind.FAST && moment.untilItsBlow() == 0), "the follow-up alone only after the blow", facts, answer);
             isTrue(comes != Comes.THE_MOVE_OF_THE_ZONE || moment.isOneOfTheZone() && !isRunning, "the move of the Zone only there", facts, answer);
             isTrue(!comes.isEnergy() || !beforeItsBlow || answer.theFocusComes() == 0 || answer.theFocusComes() < moment.untilItsBlow(), "the Focus is there before the blow", facts, answer);
         });

@@ -692,7 +692,6 @@ final class PowerhouseForms {
         private static final double SOMEBODY_IS_NEAR = 10.0;
 
         private Vec3 middle = Vec3.ZERO;
-        private long landedAt = StrengthenedRules.NEVER;
         private boolean asked;
 
         @Override
@@ -703,7 +702,7 @@ final class PowerhouseForms {
         @Override
         boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
             return landedAt == StrengthenedRules.NEVER ? beforeTheLastBlow
-                : cast.hits > 0 && StrengthenedRules.isInTime(whenItComes(player), landedAt, lateSeconds(player, cast)) && isSomebodyNear(player);
+                : cast.hits > 0 && isSomebodyNear(player);
         }
 
         /** No enemy, as a golem in peace, and none beside him either. */

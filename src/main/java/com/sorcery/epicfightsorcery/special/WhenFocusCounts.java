@@ -3,7 +3,6 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
 import com.sorcery.epicfightsorcery.ce.FocusSignals;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.testui.Testers;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -43,24 +42,21 @@ public final class WhenFocusCounts {
     }
 
     /**
-     * Is the start of this slow move over by then, and its blow not here yet? Then a press comes too late, and none is taken.
-     *
-     * @param time      in its clip
-     * @param pressedAt game time of the press
+     * Of the special that runs. For a tester with {@link #isOffForTest} each takes Focus until its blow and a while after it.
      */
-    static boolean isTooLate(ServerPlayer player, SpecialCast cast, float time, long pressedAt) {
-        return cast.move != null && !isOffForTest(player) && kindOf(cast.move) == StrengthenedRules.Kind.SLOW
-            && pressedAt - cast.beganAt > StrengthenedRules.ticksOfTheStart(windUp(cast.move), SorceryConfig.STRENGTHENED.startShare.get())
-            && Strengthened.isBeforeItsBlow(cast, time);
+    static StrengthenedRules.Kind kindOf(ServerPlayer player, SpecialCast cast) {
+        return isOffForTest(player) ? StrengthenedRules.Kind.WITH_A_FOLLOW_UP : kindOf(player, cast.move);
     }
 
-    /** He has pressed all the same. Once for each press: a key that stays down is asked in every tick. */
+    /** Ticks from its beginning in which this move takes Focus when it is a slow one. */
+    static int ticksOfTheStart(SpecialCast cast) {
+        return (int) StrengthenedRules.ticksOfTheStart(windUp(cast.move), SorceryConfig.STRENGTHENED.startShare.get());
+    }
+
+    /** The press came too late for a slow one ({@link PressDecision}). Once for each press: a key that stays down is asked in every tick. */
     static void refuses(ServerPlayer player, SpecialCast cast) {
-        // Before that step no special takes any, with a full gauge it is a Black Flash, and after a kill the leap to the next enemy waits for it: then the
-        // press was never meant for this move.
-        boolean isForIt = !cast.withEnergy && !Strengthened.leavesItToTheBlackFlash(player, cast) && Chasing.of(player).nextEnemy().isEmpty()
-            && SorceryPlayers.get(player).getStyleStep().isAtLeast(SorceryConfig.SPECIAL.energyFrom());
-        if (!isForIt || !LatePress.isRefused(player, cast)) {
+        // After a kill the leap to the next enemy waits for it: then the press was never meant for this move.
+        if (Chasing.of(player).nextEnemy().isPresent() || !LatePress.isRefused(player, cast)) {
             return;
         }
         FocusCharge.dropsThePress(player);
@@ -69,7 +65,12 @@ public final class WhenFocusCounts {
 
     /** Real seconds after its blow in which a press still brings what follows it. A move with no follow-up has none: its blow is over. */
     static double lateSeconds(ServerPlayer player, SpecialCast cast) {
-        return isOffForTest(player) || cast.move == null || kindOf(player, cast.move) == StrengthenedRules.Kind.WITH_A_FOLLOW_UP ? SorceryConfig.STRENGTHENED.lateSeconds.get() : 0.0;
+        return cast.move == null || kindOf(player, cast) == StrengthenedRules.Kind.WITH_A_FOLLOW_UP ? SorceryConfig.STRENGTHENED.lateSeconds.get() : 0.0;
+    }
+
+    /** The same in ticks, for {@link PressDecision}. */
+    static int lateTicks(ServerPlayer player, SpecialCast cast) {
+        return cast.form != null && cast.form.endsByItself() ? PressDecision.NEVER : (int) Math.round(lateSeconds(player, cast) * 20.0);
     }
 
     /** The leap that has begun, or would begin now, follows one that had hit before he called the Focus for it. */

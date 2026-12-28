@@ -43,6 +43,9 @@ abstract class StrengthenedForm {
     /** The clip of the part this form has added, as long as {@link SpecialCast.Part#NEW} plays. */
     @Nullable AnimationAccessor<? extends StaticAnimation> clip;
 
+    /** Game time at which its blow has met whom the new part is about. From then on that can be called for half a second. {@link StrengthenedRules#NEVER} before. */
+    long landedAt = StrengthenedRules.NEVER;
+
     /** Ticks until the Focus of a press in this moment would be there; 0 once it has come. {@link #isInTime} is asked for then. */
     int comesIn;
     private static final float TICK = 0.05F;
@@ -60,6 +63,11 @@ abstract class StrengthenedForm {
 
     /** Its new part may still be called for a while after the blow, so a blow that comes before the Focus does no harm. */
     boolean waitsAfterTheBlow() {
+        return false;
+    }
+
+    /** Can what follows its blow be called for as long as {@link #isInTime} says, and not for half a second as everywhere else? */
+    boolean endsByItself() {
         return false;
     }
 

@@ -36,7 +36,6 @@ final class BrawlerForms {
     /** A form about the first enemy its blow has met; for all others the special stays what it is. After that blow Focus may still be pressed for a while where something follows it. */
     private abstract static class AboutOne extends StrengthenedForm {
         @Nullable LivingEntity met;
-        long landedAt = StrengthenedRules.NEVER;
         /** He lay on the floor already, or was off his feet, when the blow met him. */
         boolean lay;
 
@@ -48,8 +47,7 @@ final class BrawlerForms {
         @Override
         final boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
             return landedAt == StrengthenedRules.NEVER ? beforeTheLastBlow
-                : cast.part == SpecialCast.Part.MOVE && met.isAlive() && StrengthenedRules.isInTime(whenItComes(player), landedAt, lateSeconds(player, cast))
-                    && mayStillCome(player, cast) && isOfUseAfterTheBlow(player, cast);
+                : cast.part == SpecialCast.Part.MOVE && met.isAlive() && mayStillCome(player, cast) && isOfUseAfterTheBlow(player, cast);
         }
 
         private boolean isOfUseAfterTheBlow(ServerPlayer player, SpecialCast cast) {

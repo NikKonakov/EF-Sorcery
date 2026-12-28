@@ -82,11 +82,6 @@ public final class SpecialCharge {
         return SpecialRules.carriesEnergy(true, view.styleStep(), SorceryConfig.SPECIAL.energyFrom(), view.focus(), needed);
     }
 
-    /** The special runs: would the Focus still be enough for this, with the energy key on? What its own blow has filled does not count. */
-    static boolean couldStillCarryEnergy(ServerPlayer player, SpecialCast cast, float needed) {
-        return carriesEnergy(player, true, needed + cast.focusGained);
-    }
-
     /**
      * The energy key is on, he has the step for it, and only the Focus is too low for this: he is told so.
      *

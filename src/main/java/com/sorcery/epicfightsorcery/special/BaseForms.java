@@ -98,7 +98,6 @@ final class BaseForms {
     static final class SecondHeel extends StrengthenedForm {
         private Vec3 place = Vec3.ZERO;
         private double radius;
-        private long landedAt = StrengthenedRules.NEVER;
         /** Who stood right under the first heel. */
         @Nullable
         private LivingEntity main;
@@ -112,8 +111,7 @@ final class BaseForms {
         @Override
         boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
             return landedAt == StrengthenedRules.NEVER ? beforeTheLastBlow
-                : StrengthenedRules.isInTime(whenItComes(player), landedAt, lateSeconds(player, cast))
-                    && inTheCircle(player).stream().anyMatch(other -> !WhenFocusCounts.isForTheFollowUpAlone(player) || feelsTheSecondHeel(other));
+                : inTheCircle(player).stream().anyMatch(other -> !WhenFocusCounts.isForTheFollowUpAlone(player) || feelsTheSecondHeel(other));
         }
 
         @Override
@@ -277,7 +275,7 @@ final class BaseForms {
 
         @Override
         boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
-            return beforeTheLastBlow || last != null && StrengthenedRules.isInTime(whenItComes(player), last.at(), lateSeconds(player, cast));
+            return beforeTheLastBlow || last != null;
         }
 
         @Override
@@ -286,6 +284,7 @@ final class BaseForms {
             // A second enemy whom the same fist touches gets no echo.
             if (blow >= 0 && (last == null || last.blow() != blow)) {
                 last = new Landed(target, blow, now(patch.getOriginal()));
+                landedAt = last.at();
                 if (on) {
                     echoes(patch.getOriginal(), cast, last);
                 }
@@ -333,6 +332,11 @@ final class BaseForms {
 
         @Override
         boolean waitsAfterTheBlow() {
+            return true;
+        }
+
+        @Override
+        boolean endsByItself() {
             return true;
         }
 

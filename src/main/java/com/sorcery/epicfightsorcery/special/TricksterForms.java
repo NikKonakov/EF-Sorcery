@@ -276,6 +276,12 @@ final class TricksterForms {
             return beforeTheLastBlow || cast.touched && SpecialMoves.hasMetSomebodyAlive(player, cast) && timeWhenItComes(player, cast) - comesIn * TICK < SorcerySpecials.CHASE_OFF.get().getTotalTime() - LAST_PRESS;
         }
 
+        /** Until the end of the flip. */
+        @Override
+        boolean endsByItself() {
+            return true;
+        }
+
         /** He draws the fist back for more than half a second before he springs off, so the rush need not wait for the Focus that is on its way. */
         @Override
         boolean waitsAfterTheBlow() {

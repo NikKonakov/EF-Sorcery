@@ -13,8 +13,8 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.Chasing;
 import com.sorcery.epicfightsorcery.special.LeapsGoOn;
-import com.sorcery.epicfightsorcery.special.PressNotes;
 import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -75,20 +75,25 @@ public final class PressTableGameTests {
                 for (boolean fullGauge : new boolean[] {false, true}) {
                     String what = style.id() + ", " + row.special().id() + (fullGauge ? ", full gauge" : "");
                     List<Integer> blows = new ArrayList<>();
-                    tapped(helper, style, row, fullGauge, NEVER, blows);
+                    tapped(helper, style, row, fullGauge, NEVER, blows, new boolean[1]);
                     if (blows.isEmpty()) {
                         wrong.add(what + ": it meets nobody");
                         continue;
                     }
                     StringBuilder letters = new StringBuilder();
                     StringBuilder shown = new StringBuilder();
+                    StringBuilder rings = new StringBuilder();
                     for (int tap = 1; tap <= blows.getLast() + AFTERWARDS; tap++) {
-                        char came = tapped(helper, style, row, fullGauge, tap, new ArrayList<>());
+                        boolean[] ring = {false};
+                        char came = tapped(helper, style, row, fullGauge, tap, new ArrayList<>(), ring);
+                        rings.append(tap == BEGINS ? "|" : "").append(tap == blows.getFirst() ? ":" : "").append(ring[0] ? 'o' : '.');
                         // The Black Flash of the Push Off is the rush after it. The tap has to bring that rush; whether it meets this stand-in is not up to the tap.
                         letters.append(came == RUSHES_PAST ? 'B' : came);
                         shown.append(tap == BEGINS ? "|" : "").append(tap == blows.getFirst() ? ":" : "").append(came);
                     }
                     LOGGER.info("Press table: {} {}", what, shown);
+                    // The ring asks the same, a tick sooner than the key is heard.
+                    LOGGER.info("Press table, the ring: {} {}", what, rings);
                     boolean isQuick = WhenFocusCounts.kindOf(row.special()) != StrengthenedRules.Kind.SLOW && !ChaseRules.goesOnByItself(row.special());
                     if (!NO_HOLES.matcher(letters).matches() || isQuick && !UNTIL_ITS_BLOW.matcher(letters.substring(0, blows.getFirst() - 1)).matches()) {
                         wrong.add(what + " " + shown);
@@ -108,14 +113,13 @@ public final class PressTableGameTests {
         FormFight.done(helper, wrong);
     }
 
-    /** Plays it once. {@code blows} gets the ticks in which the enemy loses health. */
-    private static char tapped(GameTestHelper helper, FightingStyle style, Row row, boolean fullGauge, int tap, List<Integer> blows) {
+    /** Plays it once. {@code blows} gets the ticks in which the enemy loses health, {@code ring} whether the ring at the crosshair was open at the tap. */
+    private static char tapped(GameTestHelper helper, FightingStyle style, Row row, boolean fullGauge, int tap, List<Integer> blows, boolean[] ring) {
         FormFight fight = new FormFight(helper, "sorcery_test_press_table", style);
         TestPlayers.asShipped(fight.player);
         TestPlayers.letTheEnergyKeyGo(fight.player);
         fight.player.setData(SorceryAttachments.CHASE, new ChaseState());
         SpecialCooldowns.clear(fight.player);
-        PressNotes.forget(fight.player);
         FocusSignals.forget(fight.player);
         // The round before has left him in its clip.
         fight.patch.toEpicFightMode(false);
@@ -131,6 +135,7 @@ public final class PressTableGameTests {
         int[] over = {0};
         fight.goesOn(BEGINS + FormFight.TICKS, tick -> {
             if (tick == tap) {
+                ring[0] = Chasing.isTheRingOpen(fight.player);
                 FocusCharge.setKeyHeld(fight.player, true);
             } else if (tick == tap + 1) {
                 FocusCharge.setKeyHeld(fight.player, false);
@@ -159,7 +164,6 @@ public final class PressTableGameTests {
             came = 'w';
         }
         LeapsGoOn.switchForTest(fight.player, false);
-        PressNotes.lastDifference(fight.player).ifPresent(words -> LOGGER.info("Press table, beside the rules: tap at {}{}: {}", tap - BEGINS, fullGauge ? ", full gauge" : "", words));
         fight.isOver("", true, new ArrayList<>());
         return came;
     }

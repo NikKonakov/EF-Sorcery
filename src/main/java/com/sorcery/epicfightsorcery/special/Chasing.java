@@ -478,6 +478,11 @@ public final class Chasing {
         return cue(player, of(player)) == FocusCue.TAKEN;
     }
 
+    /** Server. Is the ring at his crosshair open: would a press of the energy key bring something now? For the GameTests. */
+    public static boolean isTheRingOpen(ServerPlayer player) {
+        return cue(player, of(player)) == FocusCue.OPEN;
+    }
+
     /**
      * Server. What the ring at his crosshair says: a leap waits for the energy key alone, it need not wait for its cooldown, his
      * fists are still in his hand, and the key pays the leap or would. The energy is asked anew and not taken from the chase,

@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.Chasing;
 import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -181,6 +182,24 @@ public final class FocusComesGameTests {
             });
             float told = FocusSignals.lastTooLittle(fight.player);
             fight.isOver((pressedAt == NEVER ? "pressed before it" : "pressed in it") + ", rushes " + rushes[0] + ", told of " + told, !rushes[0] && fight.impacts() == 1 && told > 0.6F, wrong);
+        }
+        done(helper, wrong);
+    }
+
+    /** Too little for the rush, and enough for the kick alone: a press brings that its late impact, so the ring has to be open. */
+    @GameTest(template = "empty")
+    public static void theRingIsOpenForThePushOffThatGetsItsImpactAlone(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (float focus : new float[] {0.2F, 0.5F, 1.0F}) {
+            FormFight fight = fight(helper, FightingStyle.FOLDING);
+            fight.player.setData(SorceryAttachments.CHASE, new ChaseState());
+            SpecialCooldowns.clear(fight.player);
+            fight.with(EntityType.HUSK, 0.8, 0.0);
+            SorceryPlayers.get(fight.player).setFocus(focus);
+            FocusCharge.setKeyHeld(fight.player, false);
+            boolean[] open = {false};
+            fight.starts(SpecialMove.CHASE_OFF).goesOn(FormFight.TICKS, tick -> open[0] |= tick == 1 && Chasing.isTheRingOpen(fight.player));
+            fight.isOver("Focus " + focus + ", the ring is open: " + open[0], open[0] == focus > 0.4F, wrong);
         }
         done(helper, wrong);
     }

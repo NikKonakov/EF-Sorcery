@@ -54,18 +54,6 @@ public final class LatePress {
         return StrengthenedForm.now(player) - Math.max(0L, FocusCharge.ticksSinceKeyDown(player));
     }
 
-    /** No new part can come any more, or it has none: may the energy still go into its blow? @param time in its clip when the Focus is there */
-    static boolean mayJoinTheBlow(ServerPlayer player, SpecialCast cast, float time) {
-        return cast.move != null && !cast.withEnergy && mayTakeItItself(player, cast, time) && !Strengthened.leavesItToTheBlackFlash(player, cast)
-            && Strengthened.isBeforeItsBlow(cast, time);
-    }
-
-    /** A leap that another one follows takes the energy for itself too, as long as none of its blows has come ({@link WhenFocusCounts}). */
-    private static boolean mayTakeItItself(ServerPlayer player, SpecialCast cast, float time) {
-        return !opensTheNextLeap(player, cast) || !WhenFocusCounts.isOffForTest(player) && cast.hits == 0
-            && SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation leap && time < leap.phases[0].contact;
-    }
-
     /** The press in this one says that he goes on. */
     static boolean opensTheNextLeap(ServerPlayer player, SpecialCast cast) {
         return ChaseRules.goesOnByItself(cast.move) && LeapsGoOn.isOnFor(player);

@@ -9,7 +9,7 @@ import com.sorcery.epicfightsorcery.special.StrengthenedRules.Kind;
  * much Focus, a gauge that is full or not, in the Zone or not. The author's rules, and nothing of how a move looks or what it does.
  * <p>
  * Whoever asks brings the facts, also those that only the world knows (is somebody there, is there room). Every time is in ticks and counts from the moment of
- * the press: what is not over then counts, however long the Focus still needs. Plain Java without a Minecraft import, so {@code PressDecisionTest} walks
+ * the press: what is not over then counts, however long the Focus still needs. {@link PressFacts} brings them on the server. Plain Java without a Minecraft import, so {@code PressDecisionTest} walks
  * through every combination without the game.
  * <p>
  * Not in here: the very first Black Flash, which is thrown like dice; what was shot at a stance; and every blow that is no special.
@@ -65,11 +65,12 @@ public final class PressDecision {
      * Where the special is at the press.
      *
      * @param startEnds         ticks from its beginning in which a slow one takes Focus ({@link StrengthenedRules#ticksOfTheStart})
-     * @param untilItsBlow      ticks until its last blow, for one that opens a leap its first; 0 in the tick in which it lands, below that it has landed. A stance has
+     * @param untilItsBlow      ticks until its last blow, for one that opens a leap its first, in the time of its clip; 0 in the tick in which it lands, below that it has landed. A stance has
      *                          it before it as long as he waits: {@link #NEVER}
      * @param untilItIsSettled  ticks until it is settled that it stays an ordinary one: 0 or less where the two differ from their first picture on, and it runs
      * @param untilTheFollowUp  ticks until the blow of what would follow
-     * @param lateTicks         ticks after its blow in which what follows can still be called
+     * @param lateTicks         ticks after its blow in which what follows can still be called; {@link #NEVER} for one with an end of its own, as the flip of the Push Off:
+     *                          then followUpIsOpen says when that is over
      * @param newPartIsOfUse    the new part would do something to whoever is there; with a golem or no room it would not
      * @param followUpIsOpen    its blow has met somebody whom the follow-up reaches
      * @param isOneOfTheZone    without Focus it is the move of the Zone here ({@link ZoneForm}); one that runs: it is that one
@@ -203,7 +204,9 @@ public final class PressDecision {
         Move move = facts.move;
         Moment moment = facts.moment;
         Stock stock = facts.stock;
-        if (move.kind != Kind.WITH_A_FOLLOW_UP || !move.hasANewPart || move.opensTheNextLeap || -moment.untilItsBlow > moment.lateTicks || !moment.followUpIsOpen) {
+        // A quick one takes a press until its blow lands, and that tick is one of them where its new part comes after the blow (Return Blow, Hammer).
+        boolean isOver = move.kind == Kind.WITH_A_FOLLOW_UP ? -moment.untilItsBlow > moment.lateTicks : move.kind != Kind.FAST || moment.untilItsBlow < 0;
+        if (isOver || !move.hasANewPart || move.opensTheNextLeap || !moment.followUpIsOpen) {
             return Answer.free(Comes.IT_WAITS_FOR_THE_NEXT, Told.NOTHING);
         }
         if (!stock.holds(stock.latePrice)) {
