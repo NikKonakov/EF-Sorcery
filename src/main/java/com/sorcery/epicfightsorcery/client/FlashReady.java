@@ -1,17 +1,24 @@
 package com.sorcery.epicfightsorcery.client;
 
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.flash.FlashForesight;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialCharge;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.ZoneForm;
 import com.sorcery.epicfightsorcery.special.ZoneMove;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
+import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
  * What the screen of a player with a full gauge says about his Focus: a special is a Black Flash only with its energy, unless it is the answer out of a
@@ -42,6 +49,19 @@ public final class FlashReady {
     /** There is enough Focus for it, and the energy key is on, or it needs none: a press of the special key now would bring it. */
     static boolean comesNow(Player player, SpecialMove move) {
         return iconInTheZone(player, move).isPresent() || hasFocusFor(player, move) && (comesWithoutFocus(player, move) || isKeyOn(player));
+    }
+
+    /**
+     * With its energy, would this one be a Black Flash? His gauge is full, and still will be when the blow lands ({@link FlashForesight#isPromised}). The frame of
+     * the special's slot and the list of his moves ask this one question, so they cannot say two things.
+     *
+     * @param move null for the last hit of a series
+     */
+    public static boolean isPromised(PlayerPatch<?> patch, @Nullable SpecialMove move, FightingStyle style) {
+        Player player = patch.getOriginal();
+        // Once he is free again it is a new press that has to be in time.
+        List<SpecialHit> running = patch.getEntityState().canUseSkill() ? List.of() : SpecialAnimation.hitsRunning(patch);
+        return FlashForesight.isPromised(SorceryPlayers.view(player).flash(), player.level().getGameTime(), move, style, running, SorceryConfig.SPECIAL::lengths);
     }
 
     private static boolean isKeyOn(Player player) {

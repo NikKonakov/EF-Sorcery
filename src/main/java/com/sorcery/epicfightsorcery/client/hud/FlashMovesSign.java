@@ -9,15 +9,12 @@ import com.sorcery.epicfightsorcery.client.ui.FlashSign;
 import com.sorcery.epicfightsorcery.client.ui.UiBuilder;
 import com.sorcery.epicfightsorcery.client.ui.UiPlace;
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
-import com.sorcery.epicfightsorcery.flash.FlashForesight;
 import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialPress;
@@ -183,16 +180,11 @@ public final class FlashMovesSign {
     }
 
     /**
-     * With enough Focus a press now would make this one a Black Flash. The slot of the specials asks the same for its frame ({@link FlashForesight#isPromised}). While
-     * he is in a special only the Focus counts: that one was pressed in time.
+     * With enough Focus a press now would make this one a Black Flash, or he is in it already. The slot of the specials asks the same for its frame
+     * ({@link FlashReady#isPromised}).
      */
     private static boolean isReady(@Nullable SpecialMove move, @Nullable LocalPlayerPatch patch) {
-        if (patch == null || !hasFocusFor(move)) {
-            return false;
-        }
-        LocalPlayer player = patch.getOriginal();
-        return patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof SpecialAnimation
-            || FlashForesight.isPromised(SorceryPlayers.view(player).flash(), player.level().getGameTime(), move, style(), SorceryConfig.SPECIAL::lengths);
+        return patch != null && hasFocusFor(move) && FlashReady.isPromised(patch, move, style());
     }
 
     /** As wide as its widest line of a name, and no wider than its share of the picture. */

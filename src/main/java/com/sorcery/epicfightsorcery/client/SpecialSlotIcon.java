@@ -5,13 +5,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.client.CooldownsShown.Cooling;
 import com.sorcery.epicfightsorcery.client.book.CooldownArt;
 import com.sorcery.epicfightsorcery.client.ui.HudBox;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.defense.ZoneReady;
-import com.sorcery.epicfightsorcery.flash.FlashForesight;
-import com.sorcery.epicfightsorcery.flash.FlashView;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -24,6 +21,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.skill.SkillContainer;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
  * Draws the slot of the special moves: the icon of the move a press gives now, with the movement
@@ -112,7 +110,7 @@ public final class SpecialSlotIcon {
         // In the block and after a parry the key is the Zone or the counter, and not this move.
         boolean works = !slot.isDisabled() && !StyleDefense.takesTheSpecialKey(slot.getExecutor()) && SpecialPress.moveNow(slot.getExecutor(), HeldKeys.now()).isPresent();
         drawWindow(graphics, style, SpecialWindow.stateOf(since, works), icon, works, waits, x - SIGN_OVER, y - SIGN_OVER);
-        if (works && shown.filter(move -> isABlackFlashNow(player, move, style)).isPresent()) {
+        if (works && shown.filter(move -> isABlackFlashNow(slot.getExecutor(), move, style)).isPresent()) {
             drawBlackFlashFrame(graphics, x - SIGN_OVER, y - SIGN_OVER);
         }
         onSlot.ifPresent(one -> SpecialCooldownView.drawOnSlot(graphics, one.since(), one.left(), x - SIGN_OVER, y - SIGN_OVER));
@@ -121,12 +119,11 @@ public final class SpecialSlotIcon {
     }
 
     /** The energy key is on, and with a press now this special would be a Black Flash: his gauge is full, and still will be when the blow lands. */
-    private static boolean isABlackFlashNow(Player player, SpecialMove move, FightingStyle style) {
-        FlashView flash = SorceryPlayers.view(player).flash();
-        long now = player.level().getGameTime();
+    private static boolean isABlackFlashNow(PlayerPatch<?> patch, SpecialMove move, FightingStyle style) {
+        Player player = patch.getOriginal();
         // A special of the Zone comes only when the Zone lasts until its blow, and the gauge stays full for as long as the Zone lasts.
-        return FlashReady.comesNow(player, move) && (FlashReady.iconInTheZone(player, move).isPresent() ? flash.isLocked(now)
-            : FlashForesight.isPromised(flash, now, move, style, SorceryConfig.SPECIAL::lengths));
+        return FlashReady.comesNow(player, move) && (FlashReady.iconInTheZone(player, move).isPresent()
+            ? SorceryPlayers.view(player).flash().isLocked(player.level().getGameTime()) : FlashReady.isPromised(patch, move, style));
     }
 
     /** A black frame with a red line in it, around the window of the style. */

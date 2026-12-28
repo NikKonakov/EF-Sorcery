@@ -5,8 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** The look ahead before a Black Flash: early enough to be seen, late enough to be true. */
@@ -34,7 +36,22 @@ class FlashForesightTest {
     }
 
     private static boolean isPromised(SpecialMove move, FightingStyle style, int lockTicksLeft) {
-        return FlashForesight.isPromised(FlashView.of(1.0F, lockTicksLeft, 160, 1000L), 1000L, move, style, SpecialPhases::defaults);
+        return isPromised(move, style, lockTicksLeft, List.of());
+    }
+
+    private static boolean isPromised(SpecialMove move, FightingStyle style, int lockTicksLeft, List<SpecialHit> running) {
+        return FlashForesight.isPromised(FlashView.of(1.0F, lockTicksLeft, 160, 1000L), 1000L, move, style, running, SpecialPhases::defaults);
+    }
+
+    @Test
+    void onlyTheSpecialHeIsInWasPressedInTime() {
+        List<SpecialHit> liver = SpecialMove.LIVER_BLOW.hits();
+        assertTrue(isPromised(SpecialMove.LIVER_BLOW, FightingStyle.STEP_IN, 3, liver), "his fist is on its way");
+        assertFalse(isPromised(SpecialMove.LIVER_BLOW, FightingStyle.STEP_IN, 3));
+        assertFalse(isPromised(SpecialMove.FINAL_BLOW, FightingStyle.STEP_IN, 30, liver), "it would come after the gauge is over");
+        assertTrue(isPromised(SpecialMove.FINAL_BLOW, FightingStyle.STEP_IN, 60, liver));
+        assertFalse(isPromised(SpecialMove.LIVER_BLOW, FightingStyle.STEP_IN, 0, liver), "the gauge is over");
+        assertTrue(isPromised(SpecialMove.CHASE_OFF, FightingStyle.FOLDING, 5, List.of(SpecialHit.CHASE_RUSH)), "the long rush he flipped off for");
     }
 
     @Test

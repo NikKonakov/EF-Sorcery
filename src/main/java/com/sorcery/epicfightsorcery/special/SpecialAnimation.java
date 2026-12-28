@@ -135,6 +135,11 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         return hits.getLast().isOutOfALeap();
     }
 
+    /** The blows of the special he is in; empty when he is in none. Both sides. */
+    public static List<SpecialHit> hitsRunning(LivingEntityPatch<?> patch) {
+        return patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof SpecialAnimation special ? special.hits : List.of();
+    }
+
     @Override
     public PhaseClock clock(LivingEntityPatch<?> patch) {
         return clock(patch, patch.getAnimator().getVariables().getOrDefault(RunUp.LEFT_OUT, getAccessor()));
