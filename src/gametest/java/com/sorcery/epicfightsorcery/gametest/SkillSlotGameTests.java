@@ -255,7 +255,7 @@ public final class SkillSlotGameTests {
         equip(helper, player, SkillSlots.PASSIVE2, berserker);
         SkillContainer first = skills(helper, player).getSkillContainerFor(SkillSlots.PASSIVE1);
         for (Skill forbidden : List.of(EpicFightSkills.FORBIDDEN_STRENGTH.get(), EpicFightSkills.STAMINA_PILLAGER.get(), EpicFightSkills.ADRENALINE_FIEND.get(),
-                EpicFightSkills.EMERGENCY_ESCAPE.get())) {
+                EpicFightSkills.EMERGENCY_ESCAPE.get(), EpicFightSkills.HYPERVITALITY.get())) {
             first.setSkill(null);
             equip(helper, player, SkillSlots.PASSIVE1, forbidden);
 
@@ -268,6 +268,34 @@ public final class SkillSlotGameTests {
             becomeHuman(player);
             assertHolds(helper, player, "Human again", null, null, forbidden, berserker, null);
         }
+        helper.succeed();
+    }
+
+    /**
+     * The four of Epic Fight's skills that share a key with a Sorcerer's own moves, or do what those do. Whatever a Human
+     * had of them leaves the slot, stays learned, and cannot be put in again: the skill screen, a skill book and Epic Fight's command all end in the
+     * call that is refused here. As a Human he has it back.
+     */
+    @GameTest(template = "empty")
+    public static void theLeapsAndTheStrikesOfEpicFightAreClosedToASorcerer(GameTestHelper helper) {
+        ServerPlayer player = human(helper, "sorcery_slots_leaps");
+        Map<Skill, SkillSlots> closed = Map.of(
+            EpicFightSkills.DEMOLITION_LEAP.get(), SkillSlots.MOVER, EpicFightSkills.PHANTOM_ASCENT.get(), SkillSlots.MOVER,
+            EpicFightSkills.REVELATION.get(), SkillSlots.IDENTITY, EpicFightSkills.METEOR_SLAM.get(), SkillSlots.IDENTITY);
+        closed.forEach((skill, slot) -> {
+            SkillContainer holds = skills(helper, player).getSkillContainerFor(slot);
+            equip(helper, player, slot, skill);
+
+            becomeSorcerer(player);
+            helper.assertFalse(holds.hasSkill(), "a Sorcerer still has " + skill);
+            helper.assertTrue(skills(helper, player).hasLearned(skill), skill + " was unlearned");
+            helper.assertFalse(holds.setSkill(skill), skill + " could be equipped by a Sorcerer");
+            helper.assertFalse(holds.hasSkill(), skill + " was refused and is in the slot");
+
+            becomeHuman(player);
+            helper.assertTrue(holds.getSkill() == skill, "Human again, the slot holds " + holds.getSkill() + " and not " + skill);
+            holds.setSkill(null);
+        });
         helper.succeed();
     }
 

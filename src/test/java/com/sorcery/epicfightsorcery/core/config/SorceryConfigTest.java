@@ -551,7 +551,8 @@ class SorceryConfigTest {
         keys.put("guard.shots.parryDodges", true);
         keys.put("guard.shots.parryWindowSeconds", null);
         // The author's word: what a Sorcerer may not use of Epic Fight's skills.
-        keys.put("skills.forbidden", List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend", "epicfight:emergency_escape"));
+        keys.put("skills.forbidden", List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend", "epicfight:emergency_escape",
+            "epicfight:demolition_leap", "epicfight:phantom_ascent", "epicfight:revelation", "epicfight:meteor_slam", "epicfight:hypervitality"));
         keys.put("skills.weaponSkills", false);
         // The empty slot for bare hands.
         keys.put("hotbar.emptySlot", true);

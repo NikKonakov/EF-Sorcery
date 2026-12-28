@@ -96,8 +96,12 @@ public final class GuardConfig {
         skillsForbidden = file.track(builder
             .comment("Skills a Sorcerer cannot equip, by their ids. The first three get around stamina, which is what limits a Sorcerer's defence.",
                 "Emergency Escape dodges out of a stun for nothing: a Sorcerer gets out of a stun with cursed energy only (energySkills.breakFree).",
+                "Demolition Leap and Phantom Ascent answer to the jump key, as the cursed jump and the pushes off the air do. Revelation takes the key of the specials.",
+                "Meteor Slam is closed with them: a Sorcerer has moves of his own for all four.",
+                "Hyper Vitality pays for a weapon's skill that has no charge. A Sorcerer's specials never have one: it would sound and flash at each of them.",
                 "One that was equipped before the Sorcerer path comes back with the Human path. An empty list forbids none.")
-            .defineListAllowEmpty("forbidden", List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend", "epicfight:emergency_escape"),
+            .defineListAllowEmpty("forbidden", List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend", "epicfight:emergency_escape",
+                    "epicfight:demolition_leap", "epicfight:phantom_ascent", "epicfight:revelation", "epicfight:meteor_slam", "epicfight:hypervitality"),
                 () -> "epicfight:forbidden_strength", ConfigFile::isResourceLocation));
         skillsWeaponSkills = file.track(builder
             .comment("May a Sorcerer use the special skill of the weapon in the hand? false = no. The weapon's ordinary hits work either way.",

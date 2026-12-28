@@ -160,6 +160,23 @@ class DamageKeyTest {
         assertTrue(!file.contains("technique") && !file.contains("ladder"), "the old places stayed in the file");
     }
 
+    /** A file with the start value of an older version closes the skills that came to the list later. A list somebody has made himself stays as it is. */
+    @Test
+    void theListOfClosedSkillsGrowsInAnOlderFile() {
+        List<String> before = List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend", "epicfight:emergency_escape");
+        CommentedConfig file = CommentedConfig.inMemory();
+        file.set("skills.forbidden", before);
+        assertEquals(1, OldConfigKeys.bringOver(file));
+        assertEquals(SorceryConfig.GUARD.skillsForbidden.getDefault(), file.<List<String>>get("skills.forbidden"));
+        assertTrue(file.<List<String>>get("skills.forbidden").containsAll(before));
+        assertEquals(0, OldConfigKeys.bringOver(file));
+
+        List<String> own = List.of("epicfight:berserker");
+        file.set("skills.forbidden", own);
+        assertEquals(0, OldConfigKeys.bringOver(file));
+        assertEquals(own, file.<List<String>>get("skills.forbidden"));
+    }
+
     /** Every number that had a place before has one now. New are the ordinary hits and what came later than the move of all the others. */
     @Test
     void onlyTheOrdinaryHitsHadNoNumberBefore() {
