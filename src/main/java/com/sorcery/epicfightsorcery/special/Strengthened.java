@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
@@ -331,7 +332,7 @@ public final class Strengthened {
     }
 
     /** Does this blow come before the Focus that needs so many ticks? One tick to spare: what comes in a tick is there for the blows of the next. */
-    private static boolean isSoonerThan(ServerPlayerPatch patch, SpecialAnimation clip, float time, AttackAnimation.Phase blow, int comesIn) {
+    private static boolean isSoonerThan(ServerPlayerPatch patch, SpecialAnimation clip, float time, Phase blow, int comesIn) {
         return clip.secondsUntil(patch, SpecialMoves.shorterWindUp(patch, clip), time, blow.preDelay) <= (comesIn + 1) * TICK;
     }
 
