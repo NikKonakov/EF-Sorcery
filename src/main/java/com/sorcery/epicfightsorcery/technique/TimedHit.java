@@ -173,7 +173,7 @@ public final class TimedHit {
     public static void touched(ServerPlayer player, LivingEntity target, float damage, boolean fist, boolean special) {
         TimedHitRules.Tuning tuning = SorceryConfig.TIMED_HIT.tuning();
         SorceryData data = SorceryPlayers.get(player);
-        if (!data.isSorcerer() || isOffForTest(player) || TOUCHED_IN_SWING.isDone(player)
+        if (!data.isSorcerer() || isOffForTest(player) || TOUCHED_IN_SWING.isDoneInSwing(player)
             || !TimedHitRules.canBeTimed(tuning, data.getStyleStep(), fist, special, !(target instanceof Player), damage, target.isAlive())) {
             return;
         }

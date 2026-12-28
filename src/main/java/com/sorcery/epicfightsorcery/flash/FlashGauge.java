@@ -64,16 +64,14 @@ public final class FlashGauge {
      */
     public static final class Memory {
         final FlashState state = new FlashState();
-        /** The game time of his last ordinary attack that was counted: two enemies met in one tick are one blow. */
-        long hitAt = Long.MIN_VALUE;
         /** The special that is running and has been counted; null when none has. */
         @Nullable SpecialMove special;
         /** The game time of an attack whose energy was timed before the attack itself was counted. */
         long timedAt = Long.MIN_VALUE;
     }
 
-    /** A swing that meets several enemies, one after the other, feeds once. */
-    private static final OncePerSwing FED_IN_SWING = new OncePerSwing();
+    /** A swing that meets several enemies feeds once. */
+    private static final OncePerSwing FED = new OncePerSwing();
 
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
     public static void register(IEventBus gameBus) {
@@ -210,16 +208,15 @@ public final class FlashGauge {
     public static void forget(ServerPlayer player) {
         player.setData(SorceryAttachments.FLASH_MEMORY, new Memory());
         Zone.clear(player);
-        FED_IN_SWING.undo(player);
+        FED.forget(player);
     }
 
     /** The next hit is a new blow. For a GameTest that deals several blows within one tick of the world, and with no clip. */
     public static void blowIsOver(ServerPlayer player) {
         Memory memory = memoryOf(player);
-        memory.hitAt = Long.MIN_VALUE;
         memory.timedAt = Long.MIN_VALUE;
         memory.special = null;
-        FED_IN_SWING.undo(player);
+        FED.forget(player);
     }
 
     // =====================================================================
@@ -272,11 +269,10 @@ public final class FlashGauge {
             boolean answersAShot = SpecialBlows.hitOfBlow().filter(SpecialHit.COUNTER_SHOT::equals).isPresent();
             return feed(player, answersAShot ? FlashModel.Feed.SHOT_ANSWER : FlashModel.Feed.SPECIAL, blow);
         }
-        if (memory.hitAt == now || FED_IN_SWING.isDone(player)) {
+        if (FED.isDone(player)) {
             return 0.0F;
         }
-        memory.hitAt = now;
-        FED_IN_SWING.done(player);
+        FED.done(player);
         float gain = feed(player, FlashModel.Feed.HIT, blow);
         return memory.timedAt == now ? gain + feed(player, FlashModel.Feed.TIMED_HIT, "") : gain;
     }
@@ -332,7 +328,7 @@ public final class FlashGauge {
             return 0.0F;
         }
         Memory memory = memoryOf(player);
-        if (memory.hitAt != touchedAt) {
+        if (!FED.wasDoneAt(player, touchedAt)) {
             memory.timedAt = touchedAt;
             return 0.0F;
         }

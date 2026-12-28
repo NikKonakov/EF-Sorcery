@@ -59,12 +59,9 @@ public final class FocusGain {
     private static final Map<ServerPlayer, FocusGainRules.Memory> MEMORIES = new WeakHashMap<>();
 
     /** A swing that meets several enemies fills once. */
-    private static final OncePerSwing FILLED_IN_SWING = new OncePerSwing();
+    private static final OncePerSwing FILLED = new OncePerSwing();
 
-    /** The same outside battle mode and for two hits of one tick: the game time of each player's last blow that filled. */
-    private static final Map<ServerPlayer, Long> FILLED_AT = new WeakHashMap<>();
-
-    /** How much that blow filled. Read within the same moments by the timed hit, which pays for the blow afterwards. */
+    /** How much his last blow that filled has filled. Read within the same moments by the timed hit, which pays for the blow afterwards. */
     private static final Map<ServerPlayer, Float> FILLED_BY = new WeakHashMap<>();
 
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
@@ -89,9 +86,8 @@ public final class FocusGain {
 
     /** The next hit is a new blow. For a GameTest that deals several blows within one tick of the world, and with no clip. */
     public static void blowIsOver(ServerPlayer player) {
-        FILLED_AT.remove(player);
+        FILLED.forget(player);
         FILLED_BY.remove(player);
-        FILLED_IN_SWING.undo(player);
     }
 
     /**
@@ -101,8 +97,7 @@ public final class FocusGain {
      * Focus, and asks here what to take back with its share.
      */
     public static float gainOfBlowAt(ServerPlayer player, long gameTime) {
-        Long filledAt = FILLED_AT.get(player);
-        return filledAt != null && filledAt == gameTime ? FILLED_BY.getOrDefault(player, 0.0F) : 0.0F;
+        return FILLED.wasDoneAt(player, gameTime) ? FILLED_BY.getOrDefault(player, 0.0F) : 0.0F;
     }
 
     /** Has this player attacked and defended within the time of the mix? For the test panel, and for whatever shows it later. */
@@ -156,16 +151,13 @@ public final class FocusGain {
         if (HitSplash.isStriking() || !SpecialBlows.mayGiveEnergy(player) || FocusCharge.spentInThisSwing(player)) {
             return 0.0F;
         }
-        long now = player.level().getGameTime();
-        Long filledAt = FILLED_AT.get(player);
-        if (filledAt != null && filledAt == now || FILLED_IN_SWING.isDone(player)) {
+        if (FILLED.isDone(player)) {
             return 0.0F;
         }
         if (SpecialBlows.isStriking(player) && !SpecialBlows.fillsFocusNow(player)) {
             return 0.0F;
         }
-        FILLED_AT.put(player, now);
-        FILLED_IN_SWING.done(player);
+        FILLED.done(player);
         boolean weapon = FocusCharge.carrierOf(usedItem) != CeModel.Carrier.FIST;
         float gained = give(player, FocusGainRules.Action.BLOW, weapon);
         FILLED_BY.put(player, gained);

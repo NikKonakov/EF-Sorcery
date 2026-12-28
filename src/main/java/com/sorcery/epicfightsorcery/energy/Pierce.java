@@ -69,7 +69,7 @@ public final class Pierce {
     private static void afterHitDealt(DealDamageEvent.Post event) {
         if (!(event.getEntityPatch().getOriginal() instanceof ServerPlayer player) || !(event.getModifiedDamage() > 0.0F)
                 || DivergentFist.isStriking() || HitSplash.isStriking() || !MeleeHits.isBlowOf(event.getDamageSource(), player)
-                || !asks(player) || PIERCED.isDone(player)
+                || !asks(player) || PIERCED.isDoneInSwing(player)
                 || FightingStyleEffects.ordinaryHitOf(event.getEntityPatch(), event.getDamageSource().getAnimation())
                     .filter(hit -> hit != OrdinaryHit.ZONE && hit != OrdinaryHit.PUNISH).isEmpty()) {
             return;

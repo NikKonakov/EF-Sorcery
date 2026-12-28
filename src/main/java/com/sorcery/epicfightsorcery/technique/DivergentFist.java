@@ -120,7 +120,7 @@ public final class DivergentFist {
      */
     public record LastImpact(String targetName, Impact impact, float stunSeconds, long gameTime) {}
 
-    // One entry per player in each map. All three are used from the server thread only. A
+    // One entry per player in each map. Both are used from the server thread only. A
     // WeakHashMap forgets a player by itself once the player object is gone, for example after
     // a logout. A death is different: the respawned player is a new object with the dead one's
     // id, two entities with the same id are equal, and so the new player would be handed the
@@ -129,11 +129,8 @@ public final class DivergentFist {
     /** Between "just before the hit" and "the hit has landed", both in the same tick. */
     private static final Map<ServerPlayer, Armed> ARMED = new WeakHashMap<>();
 
-    /** The game time a second impact was last started at, for the "once per swing" rule. */
-    private static final Map<ServerPlayer, Long> FIRED_AT = new WeakHashMap<>();
-
-    /** The same rule for a swing that meets its enemies one after the other. */
-    private static final OncePerSwing FIRED_IN_SWING = new OncePerSwing();
+    /** A swing sends one second impact, whomever it meets. */
+    private static final OncePerSwing FIRED = new OncePerSwing();
 
     /** The second impacts that are on their way. */
     private static final Map<ServerPlayer, DelayedQueue<Pending>> WAITING = new WeakHashMap<>();
@@ -238,9 +235,8 @@ public final class DivergentFist {
         boolean hasTarget = target != null && !(target instanceof Player);
 
         long now = player.level().getGameTime();
-        Long firedAt = FIRED_AT.get(player);
-        // Once per swing: not again in the same tick, and not for the second enemy a swing meets a tick later.
-        boolean firedThisSwing = firedAt != null && firedAt == now || fist && (HitSplash.isStriking() || FIRED_IN_SWING.isDone(player));
+        // Not for the second enemy a swing meets. A splash is no blow of its own.
+        boolean firedThisSwing = FIRED.isDone(player) || fist && HitSplash.isStriking();
 
         // Every Sorcerer has the first step, so every charged punch on a mob carries energy.
         StyleStep step = data.getStyleStep();
@@ -264,8 +260,7 @@ public final class DivergentFist {
                 SpecialBlows.focusSpent(player);
             }
             ARMED.put(player, new Armed(target, now, step, plan.focusSpent() / SpecialBlows.timesTheUsualPrice(player), plan.focusLeft(), Math.max(0.0F, focus - plan.focusLeft())));
-            FIRED_AT.put(player, now);
-            FIRED_IN_SWING.done(player);
+            FIRED.done(player);
         } else {
             String why = DivergentFistText.notFired(plan, step, focus);
             if (!fist && plan.verdict() == DivergentFistRules.Verdict.FOCUS_TOO_LOW) {
@@ -345,7 +340,7 @@ public final class DivergentFist {
             // reason as for a punch that does not fire; roadmap question 83).
             boolean punchKilled = damage > 0.0F;
             float back = giveFocusBack(player, armed.paid());
-            FIRED_IN_SWING.undo(player);
+            FIRED.undo(player);
             if (SpecialBlows.isStriking(player)) {
                 SpecialBlows.focusGivenBack(player);
             }
@@ -445,7 +440,7 @@ public final class DivergentFist {
         TimedHit.forgetAfterDeath(player);
         WAITING.remove(player);
         ARMED.remove(player);
-        FIRED_AT.remove(player);
+        FIRED.forget(player);
     }
 
     /**

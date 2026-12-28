@@ -1,9 +1,8 @@
 package com.sorcery.epicfightsorcery.combat;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
 import yesman.epicfight.api.animation.types.AttackAnimation;
@@ -12,19 +11,20 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Remembers that something has happened in the running swing of a player, for a rule that counts a swing
- * once although it meets several enemies: the energy of the Focus ({@code technique/DivergentFist}).
- * A swing meets the second enemy often a tick after the first, so "in the same tick" is not enough.
+ * The one answer to "once per swing": for a rule that counts a swing once although it meets several enemies. The energy of the Focus
+ * ({@code technique/DivergentFist}), what a blow fills ({@code ce/FocusGain}, {@code flash/FlashGauge}) and what it spends ({@code ce/FocusCharge}) ask here.
  * <p>
- * Each rule keeps an object of its own. A swing is over when its hit window closes. Outside Epic Fight's
- * battle mode there are no swings: nothing is remembered there, and the answer is always "not yet".
- * Server thread only.
+ * It has happened when it happened in this very tick, or in the swing that runs. A swing is over when its hit window closes. Outside
+ * Epic Fight's battle mode there are no swings, and only the tick counts ({@link SwingMemory}).
+ * <p>
+ * Each rule keeps an object of its own. What it holds of a player is two small facts about a moment, so it does no harm that a respawned player is handed
+ * the dead one's (the same id makes the two equal). Server thread only.
  */
 public final class OncePerSwing {
 
     private static final List<OncePerSwing> ALL = new ArrayList<>();
 
-    private final Set<ServerPlayer> done = Collections.newSetFromMap(new WeakHashMap<>());
+    private final Map<ServerPlayer, SwingMemory> memories = new WeakHashMap<>();
 
     public OncePerSwing() {
         ALL.add(this);
@@ -42,23 +42,48 @@ public final class OncePerSwing {
 
     /** The hit window has closed. Public for the GameTests that deal hits without playing the clip to its end. */
     public static void swingOver(ServerPlayer player) {
-        ALL.forEach(rule -> rule.done.remove(player));
+        ALL.forEach(rule -> {
+            SwingMemory memory = rule.memories.get(player);
+            if (memory != null) {
+                memory.fromTheNextTickOn();
+            }
+        });
     }
 
-    /** It has happened in the swing this player is in. */
+    /** It happens now, in the swing this player is in. */
     public void done(ServerPlayer player) {
-        if (isSwinging(player)) {
-            this.done.add(player);
+        this.memories.computeIfAbsent(player, key -> new SwingMemory()).done(player.level().getGameTime(), isSwinging(player));
+    }
+
+    /** It is taken back: an enemy whom the same swing meets in a later tick may have it. */
+    public void undo(ServerPlayer player) {
+        SwingMemory memory = this.memories.get(player);
+        if (memory != null) {
+            memory.fromTheNextTickOn();
         }
     }
 
-    /** It is taken back: a later enemy of the same swing may have it. */
-    public void undo(ServerPlayer player) {
-        this.done.remove(player);
+    /** As if it had never happened: the next hit is a new blow, also in the same tick. After a death, and for GameTests. */
+    public void forget(ServerPlayer player) {
+        this.memories.remove(player);
     }
 
+    /** Has it happened in this swing, or in this very tick? */
     public boolean isDone(ServerPlayer player) {
-        return this.done.contains(player) && isSwinging(player);
+        SwingMemory memory = this.memories.get(player);
+        return memory != null && memory.isDone(player.level().getGameTime(), isSwinging(player));
+    }
+
+    /** The same without the tick, for a rule that hears only the blows of battle mode: there every blow belongs to a swing. */
+    public boolean isDoneInSwing(ServerPlayer player) {
+        SwingMemory memory = this.memories.get(player);
+        return memory != null && memory.isDoneInSwing(isSwinging(player));
+    }
+
+    /** Did it last happen at this game time? */
+    public boolean wasDoneAt(ServerPlayer player, long gameTime) {
+        SwingMemory memory = this.memories.get(player);
+        return memory != null && memory.wasDoneAt(gameTime);
     }
 
     /** Is a clip with a blow in it playing for this player: an ordinary hit or a special? False outside battle mode. */

@@ -78,10 +78,7 @@ public final class FocusCharge {
     private static final Map<ServerPlayer, FocusHold> HOLDS = new WeakHashMap<>();
 
     /** A swing of which one blow took from the Focus; see {@link #spentInThisSwing}. */
-    private static final OncePerSwing SPENT_IN_SWING = new OncePerSwing();
-
-    /** The same outside battle mode, where there are no swings: the game time of each player's last blow that took from the Focus. */
-    private static final Map<ServerPlayer, Long> SPENT_AT = new WeakHashMap<>();
+    private static final OncePerSwing SPENT = new OncePerSwing();
 
     /** Call once from the mod's set-up with the game event bus ({@code NeoForge.EVENT_BUS}). */
     public static void register(IEventBus gameBus) {
@@ -580,8 +577,7 @@ public final class FocusCharge {
             return 0.0F;
         }
         data.setFocus(data.getFocus() - taken);
-        SPENT_AT.put(player, player.level().getGameTime());
-        SPENT_IN_SWING.done(player);
+        SPENT.done(player);
         key(player).used();
         data.setKnowsEnergyKey(true);
         return taken;
@@ -647,8 +643,7 @@ public final class FocusCharge {
         CeModel.ChargedHit hit = CeModel.chargedHit(focusSpent, strength, carrier, tuning, SorceryConfig.weaponTuning());
         // For the line the player reads once the hit has landed.
         HitReport.charged(player, focusSpent, Math.max(0.0F, data.getFocus() - plan.focusLeft()), hit.extraDamage(), carrier);
-        SPENT_AT.put(player, player.level().getGameTime());
-        SPENT_IN_SWING.done(player);
+        SPENT.done(player);
 
         data.setFocus(plan.focusLeft());
         if (hit.extraDurabilityLoss() > 0) {
@@ -666,8 +661,7 @@ public final class FocusCharge {
      * fills nothing ({@link FocusGain}): it was paid from the same bar.
      */
     public static boolean spentInThisSwing(ServerPlayer player) {
-        Long spentAt = SPENT_AT.get(player);
-        return spentAt != null && spentAt == player.level().getGameTime() || SPENT_IN_SWING.isDone(player);
+        return SPENT.isDone(player);
     }
 
     /**
