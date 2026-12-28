@@ -531,7 +531,8 @@ final class BrawlerForms {
         @Override
         boolean mayStillCome(ServerPlayer player, SpecialCast cast) {
             ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-            return patch != null && !TurnRound.hasTurned(patch);
+            // The second hook begins when he has turned. A tick to spare: a Focus that comes in the very tick of it is too late.
+            return patch != null && !TurnRound.hasTurned(patch) && (comesIn == 0 || untilHeHasTurned(patch, cast) > (comesIn + 1) / 20.0F);
         }
 
         /** He folds over the hook as always, but is not turned to the player: his back is to be there for the second one. */
@@ -552,10 +553,16 @@ final class BrawlerForms {
             if (!(SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip)) {
                 return SpecialHit.STAGGER_SECONDS;
             }
+            return untilHeHasTurned(patch, cast) + clip.clock(patch).after(BlowOutcome.MISSED).secondsUntil(clip.phases[0].contact);
+        }
+
+        private static float untilHeHasTurned(ServerPlayerPatch patch, SpecialCast cast) {
+            if (!(SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip)) {
+                return 0.0F;
+            }
             float time = Math.max(0.0F, SpecialMoves.timeIn(patch, SpecialMoves.clipOf(cast)));
             float turned = TurnRound.of(clip).map(TurnRound.Turn::bodyAt).orElse(clip.getTotalTime());
-            return clip.clock(patch).after(BlowOutcome.HIT).secondsBetween(time, Math.max(time, turned))
-                + clip.clock(patch).after(BlowOutcome.MISSED).secondsUntil(clip.phases[0].contact);
+            return clip.clock(patch).after(BlowOutcome.HIT).secondsBetween(time, Math.max(time, turned));
         }
 
         @Override
