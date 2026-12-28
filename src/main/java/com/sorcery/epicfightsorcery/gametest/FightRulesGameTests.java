@@ -594,7 +594,7 @@ public final class FightRulesGameTests {
         TestSwitch.STANCE_IN_FIGHT.flip(player);
         // The charge itself comes once in a fight, however often he takes the stance.
         data.setFocus(0.0F);
-        completeStance(player, windupTicks);
+        completeStance(player, stanceTicks(data.getFightingStyle(), 1.0F));
         float given = data.getFocus();
         data.setFocus(0.0F);
         helper.assertTrue(FocusCharge.beginStance(player) && !isSlowedByStance(player), "the second stance of a fight was not shown");

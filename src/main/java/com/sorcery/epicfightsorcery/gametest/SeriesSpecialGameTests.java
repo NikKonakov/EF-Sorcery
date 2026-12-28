@@ -99,8 +99,12 @@ public final class SeriesSpecialGameTests {
      */
     private record Seen(boolean opened, int landed, int free, int silent, boolean still, int next) {}
 
-    private static Seen play(GameTestHelper helper, Case one) {
+    /** @param anew how the switch {@link TestSwitch#SERIES_ANEW} stands; it is turned here, because a new stand-in has them all as usual */
+    private static Seen play(GameTestHelper helper, Case one, boolean anew) {
         ServerPlayer player = sorcerer(helper, NAME, one.style);
+        if (TestSwitch.SERIES_ANEW.isOn(player) != anew) {
+            TestSwitch.SERIES_ANEW.flip(player);
+        }
         ServerPlayerPatch patch = patchOf(helper, player);
         player.setData(SorceryAttachments.CHASE, new ChaseState());
         player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
@@ -170,10 +174,7 @@ public final class SeriesSpecialGameTests {
         List<String> wrong = new ArrayList<>();
         floor(helper, Blocks.STONE);
         for (Case one : cases()) {
-            ServerPlayer player = sorcerer(helper, NAME, one.style);
-            TestSwitch.SERIES_ANEW.flip(player);
-            Seen seen = play(helper, one);
-            TestSwitch.SERIES_ANEW.flip(player);
+            Seen seen = play(helper, one, false);
             if (!seen.opened || seen.next != WITHOUT) {
                 wrong.add(one + ": " + seen);
             }
@@ -193,7 +194,7 @@ public final class SeriesSpecialGameTests {
         List<Case> cases = cases();
         floor(helper, Blocks.STONE);
         for (Case one : cases) {
-            Seen seen = play(helper, one);
+            Seen seen = play(helper, one, true);
             LOGGER.info("{} with {}: he is free {} s after its hit", one.move.id(), one.held, (seen.free - seen.landed) * TICK);
             if (!seen.opened || seen.landed == NEVER || seen.free <= seen.landed || seen.silent > 0 || !seen.still || seen.next != 0) {
                 wrong.add(one + ": " + seen);
