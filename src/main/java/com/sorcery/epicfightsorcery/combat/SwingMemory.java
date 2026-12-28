@@ -27,6 +27,11 @@ final class SwingMemory {
         this.inThisSwing = false;
     }
 
+    /** A tick has gone by that the clock does not know of, and the swing runs on. */
+    void aTickPasses() {
+        this.at = NEVER;
+    }
+
     /** Has it happened in this tick, or in the swing that runs? */
     boolean isDone(long now, boolean swinging) {
         return wasDoneAt(now) || isDoneInSwing(swinging);

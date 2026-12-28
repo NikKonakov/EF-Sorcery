@@ -50,6 +50,16 @@ public final class OncePerSwing {
         });
     }
 
+    /** For GameTests, within which the clock of the world stands still: in the game a tick would have gone by, and the swing runs on. */
+    public static void aTickPasses(ServerPlayer player) {
+        ALL.forEach(rule -> {
+            SwingMemory memory = rule.memories.get(player);
+            if (memory != null) {
+                memory.aTickPasses();
+            }
+        });
+    }
+
     /** It happens now, in the swing this player is in. */
     public void done(ServerPlayer player) {
         this.memories.computeIfAbsent(player, key -> new SwingMemory()).done(player.level().getGameTime(), isSwinging(player));

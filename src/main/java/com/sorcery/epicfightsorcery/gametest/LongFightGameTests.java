@@ -13,6 +13,8 @@ import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.energy.SkillKey;
+import com.sorcery.epicfightsorcery.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialSlot;
@@ -80,9 +82,11 @@ public final class LongFightGameTests {
     private static final int LONGEST_LOCK = 200;
     private static final int LONGEST_STUN = 300;
     private static final int ENEMIES = 3;
-    private static final int BLACK_FLASH_EVERY = 400;
-    /** For so long after it he has all the Focus he wants and keeps the energy key down, or a blow at random would hardly ever be a Black Flash. */
-    private static final int WANTS_ONE_FOR = 140;
+    /**
+     * So often he sets out for a Black Flash: until he is in the Zone, or for half of that time, his gauge and his Focus stay full, he keeps the energy key down and
+     * he calls for more specials. With keys at random alone he would hardly ever have one.
+     */
+    private static final int BLACK_FLASH_EVERY = 1200;
     private static final double TOO_FAR = 14.0;
     /** So far from the room of the test. */
     private static final double ASIDE = 24.0;
@@ -132,7 +136,9 @@ public final class LongFightGameTests {
         private int runsUntil;
         private int airUntil;
         private int skillUntil;
+        private boolean wantsABlackFlash;
         private int zones;
+        private int timesItCouldBeOne;
         private boolean wasInTheZone;
         private float energyBefore;
         private int timesEnergyWent;
@@ -229,9 +235,15 @@ public final class LongFightGameTests {
             // He must see the end of it; what a blow costs him is for other tests.
             player.setHealth(player.getMaxHealth());
             player.getFoodData().setFoodLevel(20);
-            if (tick % BLACK_FLASH_EVERY == 0) {
-                SorceryPlayers.get(player).setFlow(1.0F);
-                SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
+            int sinceHeSetOut = (tick - BEFORE_TICKS) % BLACK_FLASH_EVERY;
+            wantsABlackFlash = (wantsABlackFlash || sinceHeSetOut == 1) && sinceHeSetOut < BLACK_FLASH_EVERY / 2 && !wasInTheZone;
+            if (wantsABlackFlash) {
+                SorceryData data = SorceryPlayers.get(player);
+                data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+                data.setFocus(1.0F);
+                if (!FlashGauge.isLockedBeforeThisBlow(player)) {
+                    data.setFlow(1.0F);
+                }
             }
             enemies.stream().findFirst().ifPresent(enemy -> player.lookAt(EntityAnchorArgument.Anchor.EYES, enemy.getEyePosition()));
             presses(patch());
@@ -250,8 +262,7 @@ public final class LongFightGameTests {
         }
 
         private void presses(ServerPlayerPatch patch) {
-            if (tick % BLACK_FLASH_EVERY < WANTS_ONE_FOR && tick > BEFORE_TICKS + BLACK_FLASH_EVERY) {
-                SorceryPlayers.get(player).setFocus(1.0F);
+            if (wantsABlackFlash) {
                 if (focusUntil <= tick) {
                     pressed("Focus, and holds it");
                     FocusCharge.setKeyHeld(player, false);
@@ -296,7 +307,7 @@ public final class LongFightGameTests {
             }
             // Most of his specials follow a hit that has landed, or he would never see what a series opens.
             boolean hasJustHit = enemies.stream().anyMatch(enemy -> enemy.hurtTime > 0 && enemy.getLastHurtByMob() == player);
-            if (random.nextInt(hasJustHit ? 6 : 40) == 0) {
+            if (random.nextInt((hasJustHit ? 6 : 40) / (wantsABlackFlash ? 2 : 1)) == 0) {
                 ChaseRules.Held held = ChaseRules.Held.values()[random.nextInt(ChaseRules.Held.values().length)];
                 if (ChaseGameTests.press(patch, held)) {
                     pressed("special " + held);
@@ -338,6 +349,7 @@ public final class LongFightGameTests {
             String move = SpecialMoves.moveRunning(player).map(now -> now.id()).orElse("");
             if (!move.isEmpty() && !move.equals(moveBefore)) {
                 moves.merge(move, 1, Integer::sum);
+                timesItCouldBeOne += FlashGauge.isLockedBeforeThisBlow(player) && SpecialMoves.moveRunning(player).filter(now -> FlashMove.canDeliver(now, style)).isPresent() ? 1 : 0;
             }
             moveBefore = move;
 
@@ -384,8 +396,8 @@ public final class LongFightGameTests {
             player.setOnGround(true);
             player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
             enemies.forEach(enemy -> enemy.setTarget(null));
-            LOGGER.info("Long fight, {}: longest without a free moment {} ticks in {}, longest stun of an enemy {}, Zones {}, energy went {} times, specials {}", style.id(),
-                longestLock, longestLockIn, longestStun, zones, timesEnergyWent, moves);
+            LOGGER.info("Long fight, {}: longest without a free moment {} ticks in {}, longest stun of an enemy {}, Zones {} of {} chances, energy went {} times, specials {}", style.id(),
+                longestLock, longestLockIn, longestStun, zones, timesItCouldBeOne, timesEnergyWent, moves);
         }
 
         private void nothingIsLeft() {
@@ -413,7 +425,7 @@ public final class LongFightGameTests {
             ends();
             // Else it has tested nothing.
             helper.assertTrue(moves.size() > 3, "too few specials came: " + moves);
-            helper.assertTrue(zones > 0, "no Black Flash has opened the Zone in " + FIGHT_TICKS / BLACK_FLASH_EVERY + " full gauges: " + moves);
+            helper.assertTrue(zones > 0, "no Black Flash has opened the Zone, though he set out for one " + FIGHT_TICKS / BLACK_FLASH_EVERY + " times and began " + timesItCouldBeOne + " moves that can be one: " + moves);
             helper.succeed();
         }
 

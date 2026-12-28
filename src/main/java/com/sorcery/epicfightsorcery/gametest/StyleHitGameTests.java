@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.book.StyleStrengths;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
+import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -1181,10 +1182,12 @@ public final class StyleHitGameTests {
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && hit.registryName().equals(playing.getRealAnimation().registryName()); tick++) {
             patch.preTick();
             // The world's clock stands still inside a test. In the game a tick has passed, so what counts "in
-            // the same tick" must not help here. It also drops the second impact, which is not looked at.
-            DivergentFist.forgetAfterDeath(player);
+            // the same tick" must not help here.
+            OncePerSwing.aTickPasses(player);
             afterTick.run();
         }
+        // The second impact is not looked at.
+        DivergentFist.forgetAfterDeath(player);
     }
 
     /** The Trickster's knee and his kick in the air: they reach an enemy at 1.2 blocks only with the way he runs or flies. */
