@@ -32,6 +32,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -91,6 +92,7 @@ public final class SpecialMoves {
     public static void init() {
         NeoForge.EVENT_BUS.addListener(SpecialMoves::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(SpecialMoves::onFall);
+        NeoForge.EVENT_BUS.addListener(SpecialMoves::onLogout);
         EpicFightEventHooks.Entity.TAKE_DAMAGE_INCOME.registerEvent(SpecialProtection::beforeDamageTaken);
         EpicFightEventHooks.Entity.TAKE_DAMAGE_INCOME.registerContextAwareEvent(
             SpecialBlows::afterAGuardDecided, "epicfight_sorcery:special_blocked", AFTER_EVERY_GUARD);
@@ -749,6 +751,13 @@ public final class SpecialMoves {
         // By name: Epic Fight may hand out more than one accessor object for one clip.
         // The server's "no clip" after the end of one has no name at all, so it is turned into text here.
         return !playing.isEnd() && String.valueOf(playing.getRealAnimation().registryName()).equals(clip);
+    }
+
+    /** Between the two blows: whom the second one was to tear does not live on at half a heart. */
+    private static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            TornApart.finishes(player, castOf(player));
+        }
     }
 
     /** What a leap has lifted him by itself does not hurt him; what he had fallen before the stomp does. What a fall on the elbow costs is known a moment later ({@link AirDrop}). */

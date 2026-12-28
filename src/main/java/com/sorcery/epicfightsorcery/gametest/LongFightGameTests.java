@@ -80,7 +80,9 @@ public final class LongFightGameTests {
     private static final int LONGEST_LOCK = 200;
     private static final int LONGEST_STUN = 300;
     private static final int ENEMIES = 3;
-    private static final int BLACK_FLASH_EVERY = 500;
+    private static final int BLACK_FLASH_EVERY = 400;
+    /** For so long after it he has all the Focus he wants and keeps the energy key down, or a blow at random would hardly ever be a Black Flash. */
+    private static final int WANTS_ONE_FOR = 140;
     private static final double TOO_FAR = 14.0;
     /** So far from the room of the test. */
     private static final double ASIDE = 24.0;
@@ -248,7 +250,15 @@ public final class LongFightGameTests {
         }
 
         private void presses(ServerPlayerPatch patch) {
-            if (focusUntil == tick) {
+            if (tick % BLACK_FLASH_EVERY < WANTS_ONE_FOR && tick > BEFORE_TICKS + BLACK_FLASH_EVERY) {
+                SorceryPlayers.get(player).setFocus(1.0F);
+                if (focusUntil <= tick) {
+                    pressed("Focus, and holds it");
+                    FocusCharge.setKeyHeld(player, false);
+                    FocusCharge.setKeyHeld(player, true);
+                    focusUntil = tick + 40;
+                }
+            } else if (focusUntil == tick) {
                 FocusCharge.setKeyHeld(player, false);
             } else if (focusUntil < tick && random.nextInt(15) == 0) {
                 pressed("Focus");
@@ -403,7 +413,7 @@ public final class LongFightGameTests {
             ends();
             // Else it has tested nothing.
             helper.assertTrue(moves.size() > 3, "too few specials came: " + moves);
-            helper.assertTrue(zones > 0, "no Black Flash has opened the Zone, though the gauge was filled every " + BLACK_FLASH_EVERY + " ticks: " + moves);
+            helper.assertTrue(zones > 0, "no Black Flash has opened the Zone in " + FIGHT_TICKS / BLACK_FLASH_EVERY + " full gauges: " + moves);
             helper.succeed();
         }
 
