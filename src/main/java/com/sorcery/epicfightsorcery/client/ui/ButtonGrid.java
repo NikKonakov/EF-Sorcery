@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.client.ui;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
@@ -22,6 +23,9 @@ import net.minecraft.client.gui.GuiGraphics;
  * <p>
  * The rows after the first {@link #tab} stand on tabs, one of which is open; what comes before it is there on every tab. All tabs
  * are as wide as the widest one, so nothing moves under the mouse that changes between them. A row can also be a number, {@link UiDial}.
+ * <p>
+ * A row with more buttons than the screen has room for goes on in the next line ({@link #roomAcross}): the window is as wide as its
+ * widest row, and one row too long for the screen would make every letter of the window smaller.
  * <p>
  * A grid with {@link #threeViews} can be looked at in three ways (the author: "more icons, not text... variations: text, icons and
  * text, icons"): a button with a sign ({@link Button#signed}) shows its words, its sign beside them, or the sign alone. The two
@@ -175,6 +179,26 @@ public final class ButtonGrid {
     private record Tab(String id, Button button, List<Row> rows) {
     }
 
+    /**
+     * @param there the rows of a list that were there, and
+     * @param view  how the grid was looked at, when
+     * @param rows  these stood in the window for them
+     */
+    private record Standing(List<Row> there, View view, List<Row> rows) {
+
+        private boolean isFor(List<Row> there, View view) {
+            if (this.view != view || this.there.size() != there.size()) {
+                return false;
+            }
+            for (int i = 0; i < there.size(); i++) {
+                if (this.there.get(i) != there.get(i)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
     /** What is there on every tab. */
     private final List<Row> rows = new ArrayList<>();
     private final List<Tab> tabs = new ArrayList<>();
@@ -185,6 +209,18 @@ public final class ButtonGrid {
      * ({@link #scroll}); what is always there, the tabs and the line of the problem do not move.
      */
     private int roomForRows = Integer.MAX_VALUE;
+    /**
+     * How wide a row may be with the free edge at its right, in the grid's own pixels: a row with more buttons goes on in the next
+     * line. {@link #fit} says it for the screen, a test for itself; until then no row is too long.
+     */
+    private int roomAcross = Integer.MAX_VALUE;
+    /** How wide a text is, for {@link #roomAcross}: the rows are broken where nobody hands a font in. */
+    private ToIntFunction<String> measured = text -> 0;
+    /**
+     * The rows of a list as they stand in the window, by the list. Kept from one {@link #roomAcross} to the next: breaking them
+     * measures every button, and one frame asks for the rows dozens of times.
+     */
+    private final Map<List<Row>, Standing> standing = new IdentityHashMap<>();
     /** The first row of a tab that is in the window, by the tab's id: 0 until the wheel has moved it. */
     private final Map<String, Integer> firstRow = new HashMap<>();
     /** The button the mouse is on, or null. {@link ArrangeScreen} says it with every frame. */
@@ -326,15 +362,21 @@ public final class ButtonGrid {
     }
 
     /**
-     * The rows that are there now. With signs only, a row without a name stands in the row above it when both are all signs:
-     * without words a group needs one row.
+     * The rows that are there now, as they stand in the window. With signs only, a row without a name stands in the row above it
+     * when both are all signs: without words a group needs one row. A row too long for the screen goes on in a line of its own.
      */
     private List<Row> there(List<Row> rows) {
         List<Row> there = rows.stream().filter(row -> row.there().getAsBoolean()).toList();
         View view = this.view();
-        if (view != View.SIGNS) {
-            return there;
+        Standing kept = this.standing.get(rows);
+        if (kept == null || !kept.isFor(there, view)) {
+            kept = new Standing(there, view, this.brokenToFit(rows, view == View.SIGNS ? joined(there, view) : there, view));
+            this.standing.put(rows, kept);
         }
+        return kept.rows();
+    }
+
+    private static List<Row> joined(List<Row> there, View view) {
         List<Row> joined = new ArrayList<>();
         for (Row row : there) {
             Row above = joined.isEmpty() ? null : joined.getLast();
@@ -345,6 +387,58 @@ public final class ButtonGrid {
             }
         }
         return joined;
+    }
+
+    /**
+     * These rows with every one that is too long for {@link #roomAcross} broken into lines: the first keeps the row's name, the
+     * others go on under its buttons as a row without a name does. A button stands alone in a line before it is cut, and a
+     * number is never broken.
+     *
+     * @param all the list the rows are from: its names say where the buttons begin
+     */
+    private List<Row> brokenToFit(List<Row> all, List<Row> there, View view) {
+        if (this.roomAcross == Integer.MAX_VALUE) {
+            return there;
+        }
+        int room = this.roomAcross - PAD - buttonsLeft(all, this.measured);
+        List<Row> broken = new ArrayList<>();
+        for (Row row : there) {
+            if (row.dial() != null) {
+                broken.add(row);
+                continue;
+            }
+            List<Button> line = new ArrayList<>();
+            boolean first = true;
+            int x = 0;
+            for (Button button : row.buttons()) {
+                int wide = button.width(this.measured, view);
+                if (!line.isEmpty() && x + wide > room) {
+                    broken.add(first ? new Row(row.name(), row.sign(), null, line, () -> true) : goingOn(line));
+                    first = false;
+                    line = new ArrayList<>();
+                    x = 0;
+                }
+                line.add(button);
+                x += wide + GAP;
+            }
+            broken.add(first ? row : goingOn(line));
+        }
+        return broken;
+    }
+
+    private static Row goingOn(List<Button> buttons) {
+        return new Row("", null, null, buttons, () -> true);
+    }
+
+    /**
+     * @param pixels how wide a row may be with the free edge at its right, in the grid's own pixels: {@link #fit} says it for
+     *               the screen, a test for itself
+     * @param width  how wide a text is; the same as for {@link #placed}
+     */
+    void roomAcross(int pixels, ToIntFunction<String> width) {
+        this.roomAcross = pixels;
+        this.measured = width;
+        this.standing.clear();
     }
 
     /** How many rows this tab shows with everything above it. */
@@ -434,8 +528,7 @@ public final class ButtonGrid {
      * @param first the place of the first of them in the window
      */
     private void place(List<Placed> placed, List<Row> rows, List<Row> shown, int first, ToIntFunction<String> width) {
-        // The names of all rows, also of those that are not there now: the buttons do not move aside for them.
-        int left = PAD + rows.stream().mapToInt(row -> row.nameWidth(width)).max().orElse(0) + 2 * PAD;
+        int left = buttonsLeft(rows, width);
         // Once for all rows: every number is written out to be measured, and this runs several times a frame.
         int numbers = dialNumbers(rows, width);
         for (int i = 0; i < shown.size(); i++) {
@@ -452,6 +545,11 @@ public final class ButtonGrid {
                 x += wide + GAP;
             }
         }
+    }
+
+    /** Where the buttons of these rows begin: behind the names of all of them, also of those that are not there now, so the buttons do not move aside for them. */
+    private static int buttonsLeft(List<Row> rows, ToIntFunction<String> width) {
+        return PAD + rows.stream().mapToInt(row -> row.nameWidth(width)).max().orElse(0) + 2 * PAD;
     }
 
     /** How much room the numbers of these rows need: the same for all, so that their last buttons stand under each other. */
@@ -546,9 +644,12 @@ public final class ButtonGrid {
     /** While the player gave it no size it is drawn as large as a title bar, so its buttons can be hit at every interface scale. */
     UiFit fit(UiSize room, Float chosen) {
         ToIntFunction<String> width = font()::width;
+        float wanted = chosen != null ? chosen : WindowFrame.scaleFor((int) Math.round(Minecraft.getInstance().getWindow().getGuiScale()));
+        // Before anything is measured: a row too long for the screen at this size goes on in the next line, so that only a
+        // single button, a number or the tabs can still make the letters smaller.
+        this.roomAcross((int) (room.width() / wanted), width);
         int right = this.right(width);
         int lines = this.linesFor(right, width);
-        float wanted = chosen != null ? chosen : WindowFrame.scaleFor((int) Math.round(Minecraft.getInstance().getWindow().getGuiScale()));
         if (this.tabs.isEmpty()) {
             UiSize size = new UiSize(right + PAD, this.heightWith(null, lines));
             return new UiFit(size, HudSpots.fitSize(wanted, size.width(), size.height(), room.width(), room.height()));

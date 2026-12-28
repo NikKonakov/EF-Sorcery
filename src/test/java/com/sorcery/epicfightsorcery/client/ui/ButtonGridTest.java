@@ -294,6 +294,76 @@ class ButtonGridTest {
     }
 
     @Test
+    void aRowTooLongForTheScreenGoesOnInTheNextLineAndMakesTheWindowNoWider() {
+        List<ButtonGrid.Button> many = new ArrayList<>();
+        for (int i = 1; i <= 7; i++) {
+            many.add(button("Button " + i));
+        }
+        ButtonGrid grid = new ButtonGrid().row("Fight", many).row("Zone", List.of(button("Under")));
+        UiSize whole = grid.size(WIDTH);
+        int oneRow = where(grid, many.getFirst()).box().y();
+        assertEquals(oneRow, where(grid, many.getLast()).box().y(), "nothing is broken until the screen says how wide it is");
+
+        // Each button is 8 letters and two edges wide, 56 pixels, and the buttons begin behind "Fight" at 42: three have room in 220.
+        grid.roomAcross(220, WIDTH);
+        UiSize broken = grid.size(WIDTH);
+        assertEquals(true, broken.width() <= 220, "the window has room on the screen: " + broken.width());
+        assertEquals(whole.height() + 2 * (ButtonGrid.BUTTON_HEIGHT + ButtonGrid.GAP), broken.height(), "seven buttons stand in three lines");
+        int step = ButtonGrid.BUTTON_HEIGHT + ButtonGrid.GAP;
+        for (int i = 0; i < many.size(); i++) {
+            HudBox box = where(grid, many.get(i)).box();
+            assertEquals(oneRow + i / 3 * step, box.y(), "button " + (i + 1) + " stands in line " + (i / 3 + 1));
+            assertEquals(where(grid, many.get(i % 3)).box().x(), box.x(), "a line that goes on begins under the first button, not under the name");
+            assertEquals(true, box.x() + box.width() + ButtonGrid.PAD <= 220, "button " + (i + 1) + " ends before the free edge");
+            assertSame(many.get(i), grid.at(box.x() + 1, box.y() + 1, WIDTH), "and is pressed where it stands");
+        }
+        assertEquals(oneRow + 3 * step, where(grid, grid.placed(WIDTH).getLast().button()).box().y(), "the row after it stands under its last line");
+
+        grid.roomAcross(2000, WIDTH);
+        assertEquals(whole, grid.size(WIDTH), "on a screen with room it is one row again");
+    }
+
+    @Test
+    void aButtonWiderThanTheScreenStandsAloneAndARowOfANumberIsNeverBroken() {
+        UiDial dial = new UiDial("Rest", "How long", () -> null, new UiDial.Range(0.0, 2.0, 0.1, 1.0), () -> 1.0, () -> true,
+            number -> number + " s", number -> { }, () -> { });
+        ButtonGrid grid = new ButtonGrid()
+            .row("Row", List.of(button("A"), button("A button with a very long name"), button("B")))
+            .row(dial);
+        int dialTop = where(grid, dial.bar).box().y();
+        grid.roomAcross(60, WIDTH);
+        List<ButtonGrid.Placed> placed = grid.placed(WIDTH);
+        assertEquals(3, placed.stream().limit(3).map(one -> one.box().y()).distinct().count(), "each of the three in a line of its own");
+        int step = ButtonGrid.BUTTON_HEIGHT + ButtonGrid.GAP;
+        assertEquals(1, dial.buttons().stream().map(each -> where(grid, each).box().y()).distinct().count(), "the number's buttons stay in one row");
+        assertEquals(dialTop + 2 * step, where(grid, dial.bar).box().y());
+    }
+
+    @Test
+    void theWheelMovesTheLinesOfABrokenRowAndSignsAloneNeedFewerLines() {
+        String[] view = {ButtonGrid.View.SIGNS_AND_WORDS.id()};
+        ButtonGrid grid = new ButtonGrid().threeViews().tabs(() -> "one", id -> { }).tab("one", "One");
+        grid.viewIs(() -> view[0]);
+        List<ButtonGrid.Button> many = new ArrayList<>();
+        for (int i = 1; i <= 8; i++) {
+            many.add(button("Button " + i).signed(SIGN));
+        }
+        grid.row("Fight", many);
+        // With its sign a button is 16 pixels wider than its 8 letters and one edge: 68. Two have room.
+        grid.roomAcross(42 + 2 * 70 + ButtonGrid.PAD, WIDTH);
+        assertFalse(grid.scrolls());
+        grid.roomForRows(3);
+        assertEquals(true, grid.scrolls(), "four lines of one row are more than three");
+        assertEquals(List.of("One", "Button 1", "Button 2", "Button 3", "Button 4", "Button 5", "Button 6"), words(grid));
+        grid.scroll(1);
+        assertEquals(List.of("One", "Button 3", "Button 4", "Button 5", "Button 6", "Button 7", "Button 8"), words(grid));
+
+        view[0] = ButtonGrid.View.SIGNS.id();
+        assertFalse(grid.scrolls(), "eight squares have room in one line");
+        assertEquals(1, many.stream().map(each -> where(grid, each).box().y()).distinct().count());
+    }
+
+    @Test
     void aTabThatHasRoomDoesNotMoveAndEachTabKeepsItsOwnPlace() {
         String[] open = {"long"};
         ButtonGrid grid = new ButtonGrid().tabs(() -> open[0], id -> open[0] = id).tab("long", "Long");
