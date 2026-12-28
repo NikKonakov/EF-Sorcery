@@ -55,7 +55,8 @@ public final class LeapsGoOn {
     /** Every tick of a special, after everything that this tick has brought. */
     static void tick(ServerPlayerPatch patch, SpecialCast cast) {
         ServerPlayer player = patch.getOriginal();
-        if (!cast.inTheChase || cast.hits == 0 || cast.part == SpecialCast.Part.OVER || !isOnFor(player)) {
+        // The Zone's own form is a whole move and not the first of three leaps: the next one wants a press.
+        if (!cast.inTheChase || cast.form instanceof ZoneForm || cast.hits == 0 || cast.part == SpecialCast.Part.OVER || !isOnFor(player)) {
             return;
         }
         LivingEntity met = patch.getCurrentlyActuallyHitEntities().stream().filter(LivingEntity::isAlive).findFirst().orElse(null);

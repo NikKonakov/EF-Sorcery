@@ -38,7 +38,11 @@ final class ConfigFile {
 
     /** Defines the length of one phase of a move. */
     ModConfigSpec.DoubleValue seconds(String key, float seconds) {
-        return track(builder.defineInRange(key, asWritten(seconds), 0.0, BlowPauseRules.LONGEST));
+        return seconds(key, seconds, BlowPauseRules.LONGEST);
+    }
+
+    ModConfigSpec.DoubleValue seconds(String key, float seconds, double longest) {
+        return track(builder.defineInRange(key, asWritten(seconds), 0.0, longest));
     }
 
     /** 0.6F as 0.6 and not as 0.6000000238418579, which the file and the settings screen would show. */

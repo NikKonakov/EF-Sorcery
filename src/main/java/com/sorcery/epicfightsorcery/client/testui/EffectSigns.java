@@ -293,6 +293,20 @@ final class EffectSigns {
         ".r........r.",
         "r..........r");
 
+    static final UiSign PICKED = sign(
+        ".rrrrrrrrrr.",
+        ".rkkkkkkkkr.",
+        "..rkkkkkkr..",
+        "...rkkkkr...",
+        "....rkkr....",
+        ".....rr.....",
+        "............",
+        "....gggg....",
+        "....gggg....",
+        "....gggg....",
+        "..gggggggg..",
+        "..gggggggg..");
+
     static final UiSign ZONE_WINGS = sign(
         "r..........r",
         "rr........rr",
@@ -1004,6 +1018,7 @@ final class EffectSigns {
         signs.put(EffectSwitches.FLASH_VIEW.shownName(), FLASH_VIEW);
         signs.put(EffectSwitches.FLASH_GAUGE.shownName(), FLASH_GAUGE);
         signs.put(EffectSwitches.ZONE_WINGS.shownName(), ZONE_WINGS);
+        signs.put(EffectSwitches.PICKED.shownName(), PICKED);
         signs.put(EffectSwitches.SMALL_OWN_WINGS.shownName(), SMALL_OWN_WINGS);
         signs.put(EffectSwitches.SKILL_KEY.shownName(), SKILL_KEY);
         signs.put(EffectSwitches.OUTBURST.shownName(), OUTBURST);

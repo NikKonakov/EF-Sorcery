@@ -34,6 +34,11 @@ public final class SpecialIcons {
         return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "textures/gui/skills/weapon_innate/with_focus/zone_glide.png");
     }
 
+    /** The icon of what the Trickster's leap out of a run with Focus is in that state ({@link ZoneShadow}). */
+    public static ResourceLocation zoneShadow() {
+        return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "textures/gui/skills/weapon_innate/with_focus/zone_shadow.png");
+    }
+
     /** The icon of the style's Zone, of the same size. It is no special move, but the special key gives it out of a block. */
     public static ResourceLocation zone(FightingStyle style) {
         return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, ZONE_FOLDER + style.commandWord() + ".png");

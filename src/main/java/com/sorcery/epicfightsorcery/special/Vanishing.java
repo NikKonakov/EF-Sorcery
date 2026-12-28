@@ -19,11 +19,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
-import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * How somebody vanishes, on the server: the Brawler out of a run ({@link VanishingForms.SprintsThrough}) and out of his stance
- * ({@link VanishingForms.AnswersAShot}), the Trickster with two daggers ({@code weapon/RushBehind}). For a tenth of a second nobody sees or hits him, and he comes out behind an enemy. Where that can be is asked
+ * ({@link VanishingForms.AnswersAShot}), the Trickster with two daggers ({@code weapon/RushBehind}) and in the Zone ({@link ZoneShadow}, who has a way of his own). For a tenth of a second nobody sees or hits him, and he comes out behind an enemy. Where that can be is asked
  * here. What the player's own view does meanwhile is in {@code client/VanishView}.
  */
 public final class Vanishing {
@@ -47,12 +46,12 @@ public final class Vanishing {
     /** Is this player gone right now? The clients do not draw him then. */
     public static boolean isGone(LivingEntityPatch<?> patch) {
         return SpecialMoves.isPlaying(patch, SorcerySpecials.SPRINT_GONE.registryName().toString())
-            || SpecialMoves.isPlaying(patch, SorceryWeaponHits.DAGGERS_GONE.registryName().toString());
+            || SpecialMoves.isPlaying(patch, SorceryWeaponHits.DAGGERS_GONE.registryName().toString()) || ZoneShadow.isGone(patch);
     }
 
     /** Client. Has he only just come out? For everybody but himself he still glides to the new place in that moment, and that is not to be seen. */
     public static boolean isStillOnHisWay(LivingEntityPatch<?> patch) {
-        return isBehindTheEnemy(patch) && patch.getAnimator().getPlayerFor(null).getElapsedTime() < ARRIVES;
+        return (isBehindTheEnemy(patch) || SpecialMoves.isPlaying(patch, SorcerySpecials.ZONE_SHADOW_BLOW.registryName().toString())) && patch.getAnimator().getPlayerFor(null).getElapsedTime() < ARRIVES;
     }
 
     /** Has he come out behind the enemy? Then the player's view turns to that one. */

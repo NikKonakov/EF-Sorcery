@@ -183,6 +183,7 @@ final class TestTools {
                 forSorcerers(serverSwitch("Zone rest", TestSwitch.ZONE_REST)),
                 forSorcerers(serverSwitch("New moves", TestSwitch.ZONE_MOVES)),
                 forSorcerers(serverSwitch("Zone glide", TestSwitch.ZONE_GLIDE)),
+                forSorcerers(serverSwitch("Zone shadow", TestSwitch.ZONE_SHADOW)),
                 forSorcerers(serverSwitch("Zone waits", TestSwitch.ZONE_WAITS)),
                 forSorcerers(serverSwitch("Flash check", TestSwitch.FLASH_CHECK)),
                 ZoneMusic.SWITCH.button(),
@@ -240,7 +241,7 @@ final class TestTools {
             .row("", List.of(EffectSwitches.PIERCE.button(), EffectSwitches.RICOCHET.button(), EffectSwitches.RUBBLE.button(), EffectSwitches.AFTERIMAGE.button()))
             .row("Yourself", List.of(EffectSwitches.HEART.button(), EffectSwitches.COLORS.button(), EffectSwitches.SIDE.button(), EffectSwitches.PUSH.button()))
             .row("Black Flash", List.of(EffectSwitches.FLASH.button(), EffectSwitches.FLASH_VIEW.button(), EffectSwitches.FLASH_SPARKS.button(), EffectSwitches.ZONE_WINGS.button()))
-            .row("", List.of(EffectSwitches.FLASH_GAUGE.button(), EffectSwitches.FLASH_SIDES.button(), EffectSwitches.ZONE_WIRE.button()))
+            .row("", List.of(EffectSwitches.FLASH_GAUGE.button(), EffectSwitches.FLASH_SIDES.button(), EffectSwitches.ZONE_WIRE.button(), EffectSwitches.PICKED.button()))
             .row(EffectSwitches.SPARKS_COUNT.dial())
             .row(EffectSwitches.SPARKS_BEFORE.dial())
             .row(EffectSwitches.SPARKS_LAST.dial())

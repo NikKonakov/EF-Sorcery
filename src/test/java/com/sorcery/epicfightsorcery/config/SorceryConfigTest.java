@@ -485,6 +485,7 @@ class SorceryConfigTest {
         keys.put("strengthened.craterSlowness", 3);
         keys.put("strengthened.topFindsBlocks", 6.0);
         keys.put("strengthened.longLeapBlocks", 12.0);
+        keys.put("strengthened.zoneShadowBlocks", 16.0);
         keys.put("strengthened.farStompBlocks", 6.0);
         keys.put("strengthened.farStompHopBlocks", 2.5);
         keys.put("strengthened.leapsGoOn", true);

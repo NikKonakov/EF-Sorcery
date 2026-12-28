@@ -19,6 +19,7 @@ import com.sorcery.epicfightsorcery.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialPress;
 import com.sorcery.epicfightsorcery.special.ZoneGlide;
+import com.sorcery.epicfightsorcery.special.ZoneShadow;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -29,6 +30,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
@@ -107,18 +109,22 @@ public final class FlashMovesSign {
             .name("ui.epicfight_sorcery.flash_moves")
             .size(FlashMovesSign::size)
             .place(UiPlace.bottomRight(FROM_RIGHT, FROM_BOTTOM))
-            .shownWhen(() -> isThere() || isTheGlideThere())
+            .shownWhen(() -> isThere() || changedByTheZone() != null)
             .above(VanillaGuiLayers.HOTBAR)
             .stepsAsideForF3()
             .draw(FlashMovesSign::draw)
             .register();
     }
 
-    /** In the Zone his special out of a run is the glide, if he has the Focus. */
-    private static boolean isTheGlideThere() {
+    /** The special out of a run that is another one in the Zone, if he has the Focus ({@link ZoneGlide}, {@link ZoneShadow}); null when his is not, or outside the Zone. */
+    @Nullable
+    private static SpecialMove changedByTheZone() {
         LocalPlayer player = Minecraft.getInstance().player;
         LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();
-        return player != null && patch != null && SHOWN.isOn() && SpecialPress.styleInHand(patch).isPresent() && ZoneGlide.isShown(player);
+        if (player == null || patch == null || !SHOWN.isOn() || SpecialPress.styleInHand(patch).isEmpty()) {
+            return null;
+        }
+        return ZoneGlide.isShown(player) ? SpecialMove.SLIDE : ZoneShadow.isShown(player) ? SpecialMove.CHASE_START : null;
     }
 
     /** His gauge is full and locked, and he fights with the bare hands of a style. */
@@ -138,12 +144,13 @@ public final class FlashMovesSign {
 
     private static List<Row> rows() {
         List<Row> rows = new ArrayList<>();
-        if (isTheGlideThere()) {
-            if (!isThere() && !hasFocusFor(SpecialMove.SLIDE)) {
+        SpecialMove inTheZone = changedByTheZone();
+        if (inTheZone != null) {
+            if (!isThere() && !hasFocusFor(inTheZone)) {
                 rows.add(new Row(null, Component.translatable("ui.epicfight_sorcery.flash_moves.needs_focus"), true));
             }
-            // For this line the slide means the glide: outside the Zone the slide has none.
-            rows.add(new Row(SpecialMove.SLIDE, Component.translatable("ui.epicfight_sorcery.flash_moves.zone_glide")));
+            // On this list these two mean what the Zone makes of them: outside it they are none.
+            rows.add(new Row(inTheZone, Component.translatable("ui.epicfight_sorcery.flash_moves." + (inTheZone == SpecialMove.SLIDE ? "zone_glide" : "zone_shadow"))));
             if (!isThere()) {
                 return rows;
             }
@@ -197,7 +204,7 @@ public final class FlashMovesSign {
         Font font = Minecraft.getInstance().font;
         List<Row> rows = rows();
         // On F7 it is drawn as a sample also while the gauge is not full: the first line is lit then, to show both.
-        boolean sample = !isThere() && !isTheGlideThere();
+        boolean sample = !isThere() && changedByTheZone() == null;
         LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();
         // The names break where they broke when the size was taken: no line of a name is wider than the room left here.
         int room = size.width() - BESIDE_THE_NAME;
@@ -226,6 +233,14 @@ public final class FlashMovesSign {
         }
     }
 
+    private static ResourceLocation iconOf(SpecialMove move) {
+        return switch (move) {
+            case SLIDE -> SpecialIcons.zoneGlide();
+            case CHASE_START -> SpecialIcons.zoneShadow();
+            default -> SpecialIcons.of(move);
+        };
+    }
+
     /** The move's own icon; for the last hit of the series the flame of the energy display, because its energy has to be timed. */
     private static void drawIcon(GuiGraphics graphics, Row row, int x, int y, boolean lit) {
         RenderSystem.enableBlend();
@@ -234,7 +249,7 @@ public final class FlashMovesSign {
             graphics.setColor(DIM, DIM, DIM, DIM);
         }
         if (row.move() != null) {
-            graphics.blit(row.move() == SpecialMove.SLIDE ? SpecialIcons.zoneGlide() : SpecialIcons.of(row.move()), x, y, ICON, ICON, 0.0F, 0.0F, 1, 1, 1, 1);
+            graphics.blit(iconOf(row.move()), x, y, ICON, ICON, 0.0F, 0.0F, 1, 1, 1, 1);
         } else {
             graphics.pose().pushPose();
             graphics.pose().translate(x, y, 0.0F);

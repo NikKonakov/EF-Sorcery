@@ -46,6 +46,11 @@ public enum SpecialPhases {
      * the glide up to the blow; and the endlags of the blow.
      */
     ZONE_GLIDE("zoneGlide", new Lengths(1.60F, 0.80F, 0.44F, 0.80F, 1.30F)),
+    /**
+     * The Trickster's leap out of a run with Focus in the Zone ({@link ZoneShadow}). From the press until he is gone, of which only the stance is made longer or
+     * shorter; the time in which he is gone; and the endlags of the blow.
+     */
+    ZONE_SHADOW("zoneShadow", new Lengths(2.50F, 0.50F, 0.60F, 0.90F, 1.70F)),
     /** To the side: the slip and the leap round him are all of its wind-up. */
     LIVER_BLOW("liverBlowAside", new Lengths(0.46F, 0.05F, 0.25F, 0.60F, 0.95F)),
     /** The leg goes up out of the step, and he stands on the other one until it is down again. */

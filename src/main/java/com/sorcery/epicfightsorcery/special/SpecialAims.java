@@ -167,7 +167,7 @@ public final class SpecialAims {
     public static void kickOnlyHim(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
         ServerPlayer player = patch.getOriginal();
         LivingEntity target = castOf(patch).target;
-        if (target != null && target.isAlive() && target.level() == player.level() && target.position().subtract(player.position()).horizontalDistance() <= LEAP_REACH
+        if (target != null && target.isAlive() && target.level() == player.level() && target.position().subtract(player.position()).horizontalDistance() <= VanishRules.fromTheMiddle(LEAP_REACH, target.getBbWidth())
                 && player.hasLineOfSight(target)) {
             SpecialBlows.during(patch, clip.hitOf(phase), () -> hit(patch, clip, phase, target));
         }

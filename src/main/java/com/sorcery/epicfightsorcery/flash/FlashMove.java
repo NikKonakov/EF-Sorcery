@@ -54,7 +54,12 @@ public enum FlashMove {
     /** Trickster, after a side dodge or a hit with a side key: round the enemy and into his back. */
     KICK_FROM_BEHIND(SpecialHit.CHASE_ROUND, Situation.DEFENCE, Type.EXTENDER),
     /** Trickster: Push Off, then the long rush back at the enemy, for a second share of his Focus. The farthest flight and the longest recovery of all. */
-    LONG_RUSH(SpecialHit.CHASE_RUSH, Situation.SIGNATURE, Type.ENDER);
+    LONG_RUSH(SpecialHit.CHASE_RUSH, Situation.SIGNATURE, Type.ENDER),
+    /**
+     * Trickster, out of a run, only in the Zone (the author, Dec 28): a long stance, then he is gone and there again in front of the one enemy he has picked. Without
+     * all that the key gives the leap, which is none.
+     */
+    ZONE_SHADOW(SpecialHit.ZONE_SHADOW, Situation.SIGNATURE, Type.ENDER);
 
     /** Where a delivering move comes from. It decides how long the Zone is. */
     public enum Situation {

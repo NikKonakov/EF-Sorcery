@@ -22,6 +22,7 @@ import com.sorcery.epicfightsorcery.special.DrivenDown;
 import com.sorcery.epicfightsorcery.special.FeintAnimation;
 import com.sorcery.epicfightsorcery.special.GlideAnimation;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
+import com.sorcery.epicfightsorcery.special.ShadowStanceAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
@@ -263,6 +264,10 @@ public final class SorcerySpecials {
     /** In the Zone with the next Black Flash ready ({@code special/ZoneGlide}): the stance and the glide, and its blow. */
     public static AnimationAccessor<GlideAnimation> ZONE_GLIDE;
     public static AnimationAccessor<SpecialAnimation> ZONE_BLOW;
+    /** The Trickster's in the Zone ({@code special/ZoneShadow}): the stance, the way on which he is gone, and his blow. */
+    public static AnimationAccessor<ShadowStanceAnimation> ZONE_SHADOW;
+    public static AnimationAccessor<ActionAnimation> ZONE_SHADOW_GONE;
+    public static AnimationAccessor<SpecialAnimation> ZONE_SHADOW_BLOW;
     /** Somebody has shot at him in the stance of Counter Barrage, and he has Focus: he drops under the shot, is gone, and lunges out of nowhere from behind. */
     public static AnimationAccessor<ActionAnimation> COUNTER_SLIPS_A_SHOT;
     public static AnimationAccessor<SpecialAnimation> COUNTER_LUNGE;
@@ -623,6 +628,11 @@ public final class SorcerySpecials {
         // --- Step-in, out of a run in the Zone ---
         ZONE_GLIDE = builder.nextAccessor("biped/skill/compact_b_zone_glide", StepInSpecials::zoneGlide);
         ZONE_BLOW = builder.nextAccessor("biped/skill/compact_b_zone_blow", StepInSpecials::zoneBlow);
+
+        // --- Folding, out of a run in the Zone ---
+        ZONE_SHADOW = builder.nextAccessor("biped/skill/chase_b_zone_shadow", FoldingSpecials::zoneShadow);
+        ZONE_SHADOW_GONE = builder.nextAccessor("biped/skill/chase_b_zone_shadow_gone", FoldingSpecials::zoneShadowGone);
+        ZONE_SHADOW_BLOW = builder.nextAccessor("biped/skill/chase_b_zone_shadow_blow", FoldingSpecials::zoneShadowBlow);
     }
 
     /** Called once, after every other clip of the mod, for the same reason. */

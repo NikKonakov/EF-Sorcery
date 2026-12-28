@@ -32,6 +32,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.ZoneGlideRules;
+import com.sorcery.epicfightsorcery.special.ZoneShadowRules;
 import com.sorcery.epicfightsorcery.weapon.WeaponKind;
 import java.util.List;
 import java.util.Locale;
@@ -93,6 +94,8 @@ final class ClientCheckStory {
     private static final double A_RUN_AWAY = 9.5;
     /** The run before the stance and most of the way that he glides. */
     private static final double A_GLIDE_AWAY = 14.5;
+    /** Room for the run-in and for his way with three images on it. */
+    private static final double A_SHADOW_AWAY = 13.0;
     /** The Trickster comes down where he looks, and with a level view that is so far away. */
     private static final double A_LEAP_AWAY = 6.5;
     /** Nearer than this the Powerhouse jumps onto a head with Focus. */
@@ -778,6 +781,7 @@ final class ClientCheckStory {
         check.until("the last second of the Zone", 40 * SECOND, () -> secondsOfTheZone() < 1.2F);
         check.picture("zone-wire-breaks");
         check.until("the end of the Zone", 40 * SECOND, () -> !SorceryPlayers.view(GAME.player).inZone());
+        zoneShadow();
         check.command("sorcery test camera");
         check.command(CLEAR);
     }
@@ -872,6 +876,40 @@ final class ClientCheckStory {
         burst("zone-glide-strikes");
         check.letGo(ChargeKey.CHARGE);
         check.pause(3 * SECOND);
+    }
+
+    /** A Zone of its own, and the Trickster's special out of a run: he picks the enemy, charges with a hand on the floor, is gone, leaves his images and strikes. */
+    private void zoneShadow() {
+        check.command("sorcery test gauge");
+        meets();
+        check.hold(ChargeKey.CHARGE);
+        special("black-flash-before-the-shadow", 6 * SECOND);
+        check.letGo(ChargeKey.CHARGE);
+        check.until("the Zone for the shadow", 3 * SECOND, () -> SorceryPlayers.view(GAME.player).inZone());
+        check.command("sorcery test gauge");
+        check.command("sorcery style " + FightingStyle.FOLDING.commandWord());
+        meets(A_SHADOW_AWAY);
+        check.run("remembers his health", this::remember);
+        check.hold(ChargeKey.CHARGE);
+        check.hold(GAME.options.keyUp);
+        check.hold(GAME.options.keySprint);
+        check.pause(6);
+        check.picture("zone-shadow-is-shown");
+        check.letGo(GAME.options.keySprint);
+        check.hold(ATTACK);
+        check.pause(LONG_PRESS);
+        check.letGo(ATTACK);
+        check.until("the stance of the shadow", 2 * SECOND, () -> isAt(SorcerySpecials.ZONE_SHADOW, ZoneShadowRules.STANCE.from()));
+        check.letGo(GAME.options.keyUp);
+        // The sign over the enemy is to be seen in it.
+        check.pictures("zone-shadow-stands");
+        check.until("he is gone", 4 * SECOND, () -> isAt(SorcerySpecials.ZONE_SHADOW_GONE, 0.3F));
+        check.pictures("zone-shadow-on-his-way");
+        check.until("the hit of zone-shadow", 2 * SECOND, this::isStruck);
+        burst("zone-shadow-strikes");
+        check.letGo(ChargeKey.CHARGE);
+        check.pause(3 * SECOND);
+        check.command("sorcery style " + FightingStyle.STEP_IN.commandWord());
     }
 
     private void meetsFree(String enemy) {

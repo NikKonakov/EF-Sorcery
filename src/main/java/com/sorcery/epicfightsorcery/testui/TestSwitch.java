@@ -33,7 +33,9 @@ import com.sorcery.epicfightsorcery.special.SeriesAnew;
 import com.sorcery.epicfightsorcery.special.Strengthened;
 import com.sorcery.epicfightsorcery.special.TornApart;
 import com.sorcery.epicfightsorcery.special.WhenFocusCounts;
+import com.sorcery.epicfightsorcery.special.ZoneForm;
 import com.sorcery.epicfightsorcery.special.ZoneGlide;
+import com.sorcery.epicfightsorcery.special.ZoneShadow;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
 import com.sorcery.epicfightsorcery.weapon.StyleWithWeapon;
 import java.util.List;
@@ -146,8 +148,8 @@ public enum TestSwitch {
         CursedJumpFall::isOn, CursedJumpFall::turnForTest, CursedJumpFall::isTurnedForTest),
     ZONE_GLIDE("glide", "Zone glide", "In the Zone, with Focus, the Brawler's special out of a run is a stance and a long glide, and its blow is the next Black Flash when that is ready. Off: the slide or the vanishing sprint, as outside the Zone",
         player -> !ZoneGlide.isOffForTest(player), ZoneGlide::toggleForTest, ZoneGlide::isOffForTest),
-    ZONE_WAITS("glidezone", "Zone waits in the stance", "While the Brawler charges for that glide the Zone loses no time. A stance that is broken off gives nothing. Off: the time runs",
-        player -> !ZoneGlide.doesTheClockRunForTest(player), ZoneGlide::toggleClockForTest, ZoneGlide::doesTheClockRunForTest),
+    ZONE_WAITS("glidezone", "Zone waits in the stance", "While the Brawler or the Trickster charges for his special of the Zone, that loses no time. A stance that is broken off gives nothing. Off: the time runs",
+        player -> !ZoneForm.doesTheClockRunForTest(player), ZoneForm::toggleClockForTest, ZoneForm::doesTheClockRunForTest),
     RUN_ENDINGS("endings", "New endings of the run", "After a special out of a run he catches himself low and stands up once, and a miss leaves him open longer. Off: the somersault, the hop and the roll of before, with their shorter miss",
         player -> !RunEndings.areAsBeforeForTest(player), RunEndings::toggleForTest, RunEndings::areAsBeforeForTest),
     AIR_PUSHES("airpushes", "Air pushes", "In the air, after a jump of your own, the jump key with the skill key pushes you off the air: once with each leg. A blow that hurts takes them. Off: one jump is one jump",
@@ -171,7 +173,9 @@ public enum TestSwitch {
     /** The state after a Black Flash. */
     ZONE_ENDLESS("zoneendless", "Zone without end", "You are in the Zone without a Black Flash, it does not end, and the next Black Flash is always "
         + "ready. A special still needs Focus to be one. Off: a Black Flash opens it, and it runs out",
-        ZoneForTest::isOn, ZoneForTest::toggle);
+        ZoneForTest::isOn, ZoneForTest::toggle),
+    ZONE_SHADOW("shadow", "Zone shadow", "In the Zone, with Focus, the Trickster's special out of a run picks one enemy, charges in a low stance, is gone and strikes right in front of him: the next Black Flash when that is ready. Off: the leap, as outside the Zone",
+        player -> !ZoneShadow.isOffForTest(player), ZoneShadow::toggleForTest, ZoneShadow::isOffForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

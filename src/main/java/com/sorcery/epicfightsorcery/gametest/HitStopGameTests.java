@@ -236,7 +236,7 @@ public final class HitStopGameTests {
         List<AssetAccessor<? extends StaticAnimation>> clips = new ArrayList<>(List.of(SorcerySpecials.COUNTER_ANSWER, SorcerySpecials.SLIDE_KICK,
             SorcerySpecials.GROUND_WAVE, SorcerySpecials.BRACE_ANSWER_STRIKE, SorcerySpecials.DROPKICK_CHASE, SorcerySpecials.CHASE_RUN, SorcerySpecials.CHASE_RUN_OVER,
             SorcerySpecials.CHASE_RUSH, SorcerySpecials.CHASE_STORM_HOP, SorcerySpecials.TWO_HAND_PUSH_NEAR, SorcerySpecials.ELBOW_DROP_SHORT,
-            SorcerySpecials.ELBOW_DROP_TURNED, SorcerySpecials.ELBOW_STOMP, SorcerySpecials.RETURN_BLOW_AFTER_THE_CATCH, SorcerySpecials.ZONE_BLOW));
+            SorcerySpecials.ELBOW_DROP_TURNED, SorcerySpecials.ELBOW_STOMP, SorcerySpecials.RETURN_BLOW_AFTER_THE_CATCH, SorcerySpecials.ZONE_BLOW, SorcerySpecials.ZONE_SHADOW_BLOW));
         for (FightingStyle style : FightingStyle.values()) {
             clips.addAll(List.of(SorceryStyleHits.of(style).inEpicFightsOrder()));
             clips.add(SorceryDefense.of(style).answer());

@@ -4,9 +4,9 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.mixin.client.CameraInvoker;
-import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.special.VanishRules;
 import com.sorcery.epicfightsorcery.special.Vanishing;
+import com.sorcery.epicfightsorcery.special.ZoneShadow;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.player.LocalPlayer;
@@ -82,7 +82,7 @@ public final class VanishView {
         LocalPlayer player = patch.getOriginal();
         float now = player.tickCount + partialTick;
         Vec3 eyesNow = player.getEyePosition(partialTick);
-        if (eyes != null && Vanishing.isGone(patch) && eyesNow.distanceTo(eyes) > A_JUMP) {
+        if (eyes != null && Vanishing.isGone(patch) && !ZoneShadow.isOnHisWay(patch) && eyesNow.distanceTo(eyes) > A_JUMP) {
             behind = eyes.subtract(eyesNow);
             jumpedAt = now;
         }

@@ -72,6 +72,7 @@ public final class SpecialFxClient {
             BurningBody.onClientTick();
             EnergyWall.onClientTick();
             ZoneWings.onClientTick();
+            PickedSign.onClientTick();
         });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             SteadyLook.forgetAll();
@@ -87,6 +88,7 @@ public final class SpecialFxClient {
             EnergyWall.forgetAll();
             Afterimage.forgetAll();
             ZoneWings.forgetAll();
+            PickedSign.forgetAll();
             RubbleEnergy.forgetAll();
         });
         modEventBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->

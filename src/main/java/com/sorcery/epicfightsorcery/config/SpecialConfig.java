@@ -20,6 +20,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * Read a value as {@code SorceryConfig.SPECIAL.name.get()}, only while a world is running.
  */
 public final class SpecialConfig {
+    /** Seconds. The Trickster's stance in the Zone is longer than any phase of another special. */
+    private static final double LONGEST_WIND_UP = 5.0;
+
     // ---- special moves of the fighting styles (build plan block 3; not in the design doc) ----
     /** Push and what it does to a block, for every blow; a move that is put aside ({@link PutAside}) has its start values and no line here. Read them through {@link #push} and the methods beside it. The damage is in {@link BalanceConfig#damages}. */
     final Map<SpecialHit, ModConfigSpec.DoubleValue> push = new EnumMap<>(SpecialHit.class);
@@ -146,7 +149,7 @@ public final class SpecialConfig {
             builder.push(phases.key());
             Lengths lengths = phases.defaults();
             phaseKeys.put(phases, new PhaseKeys(
-                file.seconds("windUpSeconds", lengths.windUp()),
+                file.seconds("windUpSeconds", lengths.windUp(), LONGEST_WIND_UP),
                 file.seconds("attackSeconds", lengths.attack()),
                 file.seconds("endlagHitSeconds", lengths.endlagHit()),
                 phases.canFail() ? file.seconds("endlagBlockSeconds", lengths.endlagBlock()) : null,

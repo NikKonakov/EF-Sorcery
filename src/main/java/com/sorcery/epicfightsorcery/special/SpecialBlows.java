@@ -225,7 +225,7 @@ public final class SpecialBlows {
         // After the far flip the rush comes by itself, so the key gives nothing then, and the rush throws him out of reach.
         if (cast.move != null && cast.move.isLeap() && !now.hit().leadsOn() && !(cast.flipsFar && cast.part == SpecialCast.Part.MOVE)) {
             Chasing.leapLanded(now.player(), SpecialMoves.clipOf(cast).registryName(),
-                staggers || ChaseRules.leavesHimStanding(cast.move) && cast.part != SpecialCast.Part.RUSH);
+                staggers || ChaseRules.leavesHimStanding(cast.move) && cast.part != SpecialCast.Part.RUSH && now.hit() != SpecialHit.ZONE_SHADOW);
         }
         LandingSound.lands(cast, event.getTarget(), now.hit());
         // Whoever gets less than the whole blow is one more in the crowd, and never the first it meets.

@@ -64,6 +64,11 @@ public enum SpecialHit {
      * stops it, because it comes from ten blocks away.
      */
     ZONE_GLIDE("zoneGlide", 5.8, 0.8, SpecialHit.STAGGER_SECONDS),
+    /**
+     * The Trickster's fist from the floor up, for the one enemy he has picked in the Zone ({@link ZoneShadow}): it throws him up and away. A block stops it, because
+     * he has had the whole stance to get ready.
+     */
+    ZONE_SHADOW("zoneShadow", 6.2, 2.4, SpecialHit.KNOCKDOWN),
     /** A short hook under the ribs: he folds over the fist and stays in reach ({@link #leavesHimStanding}). A block stops it. The push counts for whoever it kills. */
     LIVER_BLOW("liverBlow", 2.8, 0.5, 0.8F),
     /**
@@ -209,7 +214,7 @@ public enum SpecialHit {
             case GROUND_BLOW, GROUND_SPLASH, DROPKICK, DROPKICK_CHASE, HAMMER, HAMMER_SPLASH, ELBOW_STOMP, ELBOW_DROP, ELBOW_SPLASH, AIR_LARIAT, SHOULDER_SHOVE,
                  SIDE_SWEEP, BRACE_ANSWER -> FightingStyle.BRACED;
             case CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_RUSH, CHASE_LOW, CHASE_START, CHASE_HEADBUTT,
-                 CHASE_STOMP, CHASE_STOMP_SPLASH, CHASE_STORM_KICK, CHASE_STORM_HEEL, CHASE_TOP_KICK, CHASE_TOP -> FightingStyle.FOLDING;
+                 CHASE_STOMP, CHASE_STOMP_SPLASH, CHASE_STORM_KICK, CHASE_STORM_HEEL, CHASE_TOP_KICK, CHASE_TOP, ZONE_SHADOW -> FightingStyle.FOLDING;
         };
     }
 
@@ -254,6 +259,7 @@ public enum SpecialHit {
         return switch (this) {
             case CHASE_UP -> 1.5;
             case RISING_UPPERCUT -> 3.3;
+            case ZONE_SHADOW -> 0.9;
             case AIR_KICK, COUNTER_SHOT -> 0.5;
             case FINAL_BLOW, COUNTER_LAST -> 0.3;
             case FLYING_KICK, BACK_KICK, SLIDE_KICK, CARTWHEEL_KICK, AIR_KICK_FISTS, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP, CHASE_RUSH -> 0.4;
@@ -297,7 +303,7 @@ public enum SpecialHit {
     public HitKind impact() {
         return switch (this) {
             case FINAL_BLOW -> HitKind.HEAVIEST;
-            case FLYING_KICK, BACK_KICK, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_LAST, COUNTER_SHOT, AIR_KICK, AIR_KICK_FISTS, AIR_LARIAT, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP -> HitKind.HEAVY;
+            case FLYING_KICK, BACK_KICK, SLIDE_KICK, CARTWHEEL_KICK, COUNTER_LAST, COUNTER_SHOT, AIR_KICK, AIR_KICK_FISTS, AIR_LARIAT, CHASE_HEADBUTT, CHASE_STOMP, CHASE_TOP, ZONE_SHADOW -> HitKind.HEAVY;
             // As long as a special without weight: after the uppercut he has to follow the enemy up, and after the others the series goes on.
             case RISING_UPPERCUT, LIVER_BLOW, KNEE_UP -> HitKind.SPECIAL;
             default -> null;
@@ -452,7 +458,7 @@ public enum SpecialHit {
     public Throw whenItKills() {
         return switch (this) {
             case RETURN_STRAIGHT, LIVER_BLOW -> Throw.INTO_THE_BODY;
-            case KNEE_UP, KNEE_CHIN, RISING_UPPERCUT, CHASE_UP -> Throw.FROM_BELOW;
+            case KNEE_UP, KNEE_CHIN, RISING_UPPERCUT, CHASE_UP, ZONE_SHADOW -> Throw.FROM_BELOW;
             case AXE_KICK, GROUND_BLOW, DROPKICK_CHASE, HAMMER, ELBOW_DROP, CHASE_DOWN, CHASE_STORM_HEEL -> Throw.FROM_ABOVE;
             default -> isSplash() ? Throw.FROM_ABOVE : Throw.AHEAD;
         };

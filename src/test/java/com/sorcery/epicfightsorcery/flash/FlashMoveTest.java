@@ -27,7 +27,7 @@ class FlashMoveTest {
             List<FlashMove> moves = FlashMove.of(style);
             // The Brawler's stance has two answers, one to a blow and one to a shot, and in the Zone he has the glide.
             assertEquals(List.of(Situation.SERIES, Situation.DEFENCE, Situation.SIGNATURE), moves.stream().map(FlashMove::situation).distinct().toList(), style.name());
-            assertEquals(style == FightingStyle.STEP_IN ? 5 : 3, moves.size(), style.name());
+            assertEquals(style == FightingStyle.STEP_IN ? 5 : style == FightingStyle.FOLDING ? 4 : 3, moves.size(), style.name());
         }
     }
 
@@ -41,7 +41,9 @@ class FlashMoveTest {
         assertEquals(List.of(FlashMove.LIVER_BLOW, FlashMove.COUNTER_BARRAGE, FlashMove.COUNTER_SHOT, FlashMove.FINAL_BLOW, FlashMove.ZONE_GLIDE), FlashMove.of(FightingStyle.STEP_IN));
     }
 
-    /** The guide in the book marks them: every one of the twelve has a line there. The answer stance strikes the blows of Return Blow, the answer to a shot shares the line of Counter Barrage, and the glide is the Slide everywhere but in the Zone. */
+    private static final Set<FlashMove> NOT_IN_THE_GUIDE = EnumSet.of(FlashMove.COUNTER_SHOT, FlashMove.ZONE_GLIDE, FlashMove.ZONE_SHADOW);
+
+    /** The guide in the book marks them: every one of the twelve has a line there. The answer stance strikes the blows of Return Blow, the answer to a shot shares the line of Counter Barrage, and the two of the Zone are the Slide and the leap everywhere else. */
     @Test
     void everyOneOfThemStandsMarkedInTheGuide() {
         for (FightingStyle style : FightingStyle.values()) {
@@ -51,7 +53,7 @@ class FlashMoveTest {
                 deliver.add(SpecialMove.CHASE_OFF);
             }
             assertEquals(deliver, marked, style.id());
-            assertEquals(FlashMove.of(style).stream().filter(move -> move != FlashMove.COUNTER_SHOT && move != FlashMove.ZONE_GLIDE).count(), marked.stream().map(SpecialMove::strikesAs).distinct().count(), style.id());
+            assertEquals(FlashMove.of(style).stream().filter(move -> !NOT_IN_THE_GUIDE.contains(move)).count(), marked.stream().map(SpecialMove::strikesAs).distinct().count(), style.id());
         }
     }
 
@@ -103,6 +105,7 @@ class FlashMoveTest {
         assertEquals(Type.ENDER, FlashMove.HEADBUTT.type());
         assertEquals(Type.EXTENDER, FlashMove.KICK_FROM_BEHIND.type());
         assertEquals(Type.ENDER, FlashMove.LONG_RUSH.type());
+        assertEquals(Type.ENDER, FlashMove.ZONE_SHADOW.type());
     }
 
     @Test

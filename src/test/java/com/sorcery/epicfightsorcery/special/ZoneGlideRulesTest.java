@@ -14,11 +14,11 @@ class ZoneGlideRulesTest {
 
     /** Real seconds from the press to the burst with this setting. */
     private static float seconds(float windUp) {
-        float stands = ZoneGlideRules.stands(windUp, DRAWN);
+        float stands = ZoneGlideRules.STANCE.stands(windUp, DRAWN);
         float time = 0.04F;
         int ticks = 2;
         while (time < ZoneGlideRules.BURSTS - 0.001F) {
-            time += TICK * ZoneGlideRules.speed(time, TICK, stands);
+            time += TICK * ZoneGlideRules.STANCE.speed(time, TICK, stands);
             ticks++;
         }
         return ticks * TICK;
@@ -34,16 +34,16 @@ class ZoneGlideRulesTest {
     @Test
     void onlyTheStanceIsPlayedSlowerOrFaster() {
         for (float windUp : new float[] {0.9F, 3.0F}) {
-            float stands = ZoneGlideRules.stands(windUp, DRAWN);
-            assertEquals(1.0F, ZoneGlideRules.speed(0.30F, TICK, stands), 0.001F, "the stamp");
-            assertEquals(1.0F, ZoneGlideRules.speed(ZoneGlideRules.STANDS_UNTIL, TICK, stands), 0.001F, "the push");
-            assertTrue(windUp < DRAWN == ZoneGlideRules.speed(1.0F, TICK, stands) > 1.0F, "the stance");
+            float stands = ZoneGlideRules.STANCE.stands(windUp, DRAWN);
+            assertEquals(1.0F, ZoneGlideRules.STANCE.speed(0.30F, TICK, stands), 0.001F, "the stamp");
+            assertEquals(1.0F, ZoneGlideRules.STANCE.speed(ZoneGlideRules.STANDS_UNTIL, TICK, stands), 0.001F, "the push");
+            assertTrue(windUp < DRAWN == ZoneGlideRules.STANCE.speed(1.0F, TICK, stands) > 1.0F, "the stance");
         }
     }
 
     @Test
     void howeverShortItIsSetTheStanceIsSeen() {
-        assertEquals(ZoneGlideRules.SHORTEST_STANCE, ZoneGlideRules.stands(0.0F, DRAWN), 0.001F);
+        assertEquals(StancePace.SHORTEST, ZoneGlideRules.STANCE.stands(0.0F, DRAWN), 0.001F);
     }
 
     @Test

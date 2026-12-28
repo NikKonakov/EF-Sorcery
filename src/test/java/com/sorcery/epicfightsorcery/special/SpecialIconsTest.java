@@ -70,6 +70,14 @@ class SpecialIconsTest {
     }
 
     @Test
+    void theOneOfTheTricksterInTheZoneHasAPictureOfItsOwn() throws IOException {
+        BufferedImage shadow = read(SpecialIcons.zoneShadow(), "the shadow");
+        assertEquals(SIZE, shadow.getWidth());
+        assertEquals(SIZE, shadow.getHeight());
+        assertFalse(Arrays.equals(shadow.getRGB(0, 0, SIZE, SIZE, null, 0, SIZE), picture(SpecialMove.CHASE_START).getRGB(0, 0, SIZE, SIZE, null, 0, SIZE)), "it looks like the leap");
+    }
+
+    @Test
     void everyStyleHasAnIconForItsZone() throws IOException {
         Set<Integer> seen = new HashSet<>();
         for (FightingStyle style : FightingStyle.values()) {

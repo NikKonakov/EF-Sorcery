@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.registry;
 
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.LEAP_BLEND;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.RUNNING_BLEND;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.STONE_FOLLOWS_THE_HEAD;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.body;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.charge;
@@ -20,6 +21,8 @@ import com.sorcery.epicfightsorcery.fist.StruckPicture;
 import com.sorcery.epicfightsorcery.special.DrivenDown;
 import com.sorcery.epicfightsorcery.special.GoesOn;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
+import com.sorcery.epicfightsorcery.special.ShadowStanceAnimation;
+import com.sorcery.epicfightsorcery.special.ShadowWay;
 import com.sorcery.epicfightsorcery.special.SideAfterDodge;
 import com.sorcery.epicfightsorcery.special.SpecialAims;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
@@ -31,11 +34,13 @@ import com.sorcery.epicfightsorcery.special.LongLeap;
 import com.sorcery.epicfightsorcery.special.StompPath;
 import com.sorcery.epicfightsorcery.special.TurnRound;
 import com.sorcery.epicfightsorcery.special.Untouchable;
+import com.sorcery.epicfightsorcery.special.ZoneShadowRules;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 import javax.annotation.Nullable;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.Joint;
 import yesman.epicfight.api.animation.property.AnimationEvent;
@@ -43,6 +48,7 @@ import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimation
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.property.MoveCoordFunctions;
+import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation.JointColliderPair;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
 import yesman.epicfight.api.animation.types.StaticAnimation;
@@ -430,5 +436,48 @@ public final class FoldingSpecials {
         top.addProperty(ActionAnimationProperty.COORD_SET_TICK, null);
         top.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         return top;
+    }
+
+    /** In {@link SorcerySpecials#ZONE_SHADOW}: blocks to the middle of whoever is in his way at which the run-in stops. */
+    private static final float SHADOW_BRAKES_BEFORE = 1.6F;
+    /** Blocks to the middle of the picked one where he comes out, and where he stands when the fist arrives. */
+    private static final double SHADOW_COMES_OUT = 2.18;
+    private static final double SHADOW_STRIKES_FROM = 1.05;
+    /** Blocks in a tick, in the last step: whoever backs off is reached, and whoever runs is not. */
+    private static final double SHADOW_STEP = 0.35;
+    private static final float SHADOW_HIT_WINDOW = 0.030F;
+
+    /**
+     * In the Zone in place of the leap: two steps take the run out, he sinks over the front leg with the fingers of one hand on the floor and the other arm high
+     * behind him, and charges. Then the back leg throws him off, low.
+     */
+    static ShadowStanceAnimation zoneShadow(AnimationAccessor<ShadowStanceAnimation> clip) {
+        ShadowStanceAnimation stance = new ShadowStanceAnimation(RUNNING_BLEND, clip);
+        stance.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.stopsInFront(MoveCoordFunctions.RAW_COORD, SHADOW_BRAKES_BEFORE, LivingEntity::isAlive))
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        return stance;
+    }
+
+    /** Three long steps, of which three moments are to be seen. The drawing is played as long as {@code special.phases.zoneShadow} says he is gone. */
+    static ActionAnimation zoneShadowGone(AnimationAccessor<ActionAnimation> clip) {
+        ActionAnimation gone = StepInSpecials.nobodyHitsHim(0.0F, clip);
+        gone.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) ->
+                ZoneShadowRules.IS_GONE_FOR / Math.max(0.05F, SorceryConfig.SPECIAL.lengths(SpecialPhases.ZONE_SHADOW).attack()))
+            .addProperty(ActionAnimationProperty.MOVE_VERTICAL, true)
+            .addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, Float.MAX_VALUE))
+            .addProperty(ActionAnimationProperty.COORD_GET, ShadowWay.toHim(clip, SHADOW_COMES_OUT));
+        return gone;
+    }
+
+    /** He is there again and takes one long low step; the front leg opens under him, and the fist comes from beside the knee up into the body. */
+    static SpecialAnimation zoneShadowBlow(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.ZONE_SHADOW, ZoneShadowRules.HITS + SHADOW_HIT_WINDOW, 0.620F, 1.620F);
+        SpecialAnimation blow = new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.ZONE_SHADOW), SpecialAims::kickOnlyHim,
+            strike(timing, 0.0F, 0.0F, ZoneShadowRules.HITS - SHADOW_HIT_WINDOW, fist(body().toolR)));
+        blow.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, MoveCoordFunctions.RAW_COORD)
+            .addProperty(ActionAnimationProperty.COORD_GET, ShadowWay.upToHim(clip, SHADOW_STRIKES_FROM, ZoneShadowRules.HITS, SHADOW_STEP));
+        return blow;
     }
 }

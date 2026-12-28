@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.sorcery.epicfightsorcery.client.VanishView;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.special.Vanishing;
+import com.sorcery.epicfightsorcery.special.ZoneShadow;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -22,7 +23,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 /**
  * Somebody has vanished: his shape stays where he was for a blink, pale violet and see-through, then it breaks into blocks that
  * drift the way he went and are gone after less than half a second. It is the same for every way to vanish that costs cursed energy, because it asks the one
- * place that knows who is not to be seen ({@link VanishView#isUnseen}).
+ * place that knows who is not to be seen ({@link VanishView#isUnseen}); only the images on the way of {@link ZoneShadow} last longer.
  * <p>
  * Violet is the colour of cursed energy: who vanishes without it leaves no image ({@link Vanishing#isWithoutEnergy}). Only the client knows how he stood, so it keeps that from
  * picture to picture.
@@ -30,8 +31,12 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 public final class Afterimage implements DrawnEffect {
 
     private static final double FARTHEST = 48.0;
-    private static final double STANDS = 0.07;
-    private static final double FALLS_APART = 0.30;
+    /** Seconds: how long an image stands, and how long it takes to fall apart. */
+    private record Lasts(double stands, double fallsApart) {}
+
+    private static final Lasts A_BLINK = new Lasts(0.07, 0.30);
+    /** Those on the way of {@link ZoneShadow}: they have to be there still when he strikes, so that one sees where he came from. */
+    private static final Lasts ON_THE_WAY = new Lasts(0.60, 0.40);
     /** A block sets out later by up to so many seconds: by chance, and the later the further it is on the way he went. */
     private static final double LATE = 0.05;
     private static final double LATE_ON_THE_WAY = 0.07;
@@ -50,7 +55,7 @@ public final class Afterimage implements DrawnEffect {
     private static final double STOOD_STILL = 0.05;
 
     /** @param way he was moving, one block long, or nothing */
-    private record Stood(AbstractClientPlayer player, BodyShape shape, Vec3 way) {}
+    private record Stood(AbstractClientPlayer player, BodyShape shape, Vec3 way, Lasts lasts) {}
 
     /** How everybody stood in the last picture in which he was to be seen, by network id. */
     private static final Map<Integer, Stood> SEEN = new HashMap<>();
@@ -66,12 +71,14 @@ public final class Afterimage implements DrawnEffect {
 
     private final Vec3 middle;
     private final Vec3 way;
+    private final Lasts lasts;
     private final List<Block> blocks = new ArrayList<>();
 
     private Afterimage(Stood stood) {
         BodyShape shape = stood.shape();
         middle = shape.place(1, 0.0);
         way = stood.way();
+        lasts = stood.lasts();
         RandomSource random = RandomSource.create();
         for (int which = 0; which < BodyShape.PARTS.size(); which++) {
             BodyShape.Part part = BodyShape.PARTS.get(which);
@@ -87,7 +94,7 @@ public final class Afterimage implements DrawnEffect {
                     // From behind to before, or from the feet up when he stood.
                     double on = way.equals(Vec3.ZERO) ? (place.y - shape.feet().y) / 1.9 : 0.5 + place.subtract(middle).dot(way);
                     blocks.add(new Block(place, new Vector3f((float) wide, (float) high, (float) (2.0 * part.depth())).mul(scale), shape.turned(which),
-                        STANDS + LATE * random.nextDouble() + LATE_ON_THE_WAY * Math.clamp(on, 0.0, 1.0),
+                        lasts.stands() + LATE * random.nextDouble() + LATE_ON_THE_WAY * Math.clamp(on, 0.0, 1.0),
                         new Vec3(random.nextDouble() - 0.5, 0.2 + 0.8 * random.nextDouble(), random.nextDouble() - 0.5).scale(SCATTERS),
                         (random.nextDouble() * 2.0 - 1.0) * TUMBLES, skin && row == 0 ? 1 : 0));
                 }
@@ -117,7 +124,8 @@ public final class Afterimage implements DrawnEffect {
                 SEEN.remove(player.getId());
             } else if (!VanishView.isUnseen(patch)) {
                 Vec3 moves = player.position().subtract(player.xo, player.yo, player.zo).multiply(1.0, 0.0, 1.0);
-                SEEN.put(player.getId(), new Stood(player, BodyShape.of(patch, partialTick), moves.length() < STOOD_STILL ? Vec3.ZERO : moves.normalize()));
+                SEEN.put(player.getId(), new Stood(player, BodyShape.of(patch, partialTick), moves.length() < STOOD_STILL ? Vec3.ZERO : moves.normalize(),
+                    ZoneShadow.isOnHisWay(patch) ? ON_THE_WAY : A_BLINK));
             } else {
                 // Taken out, so that he leaves one image and not one in every picture in which he is gone.
                 Stood stood = SEEN.remove(player.getId());
@@ -140,7 +148,7 @@ public final class Afterimage implements DrawnEffect {
 
     @Override
     public boolean draw(Brush brush, float seconds, float partialTick) {
-        if (seconds >= STANDS + LATE + LATE_ON_THE_WAY + FALLS_APART) {
+        if (seconds >= lasts.stands() + LATE + LATE_ON_THE_WAY + lasts.fallsApart()) {
             return false;
         }
         double seen = SEEN_THROUGH * Math.clamp((brush.distanceTo(middle) - TOO_CLOSE) / FADES_IN, 0.0, 1.0);
@@ -149,11 +157,11 @@ public final class Afterimage implements DrawnEffect {
         }
         drawn++;
         for (Block block : blocks) {
-            double gone = Math.max(0.0, (seconds - block.late()) / FALLS_APART);
+            double gone = Math.max(0.0, (seconds - block.late()) / lasts.fallsApart());
             if (gone >= 1.0) {
                 continue;
             }
-            double flies = (1.0 - (1.0 - gone) * (1.0 - gone)) * FALLS_APART;
+            double flies = (1.0 - (1.0 - gone) * (1.0 - gone)) * lasts.fallsApart();
             float size = (float) (gone > 0.0 ? GAP * (1.0 - Math.pow(gone, 1.6)) : 1.0);
             brush.seenThrough(block.place().add(block.scatters().add(way.scale(DRIFTS)).scale(flies)), new Vector3f(block.size()).mul(size),
                 new Quaternionf(block.turned()).rotateY((float) (block.tumbles() * gone)), EffectColors.CURSED_ENERGY, block.bright(), Mth.clamp(seen * (1.0 - 0.5 * gone), 0.0, 1.0));

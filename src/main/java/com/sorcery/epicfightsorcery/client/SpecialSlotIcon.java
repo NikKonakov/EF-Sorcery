@@ -104,7 +104,7 @@ public final class SpecialSlotIcon {
         // None for the moment between a weapon leaving the hand and the slot being emptied: the skill's own icon.
         Optional<SpecialMove> shown = SpecialPress.moveShown(slot.getExecutor(), HeldKeys.now());
         Player player = slot.getExecutor().getOriginal();
-        ResourceLocation icon = shown.map(move -> FlashReady.isTheZoneGlide(player, move) ? SpecialIcons.zoneGlide() : SpecialIcons.of(move)).orElseGet(slot.getSkill()::getSkillTexture);
+        ResourceLocation icon = shown.map(move -> FlashReady.iconInTheZone(player, move).orElseGet(() -> SpecialIcons.of(move))).orElseGet(slot.getSkill()::getSkillTexture);
         Optional<Cooling> onSlot = cooling.stream().filter(one -> shown.filter(one.move()::equals).isPresent()).findFirst();
         boolean waits = onSlot.filter(Cooling::waits).isPresent();
         // In the block and after a parry the key is the Zone or the counter, and not this move.
@@ -120,7 +120,7 @@ public final class SpecialSlotIcon {
 
     /** His gauge is full and locked, the energy key is on, and this special would be a Black Flash. */
     private static boolean isABlackFlashNow(Player player, SpecialMove move, FightingStyle style) {
-        return SorceryPlayers.view(player).flash().isLocked(player.level().getGameTime()) && (FlashMove.canDeliver(move, style) || FlashReady.isTheZoneGlide(player, move))
+        return SorceryPlayers.view(player).flash().isLocked(player.level().getGameTime()) && (FlashMove.canDeliver(move, style) || FlashReady.iconInTheZone(player, move).isPresent())
             && FlashReady.comesNow(player, move);
     }
 

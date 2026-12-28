@@ -12,6 +12,7 @@ import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.TransformSheet;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
+import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.registry.entries.EpicFightSynchedAnimationVariableKeys;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
@@ -67,13 +68,13 @@ public final class LongLeap {
         });
     }
 
-    private static boolean isLookedAt(AABB body, Vec3 eye, Vec3 look) {
+    static boolean isLookedAt(AABB body, Vec3 eye, Vec3 look) {
         AABB wide = body.inflate(LOOKS_WIDE);
         return wide.contains(eye) || wide.clip(eye, look).isPresent();
     }
 
     /** Server, before the clip is sent. With several in one line his own client would choose another one, and the leap would miss. */
-    static void tellsWhom(LivingEntityPatch<?> patch, AnimationAccessor<SpecialAnimation> clip, LivingEntity enemy) {
+    static void tellsWhom(LivingEntityPatch<?> patch, AnimationAccessor<? extends StaticAnimation> clip, LivingEntity enemy) {
         patch.getAnimator().getVariables().put(EpicFightSynchedAnimationVariableKeys.TARGET_ENTITY.get(), clip, enemy.getId());
     }
 
