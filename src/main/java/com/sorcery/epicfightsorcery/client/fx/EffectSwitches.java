@@ -79,6 +79,7 @@ public final class EffectSwitches {
     public static final ClientSwitch DUST = ClientSwitch.offUntilAsked("dust", "Dust", "Epic Fight's grey smoke over a floor that cracks widely, as it was before. Off, only stones fly");
 
     public static final ClientSwitch BURNING_NAMES = ClientSwitch.of("names", "Burning names", "On the Moves page the names of the specials break up and burn while the energy key is held. Off, they only change");
+    public static final ClientSwitch SPECIAL_FRAMES = ClientSwitch.of("frames", "Special frames", "The frame round the special's icon says which special a press gives: it burns blue for the strengthened one, and it is bitten in black and red for the special of the Zone. Off, the frame is the same for all three");
 
     // Sounds, switched as they are about to be played (SwitchedSounds).
     public static final ClientSwitch ENERGY_VOICE = ClientSwitch.of("voice", "Voice of energy", "Cursed energy is heard where it is spent: at the Thorns, in the quick dash and under its steps, as an Outburst is taken and as it lands, at Pierce, the Ricochet, the Rubble and breaking free, and in the way into the plain style's stance. Off, that stance has the bowl of the Focus and the others are silent. The steps are heard only with the picture \"Cursed dash\" on");
@@ -98,7 +99,7 @@ public final class EffectSwitches {
     public static final ClientSwitch FLASH_READY = ClientSwitch.of("flashready", "Full gauge", "The gauge of Black Flash is full: air is drawn in and cut off, then two dry knocks. Off, the game's own heartbeat");
 
     /** Every one of them, for the two buttons that switch all at once. */
-    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, BODY_FIRE, KEY_FIRE, FOCUS_FLARE, AFTERIMAGE, TORN_MOBS, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, SPECIAL_NOT_READY, SPARK_TICK, ENERGY_KEY_SOUND, JUMP_LOW, FLASH_READY, FLASH_HIT, CATCH_SOUND, PARRY_SLIP, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_SPARKS, FLASH_GAUGE, FLASH_SIDES, ZONE_WIRE, ZONE_WINGS, PICKED, SKILL_KEY, SKILL_LIMBS, BRIGHT_LINE, FOCUS_BODY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, JUMP_LEGS, AIR_PUSHES, JUMP_AIM, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR, PLAIN_BLOCK, ENERGY_WALL, PLAIN_PARRY, BURNING_NAMES);
+    private static final List<ClientSwitch> ALL = List.of(HITS, FIRE, AURA, AURA_IN_MOVES, BODY_FIRE, KEY_FIRE, FOCUS_FLARE, AFTERIMAGE, TORN_MOBS, TIMED_HIT, DODGE, DODGE_SOUND, ENERGY_VOICE, FOCUS_AGAIN, GUARD_GLASS, FINAL_CHARGE, FINAL_HEART, HEAVY_HITS, REFUSED, SPECIAL_NOT_READY, SPARK_TICK, ENERGY_KEY_SOUND, JUMP_LOW, FLASH_READY, FLASH_HIT, CATCH_SOUND, PARRY_SLIP, CURSED_MOBS, HEART, COLORS, SIDE, PUSH, ENERGY_EDGE, NEW_STEP, FLASH, FLASH_VIEW, FLASH_SPARKS, FLASH_GAUGE, FLASH_SIDES, ZONE_WIRE, ZONE_WINGS, PICKED, SKILL_KEY, SKILL_LIMBS, BRIGHT_LINE, FOCUS_BODY, OUTBURST, THORNS, BREAK_FREE, QUICK_LEGS, JUMP_LEGS, AIR_PUSHES, JUMP_AIM, REDIRECT, REBOUND, BORROWED_TIME, PIERCE, RICOCHET, RUBBLE, ON_THE_FLOOR, PLAIN_BLOCK, ENERGY_WALL, PLAIN_PARRY, BURNING_NAMES, SPECIAL_FRAMES);
 
     /** Whether all of them are on, or all of them off. */
     public static boolean areAll(boolean on) {

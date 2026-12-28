@@ -20,6 +20,11 @@ final class IconLook {
         return abgr & 0xFF000000 | light << 16 | light << 8 | light;
     }
 
+    /** A color as the game writes it, alpha, red, green, blue, in the order a picture keeps it. */
+    static int asThePictureKeepsIt(int argb) {
+        return argb & 0xFF00FF00 | (argb & 0xFF) << 16 | argb >> 16 & 0xFF;
+    }
+
     /** Red turned to raspberry, as light and as strong as it was. Every other colour, grey and white stay. */
     static int raspberry(int abgr) {
         int red = abgr & 255;

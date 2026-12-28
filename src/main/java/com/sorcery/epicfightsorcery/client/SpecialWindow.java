@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import net.minecraft.client.gui.GuiGraphics;
@@ -60,6 +61,44 @@ public final class SpecialWindow {
 
     private static ResourceLocation file(String start, FightingStyle style) {
         return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, start + style.commandWord() + ".png");
+    }
+
+    /**
+     * The window with the bites of {@link SpecialFrame} out of it, for the special of the Zone: worked out of the style's own
+     * picture as it is loaded, so that a new color or a resource pack's window is bitten too.
+     *
+     * @param ringed with the rings round a special that would be a Black Flash; the bites go through them
+     * @param x      the left edge of the icon, not of the window; y its upper edge
+     */
+    static void drawBitten(GuiGraphics graphics, FightingStyle style, State state, boolean ringed, int x, int y) {
+        boolean raspberry = BrawlerColour.turns(style);
+        String name = (raspberry ? "raspberry_" : "") + (ringed ? "bitten_ringed" : "bitten");
+        ResourceLocation bitten = DerivedTexture.of(picture(style), name, picture -> bitten(picture, raspberry, ringed));
+        graphics.blit(bitten, x - ICON, y - ICON, state.ordinal() * SIZE, 0.0F, SIZE, SIZE, State.values().length * SIZE, SIZE);
+    }
+
+    private static NativeImage bitten(NativeImage picture, boolean raspberry, boolean ringed) {
+        if (raspberry) {
+            picture.applyToAllPixels(IconLook::raspberry);
+        }
+        for (int state = 0; state < State.values().length; state++) {
+            for (int y = 0; y < SIZE; y++) {
+                for (int x = 0; x < SIZE; x++) {
+                    int ring = ringed ? SpecialFrame.ringAt(x, y) : 0;
+                    if (ring != 0) {
+                        picture.setPixelRGBA(state * SIZE + x, y, IconLook.asThePictureKeepsIt(ring));
+                    }
+                    SpecialFrame.Bite bite = SpecialFrame.biteAt(x, y);
+                    boolean isDrawn = (picture.getPixelRGBA(state * SIZE + x, y) >>> 24) != 0;
+                    if (bite == SpecialFrame.Bite.GONE) {
+                        picture.setPixelRGBA(state * SIZE + x, y, 0);
+                    } else if (bite != SpecialFrame.Bite.WHOLE && isDrawn) {
+                        picture.setPixelRGBA(state * SIZE + x, y, IconLook.asThePictureKeepsIt(bite == SpecialFrame.Bite.RIM_RED ? SpecialFrame.FLASH_RED : SpecialFrame.FLASH_BLACK));
+                    }
+                }
+            }
+        }
+        return picture;
     }
 
     /** @param x the left edge of the icon, not of the window; y its upper edge */

@@ -46,6 +46,7 @@ class MenuSignsTest {
         assertSame(EffectSigns.of("effects", EffectSwitches.OUTBURST.shownName()), MenuSigns.of("skills", "Outburst"));
         assertSame(EffectSigns.of("fight", "Black Flash"), MenuSigns.of("fight", "Black Flash"));
         assertNotNull(MenuSigns.of("effects", EffectSwitches.BRIGHT_LINE.shownName()));
+        assertNotNull(MenuSigns.of("effects", EffectSwitches.SPECIAL_FRAMES.shownName()));
     }
 
     @Test

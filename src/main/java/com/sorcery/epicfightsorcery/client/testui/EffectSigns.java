@@ -981,6 +981,21 @@ final class EffectSigns {
         "...vv.gwwwwg",
         "......gggggg");
 
+    /** A frame that burns at the left and is bitten at the lower right. */
+    static final UiSign SPECIAL_FRAMES = sign(
+        "..B...B.....",
+        ".BbB.BbB....",
+        ".bbbbbbbggg.",
+        ".b........g.",
+        ".b........g.",
+        ".b........g.",
+        ".g.......rr.",
+        ".g......r...",
+        ".g.....r....",
+        ".g.....r..k.",
+        ".ggggggr.k.r",
+        "............");
+
     static final UiSign RED_BRAWLER = sign(
         "............",
         "..dddddrrr..",
@@ -1082,6 +1097,7 @@ final class EffectSigns {
         signs.put(EffectSwitches.ENERGY_WALL.shownName(), ENERGY_WALL);
         signs.put(EffectSwitches.KEY_FIRE.shownName(), KEY_FIRE);
         signs.put(BrawlerColour.RED.shownName(), RED_BRAWLER);
+        signs.put(EffectSwitches.SPECIAL_FRAMES.shownName(), SPECIAL_FRAMES);
         return signs;
     }
 

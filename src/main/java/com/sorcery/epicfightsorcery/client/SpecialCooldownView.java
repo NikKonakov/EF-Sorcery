@@ -31,7 +31,7 @@ final class SpecialCooldownView {
 
     /** The small window, the gap to the next one, and the gap to the window of the slot. */
     static final int SMALL = 22;
-    private static final int GAP = 1;
+    static final int GAP = 1;
     static final int GAP_TO_SLOT = 2;
     private static final int AT_MOST = 3;
     /** The small window's frame, and the half-size icon in it. */
@@ -78,11 +78,21 @@ final class SpecialCooldownView {
     static void drawOthers(GuiGraphics graphics, FightingStyle style, List<Cooling> others, int x, int y) {
         ResourceLocation window = BrawlerColour.of(SpecialWindow.smallPicture(style), style);
         int right = x + ICON + CHAINS_OVER;
-        int over = y - SpecialWindow.ICON - GAP_TO_SLOT - SMALL;
+        int over = rowOver(y);
         int row = over >= 0 ? over : y - SpecialWindow.ICON + SpecialWindow.SIZE + GAP_TO_SLOT;
         for (int i = 0; i < Math.min(AT_MOST, others.size()); i++) {
             drawSmall(graphics, window, others.get(i), right - SMALL - i * (SMALL + GAP), row);
         }
+    }
+
+    /** Where the row stands when it has room over the slot; below 0 it has none and stands under it. */
+    private static int rowOver(int y) {
+        return y - SpecialWindow.ICON - GAP_TO_SLOT - SMALL;
+    }
+
+    /** How many small windows {@link #drawOthers} puts over the slot for these moves: none when the row stands under it. */
+    static int windowsOver(List<Cooling> others, int y) {
+        return rowOver(y) >= 0 ? Math.min(AT_MOST, others.size()) : 0;
     }
 
     private static void drawSmall(GuiGraphics graphics, ResourceLocation window, Cooling cooling, int x, int y) {

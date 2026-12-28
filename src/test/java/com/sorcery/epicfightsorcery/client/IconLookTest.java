@@ -20,6 +20,13 @@ class IconLookTest {
     }
 
     @Test
+    void aColorIsWrittenIntoAPictureWithRedAndBlueChangedOver() {
+        assertEquals(0xFF2A12D3, IconLook.asThePictureKeepsIt(0xFFD3122A));
+        assertEquals(0x80112233, IconLook.asThePictureKeepsIt(0x80332211));
+        assertEquals(0xFFD3122A, IconLook.asThePictureKeepsIt(IconLook.asThePictureKeepsIt(0xFFD3122A)), "twice is the color itself");
+    }
+
+    @Test
     void onlyRedTurnsToRaspberry() {
         // Halfway from red to magenta, as strong and as light as before.
         assertEquals(0xFF7F00FF, IconLook.raspberry(0xFF0000FF));

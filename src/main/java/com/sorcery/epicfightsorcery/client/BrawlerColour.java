@@ -19,7 +19,12 @@ public final class BrawlerColour {
 
     /** A picture that belongs to this style: the Brawler's in his colour, any other as it is. */
     public static ResourceLocation of(ResourceLocation picture, FightingStyle style) {
-        return style == FightingStyle.STEP_IN ? ofIcon(picture) : picture;
+        return turns(style) ? raspberry(picture) : picture;
+    }
+
+    /** Whether the pictures of this style are turned as they are loaded: the Brawler's, unless the switch asks for his red. */
+    static boolean turns(FightingStyle style) {
+        return style == FightingStyle.STEP_IN && !RED.isOn();
     }
 
     /** The icon of a special. Only the Brawler's have red in them, so nobody has to say whose it is. */

@@ -254,7 +254,8 @@ final class TestTools {
             .row("", List.of(EffectSwitches.SPECIAL_NOT_READY.button(), EffectSwitches.SPARK_TICK.button(), EffectSwitches.ENERGY_KEY_SOUND.button(), EffectSwitches.JUMP_LOW.button()))
             .row("Others", List.of(EffectSwitches.CURSED_MOBS.button(), EffectSwitches.ON_THE_FLOOR.button(), EffectSwitches.PLAIN_BLOCK.button(), EffectSwitches.PLAIN_PARRY.button()))
             .row("", List.of(EffectSwitches.ENERGY_EDGE.button(), EffectSwitches.NEW_STEP.button(), EffectSwitches.DUST.button(), EffectSwitches.SMALL_OWN_WINGS.button()))
-            .row("", List.of(EffectSwitches.BURNING_NAMES.button(), BrawlerColour.RED.button(), EffectSwitches.ENERGY_WALL.button(), EffectSwitches.KEY_FIRE.button()))
+            .row("", List.of(EffectSwitches.BURNING_NAMES.button(), BrawlerColour.RED.button(), EffectSwitches.ENERGY_WALL.button(), EffectSwitches.KEY_FIRE.button(),
+                EffectSwitches.SPECIAL_FRAMES.button()))
             .tab("more", "More")
             .row("All", List.of(
                 button("Reset all", withCommand("Every switch the server keeps is as a player has it: the tabs Skills and Fight, the endless meters and the cooldowns. Otherwise they are kept when you leave the world", "test reset"),
