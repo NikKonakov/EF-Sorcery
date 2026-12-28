@@ -39,6 +39,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -136,8 +137,8 @@ public final class LongFightGameTests {
             this.player = TestPlayers.join(helper);
             this.middle = onTheFloor(helper, player.position().subtract(ASIDE, 0.0, ASIDE));
             player.teleportTo(middle.x, middle.y, middle.z);
-            // Tells the level that the player is somewhere else now.
-            helper.getLevel().getChunkSource().move(player);
+            // The player of a test keeps nothing awake round him.
+            keepsAwake(true);
             SorceryData data = SorceryPlayers.get(player);
             data.awaken();
             data.setFightingStyle(style);
@@ -187,6 +188,11 @@ public final class LongFightGameTests {
             } else if (tick == BEFORE_TICKS + FIGHT_TICKS + REST_TICKS) {
                 nothingIsLeft();
             }
+        }
+
+        private void keepsAwake(boolean awake) {
+            ChunkPos.rangeClosed(new ChunkPos(BlockPos.containing(middle.add(-TOO_FAR, 0.0, -TOO_FAR))), new ChunkPos(BlockPos.containing(middle.add(TOO_FAR, 0.0, TOO_FAR))))
+                .forEach(chunk -> helper.getLevel().setChunkForced(chunk.x, chunk.z, awake));
         }
 
         /** The check plays ticks faster than the game loads the world round the player, and out there nobody moves until it has. */
@@ -393,6 +399,7 @@ public final class LongFightGameTests {
 
         private void ends() {
             isOver = true;
+            keepsAwake(false);
             enemies.forEach(Mob::discard);
         }
     }

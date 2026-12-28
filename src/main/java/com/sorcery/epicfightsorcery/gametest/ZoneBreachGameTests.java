@@ -8,6 +8,8 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.ZoneBreachRules;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
@@ -75,7 +77,9 @@ public final class ZoneBreachGameTests {
                     ranTo = fight.player.getZ() - RUNWAY.z;
                 }
             }
-            kicks |= plays(fight.patch, SorcerySpecials.FLYING_KICK) || plays(fight.patch, SorcerySpecials.FLYING_KICK_MISS);
+            // By the move and not by its clip: near an enemy it has another one.
+            kicks |= SpecialMoves.moveRunning(fight.player).filter(SpecialMove.FLYING_KICK::equals).isPresent()
+                && !plays(fight.patch, SorcerySpecials.ZONE_BREACH) && !plays(fight.patch, SorcerySpecials.ZONE_BREACH_BLOW);
         }
 
         private boolean came() {

@@ -8,6 +8,8 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.flash.Zone;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.ZoneRollerRules;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
@@ -79,7 +81,9 @@ public final class ZoneRollerGameTests {
                     fight.mobs.forEach(mob -> pushedTo.add(mob.getZ() - RUNWAY.z));
                 }
             }
-            kicks |= plays(fight.patch, SorcerySpecials.DROPKICK) || plays(fight.patch, SorcerySpecials.DROPKICK_MISS);
+            // By the move and not by its clip: near an enemy it has another one.
+            kicks |= SpecialMoves.moveRunning(fight.player).filter(SpecialMove.DROPKICK::equals).isPresent()
+                && !plays(fight.patch, SorcerySpecials.ZONE_ROLLER) && !plays(fight.patch, SorcerySpecials.ZONE_ROLLER_BLOW);
         }
 
         private boolean came() {
