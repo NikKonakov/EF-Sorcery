@@ -8,12 +8,16 @@ import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.ChaseRules;
 import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.LeapsGoOn;
 import com.sorcery.epicfightsorcery.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.special.StrengthenedRules;
+import com.sorcery.epicfightsorcery.special.WhenFocusCounts;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -28,7 +32,7 @@ import yesman.epicfight.gameasset.Animations;
 /**
  * GameTests of one tap on the energy key at every tick of a special, from before it to after its blow. The author, playing: "the results are strange, it is
  * not very stable". A player cannot count ticks, so a special may have one stretch in which the key counts, and no hole in it: whoever is a tick earlier or
- * later gets the same. And no tap is lost without a word: it counts, or it waits for the next blow, or he is told that it came too late.
+ * later gets the same. A quick one takes the key until its blow. And no tap is lost without a word: it counts, or it waits for the next blow, or he is told that it came too late.
  * <p>
  * Each special is one row in the log, one letter for each tick of the tap: {@code B} a Black Flash, {@code E} energy, {@code w} waits for what comes next,
  * {@code l} told too late, {@code x} lost. A {@code |} stands where the special begins, a {@code :} where its first blow lands.
@@ -47,6 +51,8 @@ public final class PressTableGameTests {
     private static final int NEVER = -1;
     /** One stretch with energy, in it one of Black Flashes, and nothing lost. */
     private static final Pattern NO_HOLES = Pattern.compile("[wl]*E*B*E*[wl]*");
+    /** A quick special takes the key until its blow. What comes in the very last tick before it is for the next one. */
+    private static final Pattern UNTIL_ITS_BLOW = Pattern.compile("[EB]*[EBw]");
 
     /** A special that begins on the ground, and how far ahead the enemy stands. */
     private record Row(SpecialMove special, double ahead) {}
@@ -72,7 +78,8 @@ public final class PressTableGameTests {
                         shown.append(tap == BEGINS ? "|" : "").append(tap == blows.getFirst() ? ":" : "").append(came);
                     }
                     LOGGER.info("Press table: {} {}", what, shown);
-                    if (!NO_HOLES.matcher(letters).matches()) {
+                    boolean isQuick = WhenFocusCounts.kindOf(row.special()) != StrengthenedRules.Kind.SLOW && !ChaseRules.goesOnByItself(row.special());
+                    if (!NO_HOLES.matcher(letters).matches() || isQuick && !UNTIL_ITS_BLOW.matcher(letters.substring(0, blows.getFirst() - 1)).matches()) {
                         wrong.add(what + " " + shown);
                     }
                 }
@@ -91,6 +98,8 @@ public final class PressTableGameTests {
         TestPlayers.letTheEnergyKeyGo(fight.player);
         fight.player.setData(SorceryAttachments.CHASE, new ChaseState());
         SpecialCooldowns.clear(fight.player);
+        // As in play: the tests of the leaps switch it off.
+        LeapsGoOn.switchForTest(fight.player, true);
         FocusSignals.forget(fight.player);
         // The round before has left him in its clip.
         fight.patch.toEpicFightMode(false);
@@ -129,6 +138,7 @@ public final class PressTableGameTests {
         } else if (waits[0]) {
             came = 'w';
         }
+        LeapsGoOn.switchForTest(fight.player, false);
         fight.isOver("", true, new ArrayList<>());
         return came;
     }

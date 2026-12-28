@@ -27,6 +27,7 @@ import java.util.Random;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -126,7 +127,8 @@ public final class LongFightGameTests {
             this.style = style;
             this.random = new Random(style.ordinal() + 1L);
             this.player = TestPlayers.join(helper);
-            this.middle = player.position();
+            this.middle = onTheFloor(helper, player.position());
+            player.teleportTo(middle.x, middle.y, middle.z);
             SorceryData data = SorceryPlayers.get(player);
             data.awaken();
             data.setFightingStyle(style);
@@ -136,6 +138,15 @@ public final class LongFightGameTests {
             data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
             TestPlayers.letTheEnergyKeyGo(player);
             player.setOnGround(true);
+        }
+
+        /** The room of a test hangs over the floor, and only a client lets its player fall. */
+        private static Vec3 onTheFloor(GameTestHelper helper, Vec3 from) {
+            BlockPos under = BlockPos.containing(from).below();
+            while (helper.getLevel().getBlockState(under).isAir()) {
+                under = under.below();
+            }
+            return new Vec3(from.x, under.getY() + 1.0, from.z);
         }
 
         void begins() {
@@ -157,8 +168,9 @@ public final class LongFightGameTests {
             } else if (tick == BEFORE_TICKS) {
                 before = attributes(player);
             } else if (tick > BEFORE_TICKS && tick <= BEFORE_TICKS + FIGHT_TICKS) {
-                fights();
+                // First, or a press in his first free tick hides that he was free.
                 staysInItsLimits();
+                fights();
             } else if (tick == BEFORE_TICKS + FIGHT_TICKS + 1) {
                 rests();
             } else if (tick == BEFORE_TICKS + FIGHT_TICKS + REST_TICKS) {
@@ -225,13 +237,11 @@ public final class LongFightGameTests {
                 runsUntil = tick + 5 + random.nextInt(30);
             }
             // Only a client moves a player, so he hangs where he is and is told that there is no floor under him.
-            if (airUntil == tick) {
-                player.setOnGround(true);
-            } else if (airUntil < tick && random.nextInt(80) == 0) {
+            if (airUntil < tick && random.nextInt(80) == 0) {
                 pressed("jump");
-                player.setOnGround(false);
                 airUntil = tick + 5 + random.nextInt(10);
             }
+            player.setOnGround(airUntil <= tick);
             if (random.nextInt(5) == 0) {
                 asks(patch.getSkill(SkillSlots.COMBO_ATTACKS), patch, new CompoundTag(), "attack");
             }

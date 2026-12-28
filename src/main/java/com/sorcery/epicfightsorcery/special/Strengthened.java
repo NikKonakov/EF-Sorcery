@@ -245,7 +245,7 @@ public final class Strengthened {
     static void tick(ServerPlayerPatch patch, SpecialCast cast, float time) {
         ServerPlayer player = patch.getOriginal();
         if (LatePress.isNew(player, cast) && cast.focusComesIn == SpecialCast.NOT_CALLED) {
-            int comesIn = notAfterTheBlackFlash(patch, cast, time, FocusCharge.ticksUntilTheFocusComes(player));
+            int comesIn = notAfterItsBlow(player, cast, time, notAfterTheBlackFlash(patch, cast, time, FocusCharge.ticksUntilTheFocusComes(player)));
             boolean turns = takesAPressNow(patch, cast, time, comesIn);
             if (WhenFocusCounts.isTooLate(player, cast, time, LatePress.at(player))) {
                 WhenFocusCounts.refuses(player, cast);
@@ -319,6 +319,16 @@ public final class Strengthened {
         return true;
     }
 
+    /**
+     * The same for a blow that is no Black Flash: until it lands a press counts, and where the Focus would come only after it, it comes at once. In a leap that
+     * another one follows such a press is for the next one.
+     */
+    private static int notAfterItsBlow(ServerPlayer player, SpecialCast cast, float time, int comesIn) {
+        boolean comesTooLate = comesIn > 0 && !LatePress.opensTheNextLeap(player, cast) && LatePress.mayJoinTheBlow(player, cast, time)
+            && !LatePress.mayJoinTheBlow(player, cast, time + comesIn * TICK);
+        return comesTooLate ? 0 : comesIn;
+    }
+
     /** Could the Focus still make the special that runs a strengthened one? @param comesIn ticks until it is there */
     private static boolean takesAPressNow(ServerPlayerPatch patch, SpecialCast cast, float time, int comesIn) {
         return cast.form != null && !cast.form.on && isInTime(patch, cast, time, comesIn);
@@ -362,7 +372,7 @@ public final class Strengthened {
             return stillCounts ? FocusCue.TAKEN : FocusCue.NONE;
         }
         boolean isComing = cast.focusComesIn != SpecialCast.NOT_CALLED;
-        int comesIn = notAfterTheBlackFlash(patch, cast, time, isComing ? cast.focusComesIn : SorceryConfig.STRENGTHENED.focusComesTicks());
+        int comesIn = notAfterItsBlow(player, cast, time, notAfterTheBlackFlash(patch, cast, time, isComing ? cast.focusComesIn : SorceryConfig.STRENGTHENED.focusComesTicks()));
         boolean turns = takesAPressNow(patch, cast, time, comesIn);
         boolean joins = LatePress.mayJoinTheBlow(player, cast, time + comesIn * TICK);
         if (!isComing && (LatePress.isOffForTest(player) || WhenFocusCounts.isTooLate(player, cast, time, StrengthenedForm.now(player))) || !turns && !joins) {
