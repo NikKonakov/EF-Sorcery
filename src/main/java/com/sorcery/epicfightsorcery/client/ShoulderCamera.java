@@ -38,6 +38,8 @@ import yesman.epicfight.config.ClientConfig;
  * would say "On" in the menu while he looks out of the eyes. The view he looked through last and the switch "Body turns"
  * are written into the mod's file of the screen's places when they change, and given back as he comes into a world
  * ({@link KeptView}). Not while Epic Fight's own option "camera auto switch" is on: then Epic Fight sets the view.
+ * The camera's place is written there too, for the one thing Epic Fight's file cannot hold: a camera nearer than its nearest
+ * step ({@link KeptPlace}).
  * <p>
  * All of it is for the development run, as the test menu is: a built jar leaves Epic Fight's camera and the game's view as the
  * player set them ({@link #isForThisRun}).
@@ -52,6 +54,9 @@ public final class ShoulderCamera {
     /** The view of the last tick in a world, to see it change; null while he is in none. */
     @Nullable
     private static CameraType seen;
+    /** The camera's place of the last tick in a world, to see it change; null while he is in none. */
+    @Nullable
+    private static KeptPlace seenPlace;
     /**
      * What Epic Fight's setting was before this camera was switched on here, to give it back. Not saved: after a restart with the
      * camera left on, off gives what Epic Fight starts with, over the shoulder only while aiming.
@@ -74,13 +79,34 @@ public final class ShoulderCamera {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) {
             seen = null;
+            seenPlace = null;
             return;
         }
+        keepThePlace();
         keepTheView(minecraft.options);
         if (isOn()) {
             // Said again in every tick: Epic Fight keeps this state until somebody takes it back, and another addon may.
             EpicFightCameraAPI.getInstance().setCouplingState(bodyFollows);
         }
+    }
+
+    /**
+     * In the first tick in a world a camera nearer than Epic Fight's file takes comes back; after that every change of the place is
+     * written down, whoever made it: the buttons of the test menu or Epic Fight's own screen.
+     */
+    private static void keepThePlace() {
+        KeptPlace now = new KeptPlace(ClientConfig.cameraHorizontalLocation, ClientConfig.cameraVerticalLocation, ClientConfig.cameraZoom);
+        if (seenPlace == null) {
+            KeptPlace back = KeptPlace.toGiveBack(KeptPlace.ofWord(HudPositions.look(KeptPlace.ID)), now, ShoulderView.behindSteps(ShoulderView.KEPT_FROM));
+            if (back != null) {
+                place(back.beside(), back.above(), back.behind());
+                now = back;
+            }
+        } else if (!now.equals(seenPlace)) {
+            HudPositions.setLook(KeptPlace.ID, now.word());
+            HudPositions.save();
+        }
+        seenPlace = now;
     }
 
     /** In the first tick in a world the kept view comes back; after that every change of the view is written down. */

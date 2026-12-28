@@ -219,7 +219,7 @@ final class TestTools {
                 place("Close", "Two blocks behind you: fist and enemy large", "close", ShoulderView.CLOSE),
                 place("Shoulder", "Three blocks behind you, a body's width beside your head: the usual place", "shoulder", ShoulderView.SHOULDER),
                 place("High", "Farther and higher, for a crowd: whoever stands behind you is in the picture", "high", ShoulderView.HIGH)))
-            .row(cameraDial("Behind", "How far behind your head the camera stands. Under 3 blocks Epic Fight keeps it only until the game is closed", "behind",
+            .row(cameraDial("Behind", "How far behind your head the camera stands", "behind",
                 new UiDial.Range(ShoulderView.BEHIND_MIN, ShoulderView.BEHIND_MAX, ShoulderView.BEHIND_STEP, ShoulderView.SHOULDER.behind()),
                 ShoulderCamera::behind, ShoulderCamera::behind))
             .row(cameraDial("Beside", "How far beside your head the camera stands, on the side of the shoulder", "beside",

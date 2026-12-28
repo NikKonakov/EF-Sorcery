@@ -20,7 +20,7 @@ public final class ShoulderView {
     public static final double BEHIND_MIN = 1.5;
     public static final double BEHIND_MAX = 5.0;
 
-    /** Epic Fight's settings file takes 6 to 10 steps back, so a nearer camera stands at this distance again after a restart. */
+    /** Epic Fight's settings file takes 6 to 10 steps back, so from it alone a nearer camera would stand at this distance again after a restart; {@link KeptPlace} brings the nearer one back. */
     public static final double KEPT_FROM = 3.0;
 
     /**
