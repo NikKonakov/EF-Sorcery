@@ -5,11 +5,13 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.client.CooldownsShown.Cooling;
 import com.sorcery.epicfightsorcery.client.book.CooldownArt;
 import com.sorcery.epicfightsorcery.client.ui.HudBox;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.defense.ZoneReady;
-import com.sorcery.epicfightsorcery.flash.FlashMove;
+import com.sorcery.epicfightsorcery.flash.FlashForesight;
+import com.sorcery.epicfightsorcery.flash.FlashView;
 import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
@@ -34,7 +36,7 @@ import yesman.epicfight.skill.SkillContainer;
  * <p>
  * A move on cooldown stands behind chains, with the seconds left ({@link SpecialCooldownView}).
  * <p>
- * While the gauge of Black Flash is locked, a special that would be one stands in a frame of black and red.
+ * A special that would be a Black Flash if he pressed now stands in a frame of black and red.
  * <p>
  * In the state after a Black Flash the special on the run shows what the Zone makes of it, unless the energy key is on ({@link FlashReady#iconInTheZone}).
  * <p>
@@ -118,10 +120,13 @@ public final class SpecialSlotIcon {
             x - SIGN_OVER, y - SIGN_OVER);
     }
 
-    /** His gauge is full and locked, the energy key is on, and this special would be a Black Flash. */
+    /** The energy key is on, and with a press now this special would be a Black Flash: his gauge is full, and still will be when the blow lands. */
     private static boolean isABlackFlashNow(Player player, SpecialMove move, FightingStyle style) {
-        return SorceryPlayers.view(player).flash().isLocked(player.level().getGameTime()) && (FlashMove.canDeliver(move, style) || FlashReady.iconInTheZone(player, move).isPresent())
-            && FlashReady.comesNow(player, move);
+        FlashView flash = SorceryPlayers.view(player).flash();
+        long now = player.level().getGameTime();
+        // A special of the Zone comes only when the Zone lasts until its blow, and the gauge stays full for as long as the Zone lasts.
+        return FlashReady.comesNow(player, move) && (FlashReady.iconInTheZone(player, move).isPresent() ? flash.isLocked(now)
+            : FlashForesight.isPromised(flash, now, move, style, SorceryConfig.SPECIAL::lengths));
     }
 
     /** A black frame with a red line in it, around the window of the style. */

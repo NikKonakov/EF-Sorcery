@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import org.junit.jupiter.api.Test;
 
 /** The look ahead before a Black Flash: early enough to be seen, late enough to be true. */
@@ -28,6 +31,20 @@ class FlashForesightTest {
             }
             assertTrue(asked >= 3, "asked " + asked + " times");
         }
+    }
+
+    private static boolean isPromised(SpecialMove move, FightingStyle style, int lockTicksLeft) {
+        return FlashForesight.isPromised(FlashView.of(1.0F, lockTicksLeft, 160, 1000L), 1000L, move, style, SpecialPhases::defaults);
+    }
+
+    @Test
+    void theFrameStaysAwayWhenTheLockIsOverBeforeTheBlow() {
+        assertTrue(isPromised(SpecialMove.FINAL_BLOW, FightingStyle.STEP_IN, 60));
+        assertFalse(isPromised(SpecialMove.FINAL_BLOW, FightingStyle.STEP_IN, 40), "he winds up for two seconds");
+        assertTrue(isPromised(SpecialMove.LIVER_BLOW, FightingStyle.STEP_IN, 40), "a quick one still comes in time");
+        assertTrue(isPromised(SpecialMove.COUNTER_BARRAGE, FightingStyle.STEP_IN, 5), "here the enemy says when");
+        assertFalse(isPromised(SpecialMove.COUNTER_BARRAGE, FightingStyle.STEP_IN, 0));
+        assertFalse(isPromised(SpecialMove.KNEE_UP, FightingStyle.STEP_IN, 160), "never one");
     }
 
     @Test

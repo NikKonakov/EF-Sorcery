@@ -1,5 +1,11 @@
 package com.sorcery.epicfightsorcery.flash;
 
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.SpecialPhases;
+import java.util.function.Function;
+
 /**
  * When the game looks ahead for a Black Flash, and for how long the feet of the enemy stand then: plain arithmetic for
  * {@code special/FlashCheck}.
@@ -25,6 +31,23 @@ public final class FlashForesight {
     /** Is this the time to look whether somebody is there? @param seconds real seconds until the blow can land */
     public static boolean asks(float seconds) {
         return seconds <= EARLIEST + HAIR && seconds >= LATEST - HAIR;
+    }
+
+    /**
+     * For the screen of a player whose energy is there: would this special be a Black Flash if he pressed now? What stands on the screen has to be true when the
+     * blow lands, and a heavy one lands long after the press.
+     *
+     * @param flash   his gauge as his own game knows it
+     * @param lengths how long the phases of a special last
+     */
+    public static boolean isPromised(FlashView flash, long now, SpecialMove move, FightingStyle style, Function<SpecialPhases, Lengths> lengths) {
+        return FlashMove.canDeliver(move, style) && flash.isLocked(now + ticks(untilItHasLanded(move, lengths)));
+    }
+
+    /** Seconds from the press until the blow that can be one has landed, at the latest. 0 for a stance: there the enemy says when. */
+    private static float untilItHasLanded(SpecialMove move, Function<SpecialPhases, Lengths> lengths) {
+        Lengths his = lengths.apply(move.phases());
+        return move.waitsForABlow() ? 0.0F : his.windUp() + his.attack();
     }
 
     /** Whole ticks until the blow. */
