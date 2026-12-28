@@ -23,6 +23,8 @@ final class BurningName {
 
     private final Font font;
     private final String before;
+    /** Null for one that stays as it is with Focus: then this is only its fire of the Zone. */
+    @Nullable
     private final String after;
     @Nullable
     private final BurningWord word;
@@ -35,15 +37,16 @@ final class BurningName {
     private final int[][] zonePictures = new int[BurningWord.ROUND + 1][];
 
     /**
+     * @param after            null when nothing changes with Focus
      * @param changesInTheZone without Focus it is another move in the Zone
      * @param seed             another number for every name of the page
      */
-    BurningName(Font font, Optional<FontLetters> letters, String before, String after, boolean changesInTheZone, long seed) {
+    BurningName(Font font, Optional<FontLetters> letters, String before, @Nullable String after, boolean changesInTheZone, long seed) {
         this.font = font;
         this.before = before;
         this.after = after;
         // The widths agree only when the game writes with the same letters.
-        this.word = letters.filter(known -> agree(font, known, before) && agree(font, known, after))
+        this.word = letters.filter(known -> after != null && agree(font, known, before) && agree(font, known, after))
             .map(known -> new BurningWord(known.write(before), known.write(after), BookColors.TEXT & 0xFFFFFF, BurningWord.Fire.FOCUS, seed)).orElse(null);
         this.inTheZone = letters.filter(known -> changesInTheZone && agree(font, known, before))
             .map(known -> new BurningWord(known.write(before), known.write(before), BookColors.TEXT & 0xFFFFFF, BurningWord.Fire.ZONE, seed)).orElse(null);
@@ -76,8 +79,11 @@ final class BurningName {
     /** @param still the picture that stands still in place of the fire */
     void draw(GuiGraphics graphics, int x, int y, FocusShown focus, boolean still) {
         boolean isShown = focus.isShown(still);
-        if (this.inTheZone != null && !isShown && (still || focus.change() == 0)) {
+        if (this.inTheZone != null && !isShown && (still || focus.change() == 0 || this.after == null)) {
             this.draw(graphics, this.inTheZone, this.zonePicture(still ? BurningWord.ROUND : focus.age()), x, y);
+            return;
+        }
+        if (this.after == null) {
             return;
         }
         if (this.word == null || !isShown && (still || focus.change() == 0)) {

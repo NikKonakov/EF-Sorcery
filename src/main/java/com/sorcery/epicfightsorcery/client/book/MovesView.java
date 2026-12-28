@@ -121,6 +121,8 @@ final class MovesView {
     private final boolean flashIsOpen;
     /** The specials that become something else with Focus, with the names that turn. */
     private final Map<SpecialMove, BurningName> withFocus = new EnumMap<>(SpecialMove.class);
+    /** Those that are another move in the Zone and stay as they are with Focus: only their fire. */
+    private final Map<SpecialMove, BurningName> onlyInTheZone = new EnumMap<>(SpecialMove.class);
     private final int left;
     private final int top;
     /** Filled anew by every drawing. The first one under the cursor counts. */
@@ -143,6 +145,8 @@ final class MovesView {
         this.columns.stream().flatMap(List::stream).flatMap(section -> section.moves().stream()).filter(move -> !move.isHit() && Strengthened.changes(move.special()))
             .forEach(move -> this.withFocus.put(move.special(), new BurningName(font, letters, Component.translatable(move.line().nameKey()).getString(),
                 Component.translatable(move.line().focusNameKey()).getString(), this.changesInTheZone(move), move.special().ordinal())));
+        this.columns.stream().flatMap(List::stream).flatMap(section -> section.moves().stream()).filter(move -> this.changesInTheZone(move) && !this.withFocus.containsKey(move.special()))
+            .forEach(move -> this.onlyInTheZone.put(move.special(), new BurningName(font, letters, Component.translatable(move.line().nameKey()).getString(), null, true, move.special().ordinal())));
         this.left = left;
         this.top = top;
     }
@@ -263,10 +267,11 @@ final class MovesView {
         }
     }
 
-    /** The name of a special that turns with Focus. */
+    /** The name of a special that turns with Focus, or only the fire above one that does not. */
     private void drawName(GuiGraphics graphics, GuideMove move, int x, int y) {
-        if (this.withFocus.containsKey(move.special())) {
-            this.withFocus.get(move.special()).draw(graphics, x + TEXT_X, y, this.focus, isStill());
+        BurningName name = this.withFocus.getOrDefault(move.special(), this.onlyInTheZone.get(move.special()));
+        if (name != null && !move.isHit()) {
+            name.draw(graphics, x + TEXT_X, y, this.focus, isStill());
         }
     }
 
