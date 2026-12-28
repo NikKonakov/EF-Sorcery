@@ -48,6 +48,12 @@ class FlashForesightTest {
     }
 
     @Test
+    void theLastHitOfTheSeriesIsPromisedAsLongAsTheGaugeIsFull() {
+        assertTrue(isPromised(null, FightingStyle.STEP_IN, 5), "it has no key of its own: the list has it beside the specials");
+        assertFalse(isPromised(null, FightingStyle.STEP_IN, 0));
+    }
+
+    @Test
     void thePushOffIsPromisedForTheLongRushThatFollowsIt() {
         assertTrue(isPromised(SpecialMove.CHASE_OFF, FightingStyle.FOLDING, 60));
         assertFalse(isPromised(SpecialMove.CHASE_OFF, FightingStyle.FOLDING, 30), "the flip and the rush take longer than the kick");

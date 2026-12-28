@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.fist.PhaseClock.Lengths;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import java.util.function.Function;
+import javax.annotation.Nullable;
 
 /**
  * When the game looks ahead for a Black Flash, and for how long the feet of the enemy stand then: plain arithmetic for
@@ -38,10 +39,11 @@ public final class FlashForesight {
      * blow lands, and a heavy one lands long after the press.
      *
      * @param flash   his gauge as his own game knows it
+     * @param move    null for the last hit of his series, which comes when the series has got there
      * @param lengths how long the phases of a special last
      */
-    public static boolean isPromised(FlashView flash, long now, SpecialMove move, FightingStyle style, Function<SpecialPhases, Lengths> lengths) {
-        return FlashMove.leadsToOne(move, style) && flash.isLocked(now + ticks(untilItHasLanded(move, lengths)));
+    public static boolean isPromised(FlashView flash, long now, @Nullable SpecialMove move, FightingStyle style, Function<SpecialPhases, Lengths> lengths) {
+        return move == null ? flash.isLocked(now) : FlashMove.leadsToOne(move, style) && flash.isLocked(now + ticks(untilItHasLanded(move, lengths)));
     }
 
     /** Seconds from the press until the blow that can be one has landed, at the latest. 0 for a stance: there the enemy says when. */

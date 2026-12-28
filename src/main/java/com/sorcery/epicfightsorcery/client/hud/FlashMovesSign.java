@@ -9,12 +9,15 @@ import com.sorcery.epicfightsorcery.client.ui.FlashSign;
 import com.sorcery.epicfightsorcery.client.ui.UiBuilder;
 import com.sorcery.epicfightsorcery.client.ui.UiPlace;
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
+import com.sorcery.epicfightsorcery.flash.FlashForesight;
 import com.sorcery.epicfightsorcery.flash.FlashMove;
 import com.sorcery.epicfightsorcery.special.ChaseRules;
+import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialPress;
@@ -47,7 +50,8 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  * sign beside the gauge and replaces nothing of it.
  * <p>
  * Each of them needs Focus, but for the answers out of a stance. A line whose move has too little of it is dark, its mark too, and as long as
- * that is so for every special that needs it a line over them says what is missing: the gauge runs down meanwhile.
+ * that is so for every special that needs it a line over them says what is missing: the gauge runs down meanwhile. Dark too is the line of a move
+ * whose blow would land only after the gauge is over.
  * <p>
  * In the Zone the Brawler's glide has a line of its own over them, lit while he runs and the key gives it, and that line is there also before the next
  * Black Flash is ready: nothing on the screen had said that the key gives another move there.
@@ -184,6 +188,19 @@ public final class FlashMovesSign {
         return player != null && FlashReady.hasFocusFor(player, move);
     }
 
+    /**
+     * With enough Focus a press now would make this one a Black Flash. The slot of the specials asks the same for its frame ({@link FlashForesight#isPromised}). While
+     * he is in a special only the Focus counts: that one was pressed in time.
+     */
+    private static boolean isReady(@Nullable SpecialMove move, @Nullable LocalPlayerPatch patch) {
+        if (patch == null || !hasFocusFor(move)) {
+            return false;
+        }
+        LocalPlayer player = patch.getOriginal();
+        return patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof SpecialAnimation
+            || FlashForesight.isPromised(SorceryPlayers.view(player).flash(), player.level().getGameTime(), move, style(), SorceryConfig.SPECIAL::lengths);
+    }
+
     /** As wide as its widest line of a name, and no wider than its share of the picture. */
     private static UiSize size(UiSize screen) {
         Font font = Minecraft.getInstance().font;
@@ -215,7 +232,7 @@ public final class FlashMovesSign {
             Row row = rows.get(i);
             List<FormattedCharSequence> lines = font.split(row.name(), room);
             int height = heightOf(lines.size(), font);
-            boolean ready = sample || row.isNotice() || (isOfTheZone(row.move()) ? patch != null && !FlashReady.isStrengthenedNow(patch.getOriginal(), row.move()) : hasFocusFor(moveOf(row, patch)));
+            boolean ready = sample || row.isNotice() || (isOfTheZone(row.move()) ? patch != null && !FlashReady.isStrengthenedNow(patch.getOriginal(), row.move()) : isReady(moveOf(row, patch), patch));
             boolean lit = sample ? i == 0 : ready && !row.isNotice() && patch != null && isLit(row, patch);
             if (lit) {
                 graphics.fill(0, top, size.width(), top + height, GROUND);
