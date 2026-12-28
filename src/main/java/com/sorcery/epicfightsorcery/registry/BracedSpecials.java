@@ -7,6 +7,7 @@ import static com.sorcery.epicfightsorcery.registry.SpecialParts.charge;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.endsTurned;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.fist;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.foot;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.stopsAtEdges;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.strike;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.struck;
 
@@ -15,6 +16,7 @@ import com.sorcery.epicfightsorcery.fist.HitSplash;
 import com.sorcery.epicfightsorcery.fist.RunUp;
 import com.sorcery.epicfightsorcery.fist.StruckPicture;
 import com.sorcery.epicfightsorcery.special.AirDrop;
+import com.sorcery.epicfightsorcery.special.ChargeAheadAnimation;
 import com.sorcery.epicfightsorcery.special.Lariat;
 import com.sorcery.epicfightsorcery.special.LariatRules;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
@@ -27,6 +29,8 @@ import com.sorcery.epicfightsorcery.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.special.SpecialTiming;
 import com.sorcery.epicfightsorcery.special.TurnRound;
 import com.sorcery.epicfightsorcery.special.Untouchable;
+import com.sorcery.epicfightsorcery.special.ZoneRoller;
+import com.sorcery.epicfightsorcery.special.ZoneRollerRules;
 import java.util.List;
 import javax.annotation.Nullable;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -95,6 +99,31 @@ public final class BracedSpecials {
 
     /** The shoulder and the upper arm: the joint is the shoulder, and the arm hangs down along the body when he shoves. */
     private static final Collider SHOULDER = new MultiOBBCollider(3, 0.45D, 0.45D, 0.45D, 0.0D, 0.1D, 0.0D);
+
+    /** In {@link SorcerySpecials#ZONE_ROLLER}: blocks to the middle of whoever stops him. In the blow: where that one stands when the fists arrive. */
+    private static final float ROLLER_STANDS_OFF = 1.45F;
+    private static final float ROLLER_STRIKES_FROM = 1.15F;
+    private static final float ROLLER_HIT_WINDOW = 0.030F;
+
+    /** In the Zone in place of the dropkick: he stamps, goes down behind the shoulder and runs, through everybody but those who stop him ({@code special/ZoneRoller}). */
+    static ChargeAheadAnimation zoneRoller(AnimationAccessor<ChargeAheadAnimation> clip) {
+        ChargeAheadAnimation run = new ChargeAheadAnimation(RUNNING_BLEND, clip, SpecialPhases.ZONE_ROLLER, ZoneRollerRules.STANCE, ZoneRollerRules.ENDS);
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.runsInTheZone(ZoneRollerRules.WAY, SorceryConfig.STRENGTHENED.zoneRollerBlocks, ROLLER_STANDS_OFF,
+            other -> !ZoneRoller.letsHimThrough(other));
+        run.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        return run;
+    }
+
+    /** His foot stops him, the heap runs on a little, he sits back, and both fists come out of the legs and the hips. */
+    static SpecialAnimation zoneRollerBlow(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.ZONE_ROLLER, ZoneRollerRules.HITS + ROLLER_HIT_WINDOW, 0.840F, 1.700F);
+        return stopsAtEdges(new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.ZONE_ROLLER), SpecialAims::strikeTheHeap,
+            strike(timing, 0.0F, 0.0F, ZoneRollerRules.HITS - ROLLER_HIT_WINDOW, fist(body().toolR), fist(body().toolL))
+                .addProperty(AttackPhaseProperty.SWING_SOUND, SorcerySounds.SWING_MASSIVE_HEAVY.get())),
+            SpecialPaths.endsInFront(ZoneRollerRules.HITS, ROLLER_STRIKES_FROM));
+    }
 
     /** Goes on from the picture in which he is down on his fists: he sinks, steps and tears upward. */
     static SpecialAnimation groundWave(AnimationAccessor<SpecialAnimation> clip) {

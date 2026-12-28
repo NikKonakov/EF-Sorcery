@@ -25,9 +25,9 @@ class FlashMoveTest {
     void threeStylesHaveAMoveForEachSituation() {
         for (FightingStyle style : List.of(FightingStyle.STEP_IN, FightingStyle.BRACED, FightingStyle.FOLDING)) {
             List<FlashMove> moves = FlashMove.of(style);
-            // The Brawler's stance has two answers, one to a blow and one to a shot, and in the Zone he has the glide.
+            // The Brawler's stance has two answers, one to a blow and one to a shot, and each of the three has one of the Zone.
             assertEquals(List.of(Situation.SERIES, Situation.DEFENCE, Situation.SIGNATURE), moves.stream().map(FlashMove::situation).distinct().toList(), style.name());
-            assertEquals(style == FightingStyle.STEP_IN ? 5 : style == FightingStyle.FOLDING ? 4 : 3, moves.size(), style.name());
+            assertEquals(style == FightingStyle.STEP_IN ? 5 : 4, moves.size(), style.name());
         }
     }
 
@@ -41,9 +41,9 @@ class FlashMoveTest {
         assertEquals(List.of(FlashMove.LIVER_BLOW, FlashMove.COUNTER_BARRAGE, FlashMove.COUNTER_SHOT, FlashMove.FINAL_BLOW, FlashMove.ZONE_GLIDE), FlashMove.of(FightingStyle.STEP_IN));
     }
 
-    private static final Set<FlashMove> NOT_IN_THE_GUIDE = EnumSet.of(FlashMove.COUNTER_SHOT, FlashMove.ZONE_GLIDE, FlashMove.ZONE_SHADOW);
+    private static final Set<FlashMove> NOT_IN_THE_GUIDE = EnumSet.of(FlashMove.COUNTER_SHOT, FlashMove.ZONE_GLIDE, FlashMove.ZONE_SHADOW, FlashMove.ZONE_ROLLER);
 
-    /** The guide in the book marks them: every one of the twelve has a line there. The answer stance strikes the blows of Return Blow, the answer to a shot shares the line of Counter Barrage, and the two of the Zone are the Slide and the leap everywhere else. */
+    /** The guide in the book marks them: every one of the twelve has a line there. The answer stance strikes the blows of Return Blow, the answer to a shot shares the line of Counter Barrage, and those of the Zone are the specials out of a run everywhere else. */
     @Test
     void everyOneOfThemStandsMarkedInTheGuide() {
         for (FightingStyle style : FightingStyle.values()) {
@@ -106,6 +106,7 @@ class FlashMoveTest {
         assertEquals(Type.EXTENDER, FlashMove.KICK_FROM_BEHIND.type());
         assertEquals(Type.ENDER, FlashMove.LONG_RUSH.type());
         assertEquals(Type.ENDER, FlashMove.ZONE_SHADOW.type());
+        assertEquals(Type.ENDER, FlashMove.ZONE_ROLLER.type());
     }
 
     @Test

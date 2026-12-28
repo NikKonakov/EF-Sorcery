@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.combat.Pushes;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import java.util.List;
+import java.util.function.IntToDoubleFunction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
@@ -35,15 +36,25 @@ final class Ramming {
 
     /** One tick of the way together. */
     static void carry(ServerPlayerPatch patch, SpecialCast cast) {
+        keepAhead(patch, cast, place -> AHEAD);
+    }
+
+    /**
+     * The same for a heap of them ({@link ZoneRoller}).
+     *
+     * @param blocks from the player's middle to that of the one with this place among those he takes along, counted from 0
+     */
+    static void keepAhead(ServerPlayerPatch patch, SpecialCast cast, IntToDoubleFunction blocks) {
         Vec3 ahead = SpecialPaths.ahead(patch.getYRot());
         Vec3 step = cast.lastPlace == null ? Vec3.ZERO : patch.getOriginal().position().subtract(cast.lastPlace);
         double lead = Mth.clamp((step.x * ahead.x + step.z * ahead.z) * LEAD_TICKS, 0.0, MOST_LEAD);
-        for (LivingEntity enemy : cast.carried) {
+        for (int place = 0; place < cast.carried.size(); place++) {
+            LivingEntity enemy = cast.carried.get(place);
             if (!enemy.isAlive() || enemy.level() != patch.getOriginal().level()) {
                 continue;
             }
             Vec3 to = enemy.position().subtract(patch.getOriginal().position());
-            double missing = AHEAD + lead - (to.x * ahead.x + to.z * ahead.z);
+            double missing = blocks.applyAsDouble(place) + lead - (to.x * ahead.x + to.z * ahead.z);
             if (missing > 0.0 && missing < LOST) {
                 enemy.move(MoverType.SELF, ahead.scale(missing));
                 // Tells the players around in this tick; the game would wait up to three.

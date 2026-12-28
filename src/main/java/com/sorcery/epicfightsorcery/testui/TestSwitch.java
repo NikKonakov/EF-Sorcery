@@ -147,7 +147,7 @@ public enum TestSwitch {
     SOFT_LANDING("softlanding", "Soft landing", "The height of your own cursed jump does not hurt when you come down. A fall to a lower place still does. Off: it hurts as any fall",
         CursedJumpFall::isOn, CursedJumpFall::turnForTest, CursedJumpFall::isTurnedForTest),
     ZONE_ATTACKS("glide", "Zone attacks", "In the Zone, without Focus, the special out of a run is another one in every style, and its blow is the next Black Flash when that is ready. "
-        + "Brawler: a stance and a long glide. Trickster: he picks one enemy, is gone and strikes in front of him. "
+        + "Brawler: a stance and a long glide. Trickster: he picks one enemy, is gone and strikes in front of him. Powerhouse: he pushes all he meets ahead of him and throws them with both fists. "
         + "With Focus, or off: the special of everywhere",
         player -> !ZoneForm.isOffForTest(player), ZoneForm::toggleForTest, ZoneForm::isOffForTest),
     ZONE_WAITS("glidezone", "Zone waits in the stance", "While he charges for his special of the Zone, that loses no time. A stance that is broken off gives nothing. Off: the time runs",

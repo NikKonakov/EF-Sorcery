@@ -49,7 +49,7 @@ class StyleStrengthsTest {
     @Test
     void everyBlowBelongsToAMove() {
         Set<SpecialHit> left = EnumSet.of(SpecialHit.CHASE_RUSH, SpecialHit.DROPKICK_CHASE, SpecialHit.ELBOW_STOMP,
-                SpecialHit.AIR_KICK_FISTS, SpecialHit.COUNTER_SHOT, SpecialHit.ZONE_GLIDE, SpecialHit.ZONE_SHADOW,
+                SpecialHit.AIR_KICK_FISTS, SpecialHit.COUNTER_SHOT, SpecialHit.ZONE_GLIDE, SpecialHit.ZONE_SHADOW, SpecialHit.ZONE_ROLLER,
                 SpecialHit.KNEE_HOOK, SpecialHit.KNEE_FIST_DOWN, SpecialHit.KNEE_CHIN);
         List<SpecialHit> counted = Arrays.stream(SpecialMove.values()).flatMap(move -> move.hits().stream()).toList();
         for (SpecialHit hit : SpecialHit.values()) {

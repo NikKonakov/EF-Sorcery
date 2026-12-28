@@ -12,7 +12,9 @@ public enum ZoneMove {
     /** The Brawler: a stance, a glide that the player steers, a fist ({@link ZoneGlide}). */
     GLIDE("zone_glide", FightingStyle.STEP_IN, SpecialMove.SLIDE, SpecialPhases.ZONE_GLIDE, 0.35F, false),
     /** The Trickster: he picks one, is gone and strikes right in front of that one ({@link ZoneShadow}). */
-    SHADOW("zone_shadow", FightingStyle.FOLDING, SpecialMove.CHASE_START, SpecialPhases.ZONE_SHADOW, 0.70F, true);
+    SHADOW("zone_shadow", FightingStyle.FOLDING, SpecialMove.CHASE_START, SpecialPhases.ZONE_SHADOW, 0.70F, true),
+    /** The Powerhouse: the shoulder first, everybody he meets goes along, and both fists throw the heap apart ({@link ZoneRoller}). */
+    ROLLER("zone_roller", FightingStyle.BRACED, SpecialMove.DROPKICK, SpecialPhases.ZONE_ROLLER, 0.55F, false);
 
     private final String id;
     private final FightingStyle style;

@@ -39,6 +39,7 @@ public final class StrengthenedConfig {
     public final ModConfigSpec.DoubleValue topFindsBlocks;
     public final ModConfigSpec.DoubleValue longLeapBlocks;
     public final ModConfigSpec.DoubleValue zoneShadowBlocks;
+    public final ModConfigSpec.DoubleValue zoneRollerBlocks;
     public final ModConfigSpec.DoubleValue farStompBlocks;
     public final ModConfigSpec.DoubleValue farStompHopBlocks;
     public final ModConfigSpec.BooleanValue leapsGoOn;
@@ -147,6 +148,9 @@ public final class StrengthenedConfig {
             .comment("The Trickster's special out of a run in the Zone: he picks one enemy who is no further away than this, charges, is gone and strikes right in front of",
                 "him. With nobody there he leaps as outside the Zone.")
             .defineInRange("zoneShadowBlocks", 16.0, 4.0, 24.0));
+        zoneRollerBlocks = file.track(builder
+            .comment("The Powerhouse's special out of a run in the Zone: he runs so far behind his shoulder, always in the same time, and pushes everybody he meets ahead of him.")
+            .defineInRange("zoneRollerBlocks", 6.0, 3.0, 16.0));
         farStompBlocks = file.track(builder
             .comment("The Trickster's Ground Stomp: he comes down where he looks, no further away than this.")
             .defineInRange("farStompBlocks", 6.0, 2.0, 12.0));

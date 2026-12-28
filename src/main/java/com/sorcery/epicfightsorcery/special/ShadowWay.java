@@ -49,7 +49,8 @@ public final class ShadowWay {
             .or(() -> there.stream().filter(other -> flat(mover, other).normalize().dot(ahead) >= AHEAD).min(nearest));
     }
 
-    private static boolean mayBeHurt(LivingEntity mover, LivingEntity other) {
+    /** Another player who is no team mate and can be hurt at all, and every other living thing. Both sides. */
+    static boolean mayBeHurt(LivingEntity mover, LivingEntity other) {
         return !(other instanceof Player rival) || !rival.isCreative() && !rival.isSpectator() && mover instanceof Player player && player.canHarmPlayer(rival);
     }
 

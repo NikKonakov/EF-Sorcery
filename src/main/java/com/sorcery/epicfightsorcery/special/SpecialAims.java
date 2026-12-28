@@ -67,6 +67,9 @@ public final class SpecialAims {
     /** Out of a hop, with nobody to jump on, the floor breaks only so far round the elbow, as a share. */
     private static final double OUT_OF_A_HOP = 0.7;
     private static final double STOMP_AHEAD = 0.4;
+    /** Blocks to the edge of a body in front of the two fists, and to the middle of the last one in the heap. */
+    private static final double HEAP_REACH = 1.8;
+    private static final double HEAP_REACH_TO_THE_LAST = 3.5;
     private static final double HAMMER_AHEAD = 0.85;
     private static final double HEEL_AHEAD = 0.6;
     /** The server may still see a falling player this far above the floor when he is down on his own screen. */
@@ -271,6 +274,28 @@ public final class SpecialAims {
                 SpecialBlows.during(patch, clip.hitOf(phase), SorceryConfig.BALANCE.damage(clip.hitOf(phase)), null, first,
                     () -> hit(patch, clip, phase, other));
             }
+        }
+    }
+
+    /**
+     * Both fists at the end of the Powerhouse's run in the Zone: everybody he has pushed ahead of him, wherever in the heap, every other enemy right there, and whoever
+     * has stopped him. All of them in full. Nobody else is touched.
+     */
+    public static void strikeTheHeap(ServerPlayerPatch patch, SpecialAnimation clip, Phase phase) {
+        SpecialCast cast = castOf(patch);
+        ServerPlayer player = patch.getOriginal();
+        List<LivingEntity> there = inFrontOf(player, player.position(), patch.getYRot(), HEAP_REACH);
+        there.removeIf(other -> !ZoneRoller.isMeantFor(player, cast, other));
+        cast.carried.stream().filter(other -> other.isAlive() && other.level() == player.level() && other.distanceTo(player) <= HEAP_REACH_TO_THE_LAST
+            && !there.contains(other) && player.hasLineOfSight(other)).forEach(there::add);
+        // A golem or a guard gets the Black Flash only when nobody else is there for it.
+        there.sort(Comparator.comparing(other -> ZoneRoller.hasStopped(cast, other)));
+        for (LivingEntity other : there) {
+            // Only the first one gives cursed energy, or a crowd would pay for the next blow.
+            boolean first = cast.target == null || cast.target == other;
+            cast.target = first ? other : cast.target;
+            SpecialBlows.during(patch, clip.hitOf(phase), SorceryConfig.BALANCE.damage(clip.hitOf(phase)), null, first,
+                () -> hit(patch, clip, phase, other));
         }
     }
 

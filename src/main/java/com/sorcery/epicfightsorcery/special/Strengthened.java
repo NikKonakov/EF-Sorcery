@@ -56,7 +56,8 @@ public final class Strengthened {
         ServerPlayer player = patch.getOriginal();
         return move.isLeap() && Chasing.isThereOnlyWithFocus(player) || !isOffForTest(player) && switch (move) {
             case AIR_LARIAT -> PowerhouseForms.jumpsOntoAHead(player);
-            // In the Zone these two are another move without Focus as well, so it has to be known from the start which of the two he wants.
+            // In the Zone these four are another move without Focus as well, so it has to be known from the start which of the two he wants.
+            case FLYING_KICK, DROPKICK -> ZoneForm.changes(patch, move);
             case SLIDE -> ZoneForm.changes(patch, move) || VanishingForms.SprintsThrough.isSomebodyAhead(patch);
             case CHASE_START -> SpecialPress.situation(patch) == SpecialRules.Situation.RUNNING && (ZoneForm.changes(patch, move) || LongLeap.whom(patch).isPresent());
             case CHASE_STOMP -> StompPath.placeHeLooksAt(patch).isPresent();

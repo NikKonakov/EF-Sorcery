@@ -22,6 +22,7 @@ import com.sorcery.epicfightsorcery.special.DrivenDown;
 import com.sorcery.epicfightsorcery.special.FeintAnimation;
 import com.sorcery.epicfightsorcery.special.GlideAnimation;
 import com.sorcery.epicfightsorcery.special.MissAnimation;
+import com.sorcery.epicfightsorcery.special.ChargeAheadAnimation;
 import com.sorcery.epicfightsorcery.special.ShadowStanceAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
@@ -264,6 +265,9 @@ public final class SorcerySpecials {
     /** In the Zone with the next Black Flash ready ({@code special/ZoneGlide}): the stance and the glide, and its blow. */
     public static AnimationAccessor<GlideAnimation> ZONE_GLIDE;
     public static AnimationAccessor<SpecialAnimation> ZONE_BLOW;
+    /** The Powerhouse's in the Zone ({@code special/ZoneRoller}): the stance and the run behind the shoulder, and both fists. */
+    public static AnimationAccessor<ChargeAheadAnimation> ZONE_ROLLER;
+    public static AnimationAccessor<SpecialAnimation> ZONE_ROLLER_BLOW;
     /** The Trickster's in the Zone ({@code special/ZoneShadow}): the stance, the way on which he is gone, and his blow. */
     public static AnimationAccessor<ShadowStanceAnimation> ZONE_SHADOW;
     public static AnimationAccessor<ActionAnimation> ZONE_SHADOW_GONE;
@@ -628,6 +632,10 @@ public final class SorcerySpecials {
         // --- Step-in, out of a run in the Zone ---
         ZONE_GLIDE = builder.nextAccessor("biped/skill/compact_b_zone_glide", StepInSpecials::zoneGlide);
         ZONE_BLOW = builder.nextAccessor("biped/skill/compact_b_zone_blow", StepInSpecials::zoneBlow);
+
+        // --- Braced, out of a run in the Zone ---
+        ZONE_ROLLER = builder.nextAccessor("biped/skill/planted_b_zone_roller", BracedSpecials::zoneRoller);
+        ZONE_ROLLER_BLOW = builder.nextAccessor("biped/skill/planted_b_zone_roller_blow", BracedSpecials::zoneRollerBlow);
 
         // --- Folding, out of a run in the Zone ---
         ZONE_SHADOW = builder.nextAccessor("biped/skill/chase_b_zone_shadow", FoldingSpecials::zoneShadow);

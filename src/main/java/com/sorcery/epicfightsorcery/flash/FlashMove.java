@@ -14,7 +14,7 @@ import java.util.Optional;
  * the situation, the longer the Zone it opens ({@link ZoneModel#openTicks}). That difference is what keeps the quick move
  * from being the best one.
  * <p>
- * Every one of them is a single blow into one body. Blows for a crowd and ways out are not among them. Of a move with several
+ * Every one of them but {@link #ZONE_ROLLER} is a single blow into one body. Other blows for a crowd and ways out are not among them. Of a move with several
  * blows the last one is named here.
  * <p>
  * Each has a type as well, by what the move is for in a fight, and the Black Flash keeps to it ({@link FlashStrike}): a
@@ -49,6 +49,11 @@ public enum FlashMove {
     BRACE_ANSWER(SpecialHit.BRACE_ANSWER, Situation.DEFENCE, Type.STARTER),
     /** Powerhouse, out of a run: both soles into one body. */
     DROPKICK(SpecialHit.DROPKICK, Situation.SIGNATURE, Type.STARTER),
+    /**
+     * Powerhouse, out of a run, only in the Zone (the author, Dec 28): he pushes everybody he meets ahead of him, and both fists throw the heap apart. The only one
+     * whose blow meets a crowd; the Black Flash goes into the nearest of them.
+     */
+    ZONE_ROLLER(SpecialHit.ZONE_ROLLER, Situation.SIGNATURE, Type.ENDER),
     /** Trickster, the end of his series. */
     HEADBUTT(SpecialHit.CHASE_HEADBUTT, Situation.SERIES, Type.ENDER),
     /** Trickster, after a side dodge or a hit with a side key: round the enemy and into his back. */

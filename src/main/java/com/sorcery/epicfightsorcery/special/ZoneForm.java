@@ -38,6 +38,12 @@ public abstract class ZoneForm extends StrengthenedForm {
     /** Testers without these moves. */
     private static final Testers OFF_FOR_TEST = new Testers();
 
+    /** Blocks since the last tick; less, for so many ticks in a row, and something holds him up. With a slow connection a tick or two bring nothing. */
+    private static final double MOVES = 0.05;
+    private static final int HELD_UP_TICKS = 4;
+    /** So long at most the server waits for his own client, which moves him, to set out. */
+    private static final int SETS_OUT_TICKS = 10;
+
     private final ZoneMove move;
     private final AnimationAccessor<? extends ZoneStanceAnimation> stance;
 
@@ -45,6 +51,9 @@ public abstract class ZoneForm extends StrengthenedForm {
     boolean stands = true;
     private boolean theZoneWaits;
     private int stoodTicks;
+    private int stillTicks;
+    private int waysTicks;
+    private boolean hasMoved;
 
     ZoneForm(ZoneMove move, AnimationAccessor<? extends ZoneStanceAnimation> stance) {
         this.move = move;
@@ -60,6 +69,7 @@ public abstract class ZoneForm extends StrengthenedForm {
         return switch (move) {
             case GLIDE -> new ZoneGlide();
             case SHADOW -> new ZoneShadow();
+            case ROLLER -> new ZoneRoller();
         };
     }
 
@@ -169,6 +179,15 @@ public abstract class ZoneForm extends StrengthenedForm {
 
     /** Every tick of it. */
     abstract void goesOn(ServerPlayerPatch patch, SpecialCast cast, float time);
+
+    /** On his way, asked once a tick: is he held up by a wall, an edge or something else that does not let him through? */
+    final boolean isHeldUp(ServerPlayer player, SpecialCast cast) {
+        boolean still = cast.lastPlace != null && player.position().subtract(cast.lastPlace).horizontalDistance() < MOVES;
+        hasMoved |= !still;
+        // With a slow connection he stands in his stance for a while after the server has let him go.
+        stillTicks = still && (hasMoved || ++waysTicks > SETS_OUT_TICKS) ? stillTicks + 1 : 0;
+        return stillTicks >= HELD_UP_TICKS;
+    }
 
     /** He has stood: from here on the Zone's clock runs again, and it has cost him nothing. */
     final void hasStood(ServerPlayer player) {
