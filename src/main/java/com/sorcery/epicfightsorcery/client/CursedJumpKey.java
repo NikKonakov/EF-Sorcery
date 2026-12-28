@@ -20,8 +20,8 @@ import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerP
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 
 /**
- * Client-only entry point for the cursed jump ({@code energy/CursedJump}): while the skill key is on, the jump key is held back until it is clear whether it is a tap
- * or a charge ({@link JumpKeyState}), and the server hears of the charge. In the air a press is a push off it ({@code energy/AirPushes}). Without the skill key the jump is the game's own, in the same tick as ever.
+ * Client-only entry point for the cursed jump ({@code energy/CursedJump}): when both keys go down, the jump key is held back until it is clear whether it is a tap
+ * or a charge ({@link JumpKeyState}), and the server hears of the charge. In the air a press is a push off it ({@code energy/AirPushes}). A jump key that goes down alone on the ground is the game's own, in the same tick as ever.
  */
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
 public final class CursedJumpKey {
@@ -52,7 +52,8 @@ public final class CursedJumpKey {
         Input input = event.getInput();
         // The key itself: while he charges Epic Fight takes the jump out of the input, and that is not a key that came up.
         boolean down = Minecraft.getInstance().options.keyJump.isDown();
-        switch (KEY.tick(down, SkillKeyClient.isOn(player), CursedJump.couldBegin(patch) && !CursedJump.isAtAnEdge(player), CursedJump.couldPush(patch, sinceHisJump < THE_SERVER_ANSWERS))) {
+        boolean skill = SkillKeyClient.isOn(player);
+        switch (KEY.tick(down, skill, CursedJump.couldBegin(patch) && !CursedJump.isAtAnEdge(player), CursedJump.couldPush(patch, skill, sinceHisJump < THE_SERVER_ANSWERS))) {
             case AS_PRESSED -> {
             }
             case HOLD_BACK -> input.jumping = false;

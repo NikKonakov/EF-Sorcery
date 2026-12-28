@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
 import com.sorcery.epicfightsorcery.sound.EnergyVoice;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
@@ -21,7 +22,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * Pushes off the air, a part of the {@link CursedJump} (the author, Dec 27: like the double jump, but no somersault; he "pushes off the air and prolongs his flight", as
- * in One Piece, to come over a small canyon in more than one jump). In the air, after a jump of his own, the jump key with the skill key is one push: first with the
+ * in One Piece, to come over a small canyon in more than one jump). In the air, after a jump of his own, the jump key with the skill key is one push, and once he
+ * is in the body of a cursed jump or of a push the jump key alone ({@link StartedSkills}): first with the
  * right leg, then with the left. Each lifts him as high as a plain jump and costs energy, and it helps him towards where he steers.
  * <p>
  * They only carry him further: no push strikes, protects or takes the harm of a fall ({@link CursedJumpFall}).
@@ -35,6 +37,8 @@ public final class AirPushes {
     /** The push is quieter and higher than that of any charge. */
     private static final float QUIET = 0.2F;
     private static final float HIGH = 1.4F;
+    /** So many ticks before he lands a press of the jump key is meant for the next jump. */
+    private static final int JUMPS_ON = 5;
 
     /** Called by {@link CursedJump#register}. */
     static void register() {
@@ -75,13 +79,46 @@ public final class AirPushes {
     }
 
     /**
-     * Server. How many he could really make now: in the air, free, with the skill key on and the energy for one. The server takes everything for a jump that carries him
+     * Both sides. Whoever presses the jump key so shortly before he lands wants to jump on: that is no push, unless he has the skill key on.
+     */
+    static boolean isAboutToLand(Player player) {
+        Vec3 goes = player.getKnownMovement();
+        double speed = goes.y;
+        Vec3 ahead = new Vec3(goes.x, 0.0, goes.z);
+        AABB body = player.getBoundingBox();
+        for (int tick = 0; tick < JUMPS_ON; tick++) {
+            // Over a gap the floor he comes down on is not under him yet. A wall stops him, and is no floor.
+            ahead = isFree(player, body.move(ahead)) ? ahead : Vec3.ZERO;
+            body = body.move(ahead);
+            speed = CursedJumpRules.nextTick(speed);
+            if (!isFree(player, body.expandTowards(0.0, speed, 0.0))) {
+                if (speed < 0.0) {
+                    return true;
+                }
+                speed = 0.0;
+            }
+            body = body.move(0.0, speed, 0.0);
+        }
+        return false;
+    }
+
+    private static boolean isFree(Player player, AABB body) {
+        return player.level().noCollision(player, body);
+    }
+
+    /**
+     * Server. How many he could really make now: in the air, free, asking for them, and with the energy for one. The server takes everything for a jump that carries him
      * off the ground upwards, so a bounce off slime gives them too; a blow that hurts does not ({@link AirPushState}).
      */
     static int left(ServerPlayer player, CursedJumpState state) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-        return patch == null || player.onGround() || !SkillKey.isOn(player) || !CursedJump.isFree(patch) || !EnergySkill.CURSED_JUMP.has(player) || !isOn(player) || !CursedEnergy.canPay(player, price()) ? 0
+        return patch == null || player.onGround() || !asks(player, state, patch) || !CursedJump.isFree(patch) || !EnergySkill.CURSED_JUMP.has(player) || !isOn(player) || !CursedEnergy.canPay(player, price()) ? 0
             : state.pushes().left(most());
+    }
+
+    private static boolean asks(ServerPlayer player, CursedJumpState state, ServerPlayerPatch patch) {
+        return SkillKey.isOn(player)
+            || StartedSkills.isOn(player) && state.phase() == CursedJumpState.Phase.FLIES && CursedJump.isInTheAir(patch) && !isAboutToLand(player);
     }
 
     /**

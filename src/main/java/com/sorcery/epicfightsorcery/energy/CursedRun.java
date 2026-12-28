@@ -31,12 +31,15 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The cursed sprint, a part of the cursed dash (the author: "you run, you press the strengthening key, you run faster"): whoever runs
- * and holds the skill key is faster for a stretch of way, counted in blocks and not in time (the author: "by the distance, not by the time"). It takes the price of the cursed dash once, at the start. The quick dash and the quick dodges
+ * and holds the skill key for a moment is faster for a stretch of way, counted in blocks and not in time (the author: "by the distance, not by the time"). It takes the price of the cursed dash once, at the start. The quick dash and the quick dodges
  * are there at the same time (the author: no either-or for now); one of them out of a sprint ends it ({@link QuickLegs}).
  * Both begin with the same key while he runs, so the sprint waits a moment: key and dodge key right after it are the dash alone, for one price.
  * <p>
+ * Once it has begun the key may come up ({@link StartedSkills}): it ends with its way, or when he lets the run go, does something else or is hurt. A second press
+ * does not end it, because out of a sprint the key belongs to the next dash or jump.
+ * <p>
  * It is a way over open ground and no way out of a fight: the first blow that hurts him ends it, so does everything he does himself, and it does not begin
- * right after a blow. It protects from nothing. A blow out of it is not a Pierce, although the key is down: one press, one skill. In the Zone it does not come.
+ * right after a blow. It protects from nothing. A blow out of it is not a Pierce, although the key may still be down: one press, one skill. In the Zone it does not come.
  * <p>
  * The speed is an attribute modifier, so every client hears of it from the game and nothing has to be sent; {@link #isRunning} reads it on both sides.
  */
@@ -111,9 +114,10 @@ public final class CursedRun {
         boolean may = isHis(player) && !Zone.isIn(player);
         if (running) {
             state.goesTo(player.getX(), player.getZ());
-            String why = busy ? "he did something else" : !runs ? "he stopped" : !keyOn ? "the key came up" : !may ? "it does not come now" : state.blocksLeft() <= 0.0 ? "that was its way" : null;
+            String why = busy ? "he did something else" : !runs ? "he stopped" : !keyOn && !StartedSkills.isOn(player) ? "the key came up" : !may ? "it does not come now" : state.blocksLeft() <= 0.0 ? "that was its way" : null;
             if (why != null) {
-                if (busy) {
+                // The key pressed anew is another skill, and that blow may pierce.
+                if (busy && state.isStillThatPress()) {
                     BLOW_OUT_OF_IT.put(player, clipOf(patch));
                 }
                 end(player, why);
@@ -194,6 +198,6 @@ public final class CursedRun {
         return isRunning(player) ? "he runs, " + NumberText.oneDecimal((float) state.blocksLeft()) + " blocks to go"
             : rest > 0 ? "rests for " + NumberText.oneDecimal((float) rest / CeTuning.TICKS_PER_SECOND) + " s"
             : Zone.isIn(player) ? "does not come in the Zone"
-            : !EnergySkill.QUICK_LEGS.canPay(player) ? "too little energy" : "ready; run and hold the skill key";
+            : !EnergySkill.QUICK_LEGS.canPay(player) ? "too little energy" : "ready; run and hold the skill key for a moment";
     }
 }

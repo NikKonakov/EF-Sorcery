@@ -21,10 +21,13 @@ import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
@@ -154,6 +157,67 @@ public final class AirPushGameTests {
         leave(patch);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /** After a cursed jump the jump key alone pushes, but not just before he lands. After a plain one the first push asks for the skill key, and the next does not. With the rule off each asks. */
+    @GameTest(template = "empty")
+    public static void inTheBodyOfACursedJumpTheJumpKeyAlonePushes(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (boolean goesOn : new boolean[] {true, false}) {
+            String rule = goesOn ? "" : "switched off: ";
+            ServerPlayerPatch patch = highUp(helper);
+            ServerPlayer player = patch.getOriginal();
+            if (!goesOn) {
+                TestSwitch.STARTED_GO_ON.flip(player);
+            }
+            Vec3 floor = player.position();
+            SkillKey.setHeld(player, false);
+            player.setKnownMovement(new Vec3(0.0, -0.4, 0.0));
+            // The stand-ins stand in the open air.
+            int nearTheFloor = overStone(player, 0);
+            // He crosses the gap: the block he comes down on is not under him yet.
+            player.setKnownMovement(new Vec3(0.3, -0.4, 0.0));
+            int nearTheOtherSide = overStone(player, 1);
+            player.setPos(floor.add(0.0, 6.0, 0.0));
+            int highUp = shown(player);
+            boolean comes = AirPushes.push(player, Vec3.ZERO);
+            player.setKnownMovement(Vec3.ZERO);
+            player.setPos(floor);
+            leave(patch);
+
+            patch = jumped(helper);
+            player = patch.getOriginal();
+            floor = player.position();
+            player.setPos(floor.add(0.0, 6.0, 0.0));
+            SkillKey.setHeld(player, false);
+            int afterAPlainJump = shown(player);
+            SkillKey.setHeld(player, true);
+            boolean first = AirPushes.push(player, Vec3.ZERO);
+            ticks(patch, A_PUSH);
+            SkillKey.setHeld(player, false);
+            boolean second = AirPushes.push(player, Vec3.ZERO);
+            player.setPos(floor);
+            if (!goesOn) {
+                TestSwitch.STARTED_GO_ON.flip(player);
+            }
+            leave(patch);
+            if (nearTheFloor != 0 || nearTheOtherSide != 0 || highUp != (goesOn ? 2 : 0) || comes != goesOn || afterAPlainJump != 0 || !first || second != goesOn) {
+                wrong.add(rule + "near the floor " + nearTheFloor + " are left, just before the other side of a gap " + nearTheOtherSide + ", high up " + highUp + ", one comes " + comes + "; after a plain jump " + afterAPlainJump
+                    + ", with the key one comes " + first + ", and then without it " + second);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** How many he could make a little above one block of stone. @param ahead blocks from the one under his feet */
+    private static int overStone(ServerPlayer player, int ahead) {
+        BlockPos block = player.blockPosition().below().east(ahead);
+        BlockState before = player.serverLevel().getBlockState(block);
+        player.serverLevel().setBlockAndUpdate(block, Blocks.STONE.defaultBlockState());
+        int left = shown(player);
+        player.serverLevel().setBlockAndUpdate(block, before);
+        return left;
     }
 
     /** A blow that hurts takes those he has left until he stands again; one that does nothing leaves them. */

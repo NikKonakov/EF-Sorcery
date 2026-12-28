@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.energy.Pierce;
 import com.sorcery.epicfightsorcery.energy.Rebound;
 import com.sorcery.epicfightsorcery.energy.SkillKey;
 import com.sorcery.epicfightsorcery.energy.SkillKeyPayload;
+import com.sorcery.epicfightsorcery.energy.StartedSkills;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
@@ -508,33 +509,42 @@ public final class EnergySkillGameTests {
         helper.succeed();
     }
 
-    /** Through Epic Fight's own hit: an ordinary punch with the skill key pierces, the same punch without it and a special with it do not. It runs over several ticks, so alone in its batch: every other test clears that field. */
+    /** Through Epic Fight's own hit: an ordinary punch with the skill key pierces, also with the key only tapped in it, the same punch without it and a special with it do not. It runs over several ticks, so alone in its batch: every other test clears that field. */
     @GameTest(template = "empty", batch = "pierce")
     public static void onlyAnOrdinaryAttackWithTheSkillKeyPierces(GameTestHelper helper) {
         ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_pierce_key", FightingStyle.DIVERGENT);
         ServerPlayer player = patch.getOriginal();
         SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
         AnimationAccessor<? extends AttackAnimation> punch = patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).getAutoAttackMotion(patch).get(0);
-        swings(helper, patch, punch, false, plain -> swings(helper, patch, SorcerySpecials.TWO_HAND_PUSH, true, special ->
-            swings(helper, patch, punch, true, pierced -> {
+        swings(helper, patch, punch, Key.UP, plain -> swings(helper, patch, SorcerySpecials.TWO_HAND_PUSH, Key.ON, special ->
+            swings(helper, patch, punch, Key.ON, pierced -> swings(helper, patch, punch, Key.TAPPED, tapped -> {
                 SkillKey.setHeld(player, false);
                 DefenseGameTests.leave(patch);
-                helper.assertTrue(plain == 0.0F && special == 0.0F && pierced > 0.0F,
-                    "the one beside lost " + plain + " to a plain punch, " + special + " to a special with the key and " + pierced + " to a punch with the key");
+                helper.assertTrue(plain == 0.0F && special == 0.0F && pierced > 0.0F && tapped > 0.0F, "the one beside lost " + plain + " to a plain punch, " + special
+                    + " to a special with the key, " + pierced + " to a punch with the key and " + tapped + " to one in which the key went down and came up");
                 helper.succeed();
-            })));
+            }))));
     }
 
+    /** The skill key in a blow. TAPPED: down as it begins, and up again before it lands. */
+    private enum Key { UP, ON, TAPPED }
+
     /** Hits somebody with this clip and tells, four ticks later, what the one beside him has lost. */
-    private static void swings(GameTestHelper helper, ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> clip, boolean withTheKey, Consumer<Float> then) {
+    private static void swings(GameTestHelper helper, ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> clip, Key key, Consumer<Float> then) {
         ServerPlayer player = patch.getOriginal();
         Mob target = SpecialMoveGameTests.put(helper, EntityType.HUSK, 1.2);
         Mob beside = SpecialMoveGameTests.put(helper, EntityType.HUSK, 2.4);
         target.setNoAi(true);
         beside.setNoAi(true);
         OncePerSwing.swingOver(player);
-        SkillKey.setHeld(player, withTheKey);
+        SkillKey.setHeld(player, key == Key.ON);
+        StartedSkills.forget(player);
         patch.playAnimationInstantly(clip);
+        if (key == Key.TAPPED) {
+            SkillKey.setHeld(player, true);
+            SkillKey.setHeld(player, false);
+            StartedSkills.look(player);
+        }
         target.hurt(patch.getDamageSource(clip, InteractionHand.MAIN_HAND), 8.0F);
         helper.runAfterDelay(4, () -> {
             helper.assertTrue(!target.isRemoved() && !beside.isRemoved(), "another test took the husks away");

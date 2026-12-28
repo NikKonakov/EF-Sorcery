@@ -140,6 +140,7 @@ final class TestTools {
                 forSorcerers(serverSwitch("Rubble", TestSwitch.RUBBLE)),
                 forSorcerers(serverSwitch("Big chunk", TestSwitch.RUBBLE_CHUNK))))
             .row("Skills", List.of(
+                forSorcerers(serverSwitch("Started goes on", TestSwitch.STARTED_GO_ON)),
                 forSorcerers(serverSwitch("Timed hit", TestSwitch.TIMED_HIT)),
                 forSorcerers(serverSwitch("Break free", TestSwitch.BREAK_FREE)),
                 forSorcerers(serverSwitch("Rebound", TestSwitch.REBOUND)),

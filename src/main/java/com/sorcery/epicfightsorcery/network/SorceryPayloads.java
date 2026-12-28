@@ -77,7 +77,7 @@ public final class SorceryPayloads {
         FocusSignals.registerPayloads(registrar); // to the player's own game: the key is on, the mix runs, a gain came
         CeGuardSkill.registerPayloads(registrar); // was the guard button pressed for this block
         SkillKey.registerPayloads(registrar);    // the skill key, the key of the skills of cursed energy, went down or came up
-        CursedJump.registerPayloads(registrar);  // the jump key is held with the skill key, or one of the two was let go
+        CursedJump.registerPayloads(registrar);  // the jump key is held with the skill key, or was let go
         BreakFree.registerPayloads(registrar);   // the dodge key was pressed in a stun
         SorceryBook.registerPayloads(registrar); // the book was opened, a path or a style was confirmed
 

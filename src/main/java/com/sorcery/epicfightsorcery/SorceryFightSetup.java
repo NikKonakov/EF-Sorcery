@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.energy.Redirect;
 import com.sorcery.epicfightsorcery.energy.Ricochet;
 import com.sorcery.epicfightsorcery.energy.Rubble;
 import com.sorcery.epicfightsorcery.energy.SkillTrials;
+import com.sorcery.epicfightsorcery.energy.StartedSkills;
 import com.sorcery.epicfightsorcery.energy.Thorns;
 import com.sorcery.epicfightsorcery.fist.MountedLanding;
 import com.sorcery.epicfightsorcery.fist.StyleLadder;
@@ -72,6 +73,7 @@ final class SorceryFightSetup {
         Ricochet.register();
         Pierce.register();
         CursedRun.register();
+        StartedSkills.register();
         CursedJump.register();
         Rubble.register();
         Redirect.register();

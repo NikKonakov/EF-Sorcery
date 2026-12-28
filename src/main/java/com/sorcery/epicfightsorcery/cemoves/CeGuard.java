@@ -8,7 +8,7 @@ import com.sorcery.epicfightsorcery.data.CeStep;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.energy.BorrowedTime;
-import com.sorcery.epicfightsorcery.energy.SkillKey;
+import com.sorcery.epicfightsorcery.energy.StartedSkills;
 import com.sorcery.epicfightsorcery.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
@@ -27,7 +27,7 @@ import yesman.epicfight.skill.guard.GuardSkill;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * CE Guard, the second step of the cursed energy track (roadmap step 6.1). While the skill key is
+ * CE Guard, the second step of the cursed energy track (roadmap step 6.1). Once the skill key was
  * on, cursed energy pays the stamina a block costs, and stamina only what the energy does not cover.
  * Every Sorcerer can do it from the start. The feat of the step is blocking a hit worth more than
  * half of your health.
@@ -99,16 +99,17 @@ public final class CeGuard {
         // Only for a player with debug mode on.
         if (FightLog.reaches(player)) {
             FightLog.add(player, FightLogText.blockPaid(cost, before, after),
-                GuardDebugText.payment(SkillKey.isOn(player), cost, before, after, payment.staminaCost()));
+                GuardDebugText.payment(StartedSkills.feedsHisGuard(player), cost, before, after, payment.staminaCost()));
         }
     }
 
     /**
-     * Server. Does cursed energy pay for the next blow he blocks? It pays while the skill key is on and there is some left. Not on borrowed time:
+     * Server. Does cursed energy pay for the next blow he blocks? It pays from the first moment with the skill key on until the guard comes down
+     * ({@link StartedSkills}), as long as there is some left. Not on borrowed time:
      * the bar is his clock then, and a block that emptied it would kill him.
      */
     static boolean energyPays(ServerPlayer player) {
-        return !BorrowedTime.debtOf(player).runs() && SorceryConfig.GUARD.energyPays.get() && !isOffForTest(player) && SkillKey.isOn(player) && CursedEnergy.shareLeft(player) > 0.0F;
+        return !BorrowedTime.debtOf(player).runs() && SorceryConfig.GUARD.energyPays.get() && !isOffForTest(player) && StartedSkills.feedsHisGuard(player) && CursedEnergy.shareLeft(player) > 0.0F;
     }
 
     /** For {@code testui/TestSwitch}. */

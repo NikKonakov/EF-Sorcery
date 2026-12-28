@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.energy.CursedRun;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.energy.QuickLegs;
 import com.sorcery.epicfightsorcery.energy.Rubble;
+import com.sorcery.epicfightsorcery.energy.StartedSkills;
 import com.sorcery.epicfightsorcery.fist.RamFromAfar;
 import com.sorcery.epicfightsorcery.fist.RunAim;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
@@ -90,7 +91,7 @@ public enum TestSwitch {
     QUICK_LEGS("legs", EnergySkill.QUICK_LEGS, "With the skill key a dash goes farther and is over sooner"),
     QUICK_DODGES("quickdodge", "Cursed dodges", "With the skill key a dodge to the left or right, straight or forward and aside, is over sooner, so you can strike back sooner",
         QuickLegs::hasQuickDodges, QuickLegs::turnDodgesForTest, QuickLegs::areDodgesTurnedForTest),
-    CURSED_RUN("sprint", "Cursed sprint", "Run and hold the skill key: you are faster for sixteen blocks. Key and dodge key right after it are the cursed dash instead",
+    CURSED_RUN("sprint", "Cursed sprint", "Run and hold the skill key for a moment: you are faster for sixteen blocks. Key and dodge key right after it are the cursed dash instead",
         CursedRun::isOn, CursedRun::turnForTest, CursedRun::isTurnedForTest),
     REDIRECT("redirect", EnergySkill.REDIRECT, "With the skill key a parry leads the blow into the enemy beside the attacker. An idea that is kept, off in the game"),
     TIMED_HIT("timed", "Timed hit", "On the step Mastery a tap of the energy key as the fist lands puts the energy in at once",
@@ -152,7 +153,7 @@ public enum TestSwitch {
         player -> !ZoneForm.doesTheClockRunForTest(player), ZoneForm::toggleClockForTest, ZoneForm::doesTheClockRunForTest),
     RUN_ENDINGS("endings", "New endings of the run", "After a special out of a run he catches himself low and stands up once, and a miss leaves him open longer. Off: the somersault, the hop and the roll of before, with their shorter miss",
         player -> !RunEndings.areAsBeforeForTest(player), RunEndings::toggleForTest, RunEndings::areAsBeforeForTest),
-    AIR_PUSHES("airpushes", "Air pushes", "In the air, after a jump of your own, the jump key with the skill key pushes you off the air: once with each leg. A blow that hurts takes them. Off: one jump is one jump",
+    AIR_PUSHES("airpushes", "Air pushes", "In the air, after a jump of your own, the jump key with the skill key pushes you off the air, after a cursed jump the jump key alone: once with each leg. A blow that hurts takes them. Off: one jump is one jump",
         AirPushes::isOn, AirPushes::turnForTest, AirPushes::isTurnedForTest),
     PUSH_STOPS_FALL("pushfall", "Push stops a fall", "On: a push off the air takes away the fall before it. Off, as in the game: the blocks below the place you jumped from still hurt",
         CursedJumpFall::isStoppedByAPush, CursedJumpFall::turnPushForTest, CursedJumpFall::isPushTurnedForTest),
@@ -175,7 +176,11 @@ public enum TestSwitch {
         + "ready. A special still needs Focus to be one, but for the moves of the Zone. Off: a Black Flash opens it, and it runs out",
         ZoneForTest::isOn, ZoneForTest::toggle),
     ZONE_SHADOW("shadow", "Zone shadow", "In the Zone, without Focus, the Trickster's special out of a run picks one enemy, charges in a low stance, is gone and strikes right in front of him: the next Black Flash when that is ready. With Focus, or off: the leap, as outside the Zone",
-        player -> !ZoneShadow.isOffForTest(player), ZoneShadow::toggleForTest, ZoneShadow::isOffForTest);
+        player -> !ZoneShadow.isOffForTest(player), ZoneShadow::toggleForTest, ZoneShadow::isOffForTest),
+        + "ready. A special still needs Focus to be one. Off: a Black Flash opens it, and it runs out",
+        ZoneForTest::isOn, ZoneForTest::toggle),
+    STARTED_GO_ON("goeson", "Started skills go on", "The skill key only starts a skill: the sprint runs its way, the jump waits for the jump key alone, and one press feeds the block until it comes down. Off: the key has to be held all the while",
+        StartedSkills::isOn, StartedSkills::turnForTest, StartedSkills::isTurnedForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

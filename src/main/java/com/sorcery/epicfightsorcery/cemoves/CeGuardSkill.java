@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.defense.GuardPunish;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.energy.Redirect;
 import com.sorcery.epicfightsorcery.energy.Ricochet;
+import com.sorcery.epicfightsorcery.energy.StartedSkills;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
@@ -177,6 +178,7 @@ public final class CeGuardSkill extends ParryingSkill {
             player.getData(SorceryAttachments.PARRY_TIMER).raisedAsAnnounced(player.level().getGameTime(), restTicks());
             // Of the blows this guard stops, the first fills the Focus.
             FocusGain.guardRaised(player);
+            StartedSkills.guardGoesUp(player);
         });
     }
 

@@ -36,7 +36,7 @@ public final class QuickLegs {
     }
 
     private static boolean begins(ServerPlayer player) {
-        boolean takes = SkillKey.isOn(player) && EnergySkill.QUICK_LEGS.pay(player);
+        boolean takes = StartedSkills.dodgeAsks(player) && EnergySkill.QUICK_LEGS.pay(player);
         if (takes) {
             // Or whoever still holds the key after the dash and runs on would pay for a sprint he has not asked for.
             player.getData(SorceryAttachments.CURSED_RUN).pressIsSpent();

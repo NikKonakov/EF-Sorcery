@@ -71,7 +71,7 @@ public final class EffectSwitches {
     public static final ClientSwitch ON_THE_FLOOR = ClientSwitch.of("onfloor", "Energy on the floor", "Violet blocks where the wave of a Ground Blow with Focus runs, at the edge of the crater that stays, and where Base's second heel will come down");
 
     public static final ClientSwitch PLAIN_BLOCK = ClientSwitch.of("plainblock", "Plain block", "Grey plates, a hard line round the body and furrows at the heels when bare arms stop a blow, and a few plates at a shot");
-    public static final ClientSwitch ENERGY_WALL = ClientSwitch.of("energywall", "Energy wall", "Violet blocks lock into a wall before the guard while the skill key is on; a blow that the energy pays for knocks some out. Off, such a block looks like a plain one");
+    public static final ClientSwitch ENERGY_WALL = ClientSwitch.of("energywall", "Energy wall", "Violet blocks lock into a wall before a guard that the skill key feeds; a blow that the energy pays for knocks some out. Off, such a block looks like a plain one");
     public static final ClientSwitch PLAIN_PARRY = ClientSwitch.of("plainparry", "Plain parry", "A gold star and a gold blade the way the arm leads a parried blow or shot; gold blocks behind a shot he gets out of the way of");
 
     /** Off for every player: it is Epic Fight's own cloud, to compare. So it is not one of {@link #ALL}. */

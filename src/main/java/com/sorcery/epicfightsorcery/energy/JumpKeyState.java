@@ -1,9 +1,11 @@
 package com.sorcery.epicfightsorcery.energy;
 
 /**
- * The jump key on the player's own client while his skill key is on: a tap is the plain jump, held it charges the cursed one ({@link CursedJump}). Which of the
+ * The jump key on the player's own client when it goes down with the skill key: a tap is the plain jump, held it charges the cursed one ({@link CursedJump}). Which of the
  * two it is shows only after a moment, so the plain jump comes when the key is let go. Two keys that go down together never do so in the same tick: if the jump key
- * was a little sooner, he jumps and charges when he stands again. In the air a new press with the skill key is a push off it ({@link AirPushes}). Without the skill key nothing here touches the jump. Plain Java.
+ * was a little sooner, he jumps and charges when he stands again. The skill key is asked for
+ * as the two go down; after that it may come up ({@link StartedSkills}). In the air a new press can be a push off it ({@link AirPushes}). A jump key that goes down alone on the
+ * ground is the game's own. Plain Java.
  */
 public final class JumpKeyState {
 
@@ -42,7 +44,7 @@ public final class JumpKeyState {
      * @param down  the jump key is down
      * @param skill the skill key is on
      * @param may   a charge could begin now: he stands on the ground, is free and has the energy
-     * @param air   a push off the air could come now: he is in the air after a jump, is free and has the energy
+     * @param air   a push off the air could come of a press now ({@link CursedJump#couldPush})
      */
     public Now tick(boolean down, boolean skill, boolean may, boolean air) {
         boolean pressed = down && !this.wasDown;
@@ -53,7 +55,7 @@ public final class JumpKeyState {
         this.wasSkill = skill;
         switch (this.phase) {
             case NONE -> {
-                if (air && pressed && skill) {
+                if (air && pressed) {
                     // This press is used up: held on it neither charges when he lands nor opens wings.
                     this.phase = Phase.SPENT;
                     return Now.PUSH;
@@ -70,7 +72,7 @@ public final class JumpKeyState {
                     this.phase = Phase.NONE;
                     return Now.JUMP;
                 }
-                if (!skill || !may) {
+                if (!may) {
                     this.phase = Phase.NONE;
                     return Now.AS_PRESSED;
                 }
@@ -81,14 +83,14 @@ public final class JumpKeyState {
                 return Now.CHARGE;
             }
             case CHARGES -> {
-                if (down && skill) {
+                if (down) {
                     return Now.HOLD_BACK;
                 }
-                this.phase = down ? Phase.SPENT : Phase.NONE;
+                this.phase = Phase.NONE;
                 return Now.LET_GO;
             }
             case SPENT -> {
-                // He let the skill key go first, or it was a push. The jump has been made, so the key that is still down is not another one.
+                // It was a push. The key that is still down is not another one.
                 if (!down) {
                     this.phase = Phase.NONE;
                 }

@@ -50,6 +50,8 @@ public final class SkillKey {
             return;
         }
         boolean on = key.down(SorceryConfig.ENERGY.keyToggle.get());
+        // A tap may be over before the tick is.
+        StartedSkills.look(player);
         FightLog.note(player, on ? "Skill key: on. The next Zone, dash, dodge aside, block, parry, attack, held jump or special from standing is a skill." : "Skill key: off. Every move is plain.");
     }
 
@@ -59,11 +61,11 @@ public final class SkillKey {
     }
 
     /**
-     * Server. Does everybody see on his forearms that his next move is a skill? Only if his bar holds the price of one. It is asked in
+     * Server. Does everybody see on his forearms that his next move is a skill, or that he feeds his guard? Only if his bar holds the price of one. It is asked in
      * every tick of every player, so the key comes first.
      */
     public static boolean isShown(ServerPlayer player) {
-        return isOn(player) && !ChargeEffects.hidden(player) && WITH_THE_KEY.stream().anyMatch(skill -> skill.has(player) && skill.canPay(player));
+        return StartedSkills.feedsHisGuard(player) && !ChargeEffects.hidden(player) && WITH_THE_KEY.stream().anyMatch(skill -> skill.has(player) && skill.canPay(player));
     }
 
     /** For the test panel: "on" or "up". */

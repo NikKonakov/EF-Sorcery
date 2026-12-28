@@ -21,6 +21,9 @@ import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
+import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
+import yesman.epicfight.skill.guard.GuardSkill;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 
 /**
  * Client-only entry point for the skill key, the key of the skills of cursed energy (the author: "a second key").
@@ -47,6 +50,8 @@ public final class SkillKeyClient {
     /** What the player of this client hears of his key, and for which player object it is counted. */
     private static final SkillKeyHeard HEARD = new SkillKeyHeard();
     private static Object heardBy;
+    /** His key lit what is lit now, his forearms or the guard he feeds. */
+    private static boolean lit;
 
     public SkillKeyClient(IEventBus modEventBus) {
         modEventBus.addListener(SkillKeyClient::registerKeys);
@@ -86,12 +91,20 @@ public final class SkillKeyClient {
             heardBy = player;
             return;
         }
-        SkillKeyHeard.Says says = HEARD.tick(shown.isOn(SorceryConfig.ENERGY.keyToggle.get()), SorceryPlayers.view(player).skillKey(), player.tickCount,
+        boolean isShown = SorceryPlayers.view(player).skillKey();
+        // One press feeds the guard until it comes down, and then the energy goes out.
+        lit = shown.isOn(SorceryConfig.ENERGY.keyToggle.get()) || lit && isShown && holdsHisGuard(player);
+        SkillKeyHeard.Says says = HEARD.tick(lit, isShown, player.tickCount,
             Math.round(SorceryConfig.ENERGY_SKILLS.keySoundAfterSeconds.get() * 20.0), Math.round(SorceryConfig.ENERGY_SKILLS.keySoundPauseSeconds.get() * 20.0));
         if (says != SkillKeyHeard.Says.NOTHING) {
             SoundEvent sound = says == SkillKeyHeard.Says.LIT ? SorcerySounds.ENERGY_KEY_ON.get() : SorcerySounds.ENERGY_KEY_OFF.get();
             player.level().playLocalSound(player.getX(), player.getY(), player.getZ(), sound, player.getSoundSource(), 1.0F, 1.0F, false);
         }
+    }
+
+    private static boolean holdsHisGuard(LocalPlayer player) {
+        LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();
+        return patch != null && patch.getOriginal() == player && patch.getHoldingSkill() instanceof GuardSkill;
     }
 
     private static boolean look(LocalPlayer player) {

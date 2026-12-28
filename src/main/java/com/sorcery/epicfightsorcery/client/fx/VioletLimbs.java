@@ -75,7 +75,7 @@ final class VioletLimbs implements DrawnEffect {
             return;
         }
         for (AbstractClientPlayer player : level.players()) {
-            if (showsTheKey(player) || lightsTheLegs() && SorceryPlayers.view(player).skillKey() && chargesAJump(player)) {
+            if (showsTheKey(player) || lightsTheLegs() && chargesAJump(player)) {
                 of(player);
             }
         }

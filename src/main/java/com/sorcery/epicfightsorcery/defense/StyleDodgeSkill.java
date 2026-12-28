@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.defense;
 
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.energy.StartedSkills;
 import com.sorcery.epicfightsorcery.registry.HiddenCreativeTab;
 import com.sorcery.epicfightsorcery.special.SpecialPress;
 import java.util.Optional;
@@ -33,6 +34,8 @@ public final class StyleDodgeSkill extends DodgeSkill {
     private static final String WAY = "epicfight_sorcery:way";
     /** Whether he held a movement key. Without one there is no second dodge. */
     private static final String KEY_HELD = "epicfight_sorcery:key_held";
+    /** Whether the skill key was on as he pressed, see {@link #tellTheSkillKey}. */
+    private static final String SKILL_KEY = "epicfight_sorcery:skill_key";
     /** Set by the server itself for a dodge that is already paid for ({@link #arguments}): no skill of cursed energy is asked again. */
     private static final String PAID = "epicfight_sorcery:paid";
     /** The place in Epic Fight's list of clips that holds the clip of the style, after its two steps. */
@@ -59,6 +62,11 @@ public final class StyleDodgeSkill extends DodgeSkill {
         }
         arguments.putBoolean(KEY_HELD, anyMovementKey);
         arguments.putFloat(WAY, Mth.wrapDegrees(arguments.getFloat("yRot") - looksAt));
+    }
+
+    /** The player's own client: a press that came too early is tried again, and the key may have come up since. */
+    public static void tellTheSkillKey(CompoundTag arguments, boolean wasOn) {
+        arguments.putBoolean(SKILL_KEY, wasOn);
     }
 
     /** The way {@link #tellTheWay} wrote; 0 = straight, also for a request without one. */
@@ -166,6 +174,9 @@ public final class StyleDodgeSkill extends DodgeSkill {
             boolean second = isSecond(patch, style, arguments);
             if (move.side() != 0) {
                 arguments.putFloat("yRot", Mth.wrapDegrees(arguments.getFloat("yRot") - arguments.getFloat(WAY)));
+            }
+            if (arguments.getBoolean(SKILL_KEY)) {
+                StartedSkills.dodgeWasPressedWithTheKey(patch.getOriginal());
             }
             // A client that set PAID itself would only lose its quick dash and what a perfect dodge gives back.
             this.animations[OF_THE_STYLE] = StyleDefense.clipOf(patch, style, move, second, arguments.getFloat("yRot"), !arguments.getBoolean(PAID));

@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.energy.CursedJumpAnimation;
 import com.sorcery.epicfightsorcery.energy.CursedJumpRules;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.energy.SkillKey;
+import com.sorcery.epicfightsorcery.energy.StartedSkills;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
@@ -127,7 +128,10 @@ public final class CursedJumpGameTests {
         helper.succeed();
     }
 
-    /** A stun ends the charge for nothing, and the key that comes up later makes no jump. The skill key that comes up is a jump too. */
+    /**
+     * A stun ends the charge for nothing, and the key that comes up later makes no jump. The skill key may come up, and he charges on until the jump key does; with
+     * "Started skills go on" off he jumps with the skill key.
+     */
     @GameTest(template = "empty")
     public static void aBlowEndsTheChargeForNothing(GameTestHelper helper) {
         ServerPlayerPatch patch = jumper(helper, FightingStyle.STEP_IN);
@@ -141,15 +145,31 @@ public final class CursedJumpGameTests {
         boolean none = player.getDeltaMovement().y == 0.0 && energy(player) == SorceryConfig.ceTuning().capacity();
         leave(patch);
 
-        patch = jumper(helper, FightingStyle.STEP_IN);
-        CursedJump.charge(player);
-        ticks(patch, 10);
-        SkillKey.setHeld(player, false);
-        ticks(patch, PUSH + 1);
-        boolean jumps = player.getDeltaMovement().y > 0.5;
-        leave(patch);
+        List<String> wrong = new ArrayList<>();
+        for (boolean goesOn : new boolean[] {true, false}) {
+            patch = jumper(helper, FightingStyle.STEP_IN);
+            if (!goesOn) {
+                TestSwitch.STARTED_GO_ON.flip(player);
+            }
+            CursedJump.charge(player);
+            ticks(patch, 10);
+            SkillKey.setHeld(player, false);
+            ticks(patch, PUSH + 1);
+            boolean charges = CursedJump.isCharging(patch);
+            boolean jumped = player.getDeltaMovement().y > 0.5;
+            CursedJump.letGo(player);
+            ticks(patch, PUSH + 1);
+            boolean jumps = player.getDeltaMovement().y > 0.5;
+            if (!goesOn) {
+                TestSwitch.STARTED_GO_ON.flip(player);
+            }
+            leave(patch);
+            if (charges != goesOn || jumped == goesOn || !jumps) {
+                wrong.add((goesOn ? "" : "switched off: ") + "the skill key came up: he charges on " + charges + ", has jumped " + jumped + ", jumps with the jump key " + jumps);
+            }
+        }
         helper.assertTrue(none, "a stun in the charge: he jumped or paid");
-        helper.assertTrue(jumps, "the skill key came up in the charge, and he did not jump");
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 
@@ -161,6 +181,15 @@ public final class CursedJumpGameTests {
         ServerPlayerPatch patch = jumper(helper, FightingStyle.STEP_IN);
         ServerPlayer player = patch.getOriginal();
         SkillKey.setHeld(player, false);
+        CursedJump.charge(player);
+        if (!CursedJump.isCharging(patch)) {
+            wrong.add("the word of the charge came just after the skill key was up, and he does not charge");
+        }
+        leave(patch);
+
+        patch = jumper(helper, FightingStyle.STEP_IN);
+        SkillKey.setHeld(player, false);
+        StartedSkills.forget(player);
         CursedJump.charge(player);
         if (CursedJump.isCharging(patch)) {
             wrong.add("he charges without the skill key");

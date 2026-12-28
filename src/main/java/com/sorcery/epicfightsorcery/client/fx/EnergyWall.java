@@ -24,7 +24,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
- * Cursed energy stands before his guard: while the skill key is on and he guards, violet blocks run in from the ground and lock into a
+ * Cursed energy stands before his guard: while he guards and the skill key has been on in that guard, violet blocks run in from the ground and lock into a
  * wall before his forearms. A blow that the energy pays for turns the ones it meets white, and they fly off; the wall closes again. When
  * he lets go they lose their hold and drop.
  * <p>

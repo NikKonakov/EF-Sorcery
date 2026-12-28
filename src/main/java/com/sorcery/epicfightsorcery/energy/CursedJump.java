@@ -36,11 +36,12 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The cursed jump (the author, Dec 27): with the skill key he holds the jump key, charges, and jumps up and a little ahead when he lets one of the two go. The longer
+ * The cursed jump (the author, Dec 27): with the skill key he holds the jump key, charges, and jumps up and a little ahead when he
+ * lets the jump key go; the skill key may come up before ({@link StartedSkills}). The longer
  * the charge, the higher the jump and the more it costs. The charge counts from the end of the crouch, not from the key. It is for ground that goes up and down.
  * <p>
  * One move, one job: it only takes him somewhere, and protects from nothing. It strikes nobody but the one enemy above him he means ({@link JumpAtEnemy}). In the air
- * the same two keys push him off it once more, and again ({@link AirPushes}). While he charges he stands and is open, and a
+ * the jump key pushes him off it once more, and again ({@link AirPushes}). While he charges he stands and is open, and a
  * blow that moves him ends it for nothing. In the air he steers and strikes as after any jump. The height the jump gave him does
  * not hurt when he comes down, but what he lands below his place does ({@link CursedJumpFall}). The ground breaks only in the picture.
  * <p>
@@ -130,12 +131,13 @@ public final class CursedJump {
     /**
      * Client. Could a push off the air come now, as far as this side knows it ({@link AirPushes})? A press the server would refuse should reach the game.
      *
+     * @param skillKeyOn    after a plain jump the first push asks for the skill key
      * @param hasJustJumped the word of the server on this jump may still be on its way
      */
-    public static boolean couldPush(PlayerPatch<?> patch, boolean hasJustJumped) {
+    public static boolean couldPush(PlayerPatch<?> patch, boolean skillKeyOn, boolean hasJustJumped) {
         Player player = patch.getOriginal();
-        return !player.onGround() && isFree(patch) && (pushesLeft(player) > 0
-            || hasJustJumped && AirPushes.most() > 0 && EnergySkill.CURSED_JUMP.has(player) && AirPushes.seemsPayable(player));
+        return !player.onGround() && isFree(patch) && (pushesLeft(player) > 0 && (skillKeyOn || isInTheAir(patch) && !AirPushes.isAboutToLand(player))
+            || skillKeyOn && hasJustJumped && AirPushes.most() > 0 && EnergySkill.CURSED_JUMP.has(player) && AirPushes.seemsPayable(player));
     }
 
     /** In each of the three crouches: the first one, the one with the hand at an enemy above, and the one after that. */
@@ -143,7 +145,7 @@ public final class CursedJump {
         return isPlaying(patch, SorceryBodyClips.JUMP_CHARGE) || isPlaying(patch, SorceryBodyClips.JUMP_CHARGE_AIMED) || isPlaying(patch, SorceryBodyClips.JUMP_CHARGE_ON);
     }
 
-    /** On every client, for every player: how many pushes off the air he could make now. 0 on the ground, while his skill key is up, and when he is not free or his energy does not pay for one. */
+    /** On every client, for every player: how many pushes off the air he could make now with the jump key. 0 on the ground, after a plain jump while his skill key is up, and when he is not free or his energy does not pay for one. */
     public static int pushesLeft(Player player) {
         return SorceryPlayers.view(player).jump().pushesLeft();
     }
@@ -203,11 +205,11 @@ public final class CursedJump {
     /** He holds the jump key with the skill key. Public for the GameTests. */
     public static void charge(ServerPlayer player) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-        if (patch == null || !SkillKey.isOn(player)) {
+        if (patch == null) {
             return;
         }
-        if (!EnergySkill.CURSED_JUMP.has(player)) {
-            // A tester has only just switched the skill off, and his own client has not heard of that yet: he gets the jump it has held back.
+        if (!EnergySkill.CURSED_JUMP.has(player) || !StartedSkills.mayCharge(player)) {
+            // A tester has only just switched something off, and his own client has not heard of that yet: he gets the jump it has held back.
             if (player.onGround()) {
                 player.jumpFromGround();
                 tellHisClient(player);
@@ -223,7 +225,7 @@ public final class CursedJump {
         EnergyVoice.flaresUp(player);
     }
 
-    /** One of the two keys came up: he jumps with what he has charged. Public for the GameTests. */
+    /** The jump key came up: he jumps with what he has charged. Public for the GameTests. */
     public static void letGo(ServerPlayer player) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         CursedJumpState state = state(player);
@@ -312,7 +314,7 @@ public final class CursedJump {
         if (state.phase() == Phase.CHARGES) {
             if (!isCharging(patch)) {
                 ends(player, state, "broken off, nothing is paid");
-            } else if (!SkillKey.isOn(player)) {
+            } else if (!SkillKey.isOn(player) && !StartedSkills.isOn(player)) {
                 letGo(player);
             } else {
                 cracksTheGround(player, state);

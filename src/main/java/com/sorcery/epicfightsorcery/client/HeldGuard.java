@@ -100,7 +100,12 @@ public final class HeldGuard {
         }
         if (slot != SkillSlots.COMBO_ATTACKS && slot != SkillSlots.WEAPON_INNATE || StyleDodgeSkill.styleOf(patch).isEmpty()) {
             early = new Early(slot, key, KEEPS_TICKS);
+            EarlyDodge.isNoted(patch, slot);
         }
         return true;
+    }
+
+    public static boolean waitsWith(SkillSlot slot) {
+        return early != null && early.slot() == slot;
     }
 }

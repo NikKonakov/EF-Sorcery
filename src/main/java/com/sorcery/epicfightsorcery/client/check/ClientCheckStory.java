@@ -517,13 +517,15 @@ final class ClientCheckStory {
         check.pause(SECOND);
         check.pictures("skill-key-held");
         check.hold(EpicFightInputAction.GUARD.keyMapping());
+        check.pause(4);
+        // One press feeds the guard until it comes down.
+        check.letGo(SkillKeyClient.KEY);
         check.pause(SECOND);
         check.pictures("energy-wall");
         check.command(HE_STRIKES);
         check.pause(2);
         burst("energy-wall-holds");
         check.letGo(EpicFightInputAction.GUARD.keyMapping());
-        check.letGo(SkillKeyClient.KEY);
         check.pause(2 * SECOND);
     }
 
@@ -533,6 +535,8 @@ final class ClientCheckStory {
         check.hold(SkillKeyClient.KEY);
         check.hold(GAME.options.keyJump);
         check.until("the cursed jump charges", SECOND, () -> CursedJump.isCharging(EpicFightCapabilities.getCachedLocalPlayerPatch()));
+        // The jump key alone goes on with it.
+        check.letGo(SkillKeyClient.KEY);
         check.pictures("cursed-jump-heels");
         check.pictureOf("cursed-jump-legs-fill", 2 * SECOND, () -> CursedJump.chargeShown(EpicFightCapabilities.getCachedLocalPlayerPatch(), 1.0F) > 0.5);
         check.pause(SECOND);
@@ -543,7 +547,6 @@ final class ClientCheckStory {
         check.until("the cursed jump lands", 3 * SECOND, () -> GAME.player.onGround());
         check.pause(3);
         check.pictures("cursed-jump-lands");
-        check.letGo(SkillKeyClient.KEY);
         check.pause(2 * SECOND);
         cursedJumpOutOfASprint();
     }
@@ -1053,8 +1056,11 @@ final class ClientCheckStory {
         check.pause(SECOND);
         check.hold(SkillKeyClient.KEY);
         check.until("the cursed sprint begins", SECOND, () -> CursedRun.isRunning(GAME.player));
+        check.letGo(SkillKeyClient.KEY);
         check.pause(SECOND / 2);
+        check.until("the cursed sprint goes on without its key", 1, () -> CursedRun.isRunning(GAME.player));
         check.pictures("cursed-sprint");
+        check.hold(SkillKeyClient.KEY);
         // Out of the sprint into the jump, with the movement key still down: the trail has to go with him.
         check.hold(GAME.options.keyJump);
         check.until("the cursed jump charges out of a sprint", SECOND, () -> CursedJump.isCharging(EpicFightCapabilities.getCachedLocalPlayerPatch()));

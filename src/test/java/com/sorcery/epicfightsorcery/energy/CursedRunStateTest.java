@@ -127,4 +127,16 @@ class CursedRunStateTest {
         ticks(1, true);
         assertTrue(mayBegin(), "a key held since before the blow still brings the run");
     }
+
+    /** What he does with the key pressed anew in the run is another skill. */
+    @Test
+    void theKeyPressedAnewIsAnotherPress() {
+        this.state.tick(true);
+        this.state.begin(16.0, 0.0, 0.0);
+        ticks(3, true);
+        assertTrue(this.state.isStillThatPress());
+        this.state.tick(false);
+        this.state.tick(true);
+        assertFalse(this.state.isStillThatPress());
+    }
 }

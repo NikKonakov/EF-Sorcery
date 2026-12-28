@@ -18,7 +18,7 @@ public record CursedJumpPayload(Keys keys, float x, float z) implements CustomPa
     public enum Keys {
         /** He holds both: he begins to charge. */
         HELD,
-        /** He has let one of the two go. */
+        /** He has let the jump key go. */
         LET_GO,
         /** He has pressed the jump key in the air. */
         IN_THE_AIR

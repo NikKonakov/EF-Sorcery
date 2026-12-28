@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.energy.Debt;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.energy.SkillKey;
+import com.sorcery.epicfightsorcery.energy.StartedSkills;
 import com.sorcery.epicfightsorcery.fx.FxMoment;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.fx.SpecialFxPayload;
@@ -236,7 +237,20 @@ public final class CeGuardGameTests {
         }
         data.setCursedEnergy(energy);
         patch.setStamina(stamina);
-        SkillKey.setHeld(player, !what.equals("key up"));
+        if (what.startsWith("one press")) {
+            SkillKey.setHeld(player, true);
+            SkillKey.setHeld(player, false);
+            for (int tick = 0; tick < 5; tick++) {
+                StartedSkills.look(player);
+            }
+        }
+        if (what.endsWith("and the guard anew")) {
+            raiseGuard(helper, player, false);
+        }
+        if (what.startsWith("one press") && what.endsWith("switched off")) {
+            TestSwitch.STARTED_GO_ON.flip(player);
+        }
+        SkillKey.setHeld(player, !what.equals("key up") && !what.startsWith("one press"));
         helper.assertTrue(!patch.tryHurt(player.damageSources().mobAttack(zombie), 3.0F).resultType.dealtDamage(), what + ": the blow got through");
         // As Epic Fight tells it: a guard that breaks leaves him staggering.
         Price seen = new Price(energy - data.getCursedEnergy(), stamina - patch.getStamina(), patch.getEntityState().hurt());
@@ -245,6 +259,9 @@ public final class CeGuardGameTests {
         helper.assertTrue(what.equals("a parry") || what.equals("thorns too") || seen.broke() || shown.moment() == FxMoment.BLOW_BLOCKED && shown.strength() > 0.0F == seen.energy() > 0.0F,
             what + ": shown was " + shown + " for " + seen);
         SkillKey.setHeld(player, false);
+        if (what.startsWith("one press") && what.endsWith("switched off")) {
+            TestSwitch.STARTED_GO_ON.flip(player);
+        }
         player.removeData(SorceryAttachments.DEBT);
         zombie.discard();
         patch.resetHolding();
@@ -256,7 +273,7 @@ public final class CeGuardGameTests {
     /**
      * With the skill key on cursed energy pays the stamina of a block, a full bar for a full bar; what it does not cover stays with the
      * stamina, and the guard breaks only when both together are too little. The Thorns take their own price on top. A parry is free, and with the
-     * key up, no energy, on borrowed time or with the switch off everything is as before.
+     * key up, no energy, on borrowed time or with the switch off everything is as before. One press feeds this guard until it comes down, and not the next one.
      */
     @GameTest(template = "empty")
     public static void withTheSkillKeyCursedEnergyPaysForTheBlock(GameTestHelper helper) {
@@ -280,6 +297,9 @@ public final class CeGuardGameTests {
         cases.put("with the Thorns", new Price[] {price(helper, "thorns too", full, stamina), new Price(energy + thorns, 0.0F, false)});
         cases.put("a parry", new Price[] {price(helper, "a parry", full, stamina), new Price(0.0F, 0.0F, false)});
         cases.put("on borrowed time", new Price[] {price(helper, "borrowed time", full, stamina), new Price(0.0F, cost, false)});
+        cases.put("one press for this guard", new Price[] {price(helper, "one press", full, stamina), new Price(energy, 0.0F, false)});
+        cases.put("one press, and then the guard anew", new Price[] {price(helper, "one press and the guard anew", full, stamina), new Price(0.0F, cost, false)});
+        cases.put("one press, and the rule off", new Price[] {price(helper, "one press, switched off", full, stamina), new Price(0.0F, cost, false)});
         cases.put("the switch off", new Price[] {price(helper, "switched off", full, stamina), new Price(0.0F, cost, false)});
         cases.forEach((what, both) -> {
             if (!both[0].is(both[1].energy(), both[1].stamina(), both[1].broke())) {

@@ -33,7 +33,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Pierce: an ordinary attack with the skill key on goes through the enemy it hits, and the enemies beside him take a small share
+ * Pierce: an ordinary attack in which the skill key is on, at whatever moment ({@link StartedSkills}), goes through the enemy it hits, and the enemies beside him take a small share
  * of it (the author: "if it did 10 damage, the nearest take about 2"). They are scratched and not stopped: no push, no stagger
  * ({@link Prick}). The price grows with the blow, and with nobody beside him nothing is paid.
  * <p>
@@ -79,7 +79,7 @@ public final class Pierce {
     }
 
     private static boolean asks(ServerPlayer player) {
-        return EnergySkill.PIERCE.has(player) && SkillKey.isOn(player) && !CursedRun.isBlowOutOfIt(player);
+        return EnergySkill.PIERCE.has(player) && StartedSkills.pierces(player) && !CursedRun.isBlowOutOfIt(player);
     }
 
     private static void afterServerTick(ServerTickEvent.Post event) {

@@ -225,12 +225,22 @@ class CursedJumpRulesTest {
     }
 
     @Test
-    void theSkillKeyMayComeUpFirstAndNoSecondJumpFollows() {
+    void theSkillKeyMayComeUpAndOnlyTheJumpKeyLetsHimGo() {
         hold(JumpKeyState.TAP + 5);
-        assertEquals(Now.LET_GO, this.key.tick(true, false, true, false));
-        assertEquals(Now.HOLD_BACK, this.key.tick(true, false, true, false));
-        assertEquals(Now.HOLD_BACK, this.key.tick(false, false, true, false));
+        for (int tick = 0; tick < 40; tick++) {
+            assertEquals(Now.HOLD_BACK, this.key.tick(true, false, true, false));
+        }
+        assertEquals(Now.LET_GO, this.key.tick(false, false, true, false));
         assertEquals(Now.AS_PRESSED, this.key.tick(true, false, true, false));
+    }
+
+    @Test
+    void theSkillKeyMayComeUpBeforeItIsClearThatHeCharges() {
+        hold(1);
+        for (int tick = 1; tick < JumpKeyState.TAP; tick++) {
+            assertEquals(Now.HOLD_BACK, this.key.tick(true, false, true, false));
+        }
+        assertEquals(Now.CHARGE, this.key.tick(true, false, true, false));
     }
 
     @Test
@@ -252,8 +262,8 @@ class CursedJumpRulesTest {
     }
 
     @Test
-    void aKeyThatIsDownAlreadyIsNoPushAndNoneComesWithoutTheSkillKey() {
-        assertEquals(Now.AS_PRESSED, this.key.tick(true, false, false, true));
+    void aKeyThatIsDownAlreadyIsNoPushAndNoneComesWhenNoneIsHis() {
+        assertEquals(Now.AS_PRESSED, this.key.tick(true, false, false, false));
         assertEquals(Now.AS_PRESSED, this.key.tick(true, true, false, true), "the skill key alone went down");
         assertEquals(Now.AS_PRESSED, this.key.tick(false, true, false, true));
         assertEquals(Now.AS_PRESSED, this.key.tick(true, true, false, false), "none is left");
@@ -266,13 +276,19 @@ class CursedJumpRulesTest {
         assertEquals(Now.PUSH, this.key.tick(true, true, false, true));
     }
 
-    /** With the skill key let go first the jump key is still the one of the charge. */
+    /** With the rule switched off the server lets him go as the skill key comes up. The jump key that is still down is the one of the charge. */
     @Test
     void theKeyOfTheChargeIsNoPush() {
         hold(JumpKeyState.TAP + 5);
-        assertEquals(Now.LET_GO, this.key.tick(true, false, true, false));
-        assertEquals(Now.HOLD_BACK, this.key.tick(true, true, false, true));
-        assertEquals(Now.HOLD_BACK, this.key.tick(false, true, false, true));
+        assertEquals(Now.HOLD_BACK, this.key.tick(true, false, false, true));
+        assertEquals(Now.LET_GO, this.key.tick(false, true, false, true));
         assertEquals(Now.PUSH, this.key.tick(true, true, false, true));
+    }
+
+    @Test
+    void afterACursedJumpTheJumpKeyAlonePushes() {
+        hold(JumpKeyState.TAP + 5);
+        this.key.tick(false, false, true, false);
+        assertEquals(Now.PUSH, this.key.tick(true, false, false, true));
     }
 }

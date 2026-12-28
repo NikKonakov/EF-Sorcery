@@ -60,8 +60,8 @@ public final class CursedRunGameTests {
     private static void leave(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         SkillKey.setHeld(player, false);
-        CursedRun.tick(player);
         player.setSprinting(false);
+        CursedRun.tick(player);
         player.removeData(SorceryAttachments.CURSED_RUN);
         DefenseGameTests.leave(patch);
     }
@@ -119,24 +119,47 @@ public final class CursedRunGameTests {
             SkillKey.setHeld(player, true);
             ticks(player, untilItBegins());
             boolean again = CursedRun.isRunning(player);
-            // Its key comes up: over, and with the key down again it rests.
+            // Its key comes up and goes down again: it runs on. He lets the run go: over, and with the key still down it rests.
             SkillKey.setHeld(player, false);
-            ticks(player, 1);
-            boolean endsWithTheKey = !CursedRun.isRunning(player);
+            ticks(player, 5);
             SkillKey.setHeld(player, true);
+            ticks(player, 5);
+            boolean goesOn = CursedRun.isRunning(player);
+            player.setSprinting(false);
+            ticks(player, 1);
+            boolean endsWithTheRun = !CursedRun.isRunning(player);
+            player.setSprinting(true);
             ticks(player, rests - 1);
             boolean restsNow = !CursedRun.isRunning(player);
             ticks(player, 1);
             boolean rested = CursedRun.isRunning(player);
             if (!notWithoutTheKey || !begins || Math.abs(faster - CursedRun.timesAsFast(style)) > CLOSE || !stillRuns || Math.abs(paid - price) > 0.01F || !over
-                    || !notWithTheSamePress || !again || !endsWithTheKey || !restsNow || !rested) {
+                    || !notWithTheSamePress || !again || !goesOn || !endsWithTheRun || !restsNow || !rested) {
                 wrong.add(style.id() + ": not without the key " + notWithoutTheKey + ", begins " + begins + ", faster by " + faster + ", still runs " + stillRuns
                     + ", paid " + paid + " of " + price + ", over at the end of its way " + over + ", not with the same press " + notWithTheSamePress + ", again " + again
-                    + ", ends with the key " + endsWithTheKey + ", rests " + restsNow + ", is rested " + rested);
+                    + ", goes on without the key " + goesOn + ", ends with the run " + endsWithTheRun + ", rests " + restsNow + ", is rested " + rested);
             }
             leave(patch);
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** With "Started skills go on" off the key has to be held all the way. */
+    @GameTest(template = "empty")
+    public static void switchedBackTheCursedRunEndsWithItsKey(GameTestHelper helper) {
+        ServerPlayerPatch patch = runner(helper, FightingStyle.DIVERGENT);
+        ServerPlayer player = patch.getOriginal();
+        TestSwitch.STARTED_GO_ON.flip(player);
+        SkillKey.setHeld(player, true);
+        ticks(player, untilItBegins());
+        boolean runs = CursedRun.isRunning(player);
+        SkillKey.setHeld(player, false);
+        ticks(player, 1);
+        boolean over = !CursedRun.isRunning(player);
+        TestSwitch.STARTED_GO_ON.flip(player);
+        leave(patch);
+        helper.assertTrue(runs && over, "he ran " + runs + ", and it was over with the key " + over);
         helper.succeed();
     }
 
@@ -252,6 +275,13 @@ public final class CursedRunGameTests {
         ends.put("his own blow", patch -> {
             patch.playAnimationInstantly(patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).getAutoAttackMotion(patch).get(0));
             patch.preTick();
+        });
+        ends.put("his blow with the key pressed anew", patch -> {
+            SkillKey.setHeld(patch.getOriginal(), false);
+            ticks(patch.getOriginal(), 1);
+            SkillKey.setHeld(patch.getOriginal(), true);
+            ticks(patch.getOriginal(), 1);
+            ends.get("his own blow").accept(patch);
         });
         ends.put("a raised guard", patch -> CeGuardGameTests.raiseGuard(helper, patch.getOriginal()));
         ends.put("standing still", patch -> patch.getOriginal().setSprinting(false));

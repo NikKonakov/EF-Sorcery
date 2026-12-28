@@ -55,6 +55,7 @@ public final class DashOutOfGuard {
         boolean anyMovementKey = keys.vertical() != 0 || keys.horizontal() != 0;
         if (event.getSkillContainer().getSkill() instanceof StyleDodgeSkill && StyleDodgeSkill.styleOf(patch).isPresent()) {
             StyleDodgeSkill.tellTheWay(event.getArguments(), anyMovementKey, EpicFightCameraAPI.getInstance().getForwardYRot());
+            StyleDodgeSkill.tellTheSkillKey(event.getArguments(), EarlyDodge.hadTheSkillKey(patch.getOriginal()));
             return;
         }
         // The guard key is down, or the recoil of a blocked hit is playing.

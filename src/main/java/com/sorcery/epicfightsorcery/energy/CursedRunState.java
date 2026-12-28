@@ -45,6 +45,11 @@ public final class CursedRunState {
         this.keySpent = true;
     }
 
+    /** Is the skill key still down from the press this run began with? */
+    public boolean isStillThatPress() {
+        return this.keySpent;
+    }
+
     /**
      * Once a tick while he runs: where he is now. Every block over the floor counts, with his feet on it or in the air, so nobody gets
      * farther by jumping; the way up or down does not, so stairs cost nothing more. On slow ground the run lasts longer and goes as far.

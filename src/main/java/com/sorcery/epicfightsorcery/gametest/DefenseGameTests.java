@@ -27,6 +27,7 @@ import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.energy.QuickLegs;
 import com.sorcery.epicfightsorcery.energy.Redirect;
 import com.sorcery.epicfightsorcery.energy.SkillKey;
+import com.sorcery.epicfightsorcery.energy.StartedSkills;
 import com.sorcery.epicfightsorcery.fist.FightingStyleEffects;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules.Finisher;
 import com.sorcery.epicfightsorcery.fist.SprintHit;
@@ -1535,6 +1536,36 @@ public final class DefenseGameTests {
                 attacker.discard();
                 other.discard();
                 leave(patch);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** A dodge key pressed a little too early is tried again, and comes with the skill key of the press: the client says so. With "Started skills go on" off the key of the moment counts. */
+    @GameTest(template = "empty")
+    public static void aDashPressedEarlyKeepsItsSkillKey(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (boolean goesOn : new boolean[] {true, false}) {
+            ServerPlayerPatch patch = fighter(helper, "sorcery_quick_legs", FightingStyle.STEP_IN);
+            ServerPlayer player = patch.getOriginal();
+            SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
+            SkillKey.setHeld(player, false);
+            if (!goesOn) {
+                TestSwitch.STARTED_GO_ON.flip(player);
+            }
+            CompoundTag arguments = new CompoundTag();
+            StyleDodgeSkill.tellTheWay(arguments, true, 0.0F);
+            StyleDodgeSkill.tellTheSkillKey(arguments, true);
+            boolean begins = patch.getSkill(SkillSlots.DODGE).requestCasting(patch, arguments);
+            boolean quick = plays(patch, SorceryDefense.quickDash(FightingStyle.STEP_IN));
+            if (!goesOn) {
+                TestSwitch.STARTED_GO_ON.flip(player);
+            }
+            StartedSkills.forget(player);
+            leave(patch);
+            if (!begins || quick != goesOn) {
+                wrong.add((goesOn ? "" : "switched off: ") + "begins " + begins + ", quick " + quick);
             }
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));

@@ -23,7 +23,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * Thorns: cursed thorns in the raised guard (the author: "a part of the attack goes back to the enemy. The attacker takes
- * damage, but he is not thrown back, and it does nothing to his combo"). While the skill key is on, every blow the guard stops
+ * damage, but he is not thrown back, and it does nothing to his combo"). While he feeds the guard with the skill key ({@link StartedSkills}), every blow it stops
  * gives a share of itself back to whoever struck with his own hand, for a small price each time. A parry gives back more.
  * The key is the player's say over his bar: thorns that were always out would eat it in every block, and each payment stops the
  * bar's refill for a while ({@code thornsNeedsKey = false} makes them so). The key stays as it is: a waiting press is not used up.
@@ -72,9 +72,9 @@ public final class Thorns {
         FightLog.note(player, "Thorns gave " + NumberText.oneDecimal(back) + " back to " + attacker.getName().getString() + ".");
     }
 
-    /** His skill, and the key is on where the config asks for it. */
+    /** His skill, and he feeds the guard where the config asks for that. */
     private static boolean areOut(ServerPlayer player) {
-        return EnergySkill.THORNS.has(player) && (!SorceryConfig.ENERGY_SKILLS.thornsNeedsKey.get() || SkillKey.isOn(player));
+        return EnergySkill.THORNS.has(player) && (!SorceryConfig.ENERGY_SKILLS.thornsNeedsKey.get() || StartedSkills.feedsHisGuard(player));
     }
 
     /** For the test panel ({@link EnergyPanel}): how it stands with this skill. */

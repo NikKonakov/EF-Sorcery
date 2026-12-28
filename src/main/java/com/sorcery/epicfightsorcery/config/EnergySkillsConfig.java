@@ -11,6 +11,7 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue refillPauseSeconds;
     public final ModConfigSpec.DoubleValue keySoundAfterSeconds;
     public final ModConfigSpec.DoubleValue keySoundPauseSeconds;
+    public final ModConfigSpec.BooleanValue startedGoOn;
 
     public final ModConfigSpec.BooleanValue outburstOn;
     public final ModConfigSpec.DoubleValue outburstPrice;
@@ -113,7 +114,7 @@ public final class EnergySkillsConfig {
 
         builder.comment("The skills of cursed energy: what the violet bar is spent on. Every price is a share of the full bar, 0 to 1.",
             "All numbers are first values and not balanced yet. With too little energy a skill does not come, and nothing is taken.",
-            "Outburst, Thorns, the cursed dash, Ricochet, Pierce, the Rubble and the Redirect come only while the skill key is held (mouse button 5 by default): it is a key of its own,",
+            "Outburst, Thorns, the cursed dash, Ricochet, Pierce, the Rubble and the Redirect begin only with the skill key (mouse button 5 by default): it is a key of its own,",
             "not the energy key, and with energyKey.toggle a press switches it on and the next press off.").push("energySkills");
         refillPauseSeconds = file.track(builder
             .comment("Seconds after a payment in which the bar does not refill by itself. Hits still fill it.")
@@ -126,6 +127,10 @@ public final class EnergySkillsConfig {
             .comment("So many seconds pass at least before the energy of the skill key is heard to be lit again, and the same before it is heard",
                 "to go out again, or a key that is hammered would rattle. 0 = every time.")
             .defineInRange("keySoundPauseSeconds", 0.5, 0.0, 5.0));
+        startedGoOn = file.track(builder
+            .comment("true = a skill that was started goes on when the skill key comes up: the cursed sprint runs its way, a charged jump waits for the jump key alone,",
+                "one press feeds the guard until it comes down, and a blow in which the key was on at any time pierces. false = the key has to be held all the while.")
+            .define("startedGoOn", true));
         builder.comment("Outburst: the Zone out of the block with the skill key on. It reaches further, and everybody it meets is thrown on his back: time to get away.",
             "When it may come and its damage are the Zone's (style.guardZone).").push("outburst");
         outburstOn = file.track(builder
@@ -154,7 +159,7 @@ public final class EnergySkillsConfig {
             .comment("false = Sorcerers do not have this skill.")
             .define("thornsOn", true));
         thornsNeedsKey = file.track(builder
-            .comment("true = the thorns are out only while the skill key is on, so that he chooses when the block eats the bar. false = always.")
+            .comment("true = the thorns are out only in a guard that the skill key feeds, so that he chooses when the block eats the bar. false = always.")
             .define("thornsNeedsKey", true));
         thornsPrice = file.track(builder
             .comment("Its price for one blow, as a share of the full bar.")
@@ -370,7 +375,7 @@ public final class EnergySkillsConfig {
             .defineInRange("borrowedTimeRestSeconds", 120.0, 0.0, 36000.0));
         builder.pop();
 
-        builder.comment("The cursed jump: with the skill key the jump key is held, and the jump comes when one of the two is let go. The longer it is held,",
+        builder.comment("The cursed jump: with the skill key the jump key is held, and the jump comes when it is let go. The longer it is held,",
             "the higher the jump and the more it costs. A tap is the plain jump. It protects from nothing; the ground breaks only in the picture.").push("cursedJump");
         cursedJumpOn = file.track(builder
             .comment("true = every Sorcerer has this skill.")
@@ -399,7 +404,7 @@ public final class EnergySkillsConfig {
                 "false = it hurts as any fall.")
             .define("cursedJumpSoftLanding", true));
         airPushesOn = file.track(builder
-            .comment("true = in the air, after a jump of his own, the jump key with the skill key is a push off the air. A blow that hurts him takes those he has left, the ground gives them back.")
+            .comment("true = in the air, after a jump of his own, the jump key with the skill key is a push off the air; after a cursed jump the jump key alone. A blow that hurts him takes those he has left, the ground gives them back.")
             .define("airPushesOn", true));
         airPushesMost = file.track(builder
             .comment("How many pushes one jump gives. Rounded to a whole number.")

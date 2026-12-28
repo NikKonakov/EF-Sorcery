@@ -86,6 +86,7 @@ class SorceryConfigTest {
         // The skill key is heard as its energy is lit and as it goes out: not after a short press, twice a second at most.
         keys.put("energySkills.keySoundAfterSeconds", 0.35);
         keys.put("energySkills.keySoundPauseSeconds", 0.5);
+        keys.put("energySkills.startedGoOn", true);
         keys.put("energySkills.outburst.outburstOn", true);
         keys.put("energySkills.outburst.outburstPrice", 0.45);
         keys.put("energySkills.outburst.outburstReach", 4.0);

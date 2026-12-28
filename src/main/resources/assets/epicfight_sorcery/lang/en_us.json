@@ -592,6 +592,7 @@
   "epicfight_sorcery.configuration.refillPauseSeconds": "After a payment the bar waits (seconds)",
   "epicfight_sorcery.configuration.keySoundAfterSeconds": "Skill key: its energy is heard to go out only after it was lit for (seconds)",
   "epicfight_sorcery.configuration.keySoundPauseSeconds": "Skill key: its energy is heard no more often than every (seconds)",
+  "epicfight_sorcery.configuration.startedGoOn": "Skill key: a skill that was started goes on without it",
   "epicfight_sorcery.configuration.outburst": "Outburst",
   "epicfight_sorcery.configuration.outburstOn": "Outburst: Sorcerers have it",
   "epicfight_sorcery.configuration.outburstPrice": "Outburst: price (share of the bar)",
