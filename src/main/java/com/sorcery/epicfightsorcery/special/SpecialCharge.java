@@ -8,7 +8,6 @@ import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
-import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -19,7 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
  * ({@link SpecialBlows#beganWithEnergy}). Whoever builds another shape for a special with
  * energy asks that answer and not the key.
  * <p>
- * For the server, except {@link #holdsForABlackFlash}.
+ * For the server, except where it says that any side may ask.
  */
 public final class SpecialCharge {
     private SpecialCharge() {}
@@ -67,19 +66,14 @@ public final class SpecialCharge {
         return cast.move.isLeap() ? priceOfALeap(false, LatePress.isLate(cast)) : neededForABlow(SorceryPlayers.get(player).getStyleStep());
     }
 
-    /**
-     * On both sides, for what the screen says: does the Focus hold what this move needs to be a Black Flash? The energy key is not looked at.
-     *
-     * @param move null for the last hit of a series, whose energy is timed; in the Zone that is free
-     */
-    public static boolean holdsForABlackFlash(SorceryView view, @Nullable SpecialMove move) {
-        if (move == null) {
-            return view.inZone() && SorceryConfig.FLASH.strengthenedFree.get()
-                || SpecialRules.holds(view.focus(), neededForABlow(view.styleStep()));
-        }
-        // Push Off itself is never one: the long rush after it is.
-        float needed = move.isLeap() ? priceOfALeap(move == SpecialMove.CHASE_OFF, false) : neededForABlow(view.styleStep());
-        return SpecialRules.carriesEnergy(true, view.styleStep(), SorceryConfig.SPECIAL.energyFrom(), view.focus(), needed);
+    /** On both sides, for what the screen says: does the Focus hold what the last hit of a series needs to be a Black Flash? Its energy is timed; in the Zone that is free. */
+    public static boolean holdsForTheLastHit(SorceryView view) {
+        return view.inZone() && SorceryConfig.FLASH.strengthenedFree.get() || SpecialRules.holds(view.focus(), neededForABlow(view.styleStep()));
+    }
+
+    /** What a special with energy takes that has not begun yet. Any side may ask. @param withTheRush of the Push Off, with all that Focus makes of it */
+    static float priceBefore(StyleStep step, SpecialMove move, boolean withTheRush) {
+        return move.isLeap() ? priceOfALeap(withTheRush && move == SpecialMove.CHASE_OFF, false) : neededForABlow(step);
     }
 
     /**

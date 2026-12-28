@@ -3,6 +3,8 @@ package com.sorcery.epicfightsorcery.special;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.SorceryData;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.data.StyleStep;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.special.PressDecision.Answer;
 import com.sorcery.epicfightsorcery.special.PressDecision.Facts;
@@ -20,14 +22,31 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * Brings {@link PressDecision} the facts of the special that runs, and asks it. The press that is there now, the Focus on its way and the ring at the crosshair
- * ("what would a press give now?") all ask here, so they cannot disagree. Server only.
+ * ("what would a press give now?") all ask here, so they cannot disagree. For the screen {@link #beforeItBegins} asks the same of a special that has not begun.
  */
-final class PressFacts {
+public final class PressFacts {
     private PressFacts() {}
 
     private static final float TICKS = 20.0F;
     /** What a clock may be off by. */
     private static final float HAIR = 0.001F;
+
+    /**
+     * On both sides. What does this special give with the energy key as it is, if he begins it now? Of the Focus it knows only how much there is: whether somebody
+     * is there, and what the Zone makes of the move, is asked elsewhere ({@link ZoneForm#shownNow}).
+     *
+     * @param keyOn  the energy key is on, or he has tapped it
+     * @param isFull the next Black Flash is ready, and still will be when the blow lands
+     */
+    public static Answer beforeItBegins(SorceryView view, SpecialMove move, boolean keyOn, boolean isFull) {
+        StyleStep step = view.styleStep();
+        Press press = keyOn ? new Press(When.BEFORE_IT_BEGAN, 0, 0, false) : Press.NONE;
+        Moment moment = new Moment(0, PressDecision.NEVER, PressDecision.NEVER, PressDecision.NEVER, 0, true, false, false);
+        float price = SpecialCharge.priceBefore(step, move, false);
+        float newPart = SpecialCharge.priceBefore(step, move, true);
+        Stock stock = new Stock(step.isAtLeast(SorceryConfig.SPECIAL.energyFrom()), view.focus(), price, newPart, newPart, isFull ? PressDecision.NEVER : 0);
+        return PressDecision.of(new Facts(Move.of(move, view.fightingStyle(), WhenFocusCounts.kindOf(move), Strengthened.changes(move)), press, moment, stock));
+    }
 
     /** What does a press give that comes in this moment? @param comesIn ticks that the Focus needs from now on */
     static Answer ofAPressNow(ServerPlayerPatch patch, SpecialCast cast, float time, int comesIn) {

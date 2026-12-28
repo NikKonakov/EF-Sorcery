@@ -5,6 +5,8 @@ import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.flash.FlashForesight;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.PressDecision;
+import com.sorcery.epicfightsorcery.special.PressFacts;
 import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialCharge;
 import com.sorcery.epicfightsorcery.special.SpecialHit;
@@ -30,7 +32,7 @@ public final class FlashReady {
 
     /** Is there enough Focus for a Black Flash with this move? @param move null for the last hit of a series */
     public static boolean hasFocusFor(Player player, @Nullable SpecialMove move) {
-        return move != null && comesWithoutFocus(player, move) || SpecialCharge.holdsForABlackFlash(SorceryPlayers.view(player), move);
+        return move == null ? SpecialCharge.holdsForTheLastHit(SorceryPlayers.view(player)) : isABlackFlash(player, move, true);
     }
 
     /**
@@ -43,12 +45,12 @@ public final class FlashReady {
 
     /** The energy key is on and the Focus is enough: a press of the special key now gives the strengthened one. */
     public static boolean isStrengthenedNow(Player player, SpecialMove move) {
-        return isKeyOn(player) && SpecialCharge.holdsForABlackFlash(SorceryPlayers.view(player), move);
+        return isKeyOn(player) && PressFacts.beforeItBegins(SorceryPlayers.view(player), move, true, false).comes().isEnergy();
     }
 
     /** There is enough Focus for it, and the energy key is on, or it needs none: a press of the special key now would bring it. */
     static boolean comesNow(Player player, SpecialMove move) {
-        return iconInTheZone(player, move).isPresent() || hasFocusFor(player, move) && (comesWithoutFocus(player, move) || isKeyOn(player));
+        return iconInTheZone(player, move).isPresent() || isABlackFlash(player, move, isKeyOn(player));
     }
 
     /**
@@ -68,7 +70,9 @@ public final class FlashReady {
         return player.getData(SorceryAttachments.FOCUS_SIGNS).isKeyOn();
     }
 
-    private static boolean comesWithoutFocus(Player player, SpecialMove move) {
-        return move.waitsForABlow() || TestSwitch.FLASH_FOCUS.isChangedIn(player.getData(SorceryAttachments.CLIENT_TEST_PANEL));
+    /** With a gauge that is full until the blow, which {@link #isPromised} asks. The server goes by the same rules ({@link PressDecision}). */
+    private static boolean isABlackFlash(Player player, SpecialMove move, boolean keyOn) {
+        return TestSwitch.FLASH_FOCUS.isChangedIn(player.getData(SorceryAttachments.CLIENT_TEST_PANEL))
+            || PressFacts.beforeItBegins(SorceryPlayers.view(player), move, keyOn, true).comes() == PressDecision.Comes.BLACK_FLASH;
     }
 }
