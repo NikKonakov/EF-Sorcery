@@ -946,6 +946,21 @@ final class MenuSigns {
         ".....y......",
         "............");
 
+    /** The ring of the Zone with the sign for "without end" in it. */
+    static final UiSign ZONE_ENDLESS = EffectSigns.sign(
+        "...rrrrrr...",
+        "..rr....rr..",
+        ".rr......rr.",
+        "rr........rr",
+        "r...w..w...r",
+        "r..w.ww.w..r",
+        "r..w.ww.w..r",
+        "r...w..w...r",
+        "rr........rr",
+        ".rr......rr.",
+        "..rr....rr..",
+        "...rrrrrr...");
+
     /** The picture stands still, the pause, for as long as the bar below. */
     static final UiSign FREEZE_SHORT = EffectSigns.sign(
         "............",
@@ -1437,7 +1452,8 @@ final class MenuSigns {
         Map.entry("Zone waits", ZONE_WAITS),
         Map.entry("Flash check", FLASH_CHECK),
         Map.entry("Zone music", ZONE_MUSIC),
-        Map.entry("Attack zone now", ZONE_AT_ONCE));
+        Map.entry("Attack zone now", ZONE_AT_ONCE),
+        Map.entry("Endless Zone", ZONE_ENDLESS));
 
     /** The tab "Config", by the words of the button. */
     private static final Map<String, UiSign> ON_CONFIG = Map.ofEntries(

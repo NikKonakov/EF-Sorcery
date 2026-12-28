@@ -185,7 +185,8 @@ final class TestTools {
                 forSorcerers(serverSwitch("Zone glide", TestSwitch.ZONE_GLIDE)),
                 forSorcerers(serverSwitch("Zone waits", TestSwitch.ZONE_WAITS)),
                 forSorcerers(serverSwitch("Flash check", TestSwitch.FLASH_CHECK)),
-                ZoneMusic.SWITCH.button()))
+                ZoneMusic.SWITCH.button(),
+                forSorcerers(serverSwitch("Endless Zone", TestSwitch.ZONE_ENDLESS))))
             .tab("config", "Config")
             .row("Freeze", List.of(freeze("Short", HitStopSet.SHORT), freeze("Medium", HitStopSet.MEDIUM), freeze("Long", HitStopSet.LONG)))
             .row("Dash, run hit", List.of(

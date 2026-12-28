@@ -18,6 +18,7 @@ import com.sorcery.epicfightsorcery.fist.RunAim;
 import com.sorcery.epicfightsorcery.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.flash.FlashStep;
 import com.sorcery.epicfightsorcery.flash.Zone;
+import com.sorcery.epicfightsorcery.flash.ZoneForTest;
 import com.sorcery.epicfightsorcery.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.AnswerStance;
@@ -166,7 +167,11 @@ public enum TestSwitch {
     /** The sweep out of the block, which the config calls "zone" too. */
     ZONE_AT_ONCE("zonenow", "Zone out of the block at once", "With the guard up the special key gives the Zone at once: no blocked blow before it and no rest "
         + "after it. With the skill key the Outburst comes the same way. Off: only right after a blocked blow, and it rests",
-        ZoneAtOnce::isOnForTest, ZoneAtOnce::toggleForTest);
+        ZoneAtOnce::isOnForTest, ZoneAtOnce::toggleForTest),
+    /** The state after a Black Flash. */
+    ZONE_ENDLESS("zoneendless", "Zone without end", "You are in the Zone without a Black Flash, it does not end, and the next Black Flash is always "
+        + "ready. Off: a Black Flash opens it, and it runs out",
+        ZoneForTest::isOn, ZoneForTest::toggle);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);
