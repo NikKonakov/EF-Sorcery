@@ -92,13 +92,19 @@ public final class PressFacts {
         }
         if (opensTheNextLeap) {
             // It takes the energy for itself too, as long as none of its blows has come; from then on the press is for the next one alone.
-            float left = clip.phases[0].contact - time;
-            return cast.hits > 0 || left <= 0.0F || WhenFocusCounts.isOffForTest(player) ? 0 : ticks(left);
+            Phase first = clip.phases[0];
+            boolean isForTheNextAlone = cast.hits > 0 || time >= first.contact || WhenFocusCounts.isOffForTest(player);
+            // In real time: he blends into the leap first, and the clip stands at its beginning meanwhile.
+            return isForTheNextAlone ? 0 : Math.max(1, Math.round(secondsUntil(patch, clip, time, first) * TICKS));
         }
         Optional<Phase> flash = Strengthened.wouldBeABlackFlash(player, cast) ? BlackFlash.blowThatDelivers(player, clip).filter(blow -> time < blow.contact) : Optional.empty();
         Phase blow = flash.orElse(clip.phases[clip.phases.length - 1]);
         // One tick to spare: what comes in a tick is there for the blows of the next.
-        return Math.max(1, ticks(clip.secondsUntil(patch, SpecialMoves.shorterWindUp(patch, clip), time, blow.preDelay)) - 1);
+        return Math.max(1, ticks(secondsUntil(patch, clip, time, blow)) - 1);
+    }
+
+    private static float secondsUntil(ServerPlayerPatch patch, SpecialAnimation clip, float time, Phase blow) {
+        return clip.secondsUntil(patch, SpecialMoves.shorterWindUp(patch, clip), time, blow.preDelay);
     }
 
     private static int ticks(float seconds) {

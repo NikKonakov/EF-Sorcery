@@ -65,7 +65,7 @@ public final class PressDecision {
      * Where the special is at the press.
      *
      * @param startEnds         ticks from its beginning in which a slow one takes Focus ({@link StrengthenedRules#ticksOfTheStart})
-     * @param untilItsBlow      ticks until its last blow, for one that opens a leap its first, in the time of its clip; 0 in the tick in which it lands, below that it has landed. A stance has
+     * @param untilItsBlow      ticks until its last blow, for one that opens a leap its first; 0 in the tick in which it lands, below that it has landed. A stance has
      *                          it before it as long as he waits: {@link #NEVER}
      * @param untilItIsSettled  ticks until it is settled that it stays an ordinary one: 0 or less where the two differ from their first picture on, and it runs
      * @param untilTheFollowUp  ticks until the blow of what would follow
