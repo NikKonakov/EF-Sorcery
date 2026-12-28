@@ -48,6 +48,7 @@ import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.skill.SkillContainer;
 import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -70,7 +71,9 @@ public final class LongFightGameTests {
     private static final int REST_TICKS = 900;
     /** Before it he stands ready for so long, and what he is like then is what he has to be like again. */
     private static final int BEFORE_TICKS = 100;
-    private static final int ALL_TICKS = BEFORE_TICKS + FIGHT_TICKS + REST_TICKS + 100;
+    /** Until the world out there is loaded: that takes real time, and in a second thousands of ticks go by. */
+    private static final int WAKING_TICKS = 20000;
+    private static final int ALL_TICKS = WAKING_TICKS + BEFORE_TICKS + FIGHT_TICKS + REST_TICKS + 100;
     /** Nobody lies, reels or waits for the end of a move longer than this without a moment in between. */
     private static final int LONGEST_LOCK = 200;
     private static final int LONGEST_STUN = 300;
@@ -110,7 +113,7 @@ public final class LongFightGameTests {
         /** The same keys in every run. What the enemies do differs all the same. */
         private final Random random;
         private final List<Mob> enemies = new ArrayList<>();
-        private final Map<Mob, Integer> stunnedFor = new HashMap<>();
+        private final Map<Mob, Integer> stunnedSince = new HashMap<>();
         private final Deque<String> lastKeys = new ArrayDeque<>();
         private final Map<String, Integer> moves = new TreeMap<>();
         private Map<String, Double> before = Map.of();
@@ -166,7 +169,7 @@ public final class LongFightGameTests {
         }
 
         private void ticks() {
-            if (isOver) {
+            if (isOver || tick == 0 && !isTheWorldAwake()) {
                 return;
             }
             tick++;
@@ -186,12 +189,18 @@ public final class LongFightGameTests {
             }
         }
 
+        /** The check plays ticks faster than the game loads the world round the player, and out there nobody moves until it has. */
+        private boolean isTheWorldAwake() {
+            return BlockPos.betweenClosedStream(BlockPos.containing(middle.add(-TOO_FAR, 0.0, -TOO_FAR)), BlockPos.containing(middle.add(TOO_FAR, 0.0, TOO_FAR)))
+                .allMatch(helper.getLevel()::isPositionEntityTicking);
+        }
+
         private void fights() {
             enemies.removeIf(enemy -> {
                 boolean gone = !enemy.isAlive() || enemy.position().distanceTo(middle) > TOO_FAR;
                 if (gone) {
                     enemy.discard();
-                    stunnedFor.remove(enemy);
+                    stunnedSince.remove(enemy);
                 }
                 return gone;
             });
@@ -302,11 +311,21 @@ public final class LongFightGameTests {
             }
             is(lockedFor <= LONGEST_LOCK, "he can do nothing for " + lockedFor + " ticks, in " + longestLockIn);
             for (Mob enemy : enemies) {
-                int stunned = TrainingDummy.isStunned(enemy) || HeldStill.isHeld(enemy) ? stunnedFor.getOrDefault(enemy, 0) + 1 : 0;
-                stunnedFor.put(enemy, stunned);
+                // In his own ticks.
+                int since = stunnedSince.computeIfAbsent(enemy, one -> one.tickCount);
+                int stunned = enemy.tickCount - since;
+                if (!TrainingDummy.isStunned(enemy) && !HeldStill.isHeld(enemy)) {
+                    stunnedSince.remove(enemy);
+                    stunned = 0;
+                }
                 longestStun = Math.max(longestStun, stunned);
-                is(stunned <= LONGEST_STUN, "a " + enemy.getType().toShortString() + " can do nothing for " + stunned + " ticks");
+                is(stunned <= LONGEST_STUN, "a " + enemy.getType().toShortString() + " can do nothing for " + stunned + " ticks, in " + clipOf(enemy));
             }
+        }
+
+        private static String clipOf(Mob enemy) {
+            LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(enemy, LivingEntityPatch.class);
+            return patch == null ? "none" : String.valueOf(patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName());
         }
 
         private static boolean isWithin(float value, float most) {
