@@ -48,6 +48,13 @@ class FlashForesightTest {
     }
 
     @Test
+    void thePushOffIsPromisedForTheLongRushThatFollowsIt() {
+        assertTrue(isPromised(SpecialMove.CHASE_OFF, FightingStyle.FOLDING, 60));
+        assertFalse(isPromised(SpecialMove.CHASE_OFF, FightingStyle.FOLDING, 30), "the flip and the rush take longer than the kick");
+        assertFalse(isPromised(SpecialMove.CHASE_OFF, FightingStyle.STEP_IN, 160), "not his move");
+    }
+
+    @Test
     void theFeetStandUntilTheBlowHasPassedAndNeverForLong() {
         assertEquals(8, FlashForesight.ticks(0.4F));
         assertEquals(1, FlashForesight.ticks(0.0F));

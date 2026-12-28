@@ -41,13 +41,22 @@ public final class FlashForesight {
      * @param lengths how long the phases of a special last
      */
     public static boolean isPromised(FlashView flash, long now, SpecialMove move, FightingStyle style, Function<SpecialPhases, Lengths> lengths) {
-        return FlashMove.canDeliver(move, style) && flash.isLocked(now + ticks(untilItHasLanded(move, lengths)));
+        return FlashMove.leadsToOne(move, style) && flash.isLocked(now + ticks(untilItHasLanded(move, lengths)));
     }
 
     /** Seconds from the press until the blow that can be one has landed, at the latest. 0 for a stance: there the enemy says when. */
     private static float untilItHasLanded(SpecialMove move, Function<SpecialPhases, Lengths> lengths) {
         Lengths his = lengths.apply(move.phases());
-        return move.waitsForABlow() ? 0.0F : his.windUp() + his.attack();
+        if (move.waitsForABlow()) {
+            return 0.0F;
+        }
+        float itsOwn = his.windUp() + his.attack();
+        if (move != SpecialMove.CHASE_OFF) {
+            return itsOwn;
+        }
+        // Not the kick is the one: he flips off the enemy, and the long rush comes back at him.
+        Lengths rush = lengths.apply(SpecialPhases.CHASE_RUSH);
+        return itsOwn + his.endlagHit() + rush.windUp() + rush.attack();
     }
 
     /** Whole ticks until the blow. */
