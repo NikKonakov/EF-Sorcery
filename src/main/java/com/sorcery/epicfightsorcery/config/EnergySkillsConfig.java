@@ -80,6 +80,9 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue reboundSpeed;
     public final ModConfigSpec.DoubleValue reboundWithinSeconds;
     public final ModConfigSpec.DoubleValue reboundStunSeconds;
+    public final ModConfigSpec.BooleanValue reboundOffTheWall;
+    public final ModConfigSpec.DoubleValue reboundHangSeconds;
+    public final ModConfigSpec.DoubleValue reboundAgainSeconds;
 
     public final ModConfigSpec.BooleanValue borrowedTimeOn;
     public final ModConfigSpec.DoubleValue borrowedTimePrice;
@@ -327,7 +330,7 @@ public final class EnergySkillsConfig {
         builder.pop();
 
         builder.comment("Rebound: an enemy whom a blow sent flying and whom a wall stops comes back from the wall, bent over, in front of the fists.",
-            "It works by itself. One throw gives one bounce. In the open nothing happens and nothing is paid.").push("rebound");
+            "It works by itself. One series gives one bounce. In the open nothing happens and nothing is paid.").push("rebound");
         reboundOn = file.track(builder
             .comment("true = every Sorcerer has this skill. Off for now: it pays by itself, and until a player can choose",
                 "his skills, energy must not leave without his decision. A tester tries it with the switch \"Rebound\" of the test menu.")
@@ -347,6 +350,16 @@ public final class EnergySkillsConfig {
         reboundStunSeconds = file.track(builder
             .comment("Seconds he is bent over after the bounce, open to the next blow.")
             .defineInRange("reboundStunSeconds", 0.8, 0.0, 10.0));
+        reboundOffTheWall = file.track(builder
+            .comment("true = the wall holds him for a moment, as a blow does, and then he flies straight away from it; no wall sends him back again before he has stood for a while.",
+                "false = he comes back the way he came, at once, and again after the next blow.")
+            .define("reboundOffTheWall", true));
+        reboundHangSeconds = file.track(builder
+            .comment("Seconds his picture is held at the wall, times the strength of the hit-stop. The player is not held. 0 = he flies off at once.")
+            .defineInRange("reboundHangSeconds", 0.15, 0.0, 2.0));
+        reboundAgainSeconds = file.track(builder
+            .comment("So many seconds he has to stand on his feet, free of any stun, before a wall may send him back again.")
+            .defineInRange("reboundAgainSeconds", 1.0, 0.0, 60.0));
         builder.pop();
 
         builder.comment("Borrowed time: a blow that would kill a Sorcerer leaves him standing, and his bar of cursed energy becomes a clock that runs down.",

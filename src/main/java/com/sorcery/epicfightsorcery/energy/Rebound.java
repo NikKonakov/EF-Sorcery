@@ -1,25 +1,31 @@
 package com.sorcery.epicfightsorcery.energy;
 
+import com.sorcery.epicfightsorcery.combat.HeldStill;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Pushes;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.energy.ReboundRules.AtTheWall;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
+import com.sorcery.epicfightsorcery.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialEffects;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.Util;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.FlyingMob;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * Rebound: an enemy whom a blow of the player has sent flying, and whom a wall stops, comes
@@ -32,9 +38,19 @@ import yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch;
  * ({@code horizontalCollision}) and that speed was a flight, he bounces. The Shoulder Shove, which stuns at a wall by itself
  * ({@code special/AgainstTheWall}), asks {@link #bounces} first: with the price in the bar he comes back instead. The sweep
  * of an Outburst marks nobody.
+ * <p>
+ * The wall meets him like a blow (the author: a stop frame, then he flies off "at 90 degrees from the wall", and "no rebound out of a rebound"): his picture
+ * stands for a moment and he hangs there, only he and not the player. Then he flies straight away from the wall, however he came ({@link ReboundRules}). Whoever
+ * only grazes a wall slides on. After it no wall sends him back again until he has stood free of stuns for a while, whatever hits him meanwhile. A tester can have
+ * the first form of it: back the way he came, at once, and again after the next blow.
  */
 public final class Rebound {
     private Rebound() {}
+
+    private static final TriedForm OFF_THE_WALL = new TriedForm(() -> SorceryConfig.ENERGY_SKILLS.reboundOffTheWall.get());
+
+    /** A wall is one when it is so near on his way, in blocks: the Shoulder Shove asks for it a little before he touches it. */
+    private static final double TOUCHES = 0.4;
 
     /**
      * Somebody a blow of a player has just hurt, for as long as a wall may send him back.
@@ -75,6 +91,20 @@ public final class Rebound {
         }
     }
 
+    /** Server. Does he fly straight off the wall, after a stop frame? */
+    public static boolean isOffTheWall(ServerPlayer player) {
+        return OFF_THE_WALL.isOn(player);
+    }
+
+    /** For {@code testui/TestSwitch}. */
+    public static boolean isTurnedForTest(ServerPlayer player) {
+        return OFF_THE_WALL.isTurned(player);
+    }
+
+    public static void turnForTest(ServerPlayer player) {
+        OFF_THE_WALL.turn(player);
+    }
+
     /** Server: has a wall sent him back already for the blow that marked him? Until the mark is over nothing more happens to him at a wall. */
     public static boolean hasBounced(LivingEntity target) {
         return target.hasData(SorceryAttachments.THROWN) && target.getData(SorceryAttachments.THROWN).by().equals(Util.NIL_UUID)
@@ -103,7 +133,13 @@ public final class Rebound {
     }
 
     private static void afterHisTick(EntityTickEvent.Post event) {
-        if (!event.getEntity().hasData(SorceryAttachments.THROWN) || !(event.getEntity() instanceof LivingEntity target) || target.level().isClientSide()) {
+        if (!(event.getEntity() instanceof LivingEntity target) || target.level().isClientSide()) {
+            return;
+        }
+        if (target.hasData(SorceryAttachments.AT_THE_WALL)) {
+            hangsOrRests(target);
+        }
+        if (!target.hasData(SorceryAttachments.THROWN)) {
             return;
         }
         UUID by = target.getData(SorceryAttachments.THROWN).by();
@@ -142,21 +178,68 @@ public final class Rebound {
         // Whom a push does not move does not come back either, and costs nothing.
         // One throw, one bounce: only whom a blow of this player has marked, and who has not bounced for it yet.
         if (!EnergySkill.REBOUND.has(player) || !target.isAlive() || target instanceof Player || patch == null || !isMarkedBy(player, target)
-                || !(Pushes.strength(patch, blocks) > 0.0F) || !EnergySkill.REBOUND.pay(player)) {
+                || !(Pushes.strength(patch, blocks) > 0.0F)) {
+            return false;
+        }
+        boolean offTheWall = isOffTheWall(player);
+        Optional<ReboundRules.Way> off = offTheWall ? wayOff(target, goes) : Optional.of(new ReboundRules.Way(-goes.x, -goes.z));
+        if (off.isEmpty() || offTheWall && target.hasData(SorceryAttachments.AT_THE_WALL) || !EnergySkill.REBOUND.pay(player)) {
             return false;
         }
         // The rest of his time he is "bounced": no second bounce, and no stun of the Shoulder Shove at the wall he comes from.
         target.setData(SorceryAttachments.THROWN, new Thrown(Util.NIL_UUID, Math.max(2, target.getData(SorceryAttachments.THROWN).ticksLeft()), 0.0, 0.0));
-        float seconds = SorceryConfig.ENERGY_SKILLS.reboundStunSeconds.get().floatValue();
+        float hangs = offTheWall ? HitStop.meetsAWall(player, target, SorceryConfig.ENERGY_SKILLS.reboundHangSeconds.get().floatValue()) : 0.0F;
+        float seconds = hangs + SorceryConfig.ENERGY_SKILLS.reboundStunSeconds.get().floatValue();
         // The stun is part of the attack: the series may go on. Before the stun itself, as HoldStun asks.
         HoldStun.goesOn(player, target, seconds);
         Stuns.bendOver(target, seconds);
-        // Straight back from the wall, with nothing left of the way into it.
-        target.setDeltaMovement(0.0, target.getDeltaMovement().y, 0.0);
-        SpecialEffects.push(target, blocks, target.position().add(goes));
+        AtTheWall at = new AtTheWall(off.get(), EnergyRules.ticks(hangs), 0);
+        if (offTheWall) {
+            target.setData(SorceryAttachments.AT_THE_WALL, at);
+        }
+        if (at.hangsStill()) {
+            target.setDeltaMovement(Vec3.ZERO);
+        } else {
+            fliesOff(target, at.way());
+        }
         SpecialFx.cameBack(player, target, goes);
         FightLog.note(player, "Rebound: " + target.getName().getString() + " came back from the wall.");
         return true;
+    }
+
+    /** Which walls stand across his way, and where they send him. */
+    private static Optional<ReboundRules.Way> wayOff(LivingEntity target, Vec3 goes) {
+        return ReboundRules.off(goes.x, goes.z, isStopped(target, new Vec3(Math.signum(goes.x), 0.0, 0.0)), isStopped(target, new Vec3(0.0, 0.0, Math.signum(goes.z))));
+    }
+
+    private static boolean isStopped(LivingEntity target, Vec3 axis) {
+        // What he can step onto is no wall.
+        AABB body = target.getBoundingBox();
+        AABB aboveAStep = body.setMinY(Math.min(body.minY + target.maxUpStep() + 0.1, body.maxY - 0.1));
+        return !target.level().noCollision(target, aboveAStep.move(axis.scale(TOUCHES)));
+    }
+
+    /** With nothing left of the way into the wall. */
+    private static void fliesOff(LivingEntity target, ReboundRules.Way way) {
+        target.setDeltaMovement(0.0, target.getDeltaMovement().y, 0.0);
+        SpecialEffects.push(target, SorceryConfig.ENERGY_SKILLS.reboundBlocks.get().floatValue(), target.position().subtract(way.x(), 0.0, way.z()));
+    }
+
+    /** Server, once a tick for somebody a wall has met. Public for the GameTests. */
+    public static void hangsOrRests(LivingEntity target) {
+        AtTheWall at = target.getData(SorceryAttachments.AT_THE_WALL);
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+        // Whoever flies or swims never stands on the ground, and a slime has no stun of Epic Fight.
+        boolean standsAsHeCan = target.onGround() || target.isNoGravity() || target instanceof FlyingMob || target.isInWater();
+        boolean isHeld = !standsAsHeCan || HeldStill.isHeld(target) || patch != null && (patch.getEntityState().hurt() || patch.getEntityState().knockDown());
+        Optional<AtTheWall> next = target.isAlive() ? at.next(isHeld, EnergyRules.ticks(SorceryConfig.ENERGY_SKILLS.reboundAgainSeconds.get())) : Optional.empty();
+        if (at.hangsStill() && target.isAlive()) {
+            target.setDeltaMovement(Vec3.ZERO);
+            if (next.filter(AtTheWall::hangsStill).isEmpty()) {
+                fliesOff(target, at.way());
+            }
+        }
+        next.ifPresentOrElse(left -> target.setData(SorceryAttachments.AT_THE_WALL, left), () -> target.removeData(SorceryAttachments.AT_THE_WALL));
     }
 
     /** For the test panel ({@link EnergyPanel}): how it stands with this skill. */

@@ -143,8 +143,10 @@ final class TestTools {
                 forSorcerers(serverSwitch("Started goes on", TestSwitch.STARTED_GO_ON)),
                 forSorcerers(serverSwitch("Timed hit", TestSwitch.TIMED_HIT)),
                 forSorcerers(serverSwitch("Break free", TestSwitch.BREAK_FREE)),
-                forSorcerers(serverSwitch("Rebound", TestSwitch.REBOUND)),
                 forSorcerers(serverSwitch("Borrowed time", TestSwitch.BORROWED_TIME))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Rebound", TestSwitch.REBOUND)),
+                forSorcerers(serverSwitch("Off the wall", TestSwitch.REBOUND_OFF_WALL))))
             .tab("fight", "Fight")
             .row("Fight", List.of(
                 forSorcerers(serverSwitch("Focus specials", TestSwitch.STRENGTHENED)),

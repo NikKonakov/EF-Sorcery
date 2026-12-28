@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.energy.JumpAtEnemy;
 import com.sorcery.epicfightsorcery.energy.CursedRun;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.energy.QuickLegs;
+import com.sorcery.epicfightsorcery.energy.Rebound;
 import com.sorcery.epicfightsorcery.energy.Rubble;
 import com.sorcery.epicfightsorcery.energy.StartedSkills;
 import com.sorcery.epicfightsorcery.fist.RamFromAfar;
@@ -180,7 +181,9 @@ public enum TestSwitch {
         + "ready. A special still needs Focus to be one. Off: a Black Flash opens it, and it runs out",
         ZoneForTest::isOn, ZoneForTest::toggle),
     STARTED_GO_ON("goeson", "Started skills go on", "The skill key only starts a skill: the sprint runs its way, the jump waits for the jump key alone, and one press feeds the block until it comes down. Off: the key has to be held all the while",
-        StartedSkills::isOn, StartedSkills::turnForTest, StartedSkills::isTurnedForTest);
+        StartedSkills::isOn, StartedSkills::turnForTest, StartedSkills::isTurnedForTest),
+    REBOUND_OFF_WALL("offwall", "Rebound: off the wall", "The wall holds an enemy for a moment, then he flies straight away from it, and no wall sends him back again before he has stood for a second. Off: back the way he came, at once. Needs the Rebound",
+        Rebound::isOffTheWall, Rebound::turnForTest, Rebound::isTurnedForTest);
 
     /** The meters that never run out, in the order a player reads them. */
     public static final List<TestSwitch> ENDLESS = List.of(ENDLESS_FOCUS, ENDLESS_ENERGY, ENDLESS_STAMINA, ENDLESS_HEALTH, ENDLESS_FOOD, ENDLESS_FLASH);

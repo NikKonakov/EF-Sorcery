@@ -26,6 +26,7 @@ import com.sorcery.epicfightsorcery.energy.EnergyRules;
 import com.sorcery.epicfightsorcery.energy.EnergySkill;
 import com.sorcery.epicfightsorcery.entity.RubbleStone;
 import com.sorcery.epicfightsorcery.energy.Rebound;
+import com.sorcery.epicfightsorcery.energy.ReboundRules.AtTheWall;
 import com.sorcery.epicfightsorcery.energy.Redirect;
 import com.sorcery.epicfightsorcery.energy.SkillKeyState;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
@@ -514,6 +515,13 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Rebound.Thrown>> THROWN =
         REGISTRY.register("thrown", () -> AttachmentType.builder(() -> Rebound.Thrown.NONE).build());
+
+    /**
+     * {@code epicfight_sorcery:at_the_wall}: on the server, on somebody a wall has sent back: where to, for how long he still hangs there, and for how long he has
+     * stood since ({@code energy/Rebound}). While it is there no wall sends him back again. Unsaved.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<AtTheWall>> AT_THE_WALL =
+        REGISTRY.register("at_the_wall", () -> AttachmentType.builder(() -> AtTheWall.OVER).build());
 
     /**
      * {@code epicfight_sorcery:quarrel}: on the server, on a mob: whom he fights in place of the player after a Redirect, and

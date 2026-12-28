@@ -146,6 +146,9 @@ class SorceryConfigTest {
         keys.put("energySkills.rebound.reboundSpeed", 5.0);
         keys.put("energySkills.rebound.reboundWithinSeconds", 1.5);
         keys.put("energySkills.rebound.reboundStunSeconds", 0.8);
+        keys.put("energySkills.rebound.reboundOffTheWall", true);
+        keys.put("energySkills.rebound.reboundHangSeconds", 0.15);
+        keys.put("energySkills.rebound.reboundAgainSeconds", 1.0);
         keys.put("energySkills.borrowedTime.borrowedTimeOn", false);
         keys.put("energySkills.borrowedTime.borrowedTimePrice", 0.1);
         keys.put("energySkills.borrowedTime.borrowedTimeHits", 3);

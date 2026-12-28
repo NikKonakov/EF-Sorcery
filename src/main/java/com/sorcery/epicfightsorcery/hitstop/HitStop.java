@@ -238,6 +238,22 @@ public final class HitStop {
         play(player, player, target, new Look(style, kind, charged, false), true, styleStrength(style), From.AT_ONCE);
     }
 
+    /**
+     * Called by {@code energy/Rebound} when a wall meets somebody this player threw: he alone is held, the player's next punch would hitch. A wall is no blow, so
+     * nothing is drawn with it here.
+     *
+     * @param base seconds before the settings of the hit-stop
+     * @return for how many seconds he is held; 0 when the hit-stop is switched off
+     */
+    public static float meetsAWall(ServerPlayer player, LivingEntity target, float base) {
+        HitStopRules.Tuning tuning = SorceryConfig.HIT_STOP.hitStopTuning();
+        float seconds = tuning.enabled() ? base * Math.max(0.0F, tuning.strength()) : 0.0F;
+        if (seconds > 0.0F) {
+            tellClients(player, target, false, seconds, false, From.AT_ONCE, new Look(Optional.empty(), HitKind.COMBO, false, false));
+        }
+        return seconds;
+    }
+
     /** Server. A player in battle mode was hurt: if a mob's own blow did it, both are held for a moment. */
     private static void afterDamageTaken(TakeDamageEvent.Post event) {
         if (!(event.getEntityPatch() instanceof ServerPlayerPatch patch) || !patch.isEpicFightMode()

@@ -33,6 +33,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.stream.Stream;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -43,6 +45,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
@@ -278,7 +281,8 @@ public final class EnergySkillGameTests {
     /**
      * Rebound: whom a blow of the player sends flying and a wall stops comes back towards him, bent over, for
      * a fifth of the bar, and once for one throw, also when he stood at the wall already and the wall stops him in his first tick. Who only
-     * walks against the wall, who was not struck, and an empty bar: nothing happens and nothing is paid. The wall is given by hand.
+     * walks against the wall, who was not struck, and an empty bar: nothing happens and nothing is paid. The wall is given by hand, so this is the first form of
+     * the skill, which asks for no blocks: back the way he came, at once.
      */
     @GameTest(template = "empty")
     public static void aWallSendsAThrownEnemyBack(GameTestHelper helper) {
@@ -293,6 +297,7 @@ public final class EnergySkillGameTests {
             ServerPlayer player = patch.getOriginal();
             SorceryPlayers.get(player).setCursedEnergy(which[2] ? full : 0.0F);
             tries(player, EnergySkill.REBOUND);
+            TestSwitch.REBOUND_OFF_WALL.flip(player);
             Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 2.0);
             if (which[0]) {
                 Rebound.marks(player, zombie);
@@ -323,6 +328,70 @@ public final class EnergySkillGameTests {
                     + ", paid " + paid + " of " + price + ", comes back " + comesBack + " (" + zombie.getDeltaMovement()
                     + "), bent over " + TrainingDummy.isStunned(zombie) + ", only once " + once + ", the wall shows it " + shown);
             }
+            zombie.discard();
+            TestSwitch.REBOUND_OFF_WALL.flip(player);
+            DefenseGameTests.leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** A way into a wall. @param goes the way he flew @param walls where blocks stand beside him, one block away each @param off where he has to fly then; null = he only grazes it */
+    private record AtAWall(String what, Vec3 goes, List<Vec3> walls, @Nullable Vec3 off) {}
+
+    /**
+     * Off a wall of real blocks (the author: a stop frame, then "at 90 degrees from the wall", no rebound out of a rebound): he hangs at it for a moment and then flies
+     * straight away from it, however he came; out of a corner between its walls. Whoever only grazes it flies on for nothing. The next blow brings no second bounce.
+     */
+    @GameTest(template = "empty")
+    public static void offAWallHeFliesStraightAfterAMoment(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        Vec3 ahead = new Vec3(0.0, 0.0, 1.0);
+        Vec3 aside = new Vec3(1.0, 0.0, 0.0);
+        float full = SorceryConfig.ceTuning().capacity();
+        float price = EnergySkill.REBOUND.price() * full;
+        int hangs = Math.round(SorceryConfig.ENERGY_SKILLS.reboundHangSeconds.get().floatValue() * SorceryConfig.HIT_STOP.hitStopTuning().strength() * 20.0F);
+        for (AtAWall one : List.of(
+                new AtAWall("straight into it", ahead, List.of(ahead), ahead.reverse()),
+                new AtAWall("at a slant", new Vec3(0.8, 0.0, 0.6), List.of(ahead), ahead.reverse()),
+                new AtAWall("into a corner", new Vec3(0.8, 0.0, 0.6), List.of(ahead, aside), new Vec3(-1.0, 0.0, -1.0).normalize()),
+                new AtAWall("along it", new Vec3(0.2, 0.0, 0.98), List.of(aside), null))) {
+            ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_rebound", FightingStyle.BRACED);
+            ServerPlayer player = patch.getOriginal();
+            SorceryPlayers.get(player).setCursedEnergy(full);
+            tries(player, EnergySkill.REBOUND);
+            Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 2.0);
+            zombie.setNoAi(true);
+            BlockPos stands = zombie.blockPosition();
+            double touches = 1.0 - zombie.getBbWidth() / 2.0;
+            zombie.setPos(stands.getX() + touches, zombie.getY(), stands.getZ() + touches);
+            List<BlockPos> blocks = one.walls().stream().map(way -> stands.offset((int) way.x, 0, (int) way.z)).flatMap(low -> Stream.of(low, low.above())).toList();
+            blocks.forEach(block -> helper.getLevel().setBlockAndUpdate(block, Blocks.STONE.defaultBlockState()));
+            Rebound.marks(player, zombie);
+            boolean met = Rebound.bounces(player, zombie, one.goes());
+            float paid = full - energy(player);
+            boolean isBent = TrainingDummy.isStunned(zombie);
+            boolean still = zombie.getDeltaMovement().equals(Vec3.ZERO);
+            boolean hung = true;
+            for (int tick = 1; met && tick < hangs; tick++) {
+                Rebound.hangsOrRests(zombie);
+                hung &= zombie.getDeltaMovement().equals(Vec3.ZERO);
+            }
+            if (met) {
+                Rebound.hangsOrRests(zombie);
+            }
+            Vec3 goes = zombie.getDeltaMovement().multiply(1.0, 0.0, 1.0);
+            // The next blow throws him into the wall again.
+            Rebound.marks(player, zombie);
+            boolean again = met && Rebound.bounces(player, zombie, one.goes());
+            boolean right = one.off() == null ? !met && paid == 0.0F
+                : met && Math.abs(paid - price) < CLOSE && isBent && still && hung && goes.length() > 0.1 && goes.normalize().dot(one.off()) > 0.99 && !again
+                    && full - energy(player) == paid;
+            if (!right) {
+                wrong.add(one.what() + ": met " + met + ", paid " + paid + " of " + price + ", bent over " + isBent + ", stands at first " + still + ", hung for " + hangs + " ticks " + hung
+                    + ", then goes " + goes + " and not " + one.off() + ", bounced again " + again);
+            }
+            blocks.forEach(block -> helper.getLevel().setBlockAndUpdate(block, Blocks.AIR.defaultBlockState()));
             zombie.discard();
             DefenseGameTests.leave(patch);
         }
