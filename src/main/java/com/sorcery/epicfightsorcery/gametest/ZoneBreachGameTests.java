@@ -23,6 +23,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -123,6 +124,23 @@ public final class ZoneBreachGameTests {
             one.runs();
             one.presses(ALL, () -> { });
             one.ends("an enemy " + ahead + " blocks ahead", !one.kicks && Math.abs(one.strikesAt - WIND_UP) <= 3 && one.hasHit(0) && one.flashes == 2, wrong);
+        }
+        FormFight.done(helper, wrong);
+    }
+
+    /** His own wolf on the line stops him as anybody does, and the fist leaves it alone. */
+    @GameTest(template = "empty")
+    public static void hisOwnWolfStopsHimAndIsNotStruck(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (boolean his : new boolean[] {false, true}) {
+            Try one = new Try(helper).isInTheZone();
+            Wolf wolf = (Wolf) one.fight.with(EntityType.WOLF, 7.0, 0.0);
+            if (his) {
+                wolf.setOwnerUUID(one.fight.player.getUUID());
+            }
+            one.runs();
+            one.presses(ALL, () -> { });
+            one.ends(his ? "his own wolf" : "a wild wolf", one.came() && one.ranTo < 6.0 && one.hasHit(0) != his, wrong);
         }
         FormFight.done(helper, wrong);
     }

@@ -16,9 +16,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.NeutralMob;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -57,17 +54,17 @@ public final class FloorWave {
     private static final double LOOKS_FROM = 1.0;
 
     /**
-     * Everybody the wave touches, whoever it is, the nearest first: at most {@code radius} blocks from the
+     * Everybody the wave touches whom he may hurt at all ({@link BlowTargets#mayHurt}), the nearest first: at most {@code radius} blocks from the
      * middle to the edge of the body, near the floor, and in the player's sight, so not behind a wall.
      */
     public static List<LivingEntity> touched(ServerPlayer player, Vec3 middle, double radius) {
-        return touched(player, middle, radius, player::hasLineOfSight);
+        return touched(player, middle, radius, other -> BlowTargets.mayHurt(player, other) && player.hasLineOfSight(other));
     }
 
     /** The same for a wave that runs on without the player: a wall stops it, but it does not matter where he is by now. */
     public static List<LivingEntity> touchedFromTheMiddle(ServerPlayer player, Vec3 middle, double radius) {
         Vec3 from = middle.add(0.0, LOOKS_FROM, 0.0);
-        return touched(player, middle, radius, other -> player.level().clip(new ClipContext(from, other.getEyePosition(),
+        return touched(player, middle, radius, other -> BlowTargets.mayHurt(player, other) && player.level().clip(new ClipContext(from, other.getEyePosition(),
             ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS);
     }
 
@@ -93,21 +90,25 @@ public final class FloorWave {
      * @param cosine how far to the side still counts as in front: the cosine of that angle
      */
     public static List<LivingEntity> inFrontOf(ServerPlayer player, Vec3 place, float yaw, double reach, double cosine) {
+        return ahead(player, place, yaw, cosine, touched(player, place, reach));
+    }
+
+    /** The same with his own animals and friends, for a run that stops at whoever is too big to be pushed along. Not for a blow. */
+    public static List<LivingEntity> inHisWay(ServerPlayer player, float yaw, double reach, double cosine) {
+        return ahead(player, player.position(), yaw, cosine, touched(player, player.position(), reach, player::hasLineOfSight));
+    }
+
+    private static List<LivingEntity> ahead(ServerPlayer player, Vec3 place, float yaw, double cosine, List<LivingEntity> near) {
         Vec3 ahead = SpecialPaths.ahead(yaw);
-        List<LivingEntity> there = new ArrayList<>(touched(player, place, reach));
+        List<LivingEntity> there = new ArrayList<>(near);
         there.removeIf(other -> other.position().subtract(place).multiply(1.0, 0.0, 1.0).normalize().dot(ahead) < cosine);
-        there.sort(Comparator.comparing(other -> !isEnemyOf(player, other)));
+        there.sort(Comparator.comparing(other -> !BlowTargets.isEnemy(player, other)));
         return there;
     }
 
     /** Blocks over the floor from the middle of the wave to the edge of this body; below 0 inside it. */
     public static double distance(Vec3 middle, LivingEntity other) {
         return other.position().subtract(middle).horizontalDistance() - other.getBbWidth() / 2.0;
-    }
-
-    /** A wave leaves villagers, pets and grazing animals alone, and endermen and piglins who are not angry at the player. */
-    public static boolean isEnemyOf(ServerPlayer player, LivingEntity other) {
-        return other instanceof Enemy && !(other instanceof NeutralMob) || other instanceof Mob mob && mob.getTarget() == player;
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -99,7 +100,7 @@ public final class Lariat {
             // Only the first one gives cursed energy, or a crowd would pay for the next blow. Whoever is no enemy is met only when nobody else is there.
             boolean first = cast.target == null || cast.target == other;
             cast.target = first ? other : cast.target;
-            if (first || FloorWave.isEnemyOf(player, other)) {
+            if (first || BlowTargets.isEnemy(player, other)) {
                 SpecialBlows.during(patch, clip.hitOf(phase), SorceryConfig.BALANCE.damage(clip.hitOf(phase)), null, first, () -> SpecialAims.hit(patch, clip, phase, other));
             }
         }

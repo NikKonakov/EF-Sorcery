@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.energy;
 
-import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.defense.GuardZone;
@@ -8,7 +7,6 @@ import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
@@ -35,11 +33,6 @@ public final class Outburst {
      */
     public static boolean takes(ServerPlayer player) {
         return EnergySkill.OUTBURST.takesWithTheKey(player);
-    }
-
-    /** Server. Does it meet this one, if he stands in its area? Enemies, and other players he may hurt: an Outburst never does less than the Zone it replaces. */
-    public static boolean meets(ServerPlayer player, LivingEntity other) {
-        return FloorWave.isEnemyOf(player, other) || other instanceof Player && Rubble.mayHurt(player, other);
     }
 
     /** How far it reaches, in blocks from him to the edge of an enemy's body. */

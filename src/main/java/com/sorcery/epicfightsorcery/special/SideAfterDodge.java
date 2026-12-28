@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fist.RunUp;
@@ -65,7 +66,7 @@ public final class SideAfterDodge {
         Player player = patch.getOriginal();
         Vec3 looks = SpecialPaths.ahead(player.getYRot());
         LivingEntity enemy = player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(FINDS), other -> other != player && other.isAlive()
-                && other.isPickable() && SpecialPaths.isWorthAChase(patch, other) && other.distanceTo(player) <= FINDS
+                && other.isPickable() && BlowTargets.isWorthAChase(patch, other) && other.distanceTo(player) <= FINDS
                 && other.position().subtract(player.position()).multiply(1.0, 0.0, 1.0).normalize().dot(looks) > BESIDE)
             .stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
         StaticAnimation begins = SpecialClips.afterADodge(move, toTheLeft).<StaticAnimation>map(AnimationAccessor::get)
@@ -107,7 +108,7 @@ public final class SideAfterDodge {
                 double toHim = (later.standOff() <= 0.0F && !blends ? TurnRound.whereHeIs(mover, 1.0F) : Optional.<Vec3>empty())
                     .map(place -> place.subtract(line).dot(SpecialPaths.ahead(patch.getYRot())))
                     .orElseGet(() -> SpecialPaths.distanceToFirst(mover, line, patch.getYRot(), Math.max(0.5, most + after + later.standOff()),
-                        other -> SpecialPaths.isWorthAChase(patch, other)));
+                        other -> BlowTargets.isWorthAChase(patch, other)));
                 double room = toHim - later.standOff() - after;
                 if (!Double.isInfinite(room)) {
                     blocks = (float) Mth.clamp(room, 0.0, most) * Math.min(1.0F, (to - from) / left);

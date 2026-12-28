@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.fist;
 
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.config.DamageKey;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -18,9 +19,9 @@ import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationVariables;
 import yesman.epicfight.api.animation.AnimationVariables.IndependentVariableKey;
 import yesman.epicfight.api.animation.property.AnimationEvent;
-import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
+import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.animation.AttackPhaseEndEvent;
@@ -142,7 +143,7 @@ public final class HitSplash {
         striking = true;
         try {
             for (LivingEntity other : FloorWave.touched(player, middle, radius)) {
-                if (whom.test(other) && FloorWave.isEnemyOf(player, other)) {
+                if (whom.test(other) && BlowTargets.isEnemy(player, other)) {
                     float health = other.getHealth();
                     EpicFightDamageSource source = clip.getEpicFightDamageSource(patch, other, phase);
                     source.attachDamageModifier(ValueModifier.multiplier(damage));

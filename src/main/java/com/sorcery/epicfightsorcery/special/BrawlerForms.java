@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
@@ -246,7 +247,7 @@ final class BrawlerForms {
         private List<LivingEntity> behindHim(ServerPlayer player) {
             double length = SorceryConfig.STRENGTHENED.burstBlocks.get();
             double widest = SorceryConfig.STRENGTHENED.burstWideBlocks.get();
-            return FloorWave.touchedFromTheMiddle(player, place, length).stream().filter(other -> other != main && FloorWave.isEnemyOf(player, other))
+            return FloorWave.touchedFromTheMiddle(player, place, length).stream().filter(other -> other != main && BlowTargets.isEnemy(player, other))
                 .filter(other -> {
                     Vec3 to = other.position().subtract(place);
                     return StrengthenedRules.isInTheBurst(to.dot(way), Math.abs(to.x * way.z - to.z * way.x), other.getBbWidth() / 2.0, length, widest);

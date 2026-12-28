@@ -112,7 +112,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── config/                      # every tunable number (server config) and the balance profiles
 ├── command/                     # the /sorcery command: path, style, stage, energy, focus, trial, stats, config; dummy and test in the development run
 ├── ce/                          # cursed energy and the Focus: gain, the energy key, hold, the blow with energy
-├── combat/                      # what counts as a real fight; stuns
+├── combat/                      # what counts as a real fight; stuns; whom a blow may meet
 ├── feat/                        # feats: the registry and how one is earned
 ├── technique/                   # Divergent Fist: when a punch fires it, what it takes from the Focus, its second impact
 ├── fist/                        # a Sorcerer's bare hands: the fighting styles and the style ladder (Lag, Echo, Rhythm, Mastery)

@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.energy;
 
-import com.sorcery.epicfightsorcery.combat.FloorWave;
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
@@ -102,7 +102,7 @@ public final class Redirect {
     private static Optional<Mob> beside(ServerPlayer player, Mob attacker) {
         double reach = SorceryConfig.ENERGY_SKILLS.redirectReach.get();
         return player.level().getEntitiesOfClass(Mob.class, attacker.getBoundingBox().inflate(reach + 1.0, 1.0, reach + 1.0),
-                other -> other != attacker && canBeLed(other) && FloorWave.isEnemyOf(player, other)
+                other -> other != attacker && canBeLed(other) && BlowTargets.isEnemy(player, other)
                     && EnergyRules.isBeside(other.position().distanceTo(attacker.position()), reach, attacker.getBbWidth(), other.getBbWidth()))
             .stream().min(Comparator.comparingDouble(other -> other.distanceToSqr(attacker)));
     }

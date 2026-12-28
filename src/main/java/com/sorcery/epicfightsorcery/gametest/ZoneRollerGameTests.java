@@ -21,6 +21,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -193,6 +194,19 @@ public final class ZoneRollerGameTests {
         one.presses(ALL, () -> { });
         one.ends("a villager and one beside the way", one.ranToTheEnd() && one.hasHit(0) && !one.hasHit(1) && !one.hasHit(2)
             && one.pushedTo.get(1) < 4.0 && one.pushedTo.get(2) < 4.0, wrong);
+        FormFight.done(helper, wrong);
+    }
+
+    /** His own wolf on the way is passed too and not touched. */
+    @GameTest(template = "empty")
+    public static void heLeavesHisOwnWolfAlone(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        Try one = new Try(helper).isInTheZone();
+        one.fight.with(EntityType.HUSK, 6.0, 0.0);
+        ((Wolf) one.fight.with(EntityType.WOLF, 3.5, 0.3)).setOwnerUUID(one.fight.player.getUUID());
+        one.runs();
+        one.presses(ALL, () -> { });
+        one.ends("his own wolf on the way", one.ranToTheEnd() && one.hasHit(0) && !one.hasHit(1) && one.pushedTo.get(1) < 4.0, wrong);
         FormFight.done(helper, wrong);
     }
 

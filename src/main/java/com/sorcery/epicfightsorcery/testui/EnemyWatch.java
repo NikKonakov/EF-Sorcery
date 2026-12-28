@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.testui;
 
-import com.sorcery.epicfightsorcery.combat.FloorWave;
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
@@ -162,7 +162,7 @@ public final class EnemyWatch {
     }
 
     private static boolean counts(ServerPlayer player, LivingEntity other) {
-        return other instanceof Player || FloorWave.isEnemyOf(player, other) || TrainingDummy.isDummy(other)
+        return other instanceof Player || BlowTargets.isEnemy(player, other) || TrainingDummy.isDummy(other)
             || other.getLastHurtByMob() == player;
     }
 }

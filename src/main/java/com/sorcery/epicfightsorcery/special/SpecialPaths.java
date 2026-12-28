@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.fist.PhasedClip;
@@ -9,8 +10,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Predicate;
 import java.util.function.DoubleSupplier;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -19,7 +20,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -154,7 +154,7 @@ public final class SpecialPaths {
             float last = -path.getInterpolatedTranslation(until).z;
             Vec3 start = patch.getAnimator().getVariables().getOrDefault(ActionAnimation.BEGINNING_LOCATION, self.getRealAnimation());
             float distance = self.isLinkAnimation() ? Float.POSITIVE_INFINITY : (float) distanceToFirst(patch.getOriginal(),
-                start == null ? patch.getOriginal().position() : start, patch.getYRot(), last + standOff + most.get(), other -> isWorthAChase(patch, other));
+                start == null ? patch.getOriginal().position() : start, patch.getYRot(), last + standOff + most.get(), other -> BlowTargets.isWorthAChase(patch, other));
             float further = SpecialRules.extraWay(distance, first, firstGap, most.get());
             if (!(further > 0.0F)) {
                 near.set(self, patch, sheet);
@@ -529,11 +529,11 @@ public final class SpecialPaths {
                 AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
                 boolean landed = jump != null && playing.getAnimation().get() == self && playing.getElapsedTime() >= jump.until();
                 Ahead somebody = first(patch.getOriginal(), from, patch.getYRot(), way + standOff, beside == null ? CORRIDOR : beside.getAsDouble(),
-                    other -> (other.isAlive() || keepsTheStepBack || landed) && (beside == null || isWorthAChase(patch, other)));
+                    other -> (other.isAlive() || keepsTheStepBack || landed) && (beside == null || BlowTargets.isWorthAChase(patch, other)));
                 double distance = somebody == null ? Double.POSITIVE_INFINITY : somebody.blocks();
                 float share = SpecialRules.shareOfTheWay((float) distance, way, standOff);
                 float extra = share < 1.0F || !(further > 0.0F) ? 0.0F : SpecialRules.extraWay((float) distanceToFirst(patch.getOriginal(), from,
-                    patch.getYRot(), way + standOff + further, other -> isWorthAChase(patch, other)), way, standOff, further);
+                    patch.getYRot(), way + standOff + further, other -> BlowTargets.isWorthAChase(patch, other)), way, standOff, further);
                 boolean stays = staysThere && !Double.isInfinite(distance);
                 if (share < 1.0F || extra > 0.0F || stays) {
                     for (Keyframe key : path.getKeyframes()) {
@@ -550,14 +550,6 @@ public final class SpecialPaths {
             }
             sheet.readFrom(path);
         };
-    }
-
-    /**
-     * Is this somebody to leap after? A monster, a player, or whoever the player aims at. It runs on
-     * the player's own client, which does not know whom a mob is angry at.
-     */
-    public static boolean isWorthAChase(LivingEntityPatch<?> patch, LivingEntity other) {
-        return other instanceof Enemy || other instanceof Player || other == patch.getTarget();
     }
 
     /**
@@ -688,6 +680,15 @@ public final class SpecialPaths {
     /** The nearest one in front of him who counts. */
     static Optional<Ahead> whoIsAhead(LivingEntity mover, float yaw, double reach, Predicate<LivingEntity> counts) {
         return Optional.ofNullable(first(mover, mover.position(), yaw, reach, other -> other.isAlive() && counts.test(other)));
+    }
+
+    /** Server. The nearest one in front of this place whom his blow may hurt ({@link BlowTargets#mayHurt}): it goes past his own wolf. */
+    static Optional<Ahead> whoTakesTheBlow(ServerPlayer player, Vec3 start, float yaw, double reach) {
+        return Optional.ofNullable(first(player, start, yaw, reach, other -> other.isAlive() && BlowTargets.mayHurt(player, other)));
+    }
+
+    static Optional<Ahead> whoTakesTheBlow(ServerPlayer player, float yaw, double reach) {
+        return whoTakesTheBlow(player, player.position(), yaw, reach);
     }
 
     /** Is this one in front of that place, no further beside the line than this? */

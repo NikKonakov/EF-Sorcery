@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.flash.FlashComing;
 import com.sorcery.epicfightsorcery.flash.FlashComingPayload;
@@ -108,7 +109,7 @@ public final class FlashCheck {
             return;
         }
         LivingEntity target = whoIsThere(patch, cast, clip, time, blow);
-        if (target == null || !isAnEnemy(player, target)) {
+        if (target == null || !mayBeShown(player, target)) {
             return;
         }
         cast.foreseen = new Seen(target, cast.part, blow.contact);
@@ -143,16 +144,16 @@ public final class FlashCheck {
         if (cast.move == SpecialMove.CHASE_ROUND) {
             // He is on his way round the enemy and looks past him.
             return player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(ARM),
-                    other -> other != player && other.isAlive() && other.isPickable() && player.hasLineOfSight(other))
+                    other -> other.isAlive() && other.isPickable() && BlowTargets.mayHurt(player, other) && player.hasLineOfSight(other))
                 .stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
         }
         double way = cast.part == SpecialCast.Part.RUSH ? SpecialAims.RUSH_FINDS : ARM + Math.max(0.0, SpecialPaths.drawn(clip, time, blow.preDelay));
-        return SpecialPaths.whoIsAhead(player, patch.getYRot(), way).map(SpecialPaths.Ahead::who).filter(player::hasLineOfSight).orElse(null);
+        return SpecialPaths.whoTakesTheBlow(player, patch.getYRot(), way).map(SpecialPaths.Ahead::who).filter(player::hasLineOfSight).orElse(null);
     }
 
     /** What is seen before the blow must not tell of somebody he cannot see. */
-    private static boolean isAnEnemy(ServerPlayer player, LivingEntity other) {
-        return !(other instanceof ArmorStand) && !other.isInvisible() && !player.isAlliedTo(other) && !other.isPassengerOfSameVehicle(player);
+    private static boolean mayBeShown(ServerPlayer player, LivingEntity other) {
+        return !(other instanceof ArmorStand) && !other.isInvisible() && BlowTargets.mayHurt(player, other);
     }
 
     private static void tells(ServerPlayer player, LivingEntity target, int ticks, int heldFor) {

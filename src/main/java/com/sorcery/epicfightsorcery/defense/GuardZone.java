@@ -1,11 +1,12 @@
 package com.sorcery.epicfightsorcery.defense;
 
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.energy.Outburst;
+import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
 import com.sorcery.epicfightsorcery.sound.EnergyVoice;
-import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
 import com.sorcery.epicfightsorcery.special.SpecialProtection;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
@@ -63,13 +64,13 @@ public final class GuardZone extends ComboAttackAnimation {
     /**
      * Everybody the Zone of this player meets now: enemies, or the nearest other one when there is none. Public for the GameTests.
      *
-     * @param outburst with cursed energy in it the same sweep is an Outburst: further, all round, and it meets whom {@link Outburst#meets} names
+     * @param outburst with cursed energy in it the same sweep is an Outburst: further, all round, and it meets other players he may fight too, because it never does less than the Zone it replaces
      */
     public static List<LivingEntity> met(ServerPlayer player, float yaw, boolean outburst) {
         double toEachSide = Math.toRadians((outburst ? Outburst.degrees() : SorceryConfig.STYLE.zoneDegrees.get()) / 2.0);
         List<LivingEntity> there = FloorWave.inFrontOf(player, player.position(), yaw,
             outburst ? Outburst.reach() : SorceryConfig.STYLE.zoneReach.get(), Math.cos(toEachSide) - ON_THE_EDGE);
-        List<LivingEntity> enemies = there.stream().filter(other -> outburst ? Outburst.meets(player, other) : FloorWave.isEnemyOf(player, other)).toList();
+        List<LivingEntity> enemies = there.stream().filter(other -> outburst ? BlowTargets.isMeant(player, other) : BlowTargets.isEnemy(player, other)).toList();
         // The plain Zone takes the nearest other one when no enemy is there. An Outburst reaches all round and far: it leaves a villager or a cow alone.
         return enemies.isEmpty() && !outburst ? there.stream().limit(1).toList() : enemies;
     }

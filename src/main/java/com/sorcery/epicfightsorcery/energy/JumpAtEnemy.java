@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.energy;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -25,7 +26,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -127,7 +127,7 @@ public final class JumpAtEnemy {
 
     private static boolean mayBeMeant(ServerPlayer player, LivingEntity other, double highest, double blocks, boolean isTheOneBefore) {
         double higher = other.getY() - player.getY();
-        return Rubble.mayHurt(player, other) && (FloorWave.isEnemyOf(player, other) || other instanceof Player)
+        return other.isAlive() && BlowTargets.isMeant(player, other)
             && higher >= SorceryConfig.ENERGY_SKILLS.jumpAtEnemyHigherBy.get() && higher <= highest
             && other.position().subtract(player.position()).horizontalDistance() <= blocks
             && JumpAtEnemyRules.isLookedAt(cosine(player, other), SorceryConfig.ENERGY_SKILLS.jumpAtEnemyDegrees.get() * (isTheOneBefore ? KEEPS_HIM : 1.0))

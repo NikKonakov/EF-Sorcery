@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
@@ -13,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.RelativeMovement;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -125,7 +125,7 @@ public final class Vanishing {
 
     /** Monsters, whoever is after him, and players he may hurt. Villagers, pets and cattle he runs past. */
     static boolean isMeant(ServerPlayer player, LivingEntity other) {
-        return other.isAlive() && other.isPickable() && (FloorWave.isEnemyOf(player, other) || other instanceof Player enemy && !enemy.isCreative() && player.canHarmPlayer(enemy));
+        return other.isAlive() && other.isPickable() && BlowTargets.isMeant(player, other);
     }
 
     /** Behind the enemy, as he runs; when there is no room or no floor, beside him, and at last in front of him. */

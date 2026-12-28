@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
@@ -58,7 +59,7 @@ final class BaseForms {
             Vec3 eye = player.getEyePosition();
             Vec3 look = player.getViewVector(1.0F);
             // Whoever is no enemy is pushed only when he is the first one, with nobody else there.
-            stays = there.stream().filter(other -> (other == there.getFirst() || FloorWave.isEnemyOf(player, other)) && HoldStun.canBeHeld(other))
+            stays = there.stream().filter(other -> (other == there.getFirst() || BlowTargets.isEnemy(player, other)) && HoldStun.canBeHeld(other))
                 .max(Comparator.comparingDouble(other -> other.getBoundingBox().getCenter().subtract(eye).normalize().dot(look))).orElse(null);
             stepsBack = stays == null;
         }
@@ -125,7 +126,7 @@ final class BaseForms {
         }
 
         private boolean isMeant(ServerPlayer player, LivingEntity other) {
-            return other == main || FloorWave.isEnemyOf(player, other);
+            return other == main || BlowTargets.isEnemy(player, other);
         }
 
         private static boolean feelsTheSecondHeel(LivingEntity other) {
@@ -341,7 +342,7 @@ final class BaseForms {
         }
 
         private static boolean somebodyIsThere(ServerPlayer player) {
-            return FloorWave.touched(player, player.position(), LANDS_AWAY).stream().anyMatch(other -> FloorWave.isEnemyOf(player, other));
+            return FloorWave.touched(player, player.position(), LANDS_AWAY).stream().anyMatch(other -> BlowTargets.isEnemy(player, other));
         }
 
         @Override

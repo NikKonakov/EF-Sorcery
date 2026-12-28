@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.fist;
 
 import com.sorcery.epicfightsorcery.ce.FocusCharge;
-import com.sorcery.epicfightsorcery.combat.FloorWave;
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.flash.Zone;
@@ -112,7 +112,7 @@ public final class RunAim {
 
     private static boolean mayBeAimedAt(ServerPlayer player, LivingEntity other) {
         Vec3 away = other.position().subtract(player.position());
-        return other.isAlive() && other.isPickable() && FloorWave.isEnemyOf(player, other) && !player.isAlliedTo(other)
+        return other.isAlive() && other.isPickable() && BlowTargets.isEnemy(player, other)
             && away.horizontalDistance() <= SorceryConfig.STYLE.sprintAimBlocks.get() && Math.abs(away.y) <= HIGHER_OR_LOWER
             && isInFront(player, other) && player.hasLineOfSight(other);
     }

@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.energy;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -29,8 +30,6 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -205,7 +204,7 @@ public final class Rubble {
     private static Vec3 looksAt(ServerPlayer player, Vec3 eyes, Vec3 look) {
         Vec3 end = clip(player, eyes, eyes.add(look.scale(LOOKS))).getLocation();
         EntityHitResult body = ProjectileUtil.getEntityHitResult(player.level(), player, eyes, end, new AABB(eyes, end).inflate(1.0),
-            other -> other instanceof LivingEntity living && mayHurt(player, living), LOOKS_BESIDE);
+            other -> other instanceof LivingEntity living && living.isAlive() && BlowTargets.mayHurt(player, living), LOOKS_BESIDE);
         return body == null ? end : body.getEntity().getBoundingBox().getCenter();
     }
 
@@ -301,7 +300,7 @@ public final class Rubble {
     /** Whom it touches on this stretch and has not tried before, the first one first; nobody behind a wall. */
     private static List<LivingEntity> inTheWay(RubbleStone stone, ServerPlayer player, Vec3 from, Vec3 to) {
         double wide = stone.form().halfWidth() + widerNow(stone);
-        return stone.level().getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(wide), other -> mayHurt(player, other)
+        return stone.level().getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(wide), other -> other.isAlive() && BlowTargets.mayHurt(player, other)
                 && !stone.hasTried(other) && Optional.ofNullable(touches(stone, player, other, from, to))
                     .filter(touch -> clip(player, touch, other.getBoundingBox().getCenter()).getType() == HitResult.Type.MISS).isPresent())
             .stream().sorted(Comparator.comparingDouble(other -> from.distanceToSqr(touches(stone, player, other, from, to)))).toList();
@@ -311,7 +310,7 @@ public final class Rubble {
     @Nullable
     private static Vec3 touches(RubbleStone stone, ServerPlayer player, LivingEntity other, Vec3 from, Vec3 to) {
         // For an enemy it is wider by what a throw from far gives on top. Whoever is no enemy is met by the stone itself alone.
-        AABB box = boxOf(stone, other, FloorWave.isEnemyOf(player, other) || other instanceof Player ? widerNow(stone) : 0.0);
+        AABB box = boxOf(stone, other, BlowTargets.isMeant(player, other) ? widerNow(stone) : 0.0);
         return box.contains(from) ? from : box.clip(from, to).orElse(null);
     }
 
@@ -323,12 +322,6 @@ public final class Rubble {
     private static double widerNow(RubbleStone stone) {
         return RubbleRules.wider(stone.flown(), SorceryConfig.ENERGY_SKILLS.rubbleWiderAtHand.get(), SorceryConfig.ENERGY_SKILLS.rubbleWiderFar.get(),
             SorceryConfig.ENERGY_SKILLS.rubbleWidestFrom.get());
-    }
-
-    /** Not himself, not his own animals and friends, and no player he must not hurt. */
-    static boolean mayHurt(ServerPlayer player, LivingEntity other) {
-        return other != player && other.isAlive() && !other.isSpectator() && !other.isAlliedTo(player) && other.getVehicle() != player
-            && !(other instanceof TamableAnimal pet && pet.isOwnedBy(player)) && !(other instanceof Player rival && !player.canHarmPlayer(rival));
     }
 
     /** Server. The stone meets him: damage through a raised guard, a stagger on his feet and a push of a step. Public for the GameTests. @return whether it hurt him */

@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.fist;
 
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.special.SpecialPaths;
 import java.util.List;
 import java.util.function.DoubleSupplier;
 import net.minecraft.world.entity.Entity;
@@ -82,7 +82,7 @@ public final class BesideBox extends JointColliderPair {
         @Override
         public List<Entity> updateAndSelectCollideEntity(LivingEntityPatch<?> patch, AttackAnimation attack, float before, float now, Joint joint, float attackSpeed) {
             return super.updateAndSelectCollideEntity(patch, attack, before, now, joint, attackSpeed).stream()
-                .filter(other -> other instanceof LivingEntity living && SpecialPaths.isWorthAChase(patch, living)).toList();
+                .filter(other -> other instanceof LivingEntity living && BlowTargets.isWorthAChase(patch, living)).toList();
         }
     }
 }

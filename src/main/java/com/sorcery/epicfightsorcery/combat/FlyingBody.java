@@ -76,7 +76,7 @@ public final class FlyingBody {
         ahead = step.multiply(1.0, 0.0, 1.0).normalize();
         // Whoever stood behind him when he took off is not in his way.
         List<LivingEntity> now = player.level().getEntitiesOfClass(LivingEntity.class, way, other -> other != body && other.isAlive()
-            && FloorWave.isEnemyOf(player, other) && !met.contains(other)
+            && BlowTargets.isEnemy(player, other) && !met.contains(other)
             && other.position().subtract(body.position().subtract(step)).dot(ahead) > 0.0);
         met.addAll(now);
         return now;

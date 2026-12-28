@@ -616,7 +616,7 @@ public final class SpecialMoves {
     private static LivingEntity whomToRushAt(ServerPlayerPatch patch, SpecialCast cast, List<LivingEntity> hit) {
         ServerPlayer player = patch.getOriginal();
         return Stream.concat(hit.stream(), cast.blockers.stream()).filter(LivingEntity::isAlive).findFirst()
-            .or(() -> SpecialPaths.whoIsAhead(player, patch.getYRot(), RUSH_LOOKS).map(SpecialPaths.Ahead::who))
+            .or(() -> SpecialPaths.whoTakesTheBlow(player, patch.getYRot(), RUSH_LOOKS).map(SpecialPaths.Ahead::who))
             .filter(player::hasLineOfSight).orElse(null);
     }
 

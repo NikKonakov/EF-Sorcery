@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import java.util.Comparator;
 import java.util.List;
@@ -58,7 +59,7 @@ public final class LongLeap {
         Vec3 eye = mover.getEyePosition();
         Vec3 look = eye.add(mover.getViewVector(1.0F).scale(2.0 * reach));
         List<LivingEntity> there = mover.level().getEntitiesOfClass(LivingEntity.class, mover.getBoundingBox().inflate(reach, LEVEL, reach),
-            other -> other != mover && other.isAlive() && other.isPickable() && SpecialPaths.isWorthAChase(patch, other)
+            other -> other != mover && other.isAlive() && other.isPickable() && BlowTargets.isWorthAChase(patch, other)
                 && other.position().subtract(mover.position()).horizontalDistance() <= reach && Math.abs(other.getY() - mover.getY()) <= LEVEL
                 && isLookedAt(other.getBoundingBox(), eye, look) && mover.hasLineOfSight(other));
         return there.stream().max(Comparator.comparingDouble(mover::distanceToSqr)).filter(enemy -> {

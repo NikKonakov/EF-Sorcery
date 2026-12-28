@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import java.util.Comparator;
 import java.util.List;
@@ -98,7 +99,7 @@ public final class StompPath {
     static Optional<Vec3> placeHeLooksAt(LivingEntityPatch<?> patch) {
         LivingEntity mover = patch.getOriginal();
         List<LivingEntity> enemies = mover.level().getEntitiesOfClass(LivingEntity.class, mover.getBoundingBox().inflate(ENEMIES_WITHIN, LOOKS_DOWN, ENEMIES_WITHIN),
-            other -> other != mover && other.isAlive() && other.isPickable() && SpecialPaths.isWorthAChase(patch, other));
+            other -> other != mover && other.isAlive() && other.isPickable() && BlowTargets.isWorthAChase(patch, other));
         Vec3 eye = mover.getEyePosition();
         Vec3 look = mover.getViewVector(1.0F);
         BlockHitResult seen = mover.level().clip(new ClipContext(eye, eye.add(look.scale(LOOKS)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mover));
@@ -190,7 +191,7 @@ public final class StompPath {
         Vec3 floor = place.subtract(0.0, SpecialPaths.heightAboveFloor(mover, LOOKS_DOWN), 0.0);
         double most = drawn + Math.min(CATCHES_UP, SorceryConfig.SPECIAL.chaseCatchUp()) + STAND_OFF;
         double inTheWay = SpecialPaths.distanceToFirst(mover, floor, patch.getYRot(), drawn + STAND_OFF, other -> true);
-        double enemy = Math.min(inTheWay, SpecialPaths.distanceToFirst(mover, floor, patch.getYRot(), most, other -> SpecialPaths.isWorthAChase(patch, other)));
+        double enemy = Math.min(inTheWay, SpecialPaths.distanceToFirst(mover, floor, patch.getYRot(), most, other -> BlowTargets.isWorthAChase(patch, other)));
         return Double.isInfinite(enemy) ? drawn : Math.max(0.0, enemy - STAND_OFF);
     }
 }

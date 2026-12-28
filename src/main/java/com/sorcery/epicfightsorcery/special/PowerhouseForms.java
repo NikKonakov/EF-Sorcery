@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.ce.CeModel;
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.FlyingBody;
 import com.sorcery.epicfightsorcery.combat.ForearmBlock;
@@ -168,7 +169,7 @@ final class PowerhouseForms {
             double flies = SorceryConfig.SPECIAL.push(SpecialHit.DROPKICK);
             return FloorWave.touchedFromTheMiddle(player, target.position(), flies).stream().anyMatch(other -> {
                 Vec3 to = other.position().subtract(target.position());
-                return other != target && FloorWave.isEnemyOf(player, other)
+                return other != target && BlowTargets.isEnemy(player, other)
                     && PowerhouseRules.isInHisWay(to.dot(way), Math.abs(to.x * way.z - to.z * way.x), target.getBbWidth(), other.getBbWidth(), flies);
             });
         }
@@ -282,7 +283,7 @@ final class PowerhouseForms {
         @Override
         void meets(ServerPlayer player, SpecialCast cast, List<LivingEntity> there, Vec3 middle, double radius) {
             isDown = true;
-            stepsBack = there.stream().noneMatch(other -> FloorWave.distance(middle, other) > SpecialRules.FULL_BLOW_BLOCKS && FloorWave.isEnemyOf(player, other)
+            stepsBack = there.stream().noneMatch(other -> FloorWave.distance(middle, other) > SpecialRules.FULL_BLOW_BLOCKS && BlowTargets.isEnemy(player, other)
                 && flies(other));
         }
 
@@ -372,7 +373,7 @@ final class PowerhouseForms {
                 return;
             }
             asked = true;
-            stepsBack = there.stream().noneMatch(other -> FloorWave.isEnemyOf(player, other) && HoldStun.canBeHeld(other));
+            stepsBack = there.stream().noneMatch(other -> BlowTargets.isEnemy(player, other) && HoldStun.canBeHeld(other));
             if (carriesTheEnergy()) {
                 cast.staysInReach = null;
             } else {
@@ -712,7 +713,7 @@ final class PowerhouseForms {
         }
 
         private boolean isSomebodyNear(ServerPlayer player) {
-            return FloorWave.touchedFromTheMiddle(player, middle, SOMEBODY_IS_NEAR).stream().anyMatch(other -> FloorWave.isEnemyOf(player, other));
+            return FloorWave.touchedFromTheMiddle(player, middle, SOMEBODY_IS_NEAR).stream().anyMatch(other -> BlowTargets.isEnemy(player, other));
         }
 
         @Override
@@ -762,7 +763,7 @@ final class PowerhouseForms {
             if (ticksLeft % EVERY == 0) {
                 double radius = SorceryConfig.STRENGTHENED.craterBlocks.get();
                 for (LivingEntity other : FloorWave.touchedFromTheMiddle(player, middle, radius)) {
-                    if (FloorWave.isEnemyOf(player, other)) {
+                    if (BlowTargets.isEnemy(player, other)) {
                         other.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SLOW_TICKS, SorceryConfig.STRENGTHENED.craterSlowness.get() - 1, false, false), player);
                     }
                 }

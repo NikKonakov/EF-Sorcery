@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.energy;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.FloorWave;
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.OncePerSwing;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
@@ -130,7 +130,7 @@ public final class Pierce {
     private static List<LivingEntity> beside(ServerPlayer player, LivingEntity target, Collection<? extends LivingEntity> hit) {
         double reach = SorceryConfig.ENERGY_SKILLS.pierceReach.get();
         return target.level().getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(reach + 1.0, 1.0, reach + 1.0),
-                other -> other != target && other != player && other.isAlive() && !hit.contains(other) && FloorWave.isEnemyOf(player, other)
+                other -> other != target && other != player && other.isAlive() && !hit.contains(other) && BlowTargets.isEnemy(player, other)
                     && EnergyRules.isBeside(other.position().distanceTo(target.position()), reach, target.getBbWidth(), other.getBbWidth())
                     && target.hasLineOfSight(other))
             .stream().sorted(Comparator.comparingDouble(other -> other.distanceToSqr(target)))

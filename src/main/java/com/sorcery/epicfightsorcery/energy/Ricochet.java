@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.energy;
 
-import com.sorcery.epicfightsorcery.combat.FloorWave;
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
@@ -142,7 +142,7 @@ public final class Ricochet {
         double reach = SorceryConfig.ENERGY_SKILLS.ricochetReach.get();
         Vec3 ahead = SpecialPaths.ahead(player.getYRot());
         return player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(reach),
-                other -> Rubble.mayHurt(player, other) && !(other instanceof Player rival && rival.getAbilities().invulnerable) && (other == shot.getOwner() || FloorWave.isEnemyOf(player, other))
+                other -> other.isAlive() && (BlowTargets.isEnemy(player, other) || other == shot.getOwner() && BlowTargets.mayHurt(player, other))
                     && other.distanceTo(player) <= reach && other.position().subtract(player.position()).dot(ahead) > 0.0
                     && player.hasLineOfSight(other))
             .stream().min(Comparator.comparingDouble(other -> other.distanceToSqr(player)));

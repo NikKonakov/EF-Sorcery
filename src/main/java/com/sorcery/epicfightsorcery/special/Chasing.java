@@ -1,14 +1,15 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.ce.FocusCue;
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fist.BlowPause;
 import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
-import com.sorcery.epicfightsorcery.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.technique.DivergentFist;
@@ -408,7 +409,7 @@ public final class Chasing {
     /** Server. The nearest enemy to whom he can leap from here: in reach, on the same floor, in sight, and nobody and nothing in between. */
     static Optional<LivingEntity> nextOneFrom(ServerPlayer player) {
         double reach = SorceryConfig.STRENGTHENED.nextEnemyBlocks.get();
-        return FloorWave.touched(player, player.position(), reach).stream().filter(other -> FloorWave.isEnemyOf(player, other) && canLeapTo(player, other)).findFirst();
+        return FloorWave.touched(player, player.position(), reach).stream().filter(other -> BlowTargets.isEnemy(player, other) && canLeapTo(player, other)).findFirst();
     }
 
     static boolean canLeapTo(ServerPlayer player, LivingEntity other) {

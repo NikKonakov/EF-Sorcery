@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
@@ -57,7 +58,7 @@ final class GroundWave implements LeftBehind {
     }
 
     private static List<LivingEntity> enemiesWithin(ServerPlayer player, Vec3 middle, double reach) {
-        return FloorWave.touchedFromTheMiddle(player, middle, reach).stream().filter(other -> FloorWave.isEnemyOf(player, other)).toList();
+        return FloorWave.touchedFromTheMiddle(player, middle, reach).stream().filter(other -> BlowTargets.isEnemy(player, other)).toList();
     }
 
     /** Over once it has reached its edge. */

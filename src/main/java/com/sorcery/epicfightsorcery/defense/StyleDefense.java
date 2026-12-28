@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.defense;
 
 import com.sorcery.epicfightsorcery.ce.FocusGain;
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.ForearmBlock;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
@@ -200,7 +201,7 @@ public final class StyleDefense {
 
     private static List<LivingEntity> opponentsWithin(ServerPlayer player, double reach) {
         return player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(reach, 0.5, reach),
-            other -> other != player && other.isAlive() && FloorWave.isEnemyOf(player, other)
+            other -> other != player && other.isAlive() && BlowTargets.isEnemy(player, other)
                 && other.position().distanceTo(player.position()) <= reach + other.getBbWidth() / 2.0);
     }
 

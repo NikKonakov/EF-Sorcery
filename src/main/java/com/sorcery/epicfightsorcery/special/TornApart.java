@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
-import com.sorcery.epicfightsorcery.combat.FloorWave;
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.fx.SpecialFx;
@@ -74,7 +74,7 @@ public final class TornApart {
         List<LivingEntity> found = new ArrayList<>();
         Optional<SpecialPaths.Ahead> next;
         do {
-            next = SpecialPaths.whoIsAhead(player, yaw, enemy.blocks(), other -> isTiny(other) && FloorWave.isEnemyOf(player, other) && !found.contains(other) && player.hasLineOfSight(other))
+            next = SpecialPaths.whoIsAhead(player, yaw, enemy.blocks(), other -> isTiny(other) && BlowTargets.isEnemy(player, other) && !found.contains(other) && player.hasLineOfSight(other))
                 .filter(one -> one.blocks() < enemy.blocks());
             next.ifPresent(one -> found.add(one.who()));
         } while (next.isPresent());

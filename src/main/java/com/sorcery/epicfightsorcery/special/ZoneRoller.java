@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.Stuns;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
@@ -10,7 +11,6 @@ import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
@@ -108,7 +108,7 @@ public final class ZoneRoller extends ZoneForm {
     @Nullable
     private static LivingEntity takesAlong(ServerPlayerPatch patch, SpecialCast cast, float time) {
         ServerPlayer player = patch.getOriginal();
-        for (LivingEntity other : FloorWave.inFrontOf(player, player.position(), patch.getYRot(), MEETS_FROM, 0.0)) {
+        for (LivingEntity other : FloorWave.inHisWay(player, patch.getYRot(), MEETS_FROM, 0.0)) {
             if (cast.carried.contains(other) || !other.isPickable()
                     || SpecialPaths.isAhead(other, player.position(), patch.getYRot(), BESIDE).filter(there -> there.blocks() <= MEETS_FROM).isEmpty()) {
                 continue;
@@ -116,7 +116,7 @@ public final class ZoneRoller extends ZoneForm {
             if (!letsHimThrough(other) || SpecialBlows.isGuardingAgainst(other, player)) {
                 return other;
             }
-            if (isAnEnemy(player, other) && !Stuns.isKnockedDown(other)) {
+            if (BlowTargets.isMeant(player, other) && !Stuns.isKnockedDown(other)) {
                 // Whoever has been held for so long that it is his turn is pushed all the same, on his feet.
                 Stuns.bendOver(other, ZoneRollerRules.ENDS - time + HELD_AFTER_THE_RUN);
                 cast.carried.add(other);
@@ -143,16 +143,11 @@ public final class ZoneRoller extends ZoneForm {
 
     /** For the two fists: everybody of the heap, every other enemy and whoever has stopped him. */
     static boolean isMeantFor(ServerPlayer player, SpecialCast cast, LivingEntity other) {
-        return cast.carried.contains(other) || hasStopped(cast, other) || isAnEnemy(player, other);
+        return cast.carried.contains(other) || hasStopped(cast, other) || BlowTargets.isMeant(player, other);
     }
 
     /** Has he had to stop at this one? */
     static boolean hasStopped(SpecialCast cast, LivingEntity other) {
         return cast.form instanceof ZoneRoller roller && roller.stopsHim == other;
-    }
-
-    /** Villagers, pets and grazing animals he runs past. */
-    private static boolean isAnEnemy(ServerPlayer player, LivingEntity other) {
-        return FloorWave.isEnemyOf(player, other) || other instanceof Player && ShadowWay.mayBeHurt(player, other);
     }
 }

@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
@@ -114,7 +115,7 @@ final class TricksterForms {
             if (cast.part == SpecialCast.Part.MOVE && !asked && time >= SETS_OUT_FROM) {
                 asked = true;
                 stepsBack = FloorWave.inFrontOf(player, player.position(), patch.getYRot(), SorceryConfig.STRENGTHENED.topFindsBlocks.get(), AHEAD).stream()
-                    .noneMatch(other -> FloorWave.isEnemyOf(player, other));
+                    .noneMatch(other -> BlowTargets.isEnemy(player, other));
                 if (carriesTheEnergy() && !Strengthened.leavesItToTheBlackFlash(player, cast) && pays(player, cast, price(player, cast)) > 0.0F) {
                     plays(patch, cast, SorcerySpecials.CHASE_TOP_TRAVELS, null);
                 }

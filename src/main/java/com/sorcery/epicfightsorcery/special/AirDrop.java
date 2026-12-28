@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.combat.HoldStun;
 import com.sorcery.epicfightsorcery.combat.Stuns;
@@ -180,14 +181,10 @@ public final class AirDrop {
     @Nullable
     private static LivingEntity whoIsClose(ServerPlayer player, Predicate<LivingEntity> counts) {
         return player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(REACH),
-                other -> other != player && other.isAlive() && other.isPickable() && isWorthIt(player, other)
+                other -> other != player && other.isAlive() && other.isPickable() && BlowTargets.isMeant(player, other)
                     && other.position().subtract(player.position()).horizontalDistance() <= REACH && aside(player, other) <= ASIDE
                     && player.hasLineOfSight(other) && counts.test(other))
             .stream().min(Comparator.comparingDouble(other -> aside(player, other))).orElse(null);
-    }
-
-    private static boolean isWorthIt(ServerPlayer player, LivingEntity other) {
-        return FloorWave.isEnemyOf(player, other) || other instanceof Player rival && player.canHarmPlayer(rival) && !rival.getAbilities().invulnerable;
     }
 
     /** Degrees between the way he looks and the way to somebody; nothing for somebody right under him. */

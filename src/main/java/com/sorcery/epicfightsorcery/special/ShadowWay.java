@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
+import com.sorcery.epicfightsorcery.combat.BlowTargets;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
 import java.util.Comparator;
 import java.util.List;
@@ -42,16 +43,11 @@ public final class ShadowWay {
         Vec3 look = mover.getViewVector(1.0F);
         Vec3 ahead = look.multiply(1.0, 0.0, 1.0).normalize();
         List<LivingEntity> there = mover.level().getEntitiesOfClass(LivingEntity.class, mover.getBoundingBox().inflate(reach, LEVEL, reach),
-            other -> other != mover && other.isAlive() && other.isPickable() && SpecialPaths.isWorthAChase(patch, other) && mayBeHurt(mover, other) && flat(mover, other).length() <= reach
+            other -> other != mover && other.isAlive() && other.isPickable() && BlowTargets.isWorthAChase(patch, other) && mover instanceof Player player && BlowTargets.mayHurt(player, other) && flat(mover, other).length() <= reach
                 && Math.abs(other.getY() - mover.getY()) <= LEVEL && mover.hasLineOfSight(other));
         Comparator<LivingEntity> nearest = Comparator.comparingDouble(mover::distanceToSqr);
         return there.stream().filter(other -> LongLeap.isLookedAt(other.getBoundingBox(), eye, eye.add(look.scale(2.0 * reach)))).min(nearest)
             .or(() -> there.stream().filter(other -> flat(mover, other).normalize().dot(ahead) >= AHEAD).min(nearest));
-    }
-
-    /** Another player who is no team mate and can be hurt at all, and every other living thing. Both sides. */
-    static boolean mayBeHurt(LivingEntity mover, LivingEntity other) {
-        return !(other instanceof Player rival) || !rival.isCreative() && !rival.isSpectator() && mover instanceof Player player && player.canHarmPlayer(rival);
     }
 
     /** Whom this clip was told of; null when it was told of nobody, or he is not there any more. Any side. */
