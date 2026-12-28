@@ -45,6 +45,7 @@ public final class CursedJumpGameTests {
     /** Ticks until he is down in the crouch, and a charge that is neither. */
     private static final int IN_THE_CROUCH = 6;
     private static final int HALF_WAY = 14;
+    private static final double ABOVE_THE_OTHERS = 60.0;
 
     private static EnergySkillsConfig config() {
         return SorceryConfig.ENERGY_SKILLS;
@@ -212,6 +213,8 @@ public final class CursedJumpGameTests {
     public static void atAnEdgeTheKeyDoesNotWait(GameTestHelper helper) {
         ServerPlayerPatch patch = jumper(helper, FightingStyle.STEP_IN);
         ServerPlayer player = patch.getOriginal();
+        // High above the place of the others: some of them keep a whole floor there for many ticks.
+        player.setPos(SpecialMoveGameTests.FIELD.add(0.0, ABOVE_THE_OTHERS, 0.0));
         BlockPos floor = player.blockPosition().below();
         BlockState before = helper.getLevel().getBlockState(floor);
         helper.getLevel().setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
