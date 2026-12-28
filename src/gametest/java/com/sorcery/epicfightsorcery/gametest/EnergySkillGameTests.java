@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.gametest;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
+import com.sorcery.epicfightsorcery.combat.flash.FlashHold;
 import com.sorcery.epicfightsorcery.combat.rules.OncePerSwing;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
@@ -559,6 +560,41 @@ public final class EnergySkillGameTests {
         helper.assertTrue(first && restAtOnce == rest && !second && secondWasFree && !lastTick && after,
             "the first press freed him: " + first + ", then the skill rests " + restAtOnce + " of " + rest + " ticks; a press in the rest freed him: "
                 + second + ", and cost nothing: " + secondWasFree + "; in the last tick of the rest: " + lastTick + "; after it: " + after);
+        helper.succeed();
+    }
+
+    /**
+     * As long as the picture of a Black Flash holds him the key does nothing and costs nothing, to its last tick: he would walk out of it
+     * while nothing can hurt him. When it moves again the key breaks the stun it has left him in.
+     */
+    @GameTest(template = "empty")
+    public static void nobodyBreaksFreeInThePictureOfABlackFlash(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        // The two a Black Flash gives: thrown, and on his feet.
+        for (AnimationAccessor<? extends StaticAnimation> stun : List.<AnimationAccessor<? extends StaticAnimation>>of(SorcerySpecials.THROWN_AFTER,
+                SorcerySpecials.STAGGERED_NEAR)) {
+            ServerPlayerPatch patch = heldBy(helper, FightingStyle.STEP_IN, 1.0F, stun);
+            ServerPlayer player = patch.getOriginal();
+            float before = energy(player);
+            FlashHold begins = FlashHold.begins(player, 1.0F);
+            long now = player.level().getGameTime();
+            player.setData(SorceryAttachments.FLASH_HOLD, begins);
+            boolean asksAtOnce = BreakFree.canBeBroken(patch);
+            boolean atOnce = BreakFree.press(player, true, player.getYRot(), 0.0F);
+            player.setData(SorceryAttachments.FLASH_HOLD, begins.isOverAt(now + 1));
+            boolean lastTick = BreakFree.press(player, true, player.getYRot(), 0.0F);
+            boolean costNothing = energy(player) == before && BreakFree.hasRested(player);
+            player.setData(SorceryAttachments.FLASH_HOLD, begins.isOverAt(now));
+            boolean after = BreakFree.press(player, true, player.getYRot(), 0.0F);
+            boolean paid = energy(player) < before;
+            if (asksAtOnce || atOnce || lastTick || !costNothing || !after || !paid) {
+                wrong.add(stun.registryName() + ": his own game would ask " + asksAtOnce + ", the press freed him at once " + atOnce + ", in the last tick "
+                    + lastTick + ", and cost nothing " + costNothing + "; when the picture moves again " + after + ", and is paid " + paid);
+            }
+            player.removeData(SorceryAttachments.FLASH_HOLD);
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 

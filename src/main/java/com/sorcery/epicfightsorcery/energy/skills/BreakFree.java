@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.energy.skills;
 import com.sorcery.epicfightsorcery.combat.cooldown.Cooldown;
 import com.sorcery.epicfightsorcery.combat.defense.DefenseState.Rest;
 import com.sorcery.epicfightsorcery.combat.defense.StyleDodgeSkill;
+import com.sorcery.epicfightsorcery.combat.flash.FlashHold;
 import com.sorcery.epicfightsorcery.combat.rules.HoldStun;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.text.NumberText;
@@ -36,7 +37,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * kips up. For a moment afterwards no blow stuns him again, though it still hurts. Then the skill rests.
  * <p>
  * Only the stuns named in {@link #stuns} can be broken. Every other clip that holds a player is a grab of something
- * big, such as a boss: it does not let go for cursed energy.
+ * big, such as a boss: it does not let go for cursed energy. While the picture of a Black Flash holds him nothing can be
+ * broken either ({@link FlashHold}): nothing hurts him in that time, and its throw is still to come.
  * <p>
  * The client sees the press ({@code client/BreakFreeKey}); the server looks again and pays. The rest is counted on the
  * server and told to the player's own client ({@link Cooldown#BREAK_FREE}), which leaves the key alone meanwhile.
@@ -65,7 +67,7 @@ public final class BreakFree {
     private static boolean canBeBroken(PlayerPatch<?> patch, int lateBy) {
         Player player = patch.getOriginal();
         if (!EnergySkill.BREAK_FREE.has(player) || !patch.isEpicFightMode() || !player.isAlive() || player.isSpectator() || !player.onGround()
-                || player.isPassenger() || player.isInWater() || player.onClimbable()) {
+                || player.isPassenger() || player.isInWater() || player.onClimbable() || FlashHold.isHeld(player)) {
             return false;
         }
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
