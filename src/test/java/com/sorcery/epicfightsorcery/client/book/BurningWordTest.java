@@ -64,22 +64,21 @@ class BurningWordTest {
         return pixel >>> 24 > 200 && (pixel >> 16 & 255) > 2 * (pixel & 255);
     }
 
-    /** A move with a form in the Zone: the fire above the letters is red, the letters and what is below them are not, and no other name has any red. */
+    /** A special that is another move in the Zone: the fire above the letters is red, the letters are the ordinary ones in every tick, and no name with Focus has any red. */
     @Test
-    void theFireOfTheZoneIsRedAndTheLettersStayBlue() {
-        BurningWord zone = new BurningWord(LETTERS.write("A"), LETTERS.write("ABAB"), COLOR, BurningWord.Fire.ZONE, 3);
+    void theFireOfTheZoneIsRedAndTheLettersStayAsTheyAre() {
+        BurningWord zone = new BurningWord(LETTERS.write("ABAB"), LETTERS.write("ABAB"), COLOR, BurningWord.Fire.ZONE, 3);
         BurningWord focus = new BurningWord(LETTERS.write("A"), LETTERS.write("ABAB"), COLOR, BurningWord.Fire.FOCUS, 3);
         int above = BurningWord.ABOVE * zone.width();
+        int letters = lit(zone.change(0), COLOR);
         for (int tick = 0; tick < BurningWord.ROUND; tick++) {
             int[] red = zone.quiet(tick);
-            int[] blue = focus.quiet(tick);
             assertTrue(Arrays.stream(red, 0, above).anyMatch(BurningWordTest::isReddish), "no red fire in tick " + tick);
-            assertTrue(Arrays.stream(blue).noneMatch(BurningWordTest::isReddish), "red in the fire of the Focus in tick " + tick);
-            for (int i = above; i < red.length; i++) {
-                assertTrue((red[i] & 255) >= (red[i] >> 16 & 255) || red[i] >>> 24 < 255 || (red[i] & 0xFFFFFF) == (blue[i] & 0xFFFFFF), "a letter in tick " + tick + " is not blue");
-            }
+            assertEquals(letters, lit(red, COLOR), "the letters in tick " + tick);
+            assertTrue(Arrays.stream(focus.quiet(tick)).noneMatch(BurningWordTest::isReddish), "red in the fire of the Focus in tick " + tick);
         }
         assertTrue(Arrays.stream(zone.still(), 0, above).anyMatch(BurningWordTest::isReddish), "the name that stands still has no red");
+        assertEquals(letters, lit(zone.still(), COLOR));
         assertTrue(Arrays.stream(focus.still()).noneMatch(BurningWordTest::isReddish));
     }
 }

@@ -13,6 +13,8 @@ import net.minecraft.server.packs.resources.ResourceManager;
 /**
  * The name of a special on the Moves page that turns into the name it has with Focus and burns there ({@link BurningWord}). Where the letters cannot be
  * read, in another font or another script, the new name simply takes the old one's place, in the blue of the Focus.
+ * <p>
+ * The ordinary name of a special that is another move in the Zone burns too, reddish and with its own letters, as long as no Focus is called.
  */
 final class BurningName {
     private static final int STILL = BurningWord.CHANGE + BurningWord.ROUND;
@@ -26,18 +28,25 @@ final class BurningName {
     private final BurningWord word;
     /** Worked out when it is first drawn: first the change, then the quiet fire, then the one that stands still. */
     private final int[][] pictures = new int[STILL + 1][];
+    /** The ordinary name in the fire of the Zone; null when this one is the same move there. */
+    @Nullable
+    private final BurningWord inTheZone;
+    /** One round of that fire, then the picture that stands still. */
+    private final int[][] zonePictures = new int[BurningWord.ROUND + 1][];
 
     /**
-     * @param fire what the new name burns in
-     * @param seed another number for every name of the page
+     * @param changesInTheZone without Focus it is another move in the Zone
+     * @param seed             another number for every name of the page
      */
-    BurningName(Font font, Optional<FontLetters> letters, String before, String after, BurningWord.Fire fire, long seed) {
+    BurningName(Font font, Optional<FontLetters> letters, String before, String after, boolean changesInTheZone, long seed) {
         this.font = font;
         this.before = before;
         this.after = after;
         // The widths agree only when the game writes with the same letters.
         this.word = letters.filter(known -> agree(font, known, before) && agree(font, known, after))
-            .map(known -> new BurningWord(known.write(before), known.write(after), BookColors.TEXT & 0xFFFFFF, fire, seed)).orElse(null);
+            .map(known -> new BurningWord(known.write(before), known.write(after), BookColors.TEXT & 0xFFFFFF, BurningWord.Fire.FOCUS, seed)).orElse(null);
+        this.inTheZone = letters.filter(known -> changesInTheZone && agree(font, known, before))
+            .map(known -> new BurningWord(known.write(before), known.write(before), BookColors.TEXT & 0xFFFFFF, BurningWord.Fire.ZONE, seed)).orElse(null);
     }
 
     /** The game's own letters. Empty when a resource pack brings a picture of another size. */
@@ -67,13 +76,27 @@ final class BurningName {
     /** @param still the picture that stands still in place of the fire */
     void draw(GuiGraphics graphics, int x, int y, FocusShown focus, boolean still) {
         boolean isShown = focus.isShown(still);
+        if (this.inTheZone != null && !isShown && (still || focus.change() == 0)) {
+            this.draw(graphics, this.inTheZone, this.zonePicture(still ? BurningWord.ROUND : focus.age()), x, y);
+            return;
+        }
         if (this.word == null || !isShown && (still || focus.change() == 0)) {
             graphics.drawString(this.font, this.now(isShown), x, y, isShown ? BookColors.FOCUS : BookColors.TEXT, false);
             return;
         }
-        int[] picture = this.picture(still ? STILL : focus.change() < BurningWord.CHANGE ? focus.change() : BurningWord.CHANGE + focus.burns());
+        this.draw(graphics, this.word, this.picture(still ? STILL : focus.change() < BurningWord.CHANGE ? focus.change() : BurningWord.CHANGE + focus.burns()), x, y);
+    }
+
+    private void draw(GuiGraphics graphics, BurningWord word, int[] picture, int x, int y) {
         // Many small rectangles, collected first and sent to the graphics card in one go.
-        graphics.drawManaged(() -> this.drawRuns(graphics, picture, x - BurningWord.SIDE, y - BurningWord.ABOVE));
+        graphics.drawManaged(() -> drawRuns(graphics, word, picture, x - BurningWord.SIDE, y - BurningWord.ABOVE));
+    }
+
+    private int[] zonePicture(int number) {
+        if (this.zonePictures[number] == null) {
+            this.zonePictures[number] = number == BurningWord.ROUND ? this.inTheZone.still() : this.inTheZone.quiet(number);
+        }
+        return this.zonePictures[number];
     }
 
     private int[] picture(int number) {
@@ -85,9 +108,9 @@ final class BurningName {
     }
 
     /** Neighbouring pixels of one colour become one rectangle. */
-    private void drawRuns(GuiGraphics graphics, int[] picture, int x, int y) {
-        int width = this.word.width();
-        for (int row = 0; row < this.word.height(); row++) {
+    private static void drawRuns(GuiGraphics graphics, BurningWord word, int[] picture, int x, int y) {
+        int width = word.width();
+        for (int row = 0; row < word.height(); row++) {
             int column = 0;
             while (column < width) {
                 int color = picture[row * width + column];

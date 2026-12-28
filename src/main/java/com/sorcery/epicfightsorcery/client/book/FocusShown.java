@@ -14,6 +14,7 @@ final class FocusShown {
     private boolean on;
     private int change;
     private int burns;
+    private int age;
 
     /** A held key of the keyboard presses again and again: only the first one counts. */
     void press(boolean isASwitch) {
@@ -43,6 +44,7 @@ final class FocusShown {
     }
 
     void tick() {
+        this.age = (this.age + 1) % BurningWord.ROUND;
         if (!this.on) {
             this.change = Math.max(0, this.change - 1);
             this.burns = 0;
@@ -61,6 +63,11 @@ final class FocusShown {
     /** The place in the round of the quiet fire. */
     int burns() {
         return this.burns;
+    }
+
+    /** The same round for a fire that burns whether the key is on or not. */
+    int age() {
+        return this.age;
     }
 
     /** @param still nothing moves: the names change at once */

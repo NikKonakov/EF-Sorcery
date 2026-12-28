@@ -29,11 +29,11 @@ final class BurningWord {
     /** The fire and its flecks stay this low, so that they do not reach the name above when the names are 14 apart. */
     private static final int HIGHEST = 5;
 
-    /** What the name burns in. The letters are the blue of the Focus in both. */
+    /** What the name burns in. */
     enum Fire {
-        /** As the letters. */
+        /** The special with Focus: the fire is blue, and so are the letters. */
         FOCUS(DEEP, DARK, BLUE, SKY, ICE),
-        /** Reddish: the move is another one in the Zone. */
+        /** The ordinary special that is another move in the Zone: only the fire is reddish, the letters stay as they are. */
         ZONE(0x5A1428, 0xB02A34, 0xF0503C, 0xFFB08A, 0xFFB08A);
 
         private final int deep;
@@ -133,8 +133,11 @@ final class BurningWord {
             this.flecks.add(new Fleck(columns.get(random.nextInt(columns.size())), random.nextInt(ROUND), random.nextDouble() * 2 - 1,
                 0.25 + 0.2 * random.nextDouble()));
         }
-        this.arc(random, columns, 18, this.arcs);
-        this.arc(random, columns, 50, this.arcs);
+        if (fire == Fire.FOCUS) {
+            // The Zone's fire is there all the time, so it is a quieter one.
+            this.arc(random, columns, 18, this.arcs);
+            this.arc(random, columns, 50, this.arcs);
+        }
         for (int tick = 7; tick <= 15; tick += 2) {
             this.arc(random, columns, tick, this.changeArcs);
         }
@@ -188,11 +191,13 @@ final class BurningWord {
     /** The new name for a player who wants little motion: it takes the place of the old one at once and stands still. */
     int[] still() {
         this.clear();
-        this.outline(this.after, 0, 1, false, 1);
-        if (this.fire != Fire.FOCUS) {
+        if (this.fire == Fire.ZONE) {
             this.edge();
+            this.fill(this.after, this.color, 1);
+        } else {
+            this.outline(this.after, 0, 1, false, 1);
+            this.fill(this.after, mix(ICE, WHITE, 0.6), 1);
         }
-        this.fill(this.after, mix(ICE, WHITE, 0.6), 1);
         return this.picture();
     }
 
@@ -296,8 +301,10 @@ final class BurningWord {
 
     private void burn(int tick, double strength) {
         double turn = 2 * Math.PI * tick / ROUND;
+        // White letters would drown in a glow that blue ones need.
+        double glow = this.fire == Fire.ZONE ? 0.35 : 0.8;
         for (int i = 0; i < this.light.length; i++) {
-            this.put(i % this.width, i / this.width, DARK, this.light[i] * (0.55 + 0.1 * Math.sin(4 * turn)) * 0.8 * strength);
+            this.put(i % this.width, i / this.width, this.fire.dark, this.light[i] * (0.55 + 0.1 * Math.sin(4 * turn)) * glow * strength);
         }
         for (int x = 0; x < this.width; x++) {
             for (int up = HIGHEST - 1; up >= 0; up--) {
@@ -318,7 +325,11 @@ final class BurningWord {
             for (int x = 0; x < this.width; x++) {
                 double bright = Math.exp(-Math.pow((x - wave + (y - ABOVE) * 0.5) / 4.5, 2));
                 int i = y * this.width + x;
-                if (this.after[i]) {
+                if (this.fire == Fire.ZONE) {
+                    if (this.after[i]) {
+                        this.put(x, y, this.color, 1);
+                    }
+                } else if (this.after[i]) {
                     double heat = clamp(0.25 + 0.95 * this.slow[this.at(tick + y / 2, x)] - 0.07 * (y - ABOVE));
                     this.put(x, y, mix(mix(ICE, WHITE, heat), WHITE, 0.9 * bright * strength), 1);
                 } else if (y >= ABOVE && this.near(this.after, x, y, 1)) {

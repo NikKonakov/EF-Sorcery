@@ -140,7 +140,7 @@ final class MovesView {
         this.flashIsOpen = flashIsOpen;
         this.columns.stream().flatMap(List::stream).flatMap(section -> section.moves().stream()).filter(move -> !move.isHit() && Strengthened.changes(move.special()))
             .forEach(move -> this.withFocus.put(move.special(), new BurningName(font, letters, Component.translatable(move.line().nameKey()).getString(),
-                Component.translatable(move.line().focusNameKey()).getString(), this.changesInTheZone(move) ? BurningWord.Fire.ZONE : BurningWord.Fire.FOCUS, move.special().ordinal())));
+                Component.translatable(move.line().focusNameKey()).getString(), this.changesInTheZone(move), move.special().ordinal())));
         this.left = left;
         this.top = top;
     }
@@ -337,7 +337,7 @@ final class MovesView {
     }
 
     private void addMove(GuideMove move, int x, int y) {
-        this.spots.add(new Spot(x, y, COLUMN, heightOf(move), () -> this.isWithFocus() ? this.hintWithFocus(move) : hintOf(this.font, this.accent, this.style, move)));
+        this.spots.add(new Spot(x, y, COLUMN, heightOf(move), () -> this.isWithFocus() ? this.hintWithFocus(move) : this.hintOf(move)));
     }
 
     /** The two buttons of all moves in the head line, then what every Sorcerer has a key for, and the mode of Epic Fight without which none of the moves comes. */
@@ -418,9 +418,10 @@ final class MovesView {
         return new HintBox(this.font, this.accent).add(name, BookColors.GOLD, 0).add(Component.translatable(text, numbers), BookColors.TEXT, HintBox.GAP);
     }
 
-    /** What the hint of a move says on this page. Beside a move to the side is no room for both of its moments, so they stand here. */
-    private static HintBox hintOf(Font font, UiAccent accent, FightingStyle style, GuideMove move) {
-        return hintOf(font, accent, style, move.line(), move.isToTheSide() ? row("when", Component.translatable(TEXT + "side_or_dodge")) : "");
+    /** What the hint of a move says on this page. Beside a move to the side is no room for both of its moments, so they stand here. In the Zone it may be another one. */
+    private HintBox hintOf(GuideMove move) {
+        return hintOf(this.font, this.accent, this.style, move.line(), move.isToTheSide() ? row("when", Component.translatable(TEXT + "side_or_dodge")) : "",
+            this.changesInTheZone(move) ? row("in_the_zone", Component.translatable(TEXT + "zone." + move.special().id())) : "");
     }
 
     /** The same for what it becomes. An ordinary hit and a special without such a form send the second impact, as before. A slow one says when. */
@@ -429,22 +430,25 @@ final class MovesView {
         boolean changes = this.withFocus.containsKey(move.special());
         String when = row("when", Component.translatable(move.isToTheSide() ? TEXT + "side_or_dodge" : line.when().aloneKey()));
         String table = when + (changes ? Component.translatable(line.focusDescriptionKey(), numbersOf(line)).getString() + HintTable.ROW_END : row("focus", Component.translatable(TEXT + "focus.impact")))
-            + (this.changesInTheZone(move) ? row("in_the_zone", Component.translatable(TEXT + "zone." + move.special().id())) : "")
             + (!move.isHit() && WhenFocusCounts.kindOf(move.special()) == StrengthenedRules.Kind.SLOW ? row("press", Component.translatable(TEXT + "press.slow")) : "");
         return new HintBox(this.font, this.accent).add(Component.translatable(changes ? line.focusNameKey() : line.nameKey()), changes ? BookColors.FOCUS : BookColors.GOLD, 0)
             .tell(Component.literal(table), HintBox.GAP);
     }
 
     private static HintBox hintOf(Font font, UiAccent accent, FightingStyle style, BookMove move) {
-        return hintOf(font, accent, style, move, "");
+        return hintOf(font, accent, style, move, "", "");
     }
 
     /** The hint of a move for a page that does not say when it comes. */
     static HintBox hintWithMoment(Font font, UiAccent accent, FightingStyle style, BookMove move) {
-        return hintOf(font, accent, style, move, row("when", Component.translatable(move.when().aloneKey())));
+        return hintOf(font, accent, style, move, row("when", Component.translatable(move.when().aloneKey())), "");
     }
 
-    private static HintBox hintOf(Font font, UiAccent accent, FightingStyle style, BookMove move, String first) {
+    /**
+     * @param first rows above what the move does
+     * @param last  rows below it
+     */
+    private static HintBox hintOf(Font font, UiAccent accent, FightingStyle style, BookMove move, String first, String last) {
         StringBuilder table = new StringBuilder(first).append(Component.translatable(move.descriptionKey(), numbersOf(move)).getString());
         if (move.when() == When.IN_A_ROW) {
             // True of every attack (special/Protection). It stands once, in the hint of the first one.
@@ -456,6 +460,9 @@ final class MovesView {
         }
         MovesPage.styleKey(style, move).ifPresent(own -> table.append(HintTable.ROW_END)
                 .append(Component.translatable(TEXT + "this_style").getString()).append(HintTable.LABEL_END).append(Component.translatable(own).getString()));
+        if (!last.isEmpty()) {
+            table.append(HintTable.ROW_END).append(last);
+        }
         return new HintBox(font, accent).add(Component.translatable(move.nameKey()), BookColors.GOLD, 0).tell(Component.literal(table.toString()), HintBox.GAP);
     }
 
