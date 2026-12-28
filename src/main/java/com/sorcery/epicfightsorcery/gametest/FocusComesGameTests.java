@@ -160,21 +160,28 @@ public final class FocusComesGameTests {
         done(helper, wrong);
     }
 
-    /** Push Off with the Focus of one leap: the late impact goes with the kick, no rush follows, and he is told why. */
+    /** Push Off with the Focus of one leap, pressed before it or in it: the late impact goes with the kick, no rush follows, and he is told why. */
     @GameTest(template = "empty")
     public static void aPushOffWithTooLittleForTheRushKeepsItsImpact(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        FormFight fight = fight(helper, FightingStyle.FOLDING);
-        fight.player.setData(SorceryAttachments.CHASE, new ChaseState());
-        SpecialCooldowns.clear(fight.player);
-        fight.with(EntityType.HUSK, 0.8, 0.0);
-        SorceryPlayers.get(fight.player).setFocus(0.5F);
-        FocusSignals.forget(fight.player);
-        FocusCharge.setKeyHeld(fight.player, true);
-        boolean[] rushes = {false};
-        fight.starts(SpecialMove.CHASE_OFF).goesOn(FormFight.TICKS, tick -> rushes[0] |= plays(fight.patch, SorcerySpecials.CHASE_RUSH));
-        float told = FocusSignals.lastTooLittle(fight.player);
-        fight.isOver("rushes " + rushes[0] + ", told of " + told, !rushes[0] && fight.impacts() == 1 && told > 0.6F, wrong);
+        for (int pressedAt : new int[] {NEVER, 1}) {
+            FormFight fight = fight(helper, FightingStyle.FOLDING);
+            fight.player.setData(SorceryAttachments.CHASE, new ChaseState());
+            SpecialCooldowns.clear(fight.player);
+            fight.with(EntityType.HUSK, 0.8, 0.0);
+            SorceryPlayers.get(fight.player).setFocus(0.5F);
+            FocusSignals.forget(fight.player);
+            FocusCharge.setKeyHeld(fight.player, pressedAt == NEVER);
+            boolean[] rushes = {false};
+            fight.starts(SpecialMove.CHASE_OFF).goesOn(FormFight.TICKS, tick -> {
+                if (tick == pressedAt) {
+                    FocusCharge.setKeyHeld(fight.player, true);
+                }
+                rushes[0] |= plays(fight.patch, SorcerySpecials.CHASE_RUSH);
+            });
+            float told = FocusSignals.lastTooLittle(fight.player);
+            fight.isOver((pressedAt == NEVER ? "pressed before it" : "pressed in it") + ", rushes " + rushes[0] + ", told of " + told, !rushes[0] && fight.impacts() == 1 && told > 0.6F, wrong);
+        }
         done(helper, wrong);
     }
 

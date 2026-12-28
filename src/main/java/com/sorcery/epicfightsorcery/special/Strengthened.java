@@ -246,13 +246,15 @@ public final class Strengthened {
         if (LatePress.isNew(player, cast) && cast.focusComesIn == SpecialCast.NOT_CALLED) {
             int comesIn = notTooLate(patch, cast, time, notAfterTheBlackFlash(patch, cast, time, FocusCharge.ticksUntilTheFocusComes(player)));
             boolean turns = takesAPressNow(patch, cast, time, comesIn);
+            boolean joins = joinsTheBlow(player, cast, time, comesIn);
             if (WhenFocusCounts.isTooLate(player, cast, time, LatePress.at(player))) {
                 WhenFocusCounts.refuses(player, cast);
             } else if (LatePress.isForTheNextLeapToo(player, cast)) {
                 // This one has its energy already.
                 cast.goesOnToo = true;
-            } else if (turns || LatePress.mayJoinTheBlow(player, cast, time + comesIn * TICK)) {
-                float needed = turns ? cast.form.needs(player, cast) : SpecialCharge.needed(player, cast);
+            } else if (turns || joins) {
+                // Too little for the new part, and enough for the blow alone: that one has it then, and he is told (focusIsThere).
+                float needed = joins ? SpecialCharge.needed(player, cast) : cast.form.needs(player, cast);
                 if (SpecialCharge.couldStillCarryEnergy(player, cast, needed)) {
                     cast.focusComesIn = comesIn;
                     FightLog.note(player, "Focus was pressed in the middle of the special.");
@@ -334,6 +336,11 @@ public final class Strengthened {
         return comesTooLate ? 0 : comesIn;
     }
 
+    /** Will the Focus be there for its blow? Not too late ({@link #notTooLate}) it always is, but in a leap that another one follows: its first kick is asked. */
+    private static boolean joinsTheBlow(ServerPlayer player, SpecialCast cast, float time, int comesIn) {
+        return LatePress.mayJoinTheBlow(player, cast, LatePress.opensTheNextLeap(player, cast) ? time + comesIn * TICK : time);
+    }
+
     /** Does this blow come before the Focus that needs so many ticks? One tick to spare: what comes in a tick is there for the blows of the next. */
     private static boolean isSoonerThan(ServerPlayerPatch patch, SpecialAnimation clip, float time, Phase blow, int comesIn) {
         return clip.secondsUntil(patch, SpecialMoves.shorterWindUp(patch, clip), time, blow.preDelay) <= (comesIn + 1) * TICK;
@@ -384,7 +391,7 @@ public final class Strengthened {
         boolean isComing = cast.focusComesIn != SpecialCast.NOT_CALLED;
         int comesIn = notTooLate(patch, cast, time, notAfterTheBlackFlash(patch, cast, time, isComing ? cast.focusComesIn : SorceryConfig.STRENGTHENED.focusComesTicks()));
         boolean turns = takesAPressNow(patch, cast, time, comesIn);
-        boolean joins = LatePress.mayJoinTheBlow(player, cast, time + comesIn * TICK);
+        boolean joins = joinsTheBlow(player, cast, time, comesIn);
         if (!isComing && (LatePress.isOffForTest(player) || WhenFocusCounts.isTooLate(player, cast, time, StrengthenedForm.now(player))) || !turns && !joins) {
             return FocusCue.NONE;
         }
