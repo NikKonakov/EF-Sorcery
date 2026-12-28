@@ -59,7 +59,7 @@ public final class Strengthened {
             // In the Zone these four are another move without Focus as well, so it has to be known from the start which of the two he wants.
             case FLYING_KICK, DROPKICK -> ZoneForm.changes(patch, move);
             case SLIDE -> ZoneForm.changes(patch, move) || VanishingForms.SprintsThrough.isSomebodyAhead(patch);
-            case CHASE_START -> SpecialPress.situation(patch) == SpecialRules.Situation.RUNNING && (ZoneForm.changes(patch, move) || LongLeap.whom(patch).isPresent());
+            case CHASE_START -> ZoneForm.changes(patch, move) || !ZoneForm.isTheRunOver(patch, move) && LongLeap.whom(patch).isPresent();
             case CHASE_STOMP -> StompPath.placeHeLooksAt(patch).isPresent();
             default -> false;
         };

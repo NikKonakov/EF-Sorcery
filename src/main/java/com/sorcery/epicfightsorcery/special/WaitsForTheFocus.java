@@ -106,7 +106,7 @@ final class WaitsForTheFocus {
         if (waiting.needsIt || waiting.ticks[0] <= 0) {
             FocusCharge.theFocusHasCome(player);
         }
-        boolean stands = waiting.move == SpecialMove.CHASE_START && !waiting.needsIt && SpecialPress.situation(patch) != SpecialRules.Situation.RUNNING;
+        boolean stands = !waiting.needsIt && ZoneForm.isTheRunOver(patch, waiting.move);
         if (stands || isOutOfTheAir(waiting.move) && player.onGround() || waiting.toTheNext && Chasing.of(player).nextEnemy().isEmpty()) {
             // He does not run any more, it is too late for it, or nobody is left. What the key gives here is still what he has pressed for.
             SpecialMoves.start(patch, waiting.held);

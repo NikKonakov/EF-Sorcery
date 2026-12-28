@@ -62,7 +62,7 @@ public abstract class ZoneForm extends StrengthenedForm {
 
     /** The form of this special without Focus, when the Zone makes another move of it now. */
     static Optional<StrengthenedForm> of(ServerPlayerPatch patch, SpecialCast cast) {
-        return ZoneMove.inPlaceOf(cast.move).filter(move -> (move != ZoneMove.SHADOW || cast.outOfARun) && comes(patch, move)).map(ZoneForm::begin);
+        return ZoneMove.inPlaceOf(cast.move).filter(move -> (!move.onlyOutOfARun() || cast.outOfARun) && comes(patch, move)).map(ZoneForm::begin);
     }
 
     private static StrengthenedForm begin(ZoneMove move) {
@@ -76,10 +76,18 @@ public abstract class ZoneForm extends StrengthenedForm {
 
     /**
      * Server. Would this special without Focus be another one now? Everywhere in the Zone (the author, playing: "the glide in the Zone does not work", it was the
-     * plain slide), but the Trickster needs somebody to pick.
+     * plain slide), but the Trickster needs somebody to pick, and has to run.
      */
     static boolean changes(ServerPlayerPatch patch, SpecialMove special) {
-        return ZoneMove.inPlaceOf(special).filter(move -> comes(patch, move)).isPresent();
+        return !isTheRunOver(patch, special) && ZoneMove.inPlaceOf(special).filter(move -> comes(patch, move)).isPresent();
+    }
+
+    /**
+     * Server. Does this special become another one only out of a run, and he runs no more? That goes for the long leap with Focus too ({@link LongLeap}).
+     * Always false for a special that does not ask for the run.
+     */
+    static boolean isTheRunOver(ServerPlayerPatch patch, SpecialMove special) {
+        return ZoneMove.inPlaceOf(special).filter(ZoneMove::onlyOutOfARun).isPresent() && SpecialPress.situation(patch) != SpecialRules.Situation.RUNNING;
     }
 
     private static boolean comes(ServerPlayerPatch patch, ZoneMove move) {
