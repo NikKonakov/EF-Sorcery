@@ -178,8 +178,6 @@ public enum TestSwitch {
         ZoneForTest::isOn, ZoneForTest::toggle),
     ZONE_SHADOW("shadow", "Zone shadow", "In the Zone, without Focus, the Trickster's special out of a run picks one enemy, charges in a low stance, is gone and strikes right in front of him: the next Black Flash when that is ready. With Focus, or off: the leap, as outside the Zone",
         player -> !ZoneShadow.isOffForTest(player), ZoneShadow::toggleForTest, ZoneShadow::isOffForTest),
-        + "ready. A special still needs Focus to be one. Off: a Black Flash opens it, and it runs out",
-        ZoneForTest::isOn, ZoneForTest::toggle),
     STARTED_GO_ON("goeson", "Started skills go on", "The skill key only starts a skill: the sprint runs its way, the jump waits for the jump key alone, and one press feeds the block until it comes down. Off: the key has to be held all the while",
         StartedSkills::isOn, StartedSkills::turnForTest, StartedSkills::isTurnedForTest),
     REBOUND_OFF_WALL("offwall", "Rebound: off the wall", "The wall holds an enemy for a moment, then he flies straight away from it, and no wall sends him back again before he has stood for a second. Off: back the way he came, at once. Needs the Rebound",
