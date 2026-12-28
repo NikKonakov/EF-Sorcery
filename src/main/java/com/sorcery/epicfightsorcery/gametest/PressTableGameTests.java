@@ -50,7 +50,9 @@ public final class PressTableGameTests {
     /** The special begins in this tick, the first tap comes in tick 1. */
     private static final int BEGINS = 8;
     /** Taps go on for so long after the last blow. */
-    private static final int AFTERWARDS = 4;
+    private static final int AFTERWARDS = 12;
+    /** Half a second after the blow what follows it can still be called; the key is seen a tick later. */
+    private static final int STILL_IN_TIME = 8;
     private static final int NEVER = -1;
     /** In the log: the rush came at a full gauge, and its Black Flash met nobody. */
     private static final char RUSHES_PAST = 'r';
@@ -58,6 +60,8 @@ public final class PressTableGameTests {
     private static final Pattern NO_HOLES = Pattern.compile("[wl]*E*B*E*[wl]*");
     /** A quick special takes the key until its blow. What comes in the very last tick before it is for the next one. */
     private static final Pattern UNTIL_ITS_BLOW = Pattern.compile("[EB]*[EBw]");
+
+    private static final Pattern ENERGY = Pattern.compile("[EB]+");
 
     /** A special that begins on the ground, and how far ahead the enemy stands. */
     private record Row(SpecialMove special, double ahead) {}
@@ -87,6 +91,13 @@ public final class PressTableGameTests {
                     boolean isQuick = WhenFocusCounts.kindOf(row.special()) != StrengthenedRules.Kind.SLOW && !ChaseRules.goesOnByItself(row.special());
                     if (!NO_HOLES.matcher(letters).matches() || isQuick && !UNTIL_ITS_BLOW.matcher(letters.substring(0, blows.getFirst() - 1)).matches()) {
                         wrong.add(what + " " + shown);
+                    }
+                    // The Push Off has a moment of its own: until the end of the flip.
+                    boolean hasAFollowUp = WhenFocusCounts.kindOf(row.special()) == StrengthenedRules.Kind.WITH_A_FOLLOW_UP && !ChaseRules.goesOnByItself(row.special())
+                        && row.special() != SpecialMove.CHASE_OFF;
+                    int blow = blows.getFirst() - 1;
+                    if (hasAFollowUp && !ENERGY.matcher(letters.substring(blow, blow + STILL_IN_TIME)).matches()) {
+                        wrong.add(what + " " + shown + ": a tap after the blow is lost");
                     }
                 }
             }
