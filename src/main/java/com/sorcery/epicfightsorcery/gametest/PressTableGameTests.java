@@ -1,0 +1,159 @@
+package com.sorcery.epicfightsorcery.gametest;
+
+import com.mojang.logging.LogUtils;
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.ce.FocusSignals;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.special.ChaseState;
+import com.sorcery.epicfightsorcery.special.SpecialBlows;
+import com.sorcery.epicfightsorcery.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.slf4j.Logger;
+import yesman.epicfight.gameasset.Animations;
+
+/**
+ * GameTests of one tap on the energy key at every tick of a special, from before it to after its blow. The author, playing: "the results are strange, it is
+ * not very stable". A player cannot count ticks, so a special may have one stretch in which the key counts, and no hole in it: whoever is a tick earlier or
+ * later gets the same. And no tap is lost without a word: it counts, or it waits for the next blow, or he is told that it came too late.
+ * <p>
+ * Each special is one row in the log, one letter for each tick of the tap: {@code B} a Black Flash, {@code E} energy, {@code w} waits for what comes next,
+ * {@code l} told too late, {@code x} lost. A {@code |} stands where the special begins, a {@code :} where its first blow lands.
+ */
+@GameTestHolder(EpicFightSorcery.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class PressTableGameTests {
+    private PressTableGameTests() {}
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    /** The special begins in this tick, the first tap comes in tick 1. */
+    private static final int BEGINS = 8;
+    /** Taps go on for so long after the last blow. */
+    private static final int AFTERWARDS = 4;
+    private static final int NEVER = -1;
+    /** One stretch with energy, in it one of Black Flashes, and nothing lost. */
+    private static final Pattern NO_HOLES = Pattern.compile("[wl]*E*B*E*[wl]*");
+
+    /** A special that begins on the ground, and how far ahead the enemy stands. */
+    private record Row(SpecialMove special, double ahead) {}
+
+    private static void isWithoutHoles(GameTestHelper helper, FightingStyle style, Row... rows) {
+        List<String> wrong = new ArrayList<>();
+        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.25);
+        try {
+            for (Row row : rows) {
+                for (boolean fullGauge : new boolean[] {false, true}) {
+                    String what = style.id() + ", " + row.special().id() + (fullGauge ? ", full gauge" : "");
+                    List<Integer> blows = new ArrayList<>();
+                    tapped(helper, style, row, fullGauge, NEVER, blows);
+                    if (blows.isEmpty()) {
+                        wrong.add(what + ": it meets nobody");
+                        continue;
+                    }
+                    StringBuilder letters = new StringBuilder();
+                    StringBuilder shown = new StringBuilder();
+                    for (int tap = 1; tap <= blows.getLast() + AFTERWARDS; tap++) {
+                        char came = tapped(helper, style, row, fullGauge, tap, new ArrayList<>());
+                        letters.append(came);
+                        shown.append(tap == BEGINS ? "|" : "").append(tap == blows.getFirst() ? ":" : "").append(came);
+                    }
+                    LOGGER.info("Press table: {} {}", what, shown);
+                    if (!NO_HOLES.matcher(letters).matches()) {
+                        wrong.add(what + " " + shown);
+                    }
+                }
+            }
+        } finally {
+            SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.0);
+        }
+        FormFight.done(helper, wrong);
+    }
+
+    /** Plays it once. {@code blows} gets the ticks in which the enemy loses health. */
+    private static char tapped(GameTestHelper helper, FightingStyle style, Row row, boolean fullGauge, int tap, List<Integer> blows) {
+        FormFight fight = new FormFight(helper, "sorcery_test_press_table", style);
+        // A new stand-in presses at once and without a wind-up.
+        SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.25);
+        TestPlayers.letTheEnergyKeyGo(fight.player);
+        fight.player.setData(SorceryAttachments.CHASE, new ChaseState());
+        SpecialCooldowns.clear(fight.player);
+        FocusSignals.forget(fight.player);
+        // The round before has left him in its clip.
+        fight.patch.toEpicFightMode(false);
+        fight.patch.playAnimationInstantly(Animations.EMPTY_ANIMATION);
+        fight.patch.preTick();
+        if (fullGauge) {
+            fight.withAFullGauge();
+        }
+        fight.with(EntityType.HUSK, row.ahead(), 0.0);
+        boolean[] energy = {false};
+        boolean[] waits = {false};
+        int[] over = {0};
+        fight.goesOn(BEGINS + FormFight.TICKS, tick -> {
+            if (tick == tap) {
+                FocusCharge.setKeyHeld(fight.player, true);
+            } else if (tick == tap + 1) {
+                FocusCharge.setKeyHeld(fight.player, false);
+                waits[0] = FocusCharge.asksEnergy(fight.player);
+            }
+            if (tick == BEGINS) {
+                fight.starts(row.special());
+            }
+            energy[0] |= SpecialBlows.beganWithEnergy(fight.player);
+            if (fight.losses.getFirst().size() > blows.size()) {
+                blows.add(tick);
+            }
+            over[0] = tick > Math.max(BEGINS, tap) && SpecialMoves.moveRunning(fight.player).isEmpty() ? over[0] + 1 : 0;
+        }, () -> over[0] > AFTERWARDS);
+        char came = 'x';
+        if (fullGauge && SorceryPlayers.get(fight.player).getFlow() < 0.5F) {
+            came = 'B';
+        } else if (energy[0] || fight.impacts() > 0 || fight.focus() < 0.99F) {
+            came = 'E';
+        } else if (FocusSignals.timesTooLate(fight.player) > 0) {
+            came = 'l';
+        } else if (waits[0]) {
+            came = 'w';
+        }
+        fight.isOver("", true, new ArrayList<>());
+        return came;
+    }
+
+    @GameTest(template = "empty")
+    public static void theBasesSpecialsTakeATapWithoutHoles(GameTestHelper helper) {
+        isWithoutHoles(helper, FightingStyle.DIVERGENT, new Row(SpecialMove.RETURN_BLOW, 1.0), new Row(SpecialMove.FLYING_KICK, 1.0),
+            new Row(SpecialMove.TWO_HAND_PUSH, 1.0));
+    }
+
+    @GameTest(template = "empty")
+    public static void theBrawlersSpecialsTakeATapWithoutHoles(GameTestHelper helper) {
+        isWithoutHoles(helper, FightingStyle.STEP_IN, new Row(SpecialMove.FINAL_BLOW, 1.0), new Row(SpecialMove.LIVER_BLOW, 1.0), new Row(SpecialMove.KNEE_UP, 0.8),
+            new Row(SpecialMove.RISING_UPPERCUT, 0.8), new Row(SpecialMove.SLIDE, 1.5));
+    }
+
+    @GameTest(template = "empty")
+    public static void thePowerhousesSpecialsTakeATapWithoutHoles(GameTestHelper helper) {
+        isWithoutHoles(helper, FightingStyle.BRACED, new Row(SpecialMove.GROUND_BLOW, 1.2), new Row(SpecialMove.DROPKICK, 1.0), new Row(SpecialMove.HAMMER, 1.2),
+            new Row(SpecialMove.SHOULDER_SHOVE, 0.8), new Row(SpecialMove.SIDE_SWEEP, 1.0));
+    }
+
+    @GameTest(template = "empty")
+    public static void theTrickstersSpecialsTakeATapWithoutHoles(GameTestHelper helper) {
+        isWithoutHoles(helper, FightingStyle.FOLDING, new Row(SpecialMove.CHASE_START, 1.0), new Row(SpecialMove.CHASE_TOP, 1.0), new Row(SpecialMove.CHASE_HEADBUTT, 0.8),
+            new Row(SpecialMove.CHASE_FORWARD, 0.8), new Row(SpecialMove.CHASE_ROUND, -SpecialPaths.BEHIND_THE_ENEMY), new Row(SpecialMove.CHASE_OFF, 0.8));
+    }
+}

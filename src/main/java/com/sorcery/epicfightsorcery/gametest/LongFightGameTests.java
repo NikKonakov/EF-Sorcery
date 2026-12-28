@@ -1,0 +1,360 @@
+package com.sorcery.epicfightsorcery.gametest;
+
+import com.mojang.logging.LogUtils;
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.ce.FocusCharge;
+import com.sorcery.epicfightsorcery.combat.HeldStill;
+import com.sorcery.epicfightsorcery.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.data.CeStep;
+import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.data.SorceryData;
+import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
+import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.special.ChaseRules;
+import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.special.SpecialSlot;
+import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.slf4j.Logger;
+import yesman.epicfight.api.animation.types.EntityState;
+import yesman.epicfight.skill.SkillContainer;
+import yesman.epicfight.skill.SkillSlots;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * GameTests of a long fight, one for each style. A real survival player presses the keys of the mod at random while mobs attack him. Nobody knows what
+ * comes out, and nothing in particular is asked for, only what must hold whatever he does: his meters stay in their limits, he and his enemies can always
+ * move again after a while, and when it is over nothing of it is left on him.
+ * <p>
+ * The other tests play short scenes that somebody thought of. This one is for those nobody did.
+ */
+@GameTestHolder(EpicFightSorcery.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class LongFightGameTests {
+    private LongFightGameTests() {}
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    /** Four minutes of the game; the check plays them as fast as it can. */
+    private static final int FIGHT_TICKS = 4800;
+    /** Afterwards he does nothing for so long. Longer than the Zone and every rest last. */
+    private static final int REST_TICKS = 900;
+    /** Before it he stands ready for so long, and what he is like then is what he has to be like again. */
+    private static final int BEFORE_TICKS = 100;
+    private static final int ALL_TICKS = BEFORE_TICKS + FIGHT_TICKS + REST_TICKS + 100;
+    /** Nobody lies, reels or waits for the end of a move longer than this without a moment in between. */
+    private static final int LONGEST_LOCK = 200;
+    private static final int LONGEST_STUN = 300;
+    private static final int ENEMIES = 3;
+    private static final int BLACK_FLASH_EVERY = 500;
+    private static final double TOO_FAR = 14.0;
+    private static final float A_LITTLE = 0.001F;
+
+    @GameTest(template = "empty", batch = "sorcery_long_fight_base", timeoutTicks = ALL_TICKS)
+    public static void aLongFightLeavesNothingBehindBase(GameTestHelper helper) {
+        new Fight(helper, FightingStyle.DIVERGENT).begins();
+    }
+
+    @GameTest(template = "empty", batch = "sorcery_long_fight_brawler", timeoutTicks = ALL_TICKS)
+    public static void aLongFightLeavesNothingBehindBrawler(GameTestHelper helper) {
+        new Fight(helper, FightingStyle.STEP_IN).begins();
+    }
+
+    @GameTest(template = "empty", batch = "sorcery_long_fight_powerhouse", timeoutTicks = ALL_TICKS)
+    public static void aLongFightLeavesNothingBehindPowerhouse(GameTestHelper helper) {
+        new Fight(helper, FightingStyle.BRACED).begins();
+    }
+
+    @GameTest(template = "empty", batch = "sorcery_long_fight_trickster", timeoutTicks = ALL_TICKS)
+    public static void aLongFightLeavesNothingBehindTrickster(GameTestHelper helper) {
+        new Fight(helper, FightingStyle.FOLDING).begins();
+    }
+
+    private static final class Fight {
+        private final GameTestHelper helper;
+        private final FightingStyle style;
+        private final ServerPlayer player;
+        private final Vec3 middle;
+        /** The same keys in every run. What the enemies do differs all the same. */
+        private final Random random;
+        private final List<Mob> enemies = new ArrayList<>();
+        private final Map<Mob, Integer> stunnedFor = new HashMap<>();
+        private final Deque<String> lastKeys = new ArrayDeque<>();
+        private final Map<String, Integer> moves = new TreeMap<>();
+        private Map<String, Double> before = Map.of();
+        private String moveBefore = "";
+        private int tick;
+        private int lockedFor;
+        private int longestLock;
+        private String longestLockIn = "";
+        private int longestStun;
+        private int guardUntil;
+        private int focusUntil;
+        private int runsUntil;
+        private int airUntil;
+        private boolean isOver;
+
+        Fight(GameTestHelper helper, FightingStyle style) {
+            this.helper = helper;
+            this.style = style;
+            this.random = new Random(style.ordinal() + 1L);
+            this.player = TestPlayers.join(helper);
+            this.middle = player.position();
+            SorceryData data = SorceryPlayers.get(player);
+            data.awaken();
+            data.setFightingStyle(style);
+            data.setStyleStep(StyleStep.BLACK_FLASH);
+            data.unlockCeStep(CeStep.CE_GUARD);
+            data.unlockCeStep(CeStep.BLACK_FLASH);
+            data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
+            TestPlayers.letTheEnergyKeyGo(player);
+            player.setOnGround(true);
+        }
+
+        void begins() {
+            helper.onEachTick(this::ticks);
+        }
+
+        private ServerPlayerPatch patch() {
+            return EpicFightCapabilities.getServerPlayerPatch(player);
+        }
+
+        private void ticks() {
+            if (isOver) {
+                return;
+            }
+            tick++;
+            if (tick == 1) {
+                patch().toEpicFightMode(true);
+                SpecialSlot.settle(player);
+            } else if (tick == BEFORE_TICKS) {
+                before = attributes(player);
+            } else if (tick > BEFORE_TICKS && tick <= BEFORE_TICKS + FIGHT_TICKS) {
+                fights();
+                staysInItsLimits();
+            } else if (tick == BEFORE_TICKS + FIGHT_TICKS + 1) {
+                rests();
+            } else if (tick == BEFORE_TICKS + FIGHT_TICKS + REST_TICKS) {
+                nothingIsLeft();
+            }
+        }
+
+        private void fights() {
+            enemies.removeIf(enemy -> {
+                boolean gone = !enemy.isAlive() || enemy.position().distanceTo(middle) > TOO_FAR;
+                if (gone) {
+                    enemy.discard();
+                    stunnedFor.remove(enemy);
+                }
+                return gone;
+            });
+            if (enemies.size() < ENEMIES && random.nextInt(20) == 0) {
+                enemies.add(comes());
+            }
+            if (player.position().distanceTo(middle) > TOO_FAR / 2.0) {
+                player.teleportTo(middle.x, middle.y, middle.z);
+            }
+            // He must see the end of it; what a blow costs him is for other tests.
+            player.setHealth(player.getMaxHealth());
+            player.getFoodData().setFoodLevel(20);
+            if (tick % BLACK_FLASH_EVERY == 0) {
+                SorceryPlayers.get(player).setFlow(1.0F);
+            }
+            enemies.stream().findFirst().ifPresent(enemy -> player.lookAt(EntityAnchorArgument.Anchor.EYES, enemy.getEyePosition()));
+            presses(patch());
+        }
+
+        private Mob comes() {
+            List<EntityType<? extends Mob>> kinds = List.of(EntityType.HUSK, EntityType.HUSK, EntityType.SPIDER, EntityType.SLIME, EntityType.VINDICATOR, EntityType.PILLAGER,
+                EntityType.IRON_GOLEM);
+            Mob enemy = kinds.get(random.nextInt(kinds.size())).create(helper.getLevel());
+            double way = random.nextDouble() * Math.PI * 2.0;
+            enemy.setPos(middle.add(Math.cos(way) * 4.0, 0.0, Math.sin(way) * 4.0));
+            enemy.setPersistenceRequired();
+            helper.getLevel().addFreshEntity(enemy);
+            enemy.setTarget(player);
+            return enemy;
+        }
+
+        private void presses(ServerPlayerPatch patch) {
+            if (focusUntil == tick) {
+                FocusCharge.setKeyHeld(player, false);
+            } else if (focusUntil < tick && random.nextInt(15) == 0) {
+                pressed("Focus");
+                FocusCharge.setKeyHeld(player, true);
+                focusUntil = tick + 1 + random.nextInt(20);
+            }
+            if (guardUntil == tick) {
+                patch.resetHolding();
+            } else if (guardUntil < tick && random.nextInt(50) == 0 && patch.getSkill(SkillSlots.GUARD).requestHold(patch, new CompoundTag())) {
+                pressed("block");
+                guardUntil = tick + 2 + random.nextInt(25);
+            }
+            if (runsUntil == tick) {
+                player.setSprinting(false);
+            } else if (runsUntil < tick && random.nextInt(60) == 0) {
+                pressed("run");
+                player.setSprinting(true);
+                runsUntil = tick + 5 + random.nextInt(30);
+            }
+            // Only a client moves a player, so he hangs where he is and is told that there is no floor under him.
+            if (airUntil == tick) {
+                player.setOnGround(true);
+            } else if (airUntil < tick && random.nextInt(80) == 0) {
+                pressed("jump");
+                player.setOnGround(false);
+                airUntil = tick + 5 + random.nextInt(10);
+            }
+            if (random.nextInt(5) == 0) {
+                asks(patch.getSkill(SkillSlots.COMBO_ATTACKS), patch, new CompoundTag(), "attack");
+            }
+            if (random.nextInt(12) == 0) {
+                ChaseRules.Held held = ChaseRules.Held.values()[random.nextInt(ChaseRules.Held.values().length)];
+                if (ChaseGameTests.press(patch, held)) {
+                    pressed("special " + held);
+                }
+            }
+            if (random.nextInt(40) == 0) {
+                asks(patch.getSkill(SkillSlots.DODGE), patch, StyleDodgeSkill.arguments(random.nextBoolean(), player.getYRot(), 90.0F * (random.nextInt(3) - 1)), "dodge");
+            }
+        }
+
+        private void asks(SkillContainer skill, ServerPlayerPatch patch, CompoundTag arguments, String what) {
+            if (skill.requestCasting(patch, arguments)) {
+                pressed(what);
+            }
+        }
+
+        private void pressed(String key) {
+            lastKeys.addLast(tick + " " + key);
+            if (lastKeys.size() > 15) {
+                lastKeys.removeFirst();
+            }
+        }
+
+        private void staysInItsLimits() {
+            ServerPlayerPatch patch = patch();
+            SorceryData data = SorceryPlayers.get(player);
+            is(player.isAlive(), "he is dead");
+            is(isWithin(data.getCursedEnergy(), SorceryConfig.ceTuning().capacity()), "energy " + data.getCursedEnergy());
+            is(isWithin(data.getFocus(), 1.0F), "Focus " + data.getFocus());
+            is(isWithin(data.getFlow(), 1.0F), "gauge " + data.getFlow());
+            is(isWithin(patch.getStamina(), patch.getMaxStamina()), "stamina " + patch.getStamina());
+
+            String move = SpecialMoves.moveRunning(player).map(now -> now.id()).orElse("");
+            if (!move.isEmpty() && !move.equals(moveBefore)) {
+                moves.merge(move, 1, Integer::sum);
+            }
+            moveBefore = move;
+
+            EntityState state = patch.getEntityState();
+            lockedFor = state.canBasicAttack() || state.canUseSkill() || patch.isHoldingAny() ? 0 : lockedFor + 1;
+            if (lockedFor > longestLock) {
+                longestLock = lockedFor;
+                longestLockIn = move + " " + patch.getAnimator().getPlayerFor(null).getAnimation().registryName();
+            }
+            is(lockedFor <= LONGEST_LOCK, "he can do nothing for " + lockedFor + " ticks, in " + longestLockIn);
+            for (Mob enemy : enemies) {
+                int stunned = TrainingDummy.isStunned(enemy) || HeldStill.isHeld(enemy) ? stunnedFor.getOrDefault(enemy, 0) + 1 : 0;
+                stunnedFor.put(enemy, stunned);
+                longestStun = Math.max(longestStun, stunned);
+                is(stunned <= LONGEST_STUN, "a " + enemy.getType().toShortString() + " can do nothing for " + stunned + " ticks");
+            }
+        }
+
+        private static boolean isWithin(float value, float most) {
+            return value >= 0.0F && value <= most + A_LITTLE;
+        }
+
+        /** All keys are up, and nobody attacks him any more. */
+        private void rests() {
+            FocusCharge.setKeyHeld(player, false);
+            patch().resetHolding();
+            player.setSprinting(false);
+            player.setOnGround(true);
+            player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+            enemies.forEach(enemy -> enemy.setTarget(null));
+            LOGGER.info("Long fight, {}: longest without a free moment {} ticks in {}, longest stun of an enemy {}, specials {}", style.id(), longestLock, longestLockIn,
+                longestStun, moves);
+        }
+
+        private void nothingIsLeft() {
+            ServerPlayerPatch patch = patch();
+            is(SpecialMoves.moveRunning(player).isEmpty(), "a special still runs: " + SpecialMoves.moveRunning(player));
+            EntityState state = patch.getEntityState();
+            is(state.canBasicAttack() && state.canUseSkill() && !state.movementLocked() && !state.turningLocked(), "he is still not free, in "
+                + patch.getAnimator().getPlayerFor(null).getAnimation().registryName());
+            is(DivergentFist.waiting(player) == 0, "late impacts wait: " + DivergentFist.waiting(player));
+            is(!FocusCharge.asksEnergy(player), "the energy key still counts");
+            is(!player.isNoGravity() && !player.noPhysics && !player.isInvisible() && !player.isInvulnerable(), "no gravity " + player.isNoGravity() + ", goes through walls "
+                + player.noPhysics + ", unseen " + player.isInvisible() + ", cannot be hurt " + player.isInvulnerable());
+            Map<String, Double> after = attributes(player);
+            List<String> differ = new ArrayList<>();
+            for (String name : new TreeSet<>(before.keySet())) {
+                if (Math.abs(before.get(name) - after.getOrDefault(name, Double.NaN)) > A_LITTLE || !after.containsKey(name)) {
+                    differ.add(String.format(Locale.ROOT, "%s was %.4f and is %.4f", name, before.get(name), after.get(name)));
+                }
+            }
+            is(differ.isEmpty(), "left on him: " + differ);
+            for (Mob enemy : enemies) {
+                is(!enemy.isAlive() || !TrainingDummy.isStunned(enemy) && !HeldStill.isHeld(enemy) && !enemy.isNoGravity() && !enemy.noPhysics && !enemy.isNoAi(),
+                    "a " + enemy.getType().toShortString() + " is not free again");
+            }
+            ends();
+            // Else it has tested nothing.
+            helper.assertTrue(moves.size() > 3, "too few specials came: " + moves);
+            helper.succeed();
+        }
+
+        /** Those a game mode changes stay out. */
+        private static Map<String, Double> attributes(LivingEntity one) {
+            Map<String, Double> all = new HashMap<>();
+            for (Holder.Reference<Attribute> attribute : BuiltInRegistries.ATTRIBUTE.holders().toList()) {
+                String name = attribute.key().location().toString();
+                if (one.getAttributes().hasAttribute(attribute) && !name.contains("interaction_range") && !name.contains("creative_flight")) {
+                    all.put(name, one.getAttributeValue(attribute));
+                }
+            }
+            return all;
+        }
+
+        private void is(boolean right, String wrong) {
+            if (!right) {
+                ends();
+                helper.fail(style.id() + ", tick " + tick + ": " + wrong + ". The last keys: " + lastKeys);
+            }
+        }
+
+        private void ends() {
+            isOver = true;
+            enemies.forEach(Mob::discard);
+        }
+    }
+}
