@@ -56,7 +56,7 @@ public final class SorceryChargeClient {
         if (newPlayer || held != sentHeld) {
             sentFor = player;
             sentHeld = held;
-            PacketDistributor.sendToServer(new ChargeKeyPayload(held, player.isCrouching()));
+            PacketDistributor.sendToServer(new ChargeKeyPayload(held));
         }
     }
 }

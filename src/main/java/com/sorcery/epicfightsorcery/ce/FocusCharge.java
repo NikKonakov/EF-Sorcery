@@ -110,7 +110,6 @@ public final class FocusCharge {
     /** A client says its energy key went down or came up. Runs on the server's main thread. */
     private static void onChargeKey(ChargeKeyPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
-            // "crouching" belongs to the strengthened body, which is not built yet: a press while crouching is a press.
             setKeyHeld(player, payload.held());
         }
     }

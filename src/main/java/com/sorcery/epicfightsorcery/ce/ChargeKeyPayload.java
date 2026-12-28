@@ -12,12 +12,9 @@ import net.minecraft.resources.ResourceLocation;
  * The client sends only these two moments. What a press means is decided by the server
  * ({@link EnergyKey}), so a modified client cannot give itself energy it has not earned.
  *
- * @param held      true when the key is now held down
- * @param crouching the player was crouching at that moment. Nothing reads it yet: crouching and the key will
- *                  switch the strengthened body, a later step of the new rules of the Focus. Until then a
- *                  press while crouching is a press like any other
+ * @param held true when the key is now held down
  */
-public record ChargeKeyPayload(boolean held, boolean crouching) implements CustomPacketPayload {
+public record ChargeKeyPayload(boolean held) implements CustomPacketPayload {
 
     /** The packet's name on the wire: {@code epicfight_sorcery:charge_key}. */
     public static final Type<ChargeKeyPayload> TYPE =
@@ -28,11 +25,10 @@ public record ChargeKeyPayload(boolean held, boolean crouching) implements Custo
 
     private void write(FriendlyByteBuf buffer) {
         buffer.writeBoolean(held);
-        buffer.writeBoolean(crouching);
     }
 
     private static ChargeKeyPayload read(FriendlyByteBuf buffer) {
-        return new ChargeKeyPayload(buffer.readBoolean(), buffer.readBoolean());
+        return new ChargeKeyPayload(buffer.readBoolean());
     }
 
     @Override

@@ -16,7 +16,6 @@ final class BookColors {
 
     static final int BOX = 0xFF161026;
     static final int BOX_HOVER = 0xFF2B2145;
-    static final int BOX_BORDER = 0xFF4A3B78;
 
     static final int TEXT = 0xFFE6E0F0;
     static final int TEXT_DIM = 0xFFA098B4;

@@ -631,10 +631,10 @@ public final class RealEventGameTests {
         // The energy key. A joined test player holds it (TestPlayers.join); this one starts as somebody who has
         // not touched it, or the press below would be the second one, which takes the energy back.
         TestPlayers.letTheEnergyKeyGo(player);
-        TestPlayers.sendFromClient(player, new ChargeKeyPayload(true, true));
+        TestPlayers.sendFromClient(player, new ChargeKeyPayload(true));
         helper.assertTrue(FocusCharge.isKeyHeld(player) && FocusCharge.asksEnergy(player),
             "the \"energy key down\" packet did not reach the server's rules");
-        TestPlayers.sendFromClient(player, new ChargeKeyPayload(false, false));
+        TestPlayers.sendFromClient(player, new ChargeKeyPayload(false));
         helper.assertTrue(!FocusCharge.isKeyHeld(player), "the \"energy key up\" packet did not reach the server's rules");
         helper.assertTrue(FocusCharge.asksEnergy(player), "a short press does not wait for the next blow");
 
