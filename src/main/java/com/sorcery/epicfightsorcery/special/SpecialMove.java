@@ -175,9 +175,9 @@ public enum SpecialMove {
         return this == ANSWER_STANCE || this == COUNTER_BARRAGE || this == BRACE_ANSWER;
     }
 
-    /** Is it another move in the Zone ({@link ZoneGlide}, {@link ZoneShadow})? For the book, which marks it; the server asks the form itself. */
+    /** Is it another move in the Zone ({@link ZoneMove})? For the book, which marks it; the server asks the form itself. */
     public boolean hasAFormInTheZone() {
-        return this == SLIDE || this == CHASE_START;
+        return ZoneMove.inPlaceOf(this).isPresent();
     }
 
     /** True for the leaps of the Trickster's chase ({@link ChaseRules}). */

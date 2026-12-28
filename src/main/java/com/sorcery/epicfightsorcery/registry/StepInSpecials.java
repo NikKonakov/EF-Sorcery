@@ -35,6 +35,7 @@ import com.sorcery.epicfightsorcery.special.StanceAnimation;
 import com.sorcery.epicfightsorcery.special.StrengthenedRules;
 import com.sorcery.epicfightsorcery.special.TurnRound;
 import com.sorcery.epicfightsorcery.special.Untouchable;
+import com.sorcery.epicfightsorcery.special.ZoneGlideRules;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -304,7 +305,7 @@ public final class StepInSpecials {
      */
     static GlideAnimation zoneGlide(AnimationAccessor<GlideAnimation> clip) {
         GlideAnimation glide = new GlideAnimation(RUNNING_BLEND, clip);
-        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.glidesUpTo(GLIDE_STANDS_OFF);
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.runsInTheZone(ZoneGlideRules.WAY, SorceryConfig.STRENGTHENED.glideBlocks, GLIDE_STANDS_OFF, other -> true);
         glide.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));

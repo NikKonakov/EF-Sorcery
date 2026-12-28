@@ -2,21 +2,15 @@ package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.combat.FloorWave;
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
-import com.sorcery.epicfightsorcery.testui.TestSwitch;
-import com.sorcery.epicfightsorcery.testui.Testers;
-import java.util.Optional;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.gameasset.Animations;
-import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
@@ -33,11 +27,6 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  */
 public final class ZoneShadow extends ZoneForm {
 
-    /** Testers without this move. */
-    private static final Testers OFF_FOR_TEST = new Testers();
-
-    /** The last step and the blow come after the way. */
-    private static final float UNTIL_THE_BLOW = 0.70F;
     /** The back foot in the stance, seen from him, and how wide the floor breaks under it as he pushes off. */
     private static final double FOOT_BEHIND = 0.5;
     private static final double PUSH_BREAKS = 1.0;
@@ -48,28 +37,8 @@ public final class ZoneShadow extends ZoneForm {
     private boolean pushedOff;
     private boolean strikes;
 
-    private ZoneShadow() {
-        super(SpecialPhases.ZONE_SHADOW, UNTIL_THE_BLOW, SorcerySpecials.ZONE_SHADOW);
-    }
-
-    /** For {@code testui/TestSwitch}. */
-    public static boolean isOffForTest(ServerPlayer player) {
-        return OFF_FOR_TEST.has(player);
-    }
-
-    public static void toggleForTest(ServerPlayer player) {
-        OFF_FOR_TEST.toggle(player);
-    }
-
-    /** Would the leap out of a run without Focus be this one now? */
-    static boolean comes(ServerPlayerPatch patch) {
-        ServerPlayer player = patch.getOriginal();
-        return !isOffForTest(player) && isInALongEnoughZone(player, SpecialPhases.ZONE_SHADOW, UNTIL_THE_BLOW) && ShadowWay.whom(patch).isPresent();
-    }
-
-    /** The form of this special without Focus, when it is this one. */
-    static Optional<StrengthenedForm> of(ServerPlayerPatch patch, SpecialCast cast) {
-        return cast.move == SpecialMove.CHASE_START && cast.outOfARun && comes(patch) ? Optional.of(new ZoneShadow()) : Optional.empty();
+    ZoneShadow() {
+        super(ZoneMove.SHADOW, SorcerySpecials.ZONE_SHADOW);
     }
 
     @Override
@@ -144,17 +113,6 @@ public final class ZoneShadow extends ZoneForm {
     // =====================================================================
     // For the client
     // =====================================================================
-
-    /** The player's own client, for what the screen says: a press on the run without Focus would be this one, when somebody is there to be picked. */
-    public static boolean isShown(Player player) {
-        return isShown(player, FightingStyle.FOLDING, TestSwitch.ZONE_SHADOW, SpecialPhases.ZONE_SHADOW, UNTIL_THE_BLOW);
-    }
-
-    /** The same, and somebody is there. */
-    public static boolean isShownWithSomebody(Player player) {
-        LivingEntityPatch<?> patch = isShown(player) ? EpicFightCapabilities.getEntityPatch(player, LivingEntityPatch.class) : null;
-        return patch != null && ShadowWay.whom(patch).isPresent();
-    }
 
     /** Is he on his way right now, and not one of the three times there for a blink? */
     static boolean isGone(LivingEntityPatch<?> patch) {

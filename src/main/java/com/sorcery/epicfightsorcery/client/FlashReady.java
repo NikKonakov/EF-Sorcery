@@ -5,8 +5,8 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.special.SpecialCharge;
 import com.sorcery.epicfightsorcery.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.ZoneGlide;
-import com.sorcery.epicfightsorcery.special.ZoneShadow;
+import com.sorcery.epicfightsorcery.special.ZoneForm;
+import com.sorcery.epicfightsorcery.special.ZoneMove;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import java.util.Optional;
 import javax.annotation.Nullable;
@@ -27,13 +27,11 @@ public final class FlashReady {
     }
 
     /**
-     * On the run in the Zone the special without Focus is another one ({@link ZoneGlide}, {@link ZoneShadow}): then the screen shows that one in place of the usual
+     * On the run in the Zone the special without Focus is another one ({@link ZoneMove}): then the screen shows that one in place of the usual
      * one. Empty when it is not, and while a press gives the strengthened special ({@link #isStrengthenedNow}).
      */
     public static Optional<ResourceLocation> iconInTheZone(Player player, SpecialMove move) {
-        ResourceLocation icon = move == SpecialMove.SLIDE && ZoneGlide.isShown(player) ? SpecialIcons.zoneGlide()
-            : move == SpecialMove.CHASE_START && ZoneShadow.isShownWithSomebody(player) ? SpecialIcons.zoneShadow() : null;
-        return Optional.ofNullable(icon).filter(there -> !isStrengthenedNow(player, move));
+        return ZoneForm.shownNow(player, move).filter(there -> !isStrengthenedNow(player, move)).map(SpecialIcons::of);
     }
 
     /** The energy key is on and the Focus is enough: a press of the special key now gives the strengthened one. */

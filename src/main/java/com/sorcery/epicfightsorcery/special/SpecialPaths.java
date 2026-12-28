@@ -353,17 +353,20 @@ public final class SpecialPaths {
     }
 
     /**
-     * The way of the glide that the player steers ({@link ZoneGlide}): as far as set, and up to the first one ahead of where he faces now, wherever that one has gone meanwhile. There he
-     * waits for the blow. He glides through nobody.
+     * The way of a special of the Zone after its stance ({@link ZoneForm}), straight to where his body faces now: as far as set, and up to the first one ahead who
+     * stops him, wherever that one has gone meanwhile. There he waits for the blow. Before he sets out everybody stops him, so that nobody is behind him then.
      *
+     * @param blocks   the whole way
      * @param standOff blocks between him and that one's middle then
+     * @param stops    who does once he has set out; he goes through nobody of these
      */
-    public static MoveCoordSetter glidesUpTo(float standOff) {
+    public static MoveCoordSetter runsInTheZone(ZoneWay way, Supplier<Double> blocks, float standOff, Predicate<LivingEntity> stops) {
         MoveCoordSetter ticks = tickByTick((clip, patch, from, to) -> {
             LivingEntity mover = patch.getOriginal();
-            float blocks = ZoneGlideRules.stretched(drawn(clip, from, to), to, SorceryConfig.STRENGTHENED.glideBlocks.get());
-            double room = distanceToFirst(mover, mover.position(), patch.getYRot(), Math.max(0.0F, blocks) + standOff + 1.0, other -> true) - standOff;
-            return (float) Math.min(blocks, Math.max(0.0, room));
+            float goes = way.stretched(drawn(clip, from, to), to, blocks.get());
+            double room = distanceToFirst(mover, mover.position(), patch.getYRot(), Math.max(0.0F, goes) + standOff + 1.0,
+                to <= way.setsOut() ? other -> true : stops) - standOff;
+            return (float) Math.min(goes, Math.max(0.0, room));
         });
         return (self, patch, sheet) -> {
             if (self.isLinkAnimation()) {

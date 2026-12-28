@@ -1,7 +1,6 @@
 package com.sorcery.epicfightsorcery.special;
 
 import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
 import com.sorcery.epicfightsorcery.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.data.SorceryView;
 import com.sorcery.epicfightsorcery.fightlog.FightLog;
@@ -11,14 +10,17 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.testui.TestPanel;
 import com.sorcery.epicfightsorcery.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.testui.Testers;
+import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * What a style's ordinary special out of a run becomes in the Zone: a stance in which he charges for long, and then one blow that is the next Black Flash and so
- * lengthens the Zone. {@link ZoneGlide} is the Brawler's and {@link ZoneShadow} the Trickster's. The same for all of them:
+ * lengthens the Zone. Which style has which is in {@link ZoneMove}. The same for all of them:
  * <ul>
  *   <li>It asks for no Focus and takes none (the author, playing: "it works when the attack is not strengthened"). With Focus the key gives the strengthened special
  *       that it gives everywhere. So unlike every other special its blow is a Black Flash without Focus too, when the next one is ready.</li>
@@ -33,8 +35,10 @@ public abstract class ZoneForm extends StrengthenedForm {
     /** Testers whose Zone runs on in the stance. */
     private static final Testers CLOCK_RUNS_FOR_TEST = new Testers();
 
-    private final SpecialPhases phases;
-    private final float untilTheBlow;
+    /** Testers without these moves. */
+    private static final Testers OFF_FOR_TEST = new Testers();
+
+    private final ZoneMove move;
     private final AnimationAccessor<? extends ZoneStanceAnimation> stance;
 
     /** He stands and charges. */
@@ -42,16 +46,64 @@ public abstract class ZoneForm extends StrengthenedForm {
     private boolean theZoneWaits;
     private int stoodTicks;
 
-    /**
-     * @param untilTheBlow seconds after its attack until the blow has landed, and a tick or two for the connection
-     */
-    ZoneForm(SpecialPhases phases, float untilTheBlow, AnimationAccessor<? extends ZoneStanceAnimation> stance) {
-        this.phases = phases;
-        this.untilTheBlow = untilTheBlow;
+    ZoneForm(ZoneMove move, AnimationAccessor<? extends ZoneStanceAnimation> stance) {
+        this.move = move;
         this.stance = stance;
     }
 
+    /** The form of this special without Focus, when the Zone makes another move of it now. */
+    static Optional<StrengthenedForm> of(ServerPlayerPatch patch, SpecialCast cast) {
+        return ZoneMove.inPlaceOf(cast.move).filter(move -> (move != ZoneMove.SHADOW || cast.outOfARun) && comes(patch, move)).map(ZoneForm::begin);
+    }
+
+    private static StrengthenedForm begin(ZoneMove move) {
+        return switch (move) {
+            case GLIDE -> new ZoneGlide();
+            case SHADOW -> new ZoneShadow();
+        };
+    }
+
+    /**
+     * Server. Would this special without Focus be another one now? Everywhere in the Zone (the author, playing: "the glide in the Zone does not work", it was the
+     * plain slide), but the Trickster needs somebody to pick.
+     */
+    static boolean changes(ServerPlayerPatch patch, SpecialMove special) {
+        return ZoneMove.inPlaceOf(special).filter(move -> comes(patch, move)).isPresent();
+    }
+
+    private static boolean comes(ServerPlayerPatch patch, ZoneMove move) {
+        ServerPlayer player = patch.getOriginal();
+        return !isOffForTest(player) && Zone.lastsFor(player, ticks(secondsOfTheZone(move, doesTheClockRunForTest(player)))) && isSomebodyThereFor(patch, move);
+    }
+
+    private static boolean isSomebodyThereFor(LivingEntityPatch<?> patch, ZoneMove move) {
+        return !move.needsSomebody() || ShadowWay.whom(patch).isPresent();
+    }
+
+    /** The player's own client, for what the screen says: what a press on the run without Focus is here instead of the usual special. */
+    public static Optional<ZoneMove> shown(Player player) {
+        SorceryView view = SorceryPlayers.view(player);
+        TestPanel.Snapshot switches = player.getData(SorceryAttachments.CLIENT_TEST_PANEL);
+        return ZoneMove.of(view.fightingStyle()).filter(move -> !TestSwitch.ZONE_ATTACKS.isChangedIn(switches)
+            && view.zone().secondsLeft(player.level().getGameTime()) >= secondsOfTheZone(move, TestSwitch.ZONE_WAITS.isChangedIn(switches)));
+    }
+
+    /** The same in place of this special, and it would come right now: where it needs somebody, he is there. */
+    public static Optional<ZoneMove> shownNow(Player player, SpecialMove special) {
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(player, LivingEntityPatch.class);
+        return shown(player).filter(move -> move.inPlaceOf() == special && patch != null && isSomebodyThereFor(patch, move));
+    }
+
     /** For {@code testui/TestSwitch}. */
+    public static boolean isOffForTest(ServerPlayer player) {
+        return OFF_FOR_TEST.has(player);
+    }
+
+    public static void toggleForTest(ServerPlayer player) {
+        OFF_FOR_TEST.toggle(player);
+    }
+
+    /** The same for the Zone's clock. */
     public static boolean doesTheClockRunForTest(ServerPlayer player) {
         return CLOCK_RUNS_FOR_TEST.has(player);
     }
@@ -61,22 +113,9 @@ public abstract class ZoneForm extends StrengthenedForm {
     }
 
     /** So much of the Zone it needs from the press on. @param clockRuns the Zone does not wait in the stance */
-    static float secondsOfTheZone(SpecialPhases phases, float untilTheBlow, boolean clockRuns) {
-        Lengths lengths = SorceryConfig.SPECIAL.lengths(phases);
-        return (clockRuns ? lengths.windUp() : 0.0F) + lengths.attack() + untilTheBlow;
-    }
-
-    /** Server. Does the Zone last until its blow? */
-    static boolean isInALongEnoughZone(ServerPlayer player, SpecialPhases phases, float untilTheBlow) {
-        return Zone.lastsFor(player, ticks(secondsOfTheZone(phases, untilTheBlow, doesTheClockRunForTest(player))));
-    }
-
-    /** The same as the player's own client knows it, for what the screen says. */
-    static boolean isShown(Player player, FightingStyle style, TestSwitch move, SpecialPhases phases, float untilTheBlow) {
-        SorceryView view = SorceryPlayers.view(player);
-        TestPanel.Snapshot switches = player.getData(SorceryAttachments.CLIENT_TEST_PANEL);
-        return view.fightingStyle() == style && !move.isChangedIn(switches)
-            && view.zone().secondsLeft(player.level().getGameTime()) >= secondsOfTheZone(phases, untilTheBlow, TestSwitch.ZONE_WAITS.isChangedIn(switches));
+    private static float secondsOfTheZone(ZoneMove move, boolean clockRuns) {
+        Lengths lengths = SorceryConfig.SPECIAL.lengths(move.phases());
+        return (clockRuns ? lengths.windUp() : 0.0F) + lengths.attack() + move.untilTheBlow();
     }
 
     private static int ticks(float seconds) {
@@ -101,7 +140,7 @@ public abstract class ZoneForm extends StrengthenedForm {
         theZoneWaits = !doesTheClockRunForTest(player);
         if (theZoneWaits) {
             // The blow or the end of the special lets it go on; a little more than the stance, so that a slow tick does not.
-            Zone.waits(player, ticks(SorceryConfig.SPECIAL.lengths(phases).windUp() + 1.0F));
+            Zone.waits(player, ticks(SorceryConfig.SPECIAL.lengths(move.phases()).windUp() + 1.0F));
         }
         FightLog.note(player, "In the Zone: " + words() + "." + (theZoneWaits ? " The Zone waits." : ""));
     }

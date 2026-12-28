@@ -57,8 +57,8 @@ class ZoneGlideRulesTest {
 
     @Test
     void onlyTheGlideItselfGoesFurther() {
-        assertEquals(0.6F, ZoneGlideRules.stretched(0.6F, ZoneGlideRules.BURSTS, 20.0), 0.001F, "the way into the stance");
-        assertEquals(20.0F, ZoneGlideRules.stretched(ZoneGlideRules.DRAWN_BLOCKS, ZoneGlideRules.ENDS, 20.0), 0.001F, "the glide");
-        assertEquals(ZoneGlideRules.DRAWN_BLOCKS, ZoneGlideRules.stretched(ZoneGlideRules.DRAWN_BLOCKS, ZoneGlideRules.ENDS, ZoneGlideRules.DRAWN_BLOCKS), 0.001F, "as drawn");
+        assertEquals(0.6F, ZoneGlideRules.WAY.stretched(0.6F, ZoneGlideRules.BURSTS, 20.0), 0.001F, "the way into the stance");
+        assertEquals(20.0F, ZoneGlideRules.WAY.stretched(ZoneGlideRules.WAY.drawnBlocks(), ZoneGlideRules.ENDS, 20.0), 0.001F, "the glide");
+        assertEquals(ZoneGlideRules.WAY.drawnBlocks(), ZoneGlideRules.WAY.stretched(ZoneGlideRules.WAY.drawnBlocks(), ZoneGlideRules.ENDS, ZoneGlideRules.WAY.drawnBlocks()), 0.001F, "as drawn");
     }
 }

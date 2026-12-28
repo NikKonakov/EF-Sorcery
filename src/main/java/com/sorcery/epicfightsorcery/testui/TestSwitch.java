@@ -36,8 +36,6 @@ import com.sorcery.epicfightsorcery.special.Strengthened;
 import com.sorcery.epicfightsorcery.special.TornApart;
 import com.sorcery.epicfightsorcery.special.WhenFocusCounts;
 import com.sorcery.epicfightsorcery.special.ZoneForm;
-import com.sorcery.epicfightsorcery.special.ZoneGlide;
-import com.sorcery.epicfightsorcery.special.ZoneShadow;
 import com.sorcery.epicfightsorcery.technique.TimedHit;
 import com.sorcery.epicfightsorcery.weapon.StyleWithWeapon;
 import java.util.List;
@@ -148,9 +146,11 @@ public enum TestSwitch {
         player -> !KneeBlows.isOffForTest(player), KneeBlows::toggleForTest, KneeBlows::isOffForTest),
     SOFT_LANDING("softlanding", "Soft landing", "The height of your own cursed jump does not hurt when you come down. A fall to a lower place still does. Off: it hurts as any fall",
         CursedJumpFall::isOn, CursedJumpFall::turnForTest, CursedJumpFall::isTurnedForTest),
-    ZONE_GLIDE("glide", "Zone glide", "In the Zone, without Focus, the Brawler's special out of a run is a stance and a long glide, and its blow is the next Black Flash when that is ready. With Focus, or off: the slide or the vanishing sprint, as outside the Zone",
-        player -> !ZoneGlide.isOffForTest(player), ZoneGlide::toggleForTest, ZoneGlide::isOffForTest),
-    ZONE_WAITS("glidezone", "Zone waits in the stance", "While the Brawler or the Trickster charges for his special of the Zone, that loses no time. A stance that is broken off gives nothing. Off: the time runs",
+    ZONE_ATTACKS("glide", "Zone attacks", "In the Zone, without Focus, the special out of a run is another one in every style, and its blow is the next Black Flash when that is ready. "
+        + "Brawler: a stance and a long glide. Trickster: he picks one enemy, is gone and strikes in front of him. "
+        + "With Focus, or off: the special of everywhere",
+        player -> !ZoneForm.isOffForTest(player), ZoneForm::toggleForTest, ZoneForm::isOffForTest),
+    ZONE_WAITS("glidezone", "Zone waits in the stance", "While he charges for his special of the Zone, that loses no time. A stance that is broken off gives nothing. Off: the time runs",
         player -> !ZoneForm.doesTheClockRunForTest(player), ZoneForm::toggleClockForTest, ZoneForm::doesTheClockRunForTest),
     RUN_ENDINGS("endings", "New endings of the run", "After a special out of a run he catches himself low and stands up once, and a miss leaves him open longer. Off: the somersault, the hop and the roll of before, with their shorter miss",
         player -> !RunEndings.areAsBeforeForTest(player), RunEndings::toggleForTest, RunEndings::areAsBeforeForTest),
@@ -176,8 +176,6 @@ public enum TestSwitch {
     ZONE_ENDLESS("zoneendless", "Zone without end", "You are in the Zone without a Black Flash, it does not end, and the next Black Flash is always "
         + "ready. A special still needs Focus to be one, but for the moves of the Zone. Off: a Black Flash opens it, and it runs out",
         ZoneForTest::isOn, ZoneForTest::toggle),
-    ZONE_SHADOW("shadow", "Zone shadow", "In the Zone, without Focus, the Trickster's special out of a run picks one enemy, charges in a low stance, is gone and strikes right in front of him: the next Black Flash when that is ready. With Focus, or off: the leap, as outside the Zone",
-        player -> !ZoneShadow.isOffForTest(player), ZoneShadow::toggleForTest, ZoneShadow::isOffForTest),
     STARTED_GO_ON("goeson", "Started skills go on", "The skill key only starts a skill: the sprint runs its way, the jump waits for the jump key alone, and one press feeds the block until it comes down. Off: the key has to be held all the while",
         StartedSkills::isOn, StartedSkills::turnForTest, StartedSkills::isTurnedForTest),
     REBOUND_OFF_WALL("offwall", "Rebound: off the wall", "The wall holds an enemy for a moment, then he flies straight away from it, and no wall sends him back again before he has stood for a second. Off: back the way he came, at once. Needs the Rebound",

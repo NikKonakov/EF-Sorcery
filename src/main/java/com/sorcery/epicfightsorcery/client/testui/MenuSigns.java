@@ -874,7 +874,7 @@ final class MenuSigns {
         "..rr....rr..",
         "...rrrrrr...");
 
-    static final UiSign ZONE_GLIDE = EffectSigns.sign(
+    static final UiSign ZONE_ATTACKS = EffectSigns.sign(
         "...rrrrrr...",
         "..rr....rr..",
         ".rr......rr.",
@@ -885,21 +885,6 @@ final class MenuSigns {
         "r.......w..r",
         "rr........rr",
         ".rr......rr.",
-        "..rr....rr..",
-        "...rrrrrr...");
-
-    /** Two images fade behind the one who arrives. */
-    static final UiSign ZONE_SHADOW = EffectSigns.sign(
-        "...rrrrrr...",
-        "..rr....rr..",
-        ".rr......rr.",
-        "rr.......wrr",
-        "r.....g..w.r",
-        "r..g..g.wwwr",
-        "r.......w.wr",
-        "r..g..g..w.r",
-        "rr....g.w.rr",
-        ".rr.....wrr.",
         "..rr....rr..",
         "...rrrrrr...");
 
@@ -1463,8 +1448,7 @@ final class MenuSigns {
         Map.entry("Zone", ZONE),
         Map.entry("Zone rest", ZONE_REST),
         Map.entry("New moves", ZONE_MOVES),
-        Map.entry("Zone glide", ZONE_GLIDE),
-        Map.entry("Zone shadow", ZONE_SHADOW),
+        Map.entry("Zone attacks", ZONE_ATTACKS),
         Map.entry("Zone waits", ZONE_WAITS),
         Map.entry("Flash check", FLASH_CHECK),
         Map.entry("Zone music", ZONE_MUSIC),

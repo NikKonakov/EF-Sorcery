@@ -57,8 +57,8 @@ public final class Strengthened {
         return move.isLeap() && Chasing.isThereOnlyWithFocus(player) || !isOffForTest(player) && switch (move) {
             case AIR_LARIAT -> PowerhouseForms.jumpsOntoAHead(player);
             // In the Zone these two are another move without Focus as well, so it has to be known from the start which of the two he wants.
-            case SLIDE -> ZoneGlide.comes(patch) || VanishingForms.SprintsThrough.isSomebodyAhead(patch);
-            case CHASE_START -> SpecialPress.situation(patch) == SpecialRules.Situation.RUNNING && (ZoneShadow.comes(patch) || LongLeap.whom(patch).isPresent());
+            case SLIDE -> ZoneForm.changes(patch, move) || VanishingForms.SprintsThrough.isSomebodyAhead(patch);
+            case CHASE_START -> SpecialPress.situation(patch) == SpecialRules.Situation.RUNNING && (ZoneForm.changes(patch, move) || LongLeap.whom(patch).isPresent());
             case CHASE_STOMP -> StompPath.placeHeLooksAt(patch).isPresent();
             default -> false;
         };
@@ -90,7 +90,7 @@ public final class Strengthened {
 
     /** The ordinary special is another one in the Zone. With Focus, and also when that is only on its way, it is the strengthened one of everywhere. */
     private static Optional<StrengthenedForm> ofTheZone(ServerPlayerPatch patch, SpecialCast cast) {
-        return cast.askedInTime ? Optional.empty() : ZoneGlide.of(patch, cast).or(() -> ZoneShadow.of(patch, cast));
+        return cast.askedInTime ? Optional.empty() : ZoneForm.of(patch, cast);
     }
 
     private static Optional<StrengthenedForm> withFocus(ServerPlayer player, SpecialCast cast) {

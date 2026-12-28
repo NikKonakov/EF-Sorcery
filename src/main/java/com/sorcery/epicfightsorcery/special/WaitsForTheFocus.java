@@ -120,8 +120,8 @@ final class WaitsForTheFocus {
         DynamicAnimation clip = clipOf(patch);
         boolean beganSomething = clip != waiting.clip && clip instanceof ActionAnimation || StyleDefense.takesTheSpecialKey(patch);
         boolean isThere = waiting.needsIt || isOutOfTheAir(waiting.move) || player.onGround() && SpecialPress.situation(patch) != SpecialRules.Situation.NONE
-            // The last bit of a jump on the run is no reason to lose the glide, or the leap.
-            || (waiting.move == SpecialMove.SLIDE || waiting.move == SpecialMove.CHASE_START) && SpecialPress.situation(patch) == SpecialRules.Situation.RUNNING;
+            // The last bit of a jump on the run is no reason to lose what he had run up for.
+            || waiting.move.hasAFormInTheZone() && SpecialPress.situation(patch) == SpecialRules.Situation.RUNNING;
         return player.isAlive() && patch.isEpicFightMode() && SpecialPress.styleInHand(patch).equals(waiting.style) && !beganSomething && isThere
             && !patch.getEntityState().hurt() && !SpecialPress.waitsForTheLanding(patch) && !FlashHold.isHeld(player) && SpecialCooldowns.isReady(player, waiting.move);
     }

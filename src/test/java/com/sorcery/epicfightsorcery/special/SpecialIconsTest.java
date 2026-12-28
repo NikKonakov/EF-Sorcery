@@ -60,21 +60,15 @@ class SpecialIconsTest {
     }
 
     @Test
-    void theGlideInTheZoneHasAPictureOfItsOwn() throws IOException {
-        BufferedImage glide = read(SpecialIcons.zoneGlide(), "the glide");
-        assertEquals(SIZE, glide.getWidth());
-        assertEquals(SIZE, glide.getHeight());
-        int[] pixels = glide.getRGB(0, 0, SIZE, SIZE, null, 0, SIZE);
-        assertFalse(Arrays.equals(pixels, picture(SpecialMove.SLIDE).getRGB(0, 0, SIZE, SIZE, null, 0, SIZE)), "it looks like the slide");
-        assertFalse(Arrays.equals(pixels, read(SpecialIcons.withFocus(SpecialMove.SLIDE), "the sprint").getRGB(0, 0, SIZE, SIZE, null, 0, SIZE)), "it looks like the sprint");
-    }
-
-    @Test
-    void theOneOfTheTricksterInTheZoneHasAPictureOfItsOwn() throws IOException {
-        BufferedImage shadow = read(SpecialIcons.zoneShadow(), "the shadow");
-        assertEquals(SIZE, shadow.getWidth());
-        assertEquals(SIZE, shadow.getHeight());
-        assertFalse(Arrays.equals(shadow.getRGB(0, 0, SIZE, SIZE, null, 0, SIZE), picture(SpecialMove.CHASE_START).getRGB(0, 0, SIZE, SIZE, null, 0, SIZE)), "it looks like the leap");
+    void everyMoveOfTheZoneHasAPictureOfItsOwn() throws IOException {
+        for (ZoneMove move : ZoneMove.values()) {
+            BufferedImage icon = read(SpecialIcons.of(move), move.id());
+            assertEquals(SIZE, icon.getWidth(), move.id());
+            assertEquals(SIZE, icon.getHeight(), move.id());
+            int[] pixels = icon.getRGB(0, 0, SIZE, SIZE, null, 0, SIZE);
+            assertFalse(Arrays.equals(pixels, picture(move.inPlaceOf()).getRGB(0, 0, SIZE, SIZE, null, 0, SIZE)), move.id() + " looks like the special it stands for");
+            assertFalse(Arrays.equals(pixels, read(SpecialIcons.withFocus(move.inPlaceOf()), move.id()).getRGB(0, 0, SIZE, SIZE, null, 0, SIZE)), move.id() + " looks like the one with Focus");
+        }
     }
 
     @Test

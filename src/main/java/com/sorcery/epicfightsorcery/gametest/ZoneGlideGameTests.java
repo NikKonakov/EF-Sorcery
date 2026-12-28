@@ -173,13 +173,13 @@ public final class ZoneGlideGameTests {
                     Zone.tick(one.fight.player);
                 }
             } else if (what.equals("switched off")) {
-                TestSwitch.ZONE_GLIDE.flip(one.fight.player);
+                TestSwitch.ZONE_ATTACKS.flip(one.fight.player);
             } else {
                 one.withFocus = what.equals("with Focus");
             }
             one.hasRun().presses(12, () -> { });
             if (what.equals("switched off")) {
-                TestSwitch.ZONE_GLIDE.flip(one.fight.player);
+                TestSwitch.ZONE_ATTACKS.flip(one.fight.player);
             }
             one.ends(what, one.glidesAt == ZoneRun.NEVER && (one.slides || one.vanishes), wrong);
         }

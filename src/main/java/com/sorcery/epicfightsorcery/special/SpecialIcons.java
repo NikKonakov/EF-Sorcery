@@ -13,6 +13,7 @@ public final class SpecialIcons {
     private SpecialIcons() {}
 
     private static final String FOLDER = "textures/gui/skills/weapon_innate/special/";
+    private static final String FOLDER_WITH_FOCUS = "textures/gui/skills/weapon_innate/with_focus/";
     private static final String ZONE_FOLDER = "textures/gui/skills/weapon_innate/zone/";
 
     /** The texture of this move's icon, 34 x 34 pixels: a sign of up to 32 with a dark edge of one pixel around it. */
@@ -23,20 +24,15 @@ public final class SpecialIcons {
     /** The icon of what it becomes with Focus: its own, unless that is another move. */
     public static ResourceLocation withFocus(SpecialMove move) {
         return switch (move) {
-            case SLIDE -> ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "textures/gui/skills/weapon_innate/with_focus/vanishing_sprint.png");
+            case SLIDE -> ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, FOLDER_WITH_FOCUS + "vanishing_sprint.png");
             case AIR_LARIAT -> of(SpecialMove.ELBOW_DROP);
             default -> of(move);
         };
     }
 
-    /** The icon of the glide that the slide without Focus is in the state after a Black Flash ({@link ZoneGlide}). */
-    public static ResourceLocation zoneGlide() {
-        return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "textures/gui/skills/weapon_innate/with_focus/zone_glide.png");
-    }
-
-    /** The icon of what the Trickster's leap out of a run without Focus is in that state ({@link ZoneShadow}). */
-    public static ResourceLocation zoneShadow() {
-        return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "textures/gui/skills/weapon_innate/with_focus/zone_shadow.png");
+    /** The icon of what the special out of a run without Focus is in the state after a Black Flash. */
+    public static ResourceLocation of(ZoneMove move) {
+        return ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, FOLDER_WITH_FOCUS + move.id() + ".png");
     }
 
     /** The icon of the style's Zone, of the same size. It is no special move, but the special key gives it out of a block. */

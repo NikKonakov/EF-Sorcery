@@ -21,11 +21,12 @@ import com.sorcery.epicfightsorcery.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.special.SpecialMove;
 import com.sorcery.epicfightsorcery.special.SpecialPress;
-import com.sorcery.epicfightsorcery.special.ZoneGlide;
-import com.sorcery.epicfightsorcery.special.ZoneShadow;
+import com.sorcery.epicfightsorcery.special.ZoneForm;
+import com.sorcery.epicfightsorcery.special.ZoneMove;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -33,7 +34,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
@@ -53,7 +53,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  * that is so for every special that needs it a line over them says what is missing: the gauge runs down meanwhile. Dark too is the line of a move
  * whose blow would land only after the gauge is over.
  * <p>
- * In the Zone the Brawler's glide has a line of its own over them, lit while he runs and the key gives it, and that line is there also before the next
+ * In the Zone the special out of a run is another move without Focus ({@link ZoneMove}). It has a line of its own over them, lit while he runs and the key gives it, and that line is there also before the next
  * Black Flash is ready: nothing on the screen had said that the key gives another move there.
  * <p>
  * It is a narrow column at the right edge, and a name that is too long for it goes on in the next line (the author, playing:
@@ -100,11 +100,12 @@ public final class FlashMovesSign {
 
     /**
      * @param move     the special of this line; null for the last hit of the series
+     * @param zone     what the Zone makes of that special without Focus, for the line that is about this; null on every other one
      * @param isNotice it is no move: it says that the Focus is missing
      */
-    private record Row(@Nullable SpecialMove move, Component name, boolean isNotice) {
+    private record Row(@Nullable SpecialMove move, @Nullable ZoneMove zone, Component name, boolean isNotice) {
         Row(@Nullable SpecialMove move, Component name) {
-            this(move, name, false);
+            this(move, null, name, false);
         }
     }
 
@@ -113,22 +114,21 @@ public final class FlashMovesSign {
             .name("ui.epicfight_sorcery.flash_moves")
             .size(FlashMovesSign::size)
             .place(UiPlace.bottomRight(FROM_RIGHT, FROM_BOTTOM))
-            .shownWhen(() -> isThere() || changedByTheZone() != null)
+            .shownWhen(() -> isThere() || changedByTheZone().isPresent())
             .above(VanillaGuiLayers.HOTBAR)
             .stepsAsideForF3()
             .draw(FlashMovesSign::draw)
             .register();
     }
 
-    /** The special out of a run that is another one in the Zone ({@link ZoneGlide}, {@link ZoneShadow}); null when his is not, or outside the Zone. */
-    @Nullable
-    private static SpecialMove changedByTheZone() {
+    /** What his special out of a run is in the Zone; empty when it is as everywhere, or outside the Zone. */
+    private static Optional<ZoneMove> changedByTheZone() {
         LocalPlayer player = Minecraft.getInstance().player;
         LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();
         if (player == null || patch == null || !SHOWN.isOn() || SpecialPress.styleInHand(patch).isEmpty()) {
-            return null;
+            return Optional.empty();
         }
-        return ZoneGlide.isShown(player) ? SpecialMove.SLIDE : ZoneShadow.isShown(player) ? SpecialMove.CHASE_START : null;
+        return ZoneForm.shown(player);
     }
 
     /** His gauge is full and locked, and he fights with the bare hands of a style. */
@@ -148,10 +148,9 @@ public final class FlashMovesSign {
 
     private static List<Row> rows() {
         List<Row> rows = new ArrayList<>();
-        SpecialMove inTheZone = changedByTheZone();
+        ZoneMove inTheZone = changedByTheZone().orElse(null);
         if (inTheZone != null) {
-            // On this list these two mean what the Zone makes of them: outside it they are none.
-            rows.add(new Row(inTheZone, Component.translatable("ui.epicfight_sorcery.flash_moves." + (inTheZone == SpecialMove.SLIDE ? "zone_glide" : "zone_shadow"))));
+            rows.add(new Row(inTheZone.inPlaceOf(), inTheZone, Component.translatable("ui.epicfight_sorcery.flash_moves." + inTheZone.id()), false));
             if (!isThere()) {
                 return rows;
             }
@@ -160,7 +159,7 @@ public final class FlashMovesSign {
         // Under the name the special's slot shows: the answer stance is a second way into Return Blow, named once.
         List<SpecialMove> specials = Arrays.stream(SpecialMove.values()).filter(move -> FlashMove.leadsToOne(move, style)).map(SpecialMove::strikesAs).distinct().toList();
         if (isThere() && specials.stream().filter(move -> !move.waitsForABlow()).noneMatch(FlashMovesSign::hasFocusFor)) {
-            rows.add(new Row(null, Component.translatable("ui.epicfight_sorcery.flash_moves.needs_focus"), true));
+            rows.add(new Row(null, null, Component.translatable("ui.epicfight_sorcery.flash_moves.needs_focus"), true));
         }
         for (SpecialMove move : specials) {
             // Push Off itself is never one: the long rush after it is, and that takes the energy key.
@@ -176,11 +175,6 @@ public final class FlashMovesSign {
     private static SpecialMove moveOf(Row row, @Nullable LocalPlayerPatch patch) {
         return row.move() == null || patch == null ? row.move()
             : SpecialPress.moveShown(patch, HeldKeys.now()).filter(move -> move.strikesAs() == row.move()).orElse(row.move());
-    }
-
-    /** These two stand on the list only for what the Zone makes of them without Focus. The line goes dark while a press gives the strengthened special. */
-    private static boolean isOfTheZone(@Nullable SpecialMove move) {
-        return move == SpecialMove.SLIDE || move == SpecialMove.CHASE_START;
     }
 
     private static boolean hasFocusFor(@Nullable SpecialMove move) {
@@ -223,7 +217,7 @@ public final class FlashMovesSign {
         Font font = Minecraft.getInstance().font;
         List<Row> rows = rows();
         // On F7 it is drawn as a sample also while the gauge is not full: the first line is lit then, to show both.
-        boolean sample = !isThere() && changedByTheZone() == null;
+        boolean sample = !isThere() && changedByTheZone().isEmpty();
         LocalPlayerPatch patch = EpicFightCapabilities.getCachedLocalPlayerPatch();
         // The names break where they broke when the size was taken: no line of a name is wider than the room left here.
         int room = size.width() - BESIDE_THE_NAME;
@@ -232,7 +226,8 @@ public final class FlashMovesSign {
             Row row = rows.get(i);
             List<FormattedCharSequence> lines = font.split(row.name(), room);
             int height = heightOf(lines.size(), font);
-            boolean ready = sample || row.isNotice() || (isOfTheZone(row.move()) ? patch != null && !FlashReady.isStrengthenedNow(patch.getOriginal(), row.move()) : isReady(moveOf(row, patch), patch));
+            // The line of the Zone goes dark while a press gives the strengthened special.
+            boolean ready = sample || row.isNotice() || (row.zone() != null ? patch != null && !FlashReady.isStrengthenedNow(patch.getOriginal(), row.move()) : isReady(moveOf(row, patch), patch));
             boolean lit = sample ? i == 0 : ready && !row.isNotice() && patch != null && isLit(row, patch);
             if (lit) {
                 graphics.fill(0, top, size.width(), top + height, GROUND);
@@ -252,14 +247,6 @@ public final class FlashMovesSign {
         }
     }
 
-    private static ResourceLocation iconOf(SpecialMove move) {
-        return switch (move) {
-            case SLIDE -> SpecialIcons.zoneGlide();
-            case CHASE_START -> SpecialIcons.zoneShadow();
-            default -> SpecialIcons.of(move);
-        };
-    }
-
     /** The move's own icon; for the last hit of the series the flame of the energy display, because its energy has to be timed. */
     private static void drawIcon(GuiGraphics graphics, Row row, int x, int y, boolean lit) {
         RenderSystem.enableBlend();
@@ -268,7 +255,7 @@ public final class FlashMovesSign {
             graphics.setColor(DIM, DIM, DIM, DIM);
         }
         if (row.move() != null) {
-            graphics.blit(iconOf(row.move()), x, y, ICON, ICON, 0.0F, 0.0F, 1, 1, 1, 1);
+            graphics.blit(row.zone() != null ? SpecialIcons.of(row.zone()) : SpecialIcons.of(row.move()), x, y, ICON, ICON, 0.0F, 0.0F, 1, 1, 1, 1);
         } else {
             graphics.pose().pushPose();
             graphics.pose().translate(x, y, 0.0F);
@@ -287,7 +274,8 @@ public final class FlashMovesSign {
             return FightingStyleEffects.isInTheLastHit(patch);
         }
         ChaseRules.Held held = HeldKeys.now();
-        return !StyleDefense.takesTheSpecialKey(patch) && (!isOfTheZone(row.move()) || FlashReady.iconInTheZone(patch.getOriginal(), row.move()).isPresent()) && SpecialPress.moveNow(patch, held).isPresent()
+        // Of two lines for the same key the one is lit that comes now: with Focus or without.
+        return !StyleDefense.takesTheSpecialKey(patch) && (row.zone() != null) == FlashReady.iconInTheZone(patch.getOriginal(), row.move()).isPresent() && SpecialPress.moveNow(patch, held).isPresent()
             && SpecialPress.moveShown(patch, held).map(SpecialMove::strikesAs).filter(row.move()::equals).isPresent();
     }
 }
