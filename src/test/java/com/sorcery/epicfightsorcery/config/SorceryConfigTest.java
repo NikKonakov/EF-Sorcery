@@ -750,7 +750,7 @@ class SorceryConfigTest {
         java.nio.file.Path root = java.nio.file.Path.of("src/main/java/com/sorcery/epicfightsorcery");
         StringBuilder code = new StringBuilder();
         try (var files = java.nio.file.Files.walk(root)) {
-            for (java.nio.file.Path file : files.filter(path -> path.toString().endsWith(".java") && !path.startsWith(root.resolve("gametest"))).toList()) {
+            for (java.nio.file.Path file : files.filter(path -> path.toString().endsWith(".java")).toList()) {
                 code.append(java.nio.file.Files.readString(file));
             }
         }

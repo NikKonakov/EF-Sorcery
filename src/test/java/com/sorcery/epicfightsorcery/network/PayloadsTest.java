@@ -140,7 +140,7 @@ class PayloadsTest {
     /** Only a running server knows whether a packet is registered, and in which direction. That GameTest has its own lists. */
     @Test
     void theGameTestAsksForEveryPacketToo() throws IOException {
-        String test = read(Path.of("src/main/java/com/sorcery/epicfightsorcery/gametest/RealEventGameTests.java"));
+        String test = read(Path.of("src/gametest/java/com/sorcery/epicfightsorcery/gametest/RealEventGameTests.java"));
         Set<String> asked = Pattern.compile("(\\w+Payload)\\.TYPE").matcher(test).results().map(found -> found.group(1)).collect(Collectors.toSet());
         assertEquals(sourcesWith("implements CustomPacketPayload"), asked);
     }

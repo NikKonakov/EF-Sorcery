@@ -136,7 +136,7 @@ Three things change once the ruleset is active:
 
 **A GameTest is a method that runs inside a real server. Use one when the question is "did the game accept this", which a unit test cannot answer.**
 
-The tests live in `src/main/java/com/sorcery/epicfightsorcery/gametest/`, one class for each subject. Look for the class of yours before you make one, and take the player from there:
+The tests live in `src/gametest/java/com/sorcery/epicfightsorcery/gametest/`, one class for each subject. Look for the class of yours before you make one, and take the player from there:
 
 | What you ask | The player | From |
 |---|---|---|

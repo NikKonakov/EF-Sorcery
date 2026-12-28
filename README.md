@@ -150,9 +150,9 @@ src/main/java/com/sorcery/epicfightsorcery/
 │   ├── dig/                     # hit or dig in battle mode, and the test switch /sorcery test blocks
 │   └── ui/                      # the interface: UiBuilder, its colors and buttons, windows with
 │                                #   a title bar, and the F7 screen on which all of it is used
-├── gametest/                    # tests that run inside a dedicated server (./gradlew runGameTestServer)
 └── registry/                    # animations, movesets, item presets, skills, attachments, items, the creative tab, entities, particles, tags
 src/test/java/                   # unit tests, run by ./gradlew build
+src/gametest/java/               # tests that run inside a dedicated server (./gradlew runGameTestServer); not in the built jar
 src/main/resources/
 ├── META-INF/neoforge.mods.toml  # mod metadata and dependencies
 └── assets/epicfight_sorcery/    # animations, sounds, textures, models and texts

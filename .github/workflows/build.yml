@@ -95,7 +95,7 @@ jobs:
         run: python3 tools/clean_animations.py --check src/main/resources/assets/epicfight_sorcery/animmodels
 
   # Starts a dedicated server with the mod, Epic Fight and the dev-only mods, runs the GameTests
-  # in src/main/java/.../gametest and stops. It waits for "build", so a compile error is
+  # in src/gametest and stops. It waits for "build", so a compile error is
   # reported once, and so it can reuse the files that job downloaded.
   server-start:
     needs: build

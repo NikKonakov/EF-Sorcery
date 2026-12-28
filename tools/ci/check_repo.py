@@ -29,8 +29,9 @@ import sys
 import tomllib
 from pathlib import Path
 
-RESOURCE_ROOTS = ("src/main/resources", "src/generated/resources")
+RESOURCE_ROOTS = ("src/main/resources", "src/generated/resources", "src/gametest/resources")
 JAVA_ROOT = "src/main/java"
+GAMETEST_ROOT = "src/gametest/java"
 
 # Folders that never hold project files. Used only when git cannot list the files.
 SKIPPED_FOLDERS = {".git", ".gradle", "build", "run", ".idea", "__pycache__"}
@@ -179,7 +180,7 @@ class Repo:
         props = self.read("gradle.properties") or ""
         found = re.search(r"^modId\s*=\s*(\S+)", props, re.M)
         self.mod_id = found.group(1) if found else "epicfight_sorcery"
-        self.java = [JavaFile(f, self.read(f)) for f in self.files if f.startswith(JAVA_ROOT + "/") and f.endswith(".java")]
+        self.java = [JavaFile(f, self.read(f)) for f in self.files if f.startswith((JAVA_ROOT + "/", GAMETEST_ROOT + "/")) and f.endswith(".java")]
         self.resources = {}  # path below a resource root -> path in the repository
         for f in self.files:
             for res_root in RESOURCE_ROOTS:
@@ -565,7 +566,7 @@ def check_sides(repo, report):
     for java in repo.java:
         if ".client." in java.package + ".":
             continue
-        allowed = ALLOWED_CLIENT_USES.get(java.path[len(JAVA_ROOT) + 1:], set())
+        allowed = ALLOWED_CLIENT_USES.get(java.path.removeprefix(JAVA_ROOT + "/"), set())
         for used in sorted(set(anywhere.findall(java.code)) - set(allowed)):
             report.error(java.path, "uses the client-only class %s; move this code into a client package "
                          "(or, for a method Epic Fight makes you override, add the class to ALLOWED_CLIENT_USES "
@@ -587,7 +588,7 @@ def check_known_traps(repo, report):
     strikes = ("combat/FloorWave.java", "technique/DivergentFist.java", "energy/Prick.java")
     for java in repo.java:
         found = re.search(r"\.hurt\s*\(\s*[^)\s]|\.attack\s*\([^;]*InteractionHand", java.code)
-        if found and "/gametest/" not in java.path and not java.path.endswith(strikes):
+        if found and not java.path.startswith(GAMETEST_ROOT + "/") and not java.path.endswith(strikes):
             report.error(java.path, "deals damage by itself; give the blow a number in config/DamageKey and strike through "
                          "combat/FloorWave.hit (AGENTS.md, \"A damage number\")", java.code.count("\n", 0, found.start()) + 1)
         for pattern, message in traps:

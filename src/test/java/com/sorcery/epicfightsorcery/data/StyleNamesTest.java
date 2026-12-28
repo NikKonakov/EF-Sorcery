@@ -57,7 +57,7 @@ class StyleNamesTest {
     void noTextInTheCodeNamesACharacter() throws IOException {
         TreeSet<String> found = new TreeSet<>();
         try (Stream<Path> files = Files.walk(CODE)) {
-            for (Path file : files.filter(path -> path.toString().endsWith(".java") && !path.toString().contains("gametest")).toList()) {
+            for (Path file : files.filter(path -> path.toString().endsWith(".java")).toList()) {
                 for (String line : Files.readAllLines(file)) {
                     String code = line.strip();
                     if (code.startsWith("*") || code.startsWith("/")) {

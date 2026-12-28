@@ -24,6 +24,15 @@ repositories {
     }
 }
 
+// The tests that run inside a server have a source folder of their own, src/gametest. The development
+// runs load it as a part of the mod, so the tests may use everything the mod has; the built jar is made
+// from src/main alone and does not carry them.
+val gameTest: SourceSet = sourceSets.create("gametest") {
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+}
+configurations[gameTest.implementationConfigurationName].extendsFrom(configurations.implementation.get())
+
 // The test server has a folder of its own: it neither sees nor changes the settings you play with.
 val gameTestFolder = layout.projectDirectory.dir("run/game-tests")
 
@@ -44,7 +53,7 @@ neoForge {
             server()
             systemProperty("neoforge.enabledGameTestNamespaces", modId)
         }
-        // A dedicated server with no window that runs the GameTests of the "gametest" package and
+        // A dedicated server with no window that runs the GameTests of src/gametest and
         // then stops by itself. Its exit code is the number of failed tests, so CI can use it
         // to check that the mod loads on a server: ./gradlew runGameTestServer
         create("gameTestServer") {
@@ -76,6 +85,7 @@ neoForge {
     mods {
         register(modId) {
             sourceSet(sourceSets.main.get())
+            sourceSet(gameTest)
         }
     }
 }
@@ -157,6 +167,13 @@ neoForge {
     // src/main/java sees them, and the tests use codecs, ResourceLocation and ModConfigSpec.
     // The tests do not start the game.
     addModdingDependenciesTo(sourceSets.test.get())
+    // The GameTests are game code, and need the same.
+    addModdingDependenciesTo(gameTest)
+}
+
+// "gradlew build" does not run the GameTests, but it says when one no longer compiles.
+tasks.check {
+    dependsOn(gameTest.classesTaskName)
 }
 
 dependencies {
