@@ -411,7 +411,7 @@ class DefenseRulesTest {
         assertFalse(state.zoneHasEnergy(), "the next one is plain");
     }
 
-    /** The author, Dec 27: the Brawler dodges twice to the side, and only there. */
+    /** The Brawler dodges twice to the side, and only there. */
     @Test
     void theBrawlersSecondDodgeGoesAside() {
         for (DefenseMove move : DefenseMove.values()) {

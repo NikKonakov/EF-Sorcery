@@ -9,8 +9,8 @@ import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
- * How he goes into a stance that waits for a blow. The clip of the stance has a drawn entry; before Dec 27 he was in the stance after a few pictures. A
- * tester can see that short way again: then the first pictures come from a second clip, and nothing but the picture is another one. Both are equally long.
+ * How he goes into a stance that waits for a blow. The clip of the stance has a drawn entry. A tester can see a
+ * short way in its place, in which he is in the stance after a few pictures: then the first pictures come from a second clip, and nothing but the picture is another one. Both are equally long.
  */
 public final class StanceEntry {
     private static volatile BooleanSupplier isDrawn = () -> true;

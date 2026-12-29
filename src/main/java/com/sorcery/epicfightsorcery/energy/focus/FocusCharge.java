@@ -248,7 +248,7 @@ public final class FocusCharge {
     public static final ResourceLocation STANCE_SLOW_ID =
         ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "stance_windup");
 
-    /** Testers who see the way into the stance in a fight only when it gives something, as it was until Dec 27. */
+    /** Testers who see the way into the stance in a fight only when it gives something. */
     private static final Testers NOT_SHOWN_IN_A_FIGHT_FOR_TEST = new Testers();
 
     /** For {@code dev/testui/TestSwitch}. */

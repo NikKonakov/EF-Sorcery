@@ -21,7 +21,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Pushes off the air, a part of the {@link CursedJump} (the author, Dec 27: like the double jump, but no somersault; he "pushes off the air and prolongs his flight", as
+ * Pushes off the air, a part of the {@link CursedJump} (the author: like the double jump, but no somersault; he "pushes off the air and prolongs his flight", as
  * in One Piece, to come over a small canyon in more than one jump). In the air, after a jump of his own, the jump key with the skill key is one push, and once he
  * is in the body of a cursed jump or of a push the jump key alone ({@link StartedSkills}): first with the
  * right leg, then with the left. Each lifts him as high as a plain jump and costs energy, and it helps him towards where he steers.

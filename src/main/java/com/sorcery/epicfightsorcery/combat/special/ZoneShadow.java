@@ -15,7 +15,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The Trickster's special out of a run in the Zone (the author, Dec 28): he picks one enemy, goes down into a low stance with a hand on the floor and charges for
+ * The Trickster's special out of a run in the Zone: he picks one enemy, goes down into a low stance with a hand on the floor and charges for
  * long, so that this enemy has time to get ready. Then he is gone. On his way three images of him stay behind and fall apart, and right in front of the enemy he is
  * there again, takes one long step and strikes from the floor up. It is for that one enemy alone: everybody else he goes past. The blow can be blocked, parried and
  * dodged, and when it lands it is the next Black Flash.

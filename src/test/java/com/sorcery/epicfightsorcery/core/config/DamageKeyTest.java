@@ -140,7 +140,7 @@ class DamageKeyTest {
         assertTrue(!Files.exists(folder.resolve("none.toml")), "a file was made");
     }
 
-    /** The numbers nothing asks for yet have a section of their own since Dec 25, and keep what somebody has set. */
+    /** The numbers nothing asks for yet have a section of their own, and keep what somebody has set. */
     @Test
     void whatIsNotUsedYetMovesWithItsValue() {
         CommentedConfig file = CommentedConfig.inMemory();

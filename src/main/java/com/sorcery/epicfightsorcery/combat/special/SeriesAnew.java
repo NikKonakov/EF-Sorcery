@@ -4,9 +4,9 @@ import com.sorcery.epicfightsorcery.dev.testui.Testers;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * After a special that goes on with the series ({@link FollowUps#extendsTheSeries}) the series begins again with its first hit. The author, Dec 27: all of
+ * After a special that goes on with the series ({@link FollowUps#extendsTheSeries}) the series begins again with its first hit. The author: all of
  * them "have one thing in common: they reset your combo completely. You did one, two, three, the extender, then again one, two, three, four." Every other
- * special sets the count back by itself. Until then the hit came that would have come without the special.
+ * special sets the count back by itself.
  */
 public final class SeriesAnew {
     private SeriesAnew() {}

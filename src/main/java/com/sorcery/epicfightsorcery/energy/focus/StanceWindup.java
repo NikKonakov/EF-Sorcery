@@ -1,8 +1,7 @@
 package com.sorcery.epicfightsorcery.energy.focus;
 
 /**
- * The wind-up of the stance a Sorcerer takes on entering battle mode (asked for by the author
- * after the play-test of milestone M2): for a moment the Sorcerer is slowed almost to a
+ * The wind-up of the stance a Sorcerer takes on entering battle mode: for a moment the Sorcerer is slowed almost to a
  * standstill, and only then the Focus gets its charge. That moment of being an easy target is
  * the price.
  * <p>

@@ -8,7 +8,7 @@ import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The Brawler's special out of a run in the Zone (the author, Dec 27): he stops, stamps, charges in a stance, bursts forward off the front leg and glides over the
+ * The Brawler's special out of a run in the Zone: he stops, stamps, charges in a stance, bursts forward off the front leg and glides over the
  * floor. The player steers him meanwhile, and the fist at the end is the next Black Flash: it closes the gap that the one before has opened. With Focus the key gives
  * the slide or the vanishing sprint of everywhere, and outside the Zone too. What it shares with the other moves of the Zone is in {@link ZoneForm}.
  * <p>

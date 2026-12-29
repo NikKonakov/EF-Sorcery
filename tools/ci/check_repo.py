@@ -78,6 +78,45 @@ ALLOWED_CLIENT_USES = {
     },
 }
 
+# A comment says what is so, and no date (AGENTS.md, "He must be able to explain every line"). These files read what an
+# older version of the mod has written, a save or a settings file, so there the date says which version is meant.
+# Key: the file's path below src/. Value: what it reads.
+DATED_COMMENTS = {
+    "main/java/com/sorcery/epicfightsorcery/client/ui/HudSpots.java": "where a player has put the parts of the HUD",
+    "main/java/com/sorcery/epicfightsorcery/core/config/DamageKey.java": "damage numbers under their old keys",
+    "main/java/com/sorcery/epicfightsorcery/core/config/HitStopConfig.java": "a config file with keys of the same name",
+    "main/java/com/sorcery/epicfightsorcery/core/config/OldConfigKeys.java": "a config file with the old keys",
+    "main/java/com/sorcery/epicfightsorcery/core/config/SpecialConfig.java": "a config file with keys of the same name",
+    "main/java/com/sorcery/epicfightsorcery/core/data/SorceryData.java": "a player's save",
+    "test/java/com/sorcery/epicfightsorcery/client/ui/HudSpotsTest.java": "where a player has put the parts of the HUD",
+}
+
+# Two entities with the same id are equal. A respawned player has the id of the dead one, and in single player the one of
+# the server and the one of the client share an id, so in a static map or set they are one key. The way without that
+# trap is an unsaved attachment (registry/SorceryAttachments). These were looked at, and there it does no harm.
+# Key: the file's path below the mod's package. Value: why it does no harm.
+ENTITY_KEYS = {
+    "client/StyleStepSounds.java": "client only; how he stood last, compared anew in the next tick",
+    "client/fx/DodgeCast.java": "client only; how he stood when his dash began, written anew by each dash",
+    "client/fx/StoppedShot.java": "client only; shots, and no shot comes back",
+    "combat/divergent/DivergentFist.java": "server only; emptied at the respawn by forgetAfterDeath",
+    "combat/divergent/TimedHit.java": "server only; each entry holds its time and is old after a moment",
+    "combat/fist/SorcererFist.java": "server only; which clips his clients have, sent again when it differs",
+    "combat/fist/StyleLadder.java": "server only; a mark names its player and its time; the other map is for the test panel",
+    "combat/flash/FlashStep.java": "server only; written and read within one blow",
+    "combat/guard/ShotAside.java": "server only; shots, and no shot comes back",
+    "combat/special/WaitsForTheFocus.java": "server only; ends with the clip it was asked in",
+    "energy/focus/ChargeEffects.java": "server only; when he heard the last knock",
+    "energy/focus/CursedEnergy.java": "server only; written and read within one hit",
+    "energy/focus/FocusCharge.java": "server only; a death empties the Focus, and the next charge starts a new hold",
+    "energy/focus/FocusGain.java": "server only; two moments and two yes or no",
+    "energy/focus/FocusSignals.java": "server only; when he was last shown a line, the rest is for tests",
+    "energy/focus/HitReport.java": "server only; written and read within one hit",
+    "energy/skills/CursedRun.java": "server only; forgotten as soon as the clip is another one",
+    "energy/skills/Ricochet.java": "server only; shots, and no shot comes back",
+    "energy/skills/StartedSkills.java": "server only; keys that are down, and the time of a press",
+}
+
 
 # --------------------------------------------------------------------------
 # Reading the repository
@@ -605,6 +644,47 @@ def check_known_traps(repo, report):
             report.error(f, 'is in the placeholder namespace "efsorcery"; move it to "%s"' % repo.mod_id)
 
 
+def check_comment_dates(repo, report):
+    """A comment in the code carries no date.
+
+    A date tells how the code came to be, and Git has that. DATED_COMMENTS, at
+    the top of this file, lists the reviewed exceptions: code that reads old files.
+    """
+    months = "January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec"
+    date = re.compile(r"\b20\d\d-\d\d-\d\d\b|\b(?:%s)\.? \d{1,2}\b(?!\.\d)|\b\d{1,2}(?:st|nd|rd|th)?(?: of)? (?:%s)\b" % (months, months))
+    # The unit tests are read here only: no other check asks for them.
+    tests = [f for f in repo.files if f.startswith("src/test/java/") and f.endswith(".java")]
+    for path, pieces in [(java.path, java.pieces) for java in repo.java] + [(f, split_java(repo.read(f) or "")) for f in tests]:
+        if path.removeprefix("src/") in DATED_COMMENTS:
+            continue
+        for kind, line, value in pieces:
+            for found in date.finditer(value) if kind == "comment" else ():
+                report.error(path, 'has the date "%s" in a comment; say what is so and why, without when (AGENTS.md, "He must be '
+                             'able to explain every line")' % found.group(0), line + value.count("\n", 0, found.start()))
+
+
+def check_entity_keys(repo, report):
+    """No static map or set has a player or another entity as its key.
+
+    Minecraft compares entities by their id, so a respawned player is handed
+    the dead one's entry, and in single player the server's and the client's
+    player share one. ENTITY_KEYS, at the top of this file, lists the reviewed exceptions.
+    """
+    keyed = re.compile(r"\bstatic\b[^;={}()]*\b\w*(?:Map|Set|Cache)\s*<\s*(\w*(?:Player|Entity|Mob|Projectile|Arrow))\s*[,>]")
+    below = "src/main/java/com/sorcery/epicfightsorcery/"
+    for java in repo.java:
+        if java.path.startswith(GAMETEST_ROOT + "/"):
+            continue
+        found = keyed.search(java.code)
+        reviewed = java.path.removeprefix(below) in ENTITY_KEYS
+        if found and not reviewed:
+            report.error(java.path, "keeps something in a static map or set by %s, and two entities with the same id are one key there; use an "
+                         "unsaved attachment (registry/SorceryAttachments), or give the reason why it does no harm in ENTITY_KEYS in "
+                         "tools/ci/check_repo.py" % found.group(1), java.code.count("\n", 0, found.start(1)) + 1)
+        elif reviewed and not found:
+            report.error(java.path, "has no such map any more; take it out of ENTITY_KEYS in tools/ci/check_repo.py")
+
+
 def check_mod_metadata(repo, report):
     """neoforge.mods.toml and pack.mcmeta are readable.
 
@@ -780,6 +860,8 @@ CHECKS = (
     ("data-ids", check_data_ids),
     ("sides", check_sides),
     ("known-traps", check_known_traps),
+    ("comment-dates", check_comment_dates),
+    ("entity-keys", check_entity_keys),
     ("mod-metadata", check_mod_metadata),
     ("committed-files", check_committed_files),
     ("layout", check_layout),

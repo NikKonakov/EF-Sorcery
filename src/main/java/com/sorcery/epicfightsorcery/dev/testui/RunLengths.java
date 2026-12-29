@@ -10,13 +10,13 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * The dash forward and the ordinary hit out of a run go equally far (the author: "there is a choice, either to attack or just to come closer. So they
- * should have the same distance"). The way it was before, and both short, are one press away in the test menu on F7 and with
+ * should have the same distance"). The dash only as far as it is drawn, and both short, are one press away in the test menu on F7 and with
  * {@code /sorcery test length}. Each writes the same two settings of every style, so there is no rule of its own in the fight. The Powerhouse has the
  * same two in all of them, and the clips stay the same: the feet of a style whose way is not the drawn one slide a little.
  */
 public enum RunLengths {
     USUAL("usual", RunLengths::usualDash, RunLengths::usualHit),
-    /** The dash goes only as far as it is drawn, as before Dec 27. */
+    /** The dash goes only as far as it is drawn. */
     OLD_DASH("old", RunLengths::drawnDash, RunLengths::usualHit),
     /** Both go only as far as the old dash. */
     BOTH_SHORT("short", RunLengths::drawnDash, RunLengths::drawnDash);

@@ -28,7 +28,7 @@ public enum FlashMove {
     /** Base, out of a run. */
     FLYING_KICK(SpecialHit.FLYING_KICK, Situation.SIGNATURE, Type.STARTER),
     /**
-     * Base, out of a run, only in the Zone (the author, Dec 28): he runs behind his forearms, which stop what comes from the front, and this fist throws the one he
+     * Base, out of a run, only in the Zone: he runs behind his forearms, which stop what comes from the front, and this fist throws the one he
      * comes to. His only one that ends a fight.
      */
     ZONE_BREACH(SpecialHit.ZONE_BREACH, Situation.SIGNATURE, Type.ENDER),
@@ -37,14 +37,14 @@ public enum FlashMove {
     /** Brawler: he waits for a blow, slips it, and the last punch of the barrage is the one. */
     COUNTER_BARRAGE(SpecialHit.COUNTER_LAST, Situation.DEFENCE, Type.STARTER),
     /**
-     * Brawler, the same stance with Focus against a shot: he comes out behind whoever shot, that one turns round, and a left hook meets his face (the
-     * author, Dec 27). It throws, unlike the barrage. Its picture is another one than without the Black Flash, so it is known before the blow.
+     * Brawler, the same stance with Focus against a shot: he comes out behind whoever shot, that one turns round, and a left hook meets his
+     * face. It throws, unlike the barrage. Its picture is another one than without the Black Flash, so it is known before the blow.
      */
     COUNTER_SHOT(SpecialHit.COUNTER_SHOT, Situation.DEFENCE, Type.ENDER),
     /** Brawler: two seconds of wind-up, all his weight in one fist. */
     FINAL_BLOW(SpecialHit.FINAL_BLOW, Situation.SIGNATURE, Type.ENDER),
     /**
-     * Brawler, out of a run, only in the Zone (the author, Dec 27): a stance, a burst, a long glide and this fist. It closes the gap that the one before has
+     * Brawler, out of a run, only in the Zone: a stance, a burst, a long glide and this fist. It closes the gap that the one before has
      * opened, so it keeps the enemy near. Everywhere else the key gives the slide, which is none.
      */
     ZONE_GLIDE(SpecialHit.ZONE_GLIDE, Situation.SIGNATURE, Type.EXTENDER),
@@ -55,7 +55,7 @@ public enum FlashMove {
     /** Powerhouse, out of a run: both soles into one body. */
     DROPKICK(SpecialHit.DROPKICK, Situation.SIGNATURE, Type.STARTER),
     /**
-     * Powerhouse, out of a run, only in the Zone (the author, Dec 28): he pushes everybody he meets ahead of him, and both fists throw the heap apart. The only one
+     * Powerhouse, out of a run, only in the Zone: he pushes everybody he meets ahead of him, and both fists throw the heap apart. The only one
      * whose blow meets a crowd; the Black Flash goes into the nearest of them.
      */
     ZONE_ROLLER(SpecialHit.ZONE_ROLLER, Situation.SIGNATURE, Type.ENDER),
@@ -66,7 +66,7 @@ public enum FlashMove {
     /** Trickster: Push Off, then the long rush back at the enemy, for a second share of his Focus. The farthest flight and the longest recovery of all. */
     LONG_RUSH(SpecialHit.CHASE_RUSH, Situation.SIGNATURE, Type.ENDER),
     /**
-     * Trickster, out of a run, only in the Zone (the author, Dec 28): a long stance, then he is gone and there again in front of the one enemy he has picked. Without
+     * Trickster, out of a run, only in the Zone: a long stance, then he is gone and there again in front of the one enemy he has picked. Without
      * all that the key gives the leap, which is none.
      */
     ZONE_SHADOW(SpecialHit.ZONE_SHADOW, Situation.SIGNATURE, Type.ENDER);

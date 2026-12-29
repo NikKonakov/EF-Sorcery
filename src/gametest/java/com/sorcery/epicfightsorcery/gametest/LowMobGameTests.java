@@ -209,7 +209,7 @@ public final class LowMobGameTests {
         helper.succeed();
     }
 
-    /** The Base style's hit in the air goes far down since Dec 28: whoever it met then, as far away, it still meets. */
+    /** The Base style's hit in the air goes far down, and all the same it meets whoever stands far ahead. */
     @GameTest(template = "empty")
     public static void theHitDownOutOfTheAirReachesAsFarAsItDid(GameTestHelper helper) {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, RUNWAY_BLOCKS, null);

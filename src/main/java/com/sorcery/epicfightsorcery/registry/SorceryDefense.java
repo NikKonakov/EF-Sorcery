@@ -176,7 +176,7 @@ public final class SorceryDefense {
         return dashRound;
     }
 
-    /** Step-in's dodge aside as it was before Dec 27, for the test menu. */
+    /** The other dodge aside of the Brawler, which goes a little forward too, for the test menu. */
     public static AnimationAccessor<DefenseStep> asideAndAhead(DefenseMove move) {
         return ASIDE_AND_AHEAD.get(move);
     }

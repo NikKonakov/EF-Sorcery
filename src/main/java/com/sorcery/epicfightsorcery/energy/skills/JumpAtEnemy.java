@@ -33,7 +33,7 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 import yesman.epicfight.world.damagesource.StunType;
 
 /**
- * The {@link CursedJump} at an enemy who stands higher (the author, Dec 27: it "does the same work as the front dash", with a small attack ahead, and it has to show
+ * The {@link CursedJump} at an enemy who stands higher (the author: it "does the same work as the front dash", with a small attack ahead, and it has to show
  * whether he only jumps or jumps at the enemy). While he charges, the one nearest to the crosshair is meant, if this charge lifts him so high; he lets go, flies there
  * and strikes once. Whoever looks away or lets go before the charge is enough only jumps.
  * <p>

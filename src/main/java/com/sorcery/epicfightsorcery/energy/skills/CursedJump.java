@@ -36,7 +36,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The cursed jump (the author, Dec 27): with the skill key he holds the jump key, charges, and jumps up and a little ahead when he
+ * The cursed jump: with the skill key he holds the jump key, charges, and jumps up and a little ahead when he
  * lets the jump key go; the skill key may come up before ({@link StartedSkills}). The longer
  * the charge, the higher the jump and the more it costs. The charge counts from the end of the crouch, not from the key. It is for ground that goes up and down.
  * <p>

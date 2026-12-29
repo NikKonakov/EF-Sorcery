@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * A name that turns into another one by resonance and then burns quietly: the author's pick of Dec 26. The letters themselves are what
+ * A name that turns into another one by resonance and then burns quietly. The letters themselves are what
  * trembles and what burns; everything is worked out from their shape, so any name in any language works.
  * <p>
  * It gives plain pictures, row by row, one number per pixel: alpha, red, green, blue. It knows nothing of Minecraft. A page works them

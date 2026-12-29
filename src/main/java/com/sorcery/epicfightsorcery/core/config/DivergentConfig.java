@@ -18,11 +18,8 @@ public final class DivergentConfig {
 
     // ---- divergent fist ----
     public final ModConfigSpec.DoubleValue delaySeconds;
-    // Not in the design doc's key list yet.
-    // divergent.impactDamage moved into the profiles as energyDamage per step on 2026-12-22.
-    // divergent.sparkMinFocus, sparkFocusCost and controlFocusCost are gone since the style ladder
-    // of the same day: the price of a punch is 1 divided by steps.impacts<Step>, and
-    // steps.lagMinFocus took the place of sparkMinFocus.
+    // The damage of an impact is in the profiles (energyDamage per step). The price of a punch is 1 divided by steps.impacts<Step>,
+    // and the least Focus for it is steps.lagMinFocus.
     public final ModConfigSpec.DoubleValue stunSeconds;
 
     // ---- the style ladder: Lag, Echo, Rhythm, Mastery (build plan block 2; not in the design doc) ----

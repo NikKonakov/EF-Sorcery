@@ -8,7 +8,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The Base style's special out of a run in the Zone (the author took it from the film, Dec 28): he crosses his forearms before him and runs straight at the enemy.
+ * The Base style's special out of a run in the Zone: he crosses his forearms before him and runs straight at the enemy.
  * While he runs, blows and shots from the front end at the forearms; from the side and from behind they hurt him, but do not stop him. In front of the first one on
  * the line, or at the end of the way, he opens his guard and strikes with the right fist, which is the next Black Flash: a quarter of a second in which nothing
  * covers him. It is his move against one who shoots or strikes first.

@@ -27,7 +27,7 @@ public final class WorldConfig {
     public final ModConfigSpec.DoubleValue hintsLastWordsChance;
 
     // ---- awakening (milestone M5; not in the design doc's key list yet) ----
-    // reinforcement.fistDamageBonus and reinforcement.fistDamageMultiplier moved into the profiles on 2026-12-25 (DamageKey).
+    // What the reinforced fist adds is in the profiles (DamageKey).
     public final ModConfigSpec.DoubleValue awakeningHpFraction;
 
     WorldConfig(ConfigFile file) {

@@ -266,6 +266,35 @@ class CheckRepoTest(unittest.TestCase):
         code = 'package com.sorcery.epicfightsorcery.book;\nclass Extra { String id = "efsorcery:black_flash"; }'
         self.expect("known-traps", "placeholder namespace", {JAVA + "book/Extra.java": code})
 
+    def test_comment_dates(self):
+        for comment in ("// so since Dec 27", "/** Moved on 2026-12-22. */", "/**\n * The review of 20 December.\n */", "// (the author, 3rd of May)"):
+            self.expect("comment-dates", "in a comment", {JAVA + "book/Extra.java": "package com.sorcery.epicfightsorcery.book;\n%s\nclass Extra { }" % comment})
+        test = "src/test/java/com/sorcery/epicfightsorcery/book/ExtraTest.java"
+        self.expect("comment-dates", 'the date "Dec 27"', {test: "package com.sorcery.epicfightsorcery.book;\n// new on Dec 27\nclass ExtraTest { }"})
+
+    def test_comment_dates_leaves_other_numbers_and_strings_alone(self):
+        code = 'package com.sorcery.epicfightsorcery.book;\n// Decision 2.8: 27 decibels. It may 3 times.\nclass Extra { String day = "Dec 27"; }'
+        self.expect_clean({JAVA + "book/Extra.java": code})
+
+    def test_comment_dates_where_an_old_save_is_read(self):
+        self.expect_clean({"README.md": LAYOUT.replace("├── book/", "├── core/  # core\n│   └── data/  # data\n├── book/"),
+                           JAVA + "core/data/SorceryData.java": "package com.sorcery.epicfightsorcery.core.data;\n// A save from before Dec 26.\nclass SorceryData { }"})
+
+    def test_entity_keys(self):
+        for field in ("private static final Map<ServerPlayer, String> SEEN = new WeakHashMap<>();", "static final Set<LivingEntity> MET = new HashSet<>();",
+                      "private static final java.util.Map<\n Player, Integer> TIMES = new HashMap<>();"):
+            self.expect("entity-keys", "two entities with the same id are one key",
+                        {JAVA + "book/Extra.java": "package com.sorcery.epicfightsorcery.book;\nclass Extra { %s }" % field})
+
+    def test_entity_keys_leaves_other_maps_alone(self):
+        code = ("package com.sorcery.epicfightsorcery.book;\nclass Extra {\n private static final Map<UUID, ServerPlayer> BY_ID = new HashMap<>();\n"
+                " private final Set<LivingEntity> met = new HashSet<>();\n static void meets(Set<LivingEntity> all) { }\n static final Map<EntityType<?>, Integer> KINDS = Map.of();\n}")
+        self.expect_clean({JAVA + "book/Extra.java": code})
+
+    def test_entity_keys_a_reason_nobody_needs(self):
+        self.expect("entity-keys", "take it out of ENTITY_KEYS",
+                    {JAVA + "client/StyleStepSounds.java": "package com.sorcery.epicfightsorcery.client;\nclass StyleStepSounds { }"})
+
     def test_mod_metadata_broken_toml(self):
         self.expect("mod-metadata", "not valid TOML", {"src/main/resources/META-INF/neoforge.mods.toml": "[[mods]\nmodId = "})
 

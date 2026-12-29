@@ -4,9 +4,9 @@ import com.sorcery.epicfightsorcery.dev.testui.Testers;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * What the Brawler's Rising Knee becomes with Focus. The author (Dec 27): the knee goes on with a series, so it is to be followed by three quick blows
- * that keep the enemy there ({@link BrawlerForms.ThreeBlows}). Before that light blows did not break him off until the series was over
- * ({@link BrawlerForms.StaysSteady}); the test menu brings that back.
+ * What the Brawler's Rising Knee becomes with Focus. The knee goes on with a series, so three quick blows follow it that keep the enemy
+ * there ({@link BrawlerForms.ThreeBlows}). A switch of the test menu gives the other form in their place, in which light blows do not break him
+ * off until the series is over ({@link BrawlerForms.StaysSteady}).
  */
 public final class KneeBlows {
     private KneeBlows() {}

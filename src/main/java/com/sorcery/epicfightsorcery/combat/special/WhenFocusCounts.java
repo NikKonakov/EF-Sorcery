@@ -7,7 +7,7 @@ import com.sorcery.epicfightsorcery.energy.focus.FocusSignals;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * Until when Focus counts in a special that runs already, by the kind of the move ({@link StrengthenedRules.Kind}). The author (Dec 27): whoever could begin
+ * Until when Focus counts in a special that runs already, by the kind of the move ({@link StrengthenedRules.Kind}). The author's reason: whoever could begin
  * a heavy blow, wait and strengthen it at its very end would always do that. So: a move he can prepare for takes Focus only at its start; a quick one until
  * its blow lands; one with a follow-up until its blow for the move itself, and after it for the follow-up alone, which is dearer then
  * ({@link LatePress#times}). A press before the move counts as ever. A press that comes too late for a slow one is refused: he hears the dull knock, a tap

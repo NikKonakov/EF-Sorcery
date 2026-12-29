@@ -82,7 +82,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
- * GameTests that go through the game's real events, asked for by the review of 20 December.
+ * GameTests that go through the game's real events.
  * <p>
  * The tests in {@link FightRulesGameTests} call the mod's rule methods directly, with a
  * stand-in player the game never hurts or ticks. They prove the rules. They cannot see whether

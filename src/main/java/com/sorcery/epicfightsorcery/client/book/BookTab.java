@@ -34,7 +34,7 @@ public enum BookTab {
     /** Divergent Fist and its steps. */
     STYLE("style", StyleBackdrop.GALAXY, UiAccent.STRIKE, "textures/gui/book/window_style.png",
             shape -> new StrikeEdge(UiAccent.STRIKE, shape.get())),
-    /** The Trials page. It was called Feats at first; the files and texts still have that id. */
+    /** The Trials page. In the files and texts its id is "feats". */
     FEATS("feats", new FeatsBackdrop(), UiAccent.DEEDS, "textures/gui/book/window_feats.png",
             shape -> new EmberEdge(UiAccent.DEEDS, shape.get(), WindowArea.PAGE_X + GhostTab.left(), TrialsView::lightAt));
 

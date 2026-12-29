@@ -65,7 +65,7 @@ public final class SorcerySpecials {
     static AnimationAccessor<ActionAnimation> ANSWER_STANCE_SHORT_ENTRY;
     static AnimationAccessor<ActionAnimation> BRACE_SHORT_ENTRY;
 
-    // The endings of the specials out of a run as they were before Dec 27, kept for later ({@code combat/special/RunEndings}): four of a miss, and the pictures after a hit.
+    // The other endings of the specials out of a run, kept for later (combat/special/RunEndings): four of a miss, and the pictures after a hit.
     public static AnimationAccessor<MissAnimation> FLYING_KICK_MISS_BEFORE;
     public static AnimationAccessor<MissAnimation> SLIDE_MISS_BEFORE;
     public static AnimationAccessor<MissAnimation> DROPKICK_MISS_BEFORE;

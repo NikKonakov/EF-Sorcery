@@ -77,7 +77,7 @@ import yesman.epicfight.world.damagesource.StunType;
 
 /**
  * GameTests of the specials to a side: the Brawler slips the blow, and his hook goes under the ribs; Base rolls aside
- * and kicks backwards out of both hands. The Brawler's knee, which goes on with a series as the hook does, is played by the same stand-in. The Brawler's cartwheel, which had the key before, is put aside: here it is begun without one. The player's way and the ticks of the enemy are played
+ * and kicks backwards out of both hands. The Brawler's knee, which goes on with a series as the hook does, is played by the same stand-in. The Brawler's cartwheel has no key: here it is begun without one. The player's way and the ticks of the enemy are played
  * here one after the other, as in the game.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)

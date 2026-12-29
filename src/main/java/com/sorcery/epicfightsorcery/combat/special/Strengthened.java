@@ -145,8 +145,8 @@ public final class Strengthened {
     }
 
     /**
-     * He has called the Focus only after the first Liver Blow, and paid for the second: with a full gauge that one is the Black Flash (the author, Dec 27, of
-     * this follow-up alone). He has seen the first one land by then, so unlike every other Black Flash this one takes its Focus.
+     * He has called the Focus only after the first Liver Blow, and paid for the second: with a full gauge that one is the Black Flash (this
+     * follow-up alone). He has seen the first one land by then, so unlike every other Black Flash this one takes its Focus.
      */
     static boolean makesTheSecondHookABlackFlash(ServerPlayer player, SpecialCast cast) {
         return cast.move == SpecialMove.LIVER_BLOW && !BlackFlash.isSecondHookOffForTest(player) && wouldBeABlackFlash(player, cast);

@@ -36,7 +36,7 @@ public record DefenseNumbers(float blockCost, float guardWalk, float dashStamina
     private static final float REST_OF_THE_QUICK = 4.0F;
     private static final float REST_OF_THE_ROCK = 5.0F;
     /**
-     * Blocks of the hit out of a run in every style but Braced, whose ram goes 3.0 like his dash. The author, Dec 27: "there is a choice, either to attack or
+     * Blocks of the hit out of a run in every style but Braced, whose ram goes 3.0 like his dash. The author: "there is a choice, either to attack or
      * just to make a small tactical manoeuvre and come closer. So they should have the same distance." {@code gametest/DefenseGameTests} holds the two together.
      */
     private static final float A_RUN_HIT = 4.05F;
@@ -59,7 +59,7 @@ public record DefenseNumbers(float blockCost, float guardWalk, float dashStamina
         };
     }
 
-    /** How far the clip of the dash is drawn, which was how far it went until Dec 27. Until it is drawn anew the feet slide by the rest. */
+    /** How far the clip of the dash is drawn. He goes further than that, and the feet slide by the rest. */
     public static double drawnDashBlocks(FightingStyle style) {
         return switch (style) {
             case DIVERGENT, BRACED -> 3.0;

@@ -9,7 +9,7 @@ import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 /**
  * The fall after a {@link CursedJump} (the author: no damage from the height of his own charged jump). Only that height is free: whoever jumps off a ledge pays
  * for the blocks he lands below it, by the game's own rule, and whoever is thrown higher in the air pays for that part. It counts until he is down, also when he
- * strikes in the air. What a push off the air lifts him is free in the same way, but it does not take away the fall before it (the author, Dec 27).
+ * strikes in the air. What a push off the air lifts him is free in the same way, but it does not take away the fall before it.
  */
 public final class CursedJumpFall {
     private CursedJumpFall() {}

@@ -67,9 +67,9 @@ import yesman.epicfight.world.damagesource.StunType;
  *       order the listeners ran in. Outside battle mode it is NeoForge's damage event, where
  *       this class runs late on purpose, after the Focus has added its part.
  *       <p>
- *       It used to be Epic Fight's base-damage hook. That hook runs for every damage a player
- *       causes and does not say which, so the multiplier also reached thorns and a thrown
- *       trident. The hooks used now name the damage.</li>
+ *       Not Epic Fight's base-damage hook: that one runs for every damage a player causes and
+ *       does not say which, so the multiplier would reach thorns and a thrown trident too. The
+ *       hooks used here name the damage.</li>
  *   <li><b>The second impact.</b> {@code combat/divergent/DivergentFist.strike} asks
  *       {@link #impactDamage} for its damage.</li>
  *   <li><b>The last hit of the ground combo</b> stuns and pushes the target by the style's own

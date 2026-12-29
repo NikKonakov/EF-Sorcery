@@ -13,11 +13,11 @@ import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
- * How the four specials out of a run end. The author (Dec 27): "very often it looks very strange, very unnatural, as if the character hops". They are drawn
- * anew since then, and a miss leaves him open for longer ({@code special.runMissLongerSeconds}). The endings of before stay in the mod for later: a tester
- * sees them again with one press ({@link TestSwitch#RUN_ENDINGS}), a miss with its old length too.
+ * How the four specials out of a run end. There are two drawings of each. The usual one stands firm, and a miss leaves him open for longer
+ * ({@code special.runMissLongerSeconds}). The other one looks "as if the character hops" (the author); it stays in the mod for later, and a tester sees it
+ * with one press ({@link TestSwitch#RUN_ENDINGS}), a miss with its own shorter length too.
  * <ul>
- *   <li><b>After a miss</b> the server plays another clip, the one of before ({@code registry/SpecialClips#asBefore}).</li>
+ *   <li><b>After a miss</b> the server plays another clip ({@code registry/SpecialClips#asBefore}).</li>
  *   <li><b>After a hit</b> nothing but the picture is another one ({@link Before}): both drawings are equally long, and he is free at the same moment.</li>
  * </ul>
  */

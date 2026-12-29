@@ -5,9 +5,9 @@ import com.sorcery.epicfightsorcery.dev.testui.Testers;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * The Brawler's two dodges are for the side (the author, Dec 26: "he has two dodges aside", and Dec 27: "he can dash twice to the side, and it is a
+ * The Brawler's two dodges are for the side (the author: "he has two dodges aside", and "he can dash twice to the side, and it is a
  * side dash, and not always a little forward"). Back, and past an enemy on the slant, he dodges once; a second one with "forward and aside" goes
- * straight aside. With the switch of the test menu off it is as before: both in any direction, and the one aside 0.65 blocks forward too.
+ * straight aside. With the switch of the test menu off he has both in any direction, and the one aside 0.65 blocks forward too.
  */
 public final class SideDodges {
     private SideDodges() {}

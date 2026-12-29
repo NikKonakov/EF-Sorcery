@@ -15,7 +15,7 @@ import org.joml.Vector3f;
  * A hit with the right timing has landed: square frames close round the fist from both sides like a lock and hold a pane of glass
  * between them. It cracks while the fighters are held, and bursts forward with the blow.
  * <p>
- * There is no sign before it. A timed hit begins like any other blow with Focus, and only the result shows (the author, Dec 26).
+ * There is no sign before it. A timed hit begins like any other blow with Focus, and only the result shows.
  * For the same reason it looks the same in all styles.
  */
 final class TimedHitPicture implements DrawnEffect {

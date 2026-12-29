@@ -9,7 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The Powerhouse's ram closes a distance and is no attack for up close (the author, Dec 27: it is a gap closer, "and not simply to attack"). With
+ * The Powerhouse's ram closes a distance and is no attack for up close (the author: it is a gap closer, "and not simply to attack"). With
  * somebody near, its clip begins so late that the elbow was there sooner than the fist of his first ordinary hit. So there the key gives him
  * the ordinary hit, also out of a run, and the ram only from further away. The other styles strike sooner standing than out of a run and need no such rule.
  */

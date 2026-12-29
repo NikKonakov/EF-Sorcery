@@ -22,7 +22,7 @@ import net.minecraft.network.chat.Component;
  * The Cursed Energy page: the fire and the five stages in a row above ({@link StageRow}), and under them the skills of cursed energy with what sets each
  * of them off. Everything is on one page, with no pages of its own to switch.
  * <p>
- * <b>For the time being</b> (the author, Dec 27): what the stages and the skills ask for is made anew together with the balance. Until then a stage is a number,
+ * <b>For the time being</b> what the stages and the skills ask for is not settled; it comes together with the balance. Until then a stage is a number,
  * the open ones are today's steps of {@link com.sorcery.epicfightsorcery.progress.book.EnergyPage}, and the list names every skill the player has, with no locks.
  */
 final class EnergyView {

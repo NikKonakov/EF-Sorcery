@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * The Powerhouse's special out of a run in the Zone (the author took it from the film, Dec 28): he stamps, goes down behind his shoulder and runs. Every enemy he
+ * The Powerhouse's special out of a run in the Zone: he stamps, goes down behind his shoulder and runs. Every enemy he
  * meets is pushed ahead of him, bent over the shoulder, and hurt by nothing yet. Then he plants his foot, and both fists throw the whole heap apart. The nearest one
  * gets the Black Flash. It is his move for a crowd.
  * <p>

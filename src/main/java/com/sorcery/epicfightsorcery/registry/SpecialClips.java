@@ -134,7 +134,7 @@ public final class SpecialClips {
         return toTheLeft ? Optional.of(sideOf(move, true).miss()) : Optional.ofNullable(of(move).miss());
     }
 
-    /** The ending of a miss out of a run as it was before Dec 27 ({@code combat/special/RunEndings}); every other one as it is. */
+    /** The other ending of a miss out of a run ({@code combat/special/RunEndings}); every other miss as it is. */
     public static Miss asBefore(Miss miss) {
         AnimationAccessor<MissAnimation> before = miss.clip() == SorcerySpecials.FLYING_KICK_MISS ? SorcerySpecials.FLYING_KICK_MISS_BEFORE
             : miss.clip() == SorcerySpecials.SLIDE_MISS ? SorcerySpecials.SLIDE_MISS_BEFORE

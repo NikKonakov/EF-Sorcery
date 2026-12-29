@@ -7,7 +7,7 @@ import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
  * The stages of cursed energy in a row: where they stand and the chains on them. No Minecraft classes.
  * <p>
  * The open stages stand side by side, each in a fine chain that burns. From the last of them a chain of iron begins to reach for the next one and does
- * not get there. The closed stages are far apart and drift, each for itself (the author's picture, Dec 27).
+ * not get there. The closed stages are far apart and drift, each for itself.
  */
 final class StageRow {
 

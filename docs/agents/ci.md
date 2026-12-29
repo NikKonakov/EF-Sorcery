@@ -50,7 +50,7 @@ Default: do not merge while a check is red, and still run "Test on your PC" befo
 
 ### The 14 rules of `static-checks`
 
-**Most rules look for a mistake that compiles fine and only shows in game; `layout`, `links` and `committed-files` keep the repository itself tidy.**
+**Most rules look for a mistake that compiles fine and only shows in game; `layout`, `links`, `comment-dates` and `committed-files` keep the repository itself tidy.**
 
 | Rule | The mistake it finds | In game it would look like |
 |---|---|---|
@@ -64,6 +64,8 @@ Default: do not merge while a check is red, and still run "Test on your PC" befo
 | `data-ids` | A typo in an id inside a tag, loot table or loot modifier | A Cursed mob drops nothing or stops being undead |
 | `sides` | Common code that uses a client-only class, or one of the mod's own `client` classes. Reviewed exceptions are listed in `ALLOWED_CLIENT_USES` at the top of `check_repo.py` | Single player works, a dedicated server crashes |
 | `known-traps` | A trap from [epic-fight-traps.md](epic-fight-traps.md): `setModifiedDamage`, the placeholder namespace `efsorcery` | Damage changes that do nothing |
+| `comment-dates` | A date in a comment of the code. The files that read old saves and settings are listed in `DATED_COMMENTS` at the top of `check_repo.py` | Nothing. The code tells its history in place of what it does |
+| `entity-keys` | A static map or set with a player or another entity as its key. Those that do no harm are listed in `ENTITY_KEYS` at the top of `check_repo.py`, each with the reason | After a death the new player goes on with something of the dead one; in single player the game mixes up its two copies of a player |
 | `mod-metadata` | A broken `neoforge.mods.toml` or `pack.mcmeta` | The mod does not load |
 | `committed-files` | `CLAUDE.local.md`, `run/`, logs, jars, files over 5 MB, merge conflict markers, Russian text | Private or generated files in a public repository |
 | `layout` | A package of the mod with no line in the project layout of `README.md`, or a line whose package is gone | Nothing. The next person or agent looks for code in the wrong place |
@@ -517,11 +519,11 @@ Options that are not set up, because each is the author's decision:
 | File | What it is |
 |---|---|
 | `.github/workflows/build.yml` | The workflow: jobs `build`, `static-checks`, `server-start`, `client-start` |
-| `tools/ci/check_repo.py` | The 14 rules. One function per rule, named `check_<rule>` |
-| `tools/ci/test_check_repo.py` | 46 tests that break a small fake mod once per rule and expect the rule to notice |
+| `tools/ci/check_repo.py` | The 16 rules. One function per rule, named `check_<rule>` |
+| `tools/ci/test_check_repo.py` | 52 tests that break a small fake mod once per rule and expect the rule to notice |
 | `tools/ci/test_summary.py` | Writes the unit test table on the Summary page |
 | `tools/ci/check_server_log.py` | Reads the server log: at least one GameTest ran, names each failed GameTest, no error about the mod |
-| `tools/ci/test_check_server_log.py` | 4 tests of that reader, on log lines copied from real runs |
+| `tools/ci/test_check_server_log.py` | 7 tests of that reader, on log lines copied from real runs |
 | `tools/ci/gradle_retry.sh` | Runs Gradle again when a download server refuses the runner |
 
 **Limits**

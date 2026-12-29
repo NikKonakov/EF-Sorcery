@@ -272,7 +272,7 @@ public final class StyleHitGameTests {
     }
 
     /**
-     * One press, one blow (the author, Dec 27: "one attack and one strong attack"). With energy each of the 24 hurts its enemy once with the fist and once
+     * One press, one blow (the author: "one attack and one strong attack"). With energy each of the 24 hurts its enemy once with the fist and once
      * more with the energy that comes a second later, and never oftener.
      */
     @GameTest(template = "empty")
@@ -888,8 +888,8 @@ public final class StyleHitGameTests {
     }
 
     /**
-     * The Trickster's four hits in a row at somebody who stands beside his line of sight (the author, Dec 27: "if the enemy is clearly to the left, it is quite
-     * easy to miss"). All four meet him, to the left and to the right. With the setting at 0 the steps carry him past, as before, and somebody further
+     * The Trickster's four hits in a row at somebody who stands beside his line of sight (the author: "if the enemy is clearly to the left, it is quite
+     * easy to miss"). All four meet him, to the left and to the right. With the setting at 0 the steps carry him past, and somebody further
      * aside than the setting says does not stop him.
      */
     @GameTest(template = "empty")

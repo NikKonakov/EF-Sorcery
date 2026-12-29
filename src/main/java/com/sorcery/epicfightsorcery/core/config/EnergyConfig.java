@@ -17,7 +17,7 @@ public final class EnergyConfig {
     public final ModConfigSpec.DoubleValue armorMaxPenalty;
 
     // ---- ce: where cursed energy comes from ----
-    // ce.gainOnHitDealt and ce.gainOnHitTaken moved into the profiles (section "profile") on 2026-12-22.
+    // What a hit gives, dealt or taken, is in the profiles (section "profile").
     public final ModConfigSpec.DoubleValue regenOutOfCombat;
     public final ModConfigSpec.DoubleValue regenToReserve;
     public final ModConfigSpec.DoubleValue capacity;

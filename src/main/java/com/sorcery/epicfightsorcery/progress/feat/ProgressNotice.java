@@ -12,8 +12,8 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Tells a player, in a way that cannot be missed, that they have gained something new: a step
- * of the cursed energy track or a stage of the technique ladder (asked for by the author after
- * the play-test of milestone M2, where the small toast alone was not enough).
+ * of the cursed energy track or a stage of the technique ladder. The small toast alone is easy
+ * to miss in a fight.
  * <p>
  * It is a title in the middle of the screen, sent by the server with vanilla's own means, so the
  * client needs no code: the name of what was gained in large letters, and under it what it gives.
