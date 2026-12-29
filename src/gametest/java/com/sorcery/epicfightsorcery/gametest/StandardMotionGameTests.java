@@ -2,7 +2,6 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.fist.MountedLanding;
 import com.sorcery.epicfightsorcery.combat.stance.IdleScene;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
@@ -22,10 +21,14 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.horse.Horse;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -156,17 +159,19 @@ public final class StandardMotionGameTests {
 
     /**
      * A rider hurt by the mount's fall gets Epic Fight's reaction in the saddle, not the style's
-     * landing. A stand-in player takes no damage and cannot mount (NeoForge refuses both), so the
-     * test asks for the swap itself and gives the player a vehicle by hand.
+     * landing; on foot, and from any other damage, the landing plays on. A stand-in player takes no
+     * damage and cannot mount (NeoForge refuses both), so the test tells the game itself that he was
+     * hurt and gives the player a vehicle by hand.
      */
     @GameTest(template = "empty")
     public static void aRiderDoesNotLandOnTheHorsesBack(GameTestHelper helper) {
         Horse horse = helper.spawn(EntityType.HORSE, new BlockPos(1, 2, 1));
+        boolean[] rides = {false};
         ServerPlayer player = new FakePlayer(helper.getLevel(),
             new GameProfile(UUID.nameUUIDFromBytes("sorcery_test_rider".getBytes(StandardCharsets.UTF_8)), "sorcery_test_rider")) {
             @Override
             public Entity getVehicle() {
-                return horse;
+                return rides[0] ? horse : null;
             }
         };
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
@@ -175,12 +180,22 @@ public final class StandardMotionGameTests {
 
         patch.getAnimator().playAnimation(landing, 0.0F);
         helper.assertTrue(SorceryStandardMotions.isLanding(patch.getAnimator().getPlayerFor(null).getRealAnimation()), "the landing does not play");
-        MountedLanding.stayInTheSaddle(patch);
+        hurt(player, player.damageSources().fall());
+        helper.assertTrue(SorceryStandardMotions.isLanding(patch.getAnimator().getPlayerFor(null).getRealAnimation()), "a player on foot lands as if he rode");
+        rides[0] = true;
+        hurt(player, player.damageSources().cactus());
+        helper.assertTrue(SorceryStandardMotions.isLanding(patch.getAnimator().getPlayerFor(null).getRealAnimation()), "a cactus counts as a fall");
+        hurt(player, player.damageSources().fall());
         helper.assertTrue(Animations.BIPED_HIT_ON_MOUNT.equals(patch.getAnimator().getPlayerFor(null).getRealAnimation()),
             "a rider still plays the landing of a player on foot");
 
         horse.discard();
         helper.succeed();
+    }
+
+    /** What the game says on its bus right after damage has been dealt. */
+    private static void hurt(ServerPlayer player, DamageSource source) {
+        NeoForge.EVENT_BUS.post(new LivingDamageEvent.Post(player, new DamageContainer(source, 4.0F)));
     }
 
     /** At the normal sneaking speed the crouched step plays as made, at twice the speed twice as fast, and standing still it stops. */
