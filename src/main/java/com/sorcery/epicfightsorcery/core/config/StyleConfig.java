@@ -88,6 +88,7 @@ public final class StyleConfig {
     public final ModConfigSpec.DoubleValue foldingGiveWayBlocks;
     /** The double dodge: how long the second one may follow, its price, and when it begins to protect. */
     public final ModConfigSpec.DoubleValue foldingRunDownSeconds;
+    public final ModConfigSpec.DoubleValue foldingRunDownPushBlocks;
     public final ModConfigSpec.DoubleValue foldingSecondWindow;
     public final ModConfigSpec.DoubleValue foldingSecondStamina;
     public final ModConfigSpec.DoubleValue foldingSecondOpen;
@@ -302,6 +303,8 @@ public final class StyleConfig {
         foldingRunDownSeconds = file.track(builder.comment("His dash forward runs through enemies no higher than the belt, like slimes that are not big: for so many seconds they can do nothing.",
                 "No damage. 0 = they stop him like anybody else.")
             .defineInRange("runDownSeconds", 0.8, 0.0, 5.0));
+        foldingRunDownPushBlocks = file.track(builder.comment("How many blocks they slide out of his way, counted for a body as heavy as a zombie.")
+            .defineInRange("runDownPushBlocks", 0.6, 0.0, 10.0));
         builder.comment("The dodge key again, with a direction held, right after a dash or dodge: a second dash, a cartwheel aside,",
             "or back over the hands.").push("secondDodge");
         foldingSecondWindow = file.track(builder.comment("Seconds after he is free again in which the next dash or dodge is the second of a pair. 0 = there is none.")

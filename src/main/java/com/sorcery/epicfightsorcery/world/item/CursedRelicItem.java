@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.world.item;
 
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.energy.focus.CursedEnergy;
@@ -27,13 +28,6 @@ import net.minecraft.world.level.Level;
  */
 public class CursedRelicItem extends Item {
 
-    /**
-     * Tunes how long a refused relic cannot be used again, in ticks (20 ticks = 1 second).
-     * Without it, holding the use button as a Sorcerer repeats the eating animation, its sound
-     * and the message for as long as the button is held. Vanilla sends cooldowns to the client.
-     */
-    private static final int REFUSED_COOLDOWN_TICKS = 60;
-
     public CursedRelicItem(Properties properties) {
         super(properties);
     }
@@ -60,7 +54,8 @@ public class CursedRelicItem extends Item {
 
         if (outcome != RelicOutcome.ACCEPTED) {
             // The relic stays whole.
-            player.getCooldowns().addCooldown(this, REFUSED_COOLDOWN_TICKS);
+            // Without it, holding the use button repeats the eating, its sound and the message. Vanilla sends cooldowns to the client.
+            player.getCooldowns().addCooldown(this, (int) Math.round(SorceryConfig.WORLD.refusedRelicSeconds.get() * 20.0));
             return stack;
         }
 

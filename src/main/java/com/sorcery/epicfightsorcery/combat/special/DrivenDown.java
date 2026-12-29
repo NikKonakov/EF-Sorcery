@@ -18,8 +18,6 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 public final class DrivenDown {
     private DrivenDown() {}
 
-    /** Seconds for which the splash stuns. */
-    private static final float STUNS = 0.5F;
     /** Blocks behind the place where he stood: there his back comes down. */
     private static final double BEHIND_HIM = 0.75;
 
@@ -54,8 +52,9 @@ public final class DrivenDown {
     }
 
     private static void staggers(LivingEntity other) {
-        if (!Stuns.apply(other, STUNS)) {
-            HoldStun.waitsForTheThrow(other, STUNS);
+        float seconds = SorceryConfig.SPECIAL.headbuttKillStun.get().floatValue();
+        if (!Stuns.apply(other, seconds)) {
+            HoldStun.waitsForTheThrow(other, seconds);
         }
         // Nobody is pushed out of the circle, not even by the game's own push of a hit.
         other.setDeltaMovement(0.0, other.getDeltaMovement().y, 0.0);

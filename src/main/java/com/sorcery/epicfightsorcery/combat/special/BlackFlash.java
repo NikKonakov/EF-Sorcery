@@ -113,8 +113,6 @@ public final class BlackFlash {
     private static final float LEAST_IMPACT = 0.1F;
     /** As good as none, and still more than 0 when it is sent in milliseconds. */
     private static final float NO_IMPACT = 0.001F;
-    /** Blocks he is lifted off his feet for the far flight. */
-    private static final float LIFT = 0.6F;
     /** From this share of resistance on a body does not fly: a ravager, a golem, a warden. */
     private static final double DOES_NOT_FLY = 0.7;
     /** Free again, he may still do something else for so many ticks before the next blow comes by itself. */
@@ -123,8 +121,6 @@ public final class BlackFlash {
     private static final float BLENDS = 0.2F;
     /** So far his ordinary hit reaches; nearer than this the attack key needs no help after an extender. */
     private static final double ARM = 2.2;
-    /** Further away than this he is not followed. */
-    private static final double FURTHEST = 5.0;
     /** How clearly he looks at the enemy: 1 = straight at him. */
     private static final double LOOKS_AT_HIM = 0.7;
 
@@ -532,7 +528,7 @@ public final class BlackFlash {
         if (target.isDeadOrDying()) {
             LandingSound.tearsOff(cast, target, 0.0F);
             KillingBlow.throwDead(player, target, struck.pushedFrom(), FlashStrike.throwsFar(move.type()) ? (float) blocks : SorceryConfig.SPECIAL.push(struck.hit()),
-                LIFT, struck.hit().whenItKills());
+                SorceryConfig.FLASH.flightHeightBlocks.get().floatValue(), struck.hit().whenItKills());
             ends(player, struck, move, !heavyBody, tuning);
             return;
         }
@@ -576,7 +572,7 @@ public final class BlackFlash {
     /** So far in all, with the way up: in the air nothing brakes him, so the push over the floor is the smaller one. */
     private static void fliesFar(LivingEntity target, HurtableEntityPatch<?> patch, Vec3 from, double blocks) {
         double gravity = target.getGravity();
-        double up = FightingStyleRules.liftSpeed(LIFT, gravity) * (1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+        double up = FightingStyleRules.liftSpeed(SorceryConfig.FLASH.flightHeightBlocks.get().floatValue(), gravity) * (1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
         patch.knockBackEntity(from, Pushes.strengthNear(patch, KillingBlowRules.pushFor((float) blocks, up, gravity, HeavyImpact.isInTheAir(target) ? 1.0 : 0.0)));
         target.setDeltaMovement(target.getDeltaMovement().with(Direction.Axis.Y, up));
         target.hurtMarked = true;
@@ -648,7 +644,7 @@ public final class BlackFlash {
         Vec3 to = target.position().subtract(player.position()).multiply(1.0, 0.0, 1.0);
         double gap = to.length() - target.getBbWidth() / 2.0;
         boolean looksAtHim = player.getLookAngle().multiply(1.0, 0.0, 1.0).normalize().dot(to.normalize()) >= LOOKS_AT_HIM;
-        if (!player.onGround() || player.isPassenger() || patch.getHoldingSkill() instanceof GuardSkill || gap <= ARM || gap > FURTHEST || !looksAtHim
+        if (!player.onGround() || player.isPassenger() || patch.getHoldingSkill() instanceof GuardSkill || gap <= ARM || gap > SorceryConfig.FLASH.followsWithinBlocks.get() || !looksAtHim
                 || !SpecialPaths.canRunTo(player, target.position(), RunsAfter.DEEPEST_EDGE)) {
             return;
         }

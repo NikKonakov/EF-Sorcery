@@ -111,8 +111,6 @@ public final class StyleDefense {
     /** Folding's dash: so far from his middle he brushes somebody, half a block beside his body; and so far he comes in a tick. */
     private static final double BRUSHES = 0.8;
     private static final double RUNS_AHEAD = 0.7;
-    /** So many blocks whoever he knocked over slides out of his way, a zombie's weight. */
-    private static final float SLIDES_ASIDE = 0.6F;
     /** Step-in, as drawn: where his rear foot stands when the dash begins, in blocks from his middle. */
     private static final double PUSHES_OFF_BEHIND = 0.45;
     private static final double PUSHES_OFF_RIGHT = 0.35;
@@ -825,7 +823,7 @@ public final class StyleDefense {
             if (SpecialPaths.isSmall(enemy) && to.distanceTo(nearest) <= BRUSHES + enemy.getBbWidth() / 2.0
                     && stateOf(player).mayShove(enemy.getId(), now(player), Math.round(dash.free() * 20.0F))) {
                 HoldStun.offHisFeet(player, enemy, seconds);
-                SpecialEffects.push(enemy, SLIDES_ASIDE, enemy.position().subtract(right.scale(to.dot(right) < 0.0 ? -1.0 : 1.0)));
+                SpecialEffects.push(enemy, SorceryConfig.STYLE.foldingRunDownPushBlocks.get().floatValue(), enemy.position().subtract(right.scale(to.dot(right) < 0.0 ? -1.0 : 1.0)));
                 player.serverLevel().sendParticles(ParticleTypes.POOF, enemy.getX(), enemy.getY() + 0.1, enemy.getZ(), 4, 0.2, 0.05, 0.2, 0.02);
                 FightLog.note(player, "The dash knocked " + enemy.getName().getString() + " over.");
             }

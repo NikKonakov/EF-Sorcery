@@ -15,6 +15,7 @@ public final class DivergentConfig {
     public final ModConfigSpec.DoubleValue holdLongestAttackSeconds;
     public final ModConfigSpec.DoubleValue holdMostInARowSeconds;
     public final ModConfigSpec.DoubleValue holdTurnSeconds;
+    public final ModConfigSpec.DoubleValue holdReachBlocks;
 
     // ---- divergent fist ----
     public final ModConfigSpec.DoubleValue delaySeconds;
@@ -125,6 +126,9 @@ public final class DivergentConfig {
             .comment("His turn: for so many seconds nothing in this section holds the mob, after the last hit of a series, a special or the limit above.",
                 "Bare-hand punches still hurt him then but do not hold him. It ends early when his own blow arrives.")
             .defineInRange("turnSeconds", 1.2, 0.3, 30.0));
+        holdReachBlocks = file.track(builder
+            .comment("An attack holds only whoever is in front of the player and at most this many blocks away. A special out of a sprint holds as far as it goes.")
+            .defineInRange("holdReachBlocks", 4.0, 1.0, 16.0));
         builder.pop();
     }
 

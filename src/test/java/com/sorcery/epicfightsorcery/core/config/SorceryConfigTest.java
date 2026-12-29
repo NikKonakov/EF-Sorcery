@@ -203,6 +203,7 @@ class SorceryConfigTest {
         keys.put("blackFlash.gauge.afterLock", 0.5);
         keys.put("blackFlash.gauge.lockedAgainstDamage", true);
         keys.put("blackFlash.gauge.pieceTimedHit", 3.0);
+        keys.put("blackFlash.gauge.pieceShotAnswer", 4.0);
         keys.put("blackFlash.gauge.lockFreesDeliveringMoves", true);
         // The blow itself: start values too.
         keys.put("blackFlash.strike.extraHits", 5.0);
@@ -213,11 +214,15 @@ class SorceryConfigTest {
         keys.put("blackFlash.strike.longRushFlightBlocks", 10.0);
         keys.put("blackFlash.strike.heavySlideBlocks", 1.5);
         keys.put("blackFlash.strike.recoverySeconds", 2.0);
+        keys.put("blackFlash.strike.wallRecoverySeconds", 3.0);
+        keys.put("blackFlash.strike.longRushRecoveryTimes", 1.5);
         keys.put("blackFlash.strike.markSeconds", 10.0);
         keys.put("blackFlash.strike.markSlower", 0.33);
         keys.put("blackFlash.strike.markWeaker", 0.33);
         keys.put("blackFlash.strike.markBossShare", 0.5);
         keys.put("blackFlash.strike.crackBlocks", 2.5);
+        keys.put("blackFlash.strike.flightHeightBlocks", 0.6);
+        keys.put("blackFlash.strike.followsWithinBlocks", 5.0);
         keys.put("blackFlash.zone.seriesZoneSeconds", 7.0);
         keys.put("blackFlash.zone.defenceZoneSeconds", 10.0);
         keys.put("blackFlash.zone.bigZoneSeconds", 14.0);
@@ -347,7 +352,7 @@ class SorceryConfigTest {
             }
         }
         for (String key : List.of("todo.shoveBlocks", "todo.shoveRestSeconds", "todo.bargeBlocks", "todo.ramMissSeconds", "todo.ram.blockDamage",
-                "todo.ram.lateBlockDamage", "todo.ram.latePushBlocks", "mahito.giveWayBlocks", "mahito.runDownSeconds",
+                "todo.ram.lateBlockDamage", "todo.ram.latePushBlocks", "mahito.giveWayBlocks", "mahito.runDownSeconds", "mahito.runDownPushBlocks",
                 "mahito.secondDodge.secondWindowSeconds", "mahito.secondDodge.secondStamina", "mahito.secondDodge.secondOpenSeconds",
                 "mahito.secondDodge.secondDashBlocks", "mahito.secondDodge.secondAsideBlocks",
                 "mahito.secondDodge.secondBackBlocks")) {
@@ -368,7 +373,7 @@ class SorceryConfigTest {
         keys.put("style.todo.splashRadius", null);
         keys.put("style.mahito.hitStopStrength", null);
         // An enemy is held while the answer to him runs. First guesses.
-        for (String key : List.of("afterBlockSeconds", "afterHitSeconds", "longestAnswerSeconds", "mostInARowSeconds", "turnSeconds")) {
+        for (String key : List.of("afterBlockSeconds", "afterHitSeconds", "longestAnswerSeconds", "mostInARowSeconds", "turnSeconds", "holdReachBlocks")) {
             keys.put("hold." + key, null);
         }
         // The special moves of the fighting styles (build plan block 3). Not in the design doc; first
@@ -419,6 +424,7 @@ class SorceryConfigTest {
         keys.put("special.returnCatchUpBlocks", null);
         keys.put("special.headbuttCrackBlocks", null);
         keys.put("special.headbuttBrokenCrackBlocks", null);
+        keys.put("special.headbuttKillStunSeconds", 0.5);
         for (SpecialPhases phases : SpecialPhases.values()) {
             if (PutAside.is(phases)) {
                 continue;
@@ -528,6 +534,7 @@ class SorceryConfigTest {
         // The book says "at half your health or less" (feat.epicfight_sorcery.back_from_the_brink.desc), as it says
         // "over half your health" for guard.feat.hpFraction.
         keys.put("awakening.hpFraction", 0.5);
+        keys.put("awakening.refusedRelicSeconds", 3.0);
         // Added by step 6.1 (CE Guard). Not in the design doc's section 12 yet; a first guess.
         keys.put("guard.energy.shareForFullStamina", null);
         // The author's word: with the skill key cursed energy pays for the block.

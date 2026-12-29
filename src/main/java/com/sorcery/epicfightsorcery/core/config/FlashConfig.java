@@ -30,6 +30,7 @@ public final class FlashConfig {
     public final ModConfigSpec.DoubleValue afterLock;
     public final ModConfigSpec.BooleanValue lockedAgainstDamage;
     public final ModConfigSpec.DoubleValue pieceTimedHit;
+    public final ModConfigSpec.DoubleValue pieceShotAnswer;
     public final ModConfigSpec.BooleanValue lockFreesDeliveringMoves;
     // ---- the blow itself ----
     public final ModConfigSpec.DoubleValue extraHits;
@@ -40,11 +41,15 @@ public final class FlashConfig {
     public final ModConfigSpec.DoubleValue longRushFlightBlocks;
     public final ModConfigSpec.DoubleValue heavySlideBlocks;
     public final ModConfigSpec.DoubleValue recoverySeconds;
+    public final ModConfigSpec.DoubleValue wallRecoverySeconds;
+    public final ModConfigSpec.DoubleValue longRushRecoveryTimes;
     public final ModConfigSpec.DoubleValue markSeconds;
     public final ModConfigSpec.DoubleValue markSlower;
     public final ModConfigSpec.DoubleValue markWeaker;
     public final ModConfigSpec.DoubleValue markBossShare;
     public final ModConfigSpec.DoubleValue crackBlocks;
+    public final ModConfigSpec.DoubleValue flightHeightBlocks;
+    public final ModConfigSpec.DoubleValue followsWithinBlocks;
     // ---- the Zone after it ----
     public final ModConfigSpec.DoubleValue seriesZoneSeconds;
     public final ModConfigSpec.DoubleValue defenceZoneSeconds;
@@ -123,6 +128,9 @@ public final class FlashConfig {
         pieceTimedHit = file.track(builder
             .comment("Pieces for an ordinary attack whose energy was timed (section timedHit). They are not added to pieceHit: they take its place.")
             .defineInRange("pieceTimedHit", start(FlashTuning.START.pieceTimedHit()), 0.0, 1000.0));
+        pieceShotAnswer = file.track(builder
+            .comment("Pieces for the answer to a shot that lands, the hardest thing to bring about.")
+            .defineInRange("pieceShotAnswer", start(FlashTuning.START.pieceShotAnswer()), 0.0, 1000.0));
         lockFreesDeliveringMoves = file.track(builder
             .comment("On: when the gauge locks, the specials that deliver a Black Flash are ready again, whatever cooldown they had left.",
                 "Some rest longer than a full gauge is locked, and nothing on the screen would say why no Black Flash can come.")
@@ -157,6 +165,12 @@ public final class FlashConfig {
             .comment("After the picture he stands without defence for at least so long, when he is not thrown. The attack key goes after him in that time.",
                 "Somebody who is thrown lies as long as after every other throw.")
             .defineInRange("recoverySeconds", start(StrikeTuning.START.recoverySeconds()), 0.0, 4.0));
+        wallRecoverySeconds = file.track(builder
+            .comment("The same when a wall has stopped his flight.")
+            .defineInRange("wallRecoverySeconds", start(StrikeTuning.START.wallRecoverySeconds()), 0.0, 10.0));
+        longRushRecoveryTimes = file.track(builder
+            .comment("After the Trickster's long rush both last this many times as long. 1.0 = no longer.")
+            .defineInRange("longRushRecoveryTimes", start(StrikeTuning.START.longRushFactor()), 1.0, 5.0));
         markSeconds = file.track(builder
             .comment("The mark: for so many seconds after that he is slower and weaker. 0 = no mark.")
             .defineInRange("markSeconds", start(StrikeTuning.START.markSeconds()), 0.0, 600.0));
@@ -172,6 +186,13 @@ public final class FlashConfig {
         crackBlocks = file.track(builder
             .comment("Blocks around the enemy in which the ground breaks after a special that opens a fight. Only a picture: it hurts nobody and no block changes. 0 = none.")
             .defineInRange("crackBlocks", 2.5, 0.0, 8.0));
+        flightHeightBlocks = file.track(builder
+            .comment("How high the far flight lifts him off his feet. How far he flies stays the same.")
+            .defineInRange("flightHeightBlocks", 0.6, 0.1, 3.0));
+        followsWithinBlocks = file.track(builder
+            .comment("After a special in the middle of a series the attack key goes after him by itself, up to this many blocks to the edge of his body.",
+                "Nearer than 2.2 it is the ordinary hit, which reaches him anyway. 0 = he is never followed.")
+            .defineInRange("followsWithinBlocks", 5.0, 0.0, 16.0));
         builder.pop();
 
         builder.comment("The Zone, the state after a Black Flash. It begins when the picture moves again. It protects from nothing.",
@@ -240,14 +261,13 @@ public final class FlashConfig {
 
     /** The numbers of the gauge as plain values, for {@code combat/flash/FlashModel}. Call it only while a world is running. */
     public FlashTuning gaugeTuning() {
-        FlashTuning start = FlashTuning.START;
         return new FlashTuning(
             piecesToFull.get().floatValue(),
             pieceHit.get().floatValue(),
             pieceSpecial.get().floatValue(),
             pieceDefence.get().floatValue(),
             pieceTimedHit.get().floatValue(),
-            start.pieceShotAnswer(),
+            pieceShotAnswer.get().floatValue(),
             pieceChain.get().floatValue(),
             repeatShare.get().floatValue(),
             memory.get(),
@@ -264,7 +284,6 @@ public final class FlashConfig {
 
     /** The numbers of the blow as plain values, for {@code combat/flash/FlashStrike}. Call it only while a world is running. */
     public StrikeTuning strikeTuning() {
-        StrikeTuning start = StrikeTuning.START;
         return new StrikeTuning(
             extraHits.get().floatValue(),
             enderDamageFactor.get().floatValue(),
@@ -273,9 +292,9 @@ public final class FlashConfig {
             maxFlightBlocks.get().floatValue(),
             longRushFlightBlocks.get().floatValue(),
             heavySlideBlocks.get().floatValue(),
-            start.longRushFactor(),
+            longRushRecoveryTimes.get().floatValue(),
             recoverySeconds.get().floatValue(),
-            start.wallRecoverySeconds(),
+            wallRecoverySeconds.get().floatValue(),
             markSeconds.get().floatValue(),
             markSlower.get().floatValue(),
             markWeaker.get().floatValue(),

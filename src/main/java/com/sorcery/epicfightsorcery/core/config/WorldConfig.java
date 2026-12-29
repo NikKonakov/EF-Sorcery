@@ -29,6 +29,7 @@ public final class WorldConfig {
     // ---- awakening (milestone M5; not in the design doc's key list yet) ----
     // What the reinforced fist adds is in the profiles (DamageKey).
     public final ModConfigSpec.DoubleValue awakeningHpFraction;
+    public final ModConfigSpec.DoubleValue refusedRelicSeconds;
 
     WorldConfig(ConfigFile file) {
         ModConfigSpec.Builder builder = file.builder();
@@ -86,6 +87,9 @@ public final class WorldConfig {
         awakeningHpFraction = file.track(builder
             .comment("After eating a relic, the awakening kill must happen at or below this share of max health. 0.5 = half.")
             .defineInRange("hpFraction", 0.5, 0.0, 1.0));
+        refusedRelicSeconds = file.track(builder
+            .comment("Seconds until a relic that did nothing, for example for a Sorcerer, can be eaten again. Without a rest a held use button would repeat the sound and the message.")
+            .defineInRange("refusedRelicSeconds", 3.0, 0.5, 60.0));
         builder.pop();
     }
 }

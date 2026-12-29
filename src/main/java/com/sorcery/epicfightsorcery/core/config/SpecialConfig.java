@@ -70,6 +70,7 @@ public final class SpecialConfig {
     private final ModConfigSpec.DoubleValue returnCatchUp;
     public final ModConfigSpec.DoubleValue headbuttCrack;
     public final ModConfigSpec.DoubleValue headbuttBrokenCrack;
+    public final ModConfigSpec.DoubleValue headbuttKillStun;
     // What follows a hit of the Powerhouse's series (combat/special/FollowUps).
     public final ModConfigSpec.DoubleValue followUpCatchUp;
     public final ModConfigSpec.DoubleValue powerhouseStunSeconds;
@@ -265,6 +266,9 @@ public final class SpecialConfig {
         headbuttBrokenCrack = file.track(builder
             .comment("The same round an enemy whose block the headbutt has broken. He falls over there.")
             .defineInRange("headbuttBrokenCrackBlocks", 3.0, 0.0, 8.0));
+        headbuttKillStun = file.track(builder
+            .comment("When the headbutt after the last hit kills, the body goes into the ground, and everybody hostile in the broken floor staggers for so many seconds.")
+            .defineInRange("headbuttKillStunSeconds", 0.5, 0.1, 5.0));
         followUpCatchUp = file.track(builder
             .comment("Blocks the Powerhouse's special after a hit goes further than drawn, to reach an enemy whom the hit has pushed away.")
             .defineInRange("followUpCatchUpBlocks", 1.0, 0.0, 5.0));
