@@ -57,15 +57,20 @@ public final class PressTableGameTests {
     private static final int NEVER = -1;
     /** In the log: the rush came at a full gauge, and its Black Flash met nobody. */
     private static final char RUSHES_PAST = 'r';
-    /** One stretch with energy, in it one of Black Flashes, and nothing lost. */
-    private static final Pattern NO_HOLES = Pattern.compile("[wl]*E*B*E*[wl]*");
+    /** One stretch with energy, in it one of Black Flashes, and nothing lost. It begins before the special does. */
+    private static final Pattern NO_HOLES = Pattern.compile("E*B*E*[wl]*");
     /** A quick special takes the key until its blow. What comes in the very last tick before it is for the next one. */
     private static final Pattern UNTIL_ITS_BLOW = Pattern.compile("[EB]*[EBw]");
 
     private static final Pattern ENERGY = Pattern.compile("[EB]+");
 
-    /** A special that begins on the ground, and how far ahead the enemy stands. */
-    private record Row(SpecialMove special, double ahead) {}
+    /**
+     * A special that begins on the ground.
+     *
+     * @param ahead    how far ahead the enemy stands
+     * @param delivers a full gauge makes it a Black Flash. Written down here for each, by the author's list of the moves that can be one
+     */
+    private record Row(SpecialMove special, double ahead, boolean delivers) {}
 
     private static void isWithoutHoles(GameTestHelper helper, FightingStyle style, Row... rows) {
         List<String> wrong = new ArrayList<>();
@@ -97,6 +102,11 @@ public final class PressTableGameTests {
                     boolean isQuick = WhenFocusCounts.kindOf(row.special()) != StrengthenedRules.Kind.SLOW && !ChaseRules.goesOnByItself(row.special());
                     if (!NO_HOLES.matcher(letters).matches() || isQuick && !UNTIL_ITS_BLOW.matcher(letters.substring(0, blows.getFirst() - 1)).matches()) {
                         wrong.add(what + " " + shown);
+                    }
+                    // Whoever taps before the special has energy in it, and a full gauge makes the Black Flash of it, if it is one of those moves.
+                    String before = letters.substring(0, BEGINS - 1);
+                    if (!before.equals((fullGauge && row.delivers() ? "B" : "E").repeat(BEGINS - 1)) || !row.delivers() && letters.indexOf("B") >= 0) {
+                        wrong.add(what + " " + shown + ": a tap before it gives " + before);
                     }
                     // The Push Off has a moment of its own: until the end of the flip.
                     boolean hasAFollowUp = WhenFocusCounts.kindOf(row.special()) == StrengthenedRules.Kind.WITH_A_FOLLOW_UP && !ChaseRules.goesOnByItself(row.special())
@@ -170,25 +180,26 @@ public final class PressTableGameTests {
 
     @GameTest(template = "empty")
     public static void theBasesSpecialsTakeATapWithoutHoles(GameTestHelper helper) {
-        isWithoutHoles(helper, FightingStyle.DIVERGENT, new Row(SpecialMove.RETURN_BLOW, 1.0), new Row(SpecialMove.FLYING_KICK, 1.0),
-            new Row(SpecialMove.TWO_HAND_PUSH, 1.0));
+        isWithoutHoles(helper, FightingStyle.DIVERGENT, new Row(SpecialMove.RETURN_BLOW, 1.0, true), new Row(SpecialMove.FLYING_KICK, 1.0, true),
+            new Row(SpecialMove.TWO_HAND_PUSH, 1.0, false));
     }
 
     @GameTest(template = "empty")
     public static void theBrawlersSpecialsTakeATapWithoutHoles(GameTestHelper helper) {
-        isWithoutHoles(helper, FightingStyle.STEP_IN, new Row(SpecialMove.FINAL_BLOW, 1.0), new Row(SpecialMove.LIVER_BLOW, 1.0), new Row(SpecialMove.KNEE_UP, 0.8),
-            new Row(SpecialMove.RISING_UPPERCUT, 0.8), new Row(SpecialMove.SLIDE, 1.5));
+        isWithoutHoles(helper, FightingStyle.STEP_IN, new Row(SpecialMove.FINAL_BLOW, 1.0, true), new Row(SpecialMove.LIVER_BLOW, 1.0, true),
+            new Row(SpecialMove.KNEE_UP, 0.8, false), new Row(SpecialMove.RISING_UPPERCUT, 0.8, false), new Row(SpecialMove.SLIDE, 1.5, false));
     }
 
     @GameTest(template = "empty")
     public static void thePowerhousesSpecialsTakeATapWithoutHoles(GameTestHelper helper) {
-        isWithoutHoles(helper, FightingStyle.BRACED, new Row(SpecialMove.GROUND_BLOW, 1.2), new Row(SpecialMove.DROPKICK, 1.0), new Row(SpecialMove.HAMMER, 1.2),
-            new Row(SpecialMove.SHOULDER_SHOVE, 0.8), new Row(SpecialMove.SIDE_SWEEP, 1.0));
+        isWithoutHoles(helper, FightingStyle.BRACED, new Row(SpecialMove.GROUND_BLOW, 1.2, false), new Row(SpecialMove.DROPKICK, 1.0, true),
+            new Row(SpecialMove.HAMMER, 1.2, true), new Row(SpecialMove.SHOULDER_SHOVE, 0.8, false), new Row(SpecialMove.SIDE_SWEEP, 1.0, false));
     }
 
     @GameTest(template = "empty")
     public static void theTrickstersSpecialsTakeATapWithoutHoles(GameTestHelper helper) {
-        isWithoutHoles(helper, FightingStyle.FOLDING, new Row(SpecialMove.CHASE_START, 1.0), new Row(SpecialMove.CHASE_TOP, 1.0), new Row(SpecialMove.CHASE_HEADBUTT, 0.8),
-            new Row(SpecialMove.CHASE_FORWARD, 0.8), new Row(SpecialMove.CHASE_ROUND, -SpecialPaths.BEHIND_THE_ENEMY), new Row(SpecialMove.CHASE_OFF, 0.8));
+        isWithoutHoles(helper, FightingStyle.FOLDING, new Row(SpecialMove.CHASE_START, 1.0, false), new Row(SpecialMove.CHASE_TOP, 1.0, false),
+            new Row(SpecialMove.CHASE_HEADBUTT, 0.8, true), new Row(SpecialMove.CHASE_FORWARD, 0.8, false),
+            new Row(SpecialMove.CHASE_ROUND, -SpecialPaths.BEHIND_THE_ENEMY, true), new Row(SpecialMove.CHASE_OFF, 0.8, true));
     }
 }
