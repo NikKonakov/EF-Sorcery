@@ -78,6 +78,8 @@ public final class BlowPauseGameTests {
     private static final float LONGEST_PAUSE = 0.60F;
     /** Blocks. Less than half a pixel of the player's skin. */
     private static final float ON_THE_FLOOR = 0.03F;
+    /** Blocks from the knee to the middle of the sole. */
+    private static final double SOLE = 0.386;
 
     private static ServerPlayerPatch fighter(GameTestHelper helper, String name, FightingStyle style) {
         ServerPlayer player = TestPlayers.standIn(helper, name);
@@ -247,6 +249,7 @@ public final class BlowPauseGameTests {
         Pose stance = wholePose(SorceryFightingStyles.living(FightingStyle.DIVERGENT).idle(), 0.0F);
         float stands = BlowPause.of(kick.get()).orElseThrow().standsAt();
         float drawn = FeetOnTheFloor.height(wholePose(kick, stands), body, "Leg_L");
+        double out = footFromTheOther(wholePose(kick, stands), body);
         List<String> wrong = new ArrayList<>();
         for (float stood : new float[] {0.05F, 0.15F, 0.3F, 0.5F}) {
             Pose pose = wholePose(kick, stands);
@@ -255,12 +258,23 @@ public final class BlowPauseGameTests {
             if (!(Math.abs(now - drawn) < 0.15F)) {
                 wrong.add("after " + stood + " s the foot is " + now + " blocks up, drawn " + drawn);
             }
+            double stillOut = footFromTheOther(pose, body);
+            if (!(stillOut > out * 0.9)) {
+                wrong.add("after " + stood + " s the foot is " + stillOut + " blocks out, drawn " + out);
+            }
             if (!(FeetOnTheFloor.height(pose, body, "Leg_R") <= ON_THE_FLOOR)) {
                 wrong.add("after " + stood + " s the other foot is off the floor");
             }
         }
         helper.assertTrue(drawn > 0.5F && wrong.isEmpty(), "drawn " + drawn + "; " + String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /** Blocks along the floor from the foot he stands on to the one he kicks with. */
+    private static double footFromTheOther(Pose pose, Armature body) {
+        OpenMatrix4f kicks = body.getBoundTransformFor(pose, body.searchJointByName("Leg_L"));
+        OpenMatrix4f stands = body.getBoundTransformFor(pose, body.searchJointByName("Leg_R"));
+        return Math.hypot(kicks.m30 - stands.m30 + SOLE * (kicks.m10 - stands.m10), kicks.m32 - stands.m32 + SOLE * (kicks.m12 - stands.m12));
     }
 
     /** The weight runs on into the blow: right after it the chest is further forward than drawn, and leaning on means forward. */

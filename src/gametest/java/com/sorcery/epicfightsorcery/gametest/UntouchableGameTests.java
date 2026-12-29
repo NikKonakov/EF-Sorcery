@@ -239,8 +239,9 @@ public final class UntouchableGameTests {
         for (Case tried : CASES) {
             Seen seen = play(helper, tried, false);
             List<Integer> firm = seen.firm();
-            // The longest attack of these, the storm of kicks, lasts a second and a half.
-            boolean onlyInTheAttack = firm.isEmpty() || !firm.contains(0) && inARow(firm) && firm.size() <= 40;
+            // The two stances are waited out: no blow, so no attack. The longest attack of the others, the storm of kicks, lasts a second and a half.
+            boolean onlyInTheAttack = tried.move() == SpecialMove.COUNTER_BARRAGE || tried.move() == SpecialMove.BRACE_ANSWER ? firm.isEmpty()
+                : !firm.isEmpty() && !firm.contains(0) && inARow(firm) && firm.size() <= 40;
             if (!seen.safe().isEmpty() || !onlyInTheAttack) {
                 wrong.add(tried.move() + ": " + seen);
             }

@@ -205,17 +205,33 @@ public final class HeldStillGameTests {
             Map<String, Consumer<Mob>> throwing = new LinkedHashMap<>();
             throwing.put("a push of two blocks", mob -> SpecialEffects.push(mob, 2.0F, from));
             throwing.put("the last hit", mob -> FightingStyleEffects.finish(mob, new FightingStyleRules.Finisher(0.0F, 2.0F), Stuns::apply, from));
-            throwing.put("the hit in the air", mob -> mob.hurt(patch.getDamageSource(SorceryStyleHits.of(style).air(), InteractionHand.MAIN_HAND), 0.1F));
-            throwing.put("the hit out of a run", mob -> mob.hurt(patch.getDamageSource(SorceryStyleHits.of(style).sprint(), InteractionHand.MAIN_HAND), 0.1F));
+            // Epic Fight pushes away from where the blow came from, and an attack that is played says so itself.
+            throwing.put("the hit in the air", mob -> mob.hurt(patch.getDamageSource(SorceryStyleHits.of(style).air(), InteractionHand.MAIN_HAND).setInitialPosition(from), 0.1F));
+            throwing.put("the hit out of a run", mob -> mob.hurt(patch.getDamageSource(SorceryStyleHits.of(style).sprint(), InteractionHand.MAIN_HAND).setInitialPosition(from), 0.1F));
+            // A hit holds the light ones where they stand. With the hold switched off it throws them.
+            throwing.put("the hit in the air that holds nobody", mob -> {
+                double shipped = SorceryConfig.DIVERGENT.holdAfterHitSeconds.get();
+                try {
+                    SorceryConfig.DIVERGENT.holdAfterHitSeconds.set(0.0);
+                    throwing.get("the hit in the air").accept(mob);
+                } finally {
+                    SorceryConfig.DIVERGENT.holdAfterHitSeconds.set(shipped);
+                }
+            });
             throwing.forEach((what, blow) -> {
                 double zombie = speedAfter(SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.0), blow);
-                for (EntityType<? extends Mob> light : List.of(EntityType.SLIME, EntityType.SILVERFISH, EntityType.CHICKEN)) {
-                    double speed = speedAfter(light == EntityType.SLIME ? slime(helper, 1, 1.0) : SpecialMoveGameTests.put(helper, light, 1.0), blow);
-                    LOGGER.info("{}, {}: a zombie starts with {}, {} with {}", style.id(), what, zombie, light.toShortString(), speed);
-                    if (speed > zombie * most + 0.05) {
-                        wrong.add(style.id() + ", " + what + ": a zombie starts with " + zombie + ", " + light.toShortString() + " with " + speed);
+                Map<String, Mob> lightOnes = new LinkedHashMap<>();
+                lightOnes.put("a slime", slime(helper, 1, 1.0));
+                lightOnes.put("a silverfish", SpecialMoveGameTests.put(helper, EntityType.SILVERFISH, 1.0));
+                lightOnes.put("a chicken", SpecialMoveGameTests.put(helper, EntityType.CHICKEN, 1.0));
+                lightOnes.forEach((who, mob) -> {
+                    double speed = speedAfter(mob, blow);
+                    LOGGER.info("{}, {}: a zombie starts with {}, {} with {}", style.id(), what, zombie, who, speed);
+                    boolean stands = speed == 0.0 && !HeldStill.isHeld(mob);
+                    if (zombie <= 0.0 || stands || speed > zombie * most + 0.05) {
+                        wrong.add(style.id() + ", " + what + ": a zombie starts with " + zombie + ", " + who + " with " + speed);
                     }
-                }
+                });
             });
             SorceryPlayers.get(player).reset();
         }

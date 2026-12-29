@@ -290,13 +290,16 @@ public final class HeavyImpactGameTests {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_heavy_miss", FightingStyle.STEP_IN);
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        int[] looked = {0};
         int[] slow = {0};
         SpecialMoveGameTests.play(patch, SpecialMove.FINAL_BLOW, time -> {
             float moved = playing.getElapsedTime() - playing.getPrevElapsedTime();
             boolean afterTheAttack = SpecialMoveGameTests.plays(patch, SorcerySpecials.FINAL_BLOW) && time > 2.12F && time < 2.50F;
+            looked[0] += afterTheAttack ? 1 : 0;
             slow[0] += afterTheAttack && moved < 0.045F ? 1 : 0;
         });
         SorceryPlayers.get(player).reset();
+        helper.assertTrue(looked[0] >= 5, "the clip was seen after its attack in only " + looked[0] + " ticks");
         helper.assertTrue(slow[0] == 0, "after a miss the clip was slow in " + slow[0] + " ticks");
         helper.succeed();
     }
