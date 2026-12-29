@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.core.data;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -56,6 +57,7 @@ class StyleNamesTest {
     @Test
     void noTextInTheCodeNamesACharacter() throws IOException {
         TreeSet<String> found = new TreeSet<>();
+        int texts = 0;
         try (Stream<Path> files = Files.walk(CODE)) {
             for (Path file : files.filter(path -> path.toString().endsWith(".java")).toList()) {
                 for (String line : Files.readAllLines(file)) {
@@ -65,6 +67,7 @@ class StyleNamesTest {
                     }
                     Matcher literal = LITERAL.matcher(code);
                     while (literal.find()) {
+                        texts++;
                         if (CHARACTER.matcher(literal.group()).find()) {
                             found.add(file.getFileName() + ": " + literal.group());
                         }
@@ -72,6 +75,7 @@ class StyleNamesTest {
                 }
             }
         }
+        assertTrue(texts > 1000, "only " + texts + " texts were looked at");
         assertEquals(List.of(), List.copyOf(found), "say Brawler, Powerhouse or Trickster");
     }
 }

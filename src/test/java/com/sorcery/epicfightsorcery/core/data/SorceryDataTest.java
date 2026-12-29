@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
  */
 class SorceryDataTest {
 
-    /** The two flags that only track "changed since the last sync". They are not player state. */
+    /** Only tracks "changed since the last sync". It is no state of the player. */
     private static final Set<String> NOT_STATE = Set.of("progressDirty");
 
     private static final ResourceLocation FEAT = ResourceLocation.fromNamespaceAndPath("epicfight_sorcery", "test_feat");
@@ -343,6 +343,7 @@ class SorceryDataTest {
     void aFeatIsGrantedOnlyOnce() {
         SorceryData data = new SorceryData();
 
+        assertFalse(data.hasFeat(FEAT));
         assertTrue(data.grantFeat(FEAT), "the first grant reports true");
         assertFalse(data.grantFeat(FEAT), "the second grant reports false");
         assertEquals(1, data.getFeats().size());
@@ -368,6 +369,19 @@ class SorceryDataTest {
         assertEquals(1.0F, data.getFocus());
         assertEquals(0.0F, data.getFlow());
         assertEquals(0.0F, data.getSpark());
+    }
+
+    @Test
+    void theMetersKeepWhatTheyAreGiven() {
+        SorceryData data = new SorceryData();
+
+        data.setFlow(0.25F);
+        data.setSpark(0.5F);
+        data.setZone(40, 2);
+
+        assertEquals(0.25F, data.getFlow());
+        assertEquals(0.5F, data.getSpark());
+        assertEquals(40, data.getZoneTicksLeft());
     }
 
     @Test
@@ -470,6 +484,9 @@ class SorceryDataTest {
         assertEquals(0, data.getCombatTicks(TechniqueStage.NONE), "and neither is the clock of the old ladder");
 
         data.clearSyncFlags();
+        data.addStyleCombatTicks(StyleStep.LAG, 600);
+        assertFalse(data.needsProgressSync(), "one minute and a half is still one minute");
+
         data.addStyleCombatTicks(StyleStep.ECHO, 5 * SorceryData.TICKS_PER_MINUTE);
         assertFalse(data.needsProgressSync(), "time at another step than the player's is not shown");
     }
@@ -819,6 +836,16 @@ class SorceryDataTest {
         assertEquals(full.progress(), merged.progress(), "the old progress is kept");
     }
 
+    @Test
+    void anUpdateWithProgressBringsItsOwn() {
+        SorceryData data = new SorceryData();
+        SorceryView before = data.toView();
+        data.grantFeat(FEAT);
+        SorceryView now = data.toView();
+
+        assertEquals(now, now.keepProgressFrom(before));
+    }
+
     // ---------------------------------------------------------------
     // The three yes/no flags, and the book's "unseen progress"
     // ---------------------------------------------------------------
@@ -909,6 +936,10 @@ class SorceryDataTest {
         data.markBookSeen();
 
         assertTrue(data.needsProgressSync(), "the client must learn that the \"!\" icon can go");
+
+        data.clearSyncFlags();
+        data.markBookSeen();
+        assertFalse(data.needsProgressSync(), "nothing was new");
     }
 
     @Test
