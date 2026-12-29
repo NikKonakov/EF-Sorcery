@@ -141,12 +141,14 @@ public final class BreakOffGameTests {
             ServerPlayer player = patch.getOriginal();
             Mob zombie = zombie(helper);
             int[] tick = {0};
+            int[] tried = {0};
             SpecialMoveGameTests.play(patch, SpecialMove.FINAL_BLOW, time -> {
                 int since = tick[0]++ - 20;
                 if (since == 0) {
                     SpecialMoves.feints(patch);
                 }
                 if (since == later) {
+                    tried[0]++;
                     boolean guard = asksForTheGuard(patch);
                     boolean hurt = patch.tryHurt(player.damageSources().mobAttack(zombie), 3.0F).resultType.dealtDamage();
                     patch.applyStun(StunType.SHORT, 0.5F);
@@ -155,6 +157,9 @@ public final class BreakOffGameTests {
                     }
                 }
             });
+            if (tried[0] != 1) {
+                wrong.add(later + " ticks after it: nobody struck at him");
+            }
             zombie.discard();
             leave(patch);
         }
