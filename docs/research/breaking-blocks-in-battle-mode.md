@@ -104,7 +104,7 @@ Three things to know when testing:
 
 **No agent can start a game client. The checks prove the rule, the method's name and the server's half, not the click.**
 
-The mixin has `require = 0`: if a later Epic Fight renames the method, the game still starts and only the switch stops working. `LocalPlayerPatchMixinTest` turns red when that happens to the version the mod builds with.
+The mixin has `require = 0`: if a later Epic Fight renames the method, the game still starts and only the switch stops working. `MixinTargetsTest` turns red when that happens to the version the mod builds with.
 
 One thing is Epic Fight's own and stays: in 21.17.3 gate 2 also works outside battle mode, so a sword does not break stone in mining mode either. Epic Fight fixed that on Dec 21 for its next version (its issue 2062).
 

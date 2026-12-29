@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * The moment in which the camera has its place for the next picture, whoever gave it: Minecraft, or Epic Fight's view over the
  * shoulder. {@code require = 0}: if another mod has rebuilt this method, the game still starts, and only the glide of
- * {@link VanishView} is missing then. {@code GameRendererMixinTest} looks for the place in the Minecraft the mod is built against.
+ * {@link VanishView} is missing then. {@code MixinTargetsTest} looks for the place in the Minecraft the mod is built against.
  */
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {

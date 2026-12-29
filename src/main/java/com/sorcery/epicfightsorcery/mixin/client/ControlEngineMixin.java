@@ -33,7 +33,7 @@ import yesman.epicfight.skill.SkillSlots;
  * It is in the list {@code client} of {@code epicfight_sorcery.mixins.json}: a dedicated server has no
  * {@code ControlEngine}. {@code remap = false}: the target is a class of Epic Fight, so its names are
  * never translated. Like {@link ClientAnimatorMixin} it must fit the Epic Fight the mod is built against;
- * {@code ControlEngineMixinTest} fails in the build when an update has renamed something here.
+ * {@code MixinTargetsTest} fails in the build when an update has renamed something here.
  */
 @Mixin(value = ControlEngine.class, remap = false)
 public abstract class ControlEngineMixin {

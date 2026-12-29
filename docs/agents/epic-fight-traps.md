@@ -70,7 +70,7 @@ Where Epic Fight 21.17.3 or Minecraft behaves in a way its names do not suggest,
 
 ## Mixins, data and config
 
-- A mixin into a client class goes into `mixin/client/` and into the list `client` of `epicfight_sorcery.mixins.json`. The check `client-start` starts a game window, but does only what `client/check/ClientCheckStory` says: add a test like `ClientAnimatorMixinTest` that the method it names exists.
+- A mixin into a client class goes into `mixin/client/` and into the list `client` of `epicfight_sorcery.mixins.json`. The check `client-start` starts a game window, but does only what `client/check/ClientCheckStory` says. `MixinTargetsTest` holds every mixin against the class it is woven into (both lists, names, places, arguments) and finds a new one by itself; a kind of injector it does not know makes it fail until it is taught.
 - Global loot modifiers go in `data/neoforge/loot_modifiers/`.
 - A new entity type that extends a vanilla mob is not in that mob's vanilla entity type tags. Since Minecraft 1.20.5 "undead" and "arthropod" come from tags, not from the Java class: add the type to `data/minecraft/tags/entity_type/` (`zombies`, `skeletons`, `arthropod`), or it drowns, ignores Smite and is healed by healing potions.
 - A changed default in `core/config/` does not reach a config file that exists already. Tell the author which entry to reset.

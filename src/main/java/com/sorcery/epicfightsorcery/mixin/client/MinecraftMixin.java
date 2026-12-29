@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * <p>
  * {@code opcode = 181} is PUTFIELD, the moment the game writes the number. {@code require = 0}: if
  * another mod has rebuilt these methods, the game still starts, and only that one key does nothing
- * then. {@code EmptySlotMixinsTest} looks for both places in the Minecraft the mod is built against.
+ * then. {@code MixinTargetsTest} looks for both places in the Minecraft the mod is built against.
  */
 @Mixin(Minecraft.class)
 public abstract class MinecraftMixin {
