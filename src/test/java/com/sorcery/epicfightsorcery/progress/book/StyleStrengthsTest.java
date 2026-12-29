@@ -121,4 +121,13 @@ class StyleStrengthsTest {
             assertEquals(middle, number.applyAsDouble(StyleStrengths.of(FightingStyle.DIVERGENT)), 0.1 * part);
         }
     }
+
+    /** The bar "hit" is the damage of one blow of the series: with the time between two blows it gives the damage per second of the series. */
+    @Test
+    void oneHitTimesTheHitsOfASecondIsTheDamageOfTheSeries() {
+        for (FightingStyle style : FightingStyle.values()) {
+            BookMove series = MovesPage.of(style).stream().filter(move -> move.when() == BookMove.When.IN_A_ROW).findFirst().orElseThrow();
+            assertEquals(StyleStrengths.damagePerSecond(style, series) * StyleStrengths.secondsPerHit(style), StyleStrengths.of(style).hit(), 1.0E-9, style.name());
+        }
+    }
 }

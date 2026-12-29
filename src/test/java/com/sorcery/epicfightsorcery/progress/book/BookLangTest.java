@@ -7,12 +7,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.sorcery.epicfightsorcery.client.book.BookTab;
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.core.data.CeStep;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPath;
 import com.sorcery.epicfightsorcery.core.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
 import com.sorcery.epicfightsorcery.progress.feat.Feat;
 import com.sorcery.epicfightsorcery.progress.feat.Feats;
 import com.sorcery.epicfightsorcery.world.item.RelicOutcome;
@@ -27,6 +29,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
@@ -90,19 +93,17 @@ class BookLangTest {
         for (String line : List.of("here", "skills", "hold", "press", "then", "without")) {
             keys.add("book.epicfight_sorcery.energy." + line); // client/book/EnergyView
         }
-        // The names of energy/skills/EnergySkill. That class reads the config, so it is not used here.
-        for (String skill : List.of("outburst", "thorns", "break_free", "quick_legs", "redirect", "ricochet", "pierce", "rubble", "rebound", "borrowed_time", "cursed_jump")) {
-            keys.add(BookText.skillKey(skill));
-            keys.add(BookText.skillHowKey(skill));
+        for (EnergySkill skill : EnergySkill.values()) {
+            keys.add(BookText.skillKey(skill.id()));
+            keys.add(BookText.skillHowKey(skill.id()));
         }
         keys.add("toast.epicfight_sorcery.feat");
         for (RelicOutcome outcome : RelicOutcome.values()) {
             keys.add(outcome.messageKey());
         }
-        for (String tab : List.of("path", "ce", "style", "feats")) {
-            // The same keys client/book/BookTab builds. That class is client code, so it is not used here.
-            keys.add("book.epicfight_sorcery.tab." + tab);
-            keys.add("book.epicfight_sorcery.tab." + tab + ".hint");
+        for (BookTab tab : BookTab.values()) {
+            keys.add(tab.titleKey());
+            keys.add(tab.hintKey());
         }
         for (FightingStyle style : FightingStyle.values()) {
             keys.add(BookText.nameKey(style));
@@ -155,7 +156,7 @@ class BookLangTest {
 
         JsonObject lang = lang();
         for (String key : keys) {
-            assertTrue(lang.has(key), "en_us.json has no text for '" + key + "'");
+            assertTrue(lang.has(key) && !lang.get(key).getAsString().isBlank(), "en_us.json has no text for '" + key + "'");
         }
     }
 
@@ -203,10 +204,16 @@ class BookLangTest {
             "Unbroken"), names);
     }
 
+    /** The ??? step has a name and a line for whoever has it. How it is earned stands nowhere: no goal, and no deed on the Trials page. */
     @Test
-    void theUnknownStepHasNoTexts() throws IOException {
-        for (String key : lang().keySet()) {
-            assertFalse(key.contains("nameless"), key + " would tell what is behind the ??? step");
-        }
+    void noTextSaysHowTheUnknownStepIsEarned() throws IOException {
+        List<BookStep> unknown = StylePage.LADDER.stream().filter(BookStep::nameless).toList();
+        assertEquals(1, unknown.size());
+        assertFalse(unknown.getFirst().hasGoal());
+        JsonObject lang = lang();
+        assertFalse(lang.has(BookText.deedKey(unknown.getFirst())));
+        Set<String> goals = new HashSet<>();
+        lang.keySet().stream().filter(key -> key.startsWith("book.epicfight_sorcery.style_goal.")).forEach(goals::add);
+        assertEquals(StylePage.LADDER.stream().filter(BookStep::hasGoal).map(BookStep::goalKey).collect(Collectors.toSet()), goals);
     }
 }

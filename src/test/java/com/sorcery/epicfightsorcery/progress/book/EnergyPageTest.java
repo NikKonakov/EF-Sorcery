@@ -75,4 +75,13 @@ class EnergyPageTest {
             }
         }
     }
+
+    @Test
+    void theGuardGrowsFromReinforcement() {
+        for (Set<CeStep> open : List.of(Set.<CeStep>of(), Set.of(CeStep.REINFORCEMENT), Set.of(CeStep.values()))) {
+            List<StepNode> nodes = EnergyPage.nodes(open);
+            assertEquals(-1, nodes.get(REINFORCEMENT).parent());
+            assertEquals(REINFORCEMENT, nodes.get(CE_GUARD).parent());
+        }
+    }
 }

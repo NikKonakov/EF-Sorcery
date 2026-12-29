@@ -204,4 +204,15 @@ class BookStateTest {
             assertNotEquals(book, BookState.fromView(data.toView()));
         }
     }
+
+    /** A newer server may know more steps than this client. */
+    @Test
+    void aStepBeyondTheLastIsTheLast() {
+        StyleStep[] steps = StyleStep.values();
+        for (int step = 0; step <= steps.length + 1; step++) {
+            BookState book = new BookState(SorceryPath.SORCERER, true, Set.of(), new StyleProgress(step, 0, 0, 0, 0, false, false),
+                FightingStyle.DEFAULT, false, false, false);
+            assertEquals(steps[Math.min(step, steps.length - 1)], book.styleStep());
+        }
+    }
 }

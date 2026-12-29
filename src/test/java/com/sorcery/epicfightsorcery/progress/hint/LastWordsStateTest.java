@@ -69,7 +69,9 @@ class LastWordsStateTest {
         state.killed(1.0, 0.0, 0);
         assertEquals(0, listen(state, LastWordsState.SILENCE_TICKS - 1));
         assertEquals(1, state.tick(false));
+        assertEquals(LastWordsState.REST_TICKS, state.restLeft());
         assertEquals(0, listen(state, 200));
+        assertEquals(LastWordsState.REST_TICKS - 200, state.restLeft());
     }
 
     @Test
@@ -110,6 +112,17 @@ class LastWordsStateTest {
             last = line;
         }
         assertEquals(LastWordsState.LINES, heard.size());
+    }
+
+    @Test
+    void theVeryFirstLineMayBeAnyOfThem() {
+        Set<Integer> heard = new HashSet<>();
+        for (int pick = 0; pick < LastWordsState.LINES; pick++) {
+            LastWordsState state = new LastWordsState();
+            state.killed(1.0, 0.0, pick);
+            heard.add(listen(state, 100));
+        }
+        assertEquals(Set.of(1, 2, 3), heard);
     }
 
     @Test

@@ -16,6 +16,8 @@ import com.sorcery.epicfightsorcery.progress.book.BookMove.When;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -164,6 +166,28 @@ class MovesPageTest {
             assertEquals(List.of("charge", "block", "dash"),
                 MovesPage.part(moves, Group.ENERGY).stream().map(BookMove::id).toList());
             assertEquals(moves.size(), new HashSet<>(moves).size(), style + " has a line twice");
+        }
+    }
+
+    /** What the page says of the block and the dash is for one style. Every other move is the same for all. */
+    @Test
+    void onlyTheBlockAndTheDashHaveAWordForEachStyle() {
+        for (FightingStyle style : FightingStyle.values()) {
+            for (BookMove move : MovesPage.of(style)) {
+                Optional<String> expected = move.id().equals("block") || move.id().equals("dash")
+                    ? Optional.of("book.epicfight_sorcery.move." + move.id() + "." + style.id()) : Optional.empty();
+                assertEquals(expected, MovesPage.styleKey(style, move), style + ": " + move.id());
+            }
+        }
+    }
+
+    /** A leap that only follows another leap counts among the moves of the style that chases, and for nobody else. */
+    @Test
+    void theLeapsWithoutALineAreThoseOfTheStyleThatChases() {
+        for (FightingStyle style : FightingStyle.values()) {
+            Set<String> leaps = MovesPage.leapsWithoutALine(style).map(BookMove::id).collect(Collectors.toSet());
+            assertEquals(ChaseRules.chases(style), !leaps.isEmpty(), style.name());
+            assertTrue(MovesPage.of(style).stream().map(BookMove::id).noneMatch(leaps::contains), style.name());
         }
     }
 }

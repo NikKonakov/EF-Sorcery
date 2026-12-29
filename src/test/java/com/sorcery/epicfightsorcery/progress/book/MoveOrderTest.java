@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialRules;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.progress.book.BookMove.Group;
 import com.sorcery.epicfightsorcery.progress.book.MoveOrder.Section;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -44,6 +45,48 @@ class MoveOrderTest {
                 assertEquals(new HashSet<>(moves), new HashSet<>(shown), style + ", " + order);
             }
         }
+    }
+
+    /** The answers with a sign of their own. The usual ones, such as "starter" and "a block stops it", have none. */
+    private static final Set<MoveTrait> WITH_A_SIGN = EnumSet.of(MoveTrait.EXTENDER, MoveTrait.COUNTER, MoveTrait.ENDER, MoveTrait.BREAKS, MoveTrait.THROUGH, MoveTrait.CROWD);
+
+    @Test
+    void aSpecialShowsWhatItIsBesideItsHeading() {
+        for (FightingStyle style : FightingStyle.values()) {
+            for (MoveOrder order : MoveOrder.values()) {
+                for (Section section : order.sections(moves(style))) {
+                    for (GuideMove move : section.moves().stream().filter(move -> !move.isHit()).toList()) {
+                        Set<MoveTrait> worthASign = EnumSet.of(move.purpose(), move.block());
+                        if (move.crowd()) {
+                            worthASign.add(MoveTrait.CROWD);
+                        }
+                        worthASign.retainAll(WITH_A_SIGN);
+                        worthASign.remove(section.head());
+                        List<MoveTrait> signs = order.signsOf(move);
+                        assertEquals(Math.min(worthASign.size(), MoveOrder.MOST_SIGNS), signs.size(), order + ": " + move.line().id());
+                        assertTrue(worthASign.containsAll(signs), order + ": " + move.line().id());
+                    }
+                }
+            }
+        }
+        GuideMove counter = move(FightingStyle.STEP_IN, SpecialMove.COUNTER_BARRAGE);
+        assertEquals(List.of(MoveTrait.COUNTER, MoveTrait.CROWD), MoveOrder.WHEN.signsOf(counter), "with three to show the one about the block goes");
+        assertEquals(List.of(MoveTrait.BREAKS, MoveTrait.CROWD), MoveOrder.PURPOSE.signsOf(counter));
+    }
+
+    /** Under a heading that says "after a hit" the line does not say it again; under any other it does. */
+    @Test
+    void theMomentIsToldInFullWhereNoHeadingTellsIt() {
+        GuideMove knee = move(FightingStyle.STEP_IN, SpecialMove.KNEE_UP);
+        assertEquals("book.epicfight_sorcery.moves.when.after_combo", knee.whenKey(true));
+        assertEquals("book.epicfight_sorcery.moves.when.after_combo.alone", knee.whenKey(false));
+        GuideMove blow = move(FightingStyle.STEP_IN, SpecialMove.FINAL_BLOW);
+        assertEquals("book.epicfight_sorcery.moves.when.standing", blow.whenKey(true));
+        assertEquals("book.epicfight_sorcery.moves.when.standing", blow.whenKey(false));
+        for (SpecialMove move : List.of(SpecialMove.LIVER_BLOW, SpecialMove.KNEE_UP)) {
+            assertEquals(move == SpecialMove.LIVER_BLOW, move(FightingStyle.STEP_IN, move).isToTheSide(), move.id());
+        }
+        assertEquals("book.epicfight_sorcery.moves.when.side_or_dodge", move(FightingStyle.STEP_IN, SpecialMove.LIVER_BLOW).whenKey(true));
     }
 
     @Test
@@ -97,6 +140,7 @@ class MoveOrderTest {
         assertEquals(MoveTrait.THROUGH, move(FightingStyle.STEP_IN, SpecialMove.FINAL_BLOW).block());
         assertEquals(MoveTrait.BREAKS, move(FightingStyle.STEP_IN, SpecialMove.KNEE_UP).block());
         assertEquals(MoveTrait.STOPPED, move(FightingStyle.STEP_IN, SpecialMove.AIR_KICK).block());
+        assertEquals(MoveTrait.BREAKS, move(FightingStyle.FOLDING, SpecialMove.CHASE_HEADBUTT).block(), "whoever blocks it falls");
     }
 
     /** The Powerhouse is for a crowd and the Brawler for a duel, though his counter meets everybody in front of him. */

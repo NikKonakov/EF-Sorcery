@@ -171,4 +171,26 @@ class TrialsPageTest {
         assertTrue(EnergyPage.BUILT.stream().skip(1).allMatch(
             step -> Feats.ALL.stream().map(Feat::nameKey).anyMatch(BookText.deedKey(step)::equals)));
     }
+
+    /** Whatever is done or next says what it is, how it is done and what it opens. */
+    @Test
+    void whatIsNextOrDoneIsTold() {
+        for (BookState player : everyPlayer()) {
+            List<TreeNode> nodes = TrialsPage.of(player).nodes();
+            for (TreeNode node : nodes) {
+                if (node.step().state() != State.LOCKED) {
+                    String name = node.step().nameKey();
+                    assertEquals(name + ".desc", node.step().goalKey());
+                    // The first deed only leads to the second, and the choice in the book opens no page of its own.
+                    boolean opensAPage = !name.endsWith("cursed_meal") && !name.endsWith("chosen_path");
+                    assertEquals(opensAPage, node.opensKey() != null, name);
+                    assertEquals(opensAPage, node.pageKey() != null, name);
+                }
+            }
+        }
+        TreeNode guard = TrialsPage.of(sorcerer(true, LAST, 0, 0, 0, false)).nodes().stream()
+            .filter(node -> node.step().state() == State.NEXT).findFirst().orElseThrow();
+        assertEquals("book.epicfight_sorcery.ce_step.ce_guard", guard.opensKey());
+        assertEquals("book.epicfight_sorcery.tab.ce", guard.pageKey());
+    }
 }
