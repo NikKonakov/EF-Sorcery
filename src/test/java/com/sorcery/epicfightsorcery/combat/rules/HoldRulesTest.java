@@ -375,7 +375,7 @@ class HoldRulesTest {
     void nothingComesBetweenTheTwoHalvesOfABlow() {
         assertEquals(10, enemy.halfABlow(1000, NIK, 10, LIMITS), "a fresh enemy");
         assertEquals(10, enemy.ticksLeft(1000));
-
+        assertTrue(enemy.mayBeHeld(1010), "the kick after it had its whole time, so no turn has begun");
         enemy.contact(2000, NIK, LIMITS.inARow(), LIMITS);
         long hisTurn = 2000 + LIMITS.inARow();
         assertFalse(enemy.mayBeHeld(hisTurn));
@@ -404,5 +404,68 @@ class HoldRulesTest {
     void zeroSecondsSwitchAHoldOff() {
         assertEquals(0, enemy.contact(1000, NIK, 0, LIMITS));
         assertTrue(enemy.mayBeHeld(1000));
+    }
+
+    /** A special that never lands stuns nobody. His turn is there all the same, as soon as the hold for it is over. */
+    @Test
+    void aSpecialThatMissesTakesNothingOfHisTurn() {
+        enemy.lastHit(1000, NIK, 16, LIMITS);
+        assertEquals(20, enemy.prolongBySpecial(1012, NIK, 20, LIMITS));
+        assertTrue(enemy.isHeld(1031));
+        assertFalse(enemy.isHeld(1032));
+        assertFalse(enemy.mayBeHeld(1032 + 23));
+        assertTrue(enemy.mayBeHeld(1032 + 24));
+    }
+
+    /** An attack that lands while he is held anyway needs no hold of its own: nothing gets longer, and nothing shorter. */
+    @Test
+    void anAttackThatLandsWithinTheHoldChangesNothing() {
+        for (int ticks : new int[] {8, 5}) {
+            HoldRules bySpecial = new HoldRules();
+            bySpecial.lastHit(1000, NIK, 12, LIMITS);
+            assertEquals(0, bySpecial.prolongBySpecial(1004, NIK, ticks, LIMITS));
+            HoldRules byPunch = new HoldRules();
+            byPunch.contact(1000, NIK, 12, LIMITS);
+            assertEquals(0, byPunch.prolong(1004, NIK, ticks, LIMITS));
+            for (HoldRules held : new HoldRules[] {bySpecial, byPunch}) {
+                assertEquals(8, held.ticksLeft(1004));
+                assertFalse(held.isHeldForAnAttackOf(NIK, 1004));
+            }
+        }
+    }
+
+    /** Held for exactly as long as the limit allows. Blows that try to go on in his turn hold him no more and do not make it begin anew. */
+    @Test
+    void theTurnAtExactlyTheLimitIsHis() {
+        enemy.contact(1000, NIK, LIMITS.inARow(), LIMITS);
+        assertEquals(0, enemy.goesOn(1079, NIK, 12, LIMITS));
+        assertEquals(0, enemy.goesOn(1090, NIK, 12, LIMITS));
+        assertEquals(0, enemy.byDefence(1090, NIK, 12, LIMITS));
+        assertFalse(enemy.isByDefence(), "a block that no longer holds him");
+        assertEquals(12, enemy.goesOn(1080 + 24, NIK, 12, LIMITS));
+    }
+
+    @Test
+    void aBlowThatHoldsNobodyDoesNotTakeHisTurnBack() {
+        enemy.seriesOver(1000, 20, LIMITS);
+        assertEquals(0, enemy.goesOn(1010, NIK, 0, LIMITS));
+        assertFalse(enemy.mayBeHeld(1043));
+        assertTrue(enemy.mayBeHeld(1044));
+    }
+
+    /** The first tick after his turn is no longer his: a stun in it does not give him a second one. */
+    @Test
+    void aStunInTheTickAfterHisTurnGivesHimNoSecondOne() {
+        enemy.seriesOver(1000, 20, LIMITS);
+        enemy.stunnedByOther(1044, 16, LIMITS);
+        assertTrue(enemy.mayBeHeld(1044));
+    }
+
+    /** He got up and stood for a whole turn: a stun after that does not make him one who lies on the floor. */
+    @Test
+    void aStunAfterHeHasStoodDoesNotProtectHimFromTheNextThrow() {
+        enemy.thrown(1000, 20);
+        enemy.stunnedByOther(1020 + 24, 10, LIMITS);
+        assertTrue(enemy.mayBeThrown(1045, LIMITS));
     }
 }

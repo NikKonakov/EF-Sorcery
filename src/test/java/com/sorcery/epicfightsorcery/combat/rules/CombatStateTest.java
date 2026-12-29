@@ -383,6 +383,7 @@ class CombatStateTest {
         assertTrue(state.isCleanFight(ZOMBIE), "the same id in a new fight starts clean");
 
         state.playerLostHealth();
+        state.cleanFightsStartOver();
         state.clear();
         state.opponentAttacked(ZOMBIE);
         assertTrue(state.isCleanFight(ZOMBIE));

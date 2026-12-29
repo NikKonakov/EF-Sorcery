@@ -36,7 +36,7 @@ class FistsInBattleRulesTest {
         }
 
         void tick() {
-            act(FistsInBattleRules.onTick(inBattle, fists && forBattle, waiting, waiting && isWanted(), !busy));
+            act(FistsInBattleRules.onTick(inBattle, fists && forBattle, waiting, isWanted(), !busy));
         }
 
         void selects(boolean emptySlot) {

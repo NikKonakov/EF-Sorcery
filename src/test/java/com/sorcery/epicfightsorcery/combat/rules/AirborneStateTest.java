@@ -94,6 +94,25 @@ class AirborneStateTest {
         assertFalse(tick(false, 0.42));
     }
 
+    /** Two ticks on the floor after the blow: the third is the last in which a rise is still the blow's. */
+    @Test
+    void theLastTickInWhichABlowLifts() {
+        stand(1);
+        struck();
+        stand(AirborneState.LIFTED_WITHIN - 1);
+        assertTrue(tick(false, 0.42));
+    }
+
+    /** The blow and the first look at him in the air may fall into one tick. */
+    @Test
+    void aBlowOfThisTickHasLiftedHim() {
+        this.state.see(true, FLOOR, 5, NONE, 0, false);
+        this.state.see(false, FLOOR, 6, 0, 0, false);
+        assertTrue(this.state.isThrown(), "only just off the floor");
+        this.state.see(false, FLOOR + 0.4, 6, 0, 0, false);
+        assertTrue(this.state.isThrown());
+    }
+
     /** The server hears of it later: the blow goes to his client first, and what he does comes back. */
     @Test
     void aSlowConnectionGetsMoreTime() {
@@ -141,11 +160,11 @@ class AirborneStateTest {
     @Test
     void withinTheServersOwnTickNothingIsSeen() {
         stand(1);
+        struck();
         this.state.close(true);
-        assertFalse(tick(false, 0.42));
+        assertFalse(tick(false, 0.42), "it was seen");
         this.state.close(false);
         stand(1);
-        struck();
         assertTrue(tick(false, 0.42), "what was not seen has changed something");
     }
 
