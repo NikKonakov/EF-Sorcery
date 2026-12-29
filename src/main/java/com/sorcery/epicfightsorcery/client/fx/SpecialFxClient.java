@@ -60,6 +60,7 @@ public final class SpecialFxClient {
     public SpecialFxClient(IEventBus modEventBus) {
         SpecialFx.onClient(SpecialFxClient::draw);
         DefenseStep.onClient(DodgeCast::remember);
+        ZoneBodyLook.register();
         NeoForge.EVENT_BUS.addListener(SwitchedSounds::onSound);
         NeoForge.EVENT_BUS.addListener(StoppedShot::onImpact);
         NeoForge.EVENT_BUS.addListener(Afterimage::onRenderLevel);
@@ -72,6 +73,7 @@ public final class SpecialFxClient {
             BurningBody.onClientTick();
             EnergyWall.onClientTick();
             ZoneWings.onClientTick();
+            ZoneBodyLook.onClientTick();
             PickedSign.onClientTick();
             ZoneEdges.onClientTick();
         });

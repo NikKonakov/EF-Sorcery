@@ -15,11 +15,17 @@ package com.sorcery.epicfightsorcery.combat.flash;
  * @param standsUntil the game time until which its clock stands, because the picture of a further Black Flash does; 0 when it runs, {@link #NEVER} when
  *                    it stands for good, for a tester
  * @param whole       what the time that is left is measured against, in ticks ({@link ZoneModel#whole})
+ * @param look        what it looks like on his body, as he chose
  */
-public record ZoneView(long until, long standsUntil, int whole) {
+public record ZoneView(long until, long standsUntil, int whole, ZoneLook look) {
 
     /** He is in no Zone. */
     public static final ZoneView NONE = new ZoneView(0L, 0L, 0);
+
+    /** A Zone with the look of somebody who never chose one. */
+    public ZoneView(long until, long standsUntil, int whole) {
+        this(until, standsUntil, whole, ZoneLook.SPIKES);
+    }
 
     /** A game time that no world reaches: 1700 years. A picture still counts in parts of a tick from it. */
     static final long NEVER = 1L << 40;
@@ -33,6 +39,11 @@ public record ZoneView(long until, long standsUntil, int whole) {
         }
         int stands = zone.standsTicks();
         return new ZoneView(now + stands + zone.ticksLeft(), stands > 0 ? now + stands : 0L, zone.whole());
+    }
+
+    /** The same Zone with this look. Outside the Zone there is none to tell about. */
+    ZoneView with(ZoneLook chosen) {
+        return isOn() ? new ZoneView(until, standsUntil, whole, chosen) : this;
     }
 
     /** Is he in the Zone, as far as this game was told? */

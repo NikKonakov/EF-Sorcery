@@ -51,9 +51,9 @@ public final class EffectSwitches {
         new UiDial.Range(0.05, 0.15, 0.05, 0.15), number -> NumberText.twoDecimals((float) number) + " s");
     public static final ClientSwitch ZONE_WIRE = ClientSwitch.of("zonewire", "Zone wire", "A lightning along the edge of your own picture while the Zone lasts; in the last two seconds it breaks. With One lightning off it is a thin wire, and the gauge of Black Flash has no bolts in the corners then, only from the sides");
     public static final ClientSwitch ONE_LIGHTNING = ClientSwitch.of("onelightning", "One lightning", "One black lightning says it all at the edge of your own picture: a closed frame is the Zone, thick corners are the gauge of Black Flash, white in them means the next blow may be one. The same lightning runs round the special's icon. Off, the thin wire, the bolts in the corners and the bits round the icon");
-    public static final ClientSwitch ZONE_WINGS = ClientSwitch.of("zonewings", "Zone wings", "Black and red bolts on his back while the Zone lasts, one for each second that is left; a blow tears one away. Only the picture: the Zone itself is on the tab Fight");
+    public static final ClientSwitch ZONE_WINGS = ClientSwitch.of("zonewings", "Zone wings", "The black and red spikes, balls, tails or rings on his body while the Zone lasts, one for each second that is left; a blow tears one away. Which of them: the picture \"The Zone on your body\" at the right edge, with its two arrows. The Zone itself is on the tab Fight");
     /** Off for every player: to compare. So it is not one of {@link #ALL}. */
-    public static final ClientSwitch SMALL_OWN_WINGS = ClientSwitch.offUntilAsked("smallwings", "Small own wings", "The bolts of the Zone on your own back are smaller, so that they hide less of the enemy; other players still see them whole");
+    public static final ClientSwitch SMALL_OWN_WINGS = ClientSwitch.offUntilAsked("smallwings", "Small own wings", "What the Zone puts on your own back is smaller (rings on the arms are not), so that it hides less of the enemy; other players still see them whole");
 
     public static final ClientSwitch PICKED = ClientSwitch.of("picked", "Picked enemy", "A small black triangle with a red edge over the enemy whom the Trickster has picked in the Zone, until the fist lands. Only you see it. Only the picture");
 

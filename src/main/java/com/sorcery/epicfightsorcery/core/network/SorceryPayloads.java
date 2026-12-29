@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.core.network;
 import com.sorcery.epicfightsorcery.combat.cooldown.Cooldowns;
 import com.sorcery.epicfightsorcery.combat.defense.PerfectDodges;
 import com.sorcery.epicfightsorcery.combat.fist.SprintStartPayload;
+import com.sorcery.epicfightsorcery.combat.flash.Zone;
 import com.sorcery.epicfightsorcery.combat.guard.CeGuardSkill;
 import com.sorcery.epicfightsorcery.combat.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.combat.hotbar.EmptySlot;
@@ -49,7 +50,7 @@ public final class SorceryPayloads {
      * when a packet is added or its layout changes, and when an enum that a packet sends gains,
      * loses or reorders a value (enums travel as their place in the list).
      */
-    private static final String PROTOCOL_VERSION = "64";
+    private static final String PROTOCOL_VERSION = "65";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -79,6 +80,7 @@ public final class SorceryPayloads {
         SkillKey.registerPayloads(registrar);    // the skill key, the key of the skills of cursed energy, went down or came up
         CursedJump.registerPayloads(registrar);  // the jump key is held with the skill key, or was let go
         BreakFree.registerPayloads(registrar);   // the dodge key was pressed in a stun
+        Zone.registerPayloads(registrar);        // what the player wants his Zone to look like on his body
         SorceryBook.registerPayloads(registrar); // the book was opened, a path or a style was confirmed
 
         // In both directions (playBidirectional).

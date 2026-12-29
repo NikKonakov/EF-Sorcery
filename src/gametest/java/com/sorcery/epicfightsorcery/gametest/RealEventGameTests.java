@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
 import com.sorcery.epicfightsorcery.combat.fist.SprintStartPayload;
 import com.sorcery.epicfightsorcery.combat.flash.FlashComingPayload;
 import com.sorcery.epicfightsorcery.combat.flash.FlashLandedPayload;
+import com.sorcery.epicfightsorcery.combat.flash.ZoneLookPayload;
 import com.sorcery.epicfightsorcery.combat.guard.GuardPressPayload;
 import com.sorcery.epicfightsorcery.combat.hitstop.HitStopPayload;
 import com.sorcery.epicfightsorcery.combat.hotbar.EmptySlotPayload;
@@ -617,7 +618,7 @@ public final class RealEventGameTests {
             SpecialFxPayload.TYPE, FlashLandedPayload.TYPE, FlashComingPayload.TYPE, TestPanelPayload.TYPE, FightLogPayload.TYPE, MenuAnswerPayload.TYPE, EmptySlotPayload.TYPE)
             .forEach(type -> assertRegistered(helper, type, PacketFlow.CLIENTBOUND));
         List.of(ChargeKeyPayload.TYPE, GuardPressPayload.TYPE, FeintPayload.TYPE, ChoosePathPayload.TYPE, ChooseStylePayload.TYPE, BookOpenedPayload.TYPE,
-            MenuCommandPayload.TYPE, EmptySlotPayload.TYPE, BreakFreePayload.TYPE, SkillKeyPayload.TYPE, CursedJumpPayload.TYPE)
+            MenuCommandPayload.TYPE, EmptySlotPayload.TYPE, BreakFreePayload.TYPE, SkillKeyPayload.TYPE, CursedJumpPayload.TYPE, ZoneLookPayload.TYPE)
             .forEach(type -> assertRegistered(helper, type, PacketFlow.SERVERBOUND));
 
         ServerPlayer player = TestPlayers.join(helper);

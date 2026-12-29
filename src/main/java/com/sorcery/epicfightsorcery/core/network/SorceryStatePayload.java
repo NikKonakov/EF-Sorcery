@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.core.network;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.flash.FlashView;
+import com.sorcery.epicfightsorcery.combat.flash.ZoneLook;
 import com.sorcery.epicfightsorcery.combat.flash.ZoneView;
 import com.sorcery.epicfightsorcery.core.data.CeStep;
 import com.sorcery.epicfightsorcery.core.data.EnergyShown;
@@ -57,6 +58,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             buffer.writeVarLong(zone.until());
             buffer.writeVarLong(zone.standsUntil());
             buffer.writeVarInt(zone.whole());
+            buffer.writeEnum(zone.look());
         }
         buffer.writeBoolean(view.skillKey());
         buffer.writeBoolean(view.energyPays());
@@ -114,7 +116,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         int entry = buffer.readVarInt();
         EnergyShown energy = buffer.readEnum(EnergyShown.class);
         FlashShown flashShown = buffer.readEnum(FlashShown.class);
-        ZoneView zone = buffer.readBoolean() ? new ZoneView(buffer.readVarLong(), buffer.readVarLong(), buffer.readVarInt()) : ZoneView.NONE;
+        ZoneView zone = buffer.readBoolean() ? new ZoneView(buffer.readVarLong(), buffer.readVarLong(), buffer.readVarInt(), buffer.readEnum(ZoneLook.class)) : ZoneView.NONE;
         boolean skillKey = buffer.readBoolean();
         boolean energyPays = buffer.readBoolean();
         JumpShown jump = buffer.readBoolean() ? new JumpShown(buffer.readVarInt(), buffer.readInt(), buffer.readFloat()) : JumpShown.NONE;

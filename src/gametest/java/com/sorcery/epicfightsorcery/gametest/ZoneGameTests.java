@@ -7,6 +7,8 @@ import com.sorcery.epicfightsorcery.combat.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.combat.flash.FlashModel;
 import com.sorcery.epicfightsorcery.combat.flash.FlashMove;
 import com.sorcery.epicfightsorcery.combat.flash.Zone;
+import com.sorcery.epicfightsorcery.combat.flash.ZoneLook;
+import com.sorcery.epicfightsorcery.combat.flash.ZoneLookPayload;
 import com.sorcery.epicfightsorcery.combat.flash.ZoneTuning;
 import com.sorcery.epicfightsorcery.combat.flash.ZoneView;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
@@ -26,6 +28,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Husk;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -168,6 +171,23 @@ public final class ZoneGameTests {
         helper.succeed();
     }
 
+    /** What the Zone looks like on his body is his own choice. It goes from his client to the server, and from there to whoever sees him. */
+    @GameTest(template = "empty", batch = RealEventGameTests.BATCH)
+    public static void theOthersSeeTheLookHeChose(GameTestHelper helper) {
+        ServerPlayer player = prepared(helper, TestPlayers.join(helper));
+        ServerPlayer watcher = TestPlayers.join(helper);
+        opens(helper, player, Optional.empty());
+        ZoneLook before = Zone.shown(player).look();
+        TestPlayers.sendFromClient(player, new ZoneLookPayload(ZoneLook.TAILS));
+        TestPlayers.forgetReceived(watcher);
+        EventHooks.onStartEntityTracking(player, watcher);
+        List<ZoneLook> told = TestPlayers.received(watcher, SorceryStatePayload.class).stream()
+            .filter(payload -> payload.entityId() == player.getId()).map(payload -> payload.view().zone().look()).toList();
+        helper.assertTrue(before == ZoneLook.SPIKES, "without a choice it is " + before);
+        helper.assertTrue(told.equals(List.of(ZoneLook.TAILS)), "he chose the tails, and the watcher was told " + told);
+        helper.succeed();
+    }
+
     /** A repeated move lengthens it by half of its own Zone, a new one by a whole one, and with the switch of the test menu both by half. */
     @GameTest(template = "empty")
     public static void aNewMoveLengthensItMoreThanARepeatedOne(GameTestHelper helper) {
@@ -284,7 +304,11 @@ public final class ZoneGameTests {
     }
 
     private static ServerPlayer fighter(GameTestHelper helper, String name) {
-        ServerPlayer player = CeGuardGameTests.testPlayer(helper, name);
+        return prepared(helper, CeGuardGameTests.testPlayer(helper, name));
+    }
+
+    /** He may have a Black Flash, and is in battle mode. */
+    private static ServerPlayer prepared(GameTestHelper helper, ServerPlayer player) {
         SorceryData data = SorceryPlayers.get(player);
         data.awaken();
         data.setStyleStep(StyleStep.BLACK_FLASH);

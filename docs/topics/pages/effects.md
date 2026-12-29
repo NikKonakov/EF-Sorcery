@@ -13,18 +13,18 @@ As of: December 29, 2026. PR 115 read at `531dd9ef` (one commit after `16000ff7`
 
 ## 1. Start here
 
-**All effects that were coded are in PR 115. No change is only local. Five looks were drawn and taken; the ordinary Black Flash and the Zone on the screen are coded since.**
+**All effects that were coded are in PR 115. No change is only local. Five looks were drawn and taken; the ordinary Black Flash and the Zone, on the screen and on the body, are coded since.**
 
 | State | What |
 |---|---|
 | `main` | None of the effects on this page. They come with PR 115 |
 | PR 115 | Hits, fire, aura, energy skills, Black Flash, Zone, screen edge, blocks and parries, torn mobs |
 | Local only | Nothing |
-| Design only | Zone on the body, timed hit, ordinary and finishing Black Flash |
+| Design only | Timed hit, ordinary and finishing Black Flash |
 
 - **Weak:** the work of December 28 has no word from the author's own play yet
 - [ ] Next (default): the author plays PR 115
-- [ ] The other four looks are coded when the branch of the next PR stands
+- [ ] The other three looks are coded when the branch of the next PR stands
 
 ## 2. In PR 115
 
@@ -43,7 +43,8 @@ As of: December 29, 2026. PR 115 read at `531dd9ef` (one commit after `16000ff7`
 | **Perfect dodge, vanishing** | A white figure that stays; an afterimage that falls apart | `DodgeCast`, `Afterimage` |
 | **Black Flash** | Sparks and hard pictures before it, dark picture, a star and bolts straight through the enemy and back, late rings, a trail behind everyone who is thrown, broken floor. A blow that throws nobody sends its bolts into the ground | `BlackFlashPicture`, `FlashThrough`, `BlackFlashView`, `BlackFlashTrail`, `BlackFlashSparks`; numbers in `FlashLook`, times in `combat/flash/FlashPhases` |
 | **Impact frames** | One strong blow of each style shows a hard picture in two tones round the touch, for 0.07 s: Flying Kick, Final Blow, Dropkick, Headbutt | `ImpactFrame`, `FrameBlow` |
-| **Zone** | One black lightning round the screen: its corners are the gauge, the thicker the fuller, and it bites the slot of the special. Bolts on the back, one for each second. F7 "One lightning" off brings back the thin wire | `EdgeLightning`, `client/SlotLightning`, `ZoneWire`, `ZoneWings` |
+| **Zone** | One black lightning round the screen: its corners are the gauge, the thicker the fuller, and it bites the slot of the special. F7 "One lightning" off brings back the thin wire | `EdgeLightning`, `client/SlotLightning`, `ZoneWire` |
+| **Zone on the body** | One piece for each second that is left, and the player chooses what it is: spikes (default), balls on a ring, tails that fall apart, rings on the arms, or the bolts of before. He chooses on F7, with the arrows of the small picture at the right edge; everybody sees his choice | `ZoneWings`, `ZoneShape` with one class for each look, `ZoneBodyLook`, `combat/flash/ZoneLook` |
 | **Edge of the screen** | Heartbeat at low health, fading colours, side of a blow, energy, new step | `ScreenEdge`, `LowHealthSign`, `NewStepArrows` |
 | **Mobs** | Red blocks on Cursed mobs; a tiny mob is torn by a strengthened last blow | `CurseOnMob`, `TornMob` |
 | **Brawler's colour** | Raspberry, so that red belongs to the Black Flash alone | `client/BrawlerColour` |
@@ -67,11 +68,10 @@ As of: December 29, 2026. PR 115 read at `531dd9ef` (one commit after `16000ff7`
 
 ## 4. Design only
 
-**All of them are taken by the author. The pictures named here are drawings, not pictures from the game. The ordinary Black Flash and the Zone on the screen are built (rows 446 and 448 of the decisions).**
+**All of them are taken by the author. The pictures named here are drawings, not pictures from the game. The ordinary Black Flash and the Zone are built (rows 446 and 448 of the decisions).**
 
 | Look | What it is | Known weak sides | Film or sheet |
 |---|---|---|---|
-| **Zone on the body** | The player chooses in the settings: spikes (default), balls on a ring, tails that fall apart, rings on the arms | Others see the choice only if it is sent once | `ef-sorcery/vfx/effects/zone-on-the-body/zone-left-to-choose-ru.gif` |
 | **Timed hit** | Blue fire goes straight through the enemy. The glass may stay as a second choice | Stands in a wall behind him; in first person he hides most of it | `ef-sorcery/vfx/effects/timed-hit-without-glass/timed-hit-in-motion-ru.gif` |
 | **Ordinary Black Flash, built** | Bolts go through the enemy, a part comes back to the player, a trail follows everyone who is thrown | From behind the trail is hardly seen | `ef-sorcery/vfx/effects/black-flash-finisher/ordinary-flash-2-through-and-back-ru.gif` |
 | **Finishing Black Flash** | Bolts grow without a break, break through once, five rings, a throw of 20 blocks, bolts from the trail into the ground | Just before the breakthrough the bolts nearly hide the enemy, at night they fill the screen; a third hard picture | `ef-sorcery/vfx/effects/black-flash-finisher/finishing-flash-3-through-and-back-ru.gif` |

@@ -20,6 +20,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.api.utils.math.ValueModifier;
@@ -128,9 +129,14 @@ public final class Zone {
         return stateOf(player).isAsleep() ? gauge.fallsAsleep() : gauge;
     }
 
+    /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
+    public static void registerPayloads(PayloadRegistrar registrar) {
+        registrar.playToServer(ZoneLookPayload.TYPE, ZoneLookPayload.STREAM_CODEC, (payload, context) -> context.player().setData(SorceryAttachments.ZONE_LOOK, payload.look()));
+    }
+
     /** What everybody who sees him is told about his Zone. Asked every tick, so it only reads. */
     public static ZoneView shown(ServerPlayer player) {
-        return ZoneView.of(stateOf(player), player.level().getGameTime());
+        return ZoneView.of(stateOf(player), player.level().getGameTime()).with(player.getData(SorceryAttachments.ZONE_LOOK));
     }
 
     /** Server. Does this player go without the Zone, to test? */

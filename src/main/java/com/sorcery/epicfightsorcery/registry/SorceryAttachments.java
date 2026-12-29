@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.combat.flash.FlashComing;
 import com.sorcery.epicfightsorcery.combat.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.combat.flash.FlashHold;
 import com.sorcery.epicfightsorcery.combat.flash.FlashImpact;
+import com.sorcery.epicfightsorcery.combat.flash.ZoneLook;
 import com.sorcery.epicfightsorcery.combat.flash.ZoneState;
 import com.sorcery.epicfightsorcery.combat.guard.GuardDebug;
 import com.sorcery.epicfightsorcery.combat.guard.ParryTimer;
@@ -306,6 +307,13 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<ZoneState>> ZONE_STATE =
         REGISTRY.register("zone_state", () -> AttachmentType.builder(() -> new ZoneState()).build());
+
+    /**
+     * {@code epicfight_sorcery:zone_look}: on the server, what this player wants his Zone to look like on his body
+     * ({@code combat/flash/ZoneLookPayload}). Unsaved: his own computer keeps it, and says it again for a new body.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<ZoneLook>> ZONE_LOOK =
+        REGISTRY.register("zone_look", () -> AttachmentType.builder(() -> ZoneLook.SPIKES).build());
 
     /**
      * {@code epicfight_sorcery:flash_step_notice}: on the server, that the step of Black Flash is open and he has not been told yet: the game
