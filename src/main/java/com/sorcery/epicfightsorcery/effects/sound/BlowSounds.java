@@ -64,6 +64,31 @@ public final class BlowSounds {
         return SorcerySounds.HIT_QUICK_KICK.get();
     }
 
+    /** The hit of a heavy kick of a light style. */
+    public static SoundEvent soleOfALightStyle() {
+        return SorcerySounds.HIT_QUICK_SOLE.get();
+    }
+
+    /** The hit of a fist of a light style that has a leap or a run behind it. */
+    public static SoundEvent fistWithALeapBehindIt() {
+        return SorcerySounds.HIT_QUICK_SMASH.get();
+    }
+
+    /** The hit of the Trickster's forehead. */
+    public static SoundEvent boneOnBone() {
+        return SorcerySounds.HIT_QUICK_BONE.get();
+    }
+
+    /** The hit of a heavy style that goes down into the floor. */
+    public static SoundEvent intoTheFloor() {
+        return SorcerySounds.HIT_MASSIVE_SMASH.get();
+    }
+
+    /** The hit of Base's crossed forearms. */
+    public static SoundEvent bodyAgainstBody() {
+        return SorcerySounds.HIT_MASSIVE_RAM.get();
+    }
+
     /** The hit of Final Blow. It has its weight in it already. */
     public static SoundEvent ofAllHisPower() {
         return SorcerySounds.HIT_FINAL.get();
@@ -72,6 +97,11 @@ public final class BlowSounds {
     /** What sounds under the hit of a heavy special, whatever the style: the weight. It has no hit of its own, so it does not cover the style's. */
     public static SoundEvent weight() {
         return SorcerySounds.IMPACT_WEIGHT.get();
+    }
+
+    /** What sounds under a strong special that has no {@link #weight}. Like that one it has no hit in it. */
+    public static SoundEvent depth() {
+        return SorcerySounds.IMPACT_DEPTH.get();
     }
 
     /** Whoever the blow throws tears off. */
@@ -110,6 +140,16 @@ public final class BlowSounds {
     /** The blow of a special begins, and from now on nothing breaks it off. */
     public static SoundEvent begins(boolean heavy) {
         return (heavy ? SorcerySounds.SWING_BLOW_HEAVY : SorcerySounds.SWING_BLOW_LIGHT).get();
+    }
+
+    /** The same for a leg, which goes a longer way through the air than a fist. */
+    public static SoundEvent legBegins(boolean heavy) {
+        return (heavy ? SorcerySounds.SWING_LEG_HEAVY : SorcerySounds.SWING_LEG_LIGHT).get();
+    }
+
+    /** He comes down after a special that has lifted him. @param onHisBody and not on his feet; that sounds the same for all styles */
+    public static SoundEvent comesDown(FightingStyle style, boolean onHisBody) {
+        return (onHisBody ? SorcerySounds.LAND_BODY : isQuick(style) ? SorcerySounds.LAND_QUICK : SorcerySounds.LAND_MASSIVE).get();
     }
 
     /**

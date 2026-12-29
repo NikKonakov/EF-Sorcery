@@ -47,6 +47,11 @@ public final class FeetOnTheFloor {
         return lowestCorner(bound(pose, body, shin)).y;
     }
 
+    /** How high the beginning of this joint is above the floor, in blocks. */
+    public static float middleOf(Pose pose, Armature body, String joint) {
+        return bound(pose, body, joint).m31();
+    }
+
     private static void plant(Pose pose, Armature body, float strength, String thigh, String shin) {
         if (!pose.hasTransform(thigh) || !pose.hasTransform(shin)) {
             return;

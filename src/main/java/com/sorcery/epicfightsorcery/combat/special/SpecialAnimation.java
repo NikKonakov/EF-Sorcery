@@ -524,11 +524,11 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         return timing.strikes() > 0.0F && timing.phases().canFail();
     }
 
-    /** What is heard when its blow begins: the swing the clip names, else one by the weight of its first blow. */
+    /** What is heard when its blow begins: the swing the clip names, else one by the weight of its first blow, and by whether that is a kick. */
     SoundEvent soundOfTheBlow() {
         SpecialHit first = hits.getFirst();
         return phases[0].getProperty(AttackPhaseProperty.SWING_SOUND)
-            .orElseGet(() -> BlowSounds.begins(first.soundsHeavy()));
+            .orElseGet(() -> BlowContact.isAKick(first) ? BlowSounds.legBegins(BlowContact.tearsTheAir(first)) : BlowSounds.begins(BlowContact.tearsTheAir(first)));
     }
 
     /** Seconds in the clip at which the attack begins. */

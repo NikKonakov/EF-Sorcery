@@ -14,7 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
  * (the author: "the special with the kick sounds far too weak, like an ordinary attack, although it is quite powerful"):
  * <ol>
  *   <li>the hit: that of his style, or one of its own ({@link #own}), for each enemy;</li>
- *   <li>under a blow with weight a depth without a hit in it ({@link #lands}), once;</li>
+ *   <li>under a strong blow a low sound without a hit in it ({@link BlowContact.Under}, {@link #lands}), once;</li>
  *   <li>a gust when whoever it throws tears off ({@link #tearsOff}), once: the freeze lasts longer than the hit, and then he flew in
  *       silence.</li>
  *   <li>with Focus one sound more over its last blow ({@link #focusLands}), once. A Black Flash has its own in place of it.</li>
@@ -36,23 +36,29 @@ final class LandingSound {
 
     /** The hit of this one blow; empty = that of the style ({@link BlowSounds#hit}). */
     static Optional<SoundEvent> own(SpecialHit hit) {
-        return Optional.ofNullable(switch (hit) {
-            case BRACE_ANSWER -> BlowSounds.intoTheBelly();
-            case SIDE_SWEEP -> BlowSounds.acrossTheChest();
-            case FINAL_BLOW -> BlowSounds.ofAllHisPower();
-            case FLYING_KICK, BACK_KICK, DROPKICK -> BlowSounds.soleWithTheBodyBehindIt();
-            case CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_DOWN, CHASE_ROUND, CHASE_OFF -> BlowSounds.shinThatWhipsIn();
-            default -> null;
+        return Optional.ofNullable(switch (BlowContact.of(hit)) {
+            case OF_THE_STYLE -> null;
+            case BELLY -> BlowSounds.intoTheBelly();
+            case CHEST -> BlowSounds.acrossTheChest();
+            case ALL_HIS_POWER -> BlowSounds.ofAllHisPower();
+            case HEAVY_SOLE -> BlowSounds.soleWithTheBodyBehindIt();
+            case SHIN -> BlowSounds.shinThatWhipsIn();
+            case LIGHT_SOLE -> BlowSounds.soleOfALightStyle();
+            case LEAPING_FIST -> BlowSounds.fistWithALeapBehindIt();
+            case BONE -> BlowSounds.boneOnBone();
+            case INTO_THE_FLOOR -> BlowSounds.intoTheFloor();
+            case RAM -> BlowSounds.bodyAgainstBody();
         });
     }
 
     /** Server. The blow has taken health. */
     static void lands(SpecialCast cast, LivingEntity target, SpecialHit hit) {
-        if (hit.soundsHeavy() && hit != SpecialHit.FINAL_BLOW && !cast.weightHeard) {
+        BlowContact.Under under = BlowContact.under(hit);
+        if (under != BlowContact.Under.NOTHING && !cast.weightHeard) {
             cast.weightHeard = true;
-            boolean kick = own(hit).filter(BlowSounds.soleWithTheBodyBehindIt()::equals).isPresent();
-            target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlowSounds.weight(), target.getSoundSource(),
-                kick ? UNDER_A_KICK : 1.0F, 1.0F);
+            boolean kick = BlowContact.of(hit) == BlowContact.HEAVY_SOLE;
+            target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
+                under == BlowContact.Under.WEIGHT ? BlowSounds.weight() : BlowSounds.depth(), target.getSoundSource(), kick ? UNDER_A_KICK : 1.0F, 1.0F);
         }
         if (hit == SpecialHit.CHASE_STORM_HEEL) {
             LaterSound.play(target.level(), target.position(), BlowSounds.stoneUnderAHeel(), SoundSource.BLOCKS, STONE_FOLLOWS);

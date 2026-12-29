@@ -1079,6 +1079,76 @@ final class EffectSigns {
         "........ww..",
         "........ww..");
 
+    static final UiSign SPECIAL_HITS = sign(
+        "r...r...r...",
+        ".r..r..r....",
+        "..r.w.r.....",
+        "...www......",
+        "rrwwwwwrr...",
+        "...www......",
+        "..r.w.r..www",
+        ".r..r....w.w",
+        "r...r....w..",
+        ".........w..",
+        "........ww..",
+        "........ww..");
+
+    static final UiSign SPECIAL_DEPTH = sign(
+        "...ww.......",
+        "...ww.......",
+        "...ww.......",
+        ".wwwwww.....",
+        "..wwww......",
+        "...ww.......",
+        ".........www",
+        "uuuuuuu..w.w",
+        ".........w..",
+        ".uuuuu...w..",
+        "........ww..",
+        "..uuu...ww..");
+
+    static final UiSign LEG_SWING = sign(
+        "g.......ww..",
+        ".g.....ww...",
+        "..g...ww....",
+        "g..g.ww.....",
+        ".g..www.....",
+        "..g..ww.....",
+        "...g.ww..www",
+        ".........w.w",
+        ".........w..",
+        ".........w..",
+        "........ww..",
+        "........ww..");
+
+    static final UiSign COMES_DOWN = sign(
+        "....g.......",
+        "....g.......",
+        "..g.g.g.....",
+        "...ggg......",
+        "....g.......",
+        "............",
+        "g........www",
+        "wwwwwwww.w.w",
+        ".........w..",
+        ".........w..",
+        "........ww..",
+        "........ww..");
+
+    static final UiSign SPECIAL_VOICE = sign(
+        "....v.......",
+        "...vv.......",
+        "..vVv..ww...",
+        ".vVVv.wwww..",
+        ".vVVvvwwww..",
+        "..vVVvwwww..",
+        "...vvv.wwwww",
+        ".........w.w",
+        ".........w..",
+        ".........w..",
+        "........ww..",
+        "........ww..");
+
     static final UiSign ENERGY_WALL = sign(
         "............",
         ".vvv.vvv.vvv",
@@ -1229,6 +1299,11 @@ final class EffectSigns {
         signs.put(EffectSwitches.SPARK_TICK.shownName(), SPARK_TICK);
         signs.put(EffectSwitches.ENERGY_KEY_SOUND.shownName(), ENERGY_KEY_SOUND);
         signs.put(EffectSwitches.JUMP_LOW.shownName(), JUMP_LOW);
+        signs.put(EffectSwitches.SPECIAL_HITS.shownName(), SPECIAL_HITS);
+        signs.put(EffectSwitches.SPECIAL_DEPTH.shownName(), SPECIAL_DEPTH);
+        signs.put(EffectSwitches.LEG_SWING.shownName(), LEG_SWING);
+        signs.put(EffectSwitches.COMES_DOWN.shownName(), COMES_DOWN);
+        signs.put(EffectSwitches.SPECIAL_VOICE.shownName(), SPECIAL_VOICE);
         signs.put(EffectSwitches.ENERGY_WALL.shownName(), ENERGY_WALL);
         signs.put(EffectSwitches.KEY_FIRE.shownName(), KEY_FIRE);
         signs.put(BrawlerColour.RED.shownName(), RED_BRAWLER);

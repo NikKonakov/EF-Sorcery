@@ -101,6 +101,10 @@ public final class SpecialCast {
     /** Its Focus has been heard to go into it ({@link Strengthened#tick}), and to land with it ({@link LandingSound#focusLands}). */
     boolean focusGoesInHeard;
     boolean focusLandsHeard;
+    /** The voice of the Focus that strengthens it has been heard: some of them pay twice. */
+    boolean voiceHeard;
+    /** Whether he is in the air, for the sound as he comes down. */
+    final ComesDown comesDown = new ComesDown();
     /** The blow against the floor has happened. */
     boolean struckFloor;
     /** What this move has left at a place: waves that have left or will leave by themselves, a second blow on its way. They run on through the next special. */

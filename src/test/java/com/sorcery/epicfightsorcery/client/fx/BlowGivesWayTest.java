@@ -54,7 +54,7 @@ class BlowGivesWayTest {
     void onlyHitsGiveWayAndNotThatOfFinalBlow() throws IOException {
         List<String> giveWay = JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/epicfight_sorcery/sounds.json"))).getAsJsonObject().keySet()
             .stream().filter(name -> BlowGivesWay.isABlow(ResourceLocation.fromNamespaceAndPath("epicfight_sorcery", name))).toList();
-        assertTrue(giveWay.containsAll(List.of("hit.quick_special", "hit.massive_special", "hit.massive_kick", "impact.weight")), giveWay.toString());
+        assertTrue(giveWay.containsAll(List.of("hit.quick_special", "hit.massive_special", "hit.massive_kick", "hit.quick_sole", "hit.massive_smash", "impact.weight", "impact.depth")), giveWay.toString());
         assertTrue(giveWay.stream().noneMatch(List.of("hit.final", "set2.hit", "flash.hit", "impact.thrown", "second_impact.whole")::contains), giveWay.toString());
         assertFalse(BlowGivesWay.isABlow(ResourceLocation.fromNamespaceAndPath("epicfight", "hit.blunt")));
     }

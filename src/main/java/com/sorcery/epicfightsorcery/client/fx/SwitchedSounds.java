@@ -57,6 +57,17 @@ final class SwitchedSounds {
         added(EffectSwitches.JUMP_LOW, SorcerySounds.ENERGY_JUMP_LOW.getId());
         added(EffectSwitches.ENERGY_KEY_SOUND, SorcerySounds.ENERGY_KEY_ON.getId());
         added(EffectSwitches.ENERGY_KEY_SOUND, SorcerySounds.ENERGY_KEY_OFF.getId());
+        replaces(EffectSwitches.SPECIAL_HITS, SorcerySounds.HIT_QUICK_SOLE.getId(), SorcerySounds.HIT_QUICK_SPECIAL::getId);
+        replaces(EffectSwitches.SPECIAL_HITS, SorcerySounds.HIT_QUICK_SMASH.getId(), SorcerySounds.HIT_QUICK_SPECIAL::getId);
+        replaces(EffectSwitches.SPECIAL_HITS, SorcerySounds.HIT_QUICK_BONE.getId(), SorcerySounds.HIT_QUICK_SPECIAL::getId);
+        replaces(EffectSwitches.SPECIAL_HITS, SorcerySounds.HIT_MASSIVE_SMASH.getId(), SorcerySounds.HIT_MASSIVE_SPECIAL::getId);
+        replaces(EffectSwitches.SPECIAL_HITS, SorcerySounds.HIT_MASSIVE_RAM.getId(), SorcerySounds.HIT_MASSIVE_HEAVY::getId);
+        added(EffectSwitches.SPECIAL_DEPTH, SorcerySounds.IMPACT_DEPTH.getId());
+        replaces(EffectSwitches.LEG_SWING, SorcerySounds.SWING_LEG_LIGHT.getId(), SorcerySounds.SWING_BLOW_LIGHT::getId);
+        replaces(EffectSwitches.LEG_SWING, SorcerySounds.SWING_LEG_HEAVY.getId(), SorcerySounds.SWING_BLOW_HEAVY::getId);
+        added(EffectSwitches.COMES_DOWN, SorcerySounds.LAND_QUICK.getId());
+        added(EffectSwitches.COMES_DOWN, SorcerySounds.LAND_MASSIVE.getId());
+        added(EffectSwitches.COMES_DOWN, SorcerySounds.LAND_BODY.getId());
         // The quieter files are in the mod under these two names, which only this class plays.
         replaces(EffectSwitches.HEAVY_HITS, SorcerySounds.HIT_MASSIVE_LIGHT.getId(), () -> quieter("hit.massive_light_before"));
         replaces(EffectSwitches.HEAVY_HITS, SorcerySounds.HIT_MASSIVE_HEAVY.getId(), () -> quieter("hit.massive_heavy_before"));

@@ -19,6 +19,7 @@ Plain paths that begin with `ef-sorcery/` are in the project's working folder, n
 
 - [ ] Listen in the game: no report yet of the PR 115 sounds judged there one by one
 - [ ] Listen to the second set beside the first in the game, then keep it or drop it
+- [ ] Listen to the hits and landings of the specials: in the mod, drier or deeper
 
 Default: the second set.
 
@@ -80,6 +81,20 @@ Default: the second set.
 
 Weak sides: nobody has judged it by ear yet; it is longer and fuller than the first set, so it can tire in a long Zone; the crack of the hit comes 40 ms after the touch; for Final Blow the near silence is covered by its own hit.
 
+### The blows of the specials
+
+**One more commit gives the specials sounds of their own: 12 new sound events, and two more variants for each of the two hits most specials share.** Every special names what meets the enemy (`BlowContact`), and that decides the hit.
+
+| What is heard | When | F7 switch | Off gives |
+|---|---|---|---|
+| Two flat soles; a fist driven in deep; bone on bone; a blow that breaks the floor; two forearms | The strong specials land | Specials: own hits | The hit of the style |
+| A deep push | Under a strong special that throws nobody | Specials: depth | Silence |
+| Cloth and air, longer than a fist | A special kicks | Kicks: air | The swing of a fist |
+| Two feet, or a back | He comes down after a leap of a special, hit or miss | Specials: landing | Silence |
+| The voice of cursed energy, thrown forward; only in the first set, because "With Focus: hit" says the same in the second | The blow of a special that the Focus pays for | Specials: Focus | Silence |
+
+Not heard by anybody yet. The families, their weak sides and what stays as it was: decisions 444 and 445.
+
 Three numbers are in the server config:
 
 | Setting | Default | What it does |
@@ -135,10 +150,11 @@ In the repository, after the packages moved. Java paths start at `src/main/java/
 | Sound files and their list | `src/main/resources/assets/epicfight_sorcery/sounds/`, `sounds.json` beside it |
 | Sound events | `registry/SorcerySounds.java` |
 | Voice of energy, sounds of blows | `effects/sound/` |
+| Which special lands with which sound, and when he comes down | `combat/special/BlowContact.java`, `LandingSound.java`, `ComesDown.java` |
 | Switches | `client/fx/EffectSwitches.java`, `client/fx/SwitchedSounds.java` |
 | Moments of the two sets | `client/fx/SoundMoment.java`, `ZoneEdges.java`, `BlowGivesWay.java` |
 | Buttons in F7 | `client/testui/TestTools.java` |
-| Tests | `SoundFilesTest`, `SkillKeyHeardTest`, `SoundMomentTest`, `ZoneEdgesTest`, `BlowGivesWayTest`, `SoundGameTests` |
+| Tests | `SoundFilesTest`, `SkillKeyHeardTest`, `SoundMomentTest`, `ZoneEdgesTest`, `BlowGivesWayTest`, `BlowContactTest`, `ComesDownTest`, `SwitchedSoundsTest`, `SoundGameTests` |
 | Decisions | `docs/plan/decisions/301-400.md`, `401-500.md` |
 
 In the working folder:

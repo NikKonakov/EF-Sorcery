@@ -34,10 +34,22 @@ public final class SorcerySounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_KICK = sound("hit.massive_kick");
     /** A shin that whips in: the leaps of Folding's chase. */
     public static final DeferredHolder<SoundEvent, SoundEvent> HIT_QUICK_KICK = sound("hit.quick_kick");
+    /** The heavy kicks of the light styles: a dry slap of the sole and the shin bone behind it. Shorter and higher than the kick of the heavy styles. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_QUICK_SOLE = sound("hit.quick_sole");
+    /** A fist of the light styles with a whole leap or run behind it: the crack of the knuckles, and a body that gives way. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_QUICK_SMASH = sound("hit.quick_smash");
+    /** The Trickster's forehead: bone on bone, hardly any low end. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_QUICK_BONE = sound("hit.quick_bone");
+    /** A blow of the heavy styles from above, into the floor: the enemy has nowhere to go, so all of it goes into the stone. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_SMASH = sound("hit.massive_smash");
+    /** Base's crossed forearms and the body behind them: two bodies meet, broad and dull. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HIT_MASSIVE_RAM = sound("hit.massive_ram");
     /** Final Blow alone: a crack, the shock and a second of depth. Nothing else is as long. */
     public static final DeferredHolder<SoundEvent, SoundEvent> HIT_FINAL = sound("hit.final");
     /** Under the hit of a heavy special: depth in two pushes, and no hit in it. */
     public static final DeferredHolder<SoundEvent, SoundEvent> IMPACT_WEIGHT = sound("impact.weight");
+    /** Under a strong special that throws nobody off his feet by itself: one deep push into the ground. Kin to the weight, and shorter. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> IMPACT_DEPTH = sound("impact.depth");
     /** Whoever a heavy special throws tears off: a soft gust. */
     public static final DeferredHolder<SoundEvent, SoundEvent> IMPACT_THROWN = sound("impact.thrown");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWING_QUICK_LIGHT = sound("swing.quick_light");
@@ -67,6 +79,18 @@ public final class SorcerySounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SWING_BLOW_LIGHT = sound("swing.blow_light");
     /** The same for a blow with weight: lower and longer. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SWING_BLOW_HEAVY = sound("swing.blow_heavy");
+    /** The same moment for a leg: cloth cracks, and the air is torn over a longer way than by a fist. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING_LEG_LIGHT = sound("swing.leg_light");
+    /** The same for a kick with weight. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWING_LEG_HEAVY = sound("swing.leg_heavy");
+
+    // He comes down again after a special that has lifted him: combat/special/ComesDownSound. In the times of a clip nobody else can know it.
+    /** A light style on his feet: two dry soles, one after the other. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LAND_QUICK = sound("land.quick");
+    /** A heavy style on his feet: both at once, and grit under them. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LAND_MASSIVE = sound("land.massive");
+    /** Any style on his back or his side: cloth and a body. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LAND_BODY = sound("land.body");
 
     /** The second impact of a whole Focus: one drum with a long tail. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SECOND_IMPACT_WHOLE = sound("second_impact.whole");
@@ -147,6 +171,8 @@ public final class SorcerySounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_HOLD = sound("energy.voice_hold");
     /** It flares up, as the quick dash begins or energy goes into a stone, through an enemy or into the sweep of an Outburst. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_FLARE = sound("energy.voice_flare");
+    /** Focus goes into a special in the middle of it and makes it another one: the voice closes like a fist. It lies under the blow. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_STRIKE = sound("energy.voice_strike");
     /** A short breath under a foot, where a print of energy stays. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ENERGY_VOICE_PUFF = sound("energy.voice_puff");
     /** It bursts out: an Outburst lands, he breaks free. */

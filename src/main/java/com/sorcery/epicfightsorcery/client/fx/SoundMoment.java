@@ -15,7 +15,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 
 /**
  * The moments of a Black Flash, its Zone and a strengthened special that have a sound in the second set ("in the manner of the show"),
- * and what the first set has there: a sound of its own, or silence. This is the one place that names them, so a picture that moves its
+ * and what the first set has there: a sound of its own, or silence; and one that only the first set has. This is the one place that names them, so a picture that moves its
  * phase takes the sound along with the one line that asks for it:
  * <table>
  *   <caption>Where each is asked for</caption>
@@ -27,6 +27,8 @@ import net.neoforged.neoforge.registries.DeferredHolder;
  *   <tr><td>{@link #ZONE_BEGINS}, {@link #ZONE_ENDS}</td><td>{@link ZoneEdges}, for the player in it alone</td></tr>
  *   <tr><td>{@link #FOCUS_GOES_IN}</td><td>the server, {@code combat/special/Strengthened}</td></tr>
  *   <tr><td>{@link #FOCUS_LANDS}</td><td>the server, {@code combat/special/LandingSound}</td></tr>
+ *   <tr><td>{@link #FOCUS_STRIKES}</td><td>the server, {@code combat/special/StrengthenedForm}. Only in the first set: in the second it would say
+ *       what {@link #FOCUS_LANDS} says at the same blow</td></tr>
  * </table>
  * Whoever asks for a moment knows nothing of the two sets. {@link SwitchedSounds} asks {@link #heard} as the game is about to play it.
  */
@@ -38,7 +40,8 @@ enum SoundMoment {
     ZONE_BEGINS(EffectSwitches.ZONE_BEGINS_SOUND, null, SorcerySounds.SET2_ZONE_BEGINS),
     ZONE_ENDS(EffectSwitches.ZONE_ENDS_SOUND, null, SorcerySounds.SET2_ZONE_ENDS),
     FOCUS_GOES_IN(EffectSwitches.FOCUS_GOES_IN_SOUND, null, SorcerySounds.SET2_FOCUS_GOES_IN),
-    FOCUS_LANDS(EffectSwitches.FOCUS_LANDS_SOUND, null, SorcerySounds.SET2_FOCUS_LANDS);
+    FOCUS_LANDS(EffectSwitches.FOCUS_LANDS_SOUND, null, SorcerySounds.SET2_FOCUS_LANDS),
+    FOCUS_STRIKES(EffectSwitches.SPECIAL_VOICE, SorcerySounds.ENERGY_VOICE_STRIKE, null);
 
     private static final Map<ResourceLocation, SoundMoment> BY_SOUND = new HashMap<>();
 
@@ -52,9 +55,10 @@ enum SoundMoment {
     final ClientSwitch ownSwitch;
     /** Null where the first set is silent. */
     @Nullable private final DeferredHolder<SoundEvent, SoundEvent> first;
-    private final DeferredHolder<SoundEvent, SoundEvent> second;
+    /** Null where the second set is silent. */
+    @Nullable private final DeferredHolder<SoundEvent, SoundEvent> second;
 
-    SoundMoment(ClientSwitch ownSwitch, @Nullable DeferredHolder<SoundEvent, SoundEvent> first, DeferredHolder<SoundEvent, SoundEvent> second) {
+    SoundMoment(ClientSwitch ownSwitch, @Nullable DeferredHolder<SoundEvent, SoundEvent> first, @Nullable DeferredHolder<SoundEvent, SoundEvent> second) {
         this.ownSwitch = ownSwitch;
         this.first = first;
         this.second = second;

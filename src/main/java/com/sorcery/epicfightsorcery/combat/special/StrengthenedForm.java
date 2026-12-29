@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.effects.sound.EnergyVoice;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import java.util.List;
 import java.util.Locale;
@@ -257,6 +258,10 @@ abstract class StrengthenedForm {
     static float pays(ServerPlayer player, SpecialCast cast, float share) {
         float paid = FocusCharge.takes(player, share);
         cast.focusSpent |= paid > 0.0F;
+        if (paid > 0.0F && !cast.voiceHeard) {
+            cast.voiceHeard = true;
+            EnergyVoice.goesIntoASpecial(player);
+        }
         return paid / LatePress.times(cast);
     }
 

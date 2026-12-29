@@ -8,7 +8,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * In the second set a Black Flash begins with a moment of near silence, and the blow it comes with would sound right through it. So the hit of
- * that blow, and the weight under it, give way to the Black Flash, which has both in its own sound. It is louder for it as well: the game turns
+ * that blow, and the weight or the depth under it, give way to the Black Flash, which has both in its own sound. It is louder for it as well: the game turns
  * everything down as long as the sum is too loud for the speakers, and the three together are.
  * <p>
  * The two come from different places in the mod and in either order, so what began just before the Black Flash is stopped and what begins just
@@ -33,7 +33,7 @@ final class BlowGivesWay<S> {
     /** The hits of the mod's own blows. That of Final Blow stays: it is lower and heavier than the Black Flash itself. */
     static boolean isABlow(ResourceLocation sound) {
         String name = sound.getPath();
-        return sound.getNamespace().equals(EpicFightSorcery.MOD_ID) && (name.startsWith("hit.") && !name.equals("hit.final") || name.equals("impact.weight"));
+        return sound.getNamespace().equals(EpicFightSorcery.MOD_ID) && (name.startsWith("hit.") && !name.equals("hit.final") || name.equals("impact.weight") || name.equals("impact.depth"));
     }
 
     /** The hit of a blow is about to be played. @return whether it is left out */

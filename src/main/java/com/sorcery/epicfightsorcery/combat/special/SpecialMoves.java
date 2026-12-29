@@ -481,6 +481,7 @@ public final class SpecialMoves {
             return;
         }
         WindUpSound.tick(patch, cast, clipOf(cast).get(), time);
+        ComesDownSound.tick(patch, cast, clipOf(cast).get(), time);
         FlashCheck.tick(patch, cast, time);
         // Epic Fight empties this list when the next strike of the clip begins, so it is read every tick.
         List<LivingEntity> hit = patch.getCurrentlyActuallyHitEntities();

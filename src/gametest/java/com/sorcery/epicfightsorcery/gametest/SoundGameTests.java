@@ -39,6 +39,7 @@ import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -630,9 +631,10 @@ public final class SoundGameTests {
     private record Heard(FightingStyle style, SpecialMove move, Supplier<SoundEvent> windsUp, Supplier<SoundEvent> strikes, boolean armored) {}
 
     private static final List<Heard> WIND_UPS = List.of(
-        new Heard(FightingStyle.DIVERGENT, SpecialMove.BACK_KICK, SorcerySounds.WINDUP_LONG, SorcerySounds.SWING_BLOW_HEAVY, false),
+        new Heard(FightingStyle.DIVERGENT, SpecialMove.BACK_KICK, SorcerySounds.WINDUP_LONG, SorcerySounds.SWING_LEG_HEAVY, false),
         new Heard(FightingStyle.STEP_IN, SpecialMove.LIVER_BLOW, SorcerySounds.WINDUP_SHORT, SorcerySounds.SWING_BLOW_LIGHT, false),
         new Heard(FightingStyle.STEP_IN, SpecialMove.FINAL_BLOW, SorcerySounds.WINDUP_FINAL, SorcerySounds.SWING_BLOW_HEAVY, true),
+        new Heard(FightingStyle.BRACED, SpecialMove.HAMMER, SorcerySounds.WINDUP_SHORT, SorcerySounds.SWING_BLOW_HEAVY, false),
         new Heard(FightingStyle.BRACED, SpecialMove.SIDE_SWEEP, SorcerySounds.WINDUP_LONG, SorcerySounds.SWING_MASSIVE_SWEEP, false),
         new Heard(FightingStyle.FOLDING, SpecialMove.CHASE_HEADBUTT, SorcerySounds.WINDUP_LONG, SorcerySounds.SWING_BLOW_HEAVY, false));
 
@@ -737,6 +739,98 @@ public final class SoundGameTests {
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /** The strong specials of all styles land with what meets the enemy: a sole, a leaping fist, a forehead, a blow into the floor. */
+    @GameTest(template = "empty")
+    public static void aStrongSpecialLandsWithItsOwnContact(GameTestHelper helper) {
+        ServerPlayer player = CeGuardGameTests.testPlayer(helper, "sorcery_sound_contact");
+        ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
+        SorceryPlayers.get(player).awaken();
+        SorceryPlayers.get(player).setFightingStyle(FightingStyle.STEP_IN);
+        assertLandsWith(helper, patch, SorcerySpecials.SLIDE_KICK.get(), SorcerySounds.HIT_QUICK_SOLE);
+        assertLandsWith(helper, patch, SorcerySpecials.AIR_KICK.get(), SorcerySounds.HIT_QUICK_SOLE);
+        assertLandsWith(helper, patch, SorcerySpecials.ZONE_BLOW.get(), SorcerySounds.HIT_QUICK_SMASH);
+        assertLandsWith(helper, patch, SorcerySpecials.RISING_UPPERCUT.get(), SorcerySounds.HIT_QUICK_SMASH);
+        SorceryPlayers.get(player).setFightingStyle(FightingStyle.FOLDING);
+        assertLandsWith(helper, patch, SorcerySpecials.CHASE_STOMP.get(), SorcerySounds.HIT_QUICK_SOLE);
+        assertLandsWith(helper, patch, SorcerySpecials.CHASE_RUSH.get(), SorcerySounds.HIT_QUICK_SMASH);
+        assertLandsWith(helper, patch, SorcerySpecials.CHASE_HEADBUTT.get(), SorcerySounds.HIT_QUICK_BONE);
+        SorceryPlayers.get(player).setFightingStyle(FightingStyle.DIVERGENT);
+        assertLandsWith(helper, patch, SorcerySpecials.GUARD_CRASH.get(), SorcerySounds.HIT_MASSIVE_RAM);
+        assertLandsWith(helper, patch, SorcerySpecials.AXE_KICK.get(), SorcerySounds.HIT_MASSIVE_SMASH);
+        SorceryPlayers.get(player).setFightingStyle(FightingStyle.BRACED);
+        for (AnimationAccessor<SpecialAnimation> down : List.of(SorcerySpecials.GROUND_BLOW, SorcerySpecials.HAMMER, SorcerySpecials.ELBOW_DROP, SorcerySpecials.DROPKICK_CHASE)) {
+            assertLandsWith(helper, patch, down.get(), SorcerySounds.HIT_MASSIVE_SMASH);
+        }
+        SorceryPlayers.get(player).reset();
+        helper.succeed();
+    }
+
+    /** A strong special that throws nobody by itself has the short push under it, once for a whole crowd, and not the long weight of a throw. */
+    @GameTest(template = "empty")
+    public static void aStrongSpecialThatThrowsNobodyIsDeepOnce(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (SpecialMove move : List.of(SpecialMove.TWO_HAND_PUSH, SpecialMove.GROUND_BLOW, SpecialMove.HAMMER)) {
+            FormFight fight = new FormFight(helper, "sorcery_sound_depth", SpecialMoveGameTests.styleOf(move));
+            fight.with(EntityType.HUSK, 1.2, 0.2);
+            fight.with(EntityType.HUSK, 1.2, -0.4);
+            SorceryPlayers.get(fight.player).setFocus(0.0F);
+            List<SoundEvent> sounds = heard(() -> fight.starts(move).goesOn(60, tick -> { }));
+            long deep = times(sounds, SorcerySounds.IMPACT_DEPTH);
+            long weight = times(sounds, SorcerySounds.IMPACT_WEIGHT);
+            fight.isOver(move.id() + ": depth " + deep + " times, weight " + weight + " times",
+                deep == 1 && weight == 0 && fight.losses.stream().noneMatch(List::isEmpty), wrong);
+        }
+        FormFight.done(helper, wrong);
+    }
+
+    /** The Focus that makes a special the strengthened one is heard going in, once, also in one that pays for each of its three blows; and never without Focus. */
+    @GameTest(template = "empty")
+    public static void theFocusInASpecialIsHeardOnce(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (SpecialMove move : List.of(SpecialMove.TWO_HAND_PUSH, SpecialMove.AXE_KICK, SpecialMove.RETURN_BLOW, SpecialMove.BACK_KICK, SpecialMove.FINAL_BLOW, SpecialMove.KNEE_UP, SpecialMove.LIVER_BLOW, SpecialMove.HAMMER,
+            SpecialMove.SIDE_SWEEP, SpecialMove.GROUND_BLOW)) {
+            for (float focus : new float[] {1.0F, 0.0F}) {
+                FormFight fight = new FormFight(helper, "sorcery_sound_voice", SpecialMoveGameTests.styleOf(move));
+                fight.with(EntityType.HUSK, 1.1, 0.0);
+                fight.with(EntityType.HUSK, 1.3, 0.7);
+                SorceryPlayers.get(fight.player).setFocus(focus);
+                List<SoundEvent> sounds = heard(() -> fight.starts(move).goesOn(60, tick -> { }));
+                long voice = times(sounds, SorcerySounds.ENERGY_VOICE_STRIKE);
+                fight.isOver(move.id() + " with " + focus + " of Focus: its voice " + voice + " times", voice == (focus > 0.0F ? 1 : 0), wrong);
+            }
+        }
+        FormFight.done(helper, wrong);
+    }
+
+    /** After a leap he is heard as he comes down, on his feet or on his back, once. A blow that breaks the floor is a landing already, and who never leaves it lands nowhere. */
+    @GameTest(template = "empty")
+    public static void whoeverLeapsIsHeardAsHeComesDown(GameTestHelper helper) {
+        record Lands(SpecialMove move, List<Supplier<SoundEvent>> with) {}
+        List<String> wrong = new ArrayList<>();
+        for (Lands one : List.of(
+            new Lands(SpecialMove.FLYING_KICK, List.of(SorcerySounds.LAND_MASSIVE)),
+            new Lands(SpecialMove.DROPKICK, List.of(SorcerySounds.LAND_BODY)),
+            new Lands(SpecialMove.GROUND_BLOW, List.of()),
+            new Lands(SpecialMove.TWO_HAND_PUSH, List.of()),
+            new Lands(SpecialMove.LIVER_BLOW, List.of()))) {
+            FormFight fight = new FormFight(helper, "sorcery_sound_landing", SpecialMoveGameTests.styleOf(one.move()));
+            fight.with(EntityType.HUSK, 1.2, 0.0);
+            SorceryPlayers.get(fight.player).setFocus(0.0F);
+            List<ResourceLocation> landings = heard(() -> fight.starts(one.move()).goesOn(80, tick -> { })).stream()
+                .map(SoundEvent::getLocation).filter(sound -> sound.getPath().startsWith("land.")).toList();
+            fight.isOver(one.move().id() + " comes down with " + landings,
+                landings.equals(one.with().stream().map(sound -> sound.get().getLocation()).toList()), wrong);
+        }
+        // With his head down in the somersault he is no body on the floor: he comes down once, after it.
+        FormFight storm = new FormFight(helper, "sorcery_sound_landing", FightingStyle.FOLDING);
+        storm.with(EntityType.HUSK, 1.2, 0.0);
+        SorceryPlayers.get(storm.player).setFocus(0.0F);
+        List<ResourceLocation> landings = heard(() -> storm.goesAlong(SorcerySpecials.CHASE_STORM_HOP, () -> storm.starts(SpecialMove.CHASE_STORM), tick -> { })).stream()
+            .map(SoundEvent::getLocation).filter(sound -> sound.getPath().startsWith("land.")).toList();
+        storm.isOver("the storm of kicks comes down with " + landings, landings.equals(List.of(SorcerySounds.LAND_QUICK.get().getLocation())), wrong);
+        FormFight.done(helper, wrong);
     }
 
     private static void assertLandsWith(GameTestHelper helper, ServerPlayerPatch patch, SpecialAnimation special, Supplier<SoundEvent> wanted) {

@@ -39,6 +39,11 @@ public final class EnergyVoice {
         play(player, SorcerySounds.ENERGY_VOICE_BURST.get(), 1.0F);
     }
 
+    /** Focus goes into a special and makes it the strengthened one. It is heard before the blow it pays for, so it does not cover it. */
+    public static void goesIntoASpecial(ServerPlayer player) {
+        play(player, SorcerySounds.ENERGY_VOICE_STRIKE.get(), 1.0F);
+    }
+
     /**
      * Energy throws him off the ground in the cursed jump: the burst, and under it a deep push that tells the charge. The push is a sound of
      * its own, so that a client may leave it out and hear the burst alone, as the jump was.

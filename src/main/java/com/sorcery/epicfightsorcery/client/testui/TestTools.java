@@ -257,6 +257,8 @@ final class TestTools {
             .row("", List.of(EffectSwitches.SPECIAL_NOT_READY.button(), EffectSwitches.SPARK_TICK.button(), EffectSwitches.ENERGY_KEY_SOUND.button(), EffectSwitches.JUMP_LOW.button()))
             .row("", List.of(EffectSwitches.SOUND_SET.button(), EffectSwitches.RINGS_SOUND.button(), EffectSwitches.THROW_SOUND.button(), EffectSwitches.ZONE_BEGINS_SOUND.button()))
             .row("", List.of(EffectSwitches.ZONE_ENDS_SOUND.button(), EffectSwitches.FOCUS_GOES_IN_SOUND.button(), EffectSwitches.FOCUS_LANDS_SOUND.button()))
+            .row("", List.of(EffectSwitches.SPECIAL_HITS.button(), EffectSwitches.SPECIAL_DEPTH.button(), EffectSwitches.LEG_SWING.button()))
+            .row("", List.of(EffectSwitches.COMES_DOWN.button(), EffectSwitches.SPECIAL_VOICE.button()))
             .row("Others", List.of(EffectSwitches.CURSED_MOBS.button(), EffectSwitches.ON_THE_FLOOR.button(), EffectSwitches.PLAIN_BLOCK.button(), EffectSwitches.PLAIN_PARRY.button()))
             .row("", List.of(EffectSwitches.ENERGY_EDGE.button(), EffectSwitches.NEW_STEP.button(), EffectSwitches.DUST.button(), EffectSwitches.SMALL_OWN_WINGS.button()))
             .row("", List.of(EffectSwitches.BURNING_NAMES.button(), BrawlerColour.RED.button(), EffectSwitches.ENERGY_WALL.button(), EffectSwitches.KEY_FIRE.button(),
