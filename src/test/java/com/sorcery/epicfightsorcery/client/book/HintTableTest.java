@@ -52,11 +52,13 @@ class HintTableTest {
     @Test
     void theTablesWithFocusFitTheHint() throws IOException {
         JsonObject lang = StyleChoiceTextTest.lang();
+        int looked = 0;
         for (FightingStyle style : FightingStyle.values()) {
             for (BookMove move : MovesPage.of(style)) {
                 if (!lang.has(move.focusDescriptionKey())) {
                     continue;
                 }
+                looked++;
                 List<HintTable.Row> rows = HintTable.of("When|" + momentOf(lang, style, move) + ";" + lang.get(move.focusDescriptionKey()).getAsString()).rows();
                 assertTrue(rows.size() <= MOST_ROWS, move.id() + " has " + rows.size() + " rows");
                 assertTrue(rows.stream().noneMatch(row -> row.label().isEmpty() || row.words().isEmpty()), move.id());
@@ -65,6 +67,7 @@ class HintTableTest {
                 assertTrue(labels + HintBox.COLUMN_GAP + words <= HintBox.TEXT_WIDTH, move.id() + " with Focus is too wide");
             }
         }
+        assertTrue(looked >= FightingStyle.values().length, "only " + looked + " texts with Focus were found");
     }
 
     /** The words of the row "When", as the page has them. */

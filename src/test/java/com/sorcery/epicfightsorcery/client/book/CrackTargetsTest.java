@@ -100,7 +100,13 @@ class CrackTargetsTest {
         CrackTargets targets = new CrackTargets();
         for (int i = 0; i < 100; i++) {
             targets.next(X, Y, NAMELESS, new Random(i));
-            targets.next(new int[] {111}, new int[] {193}, 0, new Random(i));
+            Strike strike = targets.next(new int[] {111}, new int[] {193}, 0, new Random(i));
+            assertEquals(111, strike.x());
+            assertEquals(193, strike.y());
+            assertFalse(ends(strike).isEmpty());
+            // There is no other step to strike or to jump on from, so it has to be a part of the window.
+            assertFalse(strike.onwards());
+            assertTrue(ends(strike).stream().noneMatch(end -> end.kind() == Kind.STEP), "it struck a step that is not there: " + strike);
         }
     }
 }

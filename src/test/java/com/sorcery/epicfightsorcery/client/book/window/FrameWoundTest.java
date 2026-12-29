@@ -62,12 +62,15 @@ class FrameWoundTest {
     void theRopeIsWhereThePictureHasIt() throws IOException {
         try (InputStream file = FrameWoundTest.class.getResourceAsStream("/assets/epicfight_sorcery/textures/gui/book/window_style.png")) {
             BufferedImage picture = ImageIO.read(file);
-            for (int y = 50; y < 235; y++) {
-                for (int x : new int[] {9, 330}) {
+            for (int x : new int[] {9, 330}) {
+                int rope = 0;
+                for (int y = 50; y < 235; y++) {
                     if (picture.getRGB(x, y) >>> 24 != 0) {
                         assertTrue(WindowArea.onRope(x, y), "rope at " + x + ", " + y);
+                        rope++;
                     }
                 }
+                assertTrue(rope > 10, "the picture has no rope at " + x);
             }
         }
     }

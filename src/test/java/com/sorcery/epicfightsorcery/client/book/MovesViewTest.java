@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.Strengthened;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.progress.book.GuideMove;
 import com.sorcery.epicfightsorcery.progress.book.MoveOrder.Section;
@@ -71,7 +72,8 @@ class MovesViewTest {
                 if (move.flash()) {
                     assertFits(lang, move.line().nameKey(), MovesView.NAME_WIDTH);
                 }
-                if (lang.has(move.line().focusNameKey())) {
+                if (!move.isHit() && Strengthened.changes(move.special())) {
+                    assertTrue(lang.has(move.line().focusNameKey()), "no text for " + move.line().id() + " with Focus");
                     assertFits(lang, move.line().focusNameKey(), move.flash() ? MovesView.NAME_WIDTH : MovesView.TEXT_WIDTH);
                     assertFits(lang, move.line().focusShortKey(), MovesView.TEXT_WIDTH);
                 }
