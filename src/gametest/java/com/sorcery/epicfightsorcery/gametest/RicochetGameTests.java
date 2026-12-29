@@ -21,6 +21,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -86,6 +87,13 @@ public final class RicochetGameTests {
             return mob;
         }
 
+        /** One tick of the game: it keeps where the shot was before it lets it fly, and by that the skill knows one that stands. */
+        private static void aTick(Projectile shot) {
+            Ricochet.tick();
+            shot.setOldPosAndRot();
+            shot.tick();
+        }
+
         private Seen flies() {
             Projectile shot = DefenseGameTests.shot(helper, type, archer, player, 5.0);
             DefenseGameTests.looksOut(player);
@@ -96,8 +104,7 @@ public final class RicochetGameTests {
             boolean shown = DefenseGameTests.wasShown(FxMoment.SHOT_TURNS_ROUND, shownBefore) && SpecialFx.lastSent().targets().getFirst() == shot.getId();
             if (held) {
                 for (int tick = 0; tick < FLIES_FOR && shot.isAlive(); tick++) {
-                    Ricochet.tick();
-                    shot.tick();
+                    aTick(shot);
                 }
             }
             Seen seen = new Seen(clip, held, SorceryConfig.ceTuning().capacity() - SorceryPlayers.get(player).getCursedEnergy(), SorceryPlayers.get(player).getFocus(),
@@ -273,7 +280,10 @@ public final class RicochetGameTests {
         return parried;
     }
 
-    /** A skeleton's arrow stays one that nobody can pick up, and somebody else's trident is his own again when it has hit. */
+    /**
+     * A skeleton's arrow stays one that nobody can pick up. Somebody else's trident is the player's until it has hit, so that the hit counts as his, and then its
+     * owner's again.
+     */
     @GameTest(template = "empty")
     public static void whatFliesBackIsNoLoot(GameTestHelper helper) {
         for (EntityType<? extends AbstractArrow> type : List.of(EntityType.ARROW, EntityType.TRIDENT)) {
@@ -284,10 +294,11 @@ public final class RicochetGameTests {
             DefenseGameTests.impact(arrow, shot.player);
             boolean his = arrow.getOwner() == shot.player;
             for (int tick = 0; tick < FLIES_FOR && arrow.isAlive(); tick++) {
-                Ricochet.tick();
-                arrow.tick();
+                Shot.aTick(arrow);
             }
             Ricochet.tick();
+            DamageSource hit = shot.archer.getLastDamageSource();
+            boolean hisHit = hit != null && hit.getEntity() == shot.player;
             boolean givenBack = type != EntityType.TRIDENT || arrow.getOwner() == shot.archer;
             float lost = DefenseGameTests.TOUGH - shot.archer.getHealth();
             AbstractArrow.Pickup pickup = arrow.pickup;
@@ -295,8 +306,8 @@ public final class RicochetGameTests {
             shot.archer.discard();
             SkillKey.setHeld(shot.player, false);
             DefenseGameTests.leave(shot.patch);
-            helper.assertTrue(his && givenBack && lost > 0.0F && pickup == AbstractArrow.Pickup.DISALLOWED,
-                type + ": his " + his + ", the archer lost " + lost + ", given back " + givenBack + ", pickup " + pickup);
+            helper.assertTrue(his && hisHit && givenBack && lost > 0.0F && pickup == AbstractArrow.Pickup.DISALLOWED,
+                type + ": his " + his + ", the hit is his " + hisHit + ", the archer lost " + lost + ", given back " + givenBack + ", pickup " + pickup);
         }
         helper.succeed();
     }

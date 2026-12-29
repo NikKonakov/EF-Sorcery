@@ -1,8 +1,10 @@
 package com.sorcery.epicfightsorcery.energy.skills;
 
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.combat.rules.HeldStill;
 import com.sorcery.epicfightsorcery.combat.rules.HoldStun;
+import com.sorcery.epicfightsorcery.combat.rules.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.rules.Pushes;
 import com.sorcery.epicfightsorcery.combat.rules.Stuns;
 import com.sorcery.epicfightsorcery.combat.special.SpecialEffects;
@@ -15,6 +17,7 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.Util;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.FlyingMob;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -33,7 +36,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * each bounce; one throw gives one bounce. In the open, with too little energy, or when he only stumbles against the wall,
  * nothing happens and nothing is paid.
  * <p>
- * How it is noticed: a blow of the player marks whom it hurt for a short while ({@link Thrown}). In every tick of that
+ * How it is noticed: a blow of the player, or a skill of his that throws, marks whom it hurt for a short while ({@link Thrown}).
+ * An arrow, a trident and what only pricks, like thorns, mark nobody. In every tick of that
  * while the speed he goes into the tick with is remembered, and when the game then says that a wall has stopped him
  * ({@code horizontalCollision}) and that speed was a flight, he bounces. The Shoulder Shove, which stuns at a wall by itself
  * ({@code combat/special/AgainstTheWall}), asks {@link #bounces} first: with the price in the bar he comes back instead. The sweep
@@ -74,9 +78,18 @@ public final class Rebound {
 
     private static void afterHeIsHurt(LivingDamageEvent.Post event) {
         // The sweep of an Outburst marks nobody: it is the tool to get away, and a wall must not bring them back.
-        if (event.getSource().getEntity() instanceof ServerPlayer player && event.getEntity() != player && !Outburst.isSweeping(player)) {
+        if (event.getSource().getEntity() instanceof ServerPlayer player && event.getEntity() != player && !Outburst.isSweeping(player)
+                && throwsHim(event.getSource(), player)) {
             marks(player, event.getEntity());
         }
+    }
+
+    /**
+     * His fists, his weapon and his specials, the energy that comes after them, the cursed jump and the stone of the Rubble. The stone is
+     * named here although it flies: it is his skill and no shot.
+     */
+    private static boolean throwsHim(DamageSource source, ServerPlayer player) {
+        return MeleeHits.isBlowOf(source, player) || source.is(DivergentFist.DAMAGE_TYPE) || source.is(JumpAtEnemy.DAMAGE_TYPE) || source.is(Rubble.DAMAGE_TYPE);
     }
 
     /**

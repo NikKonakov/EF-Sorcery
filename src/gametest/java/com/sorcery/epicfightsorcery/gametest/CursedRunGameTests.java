@@ -265,6 +265,33 @@ public final class CursedRunGameTests {
         helper.succeed();
     }
 
+    /** Only the blow with which he breaks the run off takes the place of a Pierce: the same clip played again later is another blow. */
+    @GameTest(template = "empty")
+    public static void theSameBlowLaterIsNotOutOfTheRun(GameTestHelper helper) {
+        ServerPlayerPatch patch = runner(helper, FightingStyle.STEP_IN);
+        ServerPlayer player = patch.getOriginal();
+        SkillKey.setHeld(player, true);
+        ticks(player, untilItBegins());
+        boolean ran = CursedRun.isRunning(player);
+        strikes(patch, 0);
+        boolean first = CursedRun.isBlowOutOfIt(player);
+        strikes(patch, 1);
+        boolean next = CursedRun.isBlowOutOfIt(player);
+        strikes(patch, 0);
+        boolean again = CursedRun.isBlowOutOfIt(player);
+        leave(patch);
+        helper.assertTrue(ran && first && !next && !again,
+            "ran " + ran + ", out of the run: his first blow " + first + ", the next one " + next + ", the first clip again " + again);
+        helper.succeed();
+    }
+
+    /** The blow at this place of his combo, and one tick. */
+    private static void strikes(ServerPlayerPatch patch, int place) {
+        patch.playAnimationInstantly(patch.getHoldingItemCapability(InteractionHand.MAIN_HAND).getAutoAttackMotion(patch).get(place));
+        patch.preTick();
+        ticks(patch.getOriginal(), 1);
+    }
+
     /** A blow that hurts him, his own blow, a raised guard and standing still end it at once; right after a blow and with too little energy none begins, nor with it switched off. */
     @GameTest(template = "empty")
     public static void theFirstBlowEndsTheCursedRun(GameTestHelper helper) {

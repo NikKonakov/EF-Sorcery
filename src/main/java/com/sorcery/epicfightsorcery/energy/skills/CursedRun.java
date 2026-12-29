@@ -50,7 +50,7 @@ public final class CursedRun {
 
     private static final TriedForm FORM = new TriedForm(() -> SorceryConfig.ENERGY_SKILLS.cursedRunOn.get());
 
-    /** The clip with which he broke his run off, as long as it plays. Server thread only; whoever is gone is forgotten. */
+    /** The clip with which he broke his run off, as long as it plays ({@link #tick} forgets it then). Server thread only; whoever is gone is forgotten. */
     private static final Map<ServerPlayer, Object> BLOW_OUT_OF_IT = new WeakHashMap<>();
 
     /** Call once from the mod's set-up. */
@@ -100,6 +100,10 @@ public final class CursedRun {
 
     /** One tick of one player. Public for the GameTests, whose stand-ins do not tick. */
     public static void tick(ServerPlayer player) {
+        // The clip is over. The same clip played again later is another blow, and that one may pierce.
+        if (BLOW_OUT_OF_IT.containsKey(player) && !isBlowOutOfIt(player)) {
+            BLOW_OUT_OF_IT.remove(player);
+        }
         boolean running = isRunning(player);
         boolean keyOn = SkillKey.isOn(player);
         // Most players in most ticks: nothing runs, nothing rests and no key is down.

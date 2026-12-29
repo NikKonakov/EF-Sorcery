@@ -45,6 +45,7 @@ The list was picked by reading all rows on Dec 28, 2026. A default that nobody o
 | Pierce | [316](decisions/301-400.md) |
 | Rubble | [317](decisions/301-400.md) |
 | Ricochet | [318](decisions/301-400.md) |
+| Rebound: which blows and skills a wall answers | [425](decisions/401-500.md) |
 
 ## Sounds and looks
 

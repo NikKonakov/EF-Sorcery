@@ -201,6 +201,8 @@ public final class Ricochet {
 
     /** Server. The end of a tick, that of the touch too. Public for the GameTests, which play many ticks in one. */
     public static void tick() {
+        // Before the shots leave: in the tick in which one leaves it has not moved yet, and would look like one that stands in a wall.
+        LENT.removeIf(lent -> lent.trident().isRemoved() || !isHeld(lent.trident()) && givesBack(lent));
         for (Held held : List.copyOf(HELD)) {
             held.ticks++;
             if (held.shot.isRemoved()) {
@@ -212,7 +214,6 @@ public final class Ricochet {
                 turns(held);
             }
         }
-        LENT.removeIf(lent -> lent.trident().isRemoved() || !isHeld(lent.trident()) && givesBack(lent));
     }
 
     private static boolean givesBack(Lent lent) {

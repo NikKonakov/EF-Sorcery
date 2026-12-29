@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.defense.DefenseMove;
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.rules.OncePerSwing;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
@@ -18,15 +19,20 @@ import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.skills.BorrowedTime;
 import com.sorcery.epicfightsorcery.energy.skills.BreakFree;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.skills.JumpAtEnemy;
 import com.sorcery.epicfightsorcery.energy.skills.Pierce;
 import com.sorcery.epicfightsorcery.energy.skills.Rebound;
+import com.sorcery.epicfightsorcery.energy.skills.Rubble;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKeyPayload;
 import com.sorcery.epicfightsorcery.energy.skills.StartedSkills;
+import com.sorcery.epicfightsorcery.energy.skills.Thorns;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
+import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
+import com.sorcery.epicfightsorcery.world.entity.RubbleStone;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -36,15 +42,20 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
@@ -242,6 +253,36 @@ public final class EnergySkillGameTests {
         });
     }
 
+    /** The creditor is a player: his death pays the debt too, but not a death that his own borrowed time calls off. Both are real players and die by real damage. */
+    @GameTest(template = "empty", batch = RealEventGameTests.BATCH, timeoutTicks = 200)
+    public static void aPlayersDeathPaysTheDebtUnlessHeIsSaved(GameTestHelper helper) {
+        ServerPlayer debtor = TestPlayers.join(helper);
+        ServerPlayer creditor = TestPlayers.join(helper);
+        for (ServerPlayer player : List.of(debtor, creditor)) {
+            SorceryPlayers.get(player).awaken();
+            tries(player, EnergySkill.BORROWED_TIME);
+        }
+        helper.runAfterDelay(RealEventGameTests.SPAWN_PROTECTION_TICKS, () -> {
+            Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 1, 1));
+            for (ServerPlayer player : List.of(debtor, creditor)) {
+                SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
+            }
+            boolean owes = BorrowedTime.borrows(debtor, debtor.damageSources().playerAttack(creditor));
+            creditor.hurt(creditor.damageSources().mobAttack(husk), 1000.0F);
+            boolean saved = creditor.isAlive() && BorrowedTime.debtOf(creditor).runs();
+            boolean stillOwes = BorrowedTime.debtOf(debtor).runs();
+            // The damage of /kill, which no skill holds off.
+            creditor.hurt(creditor.damageSources().genericKill(), Float.MAX_VALUE);
+            boolean died = !creditor.isAlive();
+            boolean paid = !BorrowedTime.debtOf(debtor).runs() && debtor.getHealth() > 1.0F;
+            debtor.removeData(SorceryAttachments.DEBT);
+            husk.discard();
+            helper.assertTrue(owes && saved && stillOwes && died && paid, "owes " + owes + ", the creditor was saved " + saved + ", the debt hung on " + stillOwes
+                + ", the creditor died " + died + ", the debt was paid " + paid);
+            helper.succeed();
+        });
+    }
+
     /** Less than a second of time in the bar, nobody alive behind the blow, a fall, a shot, an explosion, a Human: the blow kills as ever and nothing runs down. */
     @GameTest(template = "empty")
     public static void onlyABlowOfSomebodyAliveGivesTime(GameTestHelper helper) {
@@ -334,6 +375,44 @@ public final class EnergySkillGameTests {
         }
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
+    }
+
+    /** Only what throws marks for the wall: his blow, the energy after it, the cursed jump and the stone. A shot, thorns and the scratch of a Pierce do not. */
+    @GameTest(template = "empty")
+    public static void onlyWhatThrowsMarksForTheWall(GameTestHelper helper) {
+        ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_rebound", FightingStyle.BRACED);
+        ServerPlayer player = patch.getOriginal();
+        SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
+        tries(player, EnergySkill.REBOUND);
+        Projectile arrow = EntityType.ARROW.create(helper.getLevel());
+        Projectile trident = EntityType.TRIDENT.create(helper.getLevel());
+        RubbleStone stone = SorceryEntities.RUBBLE_STONE.get().create(helper.getLevel());
+        record Case(String what, DamageSource source, boolean throwsHim) {}
+        List<String> wrong = new ArrayList<>();
+        for (Case one : List.of(
+                new Case("a blow", player.damageSources().playerAttack(player), true),
+                new Case("the second impact", inHisName(player, DivergentFist.DAMAGE_TYPE), true),
+                new Case("the jump at an enemy", JumpAtEnemy.source(player), true),
+                new Case("the stone", Rubble.source(stone, player), true),
+                new Case("an arrow", player.damageSources().arrow((AbstractArrow) arrow, player), false),
+                new Case("a trident", player.damageSources().trident(trident, player), false),
+                new Case("thorns of his armor", player.damageSources().thorns(player), false),
+                new Case("his skill Thorns", inHisName(player, Thorns.DAMAGE_TYPE), false),
+                new Case("the scratch of a Pierce", inHisName(player, Pierce.DAMAGE_TYPE), false))) {
+            Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 2.0);
+            CommonHooks.onLivingDamagePost(zombie, new DamageContainer(one.source(), 2.0F));
+            if (zombie.hasData(SorceryAttachments.THROWN) != one.throwsHim()) {
+                wrong.add(one.what() + (one.throwsHim() ? " did not mark him" : " marked him"));
+            }
+            zombie.discard();
+        }
+        DefenseGameTests.leave(patch);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static DamageSource inHisName(ServerPlayer player, ResourceKey<DamageType> type) {
+        return new DamageSource(player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type), player, player);
     }
 
     /** A way into a wall. @param goes the way he flew @param walls where blocks stand beside him, one block away each @param off where he has to fly then; null = he only grazes it */

@@ -60,6 +60,8 @@ public final class BorrowedTime {
     public static void register() {
         // Before everybody else who hears of a death: for them he has not died.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, BorrowedTime::beforeHeDies);
+        // After everybody else: whoever is saved from this death has not died, and his debtor still owes.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, BorrowedTime::afterSomebodyDied);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, BorrowedTime::beforeHeIsHurt);
         NeoForge.EVENT_BUS.addListener(BorrowedTime::afterABlow);
         NeoForge.EVENT_BUS.addListener(BorrowedTime::afterHisTick);
@@ -98,12 +100,14 @@ public final class BorrowedTime {
     }
 
     private static void beforeHeDies(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            if (borrows(player, event.getSource())) {
-                event.setCanceled(true);
-            }
-        } else if (!event.getEntity().level().isClientSide()) {
-            // Whoever dies may be somebody's creditor.
+        if (event.getEntity() instanceof ServerPlayer player && borrows(player, event.getSource())) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** Whoever dies, a mob or a player, may be somebody's creditor. A death that was called off does not come here. */
+    private static void afterSomebodyDied(LivingDeathEvent event) {
+        if (!event.getEntity().level().isClientSide()) {
             for (Player player : event.getEntity().level().players()) {
                 if (player instanceof ServerPlayer debtor) {
                     creditorDied(debtor, event.getEntity());
