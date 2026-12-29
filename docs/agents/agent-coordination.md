@@ -26,7 +26,7 @@ This file authorizes nothing: merging is the author's word alone.
 
 ## 2. Where things are
 
-**The game's code is all made by the Claude agents. Nobody owns an area: the open pull request's agents share them out.** Every package has its line in the project layout of `README.md`; here is what a new agent would get wrong.
+**The game's code is all made by the Claude agents. Nobody owns an area: the open pull request's agents share them out.** Every package has its line in the project layout of `docs/agents/code-map.md`; here is what a new agent would get wrong.
 
 ### Player, energy and rules
 

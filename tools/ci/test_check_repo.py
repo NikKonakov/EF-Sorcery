@@ -24,7 +24,7 @@ ASSETS = "src/main/resources/assets/%s/" % MOD
 DATA = "src/main/resources/data/%s/" % MOD
 JAVA = "src/main/java/com/sorcery/epicfightsorcery/"
 
-# The project layout as README.md draws it. The folders below docs/ are not packages.
+# The project layout as docs/agents/code-map.md draws it. The folders below docs/ are not packages.
 LAYOUT = ("```\n" + JAVA + "\n├── EpicFightSorcery.java  # entry point\n├── registry/  # items\n├── book/  # the book\n"
           "└── client/  # screens\n    └── book/  # pages\ndocs/\n└── research/  # notes\n```\n")
 
@@ -43,7 +43,8 @@ def correct_mod():
     track = {"name": "Root", "time": [0.0, 0.5], "transform": [[1.0] * 16, [1.0] * 16]}
     return {
         "gradle.properties": "modId=%s\n" % MOD,
-        "README.md": LAYOUT,
+        "README.md": "# A mod\n",
+        "docs/agents/code-map.md": LAYOUT,
         JAVA + "EpicFightSorcery.java": "package com.sorcery.epicfightsorcery;\npublic class EpicFightSorcery { }",
         "src/main/resources/pack.mcmeta": json.dumps({"pack": {"description": "test", "pack_format": 34}}),
         "src/main/resources/META-INF/neoforge.mods.toml": 'modLoader = "javafml"\n[[mods]]\nmodId = "${modId}"\n',
@@ -277,7 +278,7 @@ class CheckRepoTest(unittest.TestCase):
         self.expect_clean({JAVA + "book/Extra.java": code})
 
     def test_comment_dates_where_an_old_save_is_read(self):
-        self.expect_clean({"README.md": LAYOUT.replace("├── book/", "├── core/  # core\n│   └── data/  # data\n├── book/"),
+        self.expect_clean({"docs/agents/code-map.md": LAYOUT.replace("├── book/", "├── core/  # core\n│   └── data/  # data\n├── book/"),
                            JAVA + "core/data/SorceryData.java": "package com.sorcery.epicfightsorcery.core.data;\n// A save from before Dec 26.\nclass SorceryData { }"})
 
     def test_entity_keys(self):
@@ -334,9 +335,9 @@ class CheckRepoTest(unittest.TestCase):
         code = "package com.sorcery.epicfightsorcery.combat.fist;\nclass Extra { }"
         group = LAYOUT.replace("├── book/", "├── combat/  # the fight\n├── book/")
         self.expect("layout", 'no line for the package "combat/fist"',
-                    {"README.md": group, JAVA + "combat/fist/Extra.java": code})
+                    {"docs/agents/code-map.md": group, JAVA + "combat/fist/Extra.java": code})
         described = group.replace("├── book/", "│   └── fist/  # bare hands\n├── book/")
-        self.expect_clean({"README.md": described, JAVA + "combat/fist/Extra.java": code})
+        self.expect_clean({"docs/agents/code-map.md": described, JAVA + "combat/fist/Extra.java": code})
 
     def test_layout_a_package_below_one_with_classes_needs_none(self):
         self.expect_clean({JAVA + "book/pages/Extra.java":
@@ -344,16 +345,16 @@ class CheckRepoTest(unittest.TestCase):
 
     def test_layout_names_a_package_in_the_wrong_group(self):
         self.expect("layout", '"registry/relics", which does not exist',
-                    {"README.md": LAYOUT.replace("├── book/", "│   └── relics/  # relics\n├── book/")})
+                    {"docs/agents/code-map.md": LAYOUT.replace("├── book/", "│   └── relics/  # relics\n├── book/")})
 
     def test_layout_line_without_a_description(self):
-        self.expect("layout", 'no line for the package "book"', {"README.md": LAYOUT.replace("book/  # the book", "book/")})
+        self.expect("layout", 'no line for the package "book"', {"docs/agents/code-map.md": LAYOUT.replace("book/  # the book", "book/")})
 
     def test_layout_is_missing(self):
-        self.expect("layout", "has no project layout", {"README.md": "# A mod\n"})
+        self.expect("layout", "has no project layout", {"docs/agents/code-map.md": "# A mod\n"})
 
     def test_layout_names_a_package_that_is_gone(self):
-        self.expect("layout", '"relics", which does not exist', {"README.md": LAYOUT.replace("├── book/", "├── relics/  # relics\n├── book/")})
+        self.expect("layout", '"relics", which does not exist', {"docs/agents/code-map.md": LAYOUT.replace("├── book/", "├── relics/  # relics\n├── book/")})
 
 
 if __name__ == "__main__":

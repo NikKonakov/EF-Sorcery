@@ -752,8 +752,11 @@ def check_committed_files(repo, report):
                     break
 
 
+CODE_MAP = "docs/agents/code-map.md"
+
+
 def check_layout(repo, report):
-    """Every package of the mod has its line in the project layout of README.md, and the other way round.
+    """Every package of the mod has its line in the project layout of docs/agents/code-map.md, and the other way round.
 
     People and agents look there to see where code belongs. In the layout, a
     package is a line such as "├── registry/   # items, skills" below the path
@@ -775,9 +778,9 @@ def check_layout(repo, report):
         above = package.split("/")[:-1]
         return not any("/".join(above[:depth]) in with_classes for depth in range(1, len(above) + 1))
 
-    tree = re.search(r"^%s\n((?:(?:[├└│]|    ).*\n)+)" % re.escape(root), repo.read("README.md") or "", re.M)
+    tree = re.search(r"^%s\n((?:(?:[├└│]|    ).*\n)+)" % re.escape(root), repo.read(CODE_MAP) or "", re.M)
     if not tree:
-        report.error("README.md", 'has no project layout: a line with only "%s", then the tree of packages' % root)
+        report.error(CODE_MAP, 'has no project layout: a line with only "%s", then the tree of packages' % root)
         return
     named, above = set(), []
     for indent, name, description in re.findall(r"^((?:│   |    )*)[├└]── (\w+)/( +# *\S)?", tree.group(1), re.M):
@@ -785,9 +788,9 @@ def check_layout(repo, report):
         if description:  # Only a line with a description counts.
             named.add("/".join(above))
     for package in sorted(filter(needs_a_line, packages - named)):
-        report.error("README.md", 'the project layout has no line for the package "%s"; add one that says what it is for' % package)
+        report.error(CODE_MAP, 'the project layout has no line for the package "%s"; add one that says what it is for' % package)
     for package in sorted(named - packages):
-        report.error("README.md", 'the project layout names the package "%s", which does not exist' % package)
+        report.error(CODE_MAP, 'the project layout names the package "%s", which does not exist' % package)
 
 
 def markdown_lines(text):

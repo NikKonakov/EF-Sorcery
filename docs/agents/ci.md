@@ -68,7 +68,7 @@ Default: do not merge while a check is red, and still run "Test on your PC" befo
 | `entity-keys` | A static map or set with a player or another entity as its key. Those that do no harm are listed in `ENTITY_KEYS` at the top of `check_repo.py`, each with the reason | After a death the new player goes on with something of the dead one; in single player the game mixes up its two copies of a player |
 | `mod-metadata` | A broken `neoforge.mods.toml` or `pack.mcmeta` | The mod does not load |
 | `committed-files` | `CLAUDE.local.md`, `run/`, logs, jars, files over 5 MB, merge conflict markers, Russian text | Private or generated files in a public repository |
-| `layout` | A package of the mod with no line in the project layout of `README.md`, or a line whose package is gone | Nothing. The next person or agent looks for code in the wrong place |
+| `layout` | A package of the mod with no line in the project layout of `docs/agents/code-map.md`, or a line whose package is gone | Nothing. The next person or agent looks for code in the wrong place |
 | `links` | A link in a Markdown file whose file or heading is gone. Links to web pages are not followed | Nothing. The next person or agent does not find the document |
 
 The job also runs `tools/clean_animations.py --check`, the check that [docs/content/animations.md](../content/animations.md) asks for after every Blender export.
