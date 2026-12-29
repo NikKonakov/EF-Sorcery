@@ -31,7 +31,7 @@ Default: do not merge while a check is red, and still run "Test on your PC" befo
 |---|---|---|
 | `static-checks` | 10 s | A file points at something that does not exist, or the repository holds something it should not |
 | `build` | 30 s to 3 min | The Java code does not compile or a unit test fails |
-| `server-start` | 1 min | A dedicated server with the mod crashes, logs an error about the mod, or a GameTest fails |
+| `server-start` | 1 min | A dedicated server with the mod crashes, logs an error about the mod, a GameTest fails, or one was left out |
 | `client-start` | 5 min | A game window with the mod crashes, logs an error about the mod, or a step of its little play does not happen |
 
 `server-start` and `client-start` wait for `build`. If `build` is red, both are skipped.
@@ -172,7 +172,7 @@ public static void relicIsRegistered(GameTestHelper helper) {
 }
 ```
 
-`helper.assertTrue(condition, message)` fails the test with the message. `helper.succeed()` ends it; a test that never calls it fails after 5 seconds. `"empty"` is a 3x3x3 cube of air to run in, the file `data/epicfight_sorcery/structure/empty.nbt`.
+`helper.assertTrue(condition, message)` fails the test with the message. `helper.succeed()` ends it; a test that never calls it fails after 5 seconds. The class needs `@GameTestHolder(EpicFightSorcery.MOD_ID)`: without it the server skips every test in it, and `server-start` is red because fewer tests passed than the source has. For the same reason no test is `required = false`. `"empty"` is a 3x3x3 cube of air to run in, the file `data/epicfight_sorcery/structure/empty.nbt`.
 
 Run them on your PC with `./gradlew runGameTestServer` (`gradlew.bat runGameTestServer` on Windows). The server starts with no window, runs the tests and stops.
 
@@ -526,8 +526,8 @@ Options that are not set up, because each is the author's decision:
 | `tools/ci/check_repo.py` | The 16 rules. One function per rule, named `check_<rule>` |
 | `tools/ci/test_check_repo.py` | 66 tests that break a small fake mod, at least once per rule, and expect the rule to notice |
 | `tools/ci/test_summary.py` | Writes the unit test table on the Summary page |
-| `tools/ci/check_server_log.py` | Reads the server log: at least one GameTest ran, names each failed GameTest, no error about the mod |
-| `tools/ci/test_check_server_log.py` | 7 tests of that reader, on log lines copied from real runs |
+| `tools/ci/check_server_log.py` | Reads the server log: every GameTest of the source ran and passed, names each failed one, no error about the mod |
+| `tools/ci/test_check_server_log.py` | 11 tests of that reader, on log lines copied from real runs |
 | `tools/ci/gradle_retry.sh` | Runs Gradle again when a download server refuses the runner |
 
 **Limits**

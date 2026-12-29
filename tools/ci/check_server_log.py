@@ -2,7 +2,7 @@
 """Reads the log of the GameTest server, or of the game that plays by itself, and decides whether the run was clean.
 
 "./gradlew runGameTestServer" already fails when the server crashes or a
-GameTest fails. Two things it does not notice:
+GameTest fails. Three things it does not notice:
 
   1. The server ran no GameTest at all. Then "0 tests failed" means nothing.
      This script also names each failed GameTest with its message, so the
@@ -10,8 +10,11 @@ GameTest fails. Two things it does not notice:
   2. The server logged an error about this mod and carried on. Minecraft does
      that for most broken data files: it logs "Couldn't parse data file ..."
      and starts without the loot table, recipe or tag.
+  3. A GameTest was left out. A class without @GameTestHolder is skipped
+     without a word, and an optional test may fail. So the number of tests that
+     passed has to be the number of @GameTest in src/gametest.
 
-This script fails in both cases. Errors that do not mention this mod (other
+This script fails in all three cases. Errors that do not mention this mod (other
 mods, Minecraft itself) and warnings that do mention it are listed but do not
 fail the run.
 
@@ -27,12 +30,17 @@ import re
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # keep __pycache__ out of the repository folder
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_repo import GAMETEST_ROOT, JavaFile  # noqa: E402
+
 # What marks a log entry as being about this mod: its id or its Java package.
 OURS = ("epicfight_sorcery", "com.sorcery.")
 # A log entry starts with "[time] [thread/LEVEL]"; the lines after it (a stack trace) belong to it.
 ENTRY_START = re.compile(r"^\[[^\]]*\] \[[^\]]*/(?P<level>[A-Z]+)\]")
 TESTS_PASSED = re.compile(r"All (\d+) required tests passed")
 TESTS_FAILED = re.compile(r"(\d+) required tests failed")
+OPTIONAL_FAILED = re.compile(r"(\d+) optional tests failed")
 # The line the game logs for one failed test, as seen in a real run:
 # "throwawayfailingtest failed at -10498745, -60, -5307434! <message>".
 TEST_FAILURE = re.compile(r"\]: (\S+) failed(?: at [-\d, ]+)?! (.*)")
@@ -56,8 +64,17 @@ def read_entries(text):
     return entries
 
 
-def judge(log_text, client=False):
-    """Reads the text of the log of a server, or of a client. Returns (problems, lines of the report); no problems means clean."""
+def count_gametests(root):
+    """How many tests the source has: every @GameTest that is not in a comment or in a text."""
+    return sum(len(re.findall(r"@GameTest\b", JavaFile(str(path), path.read_text(encoding="utf-8")).code))
+               for path in (Path(root) / GAMETEST_ROOT).rglob("*.java"))
+
+
+def judge(log_text, client=False, in_source=None):
+    """Reads the text of the log of a server, or of a client. Returns (problems, lines of the report); no problems means clean.
+
+    in_source is the number of GameTests the source has; without it nobody asks whether all of them ran.
+    """
     entries = read_entries(log_text)
 
     passed = [int(m.group(1)) for _, text in entries for m in [TESTS_PASSED.search(text)] if m]
@@ -83,6 +100,13 @@ def judge(log_text, client=False):
     elif not passed or passed[-1] < 1:
         problems.append("No GameTest ran. The server stopped before the tests, or the mod has none. "
                         "Read the errors below and the output of the step above.")
+    else:
+        optional = [m.group(1) for _, text in entries for m in [OPTIONAL_FAILED.search(text)] if m]
+        if optional:
+            problems.append("%s optional GameTest(s) failed. A test here is never optional: take \"required = false\" away." % optional[-1])
+        if in_source is not None and passed[-1] != in_source:
+            problems.append("%d GameTests passed, but src/gametest has %d. The server skips a class without "
+                            "@GameTestHolder(EpicFightSorcery.MOD_ID) and says nothing." % (passed[-1], in_source))
     if ours:
         problems.append("The %s logged %d error(s) about this mod." % (side, len(ours)))
 
@@ -111,7 +135,8 @@ def main():
     if not path.is_file():
         print("::error::%s does not exist: the game did not get far enough to write a log. Read the step above." % path)
         return 1
-    problems, lines = judge(path.read_text(encoding="utf-8", errors="replace"), client)
+    in_source = count_gametests(Path(__file__).resolve().parents[2])
+    problems, lines = judge(path.read_text(encoding="utf-8", errors="replace"), client, in_source)
 
     print("\n".join(lines))
     if os.environ.get("GITHUB_ACTIONS") == "true":

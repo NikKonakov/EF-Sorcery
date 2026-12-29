@@ -4,6 +4,7 @@
 Run:  python3 tools/ci/test_check_server_log.py
 """
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -17,6 +18,10 @@ ONE_FAILED = (
     "[20Dec2026 00:53:36.406] [Server thread/ERROR] [net.minecraft.gametest.framework.LogTestReporter/]: "
     "throwawayfailingtest failed at -10498745, -60, -5307434! THROWAWAY: this GameTest fails on purpose\n"
     "[20Dec2026 00:53:36.500] [Server thread/INFO] [net.minecraft.gametest.framework.GameTestServer/]: 1 required tests failed :(\n")
+OPTIONAL_FAILED = (
+    "[28Dec2026 19:56:59.103] [Server thread/WARN] [net.minecraft.gametest.framework.LogTestReporter/]: "
+    "(optional) throwawayfailingtest failed at -4969741, -60, 14927260. THROWAWAY: this GameTest fails on purpose\n" + ALL_PASSED +
+    "[28Dec2026 19:56:59.253] [Server thread/INFO] [net.minecraft.gametest.framework.GameTestServer/]: 1 optional tests failed\n")
 FRESH_SERVER = "[19Dec2026 23:57:47.080] [main/ERROR] [net.minecraft.server.dedicated.Settings/]: Failed to load properties from file: server.properties\n"
 BROKEN_LOOT_TABLE = (
     "[20Dec2026 00:04:07.029] [Worker-Main-1/ERROR] [net.minecraft.world.level.storage.loot.LootDataType/]: Couldn't parse element "
@@ -49,6 +54,30 @@ class CheckServerLogTest(unittest.TestCase):
         problems, _ = check_server_log.judge(START + BROKEN_LOOT_TABLE + ALL_PASSED)
         self.assertEqual(["The server logged 1 error(s) about this mod."], problems)
 
+    def test_an_error_of_another_mod_is_listed_and_does_not_fail(self):
+        problems, lines = check_server_log.judge(START + BROKEN_LOOT_TABLE.replace("epicfight_sorcery", "othermod") + ALL_PASSED)
+        self.assertEqual([], problems)
+        self.assertTrue(any("1 error(s) in the log are not about this mod" in line for line in lines))
+
+    def test_a_gametest_that_was_left_out(self):
+        self.assertEqual([], check_server_log.judge(START + ALL_PASSED, in_source=2)[0])
+        problems, _ = check_server_log.judge(START + ALL_PASSED, in_source=3)
+        self.assertEqual(1, len(problems))
+        self.assertTrue(problems[0].startswith("2 GameTests passed, but src/gametest has 3."))
+
+    def test_an_optional_gametest_that_failed(self):
+        problems, _ = check_server_log.judge(START + OPTIONAL_FAILED, in_source=2)
+        self.assertEqual(1, len(problems))
+        self.assertTrue(problems[0].startswith("1 optional GameTest(s) failed."))
+
+    def test_the_gametests_of_the_source_are_counted(self):
+        source = ('@GameTestHolder("mod") class A {\n // @GameTest in a comment\n String s = "@GameTest";\n'
+                  ' @GameTest(template = "empty", batch = "alone") public static void one(H h) { }\n @GameTest\n public static void two(H h) { }\n}')
+        with tempfile.TemporaryDirectory() as folder:
+            package = Path(folder) / "src/gametest/java/com/sorcery"
+            package.mkdir(parents=True)
+            (package / "A.java").write_text(source, encoding="utf-8")
+            self.assertEqual(2, check_server_log.count_gametests(folder))
 
     def test_a_game_that_played_to_its_end(self):
         problems, lines = check_server_log.judge(CLIENT_FINISHED, client=True)
