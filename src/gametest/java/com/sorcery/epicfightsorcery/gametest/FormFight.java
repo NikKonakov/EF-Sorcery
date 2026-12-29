@@ -60,6 +60,11 @@ final class FormFight {
         SpecialSlot.settle(player);
         player.setPos(RUNWAY);
         patch.preTick();
+        // The stand-in of this name may have been left in the middle of a swing by the test before, whichever that was.
+        for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE && !patch.getEntityState().canUseSkill(); tick++) {
+            patch.preTick();
+        }
+        helper.assertTrue(patch.getEntityState().canUseSkill(), name + " is still in another move");
     }
 
     static void floor(GameTestHelper helper, Block block) {
@@ -87,8 +92,10 @@ final class FormFight {
         return mob;
     }
 
+    /** A fight in which nothing began would show nothing: whoever asks that no Focus is taken would be right for the wrong reason. */
     FormFight starts(SpecialMove move) {
         SpecialMoves.start(patch, move);
+        helper.assertTrue(SpecialMoves.moveRunning(player).isPresent(), move.id() + " does not begin");
         return this;
     }
 

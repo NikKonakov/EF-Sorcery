@@ -33,6 +33,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.IntConsumer;
 import java.util.stream.Stream;
 import net.minecraft.gametest.framework.GameTest;
@@ -208,8 +209,9 @@ public final class TricksterFormGameTests {
         alone.with(EntityType.HUSK, 4.0, 0.0);
         leapsOutOfARun(alone);
         seen[1] = plays(alone.patch, SorcerySpecials.CHASE_RUN_OVER);
+        boolean ordinary = SpecialMoves.moveRunning(alone.player).equals(Optional.of(SpecialMove.CHASE_START));
         alone.player.setSprinting(false);
-        alone.isOver("one alone, over him " + seen[1], !seen[1], wrong);
+        alone.isOver("one alone, over him " + seen[1] + ", the ordinary leap " + ordinary, !seen[1] && ordinary, wrong);
         FormFight.done(helper, wrong);
     }
 
@@ -242,9 +244,10 @@ public final class TricksterFormGameTests {
         near.with(EntityType.HUSK, 1.6, 0.0);
         looksOutOfAJump(near, 60.0F);
         seen[1] = plays(near.patch, SorcerySpecials.CHASE_STOMP_FAR);
+        boolean ordinary = plays(near.patch, SorcerySpecials.CHASE_STOMP);
         near.player.setPos(RUNWAY);
         near.player.setOnGround(true);
-        near.isOver("at his feet, far " + seen[1], !seen[1], wrong);
+        near.isOver("at his feet, far " + seen[1] + ", the ordinary stomp " + ordinary, !seen[1] && ordinary, wrong);
         FormFight.done(helper, wrong);
     }
 

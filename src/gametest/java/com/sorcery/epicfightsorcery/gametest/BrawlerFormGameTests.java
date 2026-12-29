@@ -28,6 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -482,9 +483,10 @@ public final class BrawlerFormGameTests {
         List<String> wrong = new ArrayList<>();
         for (SpecialMove move : List.of(SpecialMove.FINAL_BLOW, SpecialMove.KNEE_UP, SpecialMove.RISING_UPPERCUT, SpecialMove.LIVER_BLOW, SpecialMove.AIR_KICK)) {
             ServerPlayer player = ready(helper, "sorcery_test_brawler_nobody");
-            play(patchOf(helper, player), move, time -> { });
-            if (SorceryPlayers.get(player).getFocus() < 1.0F - CLOSE || DivergentFist.waiting(player) != 0) {
-                wrong.add(move.id() + ": Focus " + SorceryPlayers.get(player).getFocus());
+            boolean[] began = {false};
+            play(patchOf(helper, player), move, time -> began[0] |= SpecialMoves.moveRunning(player).equals(Optional.of(move)));
+            if (!began[0] || SorceryPlayers.get(player).getFocus() < 1.0F - CLOSE || DivergentFist.waiting(player) != 0) {
+                wrong.add(move.id() + ": began " + began[0] + ", Focus " + SorceryPlayers.get(player).getFocus());
             }
             leave(player);
         }
