@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules.Verdict;
 import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.core.config.BalanceProfile;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** The sentences the fight log's file gets about Divergent Fist say what a tester needs to know. */
@@ -48,6 +49,10 @@ class DivergentFistTextTest {
         // Plan decision 2.10: the style and a technique are two things, in the texts too.
         for (Verdict verdict : Verdict.values()) {
             String line = DivergentFistText.notFired(new Plan(verdict, 0.0F, 0.0F, 0.0F), StyleStep.ECHO, 0.0F);
+            assertFalse(line.toLowerCase(java.util.Locale.ROOT).contains("technique"), line);
+        }
+        for (String line : List.of(DivergentFistText.armed(StyleStep.ECHO, 0.5F, 0.5F, 20), DivergentFistText.impact("Zombie", 3.0F, 4.0F, true, false),
+                DivergentFistText.timedHit("Zombie", 3.0F, 4.0F, false), DivergentFistText.stopped("Zombie", 4.0F))) {
             assertFalse(line.toLowerCase(java.util.Locale.ROOT).contains("technique"), line);
         }
     }

@@ -498,4 +498,13 @@ class DivergentFistRulesTest {
         assertFalse(DivergentFistRules.planPart(third, 1.0F, true, false).fires());
         assertFalse(DivergentFistRules.planPart(third, 1.0F, false, true).fires());
     }
+
+    /** In the Zone a strengthened attack costs nothing: the fist is worth what the step would have paid, even with nothing in the Focus. */
+    @Test
+    void inTheZoneAFistFiresForNothingAndIsWorthThePriceOfTheStep() {
+        assertEquals(new Plan(Verdict.FIRES, 0.5F, 0.0F, 0.0F), DivergentFistRules.planFreeHit(StyleStep.ECHO, 0.0F, true, false, DEFAULTS));
+        assertEquals(new Plan(Verdict.FIRES, 0.25F, 0.7F, 0.0F), DivergentFistRules.planFreeHit(StyleStep.MASTERY, 0.7F, true, false, DEFAULTS));
+        assertEquals(new Plan(Verdict.ALREADY_FIRED, 0.0F, 0.7F, 0.0F), DivergentFistRules.planFreeHit(StyleStep.ECHO, 0.7F, true, true, DEFAULTS));
+        assertEquals(new Plan(Verdict.NO_TARGET, 0.0F, 0.7F, 0.0F), DivergentFistRules.planFreeHit(StyleStep.ECHO, 0.7F, false, false, DEFAULTS));
+    }
 }
