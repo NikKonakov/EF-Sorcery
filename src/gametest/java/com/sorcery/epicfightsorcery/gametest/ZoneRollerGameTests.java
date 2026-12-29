@@ -182,14 +182,14 @@ public final class ZoneRollerGameTests {
         FormFight.done(helper, wrong);
     }
 
-    /** A villager on the way is passed and not touched, and so is an enemy well beside it. */
+    /** A villager on the way is passed and not touched, and so is an enemy who stands beside it, still within his reach. */
     @GameTest(template = "empty")
     public static void heLeavesTheOthersAlone(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         Try one = new Try(helper).isInTheZone();
         one.fight.with(EntityType.HUSK, 6.0, 0.0);
         one.fight.with(EntityType.VILLAGER, 3.5, 0.3);
-        one.fight.with(EntityType.HUSK, 3.5, 2.2);
+        one.fight.with(EntityType.HUSK, 3.5, 1.5);
         one.runs();
         one.presses(ALL, () -> { });
         one.ends("a villager and one beside the way", one.ranToTheEnd() && one.hasHit(0) && !one.hasHit(1) && !one.hasHit(2)
@@ -279,16 +279,19 @@ public final class ZoneRollerGameTests {
             Mob behind = one.fight.with(EntityType.HUSK, -3.0, 0.0);
             one.runs();
             int[] tick = {0};
+            boolean[] staggers = {false};
             one.presses(ALL, () -> {
                 if (++tick[0] == at) {
                     one.fight.player.invulnerableTime = 0;
                     one.fight.player.hurt(one.fight.player.damageSources().mobAttack(behind), 1.0F);
-                    if (at < WIND_UP) {
+                    staggers[0] = SpecialMoveGameTests.stunsHim(one.fight.patch);
+                    if (staggers[0]) {
                         one.fight.patch.playAnimationInstantly(Animations.BIPED_HIT_LONG);
                     }
                 }
             });
-            one.ends("struck at tick " + at, at < WIND_UP ? one.runsAt == ZoneRun.NEVER && !one.hasHit(0) : one.ranToTheEnd() && one.hasHit(0), wrong);
+            one.ends("struck at tick " + at, staggers[0] == at < WIND_UP
+                && (at < WIND_UP ? one.runsAt == ZoneRun.NEVER && !one.hasHit(0) : one.ranToTheEnd() && one.hasHit(0)), wrong);
         }
         FormFight.done(helper, wrong);
     }

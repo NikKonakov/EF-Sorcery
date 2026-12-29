@@ -4,7 +4,6 @@ import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.plays;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.flash.FlashGauge;
-import com.sorcery.epicfightsorcery.combat.flash.FlashMove;
 import com.sorcery.epicfightsorcery.combat.flash.Zone;
 import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.combat.special.ZoneGlideRules;
@@ -16,7 +15,6 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
@@ -116,9 +114,7 @@ public final class ZoneGlideGameTests {
             one.fight.with(EntityType.HUSK, 7.0, 0.0);
             boolean isOne = what.equals("a second later") || what.equals("out of a hop") || what.contains("Focus");
             if (what.equals("a full Zone")) {
-                for (int more = 0; more < 10 && !Zone.isFull(one.fight.player); more++) {
-                    Zone.flashLanded(one.fight.player, Optional.of(FlashMove.FINAL_BLOW), 0.0F);
-                }
+                one.fillsTheZone();
             } else if (what.equals("out of a hop")) {
                 one.outOfAHop = true;
             } else if (what.contains("Focus")) {
@@ -146,13 +142,20 @@ public final class ZoneGlideGameTests {
     @GameTest(template = "empty")
     public static void aTapOfTheEnergyKeyInItChangesNothing(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        for (int late : new int[] {2, 14, WIND_UP + 4}) {
+        for (int[] tap : new int[][] {{2, 0}, {14, 0}, {WIND_UP + 4, 0}, {2, 1}, {14, 1}, {WIND_UP + 4, 1}}) {
+            int late = tap[0];
+            boolean isFull = tap[1] == 1;
             Try one = new Try(helper).isInTheZone();
             one.fight.with(EntityType.HUSK, 11.0, 0.0);
+            if (isFull) {
+                one.fillsTheZone();
+            }
+            int before = Zone.flashes(one.fight.player);
             one.focusAt = late;
             float focus = one.fight.focus();
             one.hasRun().presses(WIND_UP + 30, () -> { });
-            one.ends("a tap " + late + " ticks after the special", !one.slides && !one.vanishes && Math.abs(one.burstsAt - WIND_UP) <= 2 && one.flashes == 2
+            one.ends("a tap " + late + " ticks after the special, the Zone full " + isFull, !one.slides && !one.vanishes && Math.abs(one.burstsAt - WIND_UP) <= 2
+                && !one.fight.losses.getFirst().isEmpty() && one.flashes == (isFull ? before : 2)
                 && one.fight.focus() >= focus, wrong);
         }
         FormFight.done(helper, wrong);

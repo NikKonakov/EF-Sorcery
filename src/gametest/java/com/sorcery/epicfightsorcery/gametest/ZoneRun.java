@@ -58,6 +58,14 @@ abstract class ZoneRun {
         }
     }
 
+    /** Until no further Black Flash comes before it has ended. */
+    void fillsTheZone() {
+        for (int more = 0; more < 10 && !Zone.isFull(fight.player); more++) {
+            Zone.flashLanded(fight.player, Optional.of(FlashMove.FINAL_BLOW), 0.0F);
+        }
+        fight.helper.assertTrue(Zone.isFull(fight.player), "ten Black Flashes did not fill the Zone");
+    }
+
     void runs() {
         fight.player.setSprinting(true);
         for (int tick = 0; tick <= SpecialRules.SPRINT_TICKS; tick++) {

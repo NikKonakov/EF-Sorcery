@@ -4,20 +4,21 @@ import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.RUNWAY;
 import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.plays;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.flash.FlashMove;
 import com.sorcery.epicfightsorcery.combat.flash.Zone;
 import com.sorcery.epicfightsorcery.combat.special.LeapsGoOn;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.combat.special.Vanishing;
 import com.sorcery.epicfightsorcery.combat.special.ZoneShadow;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -71,7 +72,8 @@ public final class ZoneShadowGameTests {
             boolean gone = plays(fight.patch, SorcerySpecials.ZONE_SHADOW_GONE);
             goneAt = gone && goneAt == NEVER ? tick : goneAt;
             thereAgainAt = plays(fight.patch, SorcerySpecials.ZONE_SHADOW_BLOW) && thereAgainAt == NEVER ? tick : thereAgainAt;
-            leaps |= plays(fight.patch, SorcerySpecials.CHASE_RUN) || plays(fight.patch, SorcerySpecials.CHASE_RUN_OVER);
+            leaps |= plays(fight.patch, SorcerySpecials.CHASE_RUN) || plays(fight.patch, SorcerySpecials.CHASE_RUN_OVER)
+                || SpecialMoves.moveRunning(fight.player).filter(SpecialMove.CHASE_FORWARD::equals).isPresent();
             boolean unseen = gone && Vanishing.isGone(fight.patch);
             images += wasUnseen && gone && !unseen ? 1 : 0;
             wasUnseen = unseen;
@@ -154,9 +156,7 @@ public final class ZoneShadowGameTests {
         List<String> wrong = new ArrayList<>();
         Try one = new Try(helper).isInTheZone();
         one.fight.with(EntityType.HUSK, 8.0, 0.0);
-        for (int more = 0; more < 10 && !Zone.isFull(one.fight.player); more++) {
-            Zone.flashLanded(one.fight.player, Optional.of(FlashMove.FINAL_BLOW), 0.0F);
-        }
+        one.fillsTheZone();
         int before = Zone.flashes(one.fight.player);
         float focus = one.fight.focus();
         one.runs();
@@ -169,13 +169,22 @@ public final class ZoneShadowGameTests {
     @GameTest(template = "empty")
     public static void aTapOfTheEnergyKeyInItChangesNothing(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        for (int late : new int[] {2, 12}) {
+        for (int[] tap : new int[][] {{2, 0}, {12, 0}, {2, 1}, {12, 1}}) {
+            int late = tap[0];
+            boolean isFull = tap[1] == 1;
             Try one = new Try(helper).isInTheZone();
             one.fight.with(EntityType.HUSK, 12.0, 0.0);
+            if (isFull) {
+                one.fillsTheZone();
+            }
+            int before = Zone.flashes(one.fight.player);
+            float focus = one.fight.focus();
             one.focusAt = late;
             one.runs();
             one.presses(WIND_UP + GONE + THE_REST, () -> { });
-            one.ends("a tap " + late + " ticks after the special", one.cameAsItShould() && one.hasHit(0) && one.flashes == 2, wrong);
+            one.ends("a tap " + late + " ticks after the special, the Zone full " + isFull, one.cameAsItShould() && one.hasHit(0)
+                && one.flashes == (isFull ? before : 2)
+                && one.fight.focus() >= focus, wrong);
         }
         FormFight.done(helper, wrong);
     }
@@ -222,7 +231,7 @@ public final class ZoneShadowGameTests {
         FormFight.done(helper, wrong);
     }
 
-    /** It is a whole move: when it kills and the energy key was tapped in the stance, no leap at somebody else follows by itself. */
+    /** It is a whole move: when it kills and the energy key is down from the stance on, no leap at somebody else follows by itself. */
     @GameTest(template = "empty")
     public static void noLeapFollowsByItself(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -230,9 +239,14 @@ public final class ZoneShadowGameTests {
         LeapsGoOn.switchForTest(one.fight.player, true);
         one.fight.with(EntityType.HUSK, 8.0, 0.0).setHealth(1.0F);
         one.fight.with(EntityType.HUSK, 11.0, 0.5);
-        one.focusAt = WIND_UP - 5;
+        int[] tick = {0};
         one.runs();
-        one.presses(WIND_UP + GONE + THE_REST, () -> { });
+        // Long enough for a leap: it could follow only once he is free again.
+        one.presses(WIND_UP + GONE + THE_REST + 20, () -> {
+            if (++tick[0] == WIND_UP - 5) {
+                FocusCharge.setKeyHeld(one.fight.player, true);
+            }
+        });
         LeapsGoOn.switchForTest(one.fight.player, false);
         one.ends("it kills", one.cameAsItShould() && one.hasHit(0) && !one.hasHit(1), wrong);
         FormFight.done(helper, wrong);
@@ -291,7 +305,7 @@ public final class ZoneShadowGameTests {
         FormFight.done(helper, wrong);
     }
 
-    /** The Zone gives nothing for a stance that is broken off, and nothing gets at him once he is gone. */
+    /** The Zone gives nothing for a stance that is broken off. */
     @GameTest(template = "empty")
     public static void inTheStanceABlowBreaksHimOff(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
