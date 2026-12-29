@@ -1366,6 +1366,10 @@ public final class TechniqueGameTests {
                 "after the switch to Canon the impact took " + lostInCanon + " health, in Balanced " + lostInBalanced);
             helper.assertTrue(SorceryConfig.ceTuning().gainPerDamageDealt() > balancedGain,
                 "the cursed energy for a hit did not grow with the profile");
+            BalanceProfile.Numbers canon = SorceryConfig.BALANCE.profileNumbers(BalanceProfile.CANON);
+            helper.assertTrue(SorceryConfig.ceTuning().gainPerDamageDealt() == canon.ceGainOnHitDealt()
+                    && SorceryConfig.ceTuning().gainPerDamageTaken() == canon.ceGainOnHitTaken(),
+                "a dealt and a taken blow do not give what the profile says for each of them: " + SorceryConfig.ceTuning());
         } finally {
             SorceryConfig.BALANCE.useProfile(before);
             SorceryConfig.BALANCE.saveProfile();
