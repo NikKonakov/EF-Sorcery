@@ -125,6 +125,20 @@ final class EffectSigns {
         "..gwwwwwwg..",
         "...gggggg...");
 
+    static final UiSign TIMED_FIRE = sign(
+        "............",
+        "......bbb...",
+        "....bbbb....",
+        "..ggbccbbbb.",
+        "..gbccccb...",
+        "bbbcwwwccbbb",
+        "bbbcwwwccbbb",
+        "..gbccccb...",
+        "..ggbccbbbb.",
+        "....bbbb....",
+        "......bbb...",
+        "............");
+
     static final UiSign DODGE = sign(
         "....www.....",
         "....w.w.....",
@@ -1148,6 +1162,7 @@ final class EffectSigns {
         signs.put(EffectSwitches.AURA_IN_MOVES.shownName(), AURA_IN_MOVES);
         signs.put(EffectSwitches.TORN_MOBS.shownName(), TORN_MOBS);
         signs.put(EffectSwitches.TIMED_HIT.shownName(), TIMED_HIT);
+        signs.put(EffectSwitches.TIMED_FIRE.shownName(), TIMED_FIRE);
         signs.put(EffectSwitches.DODGE.shownName(), DODGE);
         signs.put(EffectSwitches.DODGE_SOUND.shownName(), DODGE_SOUND);
         signs.put(EffectSwitches.CURSED_MOBS.shownName(), CURSED_MOBS);

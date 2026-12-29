@@ -189,7 +189,7 @@ That the tree comes first is decided. The order of the other six is proposed.
 | A struck player has no energy skills and no Focus for 5 s; every further flash starts the 5 s anew. Mobs keep today's mark | Two moves can keep a player without energy for about half a minute | Decided |
 | Zone on the screen: black lightning at the edge | | Built |
 | Time of the Zone on the body: four looks to choose | Rings on the arms are harder to count | Built |
-| Timed hit: flame goes through the enemy, in place of the glass | | Decided |
+| Timed hit: flame goes through the enemy, in place of the glass | Seen from the front it hides the enemy for about a third of a second | Built |
 | A finish that opens only in the Zone | | Concept, not planned |
 
 ## 11. Interface, effects, sounds, settings

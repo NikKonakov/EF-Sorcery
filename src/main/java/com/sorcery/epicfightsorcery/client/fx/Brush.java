@@ -99,6 +99,16 @@ final class Brush {
         return place.subtract(ahead.scale(blocks));
     }
 
+    /** Where the picture is looked at from. */
+    Vec3 eye() {
+        return eye;
+    }
+
+    /** Into the picture, one block long. */
+    Vec3 ahead() {
+        return ahead;
+    }
+
     /** To the right of the picture, one block long. */
     Vec3 right() {
         return right;

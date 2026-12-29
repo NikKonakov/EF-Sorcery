@@ -13,18 +13,18 @@ As of: December 29, 2026. PR 115 read at `531dd9ef` (one commit after `16000ff7`
 
 ## 1. Start here
 
-**All effects that were coded are in PR 115. No change is only local. Five looks were drawn and taken; the ordinary Black Flash and the Zone, on the screen and on the body, are coded since.**
+**All effects that were coded are in PR 115. No change is only local. Five looks were drawn and taken, and four are coded since: the ordinary Black Flash, the Zone on the screen, the Zone on the body and the timed hit. The finishing Black Flash has no code yet.**
 
 | State | What |
 |---|---|
 | `main` | None of the effects on this page. They come with PR 115 |
 | PR 115 | Hits, fire, aura, energy skills, Black Flash, Zone, screen edge, blocks and parries, torn mobs |
 | Local only | Nothing |
-| Design only | Timed hit, ordinary and finishing Black Flash |
+| Design only | Ordinary and finishing Black Flash |
 
 - **Weak:** the work of December 28 has no word from the author's own play yet
 - [ ] Next (default): the author plays PR 115
-- [ ] The other three looks are coded when the branch of the next PR stands
+- [ ] The other two looks are coded when the branch of the next PR stands
 
 ## 2. In PR 115
 
@@ -39,7 +39,7 @@ As of: December 29, 2026. PR 115 read at `531dd9ef` (one commit after `16000ff7`
 | **Energy skills** | Outburst, Thorns, Breaking free, Redirect, Rebound, Borrowed time, Pierce, Ricochet, Rubble, each with a shape of its own | one class for each |
 | **Cursed movement** | Violet legs in the dash, legs that fill with the jump's charge, lit soles, a sign for the jump at an enemy | `QuickLegsLook`, `ChargedLegs`, `AirPush`, `AimedJumpLook` |
 | **Guard** | A wall of energy, a plain block, a plain parry, broken pieces | `EnergyWall`, `BlockedBlow`, `ParriedBlow` |
-| **Timed hit** | A lock closes round the fist and its glass breaks | `TimedHitPicture` |
+| **Timed hit** | Blue fire goes through the enemy and stands out of his back while the fighters are held, then it tears away behind him. For the one who strikes it opens round the enemy like a crown; at a wall it spreads over the stone. F7 "Timed hit: fire" off brings back the lock whose glass breaks | `TimedHitFire`, `TimedHitPicture` |
 | **Perfect dodge, vanishing** | A white figure that stays; an afterimage that falls apart | `DodgeCast`, `Afterimage` |
 | **Black Flash** | Sparks and hard pictures before it, dark picture, a star and bolts straight through the enemy and back, late rings, a trail behind everyone who is thrown, broken floor. A blow that throws nobody sends its bolts into the ground | `BlackFlashPicture`, `FlashThrough`, `BlackFlashView`, `BlackFlashTrail`, `BlackFlashSparks`; numbers in `FlashLook`, times in `combat/flash/FlashPhases` |
 | **Impact frames** | One strong blow of each style shows a hard picture in two tones round the touch, for 0.07 s: Flying Kick, Final Blow, Dropkick, Headbutt | `ImpactFrame`, `FrameBlow` |
@@ -68,11 +68,10 @@ As of: December 29, 2026. PR 115 read at `531dd9ef` (one commit after `16000ff7`
 
 ## 4. Design only
 
-**All of them are taken by the author. The pictures named here are drawings, not pictures from the game. The ordinary Black Flash and the Zone are built (rows 446 and 448 of the decisions).**
+**Both are taken by the author. The pictures named here are drawings, not pictures from the game. The ordinary Black Flash is built (row 446 of the decisions).**
 
 | Look | What it is | Known weak sides | Film or sheet |
 |---|---|---|---|
-| **Timed hit** | Blue fire goes straight through the enemy. The glass may stay as a second choice | Stands in a wall behind him; in first person he hides most of it | `ef-sorcery/vfx/effects/timed-hit-without-glass/timed-hit-in-motion-ru.gif` |
 | **Ordinary Black Flash, built** | Bolts go through the enemy, a part comes back to the player, a trail follows everyone who is thrown | From behind the trail is hardly seen | `ef-sorcery/vfx/effects/black-flash-finisher/ordinary-flash-2-through-and-back-ru.gif` |
 | **Finishing Black Flash** | Bolts grow without a break, break through once, five rings, a throw of 20 blocks, bolts from the trail into the ground | Just before the breakthrough the bolts nearly hide the enemy, at night they fill the screen; a third hard picture | `ef-sorcery/vfx/effects/black-flash-finisher/finishing-flash-3-through-and-back-ru.gif` |
 

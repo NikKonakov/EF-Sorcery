@@ -180,7 +180,7 @@ Directions change a special: none, left or right, back, sneak (section 10 to 13)
 | Second impact | 1.0 s after the punch, stuns 0.8 s | Built |
 | Second impact, damage | The second impacts of one full Focus deal 6, 9, 10 and 12 points of damage at Lag, Echo, Rhythm and Mastery, shared between its 1, 2, 3 and 4 blows. So a higher step gives more blows and more damage in all, but less per blow | Built |
 | Timed hit | Energy key within 0.15 s of the fist landing: the energy lands at once, damage times 1.5, no stun | Built |
-| Timed hit, look | Glass that cracks | Built. Next: "flame through" |
+| Timed hit, look | Blue fire goes through the enemy and out behind him; the glass that cracks is the second choice (F7) | Built |
 | A weapon with energy | A small bonus and extra wear; no technique | Built |
 | A plain punch | The stage changes what it is worth, and specials grow with it. Five numbers, all 1.0 at first; tuned at the balance stage | Next |
 
