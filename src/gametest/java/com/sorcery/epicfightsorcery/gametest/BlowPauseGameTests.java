@@ -579,7 +579,9 @@ public final class BlowPauseGameTests {
                     boolean early = key.requestCasting(patch, held);
                     playUntilHeIsFree(helper, patch, hit);
                     boolean cast = key.requestCasting(patch, held);
-                    if (early || !cast || plays(patch, hit)) {
+                    // No hit has landed, so this is the special from standing, and at Lag Base has none.
+                    boolean hasOne = style != FightingStyle.DIVERGENT || step.isAtLeast(StyleStep.ECHO);
+                    if (early || cast != hasOne || plays(patch, hit) == hasOne) {
                         wrong.add(hit.registryName().getPath() + " at " + step + ": in the middle of the hit " + early + ", in the pause " + cast
                             + ", now plays " + playing(patch).getRealAnimation().registryName());
                     }

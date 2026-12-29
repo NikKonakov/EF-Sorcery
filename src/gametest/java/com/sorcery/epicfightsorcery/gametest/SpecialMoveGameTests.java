@@ -166,6 +166,9 @@ public final class SpecialMoveGameTests {
         TestPlayers.ordinaryPlay(player);
         data.reset();
         data.awaken();
+        TestPlayers.hasHisSkills(player);
+        // At Lag, Base has three of its specials. That has tests of its own (SkillTreeGameTests).
+        data.setStyleStep(StyleStep.ECHO);
         data.setFightingStyle(style);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);

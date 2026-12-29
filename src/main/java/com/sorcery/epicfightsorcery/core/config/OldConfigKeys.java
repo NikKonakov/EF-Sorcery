@@ -39,6 +39,10 @@ public final class OldConfigKeys {
     private static final List<String> CLOSED_BEFORE = List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend",
         "epicfight:emergency_escape");
 
+    /** Off in every file from before the skill tree, because every Sorcerer had them without asking. Now a player chooses them, so they are there to be chosen. */
+    private static final List<String> OFF_BEFORE_THE_TREE = List.of("energySkills.rebound.reboundOn", "energySkills.borrowedTime.borrowedTimeOn",
+        "energySkills.redirect.redirectOn");
+
     /** The place of a damage number until Dec 25, and what it is now. */
     static Map<String, DamageKey> places() {
         Map<String, DamageKey> places = new LinkedHashMap<>();
@@ -117,6 +121,15 @@ public final class OldConfigKeys {
         if (CLOSED_BEFORE.equals(file.get(CLOSED_SKILLS))) {
             file.set(CLOSED_SKILLS, List.copyOf(SorceryConfig.GUARD.skillsForbidden.getDefault()));
             moved++;
+        }
+        // A file with the section of the tree is a newer one: a "false" there was meant.
+        if (!file.contains("tree")) {
+            for (String skill : OFF_BEFORE_THE_TREE) {
+                if (Boolean.FALSE.equals(file.get(skill))) {
+                    file.set(skill, true);
+                    moved++;
+                }
+            }
         }
         return moved;
     }

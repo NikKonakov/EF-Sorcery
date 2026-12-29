@@ -27,6 +27,7 @@ As of: December 29, 2026. PR 115 read at `57f99f33`.
 | **Styles side by side** | Triangle of damage, reach and enemies | `main`, `client/book/StylesView`, `progress/book/StyleStrengths` |
 | **Style choice at Rhythm** | Free the first time, one Cursed Relic for each change | `main`, `combat/fist/StyleChoice` |
 | **Trials page** | A tree of goals that grows | `main`, `client/book/GoalTreeView` |
+| **Skill tree** | In place of the Trials page for a Sorcerer: three branches, five tiers, a draft with Confirm and Undo | #117, `client/book/TreeView` |
 | **Hints of the future** | Lightning from "???" that cracks the frame for a moment | `main`, `client/book/window/BlackCrack` |
 | **Fewer words** | Hints lost two thirds of their text, lines of numbers over the hotbar are gone | `main` |
 

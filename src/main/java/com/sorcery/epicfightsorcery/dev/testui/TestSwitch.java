@@ -17,12 +17,8 @@ import com.sorcery.epicfightsorcery.combat.special.ZoneForm;
 import com.sorcery.epicfightsorcery.combat.weapon.StyleWithWeapon;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
-import com.sorcery.epicfightsorcery.energy.skills.AirPushes;
 import com.sorcery.epicfightsorcery.energy.skills.CursedJumpFall;
-import com.sorcery.epicfightsorcery.energy.skills.CursedRun;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
-import com.sorcery.epicfightsorcery.energy.skills.JumpAtEnemy;
-import com.sorcery.epicfightsorcery.energy.skills.QuickLegs;
 import com.sorcery.epicfightsorcery.energy.skills.Rebound;
 import com.sorcery.epicfightsorcery.energy.skills.Rubble;
 import com.sorcery.epicfightsorcery.energy.skills.StartedSkills;
@@ -31,6 +27,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import com.sorcery.epicfightsorcery.progress.tree.SkillTreeChanges;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -46,6 +43,9 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public enum TestSwitch {
 
+    /** All skills of the skill tree, more than his points allow. It writes his saved tree, so it stays when test mode goes off and is not pressed again at the next login. */
+    WHOLE_TREE("tree", "Whole skill tree", "On: every skill of the skill tree that is built. Off: the tree is empty and the first reshuffle is free",
+        SkillTreeChanges::hasTheWhole, SkillTreeChanges::turnTheWhole, player -> false),
     /** The book shows the goal of every step of the style ladder (plan decision 4.8). A normal client is told the next goal only. */
     ALL_GOALS("goals", "Every goal in the book", "The book shows the goal of every step of the style",
         player -> player.getData(SorceryAttachments.SHOW_ALL_STYLE_GOALS), player -> {
@@ -68,21 +68,17 @@ public enum TestSwitch {
     NO_COOLDOWNS("cooldowns", "No cooldowns", "Nothing has to wait: specials, dash, dodges and the skills of cursed energy are ready again at once. Stamina and energy are the row Endless",
         SpecialCooldowns::isOffForTest, SpecialCooldowns::toggleForTest),
     ENDLESS_FOOD("food", Endless.Meter.FOOD, "You never get hungry. A full stomach also heals you quickly, as always"),
-    /** The Rebound, which is off in the game until a player can choose his skills ({@code energy/skills/SkillTrials}). */
-    REBOUND("rebound", EnergySkill.REBOUND, "A wall sends back whom your blow threw, for cursed energy. Off in the game until skills can be chosen"),
-    /** Borrowed time, off in the game for the same reason. */
+    // A skill switched here is given or taken in spite of the skill tree ({@code energy/skills/SkillTrials}), until the switch is pressed again.
+    REBOUND("rebound", EnergySkill.REBOUND, "A wall sends back whom your blow threw, for cursed energy. Without the switch it is a skill of the tree"),
     BORROWED_TIME("borrowed", EnergySkill.BORROWED_TIME,
-        "A blow that would kill you leaves you a moment to earn your life back. Off in the game until skills can be chosen"),
-    // The skills of the skill key. Every Sorcerer has them but the Redirect, and a tester takes one away to feel the fight without it.
+        "A blow that would kill you leaves you a moment to earn your life back. Without the switch it is a skill of the tree"),
     OUTBURST("outburst", EnergySkill.OUTBURST, "With the skill key the Zone out of the block reaches further, and everybody falls"),
     THORNS("thorns", EnergySkill.THORNS, "With the skill key a blow you block or parry gives a part of itself back to whoever struck"),
     BREAK_FREE("free", EnergySkill.BREAK_FREE, "The dodge key in a stun or on the floor puts you back into the fight, for cursed energy"),
-    QUICK_LEGS("legs", EnergySkill.QUICK_LEGS, "With the skill key a dash goes farther and is over sooner"),
-    QUICK_DODGES("quickdodge", "Cursed dodges", "With the skill key a dodge to the left or right, straight or forward and aside, is over sooner, so you can strike back sooner",
-        QuickLegs::hasQuickDodges, QuickLegs::turnDodgesForTest, QuickLegs::areDodgesTurnedForTest),
-    CURSED_RUN("sprint", "Cursed sprint", "Run and hold the skill key for a moment: you are faster for sixteen blocks. Key and dodge key right after it are the cursed dash instead",
-        CursedRun::isOn, CursedRun::turnForTest, CursedRun::isTurnedForTest),
-    REDIRECT("redirect", EnergySkill.REDIRECT, "With the skill key a parry leads the blow into the enemy beside the attacker. An idea that is kept, off in the game"),
+    QUICK_LEGS("legs", EnergySkill.CURSED_DASH_FORWARD, "With the skill key a dash goes farther and is over sooner"),
+    QUICK_DODGES("quickdodge", EnergySkill.CURSED_SIDE_DODGES, "With the skill key a dodge to the left or right, straight or forward and aside, is over sooner, so you can strike back sooner"),
+    CURSED_RUN("sprint", EnergySkill.CURSED_SPRINT, "Run and hold the skill key for a moment: you are faster for sixteen blocks. Key and dodge key right after it are the cursed dash instead"),
+    REDIRECT("redirect", EnergySkill.REDIRECT, "With the skill key a parry leads the blow into the enemy beside the attacker. In the tree a variation of the Ricochet"),
     TIMED_HIT("timed", "Timed hit", "On the step Mastery a tap of the energy key as the fist lands puts the energy in at once",
         player -> !TimedHit.isOffForTest(player), TimedHit::toggleForTest, TimedHit::isOffForTest),
     BLACK_FLASH("flash", "Black Flash", "On the step Black Flash good fighting fills the gauge, and with a full one certain specials are a Black Flash",
@@ -103,8 +99,7 @@ public enum TestSwitch {
     PIERCE("pierce", EnergySkill.PIERCE, "With the skill key an ordinary attack also scratches the enemies beside the one it hits"),
     RUBBLE("rubble", EnergySkill.RUBBLE, "With the skill key the special from standing tears a stone out of the ground and throws it. Not for the Trickster"),
     CURSED_JUMP("jump", EnergySkill.CURSED_JUMP, "With the skill key hold the jump key: you charge, and jump high when you let go. A tap is the plain jump"),
-    RUBBLE_CHUNK("chunk", "The big chunk", "The Rubble is its strengthened form, a chunk of two by two blocks. Off: one block",
-        Rubble::isChunkForTest, Rubble::toggleChunkForTest),
+    RUBBLE_CHUNK("chunk", EnergySkill.RUBBLE_CHUNK, "The Rubble is its strengthened form, a chunk of two by two blocks. Off: one block"),
     RICOCHET("ricochet", EnergySkill.RICOCHET, "With the skill key a parried arrow flies into the nearest enemy"),
     ANSWER_STANCE("stance", "Answer stance", "Sneaking and with the special key Base waits for a blow, stops it and answers it. Off: the key gives what it gives without sneaking",
         player -> !AnswerStance.isOffForTest(player), AnswerStance::toggleForTest, AnswerStance::isOffForTest),
@@ -120,12 +115,10 @@ public enum TestSwitch {
         player -> !ZoneForm.isOffForTest(player), ZoneForm::toggleForTest, ZoneForm::isOffForTest),
     ZONE_WAITS("glidezone", "Zone waits in the stance", "While he charges for his Zone special, that loses no time. A stance that is broken off gives nothing. Off: the time runs",
         player -> !ZoneForm.doesTheClockRunForTest(player), ZoneForm::toggleClockForTest, ZoneForm::doesTheClockRunForTest),
-    AIR_PUSHES("airpushes", "Air pushes", "In the air, after a jump of your own, the jump key with the skill key pushes you off the air, after a cursed jump the jump key alone: once with each leg. A blow that hurts takes them. Off: one jump is one jump",
-        AirPushes::isOn, AirPushes::turnForTest, AirPushes::isTurnedForTest),
+    AIR_PUSHES("airpushes", EnergySkill.AIR_PUSHES, "In the air, after a jump of your own, the jump key with the skill key pushes you off the air, after a cursed jump the jump key alone: once with each leg. A blow that hurts takes them. Off: one jump is one jump"),
     PUSH_STOPS_FALL("pushfall", "Push stops a fall", "On: a push off the air takes away the fall before it. Off, as in the game: the blocks below the place you jumped from still hurt",
         CursedJumpFall::isStoppedByAPush, CursedJumpFall::turnPushForTest, CursedJumpFall::isPushTurnedForTest),
-    JUMP_AT_ENEMY("jumpatenemy", "Jump at an enemy", "With an enemy above you at the crosshair the cursed jump takes you to him, and you strike once. Off: it only takes you up",
-        JumpAtEnemy::isOn, JumpAtEnemy::turnForTest, JumpAtEnemy::isTurnedForTest),
+    JUMP_AT_ENEMY("jumpatenemy", EnergySkill.JUMP_AT_ENEMY, "With an enemy above you at the crosshair the cursed jump takes you to him, and you strike once. Off: it only takes you up"),
     STANCE_IN_FIGHT("fightstance", "Stance in a fight", "He gets into his stance each time you enter battle mode, also in the middle of a fight, where it gives and costs nothing. Off: in a fight only when it has Focus to give",
         player -> !FocusCharge.isStanceHiddenInAFightForTest(player), FocusCharge::toggleStanceInAFightForTest, FocusCharge::isStanceHiddenInAFightForTest),
     /** The sweep out of the block, which the config calls "zone" too. */

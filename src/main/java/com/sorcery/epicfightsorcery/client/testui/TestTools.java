@@ -124,6 +124,8 @@ final class TestTools {
                 command("Shoots", "A dummy that never dies and shoots arrows straight ahead (how often: Config, Dummy shot pace). It faces you: step aside", "dummy shooter", () -> false),
                 command("Remove", "Takes the dummies near you away", "dummy remove", () -> false)))
             .tab("skills", "Skills")
+            .row("Skill tree", List.of(
+                forSorcerers(serverSwitch("Whole tree", TestSwitch.WHOLE_TREE))))
             .row("Skill key", List.of(
                 forSorcerers(serverSwitch("Outburst", TestSwitch.OUTBURST)),
                 forSorcerers(serverSwitch("Thorns", TestSwitch.THORNS)),

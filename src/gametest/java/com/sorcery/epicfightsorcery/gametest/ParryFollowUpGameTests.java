@@ -327,7 +327,7 @@ public final class ParryFollowUpGameTests {
     /** The key is the counter until its time is over or he dodges. Then it gives the special again. The pool is empty, so this is also the parry that filled nothing. */
     @GameTest(template = "empty")
     public static void theCounterLeavesTheSpecialKeyAgain(GameTestHelper helper) {
-        ServerPlayer player = sorcerer(helper, "sorcery_parry_closes", FightingStyle.DIVERGENT, StyleStep.LAG);
+        ServerPlayer player = sorcerer(helper, "sorcery_parry_closes", FightingStyle.DIVERGENT, StyleStep.ECHO);
         ServerPlayerPatch patch = CeGuardGameTests.patchOf(helper, player);
         SorceryPlayers.get(player).setCursedEnergy(0.0F);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));

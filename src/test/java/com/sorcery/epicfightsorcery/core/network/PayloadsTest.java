@@ -64,6 +64,10 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import com.sorcery.epicfightsorcery.progress.tree.SkillNode;
+import com.sorcery.epicfightsorcery.progress.tree.SkillTree;
+import com.sorcery.epicfightsorcery.progress.tree.SkillVariation;
+import com.sorcery.epicfightsorcery.progress.tree.network.ConfirmTreePayload;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -122,13 +126,14 @@ class PayloadsTest {
         new Sent<>(new GuardPressPayload(true), GuardPressPayload.STREAM_CODEC),
         new Sent<>(new BreakFreePayload(true, 91.5F, -45.25F), BreakFreePayload.STREAM_CODEC),
         new Sent<>(new CooldownsPayload(Map.of(Cooldown.BREAK_FREE, new DefenseState.Rest(9_000_000_040L, 9_000_000_640L), Cooldown.CURSED_SPRINT, new DefenseState.Rest(7L, 167L)),
-            Set.of(EnergySkill.BORROWED_TIME, EnergySkill.CURSED_JUMP), true), CooldownsPayload.STREAM_CODEC),
+            Set.of(EnergySkill.BORROWED_TIME, EnergySkill.CURSED_JUMP)), CooldownsPayload.STREAM_CODEC),
         new Sent<>(CooldownsPayload.NOTHING, CooldownsPayload.STREAM_CODEC),
         new Sent<>(new SkillKeyPayload(true), SkillKeyPayload.STREAM_CODEC),
         new Sent<>(new CursedJumpPayload(CursedJumpPayload.Keys.IN_THE_AIR, 1.0F, -0.7F), CursedJumpPayload.STREAM_CODEC),
         new Sent<>(new FeintPayload(), FeintPayload.STREAM_CODEC),
         new Sent<>(new ChoosePathPayload(SorceryPath.SORCERER), ChoosePathPayload.STREAM_CODEC),
         new Sent<>(new ChooseStylePayload(FightingStyle.BRACED), ChooseStylePayload.STREAM_CODEC),
+        new Sent<>(new ConfirmTreePayload(SkillTree.of(SkillNode.RUBBLE, SkillNode.RICOCHET).with(SkillVariation.REDIRECT)), ConfirmTreePayload.STREAM_CODEC),
         new Sent<>(new BookOpenedPayload(), BookOpenedPayload.STREAM_CODEC));
 
     @Test

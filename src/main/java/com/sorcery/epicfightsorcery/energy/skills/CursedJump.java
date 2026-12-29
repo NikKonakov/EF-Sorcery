@@ -137,7 +137,7 @@ public final class CursedJump {
     public static boolean couldPush(PlayerPatch<?> patch, boolean skillKeyOn, boolean hasJustJumped) {
         Player player = patch.getOriginal();
         return !player.onGround() && isFree(patch) && (pushesLeft(player) > 0 && (skillKeyOn || isInTheAir(patch) && !AirPushes.isAboutToLand(player))
-            || skillKeyOn && hasJustJumped && AirPushes.most() > 0 && EnergySkill.CURSED_JUMP.has(player) && AirPushes.seemsPayable(player));
+            || skillKeyOn && hasJustJumped && AirPushes.most() > 0 && EnergySkill.CURSED_JUMP.has(player) && EnergySkill.AIR_PUSHES.has(player) && AirPushes.seemsPayable(player));
     }
 
     /** In each of the three crouches: the first one, the one with the hand at an enemy above, and the one after that. */

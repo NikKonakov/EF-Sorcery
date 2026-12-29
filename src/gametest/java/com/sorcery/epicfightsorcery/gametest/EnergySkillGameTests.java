@@ -36,6 +36,7 @@ import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.world.entity.RubbleStone;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -613,14 +614,14 @@ public final class EnergySkillGameTests {
      * for with a key are his. A tester has the three for as long as he tries them, and with test mode off he has them no more.
      */
     @GameTest(template = "empty")
-    public static void theSkillsThatPayByThemselvesAreOffUntilTheyAreTried(GameTestHelper helper) {
+    public static void theSkillsAreAsHisTreeSaysUntilTheyAreTried(GameTestHelper helper) {
         ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_skill_trials", FightingStyle.values()[0]);
         ServerPlayer player = patch.getOriginal();
         List<String> wrong = new ArrayList<>();
         for (EnergySkill skill : EnergySkill.values()) {
-            boolean isOff = skill == EnergySkill.REBOUND || skill == EnergySkill.BORROWED_TIME || skill == EnergySkill.REDIRECT;
+            boolean isOff = Set.of(EnergySkill.REBOUND, EnergySkill.BORROWED_TIME, EnergySkill.REDIRECT, EnergySkill.RUBBLE_CHUNK).contains(skill);
             if (skill.has(player) == isOff) {
-                wrong.add(skill.shownName() + " is " + (isOff ? "his without a trial" : "not his"));
+                wrong.add(skill.shownName() + " is " + (isOff ? "his, and he has not chosen it" : "not his"));
             }
         }
         SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
@@ -636,7 +637,7 @@ public final class EnergySkillGameTests {
             }
         }
         for (TestSwitch each : List.of(TestSwitch.OUTBURST, TestSwitch.THORNS, TestSwitch.BREAK_FREE, TestSwitch.QUICK_LEGS, TestSwitch.RICOCHET, TestSwitch.PIERCE, TestSwitch.RUBBLE)) {
-            if (each.flip(player) || EnergySkill.valueOf(each.name()).has(player)) {
+            if (each.flip(player) || (each == TestSwitch.QUICK_LEGS ? EnergySkill.CURSED_DASH_FORWARD : EnergySkill.valueOf(each.name())).has(player)) {
                 wrong.add("the switch of " + each.shownName() + " did not take it from him");
             }
         }
@@ -647,7 +648,7 @@ public final class EnergySkillGameTests {
             wrong.add("with test mode off he still has a skill he only tried");
         }
         if (!EnergySkill.OUTBURST.has(player) || !EnergySkill.THORNS.has(player) || !EnergySkill.BREAK_FREE.has(player)
-                || !EnergySkill.QUICK_LEGS.has(player) || !EnergySkill.RICOCHET.has(player) || !EnergySkill.PIERCE.has(player) || !EnergySkill.RUBBLE.has(player)) {
+                || !EnergySkill.CURSED_DASH_FORWARD.has(player) || !EnergySkill.RICOCHET.has(player) || !EnergySkill.PIERCE.has(player) || !EnergySkill.RUBBLE.has(player)) {
             wrong.add("with test mode off a skill he took away for the test is still gone");
         }
         zombie.discard();
@@ -764,19 +765,19 @@ public final class EnergySkillGameTests {
             SorceryPlayers.get(player).setCursedEnergy(full);
             SkillKey.setHeld(player, false);
             FocusCharge.setKeyHeld(player, true);
-            boolean energyKeyAlone = SkillKey.isOn(player) || EnergySkill.OUTBURST.takesWithTheKey(player) || EnergySkill.QUICK_LEGS.takesWithTheKey(player);
+            boolean energyKeyAlone = SkillKey.isOn(player) || EnergySkill.OUTBURST.takesWithTheKey(player) || EnergySkill.CURSED_DASH_FORWARD.takesWithTheKey(player);
             float paidWithTheEnergyKey = full - energy(player);
             FocusCharge.setKeyHeld(player, false);
             TestPlayers.letTheEnergyKeyGo(player);
 
             TestPlayers.sendFromClient(player, new SkillKeyPayload(true));
             boolean down = SkillKey.isOn(player) && !FocusCharge.asksEnergy(player);
-            boolean taken = EnergySkill.QUICK_LEGS.takesWithTheKey(player);
+            boolean taken = EnergySkill.CURSED_DASH_FORWARD.takesWithTheKey(player);
             float paid = full - energy(player);
             TestPlayers.sendFromClient(player, new SkillKeyPayload(false));
-            boolean up = !SkillKey.isOn(player) && !EnergySkill.QUICK_LEGS.takesWithTheKey(player);
+            boolean up = !SkillKey.isOn(player) && !EnergySkill.CURSED_DASH_FORWARD.takesWithTheKey(player);
             helper.assertTrue(!energyKeyAlone && paidWithTheEnergyKey == 0.0F && down && taken
-                    && Math.abs(paid - EnergySkill.QUICK_LEGS.price() * full) < CLOSE && up,
+                    && Math.abs(paid - EnergySkill.CURSED_DASH_FORWARD.price() * full) < CLOSE && up,
                 "the energy key alone brought a skill: " + energyKeyAlone + ", and cost " + paidWithTheEnergyKey + "; the skill key's packet turned it on, and not the energy key: "
                     + down + "; the cursed dash came with it: " + taken + " for " + paid + "; with the key up again nothing comes: " + up);
             helper.succeed();

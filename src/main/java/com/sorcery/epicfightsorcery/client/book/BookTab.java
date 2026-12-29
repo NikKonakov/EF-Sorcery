@@ -73,8 +73,13 @@ public enum BookTab {
         return "book.epicfight_sorcery.tab." + this.id;
     }
 
+    /** The same for this reader: a Sorcerer has the skill tree in the place of the trials. */
+    String titleKey(boolean sorcerer) {
+        return sorcerer && this == FEATS ? "book.epicfight_sorcery.tab.tree" : this.titleKey();
+    }
+
     /** One line that says what the tab is for. It shows under the title when the mouse rests on the tab. */
-    public String hintKey() {
-        return this.titleKey() + ".hint";
+    String hintKey(boolean sorcerer) {
+        return this.titleKey(sorcerer) + ".hint";
     }
 }

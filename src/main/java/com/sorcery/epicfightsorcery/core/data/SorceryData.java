@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.sorcery.epicfightsorcery.combat.flash.FlashTries;
 import com.sorcery.epicfightsorcery.combat.flash.ZoneView;
+import com.sorcery.epicfightsorcery.progress.tree.SkillTree;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -83,6 +84,8 @@ public final class SorceryData {
     private boolean unseenProgress = true;
     /** True from the awakening until the book is opened: the book then shows once how the path changes. */
     private boolean awakeningUnseen;
+    /** What he has chosen on the book's page of the skill tree. */
+    private SkillTree skillTree = SkillTree.EMPTY;
 
     // ---- Meters: cleared on death ----
     private float focus;
@@ -135,6 +138,7 @@ public final class SorceryData {
         });
         this.unseenProgress = savedBook.unseenProgress();
         this.awakeningUnseen = savedBook.awakeningUnseen();
+        this.skillTree = savedBook.skillTree();
         // A save written before the meter was renamed holds the value under "buffer", see FOCUS_FIELDS.
         this.focus = fraction(savedFocus.value());
         this.focusGift = savedFocus.gift();
@@ -218,13 +222,15 @@ public final class SorceryData {
         Codec.BOOL.lenientOptionalFieldOf("knows_energy_key", false).forGetter(SavedFocus::knowsEnergyKey)
     ).apply(instance, SavedFocus::new));
 
-    /** The two flags of the book as one entry of {@link #CODEC}, for the same reason as {@link #FOCUS_FIELDS}. */
-    private record SavedBook(boolean unseenProgress, boolean awakeningUnseen) {
+    /** The two flags of the book and what was chosen in it as one entry of {@link #CODEC}, for the same reason as {@link #FOCUS_FIELDS}. */
+    private record SavedBook(boolean unseenProgress, boolean awakeningUnseen, SkillTree skillTree) {
     }
 
     private static final MapCodec<SavedBook> BOOK_FIELDS = RecordCodecBuilder.mapCodec(instance -> instance.group(
         Codec.BOOL.lenientOptionalFieldOf("unseen_progress", true).forGetter(SavedBook::unseenProgress),
-        Codec.BOOL.lenientOptionalFieldOf("awakening_unseen", false).forGetter(SavedBook::awakeningUnseen)
+        Codec.BOOL.lenientOptionalFieldOf("awakening_unseen", false).forGetter(SavedBook::awakeningUnseen),
+        // A save from before the tree has none: all points of his step are there to be placed.
+        SkillTree.CODEC.lenientOptionalFieldOf("skill_tree", SkillTree.EMPTY).forGetter(SavedBook::skillTree)
     ).apply(instance, SavedBook::new));
 
     /** A text that may be missing from the save, like {@link #MAYBE_FLOAT}. */
@@ -313,7 +319,7 @@ public final class SorceryData {
         STAGE_CODEC.lenientOptionalFieldOf("technique_stage", TechniqueStage.NONE).forGetter(data -> data.techniqueStage),
         Codec.STRING.listOf().lenientOptionalFieldOf("feats", List.of()).forGetter(SorceryData::featIds),
         Codec.unboundedMap(Codec.STRING, Codec.INT).lenientOptionalFieldOf("combat_ticks", Map.of()).forGetter(SorceryData::combatTicksByStageId),
-        BOOK_FIELDS.forGetter(data -> new SavedBook(data.unseenProgress, data.awakeningUnseen)),
+        BOOK_FIELDS.forGetter(data -> new SavedBook(data.unseenProgress, data.awakeningUnseen, data.skillTree)),
         FOCUS_FIELDS.forGetter(data -> new SavedFocus(Optional.of(data.focus), Optional.empty(), data.focusGift, data.knowsEnergyKey)),
         Codec.FLOAT.lenientOptionalFieldOf("flow", 0.0F).forGetter(data -> data.flow),
         Codec.INT.lenientOptionalFieldOf("zone_ticks_left", 0).forGetter(data -> data.zoneTicksLeft),
@@ -702,6 +708,20 @@ public final class SorceryData {
         return awakeningUnseen;
     }
 
+    /** What he has chosen in the skill tree. Whether a skill is his is asked of {@code energy/skills/EnergySkill.has}, not here. */
+    public SkillTree getSkillTree() {
+        return skillTree;
+    }
+
+    /** Stores a choice as it is. Whether it is allowed is checked before, in {@code progress/tree/SkillTreeChanges}. */
+    public void setSkillTree(SkillTree newTree) {
+        Objects.requireNonNull(newTree, "newTree");
+        if (!skillTree.equals(newTree)) {
+            skillTree = newTree;
+            progressDirty = true;
+        }
+    }
+
     /** The player has looked at the book: nothing in it is new any more. */
     public void markBookSeen() {
         if (unseenProgress || awakeningUnseen) {
@@ -825,6 +845,7 @@ public final class SorceryData {
         styleCombatTicks.clear();
         unseenProgress = true;
         awakeningUnseen = false;
+        skillTree = SkillTree.EMPTY;
         focus = 0.0F;
         focusGift = false;
         knowsEnergyKey = false;
@@ -867,6 +888,7 @@ public final class SorceryData {
         // A new player starts with "unseen progress" set, so the recognisable test value is "seen".
         markBookSeen();
         awakeningUnseen = true;
+        setSkillTree(SkillTree.ofIds(List.of("pierce", "ricochet"), List.of("redirect"), "debug_vow", true));
         setFocus(0.75F);
         focusGift = true;
         knowsEnergyKey = true;
@@ -933,7 +955,7 @@ public final class SorceryData {
         SorceryView.Style style = new SorceryView.Style(styleCount, styleGoal,
             getStyleCombatTicks(styleStep) / TICKS_PER_MINUTE, styleMinutesGoal, showAllStyleGoals, styleChosen, specials);
         return toUpdate().withProgress(Optional.of(new SorceryView.Progress(ceSteps, feats, relicEaten, pathChosen, unseenProgress,
-            awakeningUnseen, style)));
+            awakeningUnseen, style, skillTree)));
     }
 
     // =====================================================================

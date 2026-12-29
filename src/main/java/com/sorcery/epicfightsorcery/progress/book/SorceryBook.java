@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.progress.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.progress.book.network.ChoosePathPayload;
 import com.sorcery.epicfightsorcery.progress.book.network.ChooseStylePayload;
+import com.sorcery.epicfightsorcery.progress.tree.SkillTreeChanges;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -39,6 +40,7 @@ public final class SorceryBook {
         registrar.playToServer(ChoosePathPayload.TYPE, ChoosePathPayload.STREAM_CODEC, SorceryBook::onChoosePath);
         registrar.playToServer(ChooseStylePayload.TYPE, ChooseStylePayload.STREAM_CODEC, SorceryBook::onChooseStyle);
         registrar.playToServer(BookOpenedPayload.TYPE, BookOpenedPayload.STREAM_CODEC, SorceryBook::onBookOpened);
+        SkillTreeChanges.registerPayloads(registrar);
     }
 
     /** A client asked to take a path. The client's word is never trusted: check, then store. */

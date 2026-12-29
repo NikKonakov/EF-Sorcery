@@ -1,7 +1,6 @@
 package com.sorcery.epicfightsorcery.energy.skills;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.cooldown.Cooldowns;
 import com.sorcery.epicfightsorcery.combat.defense.DefenseState.Rest;
 import com.sorcery.epicfightsorcery.combat.flash.Zone;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
@@ -48,8 +47,6 @@ public final class CursedRun {
 
     private static final ResourceLocation FASTER = ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "cursed_run");
 
-    private static final TriedForm FORM = new TriedForm(() -> SorceryConfig.ENERGY_SKILLS.cursedRunOn.get());
-
     /** The clip with which he broke his run off, as long as it plays ({@link #tick} forgets it then). Server thread only; whoever is gone is forgotten. */
     private static final Map<ServerPlayer, Object> BLOW_OUT_OF_IT = new WeakHashMap<>();
 
@@ -65,26 +62,6 @@ public final class CursedRun {
                 aBlowHurtHim(player);
             }
         });
-    }
-
-    /** Both sides, on a client only for its own player. Is this part of the skill switched on for him? */
-    public static boolean isOn(Player player) {
-        return player instanceof ServerPlayer onTheServer ? FORM.isOn(onTheServer)
-            : SorceryConfig.ENERGY_SKILLS.cursedRunOn.get() != Cooldowns.told(player).isRunTurned();
-    }
-
-    /** Both sides, as above. Is the sprint his now: is he a Sorcerer, is the skill it belongs to there, and this part of it on? */
-    public static boolean isHis(Player player) {
-        return isOn(player) && QuickLegs.isAPartFor(player);
-    }
-
-    /** For {@code dev/testui/TestSwitch}. */
-    public static boolean isTurnedForTest(ServerPlayer player) {
-        return FORM.isTurned(player);
-    }
-
-    public static void turnForTest(ServerPlayer player) {
-        FORM.turn(player);
     }
 
     /** Both sides. */
@@ -115,7 +92,7 @@ public final class CursedRun {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         boolean busy = patch != null && (patch.getEntityState().inaction() || patch.isHoldingAny());
         boolean runs = player.isSprinting() && player.isAlive() && !player.isInWater() && !player.isPassenger() && !player.isFallFlying();
-        boolean may = isHis(player) && !Zone.isIn(player);
+        boolean may = EnergySkill.CURSED_SPRINT.has(player) && !Zone.isIn(player);
         if (running) {
             state.goesTo(player.getX(), player.getZ());
             String why = busy ? "he did something else" : !runs ? "he stopped" : !keyOn && !StartedSkills.isOn(player) ? "the key came up" : !may ? "it does not come now" : state.blocksLeft() <= 0.0 ? "that was its way" : null;
@@ -128,7 +105,7 @@ public final class CursedRun {
             }
             return;
         }
-        if (may && runs && keyOn && !busy && player.onGround() && state.mayBegin(ticks(SorceryConfig.ENERGY_SKILLS.cursedRunWaitSeconds.get())) && EnergySkill.QUICK_LEGS.pay(player)) {
+        if (may && runs && keyOn && !busy && player.onGround() && state.mayBegin(ticks(SorceryConfig.ENERGY_SKILLS.cursedRunWaitSeconds.get())) && EnergySkill.CURSED_SPRINT.pay(player)) {
             BLOW_OUT_OF_IT.remove(player);
             state.begin(SorceryConfig.ENERGY_SKILLS.cursedRunBlocks.get(), player.getX(), player.getZ());
             setFaster(player, true);
@@ -202,6 +179,6 @@ public final class CursedRun {
         return isRunning(player) ? "he runs, " + NumberText.oneDecimal((float) state.blocksLeft()) + " blocks to go"
             : rest > 0 ? "rests for " + NumberText.oneDecimal((float) rest / CeTuning.TICKS_PER_SECOND) + " s"
             : Zone.isIn(player) ? "does not come in the Zone"
-            : !EnergySkill.QUICK_LEGS.canPay(player) ? "too little energy" : "ready; run and hold the skill key for a moment";
+            : !EnergySkill.CURSED_SPRINT.canPay(player) ? "too little energy" : "ready; run and hold the skill key for a moment";
     }
 }

@@ -64,7 +64,7 @@ public final class SpecialPress {
 
     /** The special this movement key asks for now, also when its cooldown is not over. Then the key gives nothing, and no other special in its place. */
     private static Optional<SpecialMove> moveAsked(PlayerPatch<?> patch, ChaseRules.Held pressed) {
-        ChaseRules.Held held = AnswerStance.keyThatCounts(patch.getOriginal(), pressed);
+        ChaseRules.Held held = keyAtHisStep(patch, AnswerStance.keyThatCounts(patch.getOriginal(), pressed));
         Optional<SpecialMove> afterADodge = SideAfterDodge.of(patch, held).map(SideAfterDodge.Aim::move);
         if (afterADodge.isPresent()) {
             return afterADodge.filter(move -> !SpecialForms.isOff(patch.getOriginal(), move, SpecialCard.Form.ORDINARY));
@@ -78,8 +78,18 @@ public final class SpecialPress {
             : Chasing.next(patch, held).filter(move -> move.isLeap() || !situation.isInTheAir());
         return (followUp.isPresent() ? followUp
             : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation, held, Chasing.isInASeries(patch), move -> canBegin(patch, move, held)))
+                .filter(move -> isOpen(patch, move))
                 .filter(move -> !SpecialRules.onlyFromNeutral(move) || !Chasing.isInASeries(patch)))
             .filter(move -> hasStaminaFor(patch, move) && !SpecialForms.isOff(patch.getOriginal(), move, SpecialCard.Form.ORDINARY));
+    }
+
+    /** Has he this special at his step of the style ladder ({@link SpecialRules#isOpen})? */
+    static boolean isOpen(PlayerPatch<?> patch, SpecialMove move) {
+        return styleInHand(patch).filter(style -> SpecialRules.isOpen(style, SorceryPlayers.view(patch.getOriginal()).styleStep(), move)).isPresent();
+    }
+
+    static ChaseRules.Held keyAtHisStep(PlayerPatch<?> patch, ChaseRules.Held held) {
+        return styleInHand(patch).map(style -> SpecialRules.keyAt(style, SorceryPlayers.view(patch.getOriginal()).styleStep(), held)).orElse(held);
     }
 
     /** From standing: may the move that belongs to this movement key begin, or does the key give the one without a key ({@link SpecialRules#pick})? */
@@ -151,7 +161,7 @@ public final class SpecialPress {
 
     /** The special whose icon the slot shows ({@link SpecialRules#shown}), also while it waits for its cooldown; empty for a Human and with a weapon in hand. */
     public static Optional<SpecialMove> moveShown(PlayerPatch<?> patch, ChaseRules.Held held) {
-        return styleInHand(patch).flatMap(style -> SpecialRules.shown(style, moveAsked(patch, held)));
+        return styleInHand(patch).flatMap(style -> SpecialRules.shown(style, SorceryPlayers.view(patch.getOriginal()).styleStep(), moveAsked(patch, held)));
     }
 
     /**

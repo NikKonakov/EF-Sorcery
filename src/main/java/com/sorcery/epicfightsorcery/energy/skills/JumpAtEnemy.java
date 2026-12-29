@@ -47,8 +47,6 @@ public final class JumpAtEnemy {
     public static final ResourceKey<DamageType> DAMAGE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE,
         ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "cursed_jump"));
 
-    private static final TriedForm FORM = new TriedForm(() -> SorceryConfig.ENERGY_SKILLS.jumpAtEnemyOn.get());
-
     /** He comes down so far in front of the enemy's body, in blocks: his fist reaches it from there. */
     private static final double STANDS_OFF = 0.8;
     private static final double FIST_REACHES = 1.4;
@@ -63,20 +61,6 @@ public final class JumpAtEnemy {
     /** Where the enemy stood at an edge there is no floor in front of him: the blow carries him on, in blocks a tick. */
     private static final double GOES_ON = 0.3;
     private static final double NO_FLOOR_FROM = 0.7;
-
-    /** Server. Is it switched on for him? */
-    public static boolean isOn(ServerPlayer player) {
-        return FORM.isOn(player);
-    }
-
-    /** For {@code dev/testui/TestSwitch}. */
-    public static boolean isTurnedForTest(ServerPlayer player) {
-        return FORM.isTurned(player);
-    }
-
-    public static void turnForTest(ServerPlayer player) {
-        FORM.turn(player);
-    }
 
     // =====================================================================
     // Whom he means
@@ -115,7 +99,7 @@ public final class JumpAtEnemy {
      * @param before the id of the one he had, who is kept a little longer
      */
     public static Optional<LivingEntity> whom(ServerPlayer player, double highest, int before) {
-        if (!isOn(player)) {
+        if (!EnergySkill.JUMP_AT_ENEMY.has(player)) {
             return Optional.empty();
         }
         double blocks = SorceryConfig.ENERGY_SKILLS.jumpAtEnemyBlocks.get();

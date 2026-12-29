@@ -141,6 +141,21 @@ class DamageKeyTest {
         assertTrue(!Files.exists(folder.resolve("none.toml")), "a file was made");
     }
 
+    /** Three skills were off for everybody and are now there to be chosen in the tree. A file that knows the tree says what was meant. */
+    @Test
+    void theSkillsNobodyHadAreThereToBeChosenOnce() {
+        CommentedConfig file = CommentedConfig.inMemory();
+        file.set("energySkills.rebound.reboundOn", false);
+        file.set("energySkills.thorns.thornsOn", false);
+        assertEquals(1, OldConfigKeys.bringOver(file));
+        assertEquals(true, file.<Boolean>get("energySkills.rebound.reboundOn"));
+        assertEquals(false, file.<Boolean>get("energySkills.thorns.thornsOn"), "somebody has switched this one off");
+        SorceryConfig.SPEC.correct(file);
+        file.set("energySkills.rebound.reboundOn", false);
+        assertEquals(0, OldConfigKeys.bringOver(file));
+        assertEquals(false, file.<Boolean>get("energySkills.rebound.reboundOn"));
+    }
+
     /** The numbers nothing asks for yet have a section of their own, and keep what somebody has set. */
     @Test
     void whatIsNotUsedYetMovesWithItsValue() {

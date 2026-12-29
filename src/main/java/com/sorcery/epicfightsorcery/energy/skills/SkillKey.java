@@ -22,7 +22,8 @@ public final class SkillKey {
     private SkillKey() {}
 
     /** The skills this key brings. */
-    private static final Set<EnergySkill> WITH_THE_KEY = EnumSet.of(EnergySkill.OUTBURST, EnergySkill.THORNS, EnergySkill.QUICK_LEGS, EnergySkill.REDIRECT);
+    private static final Set<EnergySkill> WITH_THE_KEY = EnumSet.of(EnergySkill.OUTBURST, EnergySkill.THORNS, EnergySkill.CURSED_SPRINT, EnergySkill.CURSED_DASH_FORWARD,
+        EnergySkill.CURSED_SIDE_DODGES, EnergySkill.REDIRECT);
 
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
     public static void registerPayloads(PayloadRegistrar registrar) {

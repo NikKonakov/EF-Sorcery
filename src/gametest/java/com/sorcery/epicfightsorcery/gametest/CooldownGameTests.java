@@ -120,9 +120,9 @@ public final class CooldownGameTests {
         Cooldowns.forget(player);
         boolean silentAtFirst = !Cooldowns.tell(player);
         TestSwitch.BORROWED_TIME.flip(player);
-        boolean aSkill = Cooldowns.tell(player) && Cooldowns.told(player).turned().equals(Set.of(EnergySkill.BORROWED_TIME)) && !Cooldowns.told(player).isRunTurned();
+        boolean aSkill = Cooldowns.tell(player) && Cooldowns.told(player).turned().equals(Set.of(EnergySkill.BORROWED_TIME));
         TestSwitch.CURSED_RUN.flip(player);
-        boolean theSprint = Cooldowns.tell(player) && Cooldowns.told(player).isRunTurned();
+        boolean theSprint = Cooldowns.tell(player) && Cooldowns.told(player).turned().equals(Set.of(EnergySkill.BORROWED_TIME, EnergySkill.CURSED_SPRINT));
         boolean once = !Cooldowns.tell(player);
         CooldownsPayload before = Cooldowns.told(player);
         Cooldowns.forget(player);

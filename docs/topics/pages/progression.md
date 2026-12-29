@@ -18,7 +18,8 @@ Related: [Energy skills](energy-skills.md) · [Balance overhaul](balance.md)
 | State | What |
 |---|---|
 | `main` (with #115) | Five steps `Lag` to `Black Flash`, all `Base` specials from `Lag`, all enabled energy skills open from the start |
-| Designed (rows 456, 459) | `Base` split between `Lag` and `Echo`, 3-branch Point Well (`10` points out of `24` nodes), draft preview & XP reshuffle (1st free), and 6 structure-unlocked Ancient Binding Vows |
+| Written in [#117](https://github.com/NikKonakov/EF-Sorcery/pull/117), not played (rows 456, 468 to 470) | `Base` split between `Lag` and `Echo`, 3-branch Point Well (`10` points; `14` of the `29` nodes have code), draft preview & XP reshuffle (1st free) |
+| Designed (rows 456, 459) | The other `15` nodes, the variations except `Redirect`, and 6 structure-unlocked Ancient Binding Vows |
 
 ## 2. Five-stage trunk
 
@@ -36,7 +37,7 @@ Related: [Energy skills](energy-skills.md) · [Balance overhaul](balance.md)
 
 ## 3. Point Well and reshuffle
 
-1. **Archetype freedom:** Instead of forcing one pick per stage from fixed pairs, players receive a shared **Point Well** (`10` points at stage 5 out of `24` total nodes, ~42% of the tree). A player can go all-in on Attack, build an unbreakable Defense + Mend tank, or max Mobility.
+1. **Archetype freedom:** Instead of forcing one pick per stage from fixed pairs, players receive a shared **Point Well** (`10` points at stage 5 out of `29` total nodes, about a third of the tree). A player can go all-in on Attack, build an unbreakable Defense + Mend tank, or max Mobility.
 2. **Tier & branch-depth gate:**
    - Reaching stage `N` unlocks Tier `N` across all three branches.
    - Investing in Tiers `3..5` of a branch requires at least **`2` points** already placed in Tiers `1..2` of that same branch.
@@ -79,4 +80,4 @@ Related: [Energy skills](energy-skills.md) · [Balance overhaul](balance.md)
 
 In `main` (`combat/fist/StyleLadder`, `core/data/StyleStep`, `energy/skills/EnergySkill`):
 - Only `StyleStep` gates features today (`Rhythm` opens style choice and dodge-cancels; `Mastery` opens strengthened specials and timed hits; `Black Flash` opens gauge, Zone and Zone Specials).
-- `EnergySkill.has` is already the single check for skill ownership; replacing `TrialsPage` with the Point Well + Vow slot state in `SorceryData` / `SorceryView.Progress` wires every skill into the tree through that one door.
+- `EnergySkill.has` is already the single check for skill ownership; in #117 it asks the skill tree (`progress/tree/`), which is saved in `SorceryData` and shown to the own client through `SorceryView.Progress`.

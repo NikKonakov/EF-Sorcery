@@ -46,6 +46,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 ├── progress/                    # how a player becomes a Sorcerer and grows
 │   ├── feat/                    # feats: the registry and how one is earned
 │   ├── book/                    # the Sorcery book: path choice rule, what the tabs show
+│   ├── tree/                    # the skill tree: its nodes, the rules of the points, and what a press on Confirm does
 │   ├── awakening/               # the awakening kill and Reinforcement
 │   └── hint/                    # hints at a later version: the line a dying Cursed mob sometimes says
 ├── world/                       # what the mod adds to the world

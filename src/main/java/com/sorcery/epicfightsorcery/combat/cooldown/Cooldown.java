@@ -6,6 +6,8 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.energy.skills.BorrowedTime;
 import com.sorcery.epicfightsorcery.energy.skills.BreakFree;
 import com.sorcery.epicfightsorcery.energy.skills.CursedRun;
+import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.server.level.ServerPlayer;
@@ -69,6 +71,19 @@ public enum Cooldown {
     /** Both sides, as above. */
     public boolean isReady(Player player) {
         return this.of(player).isOver(player.level().getGameTime());
+    }
+
+    /** The rest this skill of cursed energy shares or has for itself; empty for one that never rests. */
+    public static Optional<Cooldown> of(EnergySkill skill) {
+        return Optional.ofNullable(switch (skill) {
+            case CURSED_DASH_FORWARD -> DASH;
+            case CURSED_SIDE_DODGES -> DODGES;
+            case OUTBURST -> OUTBURST;
+            case BREAK_FREE -> BREAK_FREE;
+            case CURSED_SPRINT -> CURSED_SPRINT;
+            case BORROWED_TIME -> BORROWED_TIME;
+            default -> null;
+        });
     }
 
     /** Server. It is ready at once. */

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCooldown;
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
@@ -22,7 +23,7 @@ import org.junit.jupiter.api.Test;
 class MoveOrderTest {
 
     private static List<GuideMove> moves(FightingStyle style) {
-        return GuideMove.of(style, SpecialHit::breaksBlockByDefault);
+        return GuideMove.of(style, StyleStep.BLACK_FLASH, SpecialHit::breaksBlockByDefault);
     }
 
     private static GuideMove move(FightingStyle style, SpecialMove special) {
@@ -135,7 +136,7 @@ class MoveOrderTest {
                 boolean breaks = !move.isHit() && move.special().hits().getLast().breaksBlockByDefault();
                 assertEquals(!breaks, move.block() == MoveTrait.STOPPED, move.line().id());
             }
-            assertTrue(GuideMove.of(style, hit -> false).stream().allMatch(move -> move.block() == MoveTrait.STOPPED), "the setting switches it off");
+            assertTrue(GuideMove.of(style, StyleStep.BLACK_FLASH, hit -> false).stream().allMatch(move -> move.block() == MoveTrait.STOPPED), "the setting switches it off");
         }
         assertEquals(MoveTrait.THROUGH, move(FightingStyle.STEP_IN, SpecialMove.FINAL_BLOW).block());
         assertEquals(MoveTrait.BREAKS, move(FightingStyle.STEP_IN, SpecialMove.KNEE_UP).block());

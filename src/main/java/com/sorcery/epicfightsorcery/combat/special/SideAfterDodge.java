@@ -58,6 +58,7 @@ public final class SideAfterDodge {
             return Optional.empty();
         }
         return SpecialPress.styleInHand(patch).filter(style -> !SpecialRules.asksForTheStance(style, held)).flatMap(SpecialRules::toTheSide)
+            .filter(move -> SpecialPress.isOpen(patch, move))
             .map(move -> aimed(patch, move, side == ChaseRules.Held.LEFT)).filter(aim -> SpecialPress.canBeginNow(patch, aim.move()))
             .filter(aim -> SpecialPaths.hasTheWay(aim.move(), player, aim.yaw(), aim.toTheLeft(), true));
     }

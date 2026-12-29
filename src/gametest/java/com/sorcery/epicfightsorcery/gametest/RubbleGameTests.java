@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dev.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.energy.skills.SkillTrials;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
 import com.sorcery.epicfightsorcery.energy.skills.Rubble;
 import com.sorcery.epicfightsorcery.energy.skills.RubbleForm;
@@ -45,7 +46,7 @@ public final class RubbleGameTests {
     private static ServerPlayerPatch lifter(GameTestHelper helper, FightingStyle style, float shareOfTheBar) {
         ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_rubble", style);
         ServerPlayer player = patch.getOriginal();
-        player.removeData(SorceryAttachments.RUBBLE_CHUNK_FOR_TEST);
+        SkillTrials.forget(player, EnergySkill.RUBBLE_CHUNK);
         player.removeData(SorceryAttachments.RUBBLE_IN_HIS_HANDS);
         SorceryPlayers.get(player).setCursedEnergy(shareOfTheBar * SorceryConfig.ceTuning().capacity());
         SkillKey.setHeld(player, true);
@@ -59,7 +60,7 @@ public final class RubbleGameTests {
             stone.discard();
         }
         player.removeData(SorceryAttachments.RUBBLE_IN_HIS_HANDS);
-        player.removeData(SorceryAttachments.RUBBLE_CHUNK_FOR_TEST);
+        SkillTrials.forget(player, EnergySkill.RUBBLE_CHUNK);
         SkillKey.setHeld(player, false);
         DefenseGameTests.leave(patch);
     }

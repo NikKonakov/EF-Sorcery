@@ -8,7 +8,6 @@ import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import com.sorcery.epicfightsorcery.combat.cooldown.Cooldown;
 import com.sorcery.epicfightsorcery.combat.defense.DefenseState.Rest;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.energy.skills.CursedRun;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
 import java.lang.ref.WeakReference;
 import java.util.EnumMap;
@@ -86,9 +85,9 @@ public final class SkillRestsSign {
 
     /** The four windows, from the left: which rest each one shows, whether its skill can come, and how its sign is cut. */
     private enum Skill {
-        /** Two arrow heads forward. The sprint is a part of the cursed dash, with a switch of its own, and takes the dash's price. */
+        /** Two arrow heads forward. */
         SPRINT(Cooldown.CURSED_SPRINT,
-            player -> CursedRun.isHis(player) && EnergySkill.QUICK_LEGS.seemsPayable(player),
+            player -> isPossible(EnergySkill.CURSED_SPRINT, player),
             "............",
             ".#...#......",
             ".##..##.....",

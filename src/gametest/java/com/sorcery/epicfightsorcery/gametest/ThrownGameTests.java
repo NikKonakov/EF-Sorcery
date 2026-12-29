@@ -15,6 +15,7 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import java.util.ArrayList;
@@ -61,6 +62,7 @@ public final class ThrownGameTests {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery_test_thrown");
         SorceryData data = SorceryPlayers.get(player);
         data.awaken();
+        SorceryPlayers.get(player).setStyleStep(StyleStep.ECHO); // At Lag, Base has no special from standing.
         data.setFightingStyle(style);
         player.moveTo(8.5, FLOOR, 8.5, 0.0F, 0.0F);
         player.setSprinting(false);

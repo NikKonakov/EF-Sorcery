@@ -17,6 +17,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import com.sorcery.epicfightsorcery.progress.tree.SkillNode;
+import com.sorcery.epicfightsorcery.progress.tree.SkillTree;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInfo;
 import net.minecraft.gametest.framework.GameTestListener;
@@ -102,6 +104,11 @@ final class TestPlayers {
         }
     }
 
+    /** A Sorcerer with the skills of the tree. Not with three of them, which come without being asked and would decide tests about something else. */
+    static void hasHisSkills(ServerPlayer player) {
+        SorceryPlayers.get(player).setSkillTree(SkillTree.whole().without(SkillNode.RUBBLE_CHUNK).without(SkillNode.REBOUND).without(SkillNode.BORROWED_TIME));
+    }
+
     /**
      * Switches debug mode off, which starts on in this run: it lifts the limits of a real fight,
      * and a test must see the rules an ordinary player gets. A test about debug mode switches it on.
@@ -123,6 +130,7 @@ final class TestPlayers {
         if (SorceryConfig.STRENGTHENED.focusWindUpSeconds.get() > 0.0) {
             SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.0);
         }
+        hasHisSkills(player);
         // The key is down in nearly every test, and each leap of a chase is asked for here.
         LeapsGoOn.switchForTest(player, false);
     }

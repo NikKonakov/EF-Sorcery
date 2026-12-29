@@ -46,9 +46,6 @@ public final class CursedRunGameTests {
         ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_cursed_run", style);
         ServerPlayer player = patch.getOriginal();
         player.removeData(SorceryAttachments.CURSED_RUN);
-        if (!CursedRun.isOn(player)) {
-            TestSwitch.CURSED_RUN.flip(player);
-        }
         SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
         SkillKey.setHeld(player, false);
         player.setOnGround(true);
@@ -94,7 +91,7 @@ public final class CursedRunGameTests {
     public static void whoRunsWithTheSkillKeyIsFasterForSomeBlocks(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float full = SorceryConfig.ceTuning().capacity();
-        float price = EnergySkill.QUICK_LEGS.price() * full;
+        float price = EnergySkill.CURSED_SPRINT.price() * full;
         double step = SorceryConfig.ENERGY_SKILLS.cursedRunBlocks.get() / 40.0;
         int rests = inTicks(SorceryConfig.ENERGY_SKILLS.cursedRunRestSeconds.get());
         for (FightingStyle style : FightingStyle.values()) {
@@ -174,7 +171,7 @@ public final class CursedRunGameTests {
     public static void theQuickDashAndTheSprintAreThereTogether(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float full = SorceryConfig.ceTuning().capacity();
-        float price = EnergySkill.QUICK_LEGS.price() * full;
+        float price = EnergySkill.CURSED_SPRINT.price() * full;
         List<TestSwitch> parts = List.of(TestSwitch.QUICK_LEGS, TestSwitch.QUICK_DODGES, TestSwitch.CURSED_RUN);
         for (TestSwitch off : Arrays.asList(null, TestSwitch.QUICK_LEGS, TestSwitch.QUICK_DODGES, TestSwitch.CURSED_RUN)) {
             boolean dashOn = off != TestSwitch.QUICK_LEGS;
@@ -213,7 +210,7 @@ public final class CursedRunGameTests {
                 off.flip(player);
             }
             leave(patch);
-            float expected = price * ((sprintOn ? 1 : 0) + (dashOn ? 1 : 0) + (dodgeOn ? 1 : 0));
+            float expected = price * ((sprintOn ? 1 : 0) + (dashOn ? 1 : 0)) + (dodgeOn ? EnergySkill.CURSED_SIDE_DODGES.price() * full : 0.0F);
             if (!allOn || !notYet || dash != dashOn || !onePress || sprint != sprintOn || dashOutOfIt != dashOn || dodgeOutOfIt != dodgeOn
                     || Math.abs(forOnePress - (dashOn || sprintOn ? price : 0.0F)) > 0.01F || Math.abs(together - expected) > 0.01F) {
                 wrong.add("without " + off + ": all on before " + allOn + ", no sprint at once " + notYet + ", dash " + dash + ", one press brings one thing " + onePress + " for " + forOnePress
@@ -348,7 +345,7 @@ public final class CursedRunGameTests {
         }
 
         patch = runner(helper, FightingStyle.STEP_IN);
-        SorceryPlayers.get(player).setCursedEnergy(EnergySkill.QUICK_LEGS.price() * SorceryConfig.ceTuning().capacity() / 2.0F);
+        SorceryPlayers.get(player).setCursedEnergy(EnergySkill.CURSED_SPRINT.price() * SorceryConfig.ceTuning().capacity() / 2.0F);
         SkillKey.setHeld(player, true);
         ticks(player, untilItBegins() + 2);
         boolean poor = CursedRun.isRunning(player);

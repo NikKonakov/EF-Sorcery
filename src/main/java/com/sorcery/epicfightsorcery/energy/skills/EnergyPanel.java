@@ -34,14 +34,19 @@ public final class EnergyPanel {
             case OUTBURST -> Outburst::panelWords;
             case THORNS -> Thorns::panelWords;
             case BREAK_FREE -> BreakFree::panelWords;
-            case QUICK_LEGS -> QuickLegs::panelWords;
+            case CURSED_SPRINT -> CursedRun::panelWords;
+            case CURSED_DASH_FORWARD -> QuickLegs::dashWords;
+            case CURSED_SIDE_DODGES -> QuickLegs::dodgeWords;
             case REDIRECT -> Redirect::panelWords;
             case RICOCHET -> Ricochet::panelWords;
             case PIERCE -> Pierce::panelWords;
             case RUBBLE -> Rubble::panelWords;
+            case RUBBLE_CHUNK -> player -> "the Rubble is a chunk";
             case REBOUND -> Rebound::panelWords;
             case BORROWED_TIME -> BorrowedTime::panelWords;
             case CURSED_JUMP -> CursedJump::panelWords;
+            case AIR_PUSHES -> player -> "up to " + AirPushes.most() + " after a jump";
+            case JUMP_AT_ENEMY -> player -> "ready with a charged jump";
         };
     }
 }

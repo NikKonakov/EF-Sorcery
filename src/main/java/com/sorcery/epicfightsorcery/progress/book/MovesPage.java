@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.SpecialRules.Situation;
 import com.sorcery.epicfightsorcery.combat.special.SpecialRules;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.progress.book.BookMove.Group;
 import com.sorcery.epicfightsorcery.progress.book.BookMove.Key;
 import com.sorcery.epicfightsorcery.progress.book.BookMove.Press;
@@ -48,6 +49,12 @@ public final class MovesPage {
         moves.addAll(specials(style));
         moves.addAll(FOR_ALL);
         return List.copyOf(moves);
+    }
+
+    /** The same for a player at this step: only what he has already ({@link SpecialRules#isOpen}). */
+    public static List<BookMove> of(FightingStyle style, StyleStep step) {
+        List<String> closed = Arrays.stream(SpecialMove.values()).filter(move -> !SpecialRules.isOpen(style, step, move)).map(SpecialMove::id).toList();
+        return of(style).stream().filter(line -> !closed.contains(line.id())).toList();
     }
 
     /**

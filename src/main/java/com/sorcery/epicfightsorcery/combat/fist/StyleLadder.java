@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
+import com.sorcery.epicfightsorcery.progress.tree.PointWell;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -401,6 +402,10 @@ public final class StyleLadder {
      */
     private static void enter(ServerPlayer player, StyleStep step, boolean clearClock) {
         SorceryData data = SorceryPlayers.get(player);
+        if (!step.isAtLeast(data.getStyleStep())) {
+            // Set back by a command: he keeps of his skills what the points of the lower step pay for.
+            data.setSkillTree(PointWell.fitted(data.getSkillTree(), step, SorceryConfig.TREE.tuning()));
+        }
         data.setStyleStep(step);
         data.setStyleCount(0);
         if (clearClock) {

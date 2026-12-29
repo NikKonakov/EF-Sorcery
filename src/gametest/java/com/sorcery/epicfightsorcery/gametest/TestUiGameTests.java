@@ -34,6 +34,7 @@ import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.commands.CommandSourceStack;
@@ -105,12 +106,14 @@ public final class TestUiGameTests {
         for (TestSwitch each : TestSwitch.values()) {
             helper.assertTrue(!each.isChanged(player), each + " is not as usual for a player who never pressed it");
         }
+        // The whole tree is no mark for the test: it writes his saved skills, and the switches of single skills change with it (SkillTreeGameTests).
+        List<TestSwitch> marks = Arrays.stream(TestSwitch.values()).filter(each -> each != TestSwitch.WHOLE_TREE).toList();
         TestPanel.Snapshot usual = TestPanelSources.snapshot(player);
-        for (TestSwitch each : TestSwitch.values()) {
+        for (TestSwitch each : marks) {
             boolean was = each.isOn(player);
             helper.assertTrue(each.flip(player) != was && each.isChanged(player), each + " did not go the other way");
             TestPanel.Snapshot sent = TestPanelSources.snapshot(player);
-            for (TestSwitch other : TestSwitch.values()) {
+            for (TestSwitch other : marks) {
                 helper.assertTrue(other.isOnIn(sent) == (other.isOnIn(usual) != (other == each)), "with " + each + " pressed the client is told a wrong state of " + other);
             }
             helper.assertTrue(each.flip(player) == was && !each.isChanged(player), each + " did not come back");

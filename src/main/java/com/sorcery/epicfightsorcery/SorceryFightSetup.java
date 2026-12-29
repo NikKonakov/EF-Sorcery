@@ -28,6 +28,7 @@ import com.sorcery.epicfightsorcery.energy.skills.Rubble;
 import com.sorcery.epicfightsorcery.energy.skills.SkillTrials;
 import com.sorcery.epicfightsorcery.energy.skills.StartedSkills;
 import com.sorcery.epicfightsorcery.energy.skills.Thorns;
+import com.sorcery.epicfightsorcery.progress.tree.SkillTreeChanges;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -80,6 +81,7 @@ final class SorceryFightSetup {
         Rebound.register();
         BorrowedTime.register();
         EnergyPanel.register();
+        SkillTreeChanges.register();
         // Everything that has to wait, in one list: told to the player's client, for the icons, the test panel and "No cooldowns".
         Cooldowns.register(NeoForge.EVENT_BUS);
         SkillTrials.register();

@@ -31,7 +31,6 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 public final class AirPushes {
     private AirPushes() {}
 
-    private static final TriedForm FORM = new TriedForm(() -> SorceryConfig.ENERGY_SKILLS.airPushesOn.get());
     /** As fast as a sprint through the air, in blocks a tick: the part of a push that goes ahead makes nobody faster than that. */
     private static final double SPRINT = 0.28;
     /** The push is quieter and higher than that of any charge. */
@@ -48,20 +47,6 @@ public final class AirPushes {
             }
         });
         NeoForge.EVENT_BUS.addListener(AirPushes::afterABlow);
-    }
-
-    /** Server. Are they switched on for him? */
-    public static boolean isOn(ServerPlayer player) {
-        return FORM.isOn(player);
-    }
-
-    /** For {@code dev/testui/TestSwitch}. */
-    public static boolean isTurnedForTest(ServerPlayer player) {
-        return FORM.isTurned(player);
-    }
-
-    public static void turnForTest(ServerPlayer player) {
-        FORM.turn(player);
     }
 
     /** How many one jump gives. */
@@ -112,7 +97,7 @@ public final class AirPushes {
      */
     static int left(ServerPlayer player, CursedJumpState state) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-        return patch == null || player.onGround() || !asks(player, state, patch) || !CursedJump.isFree(patch) || !EnergySkill.CURSED_JUMP.has(player) || !isOn(player) || !CursedEnergy.canPay(player, price()) ? 0
+        return patch == null || player.onGround() || !asks(player, state, patch) || !CursedJump.isFree(patch) || !EnergySkill.CURSED_JUMP.has(player) || !EnergySkill.AIR_PUSHES.has(player) || !CursedEnergy.canPay(player, price()) ? 0
             : state.pushes().left(most());
     }
 

@@ -499,7 +499,7 @@ public final class StrengthenedGameTests {
         }
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
-            for (GuideMove move : GuideMove.of(style, SorceryConfig.SPECIAL::breaksBlock)) {
+            for (GuideMove move : GuideMove.of(style, StyleStep.BLACK_FLASH, SorceryConfig.SPECIAL::breaksBlock)) {
                 boolean changes = !move.isHit() && Strengthened.changes(move.special());
                 for (String key : List.of(move.line().focusNameKey(), move.line().focusShortKey(), move.line().focusDescriptionKey())) {
                     if (lang.has(key) != changes) {

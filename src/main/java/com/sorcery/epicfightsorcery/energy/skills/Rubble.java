@@ -88,19 +88,9 @@ public final class Rubble {
     // The form
     // =====================================================================
 
-    /** Which form this player throws. One block for everybody: the big chunk is to be won by hits with one block (roadmap question 317), and until that is built only a tester has it. */
+    /** Which form this player throws: one block, or the big chunk once he has its node of the skill tree. */
     public static RubbleForm formOf(ServerPlayer player) {
-        return isChunkForTest(player) ? RubbleForm.CHUNK : RubbleForm.BLOCK;
-    }
-
-    /** For {@code dev/testui/TestSwitch}. */
-    public static boolean isChunkForTest(ServerPlayer player) {
-        // Asked with hasData first, so that nothing is made for a player who never used it.
-        return player.hasData(SorceryAttachments.RUBBLE_CHUNK_FOR_TEST) && player.getData(SorceryAttachments.RUBBLE_CHUNK_FOR_TEST);
-    }
-
-    public static void toggleChunkForTest(ServerPlayer player) {
-        player.setData(SorceryAttachments.RUBBLE_CHUNK_FOR_TEST, !isChunkForTest(player));
+        return EnergySkill.RUBBLE_CHUNK.has(player) ? RubbleForm.CHUNK : RubbleForm.BLOCK;
     }
 
     /** How many times the skill's price this form costs. */

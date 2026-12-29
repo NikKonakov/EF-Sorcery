@@ -5,7 +5,14 @@ import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.energy.focus.CeModel;
 import com.sorcery.epicfightsorcery.energy.focus.CursedEnergy;
+import com.sorcery.epicfightsorcery.progress.tree.SkillNode;
+import com.sorcery.epicfightsorcery.progress.tree.SkillTree;
+import com.sorcery.epicfightsorcery.progress.tree.SkillVariation;
+import java.util.Arrays;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.function.DoubleSupplier;
+import java.util.function.Predicate;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -14,41 +21,87 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * The skills of cursed energy: what a Sorcerer spends the violet bar on. One constant for each, with its
  * name, its switch and its price, so that who has a skill and what it costs is asked in one place.
  * <p>
- * Today every Sorcerer has every skill that is switched on. The author plans three slots to choose them into; {@link #has} is
- * the one method that changes then.
+ * A skill belongs to whoever has its node in the skill tree ({@code progress/tree/SkillTree}); only the {@link #CURSED_JUMP} is free. Whoever wants
+ * to know whether a player has a skill asks {@link #has} and nothing else.
  */
 public enum EnergySkill {
     /** The Zone out of the block with energy: further, and everybody falls ({@link Outburst}). */
-    OUTBURST("Outburst", SorceryConfig.ENERGY_SKILLS.outburstOn, SorceryConfig.ENERGY_SKILLS.outburstPrice),
+    OUTBURST("Outburst", SkillNode.OUTBURST, SorceryConfig.ENERGY_SKILLS.outburstOn, SorceryConfig.ENERGY_SKILLS.outburstPrice),
     /** In the block a part of each blow goes back to whoever struck ({@link Thorns}). The price is for one blow. */
-    THORNS("Thorns", SorceryConfig.ENERGY_SKILLS.thornsOn, SorceryConfig.ENERGY_SKILLS.thornsPrice),
+    THORNS("Thorns", SkillNode.THORNS, SorceryConfig.ENERGY_SKILLS.thornsOn, SorceryConfig.ENERGY_SKILLS.thornsPrice),
     /** The dodge key in a stun or on the floor puts him back into the fight, and then it rests ({@link BreakFree}). */
-    BREAK_FREE("Breaking free", SorceryConfig.ENERGY_SKILLS.breakFreeOn, SorceryConfig.ENERGY_SKILLS.breakFreePrice),
-    /** The dash with energy: farther and over sooner ({@link QuickLegs}). Or, in its place, a faster run ({@link CursedRun}). */
-    QUICK_LEGS("Cursed dash", SorceryConfig.ENERGY_SKILLS.quickLegsOn, SorceryConfig.ENERGY_SKILLS.quickLegsPrice),
-    /** Kept as an idea, off in the game: a parry with energy leads the blow into the enemy beside the attacker ({@link Redirect}). */
-    REDIRECT("Redirect", SorceryConfig.ENERGY_SKILLS.redirectOn, SorceryConfig.ENERGY_SKILLS.redirectPrice),
+    BREAK_FREE("Breaking free", SkillNode.BREAK_FREE, SorceryConfig.ENERGY_SKILLS.breakFreeOn, SorceryConfig.ENERGY_SKILLS.breakFreePrice),
+    /** Whoever runs on with the skill key held is faster for some blocks ({@link CursedRun}). */
+    CURSED_SPRINT("Cursed sprint", SkillNode.CURSED_SPRINT, SorceryConfig.ENERGY_SKILLS.cursedRunOn, SorceryConfig.ENERGY_SKILLS.quickLegsPrice),
+    /** The dash with energy: farther and over sooner ({@link QuickLegs}). */
+    CURSED_DASH_FORWARD("Cursed dash", SkillNode.CURSED_DASH_FORWARD, SorceryConfig.ENERGY_SKILLS.quickLegsOn, SorceryConfig.ENERGY_SKILLS.quickLegsPrice),
+    /** The dodge aside, straight or past the enemy, is over sooner ({@link QuickLegs}). */
+    CURSED_SIDE_DODGES("Cursed dodges", SkillNode.CURSED_SIDE_DODGES, SorceryConfig.ENERGY_SKILLS.quickLegsDodges, SorceryConfig.ENERGY_SKILLS.quickLegsDodgePrice),
+    /** A variation of the Ricochet: a parry with energy also leads a blow of the hand into the enemy beside the attacker ({@link Redirect}). */
+    REDIRECT("Redirect", SkillVariation.REDIRECT, SorceryConfig.ENERGY_SKILLS.redirectOn, SorceryConfig.ENERGY_SKILLS.redirectPrice),
     /** A parry of a shot sends it into the nearest enemy ({@link Ricochet}). The price is for one shot that flies back. */
-    RICOCHET("Ricochet", SorceryConfig.ENERGY_SKILLS.ricochetOn, SorceryConfig.ENERGY_SKILLS.ricochetPrice),
+    RICOCHET("Ricochet", SkillNode.RICOCHET, SorceryConfig.ENERGY_SKILLS.ricochetOn, SorceryConfig.ENERGY_SKILLS.ricochetPrice),
     /** An ordinary attack goes through its target and scratches the enemies beside him ({@link Pierce}). The price is for one point of the blow's damage. */
-    PIERCE("Pierce", SorceryConfig.ENERGY_SKILLS.pierceOn, SorceryConfig.ENERGY_SKILLS.piercePrice),
+    PIERCE("Pierce", SkillNode.PIERCE, SorceryConfig.ENERGY_SKILLS.pierceOn, SorceryConfig.ENERGY_SKILLS.piercePrice),
     /** He tears a stone out of the ground and throws it, from standing in place of the special ({@link Rubble}). The price is for one block. */
-    RUBBLE("Rubble", SorceryConfig.ENERGY_SKILLS.rubbleOn, SorceryConfig.ENERGY_SKILLS.rubblePrice),
+    RUBBLE("Rubble", SkillNode.RUBBLE, SorceryConfig.ENERGY_SKILLS.rubbleOn, SorceryConfig.ENERGY_SKILLS.rubblePrice),
+    /** The stone is a chunk of two by two blocks ({@link Rubble#formOf}). The price is for one chunk, in place of that of a block. */
+    RUBBLE_CHUNK("The big chunk", SkillNode.RUBBLE_CHUNK, SorceryConfig.ENERGY_SKILLS.rubbleOn,
+        () -> SorceryConfig.ENERGY_SKILLS.rubblePrice.get() * SorceryConfig.ENERGY_SKILLS.rubbleChunkPriceTimes.get()),
     /** A wall sends a thrown enemy back to his fists ({@link Rebound}). The price is for one bounce. */
-    REBOUND("Rebound", SorceryConfig.ENERGY_SKILLS.reboundOn, SorceryConfig.ENERGY_SKILLS.reboundPrice),
+    REBOUND("Rebound", SkillNode.REBOUND, SorceryConfig.ENERGY_SKILLS.reboundOn, SorceryConfig.ENERGY_SKILLS.reboundPrice),
     /** A blow that would kill gives him time to earn his life back ({@link BorrowedTime}). The price is for one second of that time: the bar is its clock. */
-    BORROWED_TIME("Borrowed time", SorceryConfig.ENERGY_SKILLS.borrowedTimeOn, SorceryConfig.ENERGY_SKILLS.borrowedTimePrice),
+    BORROWED_TIME("Borrowed time", SkillNode.BORROWED_TIME, SorceryConfig.ENERGY_SKILLS.borrowedTimeOn, SorceryConfig.ENERGY_SKILLS.borrowedTimePrice),
     /** Held, the jump key charges a jump that goes higher the longer he holds it ({@link CursedJump}). The price is for a full charge. */
-    CURSED_JUMP("Cursed jump", SorceryConfig.ENERGY_SKILLS.cursedJumpOn, SorceryConfig.ENERGY_SKILLS.cursedJumpPrice);
+    CURSED_JUMP("Cursed jump", SorceryConfig.ENERGY_SKILLS.cursedJumpOn, SorceryConfig.ENERGY_SKILLS.cursedJumpPrice),
+    /** In the air the jump key pushes him off the air once more ({@link AirPushes}). The price is for one push. */
+    AIR_PUSHES("Air pushes", SkillNode.AIR_PUSHES, SorceryConfig.ENERGY_SKILLS.airPushesOn, SorceryConfig.ENERGY_SKILLS.airPushPrice),
+    /** The charged jump takes him to an enemy who stands higher, with a blow ({@link JumpAtEnemy}). The jump is what he pays for: this is its price. */
+    JUMP_AT_ENEMY("Jump at an enemy", SkillNode.JUMP_AT_ENEMY, SorceryConfig.ENERGY_SKILLS.jumpAtEnemyOn, SorceryConfig.ENERGY_SKILLS.cursedJumpPrice);
 
     private final String shownName;
     private final ModConfigSpec.BooleanValue on;
-    private final ModConfigSpec.DoubleValue price;
+    private final DoubleSupplier price;
+    /** What a player has to have in his skill tree for it. */
+    private final Predicate<SkillTree> chosen;
+    private final Optional<SkillNode> node;
 
-    EnergySkill(String shownName, ModConfigSpec.BooleanValue on, ModConfigSpec.DoubleValue price) {
+    /** A skill that is free for every Sorcerer. */
+    EnergySkill(String shownName, ModConfigSpec.BooleanValue on, DoubleSupplier price) {
+        this(shownName, on, price, tree -> true, Optional.empty());
+    }
+
+    /** A skill that costs a point of the skill tree. */
+    EnergySkill(String shownName, SkillNode node, ModConfigSpec.BooleanValue on, DoubleSupplier price) {
+        this(shownName, on, price, tree -> tree.has(node), Optional.of(node));
+    }
+
+    /** Another way a skill of the tree can work. */
+    EnergySkill(String shownName, SkillVariation variation, ModConfigSpec.BooleanValue on, DoubleSupplier price) {
+        this(shownName, on, price, tree -> tree.has(variation), Optional.empty());
+    }
+
+    EnergySkill(String shownName, ModConfigSpec.BooleanValue on, DoubleSupplier price, Predicate<SkillTree> chosen, Optional<SkillNode> node) {
         this.shownName = shownName;
         this.on = on;
         this.price = price;
+        this.chosen = chosen;
+        this.node = node;
+    }
+
+    /** The skill this node of the tree opens; empty for one that has no code yet. */
+    public static Optional<EnergySkill> of(SkillNode node) {
+        return Arrays.stream(values()).filter(skill -> skill.node.filter(node::equals).isPresent()).findFirst();
+    }
+
+    /** Both sides, while a world is running. Has this server the skill of the node at all? For the rules of the tree. */
+    public static boolean isInUse(SkillNode node) {
+        return of(node).filter(skill -> skill.on.get()).isPresent();
+    }
+
+    /** The same for a variation. */
+    public static boolean isInUse(SkillVariation variation) {
+        return variation == SkillVariation.REDIRECT && REDIRECT.on.get();
     }
 
     /** The end of its keys in the lang file: the book names it and says what sets it off ({@code client/book/EnergyView}). */
@@ -61,13 +114,18 @@ public enum EnergySkill {
         return this != BREAK_FREE && this != REBOUND && this != BORROWED_TIME;
     }
 
+    /** Does it only change another skill, whose line in the book is enough for both? */
+    public boolean isPartOfAnother() {
+        return this == RUBBLE_CHUNK || this == JUMP_AT_ENEMY;
+    }
+
     /** As a tester reads it in the fight log and on the test panel. */
     public String shownName() {
         return this.shownName;
     }
 
     /**
-     * Both sides. Is this skill his? Until a player can choose his skills, every Sorcerer has every skill the server has
+     * Both sides, on a client only for its own player. Is this skill his? It is when he is a Sorcerer, has chosen it in the skill tree and the server has it
      * switched on. A tester can have one the other way round ({@link SkillTrials}), and his own client hears of that. Every skill is decided on the
      * server; the client asks for its keys, the icons and the book.
      */
@@ -82,7 +140,7 @@ public enum EnergySkill {
 
     /** The same without asking whether he is a Sorcerer yet, for {@code dev/testui/TestSwitch} too. */
     public boolean isOnFor(Player player) {
-        return this.on.get() != SkillTrials.isTurned(player, this);
+        return (this.on.get() && this.chosen.test(SorceryPlayers.skillTree(player))) != SkillTrials.isTurned(player, this);
     }
 
     /** For {@code dev/testui/TestSwitch}: takes the skill from this tester, or lets him try it, and back. */
@@ -97,7 +155,7 @@ public enum EnergySkill {
 
     /** Its price as a share of the full bar. */
     public float price() {
-        return this.price.get().floatValue();
+        return (float) this.price.getAsDouble();
     }
 
     /** Server. Does his bar hold the price? Asks only. */

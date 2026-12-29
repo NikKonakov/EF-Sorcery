@@ -17,6 +17,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
+import com.sorcery.epicfightsorcery.progress.tree.PointWell;
+import com.sorcery.epicfightsorcery.progress.tree.SkillNode;
+import com.sorcery.epicfightsorcery.progress.tree.SkillTree;
+import com.sorcery.epicfightsorcery.progress.tree.SkillVariation;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -640,6 +644,31 @@ class SorceryDataTest {
         assertFalse(data.isStyleChosen());
         data.setStyleStep(StyleStep.RHYTHM);
         assertFalse(data.isStyleChosen());
+    }
+
+    /** Whoever played before the tree has all his points free: nothing says which skills he would have chosen. */
+    @Test
+    void aSaveFromBeforeTheTreeStartsWithAllPointsFree() {
+        JsonObject save = new JsonObject();
+        save.addProperty("path", "sorcerer");
+        save.addProperty("style_step", StyleStep.RHYTHM.id());
+        SorceryData loaded = SorceryData.CODEC.parse(JsonOps.INSTANCE, save).getOrThrow();
+        assertEquals(SkillTree.EMPTY, loaded.getSkillTree());
+        assertEquals(5, PointWell.pointsLeft(loaded.getSkillTree(), loaded.getStyleStep(), new PointWell.Tuning(List.of(1, 3, 5, 8, 10), 2, 3, 2)));
+    }
+
+    /** The tree is progress: death keeps it, only the own client hears of it, and a node this version does not know costs nothing else. */
+    @Test
+    void theTreeSurvivesDeathAndAnUnknownNode() {
+        SkillTree tree = SkillTree.of(SkillNode.RUBBLE, SkillNode.RICOCHET).with(SkillVariation.REDIRECT).withFirstReshuffleUsed(true);
+        SorceryData data = new SorceryData();
+        data.awaken();
+        data.setSkillTree(tree);
+        data.clearOnDeath();
+        assertEquals(tree, saveAndLoad(data).getSkillTree());
+        JsonObject save = SorceryData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow().getAsJsonObject();
+        save.getAsJsonObject("skill_tree").getAsJsonArray("nodes").add("from_a_later_version");
+        assertEquals(tree, SorceryData.CODEC.parse(JsonOps.INSTANCE, save).getOrThrow().getSkillTree());
     }
 
     @Test

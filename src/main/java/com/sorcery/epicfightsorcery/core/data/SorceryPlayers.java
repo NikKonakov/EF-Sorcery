@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.focus.FocusSignals;
 import com.sorcery.epicfightsorcery.energy.skills.CursedJump;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
+import com.sorcery.epicfightsorcery.progress.tree.SkillTree;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.List;
 import java.util.Optional;
@@ -90,6 +91,12 @@ public final class SorceryPlayers {
     /** Adds what is worked out and not saved: the stance, the energy that is seen, the fight, the skill key, who pays for a block, the cursed jump, and the gauge of Black Flash with its lock. */
     private static SorceryView withUnsaved(ServerPlayer player, SorceryView view) {
         return view.withUnsaved(FocusCharge.stanceEntry(player), FocusSignals.shown(player), CombatTracker.isInCombat(player), SkillKey.isShown(player), CeGuard.showsThatEnergyPays(player), CursedJump.shown(player)).withFlash(FlashGauge.view(player), FlashGauge.shown(player), Zone.shown(player));
+    }
+
+    /** Both sides; on a client only its own player's is known, everybody else's is empty. Cheap enough to call every tick. */
+    public static SkillTree skillTree(Player player) {
+        return player instanceof ServerPlayer serverPlayer ? get(serverPlayer).getSkillTree()
+            : player.getData(SorceryAttachments.CLIENT_VIEW).progress().map(SorceryView.Progress::skillTree).orElse(SkillTree.EMPTY);
     }
 
     /** True for a Sorcerer, on either side. Cheap enough to call every tick. */

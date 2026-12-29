@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.combat.special;
 
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -50,6 +51,22 @@ public final class SpecialRules {
     /** Under a blow that breaks nothing off the shoulders give for so many seconds, and at most by about half as many degrees. */
     private static final float SHOULDERS_GIVE = 0.35F;
     private static final float SHOULDERS_GIVE_DEGREES = 14.0F;
+
+    /** What Base has at its first step: something out of a run, something out of the air, and the blow that goes on with a series. */
+    private static final Set<SpecialMove> BASE_AT_LAG = EnumSet.of(SpecialMove.FLYING_KICK, SpecialMove.AXE_KICK, SpecialMove.RETURN_BLOW);
+
+    /**
+     * Has he this special at this step of the style ladder? Base begins with three and gets the others with Echo, where the kills with each of them
+     * begin to count. The other styles are chosen later than that and are complete from the start.
+     */
+    public static boolean isOpen(FightingStyle style, StyleStep step, SpecialMove move) {
+        return style != FightingStyle.DIVERGENT || step.isAtLeast(StyleStep.ECHO) || BASE_AT_LAG.contains(move);
+    }
+
+    /** The movement key that counts at this step: as long as Base has no special for a key, a held key changes nothing, and the series still goes on. */
+    static ChaseRules.Held keyAt(FightingStyle style, StyleStep step, ChaseRules.Held held) {
+        return style != FightingStyle.DIVERGENT || step.isAtLeast(StyleStep.ECHO) ? held : ChaseRules.Held.NONE;
+    }
 
     /**
      * The move of a style in a situation, or empty when it has none. Folding has three here, for a
@@ -201,12 +218,12 @@ public final class SpecialRules {
     /**
      * The move whose icon the slot shows: the one the key gives now. While it gives none (in water,
      * in the air for most styles) it is the one from standing, which the slot then draws gray, so
-     * that a player still sees whose style he has.
+     * that a player still sees whose style he has. Base at its first step has none from standing: it is the one out of a run.
      *
      * @param now the move the key gives now, the Trickster's leap after a hit included
      */
-    public static Optional<SpecialMove> shown(FightingStyle style, Optional<SpecialMove> now) {
-        return now.isPresent() ? now : pick(style, Situation.STANDING);
+    public static Optional<SpecialMove> shown(FightingStyle style, StyleStep step, Optional<SpecialMove> now) {
+        return now.isPresent() ? now : pick(style, Situation.STANDING).filter(move -> isOpen(style, step, move)).or(() -> pick(style, Situation.RUNNING));
     }
 
     /** True for a style that has specials at all. */

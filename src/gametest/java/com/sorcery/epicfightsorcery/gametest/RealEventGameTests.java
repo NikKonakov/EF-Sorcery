@@ -42,6 +42,7 @@ import com.sorcery.epicfightsorcery.progress.awakening.Reinforcement;
 import com.sorcery.epicfightsorcery.progress.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.progress.book.network.ChoosePathPayload;
 import com.sorcery.epicfightsorcery.progress.book.network.ChooseStylePayload;
+import com.sorcery.epicfightsorcery.progress.tree.network.ConfirmTreePayload;
 import com.sorcery.epicfightsorcery.progress.feat.FeatEarnedPayload;
 import com.sorcery.epicfightsorcery.progress.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.progress.feat.Feats;
@@ -617,7 +618,7 @@ public final class RealEventGameTests {
             SprintStartPayload.TYPE, FocusSignsPayload.TYPE, SpecialCooldownsPayload.TYPE, PerfectDodgePayload.TYPE, CooldownsPayload.TYPE,
             SpecialFxPayload.TYPE, FlashLandedPayload.TYPE, FlashComingPayload.TYPE, TestPanelPayload.TYPE, FightLogPayload.TYPE, MenuAnswerPayload.TYPE, EmptySlotPayload.TYPE)
             .forEach(type -> assertRegistered(helper, type, PacketFlow.CLIENTBOUND));
-        List.of(ChargeKeyPayload.TYPE, GuardPressPayload.TYPE, FeintPayload.TYPE, ChoosePathPayload.TYPE, ChooseStylePayload.TYPE, BookOpenedPayload.TYPE,
+        List.of(ChargeKeyPayload.TYPE, GuardPressPayload.TYPE, FeintPayload.TYPE, ChoosePathPayload.TYPE, ChooseStylePayload.TYPE, ConfirmTreePayload.TYPE, BookOpenedPayload.TYPE,
             MenuCommandPayload.TYPE, EmptySlotPayload.TYPE, BreakFreePayload.TYPE, SkillKeyPayload.TYPE, CursedJumpPayload.TYPE, ZoneLookPayload.TYPE)
             .forEach(type -> assertRegistered(helper, type, PacketFlow.SERVERBOUND));
 

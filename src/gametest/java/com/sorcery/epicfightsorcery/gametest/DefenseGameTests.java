@@ -1624,7 +1624,7 @@ public final class DefenseGameTests {
     public static void withEnergyTheDashIsQuick(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float full = SorceryConfig.ceTuning().capacity();
-        float price = EnergySkill.QUICK_LEGS.price() * full;
+        float price = EnergySkill.CURSED_DASH_FORWARD.price() * full;
         // The key on with a full bar, the key on with an empty bar, the key up with a full bar.
         boolean[][] cases = {{true, true}, {true, false}, {false, true}};
         for (FightingStyle style : FightingStyle.values()) {
@@ -1672,7 +1672,7 @@ public final class DefenseGameTests {
     public static void withEnergyTheDodgeAsideIsOverSoonerAndProtectsAsLong(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float full = SorceryConfig.ceTuning().capacity();
-        float price = EnergySkill.QUICK_LEGS.price() * full;
+        float price = EnergySkill.CURSED_SIDE_DODGES.price() * full;
         for (FightingStyle style : FightingStyle.values()) {
             for (DefenseMove move : List.of(DefenseMove.LEFT, DefenseMove.RIGHT)) {
                 int[] freeAfter = new int[2];

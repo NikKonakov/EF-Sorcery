@@ -5,6 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Locale;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
+import com.sorcery.epicfightsorcery.progress.tree.TreeBranch;
+import com.sorcery.epicfightsorcery.progress.tree.SkillVariation;
+import com.sorcery.epicfightsorcery.progress.tree.SkillTreeChanges;
+import com.sorcery.epicfightsorcery.progress.tree.SkillNode;
+import com.sorcery.epicfightsorcery.progress.tree.PointWell;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.sorcery.epicfightsorcery.client.book.BookTab;
@@ -103,8 +110,11 @@ class BookLangTest {
         }
         for (BookTab tab : BookTab.values()) {
             keys.add(tab.titleKey());
-            keys.add(tab.hintKey());
+            keys.add(tab.titleKey() + ".hint");
         }
+        keys.add("book.epicfight_sorcery.tab.tree");
+        keys.add("book.epicfight_sorcery.tab.tree.hint");
+        keys.addAll(treeKeys());
         for (FightingStyle style : FightingStyle.values()) {
             keys.add(BookText.nameKey(style));
             keys.add(BookText.descriptionKey(style));
@@ -118,7 +128,7 @@ class BookLangTest {
                     keys.add(move.when().aloneKey());
                 }
             }
-            for (GuideMove move : GuideMove.of(style, SpecialHit::breaksBlockByDefault)) {
+            for (GuideMove move : GuideMove.of(style, StyleStep.BLACK_FLASH, SpecialHit::breaksBlockByDefault)) {
                 keys.add(move.whenKey(true));
                 keys.add(move.whenKey(false));
             }
@@ -215,5 +225,27 @@ class BookLangTest {
         Set<String> goals = new HashSet<>();
         lang.keySet().stream().filter(key -> key.startsWith("book.epicfight_sorcery.style_goal.")).forEach(goals::add);
         assertEquals(StylePage.LADDER.stream().filter(BookStep::hasGoal).map(BookStep::goalKey).collect(Collectors.toSet()), goals);
+    }
+
+    /** What client/book/TreeView says. A node or variation without code has its name, because the page shows the nodes and will show the rest. */
+    private static List<String> treeKeys() {
+        String texts = "tree.epicfight_sorcery.";
+        List<String> keys = new ArrayList<>();
+        for (String line : List.of("title", "variation", "variation.none", "variation.how", "first_free", "confirm", "confirm.levels", "reset", "vow", "vow.none")) {
+            keys.add(texts + line);
+        }
+        Arrays.stream(TreeBranch.values()).forEach(branch -> keys.add(texts + "branch." + branch.id()));
+        for (SkillNode node : SkillNode.values()) {
+            keys.add(texts + "node." + node.id());
+            keys.add(texts + "node." + node.id() + ".desc");
+        }
+        Arrays.stream(SkillVariation.values()).filter(SkillVariation::isBuilt).forEach(one -> {
+            keys.add(texts + "variation." + one.id());
+            keys.add(texts + "variation." + one.id() + ".desc");
+        });
+        Arrays.stream(PointWell.Refusal.values()).forEach(one -> keys.add(texts + "refusal." + one.name().toLowerCase(Locale.ROOT)));
+        Arrays.stream(SkillTreeChanges.Answer.values()).filter(one -> one != SkillTreeChanges.Answer.OK && one != SkillTreeChanges.Answer.NOTHING_NEW)
+            .forEach(one -> keys.add(texts + "answer." + one.name().toLowerCase(Locale.ROOT)));
+        return keys;
     }
 }

@@ -82,6 +82,14 @@ class SorceryConfigTest {
         keys.put("energyKey.pressLastsSeconds", null);
         keys.put("energyKey.toggle", false);
         // The skills of cursed energy. First values, to be balanced later.
+        keys.put("tree.pointsLag", 1);
+        keys.put("tree.pointsEcho", 3);
+        keys.put("tree.pointsRhythm", 5);
+        keys.put("tree.pointsMastery", 8);
+        keys.put("tree.pointsBlackFlash", 10);
+        keys.put("tree.pointsBelow", 2);
+        keys.put("tree.levelsPerPoint", 3);
+        keys.put("tree.levelsPerVariation", 2);
         keys.put("energySkills.refillPauseSeconds", 5.0);
         // The skill key is heard as its energy is lit and as it goes out: not after a short press, twice a second at most.
         keys.put("energySkills.keySoundAfterSeconds", 0.35);
@@ -109,6 +117,7 @@ class SorceryConfigTest {
         keys.put("energySkills.quickLegs.quickLegsBlocks", 1.6);
         keys.put("energySkills.quickLegs.quickLegsSpeed", 1.4);
         keys.put("energySkills.quickLegs.quickLegsDodges", true);
+        keys.put("energySkills.quickLegs.quickLegsDodgePrice", 0.1);
         keys.put("energySkills.quickLegs.quickLegsDodgeSpeed", null);
         keys.put("energySkills.quickLegs.cursedRunOn", true);
         keys.put("energySkills.quickLegs.cursedRunWaitSeconds", 0.25);
@@ -117,7 +126,7 @@ class SorceryConfigTest {
         keys.put("energySkills.quickLegs.cursedRunBlocks", null);
         keys.put("energySkills.quickLegs.cursedRunRestSeconds", null);
         keys.put("energySkills.quickLegs.cursedRunCalmSeconds", null);
-        keys.put("energySkills.redirect.redirectOn", false);
+        keys.put("energySkills.redirect.redirectOn", true);
         keys.put("energySkills.redirect.redirectPrice", 0.25);
         keys.put("energySkills.redirect.redirectReach", 2.0);
         keys.put("energySkills.redirect.redirectSeconds", 4.0);
@@ -140,7 +149,7 @@ class SorceryConfigTest {
         keys.put("energySkills.rubble.rubbleWidestFrom", 8.0);
         keys.put("energySkills.rubble.rubbleStunSeconds", 2.0);
         keys.put("energySkills.rubble.rubblePushBlocks", 1.2);
-        keys.put("energySkills.rebound.reboundOn", false);
+        keys.put("energySkills.rebound.reboundOn", true);
         keys.put("energySkills.rebound.reboundPrice", 0.2);
         keys.put("energySkills.rebound.reboundBlocks", 2.5);
         keys.put("energySkills.rebound.reboundSpeed", 5.0);
@@ -149,7 +158,7 @@ class SorceryConfigTest {
         keys.put("energySkills.rebound.reboundOffTheWall", true);
         keys.put("energySkills.rebound.reboundHangSeconds", 0.15);
         keys.put("energySkills.rebound.reboundAgainSeconds", 1.0);
-        keys.put("energySkills.borrowedTime.borrowedTimeOn", false);
+        keys.put("energySkills.borrowedTime.borrowedTimeOn", true);
         keys.put("energySkills.borrowedTime.borrowedTimePrice", 0.1);
         keys.put("energySkills.borrowedTime.borrowedTimeHits", 3);
         keys.put("energySkills.borrowedTime.borrowedTimeSameEnemySeconds", 1.0);

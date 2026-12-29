@@ -10,10 +10,8 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
- * The skills one tester has the other way round from the server's config: one that is on there taken away, one that is off there
- * tried. They are the switches of the row "Skills" in the test menu ({@code dev/testui/TestSwitch}). The author: the two skills that
- * pay by themselves stay off until a player can choose his skills, "energy must not leave without his decision", and a switch
- * lets him try them; and whatever is new has to go on and off there. The Redirect is tried the same way: it is kept as an idea.
+ * The skills one tester has the other way round from his skill tree and the server's config: one of his taken away, one he has not chosen
+ * tried. They are the switches of the row "Skills" in the test menu ({@code dev/testui/TestSwitch}).
  * <p>
  * Only {@link EnergySkill} asks here. Unsaved: after a relog {@code dev/testui/KeptSwitches} presses the switch again; after a death it is carried over, or a
  * debt that fell due would end the trial of borrowed time. It goes off with test mode, like every switch.
@@ -46,6 +44,13 @@ public final class SkillTrials {
             turned.add(skill);
         }
         FightLog.add(player, skill.shownName() + (skill.isOnFor(player) ? ": on" : ": off"), "");
+    }
+
+    /** Server. He has decided about this skill in the tree: from now on that counts, and no switch from before turns it round. */
+    public static void forget(ServerPlayer player, EnergySkill skill) {
+        if (player.hasData(SorceryAttachments.SKILL_TRIALS)) {
+            player.getData(SorceryAttachments.SKILL_TRIALS).remove(skill);
+        }
     }
 
     /** A new player object, after a death or on the way out of the End, keeps the trials. */

@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialCard;
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.progress.book.BookMove.Group;
 import com.sorcery.epicfightsorcery.progress.book.BookMove.When;
 import java.util.List;
@@ -33,12 +34,12 @@ public record GuideMove(List<BookMove> lines, SpecialMove special, MoveTrait mom
     private static final double A_CROWD = 2.0;
 
     /**
-     * The moves of a style, the specials first.
+     * The moves a player of this style has at this step, the specials first.
      *
      * @param breaksBlock does this blow get past a raised guard? A setting, so whoever draws the guide asks the config
      */
-    public static List<GuideMove> of(FightingStyle style, Predicate<SpecialHit> breaksBlock) {
-        List<BookMove> lines = MovesPage.of(style).stream().filter(line -> line.group() != Group.ENERGY).toList();
+    public static List<GuideMove> of(FightingStyle style, StyleStep step, Predicate<SpecialHit> breaksBlock) {
+        List<BookMove> lines = MovesPage.of(style, step).stream().filter(line -> line.group() != Group.ENERGY).toList();
         List<GuideMove> moves = lines.stream().map(BookMove::id).distinct()
                 .map(id -> of(style, lines.stream().filter(line -> line.id().equals(id)).toList(), breaksBlock)).toList();
         return Stream.concat(moves.stream().filter(move -> !move.isHit()), moves.stream().filter(GuideMove::isHit)).toList();

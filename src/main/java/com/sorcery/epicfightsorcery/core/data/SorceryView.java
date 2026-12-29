@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.core.data;
 
 import com.sorcery.epicfightsorcery.combat.flash.FlashView;
 import com.sorcery.epicfightsorcery.combat.flash.ZoneView;
+import com.sorcery.epicfightsorcery.progress.tree.SkillTree;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
@@ -121,14 +122,15 @@ public record SorceryView(SorceryPath path, TechniqueStage techniqueStage, boole
      * @param unseenProgress true while the book has progress the player has not looked at (the "!" icon)
      * @param awakeningUnseen true from the awakening until the book is opened, which then shows it once
      * @param style      the numbers of the style ladder's next goal, and whether the style was chosen
+     * @param skillTree  what he has chosen in the skill tree
      */
     public record Progress(Set<CeStep> ceSteps, Set<ResourceLocation> feats, boolean relicEaten, boolean pathChosen,
-                           boolean unseenProgress, boolean awakeningUnseen, Style style) {
+                           boolean unseenProgress, boolean awakeningUnseen, Style style, SkillTree skillTree) {
 
         /** Progress with no numbers of the style ladder, for code and tests that do not care about it. */
         public Progress(Set<CeStep> ceSteps, Set<ResourceLocation> feats, boolean relicEaten, boolean pathChosen,
                         boolean unseenProgress) {
-            this(ceSteps, feats, relicEaten, pathChosen, unseenProgress, false, Style.NONE);
+            this(ceSteps, feats, relicEaten, pathChosen, unseenProgress, false, Style.NONE, SkillTree.EMPTY);
         }
         /** Copies both sets, so a later change to the server data cannot change a view that was already built. */
         public Progress {

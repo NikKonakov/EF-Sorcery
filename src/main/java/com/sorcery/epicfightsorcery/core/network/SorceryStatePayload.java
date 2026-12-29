@@ -14,6 +14,9 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPath;
 import com.sorcery.epicfightsorcery.core.data.SorceryView;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.core.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.progress.tree.SkillNode;
+import com.sorcery.epicfightsorcery.progress.tree.SkillTree;
+import com.sorcery.epicfightsorcery.progress.tree.SkillVariation;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -107,7 +110,23 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
                 buf.writeVarInt(special.done());
                 buf.writeVarInt(special.goal());
             });
+            writeTree(buffer, progress.skillTree());
         }
+    }
+
+    private static void writeTree(FriendlyByteBuf buffer, SkillTree tree) {
+        EnumSet<SkillNode> nodes = EnumSet.noneOf(SkillNode.class);
+        nodes.addAll(tree.nodes());
+        buffer.writeEnumSet(nodes, SkillNode.class);
+        EnumSet<SkillVariation> variations = EnumSet.noneOf(SkillVariation.class);
+        variations.addAll(tree.variations());
+        buffer.writeEnumSet(variations, SkillVariation.class);
+        buffer.writeUtf(tree.vow());
+        buffer.writeBoolean(tree.firstReshuffleUsed());
+    }
+
+    private static SkillTree readTree(FriendlyByteBuf buffer) {
+        return new SkillTree(buffer.readEnumSet(SkillNode.class), buffer.readEnumSet(SkillVariation.class), buffer.readUtf(), buffer.readBoolean());
     }
 
     private static SorceryStatePayload read(FriendlyByteBuf buffer) {
@@ -143,7 +162,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             EnumSet<CeStep> steps = EnumSet.noneOf(CeStep.class);
             steps.addAll(stepList);
             progress = Optional.of(new SorceryView.Progress(steps, new LinkedHashSet<>(featList), relicEaten, pathChosen,
-                unseenProgress, awakeningUnseen, style));
+                unseenProgress, awakeningUnseen, style, readTree(buffer)));
         }
         return new SorceryStatePayload(entityId, new SorceryView(path, stage, divergentFist, fightingStyle, styleStep, entry, energy, flashShown, zone, skillKey, energyPays, jump, own, progress));
     }

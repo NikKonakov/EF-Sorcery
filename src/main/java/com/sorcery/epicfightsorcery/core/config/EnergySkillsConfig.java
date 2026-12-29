@@ -38,6 +38,7 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue quickLegsBlocks;
     public final ModConfigSpec.DoubleValue quickLegsSpeed;
     public final ModConfigSpec.BooleanValue quickLegsDodges;
+    public final ModConfigSpec.DoubleValue quickLegsDodgePrice;
     public final ModConfigSpec.DoubleValue quickLegsDodgeSpeed;
     public final ModConfigSpec.BooleanValue cursedRunOn;
     public final ModConfigSpec.DoubleValue cursedRunWaitSeconds;
@@ -200,10 +201,10 @@ public final class EnergySkillsConfig {
         builder.comment("Cursed dash: with the skill key on, the dash of a bare-hand style goes farther and is over sooner.",
             "Its stamina and its rest are those of the plain dash. Its protection is over sooner too, because the whole dash is.").push("quickLegs");
         quickLegsOn = file.track(builder
-            .comment("false = Sorcerers do not have this skill, with all its parts: the dash, the dodges aside and the cursed sprint.")
+            .comment("false = nobody has the cursed dash.")
             .define("quickLegsOn", true));
         quickLegsPrice = file.track(builder
-            .comment("Its price for one dash, one dodge aside or one run, as a share of the full bar.")
+            .comment("The price of one cursed dash and of one cursed sprint, as a share of the full bar.")
             .defineInRange("quickLegsPrice", 0.15, 0.0, 1.0));
         quickLegsBlocks = file.track(builder
             .comment("How many times as far as the style's plain dash it goes: 1.6 = a dash of 4 blocks becomes one of 6.4.")
@@ -212,14 +213,17 @@ public final class EnergySkillsConfig {
             .comment("How many times as fast as the plain dash it plays: 1.4 = a dash of 0.4 seconds is over in under 0.3.")
             .defineInRange("quickLegsSpeed", 1.4, 1.0, 4.0));
         quickLegsDodges = file.track(builder
-            .comment("Whether the skill makes the dodge to the left or right quick too, straight or forward and aside. The same way, stamina, rest and protection as the plain dodge, only over sooner.",
+            .comment("false = nobody has the cursed dodges: the dodge to the left or right, straight or forward and aside, is quick. The same way, stamina, rest and protection as the plain dodge, only over sooner.",
                 "The dodge back stays plain.")
             .define("quickLegsDodges", true));
+        quickLegsDodgePrice = file.track(builder
+            .comment("The price of one cursed dodge aside, as a share of the full bar.")
+            .defineInRange("quickLegsDodgePrice", 0.1, 0.0, 1.0));
         quickLegsDodgeSpeed = file.track(builder
             .comment("How many times as fast as the plain dodge the quick one plays: 1.7 = he can strike back about 0.15 seconds sooner.")
             .defineInRange("quickLegsDodgeSpeed", 1.7, 1.0, 4.0));
         cursedRunOn = file.track(builder
-            .comment("Whether the skill has the cursed sprint too, beside the quick dash and dodges: whoever runs and holds the skill key is faster for some blocks.",
+            .comment("false = nobody has the cursed sprint: whoever runs and holds the skill key is faster for some blocks.",
                 "It ends at a blow that hurts him, at whatever he does himself, when the key comes up or he stops. It does not come in the Zone after a Black Flash.")
             .define("cursedRunOn", true));
         cursedRunWaitSeconds = file.track(builder
@@ -245,9 +249,8 @@ public final class EnergySkillsConfig {
         builder.comment("Redirect: a parry with the skill key on leads the blow into the enemy beside the attacker. The two then fight each other for a while.",
             "Such a parry does not fill the Focus. With nobody beside the attacker it is the plain parry and nothing is paid.").push("redirect");
         redirectOn = file.track(builder
-            .comment("true = every Sorcerer has this skill. Off: the author keeps it as an idea (docs/archive/unused-moves/redirect.md).",
-                "A tester tries it with the switch \"Redirect\" of the test menu.")
-            .define("redirectOn", false));
+            .comment("false = nobody has this variation of the Ricochet.")
+            .define("redirectOn", true));
         redirectPrice = file.track(builder
             .comment("Its price as a share of the full bar: 0.25 = a quarter.")
             .defineInRange("redirectPrice", 0.25, 0.0, 1.0));
@@ -307,7 +310,7 @@ public final class EnergySkillsConfig {
             .comment("Its price with one block, as a share of the full bar: 0.33 = a third. It goes when the charge begins.")
             .defineInRange("rubblePrice", 0.33, 0.0, 1.0));
         rubbleChunkPriceTimes = file.track(builder
-            .comment("How many times that price the big chunk costs: 1.5 = half of the bar. Until it can be won in play, only the test menu gives it.")
+            .comment("How many times that price the big chunk costs: 1.5 = half of the bar.")
             .defineInRange("rubbleChunkPriceTimes", 1.5, 0.0, 10.0));
         rubbleSpeed = file.track(builder
             .comment("How fast the stone flies, in blocks a second. With 16 it comes about 15 blocks far on level ground.")
@@ -332,9 +335,8 @@ public final class EnergySkillsConfig {
         builder.comment("Rebound: an enemy whom a blow sent flying and whom a wall stops comes back from the wall, bent over, in front of the fists.",
             "It works by itself. One series gives one bounce. In the open nothing happens and nothing is paid.").push("rebound");
         reboundOn = file.track(builder
-            .comment("true = every Sorcerer has this skill. Off for now: it pays by itself, and until a player can choose",
-                "his skills, energy must not leave without his decision. A tester tries it with the switch \"Rebound\" of the test menu.")
-            .define("reboundOn", false));
+            .comment("false = nobody has this skill. It pays by itself, which is his decision once he has put a point into it.")
+            .define("reboundOn", true));
         reboundPrice = file.track(builder
             .comment("Its price for one bounce, as a share of the full bar: 0.2 = a fifth.")
             .defineInRange("reboundPrice", 0.2, 0.0, 1.0));
@@ -366,9 +368,8 @@ public final class EnergySkillsConfig {
             "If he lands his blows on the one who struck him, or kills him, before the bar is empty, he lives. If not, he dies of that blow after all.",
             "No blow kills him meanwhile, but every blow of an enemy adds one to the blows he owes.").push("borrowedTime");
         borrowedTimeOn = file.track(builder
-            .comment("true = every Sorcerer has this skill. Off for now, for the same reason as the Rebound.",
-                "A tester tries it with the switch \"Borrowed time\" of the test menu.")
-            .define("borrowedTimeOn", false));
+            .comment("false = nobody has this skill. It pays by itself, as the Rebound does.")
+            .define("borrowedTimeOn", true));
         borrowedTimePrice = file.track(builder
             .comment("The share of the full bar the debt takes each second, the same for everybody. 0.1 = a full bar is ten seconds, half a bar five,",
                 "a tenth of it one. A full bar is the longest a debt can hang, and nothing fills the bar meanwhile.",

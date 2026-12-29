@@ -18,7 +18,8 @@ Related: [Progression](progression.md) · [Balance overhaul](balance.md)
 | State | What |
 |---|---|
 | `main` (#115) | Skill key (`MB5`), `CE Guard`, 11 skills (`Rebound`, `Borrowed Time`, `Redirect` off by default), book page, cooldown icons, F7 switches |
-| Designed (rows 454, 457, 458) | Hybrid `CeCost` prices, 3 split ground-movement nodes, `Reflex Circle`, `Cursed Mend` (4 forms), `Cursed Bolt` (3 forms incl. `Binding Chains`), variations for all existing skills, 11 new skills |
+| Written in #117, not played (row 468) | A Sorcerer has the skills he chose in the skill tree ([progression.md](progression.md)). `Quick Legs` is three skills: `Cursed Sprint`, `Cursed Dash` and `Cursed Side Dodges`. `Rebound`, `Borrowed Time` and `Redirect` can be chosen |
+| Designed (rows 454, 457, 458) | Hybrid `CeCost` prices, `Reflex Circle`, `Cursed Mend` (4 forms), `Cursed Bolt` (3 forms incl. `Binding Chains`), variations for all existing skills, 11 new skills |
 
 ## 2. In main today
 

@@ -222,6 +222,12 @@ Step `8.1` (Balance) is specified in full as a 5-commit plan in [balance.md](../
 | 4 Stamina and dodge | Not built | |
 | 5 Profile switcher and panel | Not built. The panel shows the Focus cells already | |
 
+**What stage C2 has built so far** ([plan](../topics/pages/plan.md), [progression.md](../topics/pages/progression.md)):
+
+| Package | State | Gaps |
+| --- | --- | --- |
+| 1 Trunk, Base at Lag, Point Well | Written, not played. Base has three specials at Lag and all from Echo. Points by step (1, 3, 5, 8, 10), three branches with five tiers, a free draft on the page Skill tree, Confirm outside a fight, the first reshuffle free and then levels. `Quick Legs` is three skills | 15 of the 29 nodes and 22 of the 23 variations have no code and cannot be bought. The place for an Ancient Vow is saved and shown, but nothing fills it. What the design left open: questions 468 to 470 |
+
 **What the quality round has built so far** (stage C1 of the [plan](../topics/pages/plan.md), no number of the fight changed):
 
 | Part | State | Gap to the brief |
