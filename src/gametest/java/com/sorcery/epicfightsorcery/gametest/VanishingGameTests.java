@@ -238,7 +238,8 @@ public final class VanishingGameTests {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, LONG, null);
         List<String> wrong = new ArrayList<>();
         Run run = new Run(helper, StyleStep.MASTERY);
-        run.with(EntityType.IRON_GOLEM, 0.0, 6.0);
+        // One who is angry with him: any other is no enemy, and the run would not look at him at all.
+        run.with(EntityType.IRON_GOLEM, 0.0, 6.0).setTarget(run.player);
         run.play();
         int impacts = DivergentFist.waiting(run.player);
         check(impacts + " late impacts", run.slid && !run.gone && impacts == 1 && run.focus() < 0.002F, run, wrong);
@@ -263,7 +264,9 @@ public final class VanishingGameTests {
     public static void itTakesMasteryAndTheStartIsOpen(GameTestHelper helper) {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, LONG, null);
         List<String> wrong = new ArrayList<>();
-        Run plain = new Run(helper, StyleStep.RHYTHM).play();
+        Run plain = new Run(helper, StyleStep.RHYTHM);
+        plain.with(EntityType.HUSK, 0.0, 9.0);
+        plain.play();
         check("before Mastery", plain.slid && !plain.gone && plain.focus() > 0.999F, plain, wrong);
         Run run = new Run(helper, StyleStep.MASTERY);
         run.with(EntityType.HUSK, 0.0, 9.0);
