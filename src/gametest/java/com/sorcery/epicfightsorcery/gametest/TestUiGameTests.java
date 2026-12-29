@@ -95,7 +95,7 @@ public final class TestUiGameTests {
 
     /**
      * The switches of the test menu: each starts off, what the server sends says which one is
-     * on, and it goes off again. Without debug mode a client's press is refused.
+     * on, and it goes off again. When debug mode goes off, all of them are as usual again.
      */
     @GameTest(template = "empty")
     public static void everyTestSwitchGoesOnAndOffAndTheClientHearsOfIt(GameTestHelper helper) {

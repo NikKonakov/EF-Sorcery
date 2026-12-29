@@ -44,7 +44,7 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * GameTests of the movement keys from standing: "sneak" gives the Brawler and the Powerhouse their counter, and
+ * GameTests of the movement keys from standing: "sneak" gives Base, the Brawler and the Powerhouse their counter, and
  * "back" and a side key give everybody the special without a key.
  */
 @GameTestHolder(EpicFightSorcery.MOD_ID)

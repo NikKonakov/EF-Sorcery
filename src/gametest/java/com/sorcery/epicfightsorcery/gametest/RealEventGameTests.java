@@ -146,19 +146,21 @@ public final class RealEventGameTests {
         // Half full: room to gain, and nothing regenerates within one tick.
         float half = SorceryConfig.ceTuning().capacity() / 2.0F;
 
+        // Half a Focus too: a shot must not fill it, and a full one has no room to show that.
+        float someFocus = 0.5F;
         for (Projectile shot : List.of(shotOf(helper, player, EntityType.ARROW), shotOf(helper, player, EntityType.TRIDENT))) {
             DamageSource damage = shotDamage(shot, player);
             String name = damage.type().msgId();
             helper.assertTrue(damage instanceof EpicFightDamageSource,
                 "Epic Fight did not wrap the damage of the " + name + ", so this test is not on the road it is meant to check");
             data.setCursedEnergy(half);
-            data.setFocus(1.0F);
+            data.setFocus(someFocus);
             float dealt = damageDealt(husk, () -> husk.hurt(damage, 4.0F));
             shot.discard();
             helper.assertTrue(dealt > 0.0F, "the " + name + " did no damage");
             helper.assertTrue(data.getCursedEnergy() == half,
                 "the " + name + " gave cursed energy: " + half + " became " + data.getCursedEnergy());
-            helper.assertTrue(data.getFocus() == 1.0F, "the " + name + " took from the Focus: " + data.getFocus());
+            helper.assertTrue(data.getFocus() == someFocus, "the " + name + " changed the Focus: " + someFocus + " became " + data.getFocus());
         }
 
         // A plain vanilla punch, as outside battle mode.
@@ -358,6 +360,8 @@ public final class RealEventGameTests {
         data.awaken();
         ValueModifier fist = Reinforcement.fistModifier(player);
         helper.assertTrue(fist != null, "a bare-handed Sorcerer has no Reinforcement");
+        // (1 + 2) x 1.25, the plain punch of roadmap question 41. The rest of this test asks the mod itself how strong a fist is.
+        helper.assertTrue(Math.abs(reinforced(fist, 1.0F) - 3.75F) < SMALL, "a fist of 1 becomes " + reinforced(fist, 1.0F) + " and not 3.75");
         for (FightingStyle style : FightingStyle.values()) {
             data.setFightingStyle(style);
             float ofStyle = SorceryConfig.styleModifiers(style).fistDamage();
@@ -503,11 +507,7 @@ public final class RealEventGameTests {
         data.awaken();
         data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
 
-        if (!FocusCharge.beginStance(inStance)) {
-            // The config switched the stance off: there is nothing to tell anyone.
-            helper.succeed();
-            return;
-        }
+        helper.assertTrue(FocusCharge.beginStance(inStance), "he takes no stance, so there is nothing to tell anyone");
         TestPlayers.forgetReceived(watcher);
 
         // What the game calls when "inStance" comes into "watcher"'s view.
@@ -543,10 +543,7 @@ public final class RealEventGameTests {
         // The game needs a moment to send the watcher the ground and then the other player.
         helper.runAfterDelay(20, () -> {
             TestPlayers.forgetReceived(watcher);
-            if (!FocusCharge.beginStance(inStance)) {
-                helper.succeed(); // Switched off in the config.
-                return;
-            }
+            helper.assertTrue(FocusCharge.beginStance(inStance), "he takes no stance, so there is nothing to tell anyone");
             helper.runAfterDelay(3, () -> {
                 boolean told = false;
                 for (SorceryStatePayload payload : TestPlayers.received(watcher, SorceryStatePayload.class)) {

@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryEntities;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -123,8 +124,11 @@ public final class SorceryGameTests {
         Set<WeaponCategory> categories = EpicFightSkills.GUARD.get().getAvailableWeaponCategories();
         helper.assertTrue(categories.contains(CapabilityItem.WeaponCategories.FIST),
             "Epic Fight's guard skill does not list the fist category: the bare-hand stand-in was not applied");
-        helper.assertTrue(categories.contains(CapabilityItem.WeaponCategories.PICKAXE),
-            "Epic Fight's guard skill does not list the pickaxe category: tools did not get the stand-in");
+        // A plain item such as a block or food, and the tools that are no weapons.
+        for (WeaponCategory held : List.of(CapabilityItem.WeaponCategories.NOT_WEAPON, CapabilityItem.WeaponCategories.PICKAXE,
+            CapabilityItem.WeaponCategories.SHOVEL, CapabilityItem.WeaponCategories.HOE)) {
+            helper.assertTrue(categories.contains(held), "Epic Fight's guard skill does not list " + held + ": it did not get the stand-in");
+        }
         // Left alone on purpose: Epic Fight gives daggers no guard, and a bow draws with the same button.
         helper.assertFalse(categories.contains(CapabilityItem.WeaponCategories.DAGGER),
             "The stand-in must not give daggers a guard");
@@ -157,6 +161,8 @@ public final class SorceryGameTests {
     private static void checkRecoil(GameTestHelper helper, ServerPlayerPatch patch, StaticAnimation recoil) {
         float early = DashRules.GUARD_RECOIL_LOCK_SECONDS / 2.0F;
         float late = DashRules.GUARD_RECOIL_LOCK_SECONDS + 0.05F;
+        // A slime lands a blocked hit every half second: he has to be free for about half of that.
+        helper.assertTrue(late <= 0.3F, "the recoil holds him until " + late + " s, and the next blocked hit comes after 0.5 s");
 
         helper.assertTrue(recoil.getState(EntityState.MOVEMENT_LOCKED, patch, early), "the recoil does not hold the player at its start");
         helper.assertTrue(recoil.getState(EntityState.TURNING_LOCKED, patch, early), "the recoil does not stop turning at its start");

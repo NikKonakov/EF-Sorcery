@@ -80,10 +80,8 @@ public final class StyleChoiceGameTests {
         ServerPlayer player = sorcererAt(helper, "sorcery-style-stay-test", StyleStep.RHYTHM);
         choose(helper, player, FightingStyle.DIVERGENT, Answer.FREE);
         has(helper, player, FightingStyle.DIVERGENT, true, 0);
-        if (SorceryConfig.STYLE.changeRelics.get() > 0) {
-            choose(helper, player, FightingStyle.BRACED, Answer.NO_RELIC);
-            has(helper, player, FightingStyle.DIVERGENT, true, 0);
-        }
+        choose(helper, player, FightingStyle.BRACED, Answer.NO_RELIC);
+        has(helper, player, FightingStyle.DIVERGENT, true, 0);
         helper.succeed();
     }
 
@@ -106,6 +104,7 @@ public final class StyleChoiceGameTests {
     @GameTest(template = "empty")
     public static void aChangeTakesTheRelicOnce(GameTestHelper helper) {
         int price = SorceryConfig.STYLE.changeRelics.get();
+        helper.assertTrue(price == 1, "a change of the style costs " + price + " Cursed Relics and not one");
         ServerPlayer player = sorcererAt(helper, "sorcery-style-change-test", StyleStep.MASTERY);
         SorceryPlayers.get(player).setStyleChosen(true);
         ItemStack bread = new ItemStack(Items.BREAD, 3);
@@ -121,9 +120,7 @@ public final class StyleChoiceGameTests {
 
         // The off hand counts as carrying, too.
         player.getInventory().clearContent();
-        if (price > 0) {
-            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(SorceryItems.CURSED_RELIC.get(), price));
-        }
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(SorceryItems.CURSED_RELIC.get(), price));
         choose(helper, player, FightingStyle.BRACED, Answer.FOR_RELICS);
         has(helper, player, FightingStyle.BRACED, true, 0);
         helper.succeed();

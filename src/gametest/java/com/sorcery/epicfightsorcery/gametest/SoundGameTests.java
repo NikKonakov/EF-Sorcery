@@ -21,7 +21,6 @@ import com.sorcery.epicfightsorcery.effects.moments.FxMoment;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.effects.sound.BlowSounds;
-import com.sorcery.epicfightsorcery.effects.sound.CrowdSound;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -308,9 +307,7 @@ public final class SoundGameTests {
             data.setFocus(0.0F);
             patch.playAnimationInstantly(Animations.BIPED_IDLE);
             patch.preTick();
-            if (!FocusCharge.beginStance(player)) {
-                break; // Switched off in the config.
-            }
+            helper.assertTrue(FocusCharge.beginStance(player), style.id() + " takes no stance, so there is no way into it to hear");
             int ticks = FightRulesGameTests.stanceTicks(style, 1.0F);
             Runnable stance = () -> {
                 for (int tick = 0; tick < ticks; tick++) {
@@ -320,7 +317,7 @@ public final class SoundGameTests {
             assertHeard(helper, heard(stance), wanted, "the way into the stance of " + style.id());
 
             data.setFocus(0.0F);
-            FocusCharge.beginStance(player);
+            helper.assertTrue(FocusCharge.beginStance(player), style.id() + " takes no second stance for the blow to break off");
             patch.playAnimationInstantly(SorceryStyleHits.of(style).combo().getFirst());
             patch.preTick();
             assertNotHeard(helper, heard(stance), wanted, "a way into the stance that a blow of " + style.id() + " broke off");
@@ -699,7 +696,7 @@ public final class SoundGameTests {
         helper.assertTrue(other.equals(List.of(heard(0, 1.0F, 1.0F), heard(0, 1.0F, 1.0F))),
             "another fight and the weight are heard as " + other);
         List<String> whole = new ArrayList<>();
-        for (int enemy = 0; enemy < CrowdSound.heardAtMost(); enemy++) {
+        for (int enemy = 0; enemy < CROWD_TONES.size(); enemy++) {
             whole.add(tone(enemy, 0));
         }
         helper.runAfterDelay(15, () -> {
@@ -736,7 +733,7 @@ public final class SoundGameTests {
         helper.runAfterDelay(20, () -> both.run());
         helper.runAfterDelay(21, () -> {
             // The second enemy is met when his tone is already due, so it is heard at once.
-            List<String> wanted = List.of(heard(0, 1.0F, 1.0F), heard(3, CrowdSound.OTHERS, CrowdSound.pitchOf(1)), heard(20, 1.0F, 1.0F));
+            List<String> wanted = List.of(heard(0, 1.0F, 1.0F), heard(3, 0.6F, CROWD_TONES.get(1)), heard(20, 1.0F, 1.0F));
             helper.assertTrue(swept.equals(wanted), "the arm is heard as " + swept + ", expected " + wanted);
             List<String> blows = List.of(tone(0, 0), tone(0, 3), tone(0, 20));
             helper.assertTrue(struck.equals(blows), "the fist is heard as " + struck + ", expected " + blows);
@@ -814,9 +811,15 @@ public final class SoundGameTests {
         helper.getLevel().playSound(null, at.x, at.y, at.z, sound.get(), SoundSource.HOSTILE, 1.0F, pitch);
     }
 
+    /**
+     * The pitch of each enemy of one blow: in full, then 3, 5, 8 and 10 half tones lower. Written out and not asked of {@code CrowdSound}, which is what is
+     * looked at. The two ticks from one to the next and the 0.6 of the volume are its other numbers.
+     */
+    private static final List<Float> CROWD_TONES = List.of(1.0F, 0.841F, 0.749F, 0.63F, 0.561F);
+
     /** How the enemy with this number is heard, when the blow landed so many ticks after the test began. */
     private static String tone(int enemy, int landed) {
-        return heard(landed + enemy * CrowdSound.APART, enemy == 0 ? 1.0F : CrowdSound.OTHERS, CrowdSound.pitchOf(enemy));
+        return heard(landed + enemy * 2L, enemy == 0 ? 1.0F : 0.6F, CROWD_TONES.get(enemy));
     }
 
     private static String heard(long tick, float volume, float pitch) {
