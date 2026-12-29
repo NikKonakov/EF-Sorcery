@@ -21,7 +21,6 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.combat.special.SpecialProtection;
 import com.sorcery.epicfightsorcery.combat.special.Strengthened;
-import com.sorcery.epicfightsorcery.combat.special.WhenFocusCounts;
 import com.sorcery.epicfightsorcery.core.config.DamageKey;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
@@ -194,39 +193,24 @@ public final class StrengthenedGameTests {
         helper.succeed();
     }
 
-    /** With the key from the beginning three echoes for the whole Focus; pressed after the last blow one echo, for its part, where a tester lets that count. */
+    /** With the key from the beginning three echoes for the whole Focus. */
     @GameTest(template = "empty")
     public static void everyBlowOfReturnBlowLandsAgain(GameTestHelper helper) {
-        List<String> wrong = new ArrayList<>();
-        for (boolean late : new boolean[] {false, true}) {
-            ServerPlayer player = ready(helper, "sorcery_test_echoes");
-            if (late) {
-                TestPlayers.letTheEnergyKeyGo(player);
-                WhenFocusCounts.toggleForTest(player);
-            }
-            Mob husk = tough(helper, EntityType.HUSK, 1.2, 0.0);
-            int[] blows = {0};
-            float[] health = {400.0F};
-            boolean[] shown = {false};
-            play(patchOf(helper, player), SpecialMove.RETURN_BLOW, time -> {
-                blows[0] += husk.getHealth() < health[0] ? 1 : 0;
-                health[0] = husk.getHealth();
-                shown[0] |= Chasing.keyCountsInTheSpecial(player);
-                if (late && blows[0] == 3) {
-                    FocusCharge.setKeyHeld(player, true);
-                }
-            });
-            float left = SorceryPlayers.get(player).getFocus();
-            float jab = SorceryConfig.STRENGTHENED.returnJabShare.get().floatValue();
-            if (blows[0] != 3 || DivergentFist.waiting(player) != (late ? 1 : 3) || Math.abs(left - (late ? 2.0F * jab : 0.0F)) > CLOSE || shown[0] != late) {
-                wrong.add("late " + late + ", the ring says a press has counted " + shown[0] + ": " + blows[0] + " blows, " + DivergentFist.waiting(player) + " echoes, Focus left " + left);
-            }
-            if (late) {
-                WhenFocusCounts.toggleForTest(player);
-            }
-            leave(player, husk);
-        }
-        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        ServerPlayer player = ready(helper, "sorcery_test_echoes");
+        Mob husk = tough(helper, EntityType.HUSK, 1.2, 0.0);
+        int[] blows = {0};
+        float[] health = {400.0F};
+        boolean[] shown = {false};
+        play(patchOf(helper, player), SpecialMove.RETURN_BLOW, time -> {
+            blows[0] += husk.getHealth() < health[0] ? 1 : 0;
+            health[0] = husk.getHealth();
+            shown[0] |= Chasing.keyCountsInTheSpecial(player);
+        });
+        float left = SorceryPlayers.get(player).getFocus();
+        int echoes = DivergentFist.waiting(player);
+        leave(player, husk);
+        helper.assertTrue(blows[0] == 3 && echoes == 3 && left <= CLOSE && !shown[0],
+            blows[0] + " blows, " + echoes + " echoes, Focus left " + left + ", the ring says a press has counted " + shown[0]);
         helper.succeed();
     }
 

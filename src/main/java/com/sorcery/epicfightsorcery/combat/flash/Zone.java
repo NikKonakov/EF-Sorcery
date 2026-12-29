@@ -105,7 +105,7 @@ public final class Zone {
     /** What the gauge has to know before it takes anything. */
     static void tells(ServerPlayer player, FlashState gauge) {
         ZoneState zone = stateOf(player);
-        FlashModel.Refill refill = !zone.isIn() || isFilledByBlows(player) ? FlashModel.Refill.BY_BLOWS
+        FlashModel.Refill refill = !zone.isIn() ? FlashModel.Refill.BY_BLOWS
             : zone.standsForAPicture() ? FlashModel.Refill.STANDS : FlashModel.Refill.BY_TIME;
         gauge.zoneIs(zone.isIn(), zone.isAsleep(), zone.isFull(SorceryConfig.FLASH.zoneTuning()), refill);
     }
@@ -120,7 +120,7 @@ public final class Zone {
         if (zone.isEndless()) {
             return new FlashView(gauge, ZoneView.NEVER, zone.whole(), false);
         }
-        return zone.isIn() && !isFilledByBlows(player) ? FlashView.of(gauge, zone.ticksUntilItEnds(), zone.whole(), now)
+        return zone.isIn() ? FlashView.of(gauge, zone.ticksUntilItEnds(), zone.whole(), now)
             : FlashView.of(gauge, state.lockTicksLeft(), FlashModel.lockTicks(SorceryConfig.FLASH.gaugeTuning()), now);
     }
 
@@ -154,45 +154,10 @@ public final class Zone {
         FightLog.add(player, off ? "The Zone: off" : "The Zone: on", "");
     }
 
-    /** Server. Is a further Black Flash of this player earned with blows, as outside the Zone, to compare the two? */
-    public static boolean isFilledByBlowsForTest(ServerPlayer player) {
-        return player.hasData(SorceryAttachments.ZONE_BY_BLOWS_FOR_TEST) && player.getData(SorceryAttachments.ZONE_BY_BLOWS_FOR_TEST);
-    }
-
-    /** Does the gauge fill with blows in his Zone too? In one without end it is always full. */
-    static boolean isFilledByBlows(ServerPlayer player) {
-        return isFilledByBlowsForTest(player) && !stateOf(player).isEndless();
-    }
-
-    /** {@code /sorcery test zonerest}: in the Zone the gauge fills with blows and not by itself; and back again. */
-    public static void toggleRestForTest(ServerPlayer player) {
-        boolean byBlows = !isFilledByBlowsForTest(player);
-        player.setData(SorceryAttachments.ZONE_BY_BLOWS_FOR_TEST, byBlows);
-        FightLog.add(player, byBlows ? "The next Black Flash in the Zone: earned with blows" : "The next Black Flash in the Zone: after a rest", "");
-    }
-
-    /** Server. Does every further Black Flash of this player lengthen the Zone by the same share, to compare? */
-    public static boolean areMovesAlikeForTest(ServerPlayer player) {
-        return player.hasData(SorceryAttachments.ZONE_MOVES_ALIKE_FOR_TEST) && player.getData(SorceryAttachments.ZONE_MOVES_ALIKE_FOR_TEST);
-    }
-
-    /** {@code /sorcery test zonemoves}: a new move lengthens the Zone no more than a repeated one; and back again. */
-    public static void toggleMovesForTest(ServerPlayer player) {
-        boolean alike = !areMovesAlikeForTest(player);
-        player.setData(SorceryAttachments.ZONE_MOVES_ALIKE_FOR_TEST, alike);
-        FightLog.add(player, alike ? "The Zone: every further Black Flash adds the same" : "The Zone: a Black Flash with a new move adds more", "");
-    }
-
-    /** A new player object, after a death or on the way out of the End, keeps the test switches and nothing else. */
+    /** A new player object, after a death or on the way out of the End, keeps the test switch and nothing else. */
     private static void onClone(PlayerEvent.Clone event) {
         if (event.getOriginal() instanceof ServerPlayer before && event.getEntity() instanceof ServerPlayer player && isOffForTest(before)) {
             player.setData(SorceryAttachments.NO_ZONE_FOR_TEST, true);
-        }
-        if (event.getOriginal() instanceof ServerPlayer before && event.getEntity() instanceof ServerPlayer player && isFilledByBlowsForTest(before)) {
-            player.setData(SorceryAttachments.ZONE_BY_BLOWS_FOR_TEST, true);
-        }
-        if (event.getOriginal() instanceof ServerPlayer before && event.getEntity() instanceof ServerPlayer player && areMovesAlikeForTest(before)) {
-            player.setData(SorceryAttachments.ZONE_MOVES_ALIKE_FOR_TEST, true);
         }
     }
 
@@ -212,15 +177,14 @@ public final class Zone {
             return;
         }
         ZoneState zone = stateOf(player);
-        boolean alike = areMovesAlikeForTest(player);
-        ZoneTuning tuning = alike ? SorceryConfig.FLASH.zoneTuning().allAlike() : SorceryConfig.FLASH.zoneTuning();
+        ZoneTuning tuning = SorceryConfig.FLASH.zoneTuning();
         boolean further = zone.isIn() && !zone.isEndless();
         boolean isNew = zone.isNew(move);
         int before = zone.ticksLeft();
         zone.flashLanded(move, Math.round(Math.max(0.0F, freezeSeconds) * FlashModel.TICKS), tuning);
         if (further) {
             FightLog.add(player, "The Zone goes on: Black Flash " + zone.flashes() + " of " + tuning.maxFlashes(),
-                (alike ? "It adds " : isNew ? "A new move adds " : "The same move again adds ") + seconds(zone.ticksLeft() - before) + " s, "
+                (isNew ? "A new move adds " : "The same move again adds ") + seconds(zone.ticksLeft() - before) + " s, "
                     + seconds(zone.ticksLeft()) + " s are left.");
         }
         saves(player, zone);

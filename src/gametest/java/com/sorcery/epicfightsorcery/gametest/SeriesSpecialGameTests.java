@@ -21,7 +21,6 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.combat.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import java.util.ArrayList;
@@ -99,12 +98,8 @@ public final class SeriesSpecialGameTests {
      */
     private record Seen(boolean opened, int landed, int free, int silent, boolean still, int next) {}
 
-    /** @param anew how the switch {@link TestSwitch#SERIES_ANEW} stands; it is turned here, because a new stand-in has them all as usual */
-    private static Seen play(GameTestHelper helper, Case one, boolean anew) {
+    private static Seen play(GameTestHelper helper, Case one) {
         ServerPlayer player = sorcerer(helper, NAME, one.style);
-        if (TestSwitch.SERIES_ANEW.isOn(player) != anew) {
-            TestSwitch.SERIES_ANEW.flip(player);
-        }
         ServerPlayerPatch patch = patchOf(helper, player);
         player.setData(SorceryAttachments.CHASE, new ChaseState());
         player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
@@ -168,23 +163,6 @@ public final class SeriesSpecialGameTests {
         return new Seen(began.equals(Optional.of(one.move)) && over, landed, free, silent, still, next);
     }
 
-    /** With the switch off the series goes on where it was. */
-    @GameTest(template = "empty")
-    public static void withTheSwitchOffTheSeriesGoesOnWhereItWas(GameTestHelper helper) {
-        List<String> wrong = new ArrayList<>();
-        List<Case> cases = cases();
-        floor(helper, Blocks.STONE);
-        for (Case one : cases) {
-            Seen seen = play(helper, one, false);
-            if (!seen.opened || seen.landed == NEVER || seen.next != WITHOUT) {
-                wrong.add(one + ": " + seen);
-            }
-        }
-        floor(helper, Blocks.AIR);
-        helper.assertTrue(!cases.isEmpty() && wrong.isEmpty(), cases.size() + " cases; " + String.join("; ", wrong));
-        helper.succeed();
-    }
-
     /**
      * From the hit of the special until the next hit may begin, and in that moment, it is said that the series goes on. When the clip is over it is not.
      * The hit that comes then is the first one of the series.
@@ -195,7 +173,7 @@ public final class SeriesSpecialGameTests {
         List<Case> cases = cases();
         floor(helper, Blocks.STONE);
         for (Case one : cases) {
-            Seen seen = play(helper, one, true);
+            Seen seen = play(helper, one);
             LOGGER.info("{} with {}: he is free {} s after its hit", one.move.id(), one.held, (seen.free - seen.landed) * TICK);
             if (!seen.opened || seen.landed == NEVER || seen.free <= seen.landed || seen.silent > 0 || !seen.still || seen.next != 0) {
                 wrong.add(one + ": " + seen);

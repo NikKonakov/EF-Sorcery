@@ -239,7 +239,6 @@ public final class SpecialMoves {
         cast.outOfARun = move == SpecialMove.CHASE_START && SpecialPress.situation(patch) == SpecialRules.Situation.RUNNING;
         cast.hopsUp = move == SpecialMove.CHASE_STORM && player.onGround();
         cast.near = nearClip(patch, cast).orElse(null);
-        cast.endsAsBefore = RunEndings.areAsBeforeForTest(player);
         float needed = SpecialCharge.needed(player, move);
         // A special asks for energy when it begins: its picture has to be true from the start.
         asksForTheFocus(player, cast);
@@ -255,7 +254,7 @@ public final class SpecialMoves {
         // With energy the others throw him: that is the blow that ends a series.
         cast.mayExtend = Chasing.of(player).mayExtend(move);
         cast.extendsTheSeries = (!cast.withEnergy || move == SpecialMove.LIVER_BLOW || move == SpecialMove.KNEE_UP || Strengthened.keepsThemNear(cast)) && cast.mayExtend;
-        cast.nextOfTheSeries = SeriesAnew.hitAfter(player, move, Chasing.nextOfTheSeries(patch));
+        cast.nextOfTheSeries = SpecialCard.of(move).nextInTheSeries();
         boolean afterAHit = Chasing.of(player).followsAHit();
         if (!move.isLeap()) {
             Chasing.followUpBegins(player);
@@ -692,11 +691,6 @@ public final class SpecialMoves {
 
     /** The clip that goes on when this part of the move has met nobody. */
     private static Optional<SpecialClips.Miss> missOf(SpecialCast cast) {
-        Optional<SpecialClips.Miss> miss = missAsDrawnLast(cast);
-        return cast.endsAsBefore ? miss.map(SpecialClips::asBefore) : miss;
-    }
-
-    private static Optional<SpecialClips.Miss> missAsDrawnLast(SpecialCast cast) {
         return cast.ran ? Optional.of(SpecialClips.missOfTheChase())
             : cast.flipsFar ? Optional.of(SpecialClips.missOfTheRush()).filter(miss -> cast.part != SpecialCast.Part.MOVE)
             : cast.hopsUp ? Optional.of(SpecialClips.missOfTheHop())

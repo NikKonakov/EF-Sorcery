@@ -130,28 +130,19 @@ public final class FlashBlowsGameTests {
     }
 
     /**
-     * Without Focus a full gauge gives the plain special, which has no energy, and the gauge stays full. With the switch of the test menu off the gauge
-     * alone is enough, as it once was.
+     * Without Focus a full gauge gives the plain special, which has no energy, and the gauge stays full.
      */
     @GameTest(template = "empty")
     public static void withoutFocusItIsThePlainSpecialAndTheGaugeStaysFull(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (Move move : MOVES) {
-            for (boolean asked : new boolean[] {true, false}) {
-                FormFight fight = fight(helper, move.style()).withAFullGauge();
-                SorceryPlayers.get(fight.player).setFocus(0.0F);
-                if (!asked) {
-                    TestSwitch.FLASH_FOCUS.flip(fight.player);
-                }
-                Mob husk = fight.with(EntityType.HUSK, move.ahead(), 0.0);
-                Hurts hurts = plays(fight, move.special(), husk);
-                float gauge = SorceryPlayers.get(fight.player).getFlow();
-                if (!asked) {
-                    TestSwitch.FLASH_FOCUS.flip(fight.player);
-                }
-                boolean plain = hurts.energies() == 0 && husk.getHealth() < husk.getMaxHealth() && gauge >= 1.0F && !husk.hasEffect(SorceryEffects.BLACK_FLASH_MARK);
-                fight.isOver(move.special() + ", Focus asked for " + asked + ": " + hurts + ", gauge " + gauge, asked ? plain : hurts.isOneBlackFlash() && gauge < 0.5F, wrong);
-            }
+            FormFight fight = fight(helper, move.style()).withAFullGauge();
+            SorceryPlayers.get(fight.player).setFocus(0.0F);
+            Mob husk = fight.with(EntityType.HUSK, move.ahead(), 0.0);
+            Hurts hurts = plays(fight, move.special(), husk);
+            float gauge = SorceryPlayers.get(fight.player).getFlow();
+            boolean plain = hurts.energies() == 0 && husk.getHealth() < husk.getMaxHealth() && gauge >= 1.0F && !husk.hasEffect(SorceryEffects.BLACK_FLASH_MARK);
+            fight.isOver(move.special() + ": " + hurts + ", gauge " + gauge, plain, wrong);
         }
         FormFight.done(helper, wrong);
     }
@@ -198,34 +189,6 @@ public final class FlashBlowsGameTests {
     }
 
     /**
-     * Focus pressed before the blow makes it a Black Flash. Pressed when it has landed it brings the second hook, and with the switch of the test menu off that
-     * is none. How it is with the switch on, {@code CartwheelGameTests} shows, where he goes round the enemy.
-     */
-    @GameTest(template = "empty")
-    public static void focusPressedAfterTheBlowBringsNoBlackFlash(GameTestHelper helper) {
-        List<String> wrong = new ArrayList<>();
-        for (boolean after : new boolean[] {false, true}) {
-            FormFight fight = fight(helper, FightingStyle.STEP_IN).withAFullGauge();
-            TestPlayers.letTheEnergyKeyGo(fight.player);
-            TestSwitch.SECOND_HOOK.flip(fight.player);
-            Mob husk = fight.with(EntityType.HUSK, 1.0, 0.0);
-            boolean[] pressed = {false};
-            fight.starts(SpecialMove.LIVER_BLOW).goesOn(FormFight.TICKS, tick -> {
-                if (!pressed[0] && (after ? husk.getHealth() < husk.getMaxHealth() : tick == 2)) {
-                    pressed[0] = true;
-                    FocusCharge.setKeyHeld(fight.player, true);
-                }
-            });
-            TestSwitch.SECOND_HOOK.flip(fight.player);
-            float gauge = SorceryPlayers.get(fight.player).getFlow();
-            boolean marked = husk.hasEffect(SorceryEffects.BLACK_FLASH_MARK);
-            boolean right = after ? !marked && gauge >= 1.0F && fight.focus() < 0.999F : marked && gauge < 0.5F && fight.focus() == 1.0F;
-            fight.isOver("pressed after the blow " + after + ": a Black Flash " + marked + ", gauge " + gauge, pressed[0] && right, wrong);
-        }
-        FormFight.done(helper, wrong);
-    }
-
-    /**
      * The Focus needs a quarter of a second to come. In a move that takes it until its blow lands, a press in that last quarter counts for the Black Flash
      * all the same, up to the tick before the blow. In the tick after it there is none.
      */
@@ -248,6 +211,10 @@ public final class FlashBlowsGameTests {
                     if (flashesAt(helper, move, lands - before, wrong) == 0) {
                         wrong.add(move.special() + ", pressed " + before + " ticks before its blow in tick " + lands + ": no Black Flash");
                     }
+                }
+                if (move.special() == SpecialMove.LIVER_BLOW) {
+                    // A press after this one brings the second hook, which is the Black Flash then: CartwheelGameTests.
+                    continue;
                 }
                 int after = flashesAt(helper, move, lands, wrong);
                 if (after != 0) {
@@ -272,8 +239,6 @@ public final class FlashBlowsGameTests {
         FormFight fight = fight(helper, move.style()).withAFullGauge();
         TestPlayers.asShipped(fight.player);
         TestPlayers.letTheEnergyKeyGo(fight.player);
-        // This is about the first blow of each.
-        TestSwitch.SECOND_HOOK.flip(fight.player);
         Mob husk = fight.with(EntityType.HUSK, move.ahead(), 0.0);
         int[] flash = {0};
         fight.starts(move.special()).goesOn(FormFight.TICKS, tick -> {
@@ -284,7 +249,6 @@ public final class FlashBlowsGameTests {
                 flash[0] = tick;
             }
         });
-        TestSwitch.SECOND_HOOK.flip(fight.player);
         float gauge = SorceryPlayers.get(fight.player).getFlow();
         boolean marked = husk.hasEffect(SorceryEffects.BLACK_FLASH_MARK);
         // A Black Flash leaves the Focus alone.

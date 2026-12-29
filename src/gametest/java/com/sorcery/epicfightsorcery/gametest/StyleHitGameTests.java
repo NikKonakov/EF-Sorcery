@@ -6,7 +6,6 @@ import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
 import com.sorcery.epicfightsorcery.combat.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.combat.fist.OrdinaryHit;
-import com.sorcery.epicfightsorcery.combat.fist.RunAim;
 import com.sorcery.epicfightsorcery.combat.rules.HoldStun;
 import com.sorcery.epicfightsorcery.combat.rules.OncePerSwing;
 import com.sorcery.epicfightsorcery.combat.rules.Stuns;
@@ -585,8 +584,9 @@ public final class StyleHitGameTests {
     public static void theKneeOutOfARunMeetsWhoeverIsLowBesideHimOrWalks(GameTestHelper helper) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_wide_knee", FightingStyle.FOLDING);
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
-        // The knee and his own steering alone: he does not turn to anybody by himself (RunAimGameTests).
-        RunAim.toggleForTest(player);
+        // The knee and his own steering alone: with no reach for it he does not turn to anybody by himself (RunAimGameTests).
+        double aims = SorceryConfig.STYLE.sprintAimBlocks.get();
+        SorceryConfig.STYLE.sprintAimBlocks.set(0.0);
         List<String> wrong = new ArrayList<>();
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, null);
         for (EntityType<? extends Mob> type : List.of(EntityType.ZOMBIE, EntityType.SLIME, EntityType.SPIDER, EntityType.SILVERFISH)) {
@@ -607,7 +607,7 @@ public final class StyleHitGameTests {
             }
         }
         boolean farAside = kneeMeets(helper, patch, EntityType.ZOMBIE, new Vec3(2.0, 0.0, 3.0), Vec3.ZERO);
-        RunAim.toggleForTest(player);
+        SorceryConfig.STYLE.sprintAimBlocks.set(aims);
         SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, null);
         player.setYRot(0.0F);
         SorceryPlayers.get(player).reset();

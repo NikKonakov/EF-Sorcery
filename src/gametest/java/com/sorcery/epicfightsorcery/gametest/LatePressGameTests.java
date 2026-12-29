@@ -10,7 +10,6 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.combat.special.StrengthenedRules;
-import com.sorcery.epicfightsorcery.combat.special.WhenFocusCounts;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
@@ -73,14 +72,7 @@ public final class LatePressGameTests {
         });
     }
 
-    /** The same as it was before Focus counted by the kind of the move. */
-    private static void withoutTheRule(FormFight fight, SpecialMove move, int pressedAt) {
-        WhenFocusCounts.toggleForTest(fight.player);
-        pressesAt(fight, move, pressedAt);
-        WhenFocusCounts.toggleForTest(fight.player);
-    }
-
-    /** One without a new part: early on the press gives it the late second impact. After the blow the key waits for what follows. With the switch off it always does. */
+    /** One without a new part: early on the press gives it the late second impact. After the blow the key waits for what follows. */
     @GameTest(template = "empty")
     public static void everySpecialTakesAPressUntilItsBlow(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -97,19 +89,12 @@ public final class LatePressGameTests {
                 }
             });
             tooLate.isOver(move + ", pressed after the blow", tooLate.impacts() == 0 && tooLate.focus() > 1.0F - CLOSE && FocusCharge.asksEnergy(tooLate.player), wrong);
-
-            FormFight off = fight(helper, style);
-            LatePress.toggleForTest(off.player);
-            pressesAt(off, move, EARLY);
-            LatePress.toggleForTest(off.player);
-            off.isOver(move + ", switched off", off.impacts() == 0 && off.focus() > 1.0F - CLOSE, wrong);
         }
         FormFight.done(helper, wrong);
     }
 
     /**
-     * The Trickster's blow with his head: before it a third of the Focus, and until it lands the same. As long as every late press cost more it took two, and with
-     * half a Focus it was refused, and he was told how much it needs.
+     * The Trickster's blow with his head: before it a third of the Focus, and until it lands the same.
      */
     @GameTest(template = "empty")
     public static void aPressBeforeTheBlowHasTheUsualPrice(GameTestHelper helper) {
@@ -124,15 +109,6 @@ public final class LatePressGameTests {
         pressesAt(late, SpecialMove.CHASE_HEADBUTT, EARLY);
         late.isOver("pressed in the middle", Math.abs(late.focus() - (1.0F - share)) < CLOSE, wrong);
 
-        FormFight dearer = fight(helper, FightingStyle.FOLDING);
-        withoutTheRule(dearer, SpecialMove.CHASE_HEADBUTT, EARLY);
-        dearer.isOver("the same with the rule off", Math.abs(dearer.focus() - (1.0F - 2.0F * share)) < CLOSE, wrong);
-
-        FormFight half = fight(helper, FightingStyle.FOLDING);
-        SorceryPlayers.get(half.player).setFocus(0.5F);
-        withoutTheRule(half, SpecialMove.CHASE_HEADBUTT, EARLY);
-        float told = FocusSignals.lastTooLittle(half.player);
-        half.isOver("half a Focus with the rule off, told of " + told, half.focus() >= 0.5F - CLOSE && half.impacts() == 0 && Math.abs(told - 2.0F * share) < CLOSE, wrong);
         FormFight.done(helper, wrong);
     }
 
@@ -172,7 +148,7 @@ public final class LatePressGameTests {
         FormFight.done(helper, wrong);
     }
 
-    /** The dearer price buys nothing more: the enemy loses the same, whether Focus was pressed before the special or in the middle. */
+    /** The enemy loses the same, whether Focus was pressed before the special or in the middle. */
     @GameTest(template = "empty")
     public static void aLatePressHitsNoHarder(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -255,10 +231,6 @@ public final class LatePressGameTests {
                 late.isOver(move + ", pressed at tick " + at + ", held " + held + ", before the blow " + before[0] + ", told " + told + " times, still asks " + asks,
                     before[0] && told == 1 && asks == held && late.impacts() == 0 && late.focus() > 1.0F - CLOSE, wrong);
             }
-
-            FormFight old = fight(helper, FightingStyle.DIVERGENT);
-            withoutTheRule(old, move, justTooLate(move));
-            old.isOver(move + ", as late with the rule off", old.focus() < CLOSE, wrong);
         }
         FormFight.done(helper, wrong);
     }

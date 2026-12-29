@@ -30,6 +30,7 @@ The list was picked by reading all rows on Dec 29, 2026. A default that nobody o
 | Should a player be protected against one stun after another from several strong enemies? Today only the dodge, the block and Break Free help | [426](decisions/401-500.md) |
 | CE Guard is there from the start, so its feat opens nothing. What should it open, or should it go? | [348](decisions/301-400.md) |
 | Which of the 28 proposals that came with the new drawings of the specials should be built, and do they replace the forms with Focus he has picked? Today none is built | [439](decisions/401-500.md) |
+| Were these the right fifteen switches to take off F7? An agent picked the list | [465](decisions/401-500.md) |
 
 ## Choices an agent made for a skill of cursed energy
 

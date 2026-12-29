@@ -1,8 +1,8 @@
 # Moves that are not in use
 
-As of: December 27, 2026.
+As of: December 29, 2026.
 
-**Seventeen moves and sets were drawn, or even played, and are not in the game now. Nothing is lost: each one has a page that says what it was, why it went and how it comes back.** The author asked for this folder on December 25: "Put all the moves we do not use into a folder of their own with documentation. Say what it is, what it was, and what its point was."
+**Eighteen moves and sets were drawn, or even played, and are not in the game now. Nothing is lost: each one has a page that says what it was, why it went and how it comes back.** The author asked for this folder on December 25: "Put all the moves we do not use into a folder of their own with documentation. Say what it is, what it was, and what its point was."
 
 1. [Hidden in the build](#hidden-in-the-build): one line brings them back
 2. [Taken out of the game](#taken-out-of-the-game): the clip is here, in `clips/`
@@ -23,7 +23,7 @@ As of: December 27, 2026.
 
 ## Taken out of the game
 
-**31 clips, in [clips](clips) under the folders they had in the game;** the four `compact_b_wheel` ones beside them are a newer drawing of the [Cartwheel Kick](brawler-cartwheel.md) and never were in it. Commit `33da0bc` is the last one with them and their code in the mod; for Round Them it is `3c5b2b3`, for the runs with the hands ready `1d016185`.
+**42 clips, in [clips](clips) under the folders they had in the game;** the four `compact_b_wheel` ones beside them are a newer drawing of the [Cartwheel Kick](brawler-cartwheel.md) and never were in it. Commit `33da0bc` is the last one with them and their code in the mod; for Round Them it is `3c5b2b3`, for the runs with the hands ready `1d016185`, for the endings of the runs `4c82a1d8`.
 
 | Move | Whose | Why it went |
 |---|---|---|
@@ -32,6 +32,7 @@ As of: December 27, 2026.
 | [First series](base-first-series.md) | Base | The author wanted another one: two straights, a swing, a kick |
 | [Moves of April 2025](april-2025-set.md) | everybody | Every style got hits of its own |
 | [Runs with the hands ready](guard-runs.md) | everybody | The run is a plain sprint now; only the walk is for the fight |
+| [Endings of the runs](run-endings-before.md), and the Brawler's dodge aside | everybody | He seemed to hop; the dodge went forward too. The newer drawings stay |
 | [Three study clips](study-clips.md) | Brawler, Powerhouse, Trickster | They stood in until the real hits came |
 
 ## Only in the history

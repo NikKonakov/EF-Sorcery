@@ -415,13 +415,11 @@ class DefenseRulesTest {
     @Test
     void theBrawlersSecondDodgeGoesAside() {
         for (DefenseMove move : DefenseMove.values()) {
-            assertTrue(SideDodges.mayDodge(FightingStyle.STEP_IN, move, 0, 2, false), move + " as the first");
-            assertEquals(move != DefenseMove.BACK, SideDodges.mayDodge(FightingStyle.STEP_IN, move, 1, 2, false), move + " as the second");
-            assertTrue(SideDodges.mayDodge(FightingStyle.STEP_IN, move, 1, 2, true), move + " as the second, as before");
-            assertEquals(move, SideDodges.wayOf(FightingStyle.STEP_IN, move, 0, false));
-            assertEquals(move.withoutSlant(), SideDodges.wayOf(FightingStyle.STEP_IN, move, 1, false));
-            assertEquals(move, SideDodges.wayOf(FightingStyle.STEP_IN, move, 1, true));
-            assertEquals(move, SideDodges.wayOf(FightingStyle.FOLDING, move, 1, false));
+            assertTrue(SideDodges.mayDodge(FightingStyle.STEP_IN, move, 0, 2), move + " as the first");
+            assertEquals(move != DefenseMove.BACK, SideDodges.mayDodge(FightingStyle.STEP_IN, move, 1, 2), move + " as the second");
+            assertEquals(move, SideDodges.wayOf(FightingStyle.STEP_IN, move, 0));
+            assertEquals(move.withoutSlant(), SideDodges.wayOf(FightingStyle.STEP_IN, move, 1));
+            assertEquals(move, SideDodges.wayOf(FightingStyle.FOLDING, move, 1));
         }
     }
 

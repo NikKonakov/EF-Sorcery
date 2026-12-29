@@ -134,15 +134,6 @@ public final class SpecialClips {
         return toTheLeft ? Optional.of(sideOf(move, true).miss()) : Optional.ofNullable(of(move).miss());
     }
 
-    /** The other ending of a miss out of a run ({@code combat/special/RunEndings}); every other miss as it is. */
-    public static Miss asBefore(Miss miss) {
-        AnimationAccessor<MissAnimation> before = miss.clip() == SorcerySpecials.FLYING_KICK_MISS ? SorcerySpecials.FLYING_KICK_MISS_BEFORE
-            : miss.clip() == SorcerySpecials.SLIDE_MISS ? SorcerySpecials.SLIDE_MISS_BEFORE
-            : miss.clip() == SorcerySpecials.DROPKICK_MISS ? SorcerySpecials.DROPKICK_MISS_BEFORE
-            : miss.clip() == SorcerySpecials.CHASE_RUN_MISS ? SorcerySpecials.CHASE_RUN_MISS_BEFORE : miss.clip();
-        return new Miss(before, miss.from());
-    }
-
     // The clips a move goes on with, or has for a special case, end in a clip of their own too.
 
     /** The end of {@link SorcerySpecials#CHASE_RUSH} when it met nobody. */

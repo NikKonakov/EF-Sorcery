@@ -3,7 +3,6 @@ package com.sorcery.epicfightsorcery.gametest;
 import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.RUNWAY;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.fist.RamFromAfar;
 import com.sorcery.epicfightsorcery.combat.fist.RunAim;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
@@ -138,10 +137,6 @@ public final class RunAimGameTests {
             clicksOutOfTheRun(helper, patch, style, new Vec3(0.0, 0.0, 4.0), true, "somebody four blocks away", wrong);
             clicksOutOfTheRun(helper, patch, style, null, true, "nobody there", wrong);
         }
-        SorceryPlayers.get(player).setFightingStyle(FightingStyle.BRACED);
-        RamFromAfar.toggleForTest(player);
-        clicksOutOfTheRun(helper, patch, FightingStyle.BRACED, new Vec3(0.0, 0.0, 1.8), true, "the switch is off", wrong);
-        RamFromAfar.toggleForTest(player);
         patch.toVanillaMode(false);
         leave(helper, patch);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
@@ -212,7 +207,7 @@ public final class RunAimGameTests {
         helper.succeed();
     }
 
-    /** Outside of the cone, too far away, above him, no enemy, a blow with energy, and the switch: he goes where he looks. */
+    /** Outside of the cone, too far away, above him, no enemy, and a blow with energy: he goes where he looks. */
     @GameTest(template = "empty")
     public static void everythingElseGoesWhereHeLooks(GameTestHelper helper) {
         ServerPlayerPatch patch = runner(helper, "sorcery_test_run_aim_not", FightingStyle.STEP_IN);
@@ -224,10 +219,6 @@ public final class RunAimGameTests {
         goesStraight(helper, patch, EntityType.VILLAGER, at(2.5, 30.0), "a villager", wrong);
         goesStraight(helper, patch, EntityType.WOLF, at(2.5, 30.0), "a wolf who wants nothing from him", wrong);
         goesStraight(helper, patch, EntityType.ZOMBIE, at(2.5, 30.0).add(0.0, 2.5, 0.0), "somebody above him", wrong);
-
-        RunAim.toggleForTest(player);
-        goesStraight(helper, patch, EntityType.ZOMBIE, at(2.5, 30.0), "the switch is off", wrong);
-        RunAim.toggleForTest(player);
 
         // Whom he looks at is not aimed at, and the zombie beside that one is not either.
         for (EntityType<? extends Mob> lookedAt : List.of(EntityType.HUSK, EntityType.VILLAGER)) {

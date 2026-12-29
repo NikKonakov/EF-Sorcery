@@ -1,7 +1,6 @@
 package com.sorcery.epicfightsorcery.combat.special;
 
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.dev.testui.Testers;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -17,17 +16,6 @@ import net.minecraft.server.level.ServerPlayer;
 public final class LatePress {
     private LatePress() {}
 
-    /** Testers whose Focus counts only when it was pressed before the special. */
-    private static final Testers OFF_FOR_TEST = new Testers();
-
-    public static boolean isOffForTest(ServerPlayer player) {
-        return OFF_FOR_TEST.has(player);
-    }
-
-    public static void toggleForTest(ServerPlayer player) {
-        OFF_FOR_TEST.toggle(player);
-    }
-
     /** The special begins: from now on only a new press counts. */
     static void begins(ServerPlayer player, SpecialCast cast) {
         cast.keyWasOn = FocusCharge.asksEnergy(player);
@@ -39,7 +27,7 @@ public final class LatePress {
         boolean keyOn = FocusCharge.asksEnergy(player);
         boolean isNew = keyOn && (!cast.keyWasOn || FocusCharge.ticksSinceKeyDown(player) >= 0L && at(player) > cast.beganAt);
         cast.keyWasOn = keyOn;
-        return isNew && !isOffForTest(player);
+        return isNew;
     }
 
     /** The Focus is too low for this press. @return true once for each press: a held key is asked in every tick */
@@ -61,7 +49,7 @@ public final class LatePress {
 
     /** Pressed in a leap that has its energy and has not hit yet: the same press says that he goes on. */
     static boolean isForTheNextLeapToo(ServerPlayer player, SpecialCast cast) {
-        return cast.move != null && cast.withEnergy && cast.hits == 0 && opensTheNextLeap(player, cast) && !WhenFocusCounts.isOffForTest(player);
+        return cast.move != null && cast.withEnergy && cast.hits == 0 && opensTheNextLeap(player, cast);
     }
 
     /**
@@ -75,8 +63,7 @@ public final class LatePress {
 
     /** Has this leap the dearer price? */
     static boolean isLate(SpecialCast cast) {
-        return cast.move != null && cast.move.isLeap() && (cast.calledAfterTheHit || cast.rushIsLate
-            || cast.everyLatePressCostsMore && !cast.askedInTime && cast.move != SpecialMove.CHASE_OFF);
+        return cast.move != null && cast.move.isLeap() && (cast.calledAfterTheHit || cast.rushIsLate);
     }
 
     static float howMuchMore() {

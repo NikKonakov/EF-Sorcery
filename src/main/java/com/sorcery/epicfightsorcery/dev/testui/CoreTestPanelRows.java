@@ -192,7 +192,6 @@ final class CoreTestPanelRows {
             }
         }
         panel.section("Hidden meters")
-            .row("Spark", percent(data.getSpark()))
             .row("Combat minutes", minutes.isEmpty() ? "none yet" : String.join(", ", minutes));
     }
 

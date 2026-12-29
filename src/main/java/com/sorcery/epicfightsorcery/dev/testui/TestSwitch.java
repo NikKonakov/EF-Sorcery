@@ -1,11 +1,8 @@
 package com.sorcery.epicfightsorcery.dev.testui;
 
 import com.sorcery.epicfightsorcery.combat.defense.PerfectDodges;
-import com.sorcery.epicfightsorcery.combat.defense.SideDodges;
 import com.sorcery.epicfightsorcery.combat.defense.ZoneAtOnce;
 import com.sorcery.epicfightsorcery.combat.divergent.TimedHit;
-import com.sorcery.epicfightsorcery.combat.fist.RamFromAfar;
-import com.sorcery.epicfightsorcery.combat.fist.RunAim;
 import com.sorcery.epicfightsorcery.combat.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.combat.flash.FlashStep;
 import com.sorcery.epicfightsorcery.combat.flash.Zone;
@@ -14,15 +11,8 @@ import com.sorcery.epicfightsorcery.combat.guard.CeGuard;
 import com.sorcery.epicfightsorcery.combat.special.AnswerStance;
 import com.sorcery.epicfightsorcery.combat.special.BlackFlash;
 import com.sorcery.epicfightsorcery.combat.special.FlashCheck;
-import com.sorcery.epicfightsorcery.combat.special.KneeBlows;
-import com.sorcery.epicfightsorcery.combat.special.LatePress;
-import com.sorcery.epicfightsorcery.combat.special.LeapsGoOn;
-import com.sorcery.epicfightsorcery.combat.special.RunEndings;
-import com.sorcery.epicfightsorcery.combat.special.SeriesAnew;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.combat.special.Strengthened;
-import com.sorcery.epicfightsorcery.combat.special.TornApart;
-import com.sorcery.epicfightsorcery.combat.special.WhenFocusCounts;
 import com.sorcery.epicfightsorcery.combat.special.ZoneForm;
 import com.sorcery.epicfightsorcery.combat.weapon.StyleWithWeapon;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
@@ -100,24 +90,12 @@ public enum TestSwitch {
     ENDLESS_FLASH("gauge", Endless.Meter.BLACK_FLASH, "The gauge of Black Flash is always full, so with Focus every special that can be one is one. On the step Black Flash, in battle mode"),
     STRENGTHENED("strengthened", "Strengthened specials", "From Mastery on a special with the energy key gets a new part. Off: the late second impact, as before",
         player -> !Strengthened.isOffForTest(player), Strengthened::toggleForTest, Strengthened::isOffForTest),
-    LEAPS_GO_ON("leapson", "Leaps go on", "While the energy key is on, the Trickster's next leap comes by itself. Off: the special key asks for each leap",
-        player -> !LeapsGoOn.isOffForTest(player), LeapsGoOn::toggleForTest, LeapsGoOn::isOffForTest),
-    LATE_PRESS("late", "Focus in a special", "Focus pressed when a special runs already still counts until its blow. Off: only a press before it",
-        player -> !LatePress.isOffForTest(player), LatePress::toggleForTest, LatePress::isOffForTest),
-    WHEN_FOCUS_COUNTS("kinds", "Focus by the move", "Pressed in a special: a slow move takes Focus only at its start, a quick one until its blow, and after a blow only a follow-up comes. Off: every special until its blow",
-        player -> !WhenFocusCounts.isOffForTest(player), WhenFocusCounts::toggleForTest, WhenFocusCounts::isOffForTest),
     PERFECT_DODGE("perfect", "Perfect dodge", "A dash or dodge at the last moment gives back its stamina and does not have to come back",
         player -> !PerfectDodges.isOffForTest(player), PerfectDodges::toggleForTest, PerfectDodges::isOffForTest),
     ZONE("zone", "The Zone", "A Black Flash opens the Zone: harder blows, strengthened attacks for free, and the next Black Flash is soon ready",
         player -> !Zone.isOffForTest(player), Zone::toggleForTest, Zone::isOffForTest),
-    ZONE_REST("zonerest", "Zone: ready by itself", "In the Zone the next Black Flash is ready after a short rest: the bolts in the corners grow back by themselves. Off: blows have to fill the gauge",
-        player -> !Zone.isFilledByBlowsForTest(player), Zone::toggleRestForTest, Zone::isFilledByBlowsForTest),
-    ZONE_MOVES("zonemoves", "Zone: new moves add more", "A further Black Flash lengthens the Zone: with a move that is new in it by a whole Zone of that move, with a repeated one by half. Off: always by half",
-        player -> !Zone.areMovesAlikeForTest(player), Zone::toggleMovesForTest, Zone::areMovesAlikeForTest),
     SERIES_FLASH("seriesflash", "Black Flash at the end", "With a full gauge the last hit of a series is a Black Flash when you tap the energy key as the fist lands. Off: only certain specials are",
         player -> !BlackFlash.isSeriesEndOffForTest(player), BlackFlash::toggleSeriesEndForTest, BlackFlash::isSeriesEndOffForTest),
-    FLASH_FOCUS("flashfocus", "Black Flash needs Focus", "A special is a Black Flash only with the energy key on and enough Focus for it. It takes nothing from the Focus. The answer out of a stance needs none. Off: a full gauge alone is enough",
-        player -> !BlackFlash.comesWithoutFocusForTest(player), BlackFlash::toggleFocusForTest, BlackFlash::comesWithoutFocusForTest),
     FLASH_CHECK("flashcheck", "Feet before the flash", "In the Zone the feet of the enemy in front of you stand for a moment before a Black Flash. He can still block, dodge and strike. Off: he can walk off",
         player -> !FlashCheck.isOffForTest(player), FlashCheck::toggleForTest, FlashCheck::isOffForTest),
     FIRST_FLASH("firstflash", "First flash", "On the step Mastery the next special with Focus that can be one, or the next timed hit, is the first Black Flash",
@@ -132,18 +110,8 @@ public enum TestSwitch {
         player -> !AnswerStance.isOffForTest(player), AnswerStance::toggleForTest, AnswerStance::isOffForTest),
     BLOCK_ENERGY("blockpay", "Energy for the block", "With the skill key cursed energy pays for a blow you block, and stamina only for what is left. Off: stamina pays for every block",
         player -> !CeGuard.isOffForTest(player), CeGuard::toggleForTest, CeGuard::isOffForTest),
-    RUN_AIM("aim", "Run hit aims", "The ordinary hit out of a run turns to the enemy in front of you, the one nearest to your crosshair. Off: it goes where you look",
-        player -> !RunAim.isOffForTest(player), RunAim::toggleForTest, RunAim::isOffForTest),
-    RAM_FROM_AFAR("ram", "Ram only from afar", "With an enemy nearer than two and a half blocks the Powerhouse's key gives his ordinary hit out of a run too. Off: the ram at every distance",
-        player -> !RamFromAfar.isOffForTest(player), RamFromAfar::toggleForTest, RamFromAfar::isOffForTest),
-    SIDE_DODGES("side", "Brawler dodges aside", "The Brawler's second dodge goes only to the side, and the one aside straight. Off: both in any direction, and the one aside a little forward too",
-        player -> !SideDodges.isOffForTest(player), SideDodges::toggleForTest, SideDodges::isOffForTest),
-    SHOT_FLASH("shotflash", "Black Flash at a shooter", "With Focus and a full gauge the Brawler's answer to a shot is a Black Flash: a left hook in the face. Off: the long lunge, and the gauge stays full",
-        player -> !BlackFlash.isShotOffForTest(player), BlackFlash::toggleShotForTest, BlackFlash::isShotOffForTest),
     WEAPON_STYLES("weapons", "Weapon styles", "With a weapon of his style a Sorcerer has the series and the stance of that style. Off in the game: every weapon fights as Epic Fight has it",
         StyleWithWeapon::isOnForTest, StyleWithWeapon::toggleForTest),
-    KNEE_BLOWS("knee", "Knee and three blows", "With Focus three quick blows follow the Brawler's knee and keep the enemy there. Off: light blows do not break him off until the series is over",
-        player -> !KneeBlows.isOffForTest(player), KneeBlows::toggleForTest, KneeBlows::isOffForTest),
     SOFT_LANDING("softlanding", "Soft landing", "The height of your own cursed jump does not hurt when you come down. A fall to a lower place still does. Off: it hurts as any fall",
         CursedJumpFall::isOn, CursedJumpFall::turnForTest, CursedJumpFall::isTurnedForTest),
     ZONE_SPECIALS("glide", "Zone specials", "In the Zone, without Focus, the special out of a run is another one in every style, and its blow is the next Black Flash when that is ready. "
@@ -152,8 +120,6 @@ public enum TestSwitch {
         player -> !ZoneForm.isOffForTest(player), ZoneForm::toggleForTest, ZoneForm::isOffForTest),
     ZONE_WAITS("glidezone", "Zone waits in the stance", "While he charges for his Zone special, that loses no time. A stance that is broken off gives nothing. Off: the time runs",
         player -> !ZoneForm.doesTheClockRunForTest(player), ZoneForm::toggleClockForTest, ZoneForm::doesTheClockRunForTest),
-    RUN_ENDINGS("endings", "New endings of the run", "After a special out of a run he catches himself low and stands up once, and a miss leaves him open longer. Off: the somersault, the hop and the roll of before, with their shorter miss",
-        player -> !RunEndings.areAsBeforeForTest(player), RunEndings::toggleForTest, RunEndings::areAsBeforeForTest),
     AIR_PUSHES("airpushes", "Air pushes", "In the air, after a jump of your own, the jump key with the skill key pushes you off the air, after a cursed jump the jump key alone: once with each leg. A blow that hurts takes them. Off: one jump is one jump",
         AirPushes::isOn, AirPushes::turnForTest, AirPushes::isTurnedForTest),
     PUSH_STOPS_FALL("pushfall", "Push stops a fall", "On: a push off the air takes away the fall before it. Off, as in the game: the blocks below the place you jumped from still hurt",
@@ -162,12 +128,6 @@ public enum TestSwitch {
         JumpAtEnemy::isOn, JumpAtEnemy::turnForTest, JumpAtEnemy::isTurnedForTest),
     STANCE_IN_FIGHT("fightstance", "Stance in a fight", "He gets into his stance each time you enter battle mode, also in the middle of a fight, where it gives and costs nothing. Off: in a fight only when it has Focus to give",
         player -> !FocusCharge.isStanceHiddenInAFightForTest(player), FocusCharge::toggleStanceInAFightForTest, FocusCharge::isStanceHiddenInAFightForTest),
-    SERIES_ANEW("seriesanew", "Series from the start", "After a special that goes on with your series the series begins again with its first hit. Off: the hit comes that would have come without it",
-        player -> !SeriesAnew.isOffForTest(player), SeriesAnew::toggleForTest, SeriesAnew::isOffForTest),
-    SECOND_HOOK("secondhook", "Black Flash with the second hook", "Focus pressed after the Brawler's Liver Blow brings the second hook, and with a full gauge that one is a Black Flash and takes the Focus. Off: it is an ordinary hook, and the gauge stays full",
-        player -> !BlackFlash.isSecondHookOffForTest(player), BlackFlash::toggleSecondHookForTest, BlackFlash::isSecondHookOffForTest),
-    TORN_APART("torn", "Tiny mobs are torn", "The Brawler's uppercut and Final Blow with Focus leave a tiny mob half a heart, and the kick in the air or the burst tears it apart. Off: it dies of the first blow, and nothing follows",
-        player -> !TornApart.isOffForTest(player), TornApart::toggleForTest, TornApart::isOffForTest),
     /** The sweep out of the block, which the config calls "zone" too. */
     ZONE_AT_ONCE("zonenow", "Zone out of the block at once", "With the guard up the special key gives the Zone at once: no blocked blow before it and no rest "
         + "after it. With the skill key the Outburst comes the same way. Off: only right after a blocked blow, and it rests",

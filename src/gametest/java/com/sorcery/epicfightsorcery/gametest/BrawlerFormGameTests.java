@@ -7,7 +7,6 @@ import static com.sorcery.epicfightsorcery.gametest.SpecialMoveGameTests.plays;
 import static com.sorcery.epicfightsorcery.gametest.StrengthenedGameTests.leave;
 import static com.sorcery.epicfightsorcery.gametest.StrengthenedGameTests.tough;
 
-import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.flash.FlashGauge;
@@ -20,16 +19,13 @@ import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
-import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.registry.SorceryEffects;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -45,7 +41,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -312,29 +307,18 @@ public final class BrawlerFormGameTests {
         helper.succeed();
     }
 
-    /** The uppercut alone would kill it. It lives until the kick, and that leaves nothing of it. With the switch off it dies of the uppercut, and no kick comes. */
+    /** The uppercut alone would kill it. It lives until the kick, and that leaves nothing of it. */
     @GameTest(template = "empty")
     public static void aTinyMobIsTornByTheKick(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         SpecialMoveGameTests.runway(helper, Blocks.STONE, LONG, null);
-        for (boolean off : new boolean[] {false, true}) {
-            for (int size : new int[] {0, 1, 2}) {
-                Seen seen = onTheRunway(helper, SpecialMove.RISING_UPPERCUT, SorcerySpecials.RISING_UPPERCUT, SorcerySpecials.AIR_KICK, false, 0.0,
-                    size == 0 ? EntityType.CHICKEN : EntityType.SLIME, mob -> {
-                        tiny(mob, size);
-                        if (off) {
-                            TestSwitch.TORN_APART.flip(uppercutter(helper));
-                        }
-                    });
-                boolean asWanted = off ? seen.blows() == 1 && !seen.second() && seen.focus() > 1.0F - CLOSE : seen.blows() == 2 && seen.second() && seen.gone() && seen.focus() < CLOSE;
-                if (off) {
-                    TestSwitch.TORN_APART.flip(uppercutter(helper));
-                }
-                if (!asWanted) {
-                    wrong.add((size == 0 ? "a chicken" : "a slime of size " + size) + (off ? ", switched off" : "") + ": " + seen);
-                }
-                noSlimes(helper, RUNWAY);
+        for (int size : new int[] {0, 1, 2}) {
+            Seen seen = onTheRunway(helper, SpecialMove.RISING_UPPERCUT, SorcerySpecials.RISING_UPPERCUT, SorcerySpecials.AIR_KICK, false, 0.0,
+                size == 0 ? EntityType.CHICKEN : EntityType.SLIME, mob -> tiny(mob, size));
+            if (seen.blows() != 2 || !seen.second() || !seen.gone() || seen.focus() >= CLOSE) {
+                wrong.add((size == 0 ? "a chicken" : "a slime of size " + size) + ": " + seen);
             }
+            noSlimes(helper, RUNWAY);
         }
         SpecialMoveGameTests.runway(helper, Blocks.AIR, LONG, null);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
@@ -359,38 +343,28 @@ public final class BrawlerFormGameTests {
         helper.succeed();
     }
 
-    /** It hangs on the fist until the burst, which tears it and fells the one behind. With the switch off it dies of the fist. */
+    /** It hangs on the fist until the burst, which tears it and fells the one behind. */
     @GameTest(template = "empty")
     public static void theBurstTearsATinyMobAndGoesOn(GameTestHelper helper) {
-        List<String> wrong = new ArrayList<>();
-        for (boolean off : new boolean[] {false, true}) {
-            ServerPlayer player = ready(helper, "sorcery_test_torn");
-            if (off) {
-                TestSwitch.TORN_APART.flip(player);
-            }
-            Mob met = SpecialMoveGameTests.put(helper, EntityType.SLIME, 1.2);
-            tiny(met, 2);
-            Mob behind = tough(helper, EntityType.HUSK, 3.4, 0.4);
-            int[] ticks = {0, 0, 0};
-            boolean[] fell = {false};
-            play(patchOf(helper, player), SpecialMove.FINAL_BLOW, time -> {
-                ticks[0]++;
-                ticks[1] = ticks[1] == 0 && met.getHealth() < 4.0F ? ticks[0] : ticks[1];
-                ticks[2] = ticks[2] == 0 && met.isDeadOrDying() ? ticks[0] : ticks[2];
-                fell[0] |= Stuns.isKnockedDown(behind);
-            });
-            boolean waited = Math.abs(ticks[2] - ticks[1] - SorceryConfig.DIVERGENT.delaySeconds.get() * 20.0) <= 2.0;
-            float focus = SorceryPlayers.get(player).getFocus();
-            if (ticks[1] == 0 || (off ? ticks[2] != ticks[1] || fell[0] : !waited || !met.isRemoved() || !fell[0] || focus > CLOSE)) {
-                wrong.add("switched off " + off + ": the fist at tick " + ticks[1] + ", its death at " + ticks[2] + ", gone " + met.isRemoved() + ", the one behind fell " + fell[0] + ", Focus " + focus);
-            }
-            if (off) {
-                TestSwitch.TORN_APART.flip(player);
-            }
-            leave(player, met, behind);
-            noSlimes(helper, SpecialMoveGameTests.FIELD);
-        }
-        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        ServerPlayer player = ready(helper, "sorcery_test_torn");
+        Mob met = SpecialMoveGameTests.put(helper, EntityType.SLIME, 1.2);
+        tiny(met, 2);
+        Mob behind = tough(helper, EntityType.HUSK, 3.4, 0.4);
+        int[] ticks = {0, 0, 0};
+        boolean[] fell = {false};
+        play(patchOf(helper, player), SpecialMove.FINAL_BLOW, time -> {
+            ticks[0]++;
+            ticks[1] = ticks[1] == 0 && met.getHealth() < 4.0F ? ticks[0] : ticks[1];
+            ticks[2] = ticks[2] == 0 && met.isDeadOrDying() ? ticks[0] : ticks[2];
+            fell[0] |= Stuns.isKnockedDown(behind);
+        });
+        boolean waited = Math.abs(ticks[2] - ticks[1] - SorceryConfig.DIVERGENT.delaySeconds.get() * 20.0) <= 2.0;
+        float focus = SorceryPlayers.get(player).getFocus();
+        boolean gone = met.isRemoved();
+        leave(player, met, behind);
+        noSlimes(helper, SpecialMoveGameTests.FIELD);
+        helper.assertTrue(ticks[1] != 0 && waited && gone && fell[0] && focus <= CLOSE,
+            "the fist at tick " + ticks[1] + ", its death at " + ticks[2] + ", gone " + gone + ", the one behind fell " + fell[0] + ", Focus " + focus);
         helper.succeed();
     }
 
@@ -407,11 +381,6 @@ public final class BrawlerFormGameTests {
     }
 
     /** The stand-in with whom {@link #onTheRunway} plays the uppercut. */
-    private static ServerPlayer uppercutter(GameTestHelper helper) {
-        String name = "sorcery_test_" + SpecialMove.RISING_UPPERCUT.id() + "_focus";
-        return FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name));
-    }
-
     private static void noSlimes(GameTestHelper helper, Vec3 place) {
         helper.getLevel().getEntitiesOfClass(Slime.class, new AABB(BlockPos.containing(place)).inflate(30.0)).forEach(Slime::discard);
     }

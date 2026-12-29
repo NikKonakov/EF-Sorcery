@@ -34,7 +34,6 @@ import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
-import com.sorcery.epicfightsorcery.dev.testui.Testers;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEffects;
@@ -124,13 +123,6 @@ public final class BlackFlash {
     /** How clearly he looks at the enemy: 1 = straight at him. */
     private static final double LOOKS_AT_HIM = 0.7;
 
-    /** Testers whose answer to a shot is never one. */
-    private static final Testers SHOT_OFF_FOR_TEST = new Testers();
-    /** Testers whose second Liver Blow is none when Focus was pressed only after the first. */
-    private static final Testers SECOND_HOOK_OFF_FOR_TEST = new Testers();
-    /** Testers whose specials are one without Focus too. */
-    private static final Testers WITHOUT_FOCUS_FOR_TEST = new Testers();
-
     /** Called by {@link SpecialMoves#init}. */
     static void init() {
         EpicFightEventHooks.Player.COMBO_ATTACK.registerEvent(BlackFlash::beforePunch);
@@ -168,35 +160,8 @@ public final class BlackFlash {
      */
     static boolean comesFromBehind(ServerPlayer player, SpecialCast cast) {
         Lengths hook = SorceryConfig.SPECIAL.lengths(SpecialPhases.COUNTER_BEHIND_HOOK);
-        return !SHOT_OFF_FOR_TEST.has(player) && Strengthened.leavesItToTheBlackFlash(player, cast)
+        return Strengthened.leavesItToTheBlackFlash(player, cast)
             && staysReadyFor(player, FlashForesight.ticks(Vanishing.IS_GONE_FOR + hook.windUp() + hook.attack()));
-    }
-
-    /** For {@code dev/testui/TestSwitch}. */
-    public static boolean isSecondHookOffForTest(ServerPlayer player) {
-        return SECOND_HOOK_OFF_FOR_TEST.has(player);
-    }
-
-    public static void toggleSecondHookForTest(ServerPlayer player) {
-        SECOND_HOOK_OFF_FOR_TEST.toggle(player);
-    }
-
-    /** For {@code dev/testui/TestSwitch}. */
-    public static boolean isShotOffForTest(ServerPlayer player) {
-        return SHOT_OFF_FOR_TEST.has(player);
-    }
-
-    public static void toggleShotForTest(ServerPlayer player) {
-        SHOT_OFF_FOR_TEST.toggle(player);
-    }
-
-    /** For {@code dev/testui/TestSwitch}. */
-    public static boolean comesWithoutFocusForTest(ServerPlayer player) {
-        return WITHOUT_FOCUS_FOR_TEST.has(player);
-    }
-
-    public static void toggleFocusForTest(ServerPlayer player) {
-        WITHOUT_FOCUS_FOR_TEST.toggle(player);
     }
 
     /** Would this blow of his be one, if it takes health from him now? */

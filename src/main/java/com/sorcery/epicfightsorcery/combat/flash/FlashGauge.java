@@ -136,7 +136,7 @@ public final class FlashGauge {
 
     /** The same, and will it still be locked after so many ticks? In the Zone the lock lasts as long as the Zone. */
     public static boolean staysLockedFor(ServerPlayer player, int ticks) {
-        return isLockedBeforeThisBlow(player) && (Zone.isIn(player) && !Zone.isFilledByBlows(player) || memoryOf(player).state.lockTicksLeft() > ticks);
+        return isLockedBeforeThisBlow(player) && (Zone.isIn(player) || memoryOf(player).state.lockTicksLeft() > ticks);
     }
 
     /** His Black Flash has landed, and the gauge is empty. @param by the special that delivered it, which fills nothing any more; null for an ordinary attack */

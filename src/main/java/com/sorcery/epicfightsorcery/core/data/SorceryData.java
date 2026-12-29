@@ -32,7 +32,7 @@ import net.minecraft.resources.ResourceLocation;
  *   <li><b>Progress</b> (path, path choice, cursed energy, relic, CE steps, the step on the style
  *       ladder with its counter and combat time, the old technique stage, feats, the book's
  *       "unseen progress" and "awakening unseen" flags) is permanent: it survives death.</li>
- *   <li><b>Meters</b> (Focus, the gauge of Black Flash, Spark, Zone) are lost on death, see {@link #clearOnDeath}.</li>
+ *   <li><b>Meters</b> (Focus, the gauge of Black Flash, Zone) are lost on death, see {@link #clearOnDeath}.</li>
  * </ul>
  * Both groups are saved with the player, so logging out and back in changes nothing.
  * <p>
@@ -63,7 +63,7 @@ public final class SorceryData {
     private TechniqueStage techniqueStage = TechniqueStage.NONE;
     private final LinkedHashSet<ResourceLocation> feats = new LinkedHashSet<>();
     private final EnumMap<TechniqueStage, Integer> combatTicks = new EnumMap<>(TechniqueStage.class);
-    /** Kills made by Divergent Fist's second impact while at the Spark stage. Enough of them open Control. */
+    /** Kills made by Divergent Fist's second impact while at the Spark stage. */
     private int techniqueKills;
     /** The fighting style of the bare hands. Chosen once in a while, kept on death like the path. */
     private FightingStyle fightingStyle = FightingStyle.DEFAULT;
@@ -91,7 +91,6 @@ public final class SorceryData {
     /** A blow of this player has carried energy with the key once, so the line that shows the key is not needed. Saved. */
     private boolean knowsEnergyKey;
     private float flow;
-    private float spark;
     private int zoneTicksLeft;
     private int zoneChains;
 
@@ -107,7 +106,7 @@ public final class SorceryData {
      */
     private SorceryData(SavedPath savedPath, float cursedEnergy, boolean relicEaten, List<String> ceStepIds,
                         TechniqueStage techniqueStage, List<String> featIds, Map<String, Integer> combatTicksByStageId,
-                        SavedBook savedBook, SavedFocus savedFocus, float flow, float spark, int zoneTicksLeft, int zoneChains,
+                        SavedBook savedBook, SavedFocus savedFocus, float flow, int zoneTicksLeft, int zoneChains,
                         int techniqueKills, SavedStyle savedStyle) {
         this.path = savedPath.path();
         this.pathChosen = savedPath.chosen();
@@ -141,7 +140,6 @@ public final class SorceryData {
         this.focusGift = savedFocus.gift();
         this.knowsEnergyKey = savedFocus.knowsEnergyKey();
         this.flow = fraction(flow);
-        this.spark = fraction(spark);
         this.zoneTicksLeft = Math.max(0, zoneTicksLeft);
         this.zoneChains = this.zoneTicksLeft > 0 ? Math.max(0, zoneChains) : 0;
         this.techniqueKills = Math.max(0, techniqueKills);
@@ -318,7 +316,6 @@ public final class SorceryData {
         BOOK_FIELDS.forGetter(data -> new SavedBook(data.unseenProgress, data.awakeningUnseen)),
         FOCUS_FIELDS.forGetter(data -> new SavedFocus(Optional.of(data.focus), Optional.empty(), data.focusGift, data.knowsEnergyKey)),
         Codec.FLOAT.lenientOptionalFieldOf("flow", 0.0F).forGetter(data -> data.flow),
-        Codec.FLOAT.lenientOptionalFieldOf("spark", 0.0F).forGetter(data -> data.spark),
         Codec.INT.lenientOptionalFieldOf("zone_ticks_left", 0).forGetter(data -> data.zoneTicksLeft),
         Codec.INT.lenientOptionalFieldOf("zone_chains", 0).forGetter(data -> data.zoneChains),
         Codec.INT.lenientOptionalFieldOf("technique_kills", 0).forGetter(data -> data.techniqueKills),
@@ -676,8 +673,7 @@ public final class SorceryData {
 
     /**
      * Kills made by Divergent Fist's second impact while the technique was at the Spark stage.
-     * Enough of them open the Control stage ({@code notUsedYet.ladder.control.sparkKills}). Clients are not
-     * told: like combat time, it is a hidden value.
+     * Clients are not told: like combat time, it is a hidden value.
      */
     public int getTechniqueKills() {
         return techniqueKills;
@@ -768,15 +764,6 @@ public final class SorceryData {
         flow = fraction(value);
     }
 
-    /** The hidden Spark meter, from 0 to 1. Danger fills it. Clients are not told its value. */
-    public float getSpark() {
-        return spark;
-    }
-
-    public void setSpark(float value) {
-        spark = fraction(value);
-    }
-
     public boolean isInZone() {
         return zoneTicksLeft > 0;
     }
@@ -801,13 +788,12 @@ public final class SorceryData {
     }
 
     /**
-     * What death costs: the Focus, the gauge of Black Flash, the Spark meter and an active Zone. All progress
+     * What death costs: the Focus, the gauge of Black Flash and an active Zone. All progress
      * stays. Called for the new player entity after a respawn.
      */
     public void clearOnDeath() {
         setFocus(0.0F);
         setFlow(0.0F);
-        setSpark(0.0F);
         setZone(0, 0);
     }
 
@@ -843,7 +829,6 @@ public final class SorceryData {
         focusGift = false;
         knowsEnergyKey = false;
         flow = 0.0F;
-        spark = 0.0F;
         zoneTicksLeft = 0;
         zoneChains = 0;
         progressDirty = true;
@@ -886,7 +871,6 @@ public final class SorceryData {
         focusGift = true;
         knowsEnergyKey = true;
         setFlow(0.5F);
-        setSpark(0.25F);
         setZone(100, 2);
     }
 

@@ -11,7 +11,6 @@ import com.sorcery.epicfightsorcery.combat.defense.GuardZone;
 import com.sorcery.epicfightsorcery.combat.defense.PerfectDodgeLimit;
 import com.sorcery.epicfightsorcery.combat.defense.PerfectDodgeRules;
 import com.sorcery.epicfightsorcery.combat.defense.PerfectDodges;
-import com.sorcery.epicfightsorcery.combat.defense.SideDodges;
 import com.sorcery.epicfightsorcery.combat.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.combat.defense.StyleDodgeSkill;
 import com.sorcery.epicfightsorcery.combat.fist.FightingStyleEffects;
@@ -2003,8 +2002,7 @@ public final class DefenseGameTests {
 
     /**
      * Step-in has two dodges, the second only aside, and the dash beside them: "forward and aside" then goes straight aside, and back is not let
-     * through. The marks of his stamina bar are told how many are left. Both go straight to the side; with the switch of the test menu off
-     * back comes second too, and the one aside goes forward as well.
+     * through. The marks of his stamina bar are told how many are left. Both go straight to the side.
      */
     @GameTest(template = "empty")
     public static void stepInHasTwoDodges(GameTestHelper helper) {
@@ -2029,25 +2027,6 @@ public final class DefenseGameTests {
         }
         smallFloor(patch.getOriginal(), false);
         leave(patch);
-        for (boolean asBefore : new boolean[] {false, true}) {
-            ServerPlayerPatch other = fighter(helper, "sorcery_defense_two_aside", FightingStyle.STEP_IN);
-            if (SideDodges.isOffForTest(other.getOriginal()) != asBefore) {
-                SideDodges.toggleForTest(other.getOriginal());
-            }
-            boolean aside = dodgeKey(other, DefenseMove.LEFT);
-            boolean drawn = plays(other, asBefore ? SorceryDefense.asideAndAhead(DefenseMove.LEFT) : SorceryDefense.of(FightingStyle.STEP_IN).step(DefenseMove.LEFT));
-            other.setStamina(other.getMaxStamina());
-            other.playAnimationInstantly(Animations.EMPTY_ANIMATION);
-            other.preTick();
-            boolean back = dodgeKey(other, DefenseMove.BACK);
-            if (SideDodges.isOffForTest(other.getOriginal())) {
-                SideDodges.toggleForTest(other.getOriginal());
-            }
-            leave(other);
-            if (!aside || !drawn || back != asBefore) {
-                wrong.add("as before " + asBefore + ": aside " + aside + ", its own clip " + drawn + ", then back " + back);
-            }
-        }
         for (FightingStyle style : FightingStyle.values()) {
             for (DefenseMove move : List.of(DefenseMove.LEFT, DefenseMove.RIGHT)) {
                 DefenseStep step = SorceryDefense.of(style).step(move).get();

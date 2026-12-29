@@ -217,6 +217,7 @@ What each step of the plan asks for, and what the code does instead where the tw
 | Part | State | Gap to the brief |
 | --- | --- | --- |
 | One card for each special | Written: `combat/special/SpecialCard`, read by the server, the slot, the book and F7 (tab Specials) | The stage is not on the card, and forms drawn by a class of their own keep their protection there (question 464) |
+| What the first design and the old rules left behind | Taken out: the saved value Spark, the unused settings of the old ladder, and fifteen switches of F7 with the old rules behind them (list: question 465). Eleven clips went to the [archive](../archive/unused-moves/run-endings-before.md) | `TechniqueStage` and its saved kills stay: old saves have them, and question 435 names only Spark and the settings |
 
 - **Step 8.4 comes before 8.3,** because the release screenshots show the finished interface. It has the number 8.4 so that references to 8.1 to 8.3 in other files stay right.
 - **Traps for 8.4:** thin ornament does not survive the pixels of Minecraft's interface, so lines are 1 or 2 pixels wide. A font file may only be added if its licence allows shipping it in a mod. Epic Fight's own display and the vanilla hotbar keep their look, so the mod's set has to stand beside them.

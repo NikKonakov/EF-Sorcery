@@ -191,7 +191,6 @@ public final class StepInSpecials {
         // The touch and the kick are one blow, so nothing gets in between.
         return new SpecialAnimation(0.05F, clip, timing, List.of(SpecialHit.SLIDE_KICK), SpecialAims::strikeTouched,
             strike(timing, 0.0F, 0.0F, 0.310F, foot(body().legR), foot(body().legL))).protectedAsOnTheCardOf(SpecialMove.SLIDE).goesOnWith(GoesOn.SERIES)
-            .endedBefore(SorcerySpecials.SLIDE_KICK_BEFORE, 0.390F, 0.0F)
             .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 3.2));

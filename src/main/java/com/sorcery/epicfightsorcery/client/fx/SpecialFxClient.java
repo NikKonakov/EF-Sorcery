@@ -81,7 +81,6 @@ public final class SpecialFxClient {
             ZoneEdges.onClientTick();
         });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
-            SteadyLook.forgetAll();
             DebtSigns.forgetAll();
             BlowLedAway.forgetAll();
             AuraInMoves.forgetAll();
@@ -149,7 +148,6 @@ public final class SpecialFxClient {
             }
             case BURSTS_THROUGH -> BurstThrough.at(new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()),
                 payload.reach(), payload.endWidth(), payload.seed());
-            case STEADY -> SteadyLook.on(level.getEntity(payload.playerId()), payload.durationTicks());
             case ENERGY_BREAKS_OUT -> EnergyBurst.at(level.getEntity(payload.playerId()));
             case FOCUS_CALLED -> {
                 AuraInMoves.begins(level.getEntity(payload.playerId()), LiftedBlocks.Use.FOCUS);

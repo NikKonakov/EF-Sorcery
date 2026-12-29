@@ -1,6 +1,5 @@
 package com.sorcery.epicfightsorcery.core.config;
 
-import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -11,15 +10,6 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class LaterConfig {
     public final ModConfigSpec.DoubleValue rushFeatWindowSeconds;
     public final ModConfigSpec.IntValue rushFeatMinEnemies;
-
-    // ---- technique ladder gates ----
-    public final ModConfigSpec.IntValue ladderControlSparkKills;
-    public final ModConfigSpec.IntValue ladderControlCombatMinutes;
-    public final ModConfigSpec.ConfigValue<List<? extends String>> ladderMasteryAdvancements;
-    public final ModConfigSpec.BooleanValue ladderMasteryCursedMobKill;
-    public final ModConfigSpec.IntValue ladderMasteryCombatMinutes;
-    public final ModConfigSpec.ConfigValue<List<? extends String>> ladderMaximumAdvancements;
-    public final ModConfigSpec.IntValue ladderMaximumCombatMinutes;
 
     // ---- technique system ----
     public final ModConfigSpec.IntValue techniquePointBudget;
@@ -37,37 +27,6 @@ public final class LaterConfig {
         rushFeatMinEnemies = file.track(builder
             .comment("CE Rush feat: how many enemies must be near.")
             .defineInRange("minEnemies", 3, 1, 100));
-        builder.pop();
-        builder.pop();
-
-        builder.comment("Gates of the technique ladder (Spark, Control, Mastery, Maximum). The bare hands use the",
-            "style ladder, section steps; these are kept for the innate techniques of later releases.").push("ladder");
-        builder.push("control");
-        ladderControlSparkKills = file.track(builder
-            .comment("Control stage of the technique ladder: kills needed, counted at the Spark stage (or the combat minutes below).")
-            .defineInRange("sparkKills", 5, 0, 10000));
-        ladderControlCombatMinutes = file.track(builder
-            .comment("Control stage: minutes of real combat at the Spark stage that also open it.")
-            .defineInRange("combatMinutes", 60, 0, 100000));
-        builder.pop();
-        builder.push("mastery");
-        ladderMasteryAdvancements = file.track(builder
-            .comment("Mastery stage: advancements the player must have. The default is \"Into Fire\".")
-            .defineListAllowEmpty("advancements", List.of("minecraft:nether/obtain_blaze_rod"), () -> "minecraft:story/root", ConfigFile::isResourceLocation));
-        ladderMasteryCursedMobKill = file.track(builder
-            .comment("Mastery stage: also require that the player has killed any Cursed mob.")
-            .define("cursedMobKill", true));
-        ladderMasteryCombatMinutes = file.track(builder
-            .comment("Mastery stage: minutes of real combat in the Control stage that also open it.")
-            .defineInRange("combatMinutes", 60, 0, 100000));
-        builder.pop();
-        builder.push("maximum");
-        ladderMaximumAdvancements = file.track(builder
-            .comment("Maximum stage: advancements the player must have. The default is \"The End?\".")
-            .defineListAllowEmpty("advancements", List.of("minecraft:end/root"), () -> "minecraft:story/root", ConfigFile::isResourceLocation));
-        ladderMaximumCombatMinutes = file.track(builder
-            .comment("Maximum stage: minutes of real combat in the Mastery stage that also open it.")
-            .defineInRange("combatMinutes", 120, 0, 100000));
         builder.pop();
         builder.pop();
 

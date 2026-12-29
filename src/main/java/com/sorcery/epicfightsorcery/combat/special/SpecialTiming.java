@@ -62,7 +62,7 @@ public record SpecialTiming(SpecialPhases phases, float loads, float strikes, fl
     }
 
     /**
-     * For the ending of a miss out of a run ({@link RunEndings}): it is drawn as long as he may ever stand open, and plays at that speed. The settings say only
+     * For the ending of a miss out of a run: it is drawn as long as he may ever stand open, and plays at that speed. The settings say only
      * when he is free in it, and with a short one he can walk off while he is still coming up. {@code next} is the last moment for that; for more seconds it is
      * played more slowly after all.
      */

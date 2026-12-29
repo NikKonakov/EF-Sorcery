@@ -52,7 +52,7 @@ final class BrawlerForms {
 
         private boolean isOfUseAfterTheBlow(ServerPlayer player, SpecialCast cast) {
             ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-            return !WhenFocusCounts.isForTheFollowUpAlone(player) || patch != null && !isUselessOn(patch, cast, met);
+            return patch != null && !isUselessOn(patch, cast, met);
         }
 
         /** The blow has landed, and a late press is in time: has the moment for the new part not gone by? */
@@ -370,63 +370,6 @@ final class BrawlerForms {
         }
     }
 
-    /** From the knee to the end of the series light blows do not break him off ({@link SpecialProtection#isSteady}). It is about him, so a golem changes nothing. The test menu alone has it ({@link KneeBlows}). */
-    static final class StaysSteady extends AboutOne {
-        /** After the last hit no series goes on, and there is nothing to be steady for. Steady already, he gets no more of it. */
-        @Override
-        boolean isUselessOn(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target) {
-            return !cast.extendsTheSeries || SpecialProtection.isSteady(patch.getOriginal());
-        }
-
-        @Override
-        boolean begins(ServerPlayerPatch patch, SpecialCast cast, boolean blockBroken) {
-            getsSteady(patch.getOriginal(), cast);
-            return false;
-        }
-
-        @Override
-        void beginsLate(ServerPlayerPatch patch, SpecialCast cast) {
-            getsSteady(patch.getOriginal(), cast);
-        }
-
-        private void getsSteady(ServerPlayer player, SpecialCast cast) {
-            if (!SpecialProtection.isSteady(player) && pays(player, cast, price(player, cast)) > 0.0F) {
-                cast.waves.add(new Steady());
-                FightLog.note(player, "Light blows do not break him off until the series is over.");
-            }
-        }
-    }
-
-    /** It goes with him from clip to clip and ends with the series. */
-    static final class Steady implements LeftBehind {
-        /** Between two clips of a series there may be a tick in which neither plays. */
-        private static final int WAITS_TICKS = 3;
-        /** The clients are told again after so many ticks, and see it for a few more, so that a late message makes no gap. */
-        private static final int GLOWS_EVERY = 4;
-        private static final int GLOWS_ON = 4;
-
-        private int over;
-        private int age;
-
-        @Override
-        public boolean runsOn(ServerPlayer player) {
-            ServerPlayerPatch patch = player.isAlive() ? EpicFightCapabilities.getServerPlayerPatch(player) : null;
-            if (patch == null) {
-                return false;
-            }
-            over = Chasing.isSeriesRunning(patch) ? 0 : over + 1;
-            if (over > WAITS_TICKS) {
-                FightLog.note(player, "The series is over: any blow breaks him off again.");
-                SpecialFx.isSteady(player, 0);
-                return false;
-            }
-            if (age++ % GLOWS_EVERY == 0) {
-                SpecialFx.isSteady(player, GLOWS_EVERY + GLOWS_ON);
-            }
-            return true;
-        }
-    }
-
     // =====================================================================
     // Rising Uppercut
     // =====================================================================
@@ -708,11 +651,6 @@ final class BrawlerForms {
             return FloorWave.floorUnder(player, lands, FLOOR).isPresent()
                 && SpecialPaths.whoIsAhead(player, yaw, blocks + 1.0).filter(first -> first.who() == enemy).isPresent();
         }
-    }
-
-    /** The same for this player: the test menu may have the older form of the knee. */
-    static Optional<StrengthenedForm> of(ServerPlayer player, SpecialMove move) {
-        return move == SpecialMove.KNEE_UP && KneeBlows.isOffForTest(player) ? Optional.of(new StaysSteady()) : of(move);
     }
 
     /** The form of this move with Focus; empty for a move of another style. */

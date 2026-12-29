@@ -28,9 +28,4 @@ public record ZoneTuning(
 
     /** The first values: plain numbers to start from. */
     public static final ZoneTuning START = new ZoneTuning(7.0F, 10.0F, 14.0F, 0.5F, 1.0F, 4, 1.2F, 1.0F, 1.0F);
-
-    /** The same numbers with no reward for a new move: every further Black Flash adds what a repeated one does. */
-    public ZoneTuning allAlike() {
-        return new ZoneTuning(shortSeconds, middleSeconds, longSeconds, nextShare, nextShare, maxFlashes, damageFactor, secondsLostPerBlow, sleepShare);
-    }
 }

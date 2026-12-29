@@ -503,7 +503,7 @@ public final class StyleDefense {
             return Optional.of(clips.secondWave(onTheRight));
         }
         if (offender instanceof Projectile && dodgesShots(style.get()) && mayDodgeAside(patch, style.get(), onTheRight)) {
-            return Optional.of(aside(style.get(), dodgesTo(patch, onTheRight), SideDodges.isOffForTest(player)));
+            return Optional.of(SorceryDefense.of(style.get()).step(dodgesTo(patch, onTheRight)));
         }
         return Optional.of(clips.wave(onTheRight));
     }
@@ -645,8 +645,7 @@ public final class StyleDefense {
             return SorceryDefense.second(move);
         }
         SorceryDefense.Clips clips = SorceryDefense.of(style);
-        boolean asBefore = SideDodges.isOffForTest(patch.getOriginal());
-        DefenseMove goes = SideDodges.wayOf(style, move, stateOf(patch.getOriginal()).missing(now(patch.getOriginal())), asBefore);
+        DefenseMove goes = SideDodges.wayOf(style, move, stateOf(patch.getOriginal()).missing(now(patch.getOriginal())));
         if (!goes.isSlant()) {
             // With the skill key on and the price in the bar the dash is the quick one.
             if (mayBeQuick && goes == DefenseMove.DASH && QuickLegs.takes(patch.getOriginal())) {
@@ -654,23 +653,18 @@ public final class StyleDefense {
             }
             // So is the dodge aside, and the one past the enemy below. The one back is not.
             return mayBeQuick && goes.side() != 0 && QuickLegs.takesDodge(patch.getOriginal()) ? SorceryDefense.quickDodge(style, goes)
-                : aside(style, goes, asBefore);
+                : clips.step(goes);
         }
         boolean quick = mayBeQuick && QuickLegs.takesDodge(patch.getOriginal());
         double blocks = SorceryConfig.STYLE.defense(style).blocks(move);
         Vec3 way = SpecialPaths.ahead(yaw).scale(blocks).add(toTheRight(yaw).scale(blocks * move.side()));
         if (!SpecialPaths.isWayFree(patch.getOriginal(), way)) {
-            return quick ? SorceryDefense.quickDodge(style, move.withoutSlant()) : aside(style, move.withoutSlant(), asBefore);
+            return quick ? SorceryDefense.quickDodge(style, move.withoutSlant()) : clips.step(move.withoutSlant());
         }
         if (SpecialPaths.whomHeGoesRound(patch.getOriginal(), yaw).isPresent()) {
             return quick ? SorceryDefense.quickSlantTo(style, move) : clips.slantTo(move);
         }
         return quick ? SorceryDefense.quickDodge(style, move) : clips.step(move);
-    }
-
-    /** @param asBefore for a tester: Step-in's dodge aside takes him forward too */
-    private static AnimationAccessor<DefenseStep> aside(FightingStyle style, DefenseMove move, boolean asBefore) {
-        return asBefore && style == FightingStyle.STEP_IN && move.side() != 0 ? SorceryDefense.asideAndAhead(move) : SorceryDefense.of(style).step(move);
     }
 
     /**
@@ -690,7 +684,7 @@ public final class StyleDefense {
         DefenseState state = stateOf(patch.getOriginal());
         long now = now(patch.getOriginal());
         return move == DefenseMove.DASH && dashRestsAlone(style) ? state.mayDash(now)
-            : SideDodges.mayDodge(style, move, state.missing(now), dodgesInStock(style), SideDodges.isOffForTest(patch.getOriginal()));
+            : SideDodges.mayDodge(style, move, state.missing(now), dodgesInStock(style));
     }
 
     /** How many dodges he has before the first one has to come back. Two for Step-in, who circles his enemy: the second only aside ({@link SideDodges}). */

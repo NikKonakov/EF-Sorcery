@@ -188,7 +188,7 @@ public final class ZoneGameTests {
         helper.succeed();
     }
 
-    /** A repeated move lengthens it by half of its own Zone, a new one by a whole one, and with the switch of the test menu both by half. */
+    /** A repeated move lengthens it by half of its own Zone, a new one by a whole one. */
     @GameTest(template = "empty")
     public static void aNewMoveLengthensItMoreThanARepeatedOne(GameTestHelper helper) {
         ServerPlayer player = fighter(helper, "sorcery_test_zone_moves");
@@ -197,12 +197,9 @@ public final class ZoneGameTests {
         opens(helper, player, liver);
         float again = adds(player, liver);
         float other = adds(player, Optional.empty());
-        TestSwitch.ZONE_MOVES.flip(player);
-        float alike = adds(player, Optional.of(FlashMove.FINAL_BLOW));
-        TestSwitch.ZONE_MOVES.flip(player);
         leave(helper, player);
-        helper.assertTrue(near(again, tuning.shortSeconds() * tuning.nextShare()) && near(other, tuning.shortSeconds() * tuning.newShare())
-            && near(alike, tuning.longSeconds() * tuning.nextShare()), "the same move added " + again + " s, a new one " + other + " s, a new one with the switch off " + alike + " s");
+        helper.assertTrue(near(again, tuning.shortSeconds() * tuning.nextShare()) && near(other, tuning.shortSeconds() * tuning.newShare()),
+            "the same move added " + again + " s, a new one " + other + " s");
         helper.succeed();
     }
 

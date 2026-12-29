@@ -505,14 +505,6 @@ class SorceryConfigTest {
         keys.put("strengthened.nextEnemyBlocks", 6.0);
         keys.put("strengthened.nextEnemySeconds", 0.6);
         keys.put("strengthened.nextEnemyLeaps", 5);
-        keys.put("notUsedYet.ladder.control.sparkKills", 5);
-        keys.put("notUsedYet.ladder.control.combatMinutes", 60);
-        keys.put("notUsedYet.ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));
-        // Not a key of its own in the design doc: its "advancements" row says "plus any Cursed mob kill".
-        keys.put("notUsedYet.ladder.mastery.cursedMobKill", true);
-        keys.put("notUsedYet.ladder.mastery.combatMinutes", 60);
-        keys.put("notUsedYet.ladder.maximum.advancements", List.of("minecraft:end/root"));
-        keys.put("notUsedYet.ladder.maximum.combatMinutes", 120);
         keys.put("notUsedYet.technique.pointBudget", 21);
         // The doc's hud.bookIconPosition is left out on purpose: it is a display setting of one
         // player and belongs in a client config, not in this server config.

@@ -61,7 +61,7 @@ public final class PressFacts {
     /** @param pressedAt game time of the press; one from before the special counts as one in its first tick */
     static Answer of(ServerPlayerPatch patch, SpecialCast cast, float time, long pressedAt, int comesIn) {
         ServerPlayer player = patch.getOriginal();
-        Kind kind = WhenFocusCounts.kindOf(player, cast);
+        Kind kind = WhenFocusCounts.kindOf(cast.move);
         boolean opensTheNextLeap = LatePress.opensTheNextLeap(player, cast) && !cast.askedInTime;
         Moment moment = moment(patch, cast, time, comesIn, opensTheNextLeap);
         Flash flash = SorceryPlayers.fightingStyleInUse(player).map(style -> Move.of(cast.move, style, kind, false).flash()).orElse(Flash.NONE);
@@ -81,7 +81,7 @@ public final class PressFacts {
         }
         boolean hasLanded = untilItsBlow <= 0;
         return new Moment(WhenFocusCounts.ticksOfTheStart(cast), hasLanded ? -sinceItsBlow(player, cast) : untilItsBlow, hasLanded ? 0 : turnsFor, turnsFor,
-            WhenFocusCounts.lateTicks(player, cast), true, hasLanded && mayTurn, cast.form instanceof ZoneForm);
+            WhenFocusCounts.lateTicks(cast), true, hasLanded && mayTurn, cast.form instanceof ZoneForm);
     }
 
     /** Ticks until the blow that the press has to be sooner than; 0 when it is over. */
@@ -93,7 +93,7 @@ public final class PressFacts {
         if (opensTheNextLeap) {
             // It takes the energy for itself too, as long as none of its blows has come; from then on the press is for the next one alone.
             Phase first = clip.phases[0];
-            boolean isForTheNextAlone = cast.hits > 0 || time >= first.contact || WhenFocusCounts.isOffForTest(player);
+            boolean isForTheNextAlone = cast.hits > 0 || time >= first.contact;
             // In real time: he blends into the leap first, and the clip stands at its beginning meanwhile.
             return isForTheNextAlone ? 0 : Math.max(1, Math.round(secondsUntil(patch, clip, time, first) * TICKS));
         }

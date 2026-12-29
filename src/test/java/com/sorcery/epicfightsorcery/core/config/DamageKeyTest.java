@@ -146,16 +146,18 @@ class DamageKeyTest {
     void whatIsNotUsedYetMovesWithItsValue() {
         CommentedConfig file = CommentedConfig.inMemory();
         file.set("technique.pointBudget", 30);
+        file.set("rush.feat.minEnemies", 7);
+        // The old technique ladder is gone. What a file still says of it is dropped and not carried along.
         file.set("ladder.mastery.cursedMobKill", false);
-        file.set("ladder.maximum.advancements", List.of("minecraft:story/root"));
+        file.set("notUsedYet.ladder.control.sparkKills", 9);
         file.set("hitStop.comboSeconds", 0.07);
         // The timed hit is built: its length is used and stays in its section.
         file.set("hitStop.timedSeconds", 0.2);
-        assertEquals(3, OldConfigKeys.bringOver(file));
+        assertEquals(2, OldConfigKeys.bringOver(file));
         SorceryConfig.SPEC.correct(file);
         assertEquals(30, file.<Integer>get("notUsedYet.technique.pointBudget"));
-        assertEquals(false, file.<Boolean>get("notUsedYet.ladder.mastery.cursedMobKill"));
-        assertEquals(List.of("minecraft:story/root"), file.<List<String>>get("notUsedYet.ladder.maximum.advancements"));
+        assertEquals(7, file.<Integer>get("notUsedYet.rush.feat.minEnemies"));
+        assertTrue(!file.contains("notUsedYet.ladder"), "the old ladder stayed in the file");
         assertEquals(0.07, file.<Double>get("hitStop.comboSeconds"), CLOSE);
         assertEquals(0.2, file.<Double>get("hitStop.timedSeconds"), CLOSE);
         assertTrue(!file.contains("technique") && !file.contains("ladder"), "the old places stayed in the file");

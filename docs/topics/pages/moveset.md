@@ -33,17 +33,17 @@ As of: December 29, 2026. PR #115 is merged into `main` (`cce6eb79`). Decisions 
 | Hit out of a run turns to the enemy in front | `f673de5` | |
 | **Lariat**: bigger wind-up, longer flight | `0733c4e` | |
 | Stances stand still; answer to a shot can be a Black Flash | `1ef7cff`, `2070e85` | |
-| Powerhouse rams only from afar | `06bf63f` | Ram from afar |
+| Powerhouse rams only from afar | `06bf63f` | |
 | Dash as long as the hit out of a run | `c8bc324`, `89cd1d5` | Config: Dash, run hit |
 | Way into the stance is drawn, in a fight too | `1687628`, `885c055` | Stance entries, Fight stance |
 | Trickster's series meets whoever stands beside him | `d57fa3a` | Config: Trickster, beside |
-| Brawler dodges straight to the side | `97f2a16` | Side dodges |
-| **Specials out of a run end without a hop**, a miss costs half a second more | `c5cdf44`, `0a45aa3` | Run endings |
+| Brawler dodges straight to the side | `97f2a16` | |
+| **Specials out of a run end without a hop**, a miss costs half a second more | `c5cdf44`, `0a45aa3` | Config: Miss out of a run |
 | **Zone specials**: Glide (Brawler), Shadow (Trickster), Roller (Powerhouse), Breach (Base) | `3cd71a5`, `818d57a`, `51b212a`, `1cf1d70`, `c410ebd`, `561557f`, `e92d396`, `a242d6d`, `910e4c7` | Zone specials |
-| Series begins with hit 1 after an extender | `9fef960` | Series anew |
+| Series begins with hit 1 after an extender | `9fef960` | |
 | **Nine moves drawn anew**: body and head go with the force | `9e17796` | |
 
-"Series anew" is replaced later by the half extender (section 4).
+The full reset after an extender is replaced later by the half extender (section 4).
 
 ## 3. Kept aside
 

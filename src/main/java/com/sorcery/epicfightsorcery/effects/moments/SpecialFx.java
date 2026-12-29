@@ -143,11 +143,6 @@ public final class SpecialFx {
             player.level().getGameTime(), player.getRandom().nextInt()));
     }
 
-    /** Server. No light blow breaks this player off for so many ticks; 0 = that is over. */
-    public static void isSteady(ServerPlayer player, int ticks) {
-        ofTheBody(player, FxMoment.STEADY, ticks);
-    }
-
     /** Server. This player has called the Focus for what he does next. */
     public static void focusCalled(ServerPlayer player) {
         ofTheBody(player, FxMoment.FOCUS_CALLED, 0);

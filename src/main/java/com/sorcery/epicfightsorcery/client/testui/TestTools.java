@@ -154,24 +154,14 @@ final class TestTools {
             .tab("fight", "Fight")
             .row("Fight", List.of(
                 forSorcerers(serverSwitch("Focus specials", TestSwitch.STRENGTHENED)),
-                forSorcerers(serverSwitch("Leaps go on", TestSwitch.LEAPS_GO_ON)),
-                forSorcerers(serverSwitch("Late Focus", TestSwitch.LATE_PRESS)),
-                forSorcerers(serverSwitch("By the move", TestSwitch.WHEN_FOCUS_COUNTS)),
-                forSorcerers(serverSwitch("Knee blows", TestSwitch.KNEE_BLOWS)),
-                forSorcerers(serverSwitch("Tear tiny", TestSwitch.TORN_APART)),
                 button("Voices", withCommand(TestSwitch.VOICES.effect(), "test " + TestSwitch.VOICES.word()), TestTools::noVoices,
                     () -> isOn(TestSwitch.VOICES), () -> run("test " + TestSwitch.VOICES.word())),
                 button("Dig blocks", withCommand("The left button breaks blocks in battle mode", "test blocks"),
-                    TestTools::noCommands, BattleDig::isOn, BattleDig::flip),
-                forSorcerers(serverSwitch("Run hit aims", TestSwitch.RUN_AIM)),
-                forSorcerers(serverSwitch("Ram from afar", TestSwitch.RAM_FROM_AFAR)),
-                forSorcerers(serverSwitch("Run endings", TestSwitch.RUN_ENDINGS)),
-                forSorcerers(serverSwitch("Series anew", TestSwitch.SERIES_ANEW))))
+                    TestTools::noCommands, BattleDig::isOn, BattleDig::flip)))
             .row("Weapons", List.of(forSorcerers(serverSwitch("Weapon styles", TestSwitch.WEAPON_STYLES))))
             .row("Defense", List.of(
                 forSorcerers(serverSwitch("Perfect dodge", TestSwitch.PERFECT_DODGE)),
                 forSorcerers(serverSwitch("Answer stance", TestSwitch.ANSWER_STANCE)),
-                forSorcerers(serverSwitch("Side dodges", TestSwitch.SIDE_DODGES)),
                 forSorcerers(serverSwitch("Energy block", TestSwitch.BLOCK_ENERGY)),
                 StillInTheStance.SWITCH.button(),
                 StanceEntries.SWITCH.button(),
@@ -180,15 +170,10 @@ final class TestTools {
             .row("Black Flash", List.of(
                 forSorcerers(serverSwitch("Black Flash", TestSwitch.BLACK_FLASH)),
                 forSorcerers(serverSwitch("Full gauge", TestSwitch.ENDLESS_FLASH)),
-                forSorcerers(serverSwitch("Needs Focus", TestSwitch.FLASH_FOCUS)),
                 forSorcerers(serverSwitch("Series end", TestSwitch.SERIES_FLASH)),
-                forSorcerers(serverSwitch("First flash", TestSwitch.FIRST_FLASH)),
-                forSorcerers(serverSwitch("At a shooter", TestSwitch.SHOT_FLASH)),
-                forSorcerers(serverSwitch("Second hook", TestSwitch.SECOND_HOOK))))
+                forSorcerers(serverSwitch("First flash", TestSwitch.FIRST_FLASH))))
             .row("Zone", List.of(
                 forSorcerers(serverSwitch("Zone", TestSwitch.ZONE)),
-                forSorcerers(serverSwitch("Zone rest", TestSwitch.ZONE_REST)),
-                forSorcerers(serverSwitch("New moves", TestSwitch.ZONE_MOVES)),
                 forSorcerers(serverSwitch("Zone specials", TestSwitch.ZONE_SPECIALS)),
                 forSorcerers(serverSwitch("Zone waits", TestSwitch.ZONE_WAITS)),
                 forSorcerers(serverSwitch("Flash check", TestSwitch.FLASH_CHECK)),

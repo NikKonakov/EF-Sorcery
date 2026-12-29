@@ -40,9 +40,9 @@ class MenuSignsTest {
         for (String words : onSkills) {
             assertHasSign("skills", words);
         }
-        String[] onFight = {"Tear tiny", "Fight stance", "Series anew", "Second hook", "Focus specials", "Leaps go on", "Late Focus", "By the move", "Knee blows", "Voices", "Dig blocks", "Run hit aims",
-            "Ram from afar", "Run endings", "Weapon styles", "Answer stance", "Side dodges", "Energy block", "Still in stances", "Stance entries",
-            "Full gauge", "Needs Focus", "Series end", "First flash", "At a shooter", "Zone", "Zone rest", "New moves", "Zone specials", "Zone waits",
+        String[] onFight = {"Fight stance", "Focus specials", "Voices", "Dig blocks",
+            "Weapon styles", "Answer stance", "Energy block", "Still in stances", "Stance entries",
+            "Full gauge", "Series end", "First flash", "Zone", "Zone specials", "Zone waits",
             "Flash check", "Zone music", "Attack zone now", "Endless Zone"};
         for (String words : onFight) {
             assertHasSign("fight", words);

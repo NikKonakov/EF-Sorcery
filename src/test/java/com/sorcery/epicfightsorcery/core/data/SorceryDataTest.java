@@ -237,7 +237,6 @@ class SorceryDataTest {
 
         assertEquals(0.0F, afterDeath.getFocus());
         assertEquals(0.0F, afterDeath.getFlow());
-        assertEquals(0.0F, afterDeath.getSpark());
         assertFalse(afterDeath.isInZone());
         assertEquals(0, afterDeath.getZoneTicksLeft());
         assertEquals(0, afterDeath.getZoneChains());
@@ -364,11 +363,12 @@ class SorceryDataTest {
 
         data.setFocus(5.0F);
         data.setFlow(-1.0F);
-        data.setSpark(Float.NaN);
 
         assertEquals(1.0F, data.getFocus());
         assertEquals(0.0F, data.getFlow());
-        assertEquals(0.0F, data.getSpark());
+
+        data.setFlow(Float.NaN);
+        assertEquals(0.0F, data.getFlow());
     }
 
     @Test
@@ -376,11 +376,9 @@ class SorceryDataTest {
         SorceryData data = new SorceryData();
 
         data.setFlow(0.25F);
-        data.setSpark(0.5F);
         data.setZone(40, 2);
 
         assertEquals(0.25F, data.getFlow());
-        assertEquals(0.5F, data.getSpark());
         assertEquals(40, data.getZoneTicksLeft());
     }
 
@@ -778,15 +776,14 @@ class SorceryDataTest {
     }
 
     @Test
-    void hiddenMetersAreInNoView() {
+    void combatTimeIsInNoView() {
         SorceryData data = new SorceryData();
         SorceryView before = data.toView();
 
-        data.setSpark(0.9F);
         data.addCombatTicks(TechniqueStage.NONE, 100);
 
         assertFalse(data.needsProgressSync());
-        assertEquals(before, data.toView(), "Spark and combat time are hidden from clients");
+        assertEquals(before, data.toView(), "combat time is hidden from clients");
     }
 
     @Test

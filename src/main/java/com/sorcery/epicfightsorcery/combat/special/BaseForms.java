@@ -111,7 +111,7 @@ final class BaseForms {
         @Override
         boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
             return landedAt == StrengthenedRules.NEVER ? beforeTheLastBlow
-                : inTheCircle(player).stream().anyMatch(other -> !WhenFocusCounts.isForTheFollowUpAlone(player) || feelsTheSecondHeel(other));
+                : inTheCircle(player).stream().anyMatch(SecondHeel::feelsTheSecondHeel);
         }
 
         @Override
@@ -294,7 +294,7 @@ final class BaseForms {
 
         @Override
         void isPressedLate(ServerPlayerPatch patch, SpecialCast cast) {
-            if (last != null && last.target().isAlive() && StrengthenedRules.isInTime(now(patch.getOriginal()), last.at(), lateSeconds(patch.getOriginal(), cast))) {
+            if (last != null && last.target().isAlive() && StrengthenedRules.isInTime(now(patch.getOriginal()), last.at(), lateSeconds(cast))) {
                 echoes(patch.getOriginal(), cast, last);
             }
         }

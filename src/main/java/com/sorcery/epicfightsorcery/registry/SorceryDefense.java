@@ -150,7 +150,6 @@ public final class SorceryDefense {
     private static final Map<FightingStyle, Clips> CLIPS = new EnumMap<>(FightingStyle.class);
     private static final Map<DefenseMove, AnimationAccessor<DefenseStep>> SECOND = new EnumMap<>(DefenseMove.class);
     private static AnimationAccessor<DefenseStep> dashRound;
-    private static final Map<DefenseMove, AnimationAccessor<DefenseStep>> ASIDE_AND_AHEAD = new EnumMap<>(DefenseMove.class);
     private static final Map<FightingStyle, AnimationAccessor<DefenseStep>> QUICK_DASH = new EnumMap<>(FightingStyle.class);
     private static final Map<FightingStyle, Map<DefenseMove, AnimationAccessor<DefenseStep>>> QUICK_DODGES = new EnumMap<>(FightingStyle.class);
     private static final Map<FightingStyle, Map<DefenseMove, AnimationAccessor<DefenseStep>>> QUICK_SLANTS = new EnumMap<>(FightingStyle.class);
@@ -174,22 +173,6 @@ public final class SorceryDefense {
     /** Folding's second dash of a pair when an enemy stands in the way: past him and round, so that it ends behind him, face to him. */
     public static AnimationAccessor<DefenseStep> dashRound() {
         return dashRound;
-    }
-
-    /** The other dodge aside of the Brawler, which goes a little forward too, for the test menu. */
-    public static AnimationAccessor<DefenseStep> asideAndAhead(DefenseMove move) {
-        return ASIDE_AND_AHEAD.get(move);
-    }
-
-    /** Called by the mod's one animation builder after every other clip, so that no other clip's id moves. */
-    static void buildAsideAndAhead(AnimationBuilder builder) {
-        ASIDE_AND_AHEAD.put(DefenseMove.LEFT, builder.nextAccessor("biped/skill/compact_b_slip_l_ahead", clip -> asideAndAhead(clip, DefenseMove.LEFT)));
-        ASIDE_AND_AHEAD.put(DefenseMove.RIGHT, builder.nextAccessor("biped/skill/compact_b_slip_r_ahead", clip -> asideAndAhead(clip, DefenseMove.RIGHT)));
-    }
-
-    private static DefenseStep asideAndAhead(AnimationAccessor<DefenseStep> clip, DefenseMove move) {
-        return step(clip, FightingStyle.STEP_IN, move, STEP_IN_FREE.of(move), STEP_IN_LANDS.of(move), 0.0F,
-            () -> SorceryConfig.STYLE.defense(FightingStyle.STEP_IN).blocks(move));
     }
 
     /** The style's dash with cursed energy ({@code energy/skills/QuickLegs}): the same drawing, farther and faster. */

@@ -23,7 +23,7 @@ import net.minecraft.resources.ResourceLocation;
  *   <li>{@link Progress}: also only the player's own client, and only when it changed, because
  *       it holds two lists. The book reads it.</li>
  * </ul>
- * Hidden values (Spark, the exact combat time) are in none of them on purpose, so a modified
+ * Hidden values (such as the exact combat time) are in none of them on purpose, so a modified
  * client cannot read them.
  * <p>
  * The server builds the view in {@code SorceryPlayers} and the player tick sends it whenever it

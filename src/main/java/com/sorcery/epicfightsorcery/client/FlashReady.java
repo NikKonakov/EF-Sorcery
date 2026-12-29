@@ -15,7 +15,6 @@ import com.sorcery.epicfightsorcery.combat.special.ZoneMove;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.List;
 import java.util.Optional;
@@ -82,7 +81,6 @@ public final class FlashReady {
 
     /** With a gauge that is full until the blow, which {@link #isPromised} asks. The server goes by the same rules ({@link PressDecision}). */
     private static boolean isABlackFlash(Player player, SpecialMove move, boolean keyOn) {
-        return !isTakenAwayForATest(player, move) && (TestSwitch.FLASH_FOCUS.isChangedIn(player.getData(SorceryAttachments.CLIENT_TEST_PANEL))
-            || PressFacts.beforeItBegins(SorceryPlayers.view(player), move, keyOn, true).comes() == PressDecision.Comes.BLACK_FLASH);
+        return !isTakenAwayForATest(player, move) && PressFacts.beforeItBegins(SorceryPlayers.view(player), move, keyOn, true).comes() == PressDecision.Comes.BLACK_FLASH;
     }
 }

@@ -333,21 +333,6 @@ public final class SorceryAttachments {
         REGISTRY.register("no_zone_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
 
     /**
-     * {@code epicfight_sorcery:zone_by_blows_for_test}: on the server, whether blows fill the gauge of this player in the Zone too, in place
-     * of a rest ({@code /sorcery test zonerest}, a test tool; {@code combat/flash/Zone}). Unsaved, and carried over a death there.
-     */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> ZONE_BY_BLOWS_FOR_TEST =
-        REGISTRY.register("zone_by_blows_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
-
-    /**
-     * {@code epicfight_sorcery:zone_moves_alike_for_test}: on the server, whether a Black Flash of this player with a new move lengthens the
-     * Zone no more than one with a repeated move ({@code /sorcery test zonemoves}, a test tool; {@code combat/flash/Zone}). Unsaved, and carried over
-     * a death there.
-     */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> ZONE_MOVES_ALIKE_FOR_TEST =
-        REGISTRY.register("zone_moves_alike_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
-
-    /**
      * {@code epicfight_sorcery:no_series_flash_for_test}: on the server, whether the end of a series is never a Black Flash for this player
      * ({@code /sorcery test seriesflash}, a test tool; {@code combat/special/BlackFlash}). Unsaved.
      */

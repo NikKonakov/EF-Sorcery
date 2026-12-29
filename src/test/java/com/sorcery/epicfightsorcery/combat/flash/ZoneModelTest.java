@@ -29,7 +29,6 @@ class ZoneModelTest {
     @Test
     void aNewMoveAddsAWholeOne() {
         assertEquals(40 + 140, ZoneModel.afterNextFlash(40, Situation.SERIES, true, T));
-        assertEquals(40 + 70, ZoneModel.afterNextFlash(40, Situation.SERIES, true, T.allAlike()));
     }
 
     @Test

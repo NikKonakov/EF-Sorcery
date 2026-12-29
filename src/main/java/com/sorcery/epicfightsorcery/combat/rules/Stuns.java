@@ -91,8 +91,7 @@ public final class Stuns {
     /**
      * Stuns the target for this many seconds. False when nothing happened: no time given, the
      * target has Epic Fight's stun immunity, the entity has no flinch animation, or it was held up to the
-     * limit and must get its turn now ({@link HoldStun#mustGetHisTurn}), or nothing light breaks this one off
-     * ({@link SpecialProtection#isSteady}). Just before that turn the stun is
+     * limit and must get its turn now ({@link HoldStun#mustGetHisTurn}). Just before that turn the stun is
      * cut to what is left of the hold. Whoever Epic Fight does not animate, a slime for example, stands still
      * for that time instead ({@link HeldStill}).
      * <p>
@@ -122,17 +121,12 @@ public final class Stuns {
             return false;
         }
         int ticks = Math.min(Math.max(1, Math.round(seconds * 20.0F)), HoldStun.mostTicks(target));
-        return ticks > 0 && !SpecialProtection.isSteady(target) && flinch(target, new Wanted(target, ticks, whip, goesOn));
+        return ticks > 0 && flinch(target, new Wanted(target, ticks, whip, goesOn));
     }
 
     /** Has he no flinch to play, a slime for example, so that a stun only makes him stand still? */
     public static boolean onlyStandsStill(LivingEntity target) {
         return HeldStill.fits(target);
-    }
-
-    /** Is a stun of the mod beginning for him right now? */
-    public static boolean isGivenNow(LivingEntity target) {
-        return wanted != null && wanted.target() == target;
     }
 
     private static boolean flinch(LivingEntity target, Wanted stun) {

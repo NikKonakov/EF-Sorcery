@@ -40,7 +40,7 @@ F8 as a second screen: the author wanted one key, so it became part of F7.
 ## 5. Open
 
 - The menu's next look, in the style of the book: [camera and interfaces](camera-and-interfaces.md)
-- The fifteen switches between old and new fight rules go away in the quality PR
+- Nothing about the old fight rules: their fifteen switches are gone (row 465)
 
 ## 6. Where the files are
 
