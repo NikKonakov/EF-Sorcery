@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.authlib.GameProfile;
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.special.LeapsGoOn;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
@@ -32,6 +33,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.network.protocol.game.ClientboundChunkBatchFinishedPacket;
 import net.minecraft.network.protocol.game.ServerboundChunkBatchReceivedPacket;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,8 +42,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import yesman.epicfight.registry.entries.EpicFightAttributes;
 
 /**
@@ -71,6 +75,7 @@ final class TestPlayers {
         // nameUUIDFromBytes gives the same id for the same name every time.
         ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
             new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name));
+        forgetTheTestBefore(player);
         SorceryPlayers.get(player).reset();
         // What the Focus remembers of the last seconds of a fight belongs to the test before.
         FocusGain.forget(player);
@@ -78,6 +83,22 @@ final class TestPlayers {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         return player;
+    }
+
+    /**
+     * Takes away what the mod remembers of a player's fight and never saves: a follow-up his last hit has opened, a stance, a hold, a special. NeoForge keeps
+     * a stand-in for the whole run, so without this a test goes one way after one neighbour and another way after another: a stance set right after a hit is
+     * over sooner, for example, and the hit was that of another test. Whoever makes a stand-in
+     * without {@link #standIn} calls this first.
+     */
+    static void forgetTheTestBefore(ServerPlayer player) {
+        for (AttachmentType<?> type : NeoForgeRegistries.ATTACHMENT_TYPES) {
+            ResourceLocation id = NeoForgeRegistries.ATTACHMENT_TYPES.getKey(type);
+            // The saved data has a reset of its own, and a test may hold the object already.
+            if (id != null && id.getNamespace().equals(EpicFightSorcery.MOD_ID) && type != SorceryAttachments.PLAYER_DATA.get()) {
+                player.removeData(type);
+            }
+        }
     }
 
     /**

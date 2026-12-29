@@ -475,7 +475,7 @@ The mod's items keep their GameTests in `gametest/ItemGameTests.java`:
 - `aBookAndASpiderEyeMakeTheSorceryBook`: the running server accepted the recipe and the advancement that shows it in the recipe book.
 - `theBookIsUsedOnlyOutsideBattleMode`: the server's right-click code accepts the Sorcery Book outside Epic Fight's battle mode and keeps it, and passes in battle mode. That the screen opens is a check in game.
 
-A test that needs a player uses NeoForge's fake player (`gametest/TestPlayers.standIn`): a real server-side player object with no client behind it.
+A test that needs a player uses NeoForge's fake player (`gametest/TestPlayers.standIn`): a real server-side player object with no client behind it. NeoForge keeps him for the whole run, so `standIn` takes away what a test before has left in the mod's unsaved player data. Without that `withFocusHeStaysBracedLonger` passed in the full run and failed in a run of a few classes.
 
 The empty slot beside the hotbar has `gametest/EmptySlotGameTests.java`, with a real player who has a sword in the selected slot:
 
