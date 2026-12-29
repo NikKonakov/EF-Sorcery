@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
 import com.sorcery.epicfightsorcery.combat.special.ChaseState;
 import com.sorcery.epicfightsorcery.combat.special.LatePress;
 import com.sorcery.epicfightsorcery.combat.special.LeapsGoOn;
@@ -14,6 +15,7 @@ import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
+import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
 import com.sorcery.epicfightsorcery.energy.focus.FocusSignals;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
@@ -341,6 +343,29 @@ public final class LatePressGameTests {
             fight.isOver("pressed " + after + " ticks after the blow, the second heel falls " + falls, landedAt[0] != NEVER && falls == after < lateTicks, wrong);
         }
         SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.0);
+        FormFight.done(helper, wrong);
+    }
+
+    /** The heel fills the Focus as it lands. That does not pay for the second heel: only what he had before counts, and here it is a little too little. */
+    @GameTest(template = "empty")
+    public static void aBlowDoesNotPayForItsOwnFollowUp(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (boolean hadEnough : new boolean[] {false, true}) {
+            FormFight fight = fight(helper, FightingStyle.DIVERGENT);
+            FocusGain.forget(fight.player);
+            float needed = DivergentFistRules.focusNeeded(SorceryPlayers.get(fight.player).getStyleStep(), SorceryConfig.divergentTuning());
+            float before = needed + (hadEnough ? 0.01F : -0.01F);
+            SorceryPlayers.get(fight.player).setFocus(before);
+            float[] atTheBlow = {NEVER};
+            fight.starts(SpecialMove.AXE_KICK).goesOn(FormFight.TICKS, tick -> {
+                if (atTheBlow[0] == NEVER && !fight.losses.getFirst().isEmpty()) {
+                    atTheBlow[0] = fight.focus();
+                    FocusCharge.setKeyHeld(fight.player, true);
+                }
+            });
+            boolean falls = fight.losses.getFirst().size() > 1;
+            fight.isOver("needs " + needed + ", had " + before + ", has " + atTheBlow[0] + " after the blow", atTheBlow[0] > needed && before > 0.0F && falls == hadEnough, wrong);
+        }
         FormFight.done(helper, wrong);
     }
 
