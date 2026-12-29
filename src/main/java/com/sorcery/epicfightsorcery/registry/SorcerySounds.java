@@ -170,7 +170,7 @@ public final class SorcerySounds {
      */
     public static final DeferredHolder<SoundEvent, SoundEvent> FLASH_SPARK = sound("flash.spark");
 
-    // The music of the Zone after a Black Flash: client/ZoneMusic. A resource pack puts its own files here (docs/content/zone-music.md).
+    // The music of the Zone after a Black Flash: client/ZoneMusic. The mod's own piece; a resource pack may put another in its place (docs/content/zone-music.md).
     /** Once, when the Zone begins. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ZONE_MUSIC_START = sound("music.zone.start");
     /** From the same moment on, again and again while it lasts. */

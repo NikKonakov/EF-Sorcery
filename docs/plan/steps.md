@@ -123,7 +123,7 @@ What each step of the plan asks for, and what the code does instead where the tw
 | 4.3 Zone skill | 7.2 s of Zone after a Black Flash | Timed skill in the `SORCERY_TECHNIQUE` slot modelled on `RevelationSkill` (DURATION, `setDurationSynchronize`); `ZoneStatePayload` on and off plus resend in `PlayerEvent.StartTracking`; `ZoneAuraFx`, pulsing vignette; Zone style picked by a custom predicate; ends on time or death | Zone starts on Black Flash and ends after 7.2 s | Land a Black Flash: embers, vignette, ends on time. A second client walking up later still sees the aura |
 | 4.4 Zone ring and chains | Timing ring chains more Black Flashes | Client draws a ring closing on the crosshair each beat (100 BPM = 0.6 s); the server judges in ticks: hit within `zone.ringWindowSeconds` 0.15 s (3 ticks) of the mark = chained Black Flash, +2.4 s, up to 4 chains | Chains work and cap at 4 | Hit on the mark 4 times: Zone stretches to 16.8 s. Repeat on a LAN world with a second PC to feel real ping |
 | 4.5 Weapon Black Flash and Yuta egg | Weapons work, weaker; rare weapon break | Weapon Black Flash uses a lower multiplier; a chance to break the weapon makes the hit count as a full fist Black Flash (break chance is question 3) | Weapon Black Flash is weaker; a break gives full power | Black Flash with a wooden sword many times; check the break rate and damage |
-| 4.6 Feel pass | The hit feels heavy | Hit-stop is built since Dec 23 (`combat/hitstop/HitStop`, question 102; the VFX draft's `HitStop` with `pauseAnimator` is not used): a Black Flash is held for `hitStop.blackFlashStopSeconds`, 1.4 s, so only its length is tuned here; red Zone trail via `addTrailInfoModifier` (fist trails may need joint `Tool_R`/`Tool_L` on the animation); no combat music in v0.1 but for the Zone, whose slots a resource pack fills ([zone-music.md](../content/zone-music.md)) | Hit-stop length chosen; trail visible on fists | Compare lengths with the row "Black Flash freeze" of the test menu (0.4 to 2.0 seconds, `hitStop.blackFlashStopSeconds`); check the trail on fists; no music plays |
+| 4.6 Feel pass | The hit feels heavy | Hit-stop is built since Dec 23 (`combat/hitstop/HitStop`, question 102; the VFX draft's `HitStop` with `pauseAnimator` is not used): a Black Flash is held for `hitStop.blackFlashStopSeconds`, 1.4 s, so only its length is tuned here; red Zone trail via `addTrailInfoModifier` (fist trails may need joint `Tool_R`/`Tool_L` on the animation); no combat music in v0.1 but for the Zone, which has a piece of its own that a resource pack can replace ([zone-music.md](../content/zone-music.md)) | Hit-stop length chosen; trail visible on fists | Compare lengths with the row "Black Flash freeze" of the test menu (0.4 to 2.0 seconds, `hitStop.blackFlashStopSeconds`); check the trail on fists; no music plays outside the Zone |
 
 | Step | State | Gap to the row above |
 | --- | --- | --- |
@@ -133,7 +133,7 @@ What each step of the plan asks for, and what the code does instead where the tw
 | 4.6 | In part, in #115 | The hit-stop of a Black Flash is built and has its row in the test menu; its length is the author's to choose |
 
 - **The client only draws.** The server decides every Black Flash and every further one, so nobody can fake one.
-- **No combat music in the first release** (your call on Dec 14). The music code stays in the VFX files, switched off.
+- **No combat music in the first release** (your call on Dec 14). The music code stays in the VFX files, switched off. The Zone alone has music (question 440).
 
 ## M5 World and awakening
 
@@ -214,7 +214,7 @@ What each step of the plan asks for, and what the code does instead where the tw
 
 - **Step 8.4 comes before 8.3,** because the release screenshots show the finished interface. It has the number 8.4 so that references to 8.1 to 8.3 in other files stay right.
 - **Traps for 8.4:** thin ornament does not survive the pixels of Minecraft's interface, so lines are 1 or 2 pixels wide. A font file may only be added if its licence allows shipping it in a mod. Epic Fight's own display and the vanilla hotbar keep their look, so the mod's set has to stand beside them.
-- **Uploading to CurseForge or Modrinth is yours to do:** it is a public post. v0.1 ships without music; if Lodestone support ships, list it as an optional dependency.
+- **Uploading to CurseForge or Modrinth is yours to do:** it is a public post. v0.1 ships with music in the Zone only, made for this mod; if Lodestone support ships, list it as an optional dependency.
 
 ## Older material
 

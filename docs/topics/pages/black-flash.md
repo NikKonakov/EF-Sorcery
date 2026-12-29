@@ -29,7 +29,7 @@ Nothing of this page is in `main` yet.
 | **First one** | It comes by chance and opens the closed step after Mastery |
 | **The blow** | Picture stands 1.4 s. Starter, extender and ender each do something else with the enemy |
 | **End of a series** | A timed last hit is a Black Flash too |
-| **Zone** | 7, 10 or 14 s by the move, up to four Black Flashes, music from a resource pack |
+| **Zone** | 7, 10 or 14 s by the move, up to four Black Flashes, music of its own, which a resource pack can replace |
 | **On the screen** | Frame at the slot of the special, list of the moves that deliver |
 | **F7** | Full gauge, Zone without end, length of freeze and Zone, switches |
 | **Order in the code** | Five faults of the review repaired, three rules brought to one place each |

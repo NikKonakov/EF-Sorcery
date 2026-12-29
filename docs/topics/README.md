@@ -35,7 +35,7 @@ As of: December 29, 2026. PR 115 read at `57f99f33`.
 | [Moveset](pages/moveset.md) | Styles against their descriptions, Zone specials, new rules | PR 115; rules designed |
 | [Specials with Focus](pages/films-and-strengthened-specials.md) | 26 moves and their films | PR 115 |
 | [Timed hit](pages/timed-hit.md) | Tap as the fist lands | PR 115 |
-| [Black Flash and Zone](pages/black-flash.md) | Gauge, blow, Zone, music slots | PR 115; next version designed |
+| [Black Flash and Zone](pages/black-flash.md) | Gauge, blow, Zone, music | PR 115; next version designed |
 | [Weapons](pages/weapons.md) | Series for weapons | On hold until after the release |
 | **Energy and growth** | | |
 | [Energy skills](pages/energy-skills.md) | Eleven skills on one key | PR 115; next ones designed |

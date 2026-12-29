@@ -55,4 +55,5 @@ The list was picked by reading all rows on Dec 28, 2026. A default that nobody o
 | Does the heartbeat in the charge of Final Blow stay? It was an agent's idea | [329](decisions/301-400.md) |
 | The thunder of Black Flash and the Trickster's slip: do they sound right in the game? | [338, 339](decisions/301-400.md) |
 | The sounds of the parry, the broken guard and the sprint rush | [155](decisions/101-200.md) |
+| The music of the Zone: is "Still Point" the right one of the three pieces, and is it loud enough? Should an ordinary fight get music later? Today it has none | [440](decisions/401-500.md) |
 | Should the F7 screen get the frame of the book? | [100](decisions/001-100.md) |

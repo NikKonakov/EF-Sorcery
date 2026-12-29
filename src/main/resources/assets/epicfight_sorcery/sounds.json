@@ -441,12 +441,18 @@
     ]
   },
   "music.zone.start": {
-    "sounds": []
+    "sounds": [
+      { "name": "epicfight_sorcery:music/zone/still_point_start", "stream": true }
+    ]
   },
   "music.zone.loop": {
-    "sounds": []
+    "sounds": [
+      { "name": "epicfight_sorcery:music/zone/still_point_loop", "stream": true }
+    ]
   },
   "music.zone.end": {
-    "sounds": []
+    "sounds": [
+      { "name": "epicfight_sorcery:music/zone/still_point_end", "stream": true }
+    ]
   }
 }

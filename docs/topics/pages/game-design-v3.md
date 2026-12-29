@@ -391,7 +391,7 @@ Put aside: Low Sweep. He has no stance that waits and no Rubble.
 | Seen by others | Bolts stand out of his back, one per second left | Built |
 | Seen by him | A wire of lightning round the screen | Built. Next: look 2, the black lightning |
 | Time on the body | Four looks to choose: spikes (default), a ring of balls, tails that crumble, rings on the arms | Next |
-| Music | Three empty slots for a resource pack | Built. Fight music: Later |
+| Music | A piece of its own in the Zone; a resource pack can replace it | Built. Fight music: Later |
 | Zone ender | A finish that opens only in the Zone and closes it | Concept |
 | The fourth form, a special in the Zone with Focus | Today the same as with Focus outside | Built. No new moves planned |
 

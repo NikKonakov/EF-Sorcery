@@ -68,7 +68,7 @@ Three numbers are in the server config:
 | `energySkills.keySoundAfterSeconds` | 0.35 | How long the energy must be lit before "out" is heard |
 | `energySkills.keySoundPauseSeconds` | 0.5 | Pause between two key sounds |
 
-PR 115 also holds three empty slots for music in the Zone, which a resource pack fills. They are not part of the eleven commits. See `docs/content/zone-music.md`.
+**The Zone has music of its own**, "Still Point", in three stereo files: a start over the first bar, a loop of 41.8 s and an end. It is not part of the eleven commits. Its switch is "Zone music" (F7, tab Fight, row "Zone"), and a resource pack can put another piece in its place: `docs/content/zone-music.md`, decision 440. Nobody has judged it by ear yet.
 
 **Checks:** all four GitHub checks were green at `9d6029d`, which holds all eleven commits, at `ee40dd2` and at `57f99f3`.
 
@@ -115,7 +115,7 @@ Weak sides first:
 
 | Rule | Why |
 |---|---|
-| Mono Vorbis, 44.1 kHz, decoded peak at most 0.985 | A louder file would clip |
+| Mono Vorbis, 44.1 kHz, decoded peak at most 0.985. Music is stereo and stays under 0.6 | A louder file would clip; music lies under the blows |
 | Weight in the middle band, no harsh highs | Harsh highs hurt, and very high clicks get lost |
 | Focus and energy skills sound different | The player hears which one was used |
 
@@ -160,4 +160,5 @@ In the working folder:
 | Heartbeat in Final Blow: keep it? It was an agent's idea | Keep, it has its own switch |
 | Should the dash get more bass by charge too, like the jump? | No, only the jump has it |
 | Base and Brawler step aside from a parried arrow: the Trickster's air sound for them too? | No, only the Trickster |
-| Music in fights | After the release |
+| Music of the Zone: "Still Point", or one of the two other pieces? | "Still Point", as made |
+| Music in ordinary fights | None. After the release |

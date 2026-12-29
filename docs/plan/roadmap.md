@@ -70,7 +70,7 @@ A step that does not fit one session is split before the work begins.
 | Heavenly Restriction path | Shown but locked in the book of v0.1 |
 | Control, Mastery and Maximum of the technique ladder | The fists follow the style ladder now ([question 95](decisions/001-100.md)); the quality round deletes their unused settings |
 | Balance between players (PvP) | v0.1 is made for fights against mobs |
-| Combat music | Dropped from the first release on Dec 14 |
+| Combat music | Dropped from the first release on Dec 14. The Zone alone has a piece of its own ([440](decisions/401-500.md)) |
 | Port to Minecraft 26.x | Decided after v0.1, when Epic Fight for 26.x ships |
 
 ## Documents outside the repo
