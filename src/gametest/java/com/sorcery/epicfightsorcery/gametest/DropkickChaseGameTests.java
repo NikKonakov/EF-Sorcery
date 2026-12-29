@@ -29,6 +29,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -73,7 +74,9 @@ public final class DropkickChaseGameTests {
         /** The enemy is far off when the run would begin. */
         FAR,
         /** He dies in the run; he is put aside while the Powerhouse raises his fists; he steps a little aside at the beginning. */
-        DIES, GONE, STEPS_ASIDE
+        DIES, GONE, STEPS_ASIDE,
+        /** A wall stands behind the enemy from the beginning, so that a kick does not throw him far away. */
+        BACK_TO_A_WALL
     }
 
     /**
@@ -85,9 +88,10 @@ public final class DropkickChaseGameTests {
      * @param gap       blocks between the two at the second blow
      * @param heldGaps  ticks between the two blows in which the enemy could act or block
      * @param besides   what somebody lost who stood 1.6 blocks beside the enemy at the second blow
+     * @param lookedPast degrees between his look and the enemy at the second blow
      */
     private record Seen(boolean ran, boolean missed, int blows, int between, double went, double gap, int heldGaps, boolean fell, float besides,
-                        List<String> run) {}
+                        double lookedPast, List<String> run) {}
 
     static Mob husk(GameTestHelper helper, double ahead) {
         Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, 0.0);
@@ -133,6 +137,9 @@ public final class DropkickChaseGameTests {
         player.setPos(RUNWAY);
         Mob enemy = husk(helper, AWAY);
         Mob other = husk(helper, -1.9);
+        if (meanwhile == Meanwhile.BACK_TO_A_WALL) {
+            row(helper, (int) AWAY + 2, 1, 3, true);
+        }
         if (guard == Guard.SHIELD) {
             raisesAShield(helper, enemy, AWAY);
         } else if (guard == Guard.HOLDS) {
@@ -176,6 +183,7 @@ public final class DropkickChaseGameTests {
         int between = -1;
         int heldGaps = 0;
         double gap = -1.0;
+        double lookedPast = -1.0;
         double went = 0.0;
         for (int tick = 0; tick < TICKS; tick++) {
             float health = enemy.getHealth();
@@ -192,6 +200,8 @@ public final class DropkickChaseGameTests {
                     between = tick - firstBlow;
                     gap = enemy.position().subtract(player.position()).horizontalDistance();
                     fell = Stuns.isKnockedDown(enemy);
+                    Vec3 way = enemy.position().subtract(player.position());
+                    lookedPast = Math.abs(Mth.wrapDegrees(Math.toDegrees(Math.atan2(-way.x, way.z)) - patch.getYRot()));
                 }
             }
             float time = playing.getElapsedTime();
@@ -234,10 +244,10 @@ public final class DropkickChaseGameTests {
                     }
                     case STEPS_ASIDE -> {
                         if (happened = runs && time > 0.10F) {
-                            enemy.setPos(enemy.position().add(1.0, 0.0, 0.0));
+                            enemy.setPos(enemy.position().add(1.8, 0.0, 0.0));
                         }
                     }
-                    case NOTHING -> { }
+                    case NOTHING, BACK_TO_A_WALL -> { }
                 }
             }
             if (runs && time > 0.80F && blows == 1 && meanwhile == Meanwhile.NOTHING) {
@@ -253,7 +263,7 @@ public final class DropkickChaseGameTests {
                 went = enemy.getZ() - RUNWAY.z - AWAY;
             }
         }
-        return new Seen(ran, missed, blows, between, went, gap, heldGaps, fell, other.getMaxHealth() - other.getHealth(), run);
+        return new Seen(ran, missed, blows, between, went, gap, heldGaps, fell, other.getMaxHealth() - other.getHealth(), lookedPast, run);
     }
 
     /** The whole of it: he staggers far back on his feet, the Powerhouse is there before he stands firmly again, and he lies. Whoever stands beside feels it less. */
@@ -277,15 +287,18 @@ public final class DropkickChaseGameTests {
     public static void heTurnsAfterAnEnemyWhoStepsAside(GameTestHelper helper) {
         Seen seen = kick(helper, Guard.SHIELD, Meanwhile.STEPS_ASIDE);
         helper.assertTrue(seen.ran && !seen.missed && seen.blows == 2, seen.toString());
+        helper.assertTrue(seen.lookedPast < 20.0, "he strikes past him: " + seen);
         helper.succeed();
     }
 
-    /** The block holds, or there is none: the enemy is blocked or flies away, and nothing follows. */
+    /** The block holds, or there is none: nothing follows, also when a wall keeps the enemy as near as one whose block breaks. */
     @GameTest(template = "empty")
     public static void withoutABrokenBlockNothingFollowsTheDropkick(GameTestHelper helper) {
         Seen thrown = kick(helper, Guard.NONE, Meanwhile.NOTHING);
+        Seen stays = kick(helper, Guard.NONE, Meanwhile.BACK_TO_A_WALL);
         Seen held = kick(helper, Guard.HOLDS, Meanwhile.NOTHING);
         helper.assertTrue(!thrown.ran && thrown.blows == 1 && thrown.went > 4.0, "no block: " + thrown);
+        helper.assertTrue(!stays.ran && stays.blows == 1 && stays.went < 2.5, "no block, and a wall behind him: " + stays);
         helper.assertTrue(!held.ran && held.blows == 0, "the block held: " + held);
         helper.succeed();
     }
