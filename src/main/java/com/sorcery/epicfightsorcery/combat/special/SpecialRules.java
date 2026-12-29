@@ -56,34 +56,8 @@ public final class SpecialRules {
      * moment in which no hit has landed; its core is the leap out of a hit that did ({@link ChaseRules}).
      */
     public static Optional<SpecialMove> pick(FightingStyle style, Situation situation) {
-        SpecialMove move = switch (style) {
-            case DIVERGENT -> switch (situation) {
-                case STANDING -> SpecialMove.TWO_HAND_PUSH;
-                case RUNNING -> SpecialMove.FLYING_KICK;
-                case AIR, LONG_FALL -> SpecialMove.AXE_KICK;
-                default -> null;
-            };
-            case STEP_IN -> switch (situation) {
-                case STANDING -> SpecialMove.FINAL_BLOW;
-                case RUNNING -> SpecialMove.SLIDE;
-                case AIR, LONG_FALL -> SpecialMove.AIR_KICK;
-                default -> null;
-            };
-            case BRACED -> switch (situation) {
-                case STANDING -> SpecialMove.GROUND_BLOW;
-                case RUNNING -> SpecialMove.DROPKICK;
-                case AIR -> SpecialMove.AIR_LARIAT;
-                case LONG_FALL -> SpecialMove.ELBOW_DROP;
-                default -> null;
-            };
-            case FOLDING -> switch (situation) {
-                case STANDING -> SpecialMove.CHASE_TOP;
-                case RUNNING -> SpecialMove.CHASE_START;
-                case AIR, LONG_FALL -> SpecialMove.CHASE_STOMP;
-                default -> null;
-            };
-        };
-        return Optional.ofNullable(move).filter(given -> !PutAside.is(given));
+        return SpecialCard.all().stream().filter(card -> card.style() == style && card.openings().contains(situation)).map(SpecialCard::move)
+            .filter(move -> !PutAside.is(move)).findFirst();
     }
 
     /** The same from neutral with a movement key held at the press, for whom nothing keeps from the move of that key. */
@@ -163,7 +137,7 @@ public final class SpecialRules {
      * walks, and no series is running that could still go on ({@link Chasing#isInASeries}). Until then the key gives nothing.
      */
     public static boolean onlyFromNeutral(SpecialMove move) {
-        return move == SpecialMove.FINAL_BLOW;
+        return SpecialCard.of(move).onlyNeutral();
     }
 
     /**

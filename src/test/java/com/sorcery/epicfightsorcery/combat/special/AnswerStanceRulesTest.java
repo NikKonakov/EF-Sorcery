@@ -47,7 +47,7 @@ class AnswerStanceRulesTest {
         assertEquals(SpecialMove.RETURN_BLOW.hits(), SpecialMove.ANSWER_STANCE.hits());
         assertTrue(SpecialCooldown.rests(SpecialMove.ANSWER_STANCE) && SpecialCooldown.MOVES.contains(SpecialMove.RETURN_BLOW));
         assertTrue(!SpecialCooldown.MOVES.contains(SpecialMove.ANSWER_STANCE), "a rest of its own would be a second one");
-        assertTrue(SpecialCooldown.waitsForABlow(SpecialMove.ANSWER_STANCE) && SpecialCooldown.leavesItsKey(SpecialMove.ANSWER_STANCE));
+        assertTrue(SpecialMove.ANSWER_STANCE.waitsForABlow() && SpecialCooldown.leavesItsKey(SpecialMove.ANSWER_STANCE));
         assertEquals(Optional.of(SpecialMove.TWO_HAND_PUSH), SpecialRules.pick(FightingStyle.DIVERGENT, Situation.STANDING, Held.SNEAK, true, move -> false));
     }
 

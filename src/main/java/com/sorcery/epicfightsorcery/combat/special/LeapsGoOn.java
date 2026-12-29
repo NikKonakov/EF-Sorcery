@@ -40,7 +40,8 @@ public final class LeapsGoOn {
     }
 
     static boolean isOnFor(ServerPlayer player) {
-        return SorceryConfig.STRENGTHENED.leapsGoOn.get() && !isOffForTest(player);
+        return SorceryConfig.STRENGTHENED.leapsGoOn.get() && !isOffForTest(player)
+            && !SpecialForms.isOff(player, SpecialMove.CHASE_FORWARD, SpecialCard.Form.WITH_FOCUS);
     }
 
     public static void toggleForTest(ServerPlayer player) {
@@ -74,7 +75,7 @@ public final class LeapsGoOn {
             cast.saidTooLittle = SpecialCharge.tellsOfTooLittle(player, SpecialCharge.needed(player, SpecialMove.CHASE_FORWARD), 0.0F);
         }
         Optional<SpecialMove> next = enemy == null || !SpecialCharge.aLeapCarriesEnergy(player) || FocusCharge.ticksUntilTheFocusComes(player) > 0 || !mayLeap(patch) ? Optional.empty()
-            : Chasing.nextLeap(patch, ChaseRules.Held.NONE);
+            : Chasing.nextLeap(patch, ChaseRules.Held.NONE).filter(leap -> !SpecialForms.isOff(player, leap, SpecialCard.Form.ORDINARY));
         if (next.isEmpty()) {
             cast.couldGoOnFor = 0;
         } else if (++cast.couldGoOnFor > givesWayFor(player)) {

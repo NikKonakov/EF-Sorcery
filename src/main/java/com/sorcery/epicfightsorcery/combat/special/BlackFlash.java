@@ -206,7 +206,7 @@ public final class BlackFlash {
             return false;
         }
         Optional<FightingStyle> style = Optional.ofNullable(EpicFightCapabilities.getServerPlayerPatch(player)).flatMap(SpecialPress::styleInHand);
-        if (style.isEmpty() || HitSplash.isStriking() || !Strengthened.hasEnergyForABlackFlash(player, cast)) {
+        if (style.isEmpty() || HitSplash.isStriking() || SpecialForms.isOff(player, cast.move, SpecialCard.Form.BLACK_FLASH) || !Strengthened.hasEnergyForABlackFlash(player, cast)) {
             return false;
         }
         // The step from which it works is a part of the first question.

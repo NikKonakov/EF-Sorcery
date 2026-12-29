@@ -67,7 +67,7 @@ public final class SpecialPress {
         ChaseRules.Held held = AnswerStance.keyThatCounts(patch.getOriginal(), pressed);
         Optional<SpecialMove> afterADodge = SideAfterDodge.of(patch, held).map(SideAfterDodge.Aim::move);
         if (afterADodge.isPresent()) {
-            return afterADodge;
+            return afterADodge.filter(move -> !SpecialForms.isOff(patch.getOriginal(), move, SpecialCard.Form.ORDINARY));
         }
         SpecialRules.Situation situation = situation(patch);
         if (situation.isInTheAir() && SpecialMoves.isPlaying(patch, SorcerySpecials.RISING_UPPERCUT.registryName().toString())) {
@@ -79,7 +79,7 @@ public final class SpecialPress {
         return (followUp.isPresent() ? followUp
             : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation, held, Chasing.isInASeries(patch), move -> canBegin(patch, move, held)))
                 .filter(move -> !SpecialRules.onlyFromNeutral(move) || !Chasing.isInASeries(patch)))
-            .filter(move -> hasStaminaFor(patch, move));
+            .filter(move -> hasStaminaFor(patch, move) && !SpecialForms.isOff(patch.getOriginal(), move, SpecialCard.Form.ORDINARY));
     }
 
     /** From standing: may the move that belongs to this movement key begin, or does the key give the one without a key ({@link SpecialRules#pick})? */
@@ -146,7 +146,7 @@ public final class SpecialPress {
 
     /** What this move costs him in stamina; 0 for nearly all of them. As for a dodge, heavy armor makes it dearer. */
     static float staminaFor(PlayerPatch<?> patch, SpecialMove move) {
-        return move == SpecialMove.BACK_KICK ? patch.getModifiedStaminaConsume(SorceryConfig.SPECIAL.backKickStamina.get().floatValue()) : 0.0F;
+        return SpecialCard.of(move).takesStamina() ? patch.getModifiedStaminaConsume(SorceryConfig.SPECIAL.backKickStamina.get().floatValue()) : 0.0F;
     }
 
     /** The special whose icon the slot shows ({@link SpecialRules#shown}), also while it waits for its cooldown; empty for a Human and with a weapon in hand. */

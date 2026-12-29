@@ -29,6 +29,8 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.combat.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCast;
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCard;
+import com.sorcery.epicfightsorcery.combat.special.SpecialForms;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
@@ -358,6 +360,11 @@ public final class SpecialMoveGameTests {
             data.setFightingStyle(style);
             player.setOnGround(true);
             showsAndGives(helper, patch, style.id() + " standing", STANDING.get(style));
+            // Taken away on the tab "Specials" of the test menu, the key gives nothing there, and nothing else in its place.
+            SpecialForms.Cell cell = new SpecialForms.Cell(STANDING.get(style), SpecialCard.Form.ORDINARY);
+            SpecialForms.flip(player, cell);
+            helper.assertTrue(SpecialPress.moveNow(patch).isEmpty(), style.id() + " standing: switched off, the key gives " + SpecialPress.moveNow(patch));
+            SpecialForms.flip(player, cell);
             player.setOnGround(false);
             showsAndGives(helper, patch, style.id() + " in the air", IN_THE_AIR.get(style));
         }

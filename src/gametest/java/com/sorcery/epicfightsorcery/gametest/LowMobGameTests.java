@@ -118,7 +118,7 @@ public final class LowMobGameTests {
         }
         for (SpecialMove move : SpecialMove.values()) {
             if (!PutAside.is(move) && !LEFT_OUT.contains(move)) {
-                moves.add(new Move(move.id(), SpecialMoveGameTests.styleOf(move), IN_THE_AIR.contains(move), SpecialCooldown.waitsForABlow(move),
+                moves.add(new Move(move.id(), SpecialMoveGameTests.styleOf(move), IN_THE_AIR.contains(move), move.waitsForABlow(),
                     patch -> SpecialMoves.start(patch, move)));
             }
         }

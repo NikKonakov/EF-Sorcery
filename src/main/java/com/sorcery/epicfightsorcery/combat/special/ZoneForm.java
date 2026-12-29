@@ -92,7 +92,8 @@ public abstract class ZoneForm extends StrengthenedForm {
 
     private static boolean comes(ServerPlayerPatch patch, ZoneMove move) {
         ServerPlayer player = patch.getOriginal();
-        return !isOffForTest(player) && Zone.lastsFor(player, ticks(secondsOfTheZone(move, doesTheClockRunForTest(player)))) && isSomebodyThereFor(patch, move);
+        return !isOffForTest(player) && !SpecialForms.isOff(player, move.inPlaceOf(), SpecialCard.Form.IN_THE_ZONE)
+            && Zone.lastsFor(player, ticks(secondsOfTheZone(move, doesTheClockRunForTest(player)))) && isSomebodyThereFor(patch, move);
     }
 
     private static boolean isSomebodyThereFor(LivingEntityPatch<?> patch, ZoneMove move) {
@@ -103,7 +104,7 @@ public abstract class ZoneForm extends StrengthenedForm {
     public static Optional<ZoneMove> shown(Player player) {
         SorceryView view = SorceryPlayers.view(player);
         TestPanel.Snapshot switches = player.getData(SorceryAttachments.CLIENT_TEST_PANEL);
-        return ZoneMove.of(view.fightingStyle()).filter(move -> !TestSwitch.ZONE_SPECIALS.isChangedIn(switches)
+        return ZoneMove.of(view.fightingStyle()).filter(move -> !TestSwitch.ZONE_SPECIALS.isChangedIn(switches) && !SpecialForms.isOff(player, move.inPlaceOf(), SpecialCard.Form.IN_THE_ZONE)
             && view.zone().secondsLeft(player.level().getGameTime()) >= secondsOfTheZone(move, TestSwitch.ZONE_WAITS.isChangedIn(switches)));
     }
 

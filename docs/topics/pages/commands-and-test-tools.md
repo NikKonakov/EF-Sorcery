@@ -22,6 +22,7 @@ As of: December 29, 2026. PR 115 read at `57f99f33`.
 | **UiBuilder** | Every sign over the game is one declaration and can be moved | `main`, `client/ui/UiBuilder` |
 | **F7** | Move, hide and reset each part; panels as windows | `main`, `client/ui/ArrangeScreen` |
 | **Test menu** | Full bars, no rests, endless food, effects on and off | `main`, more in PR 115 |
+| **Tab Specials** | One row for each special, one button for each form: take it away and try the rest. Typed: `/sorcery test form <special> ordinary`, `focus`, `zone` or `flash` | Quality round, `combat/special/SpecialForms` |
 | **Fewer commands** | Short names; an old name answers with the new one | `main`, `core/command/` |
 | **Test mode counts** | Progress also in creative and against a mob that never attacked | `main`, `combat/rules/CombatTracker` |
 | **Digging in battle mode** | A switch for developers | `main`, `client/dig/BattleDig` |

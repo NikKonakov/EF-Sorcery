@@ -21,6 +21,9 @@ import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiDial;
 import com.sorcery.epicfightsorcery.client.ui.UiIcon;
 import com.sorcery.epicfightsorcery.combat.hitstop.HitStopSet;
+import com.sorcery.epicfightsorcery.combat.special.PutAside;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCard;
+import com.sorcery.epicfightsorcery.combat.special.SpecialForms;
 import com.sorcery.epicfightsorcery.core.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.core.command.MenuCommands;
 import com.sorcery.epicfightsorcery.core.command.SorceryCommand;
@@ -31,6 +34,7 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.core.data.SorceryView;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.core.text.NumberText;
+import com.sorcery.epicfightsorcery.dev.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.dev.testui.RunLengths;
 import com.sorcery.epicfightsorcery.dev.testui.TestDial;
 import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
@@ -190,7 +194,13 @@ final class TestTools {
                 forSorcerers(serverSwitch("Flash check", TestSwitch.FLASH_CHECK)),
                 ZoneMusic.SWITCH.button(),
                 forSorcerers(serverSwitch("Endless Zone", TestSwitch.ZONE_ENDLESS))))
-            .tab("config", "Config")
+            .tab("specials", "Specials");
+        for (SpecialCard card : SpecialCard.all()) {
+            if (!PutAside.is(card.move())) {
+                grid.row(FightLogText.moveName(card.move().id()), card.forms().stream().map(form -> form(new SpecialForms.Cell(card.move(), form))).toList());
+            }
+        }
+        grid.tab("config", "Config")
             .row("Freeze", List.of(freeze("Short", HitStopSet.SHORT), freeze("Medium", HitStopSet.MEDIUM), freeze("Long", HitStopSet.LONG)))
             .row("Dash, run hit", List.of(
                 lengths("As usual", "The dash goes as far as the hit out of a run: strike, or only come closer", RunLengths.USUAL),
@@ -365,6 +375,23 @@ final class TestTools {
 
     private static ButtonGrid.Button step(String words, StyleStep step) {
         return forSorcerers(command(words, "The step " + words + ", its goals from zero", "stage " + step.id(), () -> view().styleStep() == step));
+    }
+
+    /** One form of a special: lit while he has it. */
+    private static ButtonGrid.Button form(SpecialForms.Cell cell) {
+        String words = switch (cell.form()) {
+            case ORDINARY -> "Ordinary";
+            case WITH_FOCUS -> "Focus";
+            case IN_THE_ZONE -> "Zone";
+            case BLACK_FLASH -> "Black Flash";
+        };
+        String hint = switch (cell.form()) {
+            case ORDINARY -> "Off: the key gives nothing where this special would come, with Focus or without";
+            case WITH_FOCUS -> "What it becomes with Focus. Off: it stays as it is, with the late second impact";
+            case IN_THE_ZONE -> "The other move that it is in the Zone. Off: the special of everywhere";
+            case BLACK_FLASH -> "Off: a full gauge waits for another special";
+        };
+        return forSorcerers(command(words, hint, "test " + cell.word(), () -> TestPanelHud.isOn() && !TestPanelHud.received().formsOff().contains(cell.word())));
     }
 
     private static ButtonGrid.Button freeze(String words, HitStopSet set) {

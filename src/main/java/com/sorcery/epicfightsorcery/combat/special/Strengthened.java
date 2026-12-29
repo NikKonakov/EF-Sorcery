@@ -46,7 +46,7 @@ public final class Strengthened {
 
     /** Another move in place of this one, from the first picture on: with Focus, and when it can do its work here. */
     static SpecialMove becomes(ServerPlayer player, SpecialMove move) {
-        return move == SpecialMove.AIR_LARIAT && !isOffForTest(player) && FocusCharge.ticksUntilTheFocusComes(player) == 0
+        return move == SpecialMove.AIR_LARIAT && !isOffForTest(player, move) && FocusCharge.ticksUntilTheFocusComes(player) == 0
             && SpecialCharge.carriesEnergy(player, move) && PowerhouseForms.jumpsOntoAHead(player)
             ? SpecialMove.ELBOW_DROP : move;
     }
@@ -57,7 +57,7 @@ public final class Strengthened {
      */
     static boolean isAnotherFromTheStart(ServerPlayerPatch patch, SpecialMove move) {
         ServerPlayer player = patch.getOriginal();
-        return move.isLeap() && Chasing.isThereOnlyWithFocus(player) || !isOffForTest(player) && switch (move) {
+        return move.isLeap() && Chasing.isThereOnlyWithFocus(player) || !isOffForTest(player, move) && switch (move) {
             case AIR_LARIAT -> PowerhouseForms.jumpsOntoAHead(player);
             // In the Zone these four are another move without Focus as well, so it has to be known from the start which of the two he wants.
             case FLYING_KICK, DROPKICK -> ZoneForm.changes(patch, move);
@@ -70,14 +70,7 @@ public final class Strengthened {
 
     /** For the book: does this special become something else with Focus? Every other one keeps the late second impact. Any side may ask. */
     public static boolean changes(SpecialMove asked) {
-        // A stance is its answer: the blows it goes over into have the form.
-        SpecialMove move = asked.strikesAs();
-        return switch (move) {
-            // These two have no form for it: the lariat becomes the leap onto a head ({@link #becomes}), and the leaps follow each other ({@link LeapsGoOn}).
-            case AIR_LARIAT, CHASE_FORWARD -> true;
-            default -> BaseForms.of(move).or(() -> BrawlerForms.of(move)).or(() -> PowerhouseForms.of(new SpecialCast(move, SpecialCast.Part.MOVE)))
-                .or(() -> TricksterForms.of(move)).isPresent();
-        };
+        return SpecialCard.of(asked).turnsWithFocus();
     }
 
     /** The special begins, and whether it has energy is known. */
@@ -85,7 +78,7 @@ public final class Strengthened {
         ServerPlayer player = patch.getOriginal();
         LatePress.begins(player, cast);
         cast.everyLatePressCostsMore = WhenFocusCounts.isOffForTest(player);
-        cast.form = cast.move == null ? null : ofTheZone(patch, cast).or(() -> isOffForTest(player) ? Optional.empty() : withFocus(player, cast)).orElse(null);
+        cast.form = cast.move == null ? null : ofTheZone(patch, cast).or(() -> isOffForTest(player, cast.move) ? Optional.empty() : withFocus(player, cast)).orElse(null);
         if (cast.form != null) {
             cast.form.on = cast.withEnergy;
             cast.form.takesOver(patch, cast);
@@ -104,6 +97,11 @@ public final class Strengthened {
     /** For {@code dev/testui/TestSwitch}: the specials of this tester get no new part with Focus. */
     public static boolean isOffForTest(ServerPlayer player) {
         return OFF_FOR_TEST.has(player);
+    }
+
+    /** That, or the form with Focus of this one special is taken away ({@link SpecialForms}). */
+    private static boolean isOffForTest(ServerPlayer player, SpecialMove move) {
+        return isOffForTest(player) || SpecialForms.isOff(player, move, SpecialCard.Form.WITH_FOCUS);
     }
 
     public static void toggleForTest(ServerPlayer player) {
@@ -136,7 +134,7 @@ public final class Strengthened {
 
     /** The gauge is full, and this move delivers the Black Flash: only its energy is asked for now. */
     static boolean wouldBeABlackFlash(ServerPlayer player, SpecialCast cast) {
-        return cast.move != null && cast.move != SpecialMove.CHASE_OFF && FlashGauge.isLockedBeforeThisBlow(player) && !Zone.isFull(player)
+        return cast.move != null && cast.move != SpecialMove.CHASE_OFF && !SpecialForms.isOff(player, cast.move, SpecialCard.Form.BLACK_FLASH) && FlashGauge.isLockedBeforeThisBlow(player) && !Zone.isFull(player)
             && SorceryPlayers.fightingStyleInUse(player).filter(style -> FlashMove.canDeliver(cast.move, style)).isPresent();
     }
 

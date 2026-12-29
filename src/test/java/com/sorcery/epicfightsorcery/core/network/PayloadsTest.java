@@ -110,6 +110,8 @@ class PayloadsTest {
         new Sent<>(new FlashLandedPayload(7, 300, Optional.empty(), 800, true, 460), FlashLandedPayload.STREAM_CODEC),
         new Sent<>(new TestPanelPayload(new TestPanel.Builder().section("Focus").row("Focus", "85%").build()),
             TestPanelPayload.STREAM_CODEC),
+        new Sent<>(new TestPanelPayload(new TestPanel.Snapshot(true, List.of(), 1L, 2L, List.of("form slide focus"), null)),
+            TestPanelPayload.STREAM_CODEC),
         new Sent<>(new MenuCommandPayload("test focus"), MenuCommandPayload.STREAM_CODEC),
         new Sent<>(new MenuAnswerPayload("No dummy on Peaceful"), MenuAnswerPayload.STREAM_CODEC),
         new Sent<>(new FightLogPayload("Zombie hit you: 3.0"), FightLogPayload.STREAM_CODEC),

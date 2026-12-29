@@ -9,6 +9,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -39,20 +40,21 @@ final class TestSignHud {
     }
 
     /** The other switches that are not as a player has them and change the fight: a rule or a skill taken away, or one given. */
-    private static List<TestSwitch> changed(TestPanel.Snapshot received) {
-        return Arrays.stream(TestSwitch.values()).filter(each -> each.isChangedIn(received) && !ONLY_SHOWN.contains(each)
-            && !TestSwitch.ENDLESS.contains(each) && each != TestSwitch.NO_COOLDOWNS).toList();
+    private static List<String> changed(TestPanel.Snapshot received) {
+        Stream<String> switches = Arrays.stream(TestSwitch.values()).filter(each -> each.isChangedIn(received) && !ONLY_SHOWN.contains(each)
+            && !TestSwitch.ENDLESS.contains(each) && each != TestSwitch.NO_COOLDOWNS).map(TestSwitch::word);
+        return Stream.concat(switches, received.formsOff().stream()).toList();
     }
 
-    private static String named(List<TestSwitch> changed) {
-        String first = changed.stream().limit(NAMED).map(TestSwitch::word).collect(Collectors.joining(", "));
+    private static String named(List<String> changed) {
+        String first = changed.stream().limit(NAMED).collect(Collectors.joining(", "));
         return changed.size() <= NAMED ? first : first + ", +" + (changed.size() - NAMED);
     }
 
     private static Component words() {
         TestPanel.Snapshot received = TestPanelHud.received();
         String endless = endless(received);
-        List<TestSwitch> changed = changed(received);
+        List<String> changed = changed(received);
         boolean noCooldowns = TestSwitch.NO_COOLDOWNS.isOnIn(received);
         if (endless.isEmpty() && !noCooldowns) {
             return Component.translatable("ui.epicfight_sorcery.test_sign.changed", named(changed));

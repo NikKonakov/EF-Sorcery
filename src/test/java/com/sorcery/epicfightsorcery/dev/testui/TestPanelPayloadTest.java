@@ -76,6 +76,7 @@ class TestPanelPayloadTest {
         buffer.writeBoolean(true);
         buffer.writeVarInt(0); // no switch is on
         buffer.writeVarInt(0); // and none is changed
+        buffer.writeVarInt(0); // and no form of a special is taken away
         buffer.writeVarInt(TestPanel.MAX_SECTIONS_IN_PACKET + 1);
         assertThrows(DecoderException.class, () -> TestPanelPayload.STREAM_CODEC.decode(buffer));
     }

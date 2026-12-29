@@ -125,7 +125,7 @@ class MovesPageTest {
     void theExtendersAreTheSpecialsWithACooldown() {
         for (FightingStyle style : FightingStyle.values()) {
             for (BookMove move : specials(style)) {
-                boolean rests = SpecialCooldown.MOVES.stream().anyMatch(special -> !SpecialCooldown.waitsForABlow(special) && special.id().equals(move.id()));
+                boolean rests = SpecialCooldown.MOVES.stream().anyMatch(special -> !special.waitsForABlow() && special.id().equals(move.id()));
                 assertEquals(rests && move.when().afterAHit(), move.group() == Group.EXTENDERS, style + ": " + move.id());
             }
         }

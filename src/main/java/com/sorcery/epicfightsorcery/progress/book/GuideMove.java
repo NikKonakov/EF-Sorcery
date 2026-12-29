@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.progress.book;
 
-import com.sorcery.epicfightsorcery.combat.flash.FlashMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCard;
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
@@ -48,7 +48,7 @@ public record GuideMove(List<BookMove> lines, SpecialMove special, MoveTrait mom
         BookMove first = lines.get(0);
         SpecialMove special = first.group() == Group.HITS ? null : StyleStrengths.specialOf(first);
         return new GuideMove(lines, special, momentOf(lines), purposeOf(lines), special == null ? MoveTrait.STOPPED : blockOf(special, breaksBlock),
-                StyleStrengths.enemies(style, first) >= A_CROWD, special == null ? first.when() == When.IN_A_ROW : FlashMove.leadsToOne(special, style));
+                StyleStrengths.enemies(style, first) >= A_CROWD, special == null ? first.when() == When.IN_A_ROW : SpecialCard.of(special).forms().contains(SpecialCard.Form.BLACK_FLASH));
     }
 
     private static MoveTrait momentOf(List<BookMove> lines) {

@@ -4,7 +4,9 @@ import com.sorcery.epicfightsorcery.combat.flash.FlashForesight;
 import com.sorcery.epicfightsorcery.combat.special.PressDecision;
 import com.sorcery.epicfightsorcery.combat.special.PressFacts;
 import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCard;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCharge;
+import com.sorcery.epicfightsorcery.combat.special.SpecialForms;
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
 import com.sorcery.epicfightsorcery.combat.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
@@ -61,9 +63,17 @@ public final class FlashReady {
      */
     public static boolean isPromised(PlayerPatch<?> patch, @Nullable SpecialMove move, FightingStyle style) {
         Player player = patch.getOriginal();
+        if (isTakenAwayForATest(player, move)) {
+            return false;
+        }
         // Once he is free again it is a new press that has to be in time.
         List<SpecialHit> running = patch.getEntityState().canUseSkill() ? List.of() : SpecialAnimation.hitsRunning(patch);
         return FlashForesight.isPromised(SorceryPlayers.view(player).flash(), player.level().getGameTime(), move, style, running, SorceryConfig.SPECIAL::lengths);
+    }
+
+    /** A tester has switched this special's cell "Black Flash" off (F7, tab Specials): then the gauge waits for another blow. */
+    private static boolean isTakenAwayForATest(Player player, @Nullable SpecialMove move) {
+        return move != null && SpecialForms.isOff(player, move, SpecialCard.Form.BLACK_FLASH);
     }
 
     private static boolean isKeyOn(Player player) {
@@ -72,7 +82,7 @@ public final class FlashReady {
 
     /** With a gauge that is full until the blow, which {@link #isPromised} asks. The server goes by the same rules ({@link PressDecision}). */
     private static boolean isABlackFlash(Player player, SpecialMove move, boolean keyOn) {
-        return TestSwitch.FLASH_FOCUS.isChangedIn(player.getData(SorceryAttachments.CLIENT_TEST_PANEL))
-            || PressFacts.beforeItBegins(SorceryPlayers.view(player), move, keyOn, true).comes() == PressDecision.Comes.BLACK_FLASH;
+        return !isTakenAwayForATest(player, move) && (TestSwitch.FLASH_FOCUS.isChangedIn(player.getData(SorceryAttachments.CLIENT_TEST_PANEL))
+            || PressFacts.beforeItBegins(SorceryPlayers.view(player), move, keyOn, true).comes() == PressDecision.Comes.BLACK_FLASH);
     }
 }

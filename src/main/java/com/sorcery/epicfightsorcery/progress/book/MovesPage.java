@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.progress.book;
 import com.sorcery.epicfightsorcery.combat.special.ChaseRules;
 import com.sorcery.epicfightsorcery.combat.special.FollowUps;
 import com.sorcery.epicfightsorcery.combat.special.PutAside;
-import com.sorcery.epicfightsorcery.combat.special.SpecialCooldown;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCard;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.SpecialRules.Situation;
 import com.sorcery.epicfightsorcery.combat.special.SpecialRules;
@@ -173,10 +173,8 @@ public final class MovesPage {
         if (!when.afterAHit()) {
             return Group.STARTERS;
         }
-        if (SpecialCooldown.waitsForABlow(move)) {
-            return Group.COUNTERS;
-        }
-        return SpecialCooldown.rests(move) ? Group.EXTENDERS : Group.ENDERS;
+        SpecialCard card = SpecialCard.of(move);
+        return card.waitsForABlow() ? Group.COUNTERS : card.rests() ? Group.EXTENDERS : Group.ENDERS;
     }
 
     /** The moves of one part of the page. */

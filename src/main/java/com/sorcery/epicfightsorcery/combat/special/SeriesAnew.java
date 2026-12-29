@@ -24,7 +24,7 @@ public final class SeriesAnew {
     }
 
     /** Which ordinary hit follows the special, counted from 0. @param without the one that would come without the special */
-    static int hitAfter(ServerPlayer player, int without) {
-        return isOffForTest(player) ? without : 0;
+    static int hitAfter(ServerPlayer player, SpecialMove move, int without) {
+        return isOffForTest(player) ? without : SpecialCard.of(move).nextInTheSeries();
     }
 }

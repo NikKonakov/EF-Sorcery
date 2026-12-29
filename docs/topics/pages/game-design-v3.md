@@ -560,7 +560,7 @@ Not built:
 **The game's own texts and code were read; nothing was measured in play for this page.**
 
 - Names and lines of moves, styles, skills and pages: `src/main/resources/assets/epicfight_sorcery/lang/en_us.json`.
-- Which key gives which special: `combat/special/SpecialRules` and `combat/special/FollowUps`.
+- Which key gives which special: its card, `combat/special/SpecialCard`; when it may begin: `combat/special/SpecialRules`.
 - Numbers: the defaults in `core/config/`.
 - Reasons for single rules: the rows in `docs/plan/decisions/`. Where this page says "Next", the row there still describes the game of today.
 

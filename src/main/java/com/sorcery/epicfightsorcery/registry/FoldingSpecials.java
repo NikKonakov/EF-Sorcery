@@ -32,7 +32,7 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.combat.special.SpecialTiming;
 import com.sorcery.epicfightsorcery.combat.special.StompPath;
 import com.sorcery.epicfightsorcery.combat.special.TurnRound;
-import com.sorcery.epicfightsorcery.combat.special.Untouchable;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.ZoneShadowRules;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import java.util.ArrayList;
@@ -288,7 +288,7 @@ public final class FoldingSpecials {
         hits.add(SpecialHit.CHASE_STORM_HEEL);
         SpecialAnimation storm = struck(StruckPicture.DOWN,
             new SpecialAnimation(LEAP_BLEND, clip, timing, List.copyOf(hits), SpecialAims::kickInAStorm, strikes.toArray(Phase[]::new))
-                .untouchable(Untouchable.AFTER_ITS_FIRST_BLOW));
+                .protectedAsOnTheCardOf(SpecialMove.CHASE_STORM));
         storm.addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, later + STORM_FLOOR));
         List<SpecialPaths.Beside> places = STORM_PLACES.stream()
             .map(place -> new SpecialPaths.Beside(later + place.time(), place.gap(), place.above())).toList();
@@ -303,7 +303,7 @@ public final class FoldingSpecials {
     static SpecialAnimation rush(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_RUSH, RUSH_TAKES_OFF, RUSH_STRIKES, RUSH_PAST_HIM, 1.280F, 1.710F);
         SpecialAnimation rush = new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.CHASE_RUSH), SpecialAims::strikeInTheRush,
-            strike(timing, 0.0F, RUSH_TAKES_OFF, RUSH_STRIKES, fist(body().toolR))).untouchable(Untouchable.ALL_OF_IT);
+            strike(timing, 0.0F, RUSH_TAKES_OFF, RUSH_STRIKES, fist(body().toolR))).protectedAsOnTheCardOf(SpecialMove.CHASE_OFF);
         rush.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.jumpsAfter(
                 new SpecialPaths.OffTheFloor(RUSH_TAKES_OFF, RUSH_ARRIVES), RUSH_ARRIVES, 0.93F, () -> SorceryConfig.SPECIAL.chaseCatchUp() + RUSH_CATCHES_UP))
@@ -392,7 +392,7 @@ public final class FoldingSpecials {
         strikes.add(strike(timing, begins, begins, TOP_LAST_KICK, feet));
         hits.add(SpecialHit.CHASE_TOP);
         SpecialAnimation top = new SpecialAnimation(LEAP_BLEND, clip, timing, List.copyOf(hits), SpecialAims::kickEverybodyRound, strikes.toArray(Phase[]::new))
-            .untouchable(Untouchable.AFTER_ITS_FIRST_BLOW);
+            .protectedAsOnTheCardOf(SpecialMove.CHASE_TOP);
         MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(timing.loads(), 0.790F), 0.800F, 1.10F,
             () -> Math.min(HEAVY_CATCHES_UP, SorceryConfig.SPECIAL.chaseCatchUp()));
         top.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);

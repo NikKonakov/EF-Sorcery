@@ -10,7 +10,10 @@ import com.sorcery.epicfightsorcery.combat.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.combat.hitstop.HitStopSet;
 import com.sorcery.epicfightsorcery.combat.special.LeapsGoOn;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCard;
+import com.sorcery.epicfightsorcery.combat.special.SpecialForms;
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.core.command.MenuAnswerPayload;
 import com.sorcery.epicfightsorcery.core.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
@@ -179,7 +182,10 @@ public final class TestUiGameTests {
         TestUi.resetSwitches(player);
         TestSwitch.ZONE.flip(player);
         TestSwitch.NO_COOLDOWNS.flip(player);
+        SpecialForms.Cell form = new SpecialForms.Cell(SpecialMove.SLIDE, SpecialCard.Form.WITH_FOCUS);
+        SpecialForms.flip(player, form);
         KeptSwitches.remember(player);
+        SpecialForms.allBack(player);
         // As for a new entity: what the features keep in memory is not there.
         player.removeData(SorceryAttachments.NO_ZONE_FOR_TEST);
         player.removeData(SorceryAttachments.NO_COOLDOWNS_FOR_TEST);
@@ -187,6 +193,7 @@ public final class TestUiGameTests {
         KeptSwitches.giveBack(player);
         helper.assertTrue(TestSwitch.ZONE.isChanged(player) && TestSwitch.NO_COOLDOWNS.isOn(player),
             "back in the world the Zone is " + (TestSwitch.ZONE.isOn(player) ? "on" : "off") + " and the cooldowns are " + (TestSwitch.NO_COOLDOWNS.isOn(player) ? "off" : "on"));
+        helper.assertTrue(SpecialForms.wordsOff(player).equals(List.of(form.word())), "of the forms switched off he has back " + SpecialForms.wordsOff(player));
         // One that came through by itself is not pressed a second time.
         KeptSwitches.giveBack(player);
         helper.assertTrue(TestSwitch.ZONE.isChanged(player) && TestSwitch.NO_COOLDOWNS.isOn(player), "a switch that was still his went back");
@@ -195,6 +202,7 @@ public final class TestUiGameTests {
         helper.assertTrue(!player.hasData(SorceryAttachments.TEST_SWITCHES), "after a reset the list of his switches is still written down");
         KeptSwitches.giveBack(player);
         helper.assertTrue(!TestSwitch.ZONE.isChanged(player) && !TestSwitch.NO_COOLDOWNS.isChanged(player), "after a reset a switch came back");
+        helper.assertTrue(SpecialForms.wordsOff(player).isEmpty(), "after a reset a form of a special is still switched off");
         // And one he switches back by hand leaves nothing written either.
         TestSwitch.ZONE.flip(player);
         KeptSwitches.remember(player);

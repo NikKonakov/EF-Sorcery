@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.dev.testui;
 
+import com.sorcery.epicfightsorcery.combat.special.SpecialForms;
 import com.mojang.logging.LogUtils;
 import java.util.List;
 import java.util.Set;
@@ -75,6 +76,7 @@ public final class TestPanelSources {
         if (broken > 0) {
             panel.note("Sources that failed", broken + " (see the game log)");
         }
-        return panel.switches(TestSwitch.allOf(player)).changed(TestSwitch.changedOf(player)).enemy(EnemyWatch.seenBy(player)).build();
+        return panel.switches(TestSwitch.allOf(player)).changed(TestSwitch.changedOf(player)).formsOff(SpecialForms.wordsOff(player))
+            .enemy(EnemyWatch.seenBy(player)).build();
     }
 }

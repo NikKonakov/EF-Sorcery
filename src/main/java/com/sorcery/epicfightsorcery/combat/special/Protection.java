@@ -18,7 +18,7 @@ import com.sorcery.epicfightsorcery.combat.fist.BlowOutcome;
  * <p>
  * Two things come on top and are named by the clip itself in {@code registry/SorcerySpecials}: the second part of a special in which
  * nothing gets at him ({@link Untouchable}), and Final Blow, which nothing breaks off from the press on
- * ({@link SpecialAnimation#withHyperArmor}; only his own block key ends its wind-up).
+ * ({@link SpecialCard#armored}; only his own block key ends its wind-up).
  * <p>
  * {@link SpecialProtection#cannotBeBrokenOff} and {@link SpecialProtection#isUntouchable} ask here. Plain Java with no Minecraft import, so
  * {@code ProtectionTest} proves the rule.

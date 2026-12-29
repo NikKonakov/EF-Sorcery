@@ -264,7 +264,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
      * hurts him and breaks nothing off. No stun, no push, only his shoulders give for a moment ({@link SpecialProtection#cannotBeBrokenOff}).
      * Every other special has that only from the beginning of its attack ({@link Protection}). After a miss he can be stunned like anybody.
      */
-    public SpecialAnimation withHyperArmor() {
+    private SpecialAnimation withHyperArmor() {
         this.hyperArmor = true;
         PoseModifier drawn = getProperty(StaticAnimationProperty.POSE_MODIFIER).orElse(null);
         addProperty(StaticAnimationProperty.POSE_MODIFIER, (playing, pose, patch, time, partialTicks) -> {
@@ -298,10 +298,17 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         return later != null && patch.getAnimator().getVariables().getOrDefault(RunUp.LEFT_OUT, getAccessor()) == later.skips();
     }
 
-    /** In this part of the clip nothing gets at him ({@link SpecialProtection#isUntouchable}). */
-    public SpecialAnimation untouchable(Untouchable when) {
-        this.untouchable = when;
-        return this;
+    /**
+     * What the card of its move says protects him in this clip: nothing gets at him in a part of it ({@link SpecialCard.Cover}, found by the last blow of
+     * the clip), and for an armored move no hit breaks it off. Fails for a card that says neither, so the clip and the card cannot part.
+     */
+    public SpecialAnimation protectedAsOnTheCardOf(SpecialMove move) {
+        SpecialCard card = SpecialCard.of(move);
+        this.untouchable = card.cover(hits.getLast()).orElse(null);
+        if (untouchable == null && !card.armored()) {
+            throw new IllegalStateException("The card of " + move.id() + " protects nobody in the clip of " + hits.getLast());
+        }
+        return card.armored() ? withHyperArmor() : this;
     }
 
     /** Null when all of it can be broken off. Public for the GameTest over the whole table. */

@@ -34,4 +34,4 @@ The author described a flying kick for the same key and took its drawing on Dece
 
 ## How to bring it back
 
-Take its line out of `combat/special/PutAside` and give it a key: `SpecialRules.pick`, or a row in `combat/special/FollowUps`. The next pull request may do that. The tests `SpecialRulesTest` and `PutAsideTest` name it and have to follow.
+Take its line out of `combat/special/PutAside` and give it a key: `SpecialRules.pick`, or an opening on its card in `combat/special/SpecialCard`. The next pull request may do that. The tests `SpecialRulesTest` and `PutAsideTest` name it and have to follow.
