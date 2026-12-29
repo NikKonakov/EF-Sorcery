@@ -34,6 +34,11 @@ final class FlyingStones {
             level.addParticle(EpicFightParticles.GROUND_SLAM.get(), inTheFloor.x, Math.floor(inTheFloor.y), inTheFloor.z, 1.0, reach * 10.0, 0.5);
             return;
         }
+        fly(level, inTheFloor, reach, seed);
+    }
+
+    /** Only the stones, for a foot or a body that comes down and cracks nothing. */
+    static void fly(ClientLevel level, Vec3 inTheFloor, double reach, int seed) {
         if (!ClientConfig.groundSlams) {
             return; // Epic Fight's setting for a floor that breaks up counts for the stones too.
         }

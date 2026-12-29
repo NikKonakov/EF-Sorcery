@@ -23,6 +23,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * nothing. Final Blow is protected from the press on, so it has a sound of its own, a dense hum, and no breath. Over the hum lie a
  * rising tone and a heart ({@link BlowSounds#overTheHum}), and all of it stops {@link #SILENCE} before the blow.
  * <p>
+ * The picture of both moments begins here too, so that eye and ear are told the same ({@link SpecialTraces}).
+ * <p>
  * Server only. One for each clip of a special, kept by its {@link SpecialCast}.
  */
 final class WindUpSound {
@@ -67,7 +69,7 @@ final class WindUpSound {
             cast.sound = new WindUpSound(playing);
         }
         if (playing instanceof SpecialAnimation special && special.tellsItsBlow()) {
-            cast.sound.follows(patch, special, cast.part == SpecialCast.Part.MOVE ? cast.leavesOut : 0.0F, time);
+            cast.sound.follows(patch, cast, special, cast.part == SpecialCast.Part.MOVE ? cast.leavesOut : 0.0F, time);
         }
     }
 
@@ -78,7 +80,7 @@ final class WindUpSound {
         }
     }
 
-    private void follows(ServerPlayerPatch patch, SpecialAnimation special, float leavesOut, float time) {
+    private void follows(ServerPlayerPatch patch, SpecialCast cast, SpecialAnimation special, float leavesOut, float time) {
         ServerPlayer player = patch.getOriginal();
         if (blowHeard) {
             return;
@@ -87,6 +89,7 @@ final class WindUpSound {
             blowHeard = true;
             falls(player);
             play(player, special.soundOfTheBlow(), 1.0F);
+            SpecialTraces.blowGoes(player, cast, special);
             return;
         }
         float left = special.secondsUntilItStrikes(patch, leavesOut, time);
@@ -111,6 +114,7 @@ final class WindUpSound {
                 over = BlowSounds.overTheHum();
                 over.forEach(sound -> play(player, sound, pitch));
             }
+            SpecialTraces.windsUp(player, cast, special, left);
         }
     }
 

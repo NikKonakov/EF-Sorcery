@@ -995,6 +995,104 @@ final class EffectSigns {
         "............",
         "............");
 
+    static final UiSign WIND_UP = sign(
+        "............",
+        ".w...w...w..",
+        "..w..w..w...",
+        "...w...w....",
+        "......c.....",
+        ".ww..ccc.ww.",
+        ".....ccc....",
+        "......c.....",
+        "...w...w....",
+        "..w..w..w...",
+        ".w...w...w..",
+        "............");
+
+    static final UiSign TORN_AIR = sign(
+        "............",
+        "....wwww....",
+        "..wwggggww..",
+        ".wggw..wggw.",
+        ".gw......wg.",
+        "wg........c.",
+        "w........ccc",
+        ".........ccc",
+        "..........c.",
+        "............",
+        "............",
+        "............");
+
+    static final UiSign RUSH_LINES = sign(
+        "............",
+        "wwwww..c....",
+        ".......ccc..",
+        ".gggg..cc...",
+        "......ccc...",
+        "wwwwwcccc...",
+        "......cc....",
+        "..gggcccc...",
+        ".....c..cc..",
+        "wwww.c...c..",
+        "............",
+        "............");
+
+    static final UiSign LEAP_DUST = sign(
+        "............",
+        "......cc....",
+        "......cc....",
+        ".....cccc...",
+        "......cc....",
+        ".....c..c...",
+        "............",
+        ".s........s.",
+        "..s..ss..s..",
+        "sSs.sSSs.sSs",
+        "SSSSSSSSSSSS",
+        "............");
+
+    static final UiSign FURROW = sign(
+        "............",
+        "............",
+        ".....cc.....",
+        ".....ccc....",
+        "......cc....",
+        ".s....ccc.s.",
+        "sSs..cc.csSs",
+        "ssssssssssss",
+        "SSkkkkkkkSSS",
+        "SSSSSSSSSSSS",
+        "SSSSSSSSSSSS",
+        "............");
+
+    static final UiSign FLOOR_PRESS = sign(
+        "............",
+        ".....yy.....",
+        ".....yy.....",
+        "...y.yy.y...",
+        "....yyyy....",
+        ".....yy.....",
+        ".s........s.",
+        ".ss......ss.",
+        "sSs.s..s.sSs",
+        "sSSssSSssSSs",
+        "SSSSSSSSSSSS",
+        "............");
+
+    static final UiSign PUSHED_AIR = sign(
+        "............",
+        "......w...w.",
+        ".cc....w...w",
+        ".ccc...w...w",
+        ".....g..w..w",
+        ".....g..w..w",
+        ".....g..w..w",
+        ".....g..w..w",
+        ".ccc...w...w",
+        ".cc....w...w",
+        "......w...w.",
+        "............");
+
     static final UiSign ZONE_WIRE = sign(
         "rrr.rrrr.rrr",
         "r..r....r..r",
@@ -1231,6 +1329,13 @@ final class EffectSigns {
         signs.put(EffectSwitches.AURA.shownName(), AURA);
         signs.put(EffectSwitches.AURA_IN_MOVES.shownName(), AURA_IN_MOVES);
         signs.put(EffectSwitches.TORN_MOBS.shownName(), TORN_MOBS);
+        signs.put(EffectSwitches.WIND_UP.shownName(), WIND_UP);
+        signs.put(EffectSwitches.TORN_AIR.shownName(), TORN_AIR);
+        signs.put(EffectSwitches.RUSH_LINES.shownName(), RUSH_LINES);
+        signs.put(EffectSwitches.LEAP_DUST.shownName(), LEAP_DUST);
+        signs.put(EffectSwitches.FURROW.shownName(), FURROW);
+        signs.put(EffectSwitches.FLOOR_PRESS.shownName(), FLOOR_PRESS);
+        signs.put(EffectSwitches.PUSHED_AIR.shownName(), PUSHED_AIR);
         signs.put(EffectSwitches.TIMED_HIT.shownName(), TIMED_HIT);
         signs.put(EffectSwitches.TIMED_FIRE.shownName(), TIMED_FIRE);
         signs.put(EffectSwitches.DODGE.shownName(), DODGE);

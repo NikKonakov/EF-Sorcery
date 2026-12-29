@@ -1,7 +1,9 @@
 package com.sorcery.epicfightsorcery.effects.moments;
 
 import com.sorcery.epicfightsorcery.energy.focus.ChargeEffects;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -25,9 +27,10 @@ public final class SpecialFx {
     /** What a client draws for a moment. Set by the client-only code; on a dedicated server nobody sets it. */
     private static volatile Consumer<SpecialFxPayload> clientSide = payload -> {};
 
-    /** The moment that was sent last, to anybody. Only GameTests read it: their players have no client that could answer. */
-    @Nullable
-    private static SpecialFxPayload lastSent;
+    /** So many moments are kept for tests: more than any move sends. */
+    private static final int KEEPS = 64;
+    /** The moments that were sent last, to anybody, the newest first. Only GameTests read them: their players have no client that could answer. */
+    private static final Deque<SpecialFxPayload> LAST_SENT = new ArrayDeque<>();
 
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
     public static void registerPayloads(PayloadRegistrar registrar) {
@@ -281,6 +284,27 @@ public final class SpecialFx {
         aboutOthers(player, List.of(target), FxMoment.TORN_APART, way, foot ? 1 : 0, 0.0F, 0);
     }
 
+    /** Server. He winds up for a heavy special. @param clip the one that plays @param ticks until the blow begins */
+    public static void windsUp(ServerPlayer player, ResourceLocation clip, int ticks) {
+        ofItsClip(player, FxMoment.WINDS_UP, FxShape.NONE, clip, 0.0F, ticks);
+    }
+
+    /**
+     * Server. The blow of a special begins. Sent for a miss too: the air is torn all the same.
+     *
+     * @param lands how far the dust goes where he comes down after a leap, in blocks; 0 for none
+     */
+    public static void blowGoes(ServerPlayer player, ResourceLocation clip, FxShape shape, float lands) {
+        ofItsClip(player, FxMoment.BLOW_GOES, shape, clip, lands, 0);
+    }
+
+    private static void ofItsClip(ServerPlayer player, FxMoment moment, FxShape shape, ResourceLocation clip, float reach, int ticks) {
+        Vec3 ahead = Vec3.directionFromRotation(0.0F, player.getYRot());
+        send(player, new SpecialFxPayload(moment, shape, player.getId(), Optional.of(clip), 0, List.of(),
+            player.getX(), player.getY(), player.getZ(), (float) ahead.x, (float) ahead.y, (float) ahead.z, reach, 0.0F, 0.0F, 0.0F, ticks,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
     private static void aboutAnother(ServerPlayer player, Entity other, FxMoment moment, int ticks) {
         aboutOthers(player, List.of(other), moment, Vec3.ZERO, 0, 0.0F, ticks);
     }
@@ -356,13 +380,28 @@ public final class SpecialFx {
 
     /** "Tracking" = the players whose client knows this player, normally everyone who can see them. "AndSelf" adds the player. */
     private static void send(ServerPlayer player, SpecialFxPayload payload) {
-        lastSent = payload;
+        LAST_SENT.addFirst(payload);
+        if (LAST_SENT.size() > KEEPS) {
+            LAST_SENT.removeLast();
+        }
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, payload);
     }
 
     /** For tests. Null when nothing was sent since the game started. */
     @Nullable
     public static SpecialFxPayload lastSent() {
-        return lastSent;
+        return LAST_SENT.peekFirst();
+    }
+
+    /** For tests. What was sent after this one, the oldest first; everything that is kept when it is null or too long ago. */
+    public static List<SpecialFxPayload> sentSince(@Nullable SpecialFxPayload before) {
+        List<SpecialFxPayload> since = new ArrayList<>();
+        for (SpecialFxPayload sent : LAST_SENT) {
+            if (sent == before) {
+                break;
+            }
+            since.addFirst(sent);
+        }
+        return since;
     }
 }

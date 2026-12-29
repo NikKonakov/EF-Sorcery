@@ -243,6 +243,11 @@ final class Brush {
         inFours(corners).forEach(corner -> plain(corner, color));
     }
 
+    /** The same as a piece of the ground, which is dark by night. @param light of the place it is in, as the game packs it */
+    void flat(List<Vec3> corners, int color, int light) {
+        inFours(corners).forEach(corner -> corner(corner, EffectSheet.WHITE.left(), EffectSheet.WHITE.top(), color, light));
+    }
+
     /** The game wants four corners for each side: one with more is drawn as several, and one with three has its last one twice. */
     private static <T> List<T> inFours(List<T> corners) {
         List<T> fours = new ArrayList<>();

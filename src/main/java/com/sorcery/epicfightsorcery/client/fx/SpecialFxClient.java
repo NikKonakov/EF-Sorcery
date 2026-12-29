@@ -57,6 +57,9 @@ public final class SpecialFxClient {
     private static final Set<FxMoment> SPENDS_ENERGY = EnumSet.of(FxMoment.SKILL_BEGINS, FxMoment.THORNS, FxMoment.BROKE_FREE, FxMoment.QUICK_LEGS, FxMoment.BLOW_LED_AWAY,
         FxMoment.PIERCED, FxMoment.SHOT_TURNS_ROUND, FxMoment.CAME_BACK);
 
+    /** The dust runs so many blocks beyond the blocks that break. */
+    private static final double PRESSED_BEYOND = 0.6;
+
     public SpecialFxClient(IEventBus modEventBus) {
         SpecialFx.onClient(SpecialFxClient::draw);
         DefenseStep.onClient(DodgeCast::remember);
@@ -119,7 +122,14 @@ public final class SpecialFxClient {
         switch (payload.moment()) {
             case FOCUS_FILLED -> FilledForearms.at(level.getEntity(payload.playerId()), payload.strength(), payload.seed());
             case FLOOR_CRACKED -> cracksUnderAFoot(level, payload);
-            case FLOOR_BURSTS -> FlyingStones.at(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach(), payload.seed());
+            case FLOOR_BURSTS -> {
+                Vec3 inTheFloor = new Vec3(payload.x(), payload.y(), payload.z());
+                FlyingStones.at(level, inTheFloor, payload.reach(), payload.seed());
+                if (EffectSwitches.FLOOR_PRESS.isOn()) {
+                    // The packet names a place in the block that breaks, and the dust lies on it.
+                    PressedRing.at(level, new Vec3(inTheFloor.x, Math.floor(inTheFloor.y) + 1.0, inTheFloor.z), payload.reach() + PRESSED_BEYOND, payload.seed());
+                }
+            }
             case ENERGY_GATHERED -> Aura.gathers(payload.playerId());
             case FLASH_THROWS -> {
                 LivingEntity thrown = struck(level, payload);
@@ -193,7 +203,22 @@ public final class SpecialFxClient {
                 }
                 DebtSigns.of(debtor, struck(level, payload), payload.blow(), payload.strength(), payload.durationTicks());
             }
+            case WINDS_UP -> GatheringAir.at(level.getEntity(payload.playerId()), payload.actionId(), payload.durationTicks());
+            case BLOW_GOES -> blowGoes(level, payload);
         }
+    }
+
+    /** A special strikes: what it does to the air, and the dust of its leap. */
+    private static void blowGoes(ClientLevel level, SpecialFxPayload payload) {
+        Entity player = level.getEntity(payload.playerId());
+        switch (payload.shape()) {
+            case NONE -> {}
+            case LIMB -> TornAir.at(player, payload.actionId());
+            case BODY -> RushLines.at(player, payload.actionId());
+            case FLOOR -> Furrow.ofAFoot(level, player, payload.actionId(), payload.seed());
+            case WALL -> PushedAir.at(player);
+        }
+        LeapDust.at(level, player, payload.reach(), payload.seed());
     }
 
     /**

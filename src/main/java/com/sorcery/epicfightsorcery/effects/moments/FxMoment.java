@@ -75,5 +75,9 @@ public enum FxMoment {
     /** In the cursed jump the sole of one leg meets the air and throws him up. The blow is 0 for the right leg and 1 for the left. */
     AIR_PUSH,
     /** A blow goes through the first target, a tiny mob, who is taken out of the world right after it. The direction is that of the blow; the blow is 0 for a fist and 1 for a foot. */
-    TORN_APART
+    TORN_APART,
+    /** He winds up for a heavy special that can still be broken off. The action is its clip and the length is until the blow begins. */
+    WINDS_UP,
+    /** The blow of a special begins, whether it meets somebody or not. The action is its clip, the shape says what it does to the air, and the reach is that of the dust where he comes down after a leap, 0 for none. */
+    BLOW_GOES
 }
