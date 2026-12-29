@@ -11,9 +11,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -84,6 +88,21 @@ class WeaponSeriesClipsTest {
                 assertSame(picture("combat/" + before.clip(), before.ends()), picture("combat/" + clip, 0.0), before.clip() + " to " + clip);
             }
         }
+    }
+
+    /** The seconds above are compared with the clips; here with the game, which gives the next hit free at the time it was built with. */
+    @Test
+    void theNextHitMayBeginWhereTheListSays() throws IOException {
+        String code = Files.readString(Path.of("src/main/java/com/sorcery/epicfightsorcery/registry/SorceryWeaponHits.java"));
+        // A kick has two times: he stands at the first, and the next hit may begin at the second.
+        Matcher hit = Pattern.compile("biped/combat/(\\w+)\", clip -> next\\(clip, \\w+, (?:[0-9.]+F, )?([0-9.]+)F").matcher(code);
+        Map<String, Double> built = new TreeMap<>();
+        while (hit.find()) {
+            built.put(hit.group(1), Double.valueOf(hit.group(2)));
+        }
+        Map<String, Double> listed = new TreeMap<>();
+        SERIES.forEach(series -> series.subList(0, series.size() - 1).forEach(one -> listed.put(one.clip(), one.ends())));
+        assertEquals(listed, built);
     }
 
     @Test
