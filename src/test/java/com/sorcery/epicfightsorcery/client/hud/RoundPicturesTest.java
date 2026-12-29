@@ -18,8 +18,8 @@ import org.junit.jupiter.api.Test;
 class RoundPicturesTest {
 
     private static final DivergentFistRules.Tuning TUNING = new DivergentFistRules.Tuning(
-        BalanceProfile.BALANCED.defaults(), 1.0F, 0.8F,
-        new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 20, 3, 1.5F, 10, 30));
+        BalanceProfile.BALANCED.defaults(), 3.75F, 1.0F, 0.8F,
+        new StyleLadderRules.Tuning(2, 4, 4, 6, 0, 2, 20, 3, 1.5F, 10, 30));
     private static final List<Function<EnergyStatus, PixelGrid>> ALL =
         List.of(RoundPictures::fire, RoundPictures::fist, RoundPictures::arcs);
     /** A weapon takes the whole Focus with any charge: no marks, and "ready" says nothing. */
@@ -245,7 +245,7 @@ class RoundPicturesTest {
     @Test
     void theFistLightsUpOnlyWhenAPunchIsReady() {
         int middle = RoundPictures.RING_SIZE / 2;
-        int asleep = RoundPictures.fist(status(57.0F, 0.45F, fists(StyleStep.ECHO, 0.45F))).at(middle - 5, middle + 2);
+        int asleep = RoundPictures.fist(status(57.0F, 0.2F, fists(StyleStep.ECHO, 0.2F))).at(middle - 5, middle + 2);
         int ready = RoundPictures.fist(status(57.0F, 0.85F, fists(StyleStep.ECHO, 0.85F))).at(middle - 5, middle + 2);
         int full = RoundPictures.fist(status(57.0F, 1.0F, fists(StyleStep.ECHO, 1.0F))).at(middle - 5, middle + 2);
         assertNotEquals(asleep, ready);

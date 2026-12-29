@@ -13,15 +13,15 @@ import com.sorcery.epicfightsorcery.core.data.StyleStep;
  * energy: it hits the same target a moment after the fist and stuns it. The fist itself gets
  * nothing from the Focus: all of a fist's energy arrives with the second impact (a charged punch plus the impact dealt too much).
  * <p>
- * How much of the Focus a punch takes depends on the Sorcerer's step on the style ladder
- * ({@code core/data/StyleStep}; the ladder's own rules are in {@code combat/fist/StyleLadderRules}): a full
- * Focus holds one second impact at Lag, two at Echo, three at Rhythm and four at Mastery, and
- * a punch costs the matching share. Every Sorcerer starts at Lag, so every punch can carry
+ * A punch takes one cell of the Focus. How many cells a full Focus has depends on the Sorcerer's step on the style ladder
+ * ({@code core/data/StyleStep}; the ladder's own rules are in {@code combat/fist/StyleLadderRules}). Every cell is worth the
+ * same, one plain punch times the factor of the balance profile. Every Sorcerer starts at Lag, so every punch can carry
  * energy from the start.
  * <p>
  * A fist hit that carries no energy keeps the Focus: without extra damage on the fist, spending
- * it would burn it for nothing. A weapon hit is the charged hit of milestone M2, unchanged: it
- * spends the whole Focus for extra damage.
+ * it would burn it for nothing. A weapon hit is a charged hit: it takes a fixed number of cells and turns them into extra
+ * damage on the hit itself.
+ * <p>
  * The class has no Minecraft import and keeps no state, like {@code energy/focus/CeModel}: each method
  * takes numbers and returns numbers, so {@code DivergentFistRulesTest} can prove every rule
  * without starting the game. {@link DivergentFist} connects the rules to the game.
@@ -46,14 +46,15 @@ public final class DivergentFistRules {
      * builds one from the config ({@code SorceryConfig.divergentTuning()}), a unit test builds
      * one by hand.
      *
-     * @param profile      the numbers of the balance profile in use; its energy values give the
-     *                     damage of the second impact ({@link #energyDamage})
+     * @param profile      the numbers of the balance profile in use; they say what a cell is worth in plain punches
+     * @param plainPunch   {@code BalanceConfig.plainPunch()}: what one plain punch takes, before the fighting style
      * @param delaySeconds {@code divergent.impactDelaySeconds}: seconds between the fist landing and the second impact
      * @param stunSeconds  {@code divergent.impactStunSeconds}: seconds the second impact stuns its target
-     * @param ladder       the numbers of the style ladder: how many impacts a full Focus holds at each step
+     * @param ladder       the numbers of the style ladder: how many cells a full Focus has at each step
      */
     public record Tuning(
         BalanceProfile.Numbers profile,
+        float plainPunch,
         float delaySeconds,
         float stunSeconds,
         StyleLadderRules.Tuning ladder) {
@@ -99,14 +100,10 @@ public final class DivergentFistRules {
     /**
      * Decides what one melee hit of a Sorcerer does with the Focus.
      * <p>
-     * A weapon hit ({@code fist} false) spends everything that is in the Focus; the game asks through
-     * {@link #planWeaponHit}, which lets it do so only from an almost full one.
-     * A fist hit spends only when a second impact follows, and then the price of the step: 1
-     * divided by the impacts a full Focus holds there. With less in the Focus than that, with
+     * A weapon hit ({@code fist} false) is {@link #planWeaponHit}.
+     * A fist hit spends only when a second impact follows, and then one cell. With less in the Focus than that, with
      * no target the impact could follow, and for a second mob hit by the same swing, the fist
-     * takes nothing and the Focus stays as it is. Lag is the one exception to "the price or
-     * nothing": it fires from an almost full Focus and takes what is there
-     * ({@code StyleLadderRules.focusNeeded}).
+     * takes nothing and the Focus stays as it is.
      *
      * @param step          the Sorcerer's step on the style ladder
      * @param focus         the Focus at the moment of the hit, 0 to 1
@@ -117,36 +114,34 @@ public final class DivergentFistRules {
      */
     public static Plan planHit(StyleStep step, float focus, boolean fist, boolean hasTarget, boolean firedThisSwing,
                                Tuning tuning) {
+        if (!fist) {
+            return planWeaponHit(step, focus, firedThisSwing, tuning);
+        }
+        return plan(Verdict.FIRES, focusNeeded(step, tuning), focus, hasTarget, firedThisSwing);
+    }
+
+    /** The one answer to "is there enough, and what is left": {@code fires} is the verdict when the price is paid. */
+    private static Plan plan(Verdict fires, float price, float focus, boolean hasTarget, boolean isPaidAlready) {
         float held = clamp01(focus);
         if (!(held > 0.0F)) {
             return new Plan(Verdict.EMPTY_FOCUS, 0.0F, 0.0F, 0.0F);
         }
-        if (firedThisSwing) {
+        if (isPaidAlready) {
             return new Plan(Verdict.ALREADY_FIRED, 0.0F, held, 0.0F);
-        }
-        if (!fist) {
-            return new Plan(Verdict.NOT_A_FIST, held, 0.0F, 0.0F);
         }
         if (!hasTarget) {
             return new Plan(Verdict.NO_TARGET, 0.0F, held, 0.0F);
         }
-
-        float needed = focusNeeded(step, tuning);
-        if (held + ROUNDING < needed) {
-            return new Plan(Verdict.FOCUS_TOO_LOW, 0.0F, held, needed);
+        if (held + ROUNDING < price) {
+            return new Plan(Verdict.FOCUS_TOO_LOW, 0.0F, held, price);
         }
-        float price = StyleLadderRules.share(step, tuning.ladder());
         float left = held - price;
-        if (left < ROUNDING) {
-            // The last impact of this Focus, or Lag's one impact from an almost full Focus:
-            // everything that is there goes in.
-            return new Plan(Verdict.FIRES, held, 0.0F, needed);
-        }
-        return new Plan(Verdict.FIRES, price, left, needed);
+        // The last cell takes the crumbs of the rounding with it.
+        return left < ROUNDING ? new Plan(fires, held, 0.0F, price) : new Plan(fires, price, left, price);
     }
 
     /**
-     * The same for a fist in the Zone, where a strengthened attack costs nothing: it is worth the price of the step, also with an empty
+     * The same for a fist in the Zone, where a strengthened attack costs nothing: it is worth one cell, also with an empty
      * Focus, and the Focus stays as it is.
      */
     public static Plan planFreeHit(StyleStep step, float focus, boolean hasTarget, boolean firedThisSwing, Tuning tuning) {
@@ -154,75 +149,44 @@ public final class DivergentFistRules {
         if (firedThisSwing) {
             return new Plan(Verdict.ALREADY_FIRED, 0.0F, held, 0.0F);
         }
-        return hasTarget ? new Plan(Verdict.FIRES, StyleLadderRules.share(step, tuning.ladder()), held, 0.0F)
+        return hasTarget ? new Plan(Verdict.FIRES, focusNeeded(step, tuning), held, 0.0F)
             : new Plan(Verdict.NO_TARGET, 0.0F, held, 0.0F);
     }
 
     /**
-     * A hit with a weapon. It takes the whole Focus and turns it into
-     * damage on the hit itself ({@code energy/focus/CeModel.chargedHit}). An almost full Focus is enough, the same as for
-     * Lag's punch; with less nothing is taken, never "a bit".
+     * A hit with a weapon. It takes {@code steps.weaponHitCells} and turns them into
+     * damage on the hit itself ({@code energy/focus/CeModel.chargedHit}), which is worth the same at every step.
+     * With less in the Focus nothing is taken, never "a bit"; what is there on top stays.
      * <p>
      * Whether the hit asks for energy at all, the energy key, is decided before this is called
      * ({@code energy/focus/FocusCharge}).
      *
-     * @return the verdict {@code NOT_A_FIST} with the whole Focus spent when the hit takes it
+     * @return the verdict {@code NOT_A_FIST} with the price spent when the hit takes it
      */
-    public static Plan planWeaponHit(float focus, boolean firedThisSwing, Tuning tuning) {
-        float held = clamp01(focus);
-        float needed = weaponFocusNeeded(tuning);
-        if (held > 0.0F && !firedThisSwing && held + ROUNDING < needed) {
-            return new Plan(Verdict.FOCUS_TOO_LOW, 0.0F, held, needed);
-        }
-        return planHit(StyleStep.LAG, focus, false, true, firedThisSwing, tuning);
+    public static Plan planWeaponHit(StyleStep step, float focus, boolean firedThisSwing, Tuning tuning) {
+        return plan(Verdict.NOT_A_FIST, weaponFocusNeeded(step, tuning), focus, true, firedThisSwing);
     }
 
-    /** How much must be in the Focus for a weapon hit to take it, 0 to 1: what Lag's punch needs. */
-    public static float weaponFocusNeeded(Tuning tuning) {
-        return focusNeeded(StyleStep.LAG, tuning);
+    /** The share of the bar a weapon hit with energy takes at a step, 0 to 1. */
+    public static float weaponFocusNeeded(StyleStep step, Tuning tuning) {
+        return StyleLadderRules.price(step, tuning.ladder().weaponHitCells(), tuning.ladder());
     }
 
     /**
-     * The same for a special move of a fighting style (build plan, block 3) that carries energy; which one does is
-     * decided before ({@code combat/special/SpecialCharge}: from Mastery on). It sends one impact like a punch. Should the
-     * config let specials carry energy earlier: at Lag and Echo it takes the same share a punch takes; from Rhythm on it takes
-     * everything that is in the Focus, so that all of it arrives in one blow.
+     * The same for a special move of a fighting style that carries energy; which one does, and for how many cells, is
+     * decided before ({@code combat/special/SpecialCharge}, the price of its new part on {@code combat/special/SpecialCard}).
      *
+     * @param price    the share of the bar the move takes ({@link StyleLadderRules#price})
      * @param mayCarry false when this special has sent its impact already, and for a shock wave:
      *                 only the enemy the move was meant for gets the energy
      */
-    public static Plan planSpecial(StyleStep step, float focus, boolean hasTarget, boolean mayCarry, Tuning tuning) {
-        Plan asPunch = planHit(step, focus, true, hasTarget, !mayCarry, tuning);
-        if (!asPunch.fires() || !step.isAtLeast(StyleStep.RHYTHM)) {
-            return asPunch;
-        }
-        return new Plan(Verdict.FIRES, clamp01(focus), 0.0F, asPunch.focusNeeded());
+    public static Plan planSpecial(float price, float focus, boolean hasTarget, boolean mayCarry) {
+        return plan(Verdict.FIRES, clamp01(price), focus, hasTarget, !mayCarry);
     }
 
-    /**
-     * The same for a leap of the Trickster's chase ({@code combat/special/ChaseRules}). It takes a fixed part of a
-     * full Focus at every step, or what is there when less is left.
-     *
-     * @param part 0 to 1
-     */
-    public static Plan planPart(float part, float focus, boolean hasTarget, boolean mayCarry) {
-        float held = clamp01(focus);
-        if (!(held > 0.0F)) {
-            return new Plan(Verdict.EMPTY_FOCUS, 0.0F, 0.0F, 0.0F);
-        }
-        if (!mayCarry) {
-            return new Plan(Verdict.ALREADY_FIRED, 0.0F, held, 0.0F);
-        }
-        if (!hasTarget) {
-            return new Plan(Verdict.NO_TARGET, 0.0F, held, 0.0F);
-        }
-        float left = held - clamp01(part);
-        return left < ROUNDING ? new Plan(Verdict.FIRES, held, 0.0F, 0.0F) : new Plan(Verdict.FIRES, held - left, left, 0.0F);
-    }
-
-    /** How much must be in the Focus for a punch to carry energy at a step, 0 to 1. */
+    /** The share of the bar one punch with energy takes at a step: one cell. */
     public static float focusNeeded(StyleStep step, Tuning tuning) {
-        return clamp01(StyleLadderRules.focusNeeded(step, tuning.ladder()));
+        return clamp01(StyleLadderRules.punch(step, tuning.ladder()));
     }
 
     // =====================================================================
@@ -248,29 +212,26 @@ public final class DivergentFistRules {
     }
 
     /**
-     * The energy damage one full Focus is worth at a step, from the balance profile in use:
-     * the second impacts of that Focus deal it together, before armor and the fighting style.
-     */
-    public static float energyDamage(StyleStep step, Tuning tuning) {
-        if (step == null || tuning.profile() == null) {
-            return 0.0F;
-        }
-        // The profile counts the steps from 1. Black Flash is worth what Mastery is: its own energy comes with the blow itself.
-        return atLeastZero(tuning.profile().energyOfStep(Math.min(step.place(), StyleStep.MASTERY.place()) + 1));
-    }
-
-    /**
-     * The damage of one second impact:
-     * <pre>energy damage of the step x share of the Focus the punch spent x armor strength</pre>
-     * So the energy of a full Focus is the same whether it lands as one impact or as several,
-     * and a higher step is worth more per Focus. The fighting style's multiplier is applied
-     * by the caller. Armor weakens the impact by the armor rule of step 2.1.
+     * The damage of the energy in so many cells, before armor and the fighting style:
+     * <pre>cells x a plain punch x secondImpactPunchFactor x armor strength</pre>
+     * A cell is worth the same at every step, so a hit with energy is always "the punch and as much again". The fighting
+     * style's multiplier is applied by the caller. The Sorcerer's own armor weakens it by the armor rule of {@code CeModel}.
      *
-     * @param focusSpent the share of the Focus the fist hit took, 0 to 1
+     * @param focusSpent the share of the bar the hit took, 0 to 1
      * @param strength   {@code CeModel.armorStrength} of the Sorcerer, 0 to 1
      */
     public static float impactDamage(StyleStep step, float focusSpent, float strength, Tuning tuning) {
-        return energyDamage(step, tuning) * clamp01(focusSpent) * clamp01(strength);
+        return tuning.profile() == null ? 0.0F : energyOf(step, focusSpent, tuning.profile().secondImpactPunchFactor(), strength, tuning);
+    }
+
+    /** The same for a timed hit, whose energy comes with the fist: the cell is worth {@code timedHitEnergyFactor} there. */
+    public static float timedHitDamage(StyleStep step, float focusSpent, float strength, Tuning tuning) {
+        return tuning.profile() == null ? 0.0F : energyOf(step, focusSpent, tuning.profile().timedHitEnergyFactor(), strength, tuning);
+    }
+
+    private static float energyOf(StyleStep step, float focusSpent, float factor, float strength, Tuning tuning) {
+        return step == null ? 0.0F : StyleLadderRules.cellsOf(step, focusSpent, tuning.ladder()) * atLeastZero(tuning.plainPunch())
+            * atLeastZero(factor) * clamp01(strength);
     }
 
     /**

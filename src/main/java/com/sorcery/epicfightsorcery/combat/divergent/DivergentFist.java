@@ -57,7 +57,7 @@ import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 /**
  * Divergent Fist in the running game (roadmap steps 3.2 and 3.3; build plan blocks 1 and 2):
  * a moment after a Sorcerer's fist lands, a second impact of cursed energy hits the same target
- * and stuns it. How many such impacts one full Focus holds is the Sorcerer's step on the style
+ * and stuns it. How many cells the Focus has, and so how many such impacts, is the Sorcerer's step on the style
  * ladder ({@code combat/fist/StyleLadder}).
  * <p>
  * This class only connects, like {@code energy/focus/FocusCharge}: every number and every yes or no
@@ -201,11 +201,9 @@ public final class DivergentFist {
         // The step and how far the next one is are in the group "Style ladder" (combat/fist/StyleLadder).
         StyleStep step = data.getStyleStep();
         panel.section("Divergent Fist")
-            // What the second impacts of one full Focus deal together at this step, before armor
-            // and the fighting style; it changes with the balance profile.
-            .row("Energy of a full Focus", oneDecimal(DivergentFistRules.energyDamage(step, tuning))
+            // Before armor and the fighting style; it changes with the balance profile.
+            .row("Energy of one cell", oneDecimal(DivergentFistRules.impactDamage(step, StyleLadderRules.punch(step, tuning.ladder()), 1.0F, tuning))
                 + " damage (" + SorceryConfig.BALANCE.profile().id() + ")")
-            .row("Price of a punch", percent(StyleLadderRules.share(step, tuning.ladder())) + "% of the Focus")
             .fightRow("Impacts on their way", onTheirWay)
             .fightRow("Last impact", last);
     }
@@ -241,35 +239,34 @@ public final class DivergentFist {
 
         // Every Sorcerer has the first step, so every charged punch on a mob carries energy.
         StyleStep step = data.getStyleStep();
-        // A special move that carries energy takes its Focus once, whatever it hits, and all of it. A leap
-        // of the Trickster's chase takes a part of its own.
+        // A special move that carries energy takes its cells once, whatever it hits.
         boolean special = fist && SpecialBlows.isStriking(player);
-        float part = special ? SpecialBlows.focusPart(player) : 0.0F;
         DivergentFistRules.Plan plan;
-        if (part > 0.0F) {
-            plan = DivergentFistRules.planPart(part, focus, hasTarget, SpecialBlows.mayCarryFocus(player, target));
-        } else if (special) {
-            plan = DivergentFistRules.planSpecial(step, focus, hasTarget, SpecialBlows.mayCarryFocus(player, target), tuning);
+        if (special) {
+            // Asked before the price: a new part that is of no use against him steps back here, and what is left costs one cell.
+            boolean mayCarryIt = SpecialBlows.mayCarryFocus(player, target);
+            plan = DivergentFistRules.planSpecial(SpecialBlows.price(player), focus, hasTarget, mayCarryIt);
         } else if (fist) {
             plan = planFist(player, step, focus, hasTarget, firedThisSwing, tuning);
         } else {
-            // The whole bar, and only from an almost full one (the new rules of the Focus).
-            plan = DivergentFistRules.planWeaponHit(focus, firedThisSwing, tuning);
+            // The cells of a weapon hit; what the Focus holds beyond them stays.
+            plan = DivergentFistRules.planWeaponHit(step, focus, firedThisSwing, tuning);
         }
         if (plan.fires()) {
             if (special) {
                 SpecialBlows.focusSpent(player);
             }
-            ARMED.put(player, new Armed(target, now, step, plan.focusSpent() / SpecialBlows.timesTheUsualPrice(player), plan.focusLeft(), Math.max(0.0F, focus - plan.focusLeft())));
+            float worth = special ? SpecialBlows.worth(player, plan.focusSpent()) : plan.focusSpent();
+            ARMED.put(player, new Armed(target, now, step, worth, plan.focusLeft(), Math.max(0.0F, focus - plan.focusLeft())));
             FIRED.done(player);
         } else {
             String why = DivergentFistText.notFired(plan, step, focus);
             if (!fist && plan.verdict() == DivergentFistRules.Verdict.FOCUS_TOO_LOW) {
-                FightLog.note(player, "The weapon took nothing from the Focus: it holds " + percent(focus) + "%, a weapon needs "
-                    + percent(plan.focusNeeded()) + "%.");
+                FightLog.note(player, "The weapon took nothing from the Focus: it holds " + FocusCharge.inCells(player, focus) + ", a weapon needs "
+                    + FocusCharge.inCells(player, plan.focusNeeded()) + ".");
             } else if (plan.verdict() == DivergentFistRules.Verdict.FOCUS_TOO_LOW) {
                 // The one "did not fire" a tester wonders about: the hit was charged, and still nothing came.
-                FightLog.add(player, FightLogText.techniqueFocusTooLow(focus, plan.focusNeeded()), why);
+                FightLog.add(player, FightLogText.techniqueFocusTooLow(FocusCharge.inCells(player, focus), FocusCharge.inCells(player, plan.focusNeeded())), why);
             } else {
                 // The others are true of nearly every hit (an empty Focus, a sword): the file is enough.
                 FightLog.note(player, why);
@@ -352,7 +349,7 @@ public final class DivergentFist {
         int delay = DivergentFistRules.delayTicks(SorceryConfig.divergentTuning());
         WAITING.computeIfAbsent(player, key -> new DelayedQueue<>())
             .add(new Pending(target, armed.step(), armed.focusSpent(), armed.paid(), now), now + delay);
-        FightLog.add(player, FightLogText.techniqueFires(armed.paid(), delay),
+        FightLog.add(player, FightLogText.techniqueFires(FocusCharge.inCells(player, armed.paid()), delay),
             DivergentFistText.armed(armed.step(), armed.paid(), armed.focusLeft(), delay));
     }
 
@@ -367,7 +364,7 @@ public final class DivergentFist {
         long now = player.level().getGameTime();
         WAITING.computeIfAbsent(player, key -> new DelayedQueue<>())
             .add(new Pending(target, SorceryPlayers.get(player).getStyleStep(), energy, energy, now), now + ticks);
-        FightLog.add(player, FightLogText.techniqueFires(energy, ticks), "A strengthened special sends it at " + target.getName().getString() + ".");
+        FightLog.add(player, FightLogText.techniqueFires(FocusCharge.inCells(player, energy), ticks), "A strengthened special sends it at " + target.getName().getString() + ".");
     }
 
     // =====================================================================
@@ -578,7 +575,7 @@ public final class DivergentFist {
     /**
      * The timed hit of Mastery ({@link TimedHit}): the energy of the punch that touched {@code target} at
      * {@code punchedAt} lands now. If that punch carried energy, its second impact is taken off the waiting list
-     * and comes at once. If it was a plain punch, it takes its share of the Focus now.
+     * and comes at once. If it was a plain punch, it takes its cell of the Focus now.
      * <p>
      * Whoever calls this has checked that both are alive: an impact that finds nobody is lost with its Focus.
      *
@@ -638,10 +635,7 @@ public final class DivergentFist {
         float strength = CeModel.armorStrength(player.getArmorValue(), SorceryConfig.ceTuning());
         // The fighting style of the bare hands scales the impact (config section "style"); the default style does not.
         float damage = FightingStyleEffects.impactDamage(player,
-            DivergentFistRules.impactDamage(step, focusSpent, strength, tuning));
-        if (timed) {
-            damage = TimedHitRules.damage(damage, SorceryConfig.TIMED_HIT.tuning());
-        }
+            timed ? DivergentFistRules.timedHitDamage(step, focusSpent, strength, tuning) : DivergentFistRules.impactDamage(step, focusSpent, strength, tuning));
         damage += (float) more.getAsDouble();
         // Asked before the damage: a mob that is dead a moment later is no longer "being fought".
         FightVerdict fight = CombatTracker.verdict(player, target);
@@ -679,10 +673,11 @@ public final class DivergentFist {
         // The timed hit gives the stun up for its damage: he hurts the enemy more and lets him strike back.
         boolean stunned = !timed && !targetHeld && DivergentFistRules.impactStuns(landed, killed, targetDown) && stun(target, tuning.stunSeconds());
         if (landed) {
+            float cells = StyleLadderRules.cellsOf(step, focusSpent, tuning.ladder());
             // Through the level and not target.playSound: that one leaves out a player who is the target himself.
-            target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlowSounds.secondImpact(focusSpent),
+            target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlowSounds.secondImpact(cells),
                 target.getSoundSource(), 1.0F, 1.0F);
-            if (afterAFist && !timed && BlowSounds.isTheShortSecondImpact(focusSpent)) {
+            if (afterAFist && !timed && BlowSounds.isTheShortSecondImpact(cells)) {
                 // A second later nobody remembers the key: the bowl says that this crack is the Focus. A timed hit is known by its freeze.
                 target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlowSounds.focusArrives(), target.getSoundSource(), 1.0F, 1.0F);
             }

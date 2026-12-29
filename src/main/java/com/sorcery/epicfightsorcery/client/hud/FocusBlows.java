@@ -12,9 +12,8 @@ import com.sorcery.epicfightsorcery.energy.focus.WeaponTuning;
  * What the blows of a Sorcerer would do with the Focus as it is now, for the energy display. It
  * asks the same rules the server uses for a real hit.
  *
- * @param parts      the equal parts of a full Focus; a bare fist spends one of them per punch
- * @param firesFrom  how full the Focus has to be for the first blow, 0 to 1. It is below 1 at Lag,
- *                   although the punch then takes everything
+ * @param parts      the cells of a full Focus: 2 to 8, by the step and the balance profile
+ * @param firesFrom  how full the Focus has to be for the first blow, 0 to 1
  * @param ready      how many blows the Focus pays for right now
  * @param next       what the next blow takes, or null while none is ready
  * @param damage     what the Focus adds to the next blow; while none is ready, what it adds as soon as there is
@@ -39,8 +38,8 @@ public record FocusBlows(int parts, float firesFrom, int ready, Share next, floa
     /**
      * Bare hands: Divergent Fist at a step of the style ladder.
      * <p>
-     * What is shown is the punch at every step. From Mastery on a special move with energy takes more, mostly
-     * the whole Focus, and hits harder for it; the display promises only the ordinary blow.
+     * What is shown is the punch, which takes one cell at every step. From Mastery on a special move with energy takes
+     * up to four, and hits harder for it; the display promises only the ordinary blow.
      *
      * @param focus     the Focus now, 0 to 1
      * @param strength  {@code CeModel.armorStrength} of the player
@@ -48,7 +47,7 @@ public record FocusBlows(int parts, float firesFrom, int ready, Share next, floa
      */
     public static FocusBlows ofFists(StyleStep step, float focus, float strength, FightingStyleRules.Modifiers modifiers,
                                      DivergentFistRules.Tuning tuning) {
-        int parts = StyleLadderRules.impacts(step, tuning.ladder());
+        int parts = StyleLadderRules.cells(step, tuning.ladder());
         float firesFrom = DivergentFistRules.focusNeeded(step, tuning);
         DivergentFistRules.Plan punch = DivergentFistRules.planHit(step, focus, true, true, false, tuning);
         // The number is there also while the Focus is too low: then it is that of the least Focus that fires.
@@ -71,20 +70,28 @@ public record FocusBlows(int parts, float firesFrom, int ready, Share next, floa
     }
 
     /**
-     * A weapon: the next hit with the energy key takes the whole Focus and hits harder for it. An almost full
-     * Focus is enough, as for Lag's punch; below that nothing is ready.
+     * A weapon: the next hit with the energy key takes its cells ({@code steps.weaponHitCells}) and hits harder for them. The others stay.
      *
      * @param carrier what {@code FocusCharge.carrierOf} says about the weapon
      */
-    public static FocusBlows ofWeapon(float focus, float strength, CeModel.Carrier carrier,
+    public static FocusBlows ofWeapon(StyleStep step, float focus, float strength, CeModel.Carrier carrier,
                                       CeTuning tuning, WeaponTuning weapon, DivergentFistRules.Tuning fists) {
-        float firesFrom = DivergentFistRules.weaponFocusNeeded(fists);
-        float spent = DivergentFistRules.planWeaponHit(Math.max(focus, firesFrom), false, fists).focusSpent();
-        float damage = CeModel.chargedHit(spent, strength, carrier, tuning, weapon).extraDamage();
-        if (!(DivergentFistRules.planWeaponHit(focus, false, fists).focusSpent() > 0.0F)) {
-            return new FocusBlows(1, firesFrom, 0, null, damage);
+        int parts = StyleLadderRules.cells(step, fists.ladder());
+        float firesFrom = DivergentFistRules.weaponFocusNeeded(step, fists);
+        // The bonus of a charged hit does not grow with the magazine: it is worth the same at every step.
+        float damage = CeModel.chargedHit(1.0F, strength, carrier, tuning, weapon).extraDamage();
+        int ready = 0;
+        // Asked by what is paid: a weapon sends no second impact, so its plan never says "fires".
+        for (DivergentFistRules.Plan hit = DivergentFistRules.planWeaponHit(step, focus, false, fists); hit.focusSpent() > 0.0F && ready < parts;
+                hit = DivergentFistRules.planWeaponHit(step, hit.focusLeft(), false, fists)) {
+            ready++;
         }
-        return new FocusBlows(1, firesFrom, 1, new Share(0.0F, Math.min(1.0F, focus)), damage);
+        if (ready == 0) {
+            return new FocusBlows(parts, firesFrom, 0, null, damage);
+        }
+        // The topmost cells that are full: after the hit exactly these are empty.
+        float full = (float) Math.floor((focus + ROUNDING) * parts) / parts;
+        return new FocusBlows(parts, firesFrom, ready, new Share(Math.max(0.0F, full - firesFrom), full), damage);
     }
 
     /**

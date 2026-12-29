@@ -92,7 +92,6 @@ public final class SpecialConfig {
     // The Trickster's chase. Read them through chaseLimits and chaseCatchUp.
     private final ModConfigSpec.IntValue chaseLeaps;
     private final ModConfigSpec.IntValue chaseLeapsUncharged;
-    private final ModConfigSpec.DoubleValue chaseFocusShare;
     private final ModConfigSpec.DoubleValue chasePauseSeconds;
     private final ModConfigSpec.DoubleValue chaseCatchUp;
     private final ModConfigSpec.BooleanValue chaseSteered;
@@ -328,17 +327,13 @@ public final class SpecialConfig {
             "down, and never the same way twice in a row. How soon the same leap may come again: special.cooldown.").push("chase");
         chaseLeaps = file.track(builder
             .comment("Leaps in one chase when each of them is paid: special.energyFrom is reached, the energy key is on and the Focus holds",
-                "focusShare when the leap begins.",
+                "the cell for it when the leap begins.",
                 "The last of them lays the enemy down, the others leave him standing.")
             .defineInRange("leaps", 3, 1, 10));
         chaseLeapsUncharged = file.track(builder
             .comment("How many of them are plain: they need neither the energy key nor the Focus, and take nothing.",
                 "Before the step special.energyFrom these are all he has. An ordinary hit that lands opens them anew.")
             .defineInRange("leapsUncharged", 1, 0, 10));
-        chaseFocusShare = file.track(builder
-            .comment("The part of a full Focus a paid leap takes when it lands. A leap that began with less than this in the Focus, without the",
-                "energy key or before the step special.energyFrom is plain.")
-            .defineInRange("focusShare", 1.0 / 3.0, 0.01, 1.0));
         chasePauseSeconds = file.track(builder
             .comment("A chase is forgotten after this many seconds without a landed hit. When it is over (its last leap, a miss,",
                 "a blow you take), the next ordinary hit that lands begins a new one. A leap without a hit before it (out of a run)",
@@ -453,7 +448,7 @@ public final class SpecialConfig {
     /** The numbers of the Trickster's chase, for {@link ChaseRules}. */
     public ChaseRules.Limits chaseLimits() {
         return new ChaseRules.Limits(chaseLeaps.get(), chaseLeapsUncharged.get(),
-            chaseFocusShare.get().floatValue(), (int) Math.round(chasePauseSeconds.get() * 20.0),
+            (int) Math.round(chasePauseSeconds.get() * 20.0),
             chaseSteered.get());
     }
 

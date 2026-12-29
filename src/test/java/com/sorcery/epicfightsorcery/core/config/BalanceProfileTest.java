@@ -25,34 +25,22 @@ class BalanceProfileTest {
     @Test
     void theDefaultNumbersAreTheOnesOfThePlan() {
         BalanceProfile.Numbers balanced = BalanceProfile.BALANCED.defaults();
-        assertEquals(6.0F, balanced.energyLag());
-        // The author asked for a little more than 8 after his first test.
-        assertEquals(9.0F, balanced.energyEcho());
-        assertEquals(10.0F, balanced.energyRhythm());
-        assertEquals(12.0F, balanced.energyMastery());
+        assertEquals(1.0F, balanced.secondImpactPunchFactor());
+        assertEquals(1.75F, balanced.timedHitEnergyFactor());
+        assertEquals(0, balanced.extraFocusCells());
+        assertEquals(1.0F, balanced.focusGainFactor());
         assertEquals(0.5F, balanced.ceGainOnHitDealt());
         assertEquals(0.25F, balanced.ceGainOnHitTaken());
 
         BalanceProfile.Numbers canon = BalanceProfile.CANON.defaults();
-        assertEquals(10.0F, canon.energyLag());
-        assertEquals(14.0F, canon.energyEcho());
-        assertEquals(18.0F, canon.energyRhythm());
-        assertEquals(22.0F, canon.energyMastery());
+        assertEquals(1.25F, canon.secondImpactPunchFactor());
+        assertEquals(2.0F, canon.timedHitEnergyFactor());
+        assertEquals(2, canon.extraFocusCells());
+        assertEquals(1.65F, canon.focusGainFactor());
         assertEquals(1.0F, canon.ceGainOnHitDealt());
         assertEquals(0.5F, canon.ceGainOnHitTaken());
     }
 
-    @Test
-    void aStepCountedFromOneGivesItsEnergy() {
-        BalanceProfile.Numbers balanced = BalanceProfile.BALANCED.defaults();
-        assertEquals(6.0F, balanced.energyOfStep(1));
-        assertEquals(9.0F, balanced.energyOfStep(2));
-        assertEquals(10.0F, balanced.energyOfStep(3));
-        assertEquals(12.0F, balanced.energyOfStep(4));
-        // Out of range gives the nearest step instead of 0 or a crash.
-        assertEquals(6.0F, balanced.energyOfStep(0));
-        assertEquals(12.0F, balanced.energyOfStep(9));
-    }
 
     @Test
     void inEveryProfileBeingHitGivesLessCursedEnergyThanHitting() {
@@ -64,12 +52,11 @@ class BalanceProfileTest {
     }
 
     @Test
-    void inEveryProfileALaterStepCarriesMoreEnergy() {
+    void inEveryProfileATimedHitIsWorthMoreThanASecondImpact() {
+        // Both cost one cell. The one that asks for the right moment must pay more.
         for (BalanceProfile profile : BalanceProfile.values()) {
             BalanceProfile.Numbers numbers = profile.defaults();
-            for (int step = 1; step < 4; step++) {
-                assertTrue(numbers.energyOfStep(step) < numbers.energyOfStep(step + 1), profile.id() + ", step " + step);
-            }
+            assertTrue(numbers.timedHitEnergyFactor() > numbers.secondImpactPunchFactor(), profile.id());
         }
     }
 
@@ -83,12 +70,13 @@ class BalanceProfileTest {
 
     @Test
     void theOneLineOfAProfileSaysItsNumbersAsThePlanWritesThem() {
-        assertEquals("balanced: the second impacts of one full Focus deal 6 damage at Lag, 9 at Echo, 10 at Rhythm and 12 at Mastery. "
+        assertEquals("balanced: a cell of the Focus is worth 1 times a punch, 1.75 times in a timed hit. "
+                + "The Focus has the cells of the step and fills at 1 times the usual speed. "
                 + "A hit gives back 0.5 cursed energy per point of damage dealt "
                 + "and 0.25 per point taken.",
             BalanceProfile.describe(BalanceProfile.BALANCED, BalanceProfile.BALANCED.defaults()));
         // The numbers of the running config are shown, not the defaults.
-        assertTrue(BalanceProfile.describe(BalanceProfile.CANON, new BalanceProfile.Numbers(11.5F, 14, 18, 22, 1, 0.5F))
-            .startsWith("canon: the second impacts of one full Focus deal 11.5 damage at Lag, 14 at Echo"));
+        assertTrue(BalanceProfile.describe(BalanceProfile.CANON, new BalanceProfile.Numbers(1.5F, 3, 1, 1, 1, 0.5F))
+            .startsWith("canon: a cell of the Focus is worth 1.5 times a punch, 3 times in a timed hit. The Focus has 1 cells more"));
     }
 }

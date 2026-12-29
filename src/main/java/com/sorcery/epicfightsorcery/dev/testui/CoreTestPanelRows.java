@@ -16,6 +16,7 @@ import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.energy.focus.CeModel;
 import com.sorcery.epicfightsorcery.energy.focus.CeTuning;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
+import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.energy.focus.HitReport;
 import com.sorcery.epicfightsorcery.progress.awakening.Reinforcement;
 import java.util.ArrayList;
@@ -119,6 +120,8 @@ final class CoreTestPanelRows {
         };
         panel.section("Focus")
             .fightRow("Focus", percent(data.getFocus()))
+            .fightRow("Focus cells", oneDecimal(StyleLadderRules.cellsOf(data.getStyleStep(), data.getFocus(), SorceryConfig.DIVERGENT.styleLadderTuning()))
+                + " of " + StyleLadderRules.cells(data.getStyleStep(), SorceryConfig.DIVERGENT.styleLadderTuning()))
             .fightRow("Focus holds for", focusHold(player, data))
             // Decides what a blow with energy does: a fist sends a second impact, a weapon hits harder itself.
             .row("The hand counts as", hand)

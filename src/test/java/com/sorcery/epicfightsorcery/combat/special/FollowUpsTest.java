@@ -215,7 +215,7 @@ class FollowUpsTest {
     @Test
     void theHitOfAnotherStyleReplacesAnOpenLeap() {
         ChaseState state = new ChaseState();
-        state.hitLanded(Opening.COMBO, false, 1000L, new ChaseRules.Limits(3, 1, 0.33F, 40, true));
+        state.hitLanded(Opening.COMBO, false, 1000L, new ChaseRules.Limits(3, 1, 40, true));
         state.hitOpens(FightingStyle.STEP_IN, Opening.SPRINT);
         assertFalse(state.isWayOpen());
     }

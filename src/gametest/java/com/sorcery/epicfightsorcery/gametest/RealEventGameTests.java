@@ -187,11 +187,11 @@ public final class RealEventGameTests {
         data.awaken();
         FocusGain.forget(player);
         Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, MIDDLE);
-        float piece = SorceryConfig.ENERGY.focusGainTuning().blow();
-        // Half a Focus is below what Lag needs, also with the piece on top: the punch sends no energy and stays a plain blow.
-        float half = 0.5F;
+        float piece = TestPlayers.cells(player, SorceryConfig.ENERGY.focusGainTuning().blow());
+        // Less than the one cell a punch takes, also with the piece on top: the punch sends no energy and stays a plain blow.
+        float half = 0.3F;
         helper.assertTrue(DivergentFistRules.focusNeeded(StyleStep.LAG, SorceryConfig.divergentTuning()) > half + piece,
-            "half a Focus fires Divergent Fist at Lag, so this test cannot see a plain punch");
+            "so little Focus fires Divergent Fist at Lag, so this test cannot see a plain punch");
 
         data.setFocus(half);
         TestPlayers.forgetReceived(player);
@@ -202,12 +202,12 @@ public final class RealEventGameTests {
                 .anyMatch(told -> Math.abs(told.gain() - piece) < SMALL && !told.doubled()),
             "the player's game was not told about the piece the punch gave");
 
-        // Two ticks later, so that it is a new blow. A full Focus: at Lag the punch sends all of it.
+        // Two ticks later, so that it is a new blow. Exactly the cell a punch sends.
         int impactOver = DivergentFistRules.delayTicks(SorceryConfig.divergentTuning()) + 5;
         helper.runAfterDelay(2, () -> {
-            data.setFocus(1.0F);
-            helper.assertTrue(damageDealt(husk, () -> punch(player, husk)) > 0.0F, "a punch with a full Focus did no damage");
-            helper.assertTrue(data.getFocus() == 0.0F, "a punch that sent the whole Focus left " + data.getFocus());
+            data.setFocus(TestPlayers.cells(player, 1.0F));
+            helper.assertTrue(damageDealt(husk, () -> punch(player, husk)) > 0.0F, "a punch with a cell of Focus did no damage");
+            helper.assertTrue(data.getFocus() == 0.0F, "a punch that sent the only cell left " + data.getFocus());
             float healthAfterThePunch = husk.getHealth();
             helper.runAfterDelay(impactOver, () -> {
                 helper.assertTrue(husk.getHealth() < healthAfterThePunch, "no second impact came");
@@ -252,8 +252,8 @@ public final class RealEventGameTests {
         FocusCharge.setKeyHeld(player, false);
         helper.assertTrue(FocusCharge.asksEnergy(player), "a short press does not wait");
         helper.assertTrue(damageDealt(husk, () -> punch(player, husk)) > 0.0F, "the punch after the press did no damage");
-        // A new Sorcerer is at Lag, where the punch sends the whole Focus.
-        helper.assertTrue(data.getFocus() == 0.0F && DivergentFist.waiting(player) == 1,
+        // A new Sorcerer is at Lag, where the punch sends one of the two cells.
+        helper.assertTrue(data.getFocus() == 0.5F && DivergentFist.waiting(player) == 1,
             "the punch after a press left the Focus at " + data.getFocus() + " and sent " + DivergentFist.waiting(player) + " impacts");
         helper.assertTrue(!FocusCharge.asksEnergy(player), "the press was not used up by the punch it went into");
         helper.assertTrue(data.knowsEnergyKey(), "after the first blow with energy the line about the key would still be shown");
@@ -278,11 +278,11 @@ public final class RealEventGameTests {
     }
 
     /**
-     * With the key held everything gets energy: at Mastery a full Focus is four punches, each with its second
-     * impact, and the fifth punch is plain because nothing is left.
+     * With the key held everything gets energy: at Mastery a full Focus is six punches, each with its second
+     * impact, and the seventh punch is plain because nothing is left.
      */
     @GameTest(template = "empty", batch = BATCH)
-    public static void withTheKeyHeldAFullFocusAtMasteryIsFourImpacts(GameTestHelper helper) {
+    public static void withTheKeyHeldAFullFocusAtMasteryIsSixImpacts(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.join(helper);
         SorceryData data = SorceryPlayers.get(player);
         data.awaken();
@@ -292,24 +292,24 @@ public final class RealEventGameTests {
         helper.assertTrue(FocusCharge.isKeyHeld(player), "a test player does not hold the energy key");
         data.setFocus(1.0F);
         int delay = DivergentFistRules.delayTicks(SorceryConfig.divergentTuning());
-        helper.assertTrue(delay > 5, "the second impact comes after " + delay + " ticks: too soon to count five punches before the first");
+        helper.assertTrue(delay > 7, "the second impact comes after " + delay + " ticks: too soon to count seven punches before the first");
         // One punch a tick: one tick holds one blow for the rule.
         punchesInARow(helper, player, husk, 1, () -> {
-            helper.assertTrue(DivergentFist.waiting(player) == 4,
-                "five punches at Mastery sent " + DivergentFist.waiting(player) + " impacts, expected four");
-            // The fifth was plain and filled the Focus like any blow that lands.
-            float piece = SorceryConfig.ENERGY.focusGainTuning().blow();
-            helper.assertTrue(Math.abs(data.getFocus() - piece) < SMALL, "after four impacts and a plain punch the Focus is " + data.getFocus());
+            helper.assertTrue(DivergentFist.waiting(player) == 6,
+                "seven punches at Mastery sent " + DivergentFist.waiting(player) + " impacts, expected six");
+            // The seventh was plain and filled the Focus like any blow that lands.
+            float piece = SorceryConfig.ENERGY.focusGainTuning().blow() / 6.0F;
+            helper.assertTrue(Math.abs(data.getFocus() - piece) < SMALL, "after six impacts and a plain punch the Focus is " + data.getFocus());
             DivergentFist.forgetAfterDeath(player);
             husk.discard();
             helper.succeed();
         });
     }
 
-    /** Five punches, one a tick, then {@code after}. */
+    /** Seven punches, one a tick, then {@code after}. */
     private static void punchesInARow(GameTestHelper helper, ServerPlayer player, LivingEntity target, int number, Runnable after) {
         helper.assertTrue(damageDealt(target, () -> punch(player, target)) > 0.0F, "punch " + number + " did no damage");
-        if (number == 5) {
+        if (number == 7) {
             after.run();
         } else {
             helper.runAfterDelay(1, () -> punchesInARow(helper, player, target, number + 1, after));

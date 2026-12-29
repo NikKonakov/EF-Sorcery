@@ -1,5 +1,7 @@
 package com.sorcery.epicfightsorcery.combat.special;
 
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Stream;
@@ -170,7 +172,7 @@ public enum SpecialMove {
 
     /** True for the leaps of the Trickster's chase ({@link ChaseRules}). */
     public boolean isLeap() {
-        return SpecialCard.of(this).price() == SpecialCard.Price.A_LEAP;
+        return SpecialCard.of(this).style() == FightingStyle.FOLDING;
     }
 
     /**

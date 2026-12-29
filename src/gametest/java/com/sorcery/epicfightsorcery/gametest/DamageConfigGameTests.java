@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.combat.fist.OrdinaryHit;
 import com.sorcery.epicfightsorcery.combat.special.PutAside;
 import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.combat.special.SpecialBlows;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCard;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCast;
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
@@ -175,12 +176,12 @@ public final class DamageConfigGameTests {
         helper.succeed();
     }
 
-    /** Every value of the config that is a damage, by its key: those of {@link DamageKey} and the energy damage of the steps. */
+    /** Every value of the config that is a damage, by its key: those of {@link DamageKey} and what a cell of the Focus is worth. */
     private static Map<String, ModConfigSpec.DoubleValue> damageNumbers() {
         Map<String, ModConfigSpec.DoubleValue> numbers = new LinkedHashMap<>();
         for (ModConfigSpec.ConfigValue<?> value : SorceryConfig.all()) {
             String key = SorceryConfig.keyOf(value);
-            if (key.startsWith("profile.") && (key.contains(".damage.") || key.contains(".energyDamage"))) {
+            if (key.startsWith("profile.") && (key.contains(".damage.") || key.endsWith(".secondImpactPunchFactor"))) {
                 numbers.put(key, (ModConfigSpec.DoubleValue) value);
             }
         }
@@ -196,8 +197,12 @@ public final class DamageConfigGameTests {
 
         /** One plain punch of this style: a fist of 1. */
         float punch(FightingStyle style) {
-            return (1.0F + number("damage.common.fistDamageBonus")) * number("damage.common.fistDamageMultiplier")
-                * number("damage." + style.id() + ".everyBlow");
+            return fist() * number("damage." + style.id() + ".everyBlow");
+        }
+
+        /** The same before the number of the style. */
+        float fist() {
+            return (1.0F + number("damage.common.fistDamageBonus")) * number("damage.common.fistDamageMultiplier");
         }
     }
 
@@ -227,11 +232,12 @@ public final class DamageConfigGameTests {
                 }
             }
 
-            // Black Flash has no number of its own: its second impact is that of Mastery.
-            for (StyleStep step : EnumSet.range(StyleStep.LAG, StyleStep.MASTERY)) {
-                String name = step.name().charAt(0) + step.name().substring(1).toLowerCase(Locale.ROOT);
-                compare(book, style.id() + " second impact at " + name, lostTo(helper, data, mob -> DivergentFist.strike(player, mob, step, 1.0F)),
-                    book.number("energyDamage" + name) * book.number(section + "secondImpact"), wrong);
+            // One cell is worth the same at every step.
+            for (StyleStep step : StyleStep.values()) {
+                data.setStyleStep(step);
+                float cell = TestPlayers.cells(player, 1.0F);
+                compare(book, style.id() + " second impact at " + step.id(), lostTo(helper, data, mob -> DivergentFist.strike(player, mob, step, cell)),
+                    book.fist() * book.number("steps.secondImpactPunchFactor") * book.number(section + "secondImpact"), wrong);
             }
         }
 
@@ -330,7 +336,9 @@ public final class DamageConfigGameTests {
         }
 
         SorceryPlayers.get(player).setStyleStep(StyleStep.MASTERY);
-        float wave = SorceryConfig.BALANCE.profileNumbers(SorceryConfig.BALANCE.profile()).energyOfStep(4) * SorceryConfig.BALANCE.damage(DamageKey.secondImpact(FightingStyle.BRACED));
+        // Every cell the move takes is worth one punch.
+        float wave = SpecialCard.of(SpecialMove.GROUND_BLOW).focusCells() * SorceryConfig.divergentTuning().plainPunch() * SorceryConfig.BALANCE.numbers().secondImpactPunchFactor()
+            * SorceryConfig.BALANCE.damage(DamageKey.secondImpact(FightingStyle.BRACED));
         for (double share : new double[] {0.5, 0.2}) {
             with(Map.of(DamageKey.WAVE_OTHERS_SHARE, share), () -> {
                 SorceryPlayers.get(player).setFocus(1.0F);

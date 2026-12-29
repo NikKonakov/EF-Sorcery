@@ -81,9 +81,9 @@ public final class TricksterFormGameTests {
         return fight;
     }
 
-    /** One leap's share is gone, and so many impacts are still on their way: none when the energy is in the new part. */
-    private static boolean paysForOneLeap(FormFight fight, int impacts) {
-        return Math.abs(fight.focus() - (1.0F - SorceryConfig.SPECIAL.chaseLimits().focusShare())) < CLOSE && fight.impacts() == impacts;
+    /** So many cells are gone, and so many impacts are still on their way: none when the energy is in the new part. */
+    private static boolean pays(FormFight fight, int cells, int impacts) {
+        return TestPlayers.paid(fight.focus(), cells) && fight.impacts() == impacts;
     }
 
     private static boolean shows(Mob mob, AnimationAccessor<? extends StaticAnimation> clip) {
@@ -108,7 +108,7 @@ public final class TricksterFormGameTests {
         }
         fight.goesAlong(SorcerySpecials.CHASE_TOP_TRAVELS, () -> fight.starts(SpecialMove.CHASE_TOP), tick -> { });
         fight.isOver("he comes " + ahead(fight) + " blocks far", ahead(fight) > 2.5 && fight.losses.stream().noneMatch(List::isEmpty) && !fight.fell.get(0)
-            && paysForOneLeap(fight, 0), wrong);
+            && pays(fight, 2, 0), wrong);
         FormFight.done(helper, wrong);
     }
 
@@ -162,7 +162,7 @@ public final class TricksterFormGameTests {
         behind.with(EntityType.HUSK, -1.0, 0.0);
         boolean[] seen = {false, false, false};
         behind.starts(SpecialMove.CHASE_TOP).goesOn(TICKS, tick -> seen[0] |= plays(behind.patch, SorcerySpecials.CHASE_TOP_TRAVELS));
-        behind.isOver("one behind him, travels " + seen[0], !seen[0] && !behind.losses.getFirst().isEmpty() && paysForOneLeap(behind, 1), wrong);
+        behind.isOver("one behind him, travels " + seen[0], !seen[0] && !behind.losses.getFirst().isEmpty() && pays(behind, 1, 1), wrong);
 
         FormFight gone = fight(helper);
         gone.with(EntityType.HUSK, 5.0, 0.0);
@@ -170,7 +170,7 @@ public final class TricksterFormGameTests {
             seen[1] |= plays(gone.patch, SorcerySpecials.CHASE_TOP_TRAVELS);
             seen[2] |= plays(gone.patch, SorcerySpecials.CHASE_TOP_MISS);
         });
-        gone.isOver("nobody met, travels " + seen[1] + ", misses " + seen[2], seen[1] && seen[2] && gone.losses.getFirst().isEmpty() && paysForOneLeap(gone, 0), wrong);
+        gone.isOver("nobody met, travels " + seen[1] + ", misses " + seen[2], seen[1] && seen[2] && gone.losses.getFirst().isEmpty() && pays(gone, 2, 0), wrong);
         FormFight.done(helper, wrong);
     }
 
@@ -202,7 +202,7 @@ public final class TricksterFormGameTests {
         });
         fight.player.setSprinting(false);
         fight.isOver("over them " + seen[0] + ", " + highest[0] + " high, he comes " + ahead(fight) + " blocks far", seen[0] && highest[0] > 1.9 && ahead(fight) > 5.0
-            && fight.losses.get(0).isEmpty() && fight.losses.get(1).size() == 1 && paysForOneLeap(fight, 0), wrong);
+            && fight.losses.get(0).isEmpty() && fight.losses.get(1).size() == 1 && pays(fight, 3, 0), wrong);
 
         FormFight alone = fight(helper);
         alone.with(EntityType.HUSK, 4.0, 0.0);
@@ -237,7 +237,7 @@ public final class TricksterFormGameTests {
         boolean[] seen = {false, false};
         fight.goesAlong(SorcerySpecials.CHASE_STOMP_FAR, () -> looksOutOfAJump(fight, 10.0F), tick -> seen[0] |= plays(fight.patch, SorcerySpecials.CHASE_STOMP_FAR));
         fight.isOver("where he looks " + seen[0] + ", he comes " + ahead(fight) + " blocks far", seen[0] && Math.abs(ahead(fight) - 3.96) < 0.4
-            && fight.player.getY() - RUNWAY.y < 0.1 && fight.losses.get(1).size() == 1 && paysForOneLeap(fight, 0), wrong);
+            && fight.player.getY() - RUNWAY.y < 0.1 && fight.losses.get(1).size() == 1 && pays(fight, 3, 0), wrong);
 
         FormFight near = fight(helper);
         near.with(EntityType.HUSK, 1.6, 0.0);
@@ -282,7 +282,7 @@ public final class TricksterFormGameTests {
         fight.goesAlong(SorcerySpecials.CHASE_NEXT, () -> seen[0] = ChaseGameTests.pressUntilItLeaps(fight.patch, hit),
             tick -> seen[1] |= plays(fight.patch, SorcerySpecials.CHASE_NEXT));
         fight.isOver("the first dead " + dead + ", leaps " + seen[0] + ", at the next " + seen[1], dead && seen[0] && seen[1] && fight.losses.get(1).size() == 1
-            && paysForOneLeap(fight, 1), wrong);
+            && pays(fight, 1, 1), wrong);
         FormFight.done(helper, wrong);
     }
 
@@ -376,7 +376,7 @@ public final class TricksterFormGameTests {
                 // A stand-in stays where he is, so the one he kicks has to stay too, or the rush would not reach him.
                 staysNear(fight);
             });
-            float left = 1.0F - SpecialCharge.priceOfALeap(true, false);
+            float left = 1.0F - TestPlayers.cells(fight.player, 2.0F);
             fight.isOver("pressed in tick " + pressedAt + " " + seen, seen.far() == (pressedAt == 3) && seen.rushed() && fight.losses.getFirst().size() == 2
                 && Math.abs(fight.focus() - left) < CLOSE, wrong);
         }
@@ -389,13 +389,13 @@ public final class TricksterFormGameTests {
         List<String> wrong = new ArrayList<>();
         for (boolean key : new boolean[] {true, false}) {
             FormFight fight = fight(helper);
-            SorceryPlayers.get(fight.player).setFocus(0.4F);
+            SorceryPlayers.get(fight.player).setFocus(TestPlayers.cells(fight.player, 1.2F));
             if (!key) {
                 TestPlayers.letTheEnergyKeyGo(fight.player);
             }
             PushedOff seen = PushedOff.of(fight, tick -> { });
             fight.isOver("with the key " + key + " " + seen, !seen.far() && !seen.rushed()
-                && Math.abs(seen.tooLittle() - (key ? SpecialCharge.priceOfALeap(true, false) : 0.0F)) < CLOSE, wrong);
+                && Math.abs(seen.tooLittle() - (key ? TestPlayers.cells(fight.player, 2.0F) : 0.0F)) < CLOSE, wrong);
         }
         FormFight.done(helper, wrong);
     }
@@ -417,7 +417,7 @@ public final class TricksterFormGameTests {
             FocusSignals.forget(fight.player);
             LeapsGoOn.switchForTest(fight.player, key != KeyInTheLeap.HELD_BUT_THE_RULE_IS_OFF);
             if (key == KeyInTheLeap.HELD_WITH_FOCUS_FOR_ONE) {
-                SorceryPlayers.get(fight.player).setFocus(0.4F);
+                SorceryPlayers.get(fight.player).setFocus(TestPlayers.cells(fight.player, 1.2F));
             }
             boolean[] goesOn = {false};
             fight.starts(SpecialMove.CHASE_FORWARD).goesOn(TICKS, tick -> {
@@ -471,7 +471,7 @@ public final class TricksterFormGameTests {
                 if (he == InTheFlip.TAPS_AND_THE_FOCUS_IS_ENDLESS) {
                     SorceryPlayers.get(fight.player).setFocus(1.0F);
                 } else if (he == InTheFlip.HAS_THE_FOCUS_OF_ONE_LEAP && !seen[2]) {
-                    SorceryPlayers.get(fight.player).setFocus(0.4F);
+                    SorceryPlayers.get(fight.player).setFocus(TestPlayers.cells(fight.player, 1.2F));
                 }
                 // After the kick, as he turns over.
                 if (presses && pressedAt[0] == 0 && !fight.losses.getFirst().isEmpty() && tick >= 9) {
@@ -515,7 +515,7 @@ public final class TricksterFormGameTests {
             // In the tick of the kick itself Epic Fight has turned him round.
             boolean turned = ticks[0] >= 5 && ticks[1] >= ticks[0] - 1;
             fight.isOver("held for " + ticks[0] + " ticks, his back turned in " + ticks[1] + ", went " + went, fight.losses.getFirst().size() == 1
-                && (!held || turned && went < 0.6) && paysForOneLeap(fight, held ? 0 : 1), wrong);
+                && (!held || turned && went < 0.6) && pays(fight, held ? 2 : 1, held ? 0 : 1), wrong);
         }
         FormFight.done(helper, wrong);
     }
@@ -552,7 +552,7 @@ public final class TricksterFormGameTests {
         fight.goesOn(TICKS, tick -> goesOn[0] |= !fight.losses.getFirst().isEmpty() && Chasing.isInASpecialOfTheSeries(fight.patch));
         int next = punches.getDataManager().getDataValue(EpicFightSkillDataKeys.COMBO_COUNTER);
         fight.isOver("the hit landed " + landed + ", leaps " + leaps + ", the series goes on " + goesOn[0] + " with hit " + next, landed && leaps && goesOn[0] && next == 0
-            && paysForOneLeap(fight, 0), wrong);
+            && pays(fight, 2, 0), wrong);
         FormFight.done(helper, wrong);
     }
 
@@ -579,7 +579,7 @@ public final class TricksterFormGameTests {
             });
             boolean right = goesDown ? seen[0] && seen[1] && seen[2] && went[0] < 1.0 && fight.losses.getFirst().size() == 2 : !seen[0] && !seen[1] && fight.losses.getFirst().size() == 1;
             fight.isOver("goes down with him " + seen[0] + ", he is driven down " + seen[1] + ", a leap may follow " + seen[2] + ", he went " + went[0],
-                right && paysForOneLeap(fight, goesDown ? 0 : 1), wrong);
+                right && pays(fight, goesDown ? 2 : 1, goesDown ? 0 : 1), wrong);
         }
         FormFight.done(helper, wrong);
     }
@@ -608,12 +608,12 @@ public final class TricksterFormGameTests {
         boolean all = Stream.of(0, 1, 2).allMatch(one -> fight.losses.get(one).size() == 8 && falls[one]);
         boolean part = all && Stream.of(1, 2).allMatch(one -> Math.abs(fight.losses.get(one).getFirst() - share * fight.losses.get(0).getFirst()) < 0.05F
             && Math.abs(fight.losses.get(one).getLast() - share * fight.losses.get(0).getLast()) < 0.1F);
-        fight.isOver("they fall " + List.of(falls[0], falls[1], falls[2]) + ", their share " + part, part && fight.losses.get(3).isEmpty() && paysForOneLeap(fight, 0), wrong);
+        fight.isOver("they fall " + List.of(falls[0], falls[1], falls[2]) + ", their share " + part, part && fight.losses.get(3).isEmpty() && pays(fight, 2, 0), wrong);
 
         FormFight alone = fight(helper);
         alone.with(EntityType.HUSK, NEAR, 0.0);
         alone.starts(SpecialMove.CHASE_STORM).goesOn(TICKS, tick -> { });
-        alone.isOver("one alone", alone.losses.getFirst().size() == 8 && paysForOneLeap(alone, 1), wrong);
+        alone.isOver("one alone", alone.losses.getFirst().size() == 8 && pays(alone, 1, 1), wrong);
         FormFight.done(helper, wrong);
     }
 

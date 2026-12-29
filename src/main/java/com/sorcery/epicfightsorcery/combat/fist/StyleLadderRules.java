@@ -8,9 +8,9 @@ import com.sorcery.epicfightsorcery.core.data.StyleStep;
  * one is reached.
  * <p>
  * The steps (Lag, Echo, Rhythm, Mastery, Black Flash) say how well a Sorcerer knows the bare-hand
- * style. Every move works from Lag. A higher step splits one full Focus into more second
- * impacts, and the energy of the whole Focus grows with the step (the balance profile has the
- * numbers), so neighbouring steps differ in what the player does and not only in a number.
+ * style. Every move works from Lag. The Focus is a magazine of cells, and a higher step has room for more of them:
+ * a cell is always worth the same and comes back as fast, so a step gives more stored blows, and with them the moves that
+ * cost several cells at once.
  * <p>
  * How the next step is reached:
  * <ul>
@@ -30,6 +30,9 @@ import com.sorcery.epicfightsorcery.core.data.StyleStep;
 public final class StyleLadderRules {
     private StyleLadderRules() {}
 
+    /** The most cells the Focus can have, whatever the config adds up to: more marks do not fit on its bar. */
+    public static final int MOST_CELLS = 8;
+
     /** Game ticks in one second. */
     private static final int TICKS_PER_SECOND = 20;
 
@@ -37,11 +40,12 @@ public final class StyleLadderRules {
      * The ladder's numbers, copied out of the config into plain values. The game builds one from
      * the config ({@code SorceryConfig.DIVERGENT.styleLadderTuning()}), a unit test builds one by hand.
      *
-     * @param impactsLag         {@code steps.impactsLag}: second impacts one full Focus holds at Lag
-     * @param impactsEcho        {@code steps.impactsEcho}: the same at Echo
-     * @param impactsRhythm      {@code steps.impactsRhythm}: the same at Rhythm
-     * @param impactsMastery     {@code steps.impactsMastery}: the same at Mastery
-     * @param lagMinFocus        {@code steps.lagMinFocus}: how full the Focus must be at Lag for a punch to carry energy
+     * @param focusCellsLag      {@code steps.focusCellsLag}: cells of a full Focus at Lag
+     * @param focusCellsEcho     {@code steps.focusCellsEcho}: the same at Echo
+     * @param focusCellsRhythm   {@code steps.focusCellsRhythm}: the same at Rhythm
+     * @param focusCellsMastery  {@code steps.focusCellsMastery}: the same at Mastery and at Black Flash
+     * @param extraFocusCells    {@code economy.extraFocusCells} of the balance profile in use: cells it adds at every step
+     * @param weaponHitCells     {@code steps.weaponHitCells}: what a charged hit with a weapon costs
      * @param echoKills          {@code steps.echoKills}: kills by the second impact that open Echo
      * @param killsPerSpecial    {@code steps.rhythmKillsPerSpecial}: kills with each special of the style that open Rhythm
      * @param specialKillSeconds {@code steps.rhythmKillSeconds}: an enemy who dies so long after a special hit him was killed by it
@@ -49,11 +53,12 @@ public final class StyleLadderRules {
      * @param combatMinutes      {@code steps.combatMinutes}: minutes of real combat at a step that also open the next one; 0 switches this way off
      */
     public record Tuning(
-        int impactsLag,
-        int impactsEcho,
-        int impactsRhythm,
-        int impactsMastery,
-        float lagMinFocus,
+        int focusCellsLag,
+        int focusCellsEcho,
+        int focusCellsRhythm,
+        int focusCellsMastery,
+        int extraFocusCells,
+        int weaponHitCells,
         int echoKills,
         int killsPerSpecial,
         float specialKillSeconds,
@@ -65,36 +70,42 @@ public final class StyleLadderRules {
     // What a step is worth
     // =====================================================================
 
-    /** How many second impacts one full Focus holds at a step. Never less than 1. */
-    public static int impacts(StyleStep step, Tuning tuning) {
-        int impacts = switch (step) {
-            case LAG -> tuning.impactsLag();
-            case ECHO -> tuning.impactsEcho();
-            case RHYTHM -> tuning.impactsRhythm();
-            case MASTERY, BLACK_FLASH -> tuning.impactsMastery();
+    /** How many cells a full Focus has at a step, from 1 to {@link #MOST_CELLS}. One cell pays for one punch. */
+    public static int cells(StyleStep step, Tuning tuning) {
+        int cells = switch (step) {
+            case LAG -> tuning.focusCellsLag();
+            case ECHO -> tuning.focusCellsEcho();
+            case RHYTHM -> tuning.focusCellsRhythm();
+            case MASTERY, BLACK_FLASH -> tuning.focusCellsMastery();
         };
-        return Math.max(1, impacts);
-    }
-
-    /** The share of a full Focus one punch spends at a step: 1 divided by the impacts of the step. */
-    public static float share(StyleStep step, Tuning tuning) {
-        return 1.0F / impacts(step, tuning);
+        return Math.clamp((long) cells + tuning.extraFocusCells(), 1, MOST_CELLS);
     }
 
     /**
-     * How much must be in the Focus for a punch to carry energy. It is the share of the step:
-     * with less, the punch takes nothing. Lag is the exception. Its share is the whole Focus,
-     * and a charged Focus leaks a little once its hold is over, so Lag fires from
-     * {@code steps.lagMinFocus} (0.9) and spends what is there.
+     * How much of the bar so many cells are, 0 to 1. The Focus is stored as a share of the bar, so everything that is given in
+     * cells goes through here.
      */
-    public static float focusNeeded(StyleStep step, Tuning tuning) {
-        float share = share(step, tuning);
-        if (step == StyleStep.LAG) {
-            float lagMin = tuning.lagMinFocus();
-            // A value that is no number or not above zero must not make the energy free.
-            return lagMin > 0.0F ? Math.min(share, lagMin) : share;
-        }
-        return share;
+    public static float share(StyleStep step, float cells, Tuning tuning) {
+        // Also 0 for a value that is no number.
+        return cells > 0.0F ? Math.min(1.0F, cells / cells(step, tuning)) : 0.0F;
+    }
+
+    /** How many cells a share of the bar is, whole ones and a part. */
+    public static float cellsOf(StyleStep step, float share, Tuning tuning) {
+        return share > 0.0F ? Math.min(1.0F, share) * cells(step, tuning) : 0.0F;
+    }
+
+    /**
+     * How much of the bar a move costs that is priced in cells. A move that costs more cells than the step has takes the whole
+     * bar: it is dear there and never out of reach.
+     */
+    public static float price(StyleStep step, float cells, Tuning tuning) {
+        return share(step, Math.max(1, cells), tuning);
+    }
+
+    /** The share of the bar one punch with energy takes at a step: one cell. */
+    public static float punch(StyleStep step, Tuning tuning) {
+        return price(step, 1, tuning);
     }
 
     // =====================================================================

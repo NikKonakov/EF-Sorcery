@@ -108,12 +108,12 @@ public final class TechniqueGameTests {
     public static void theFistNumbersComeFromTheLoadedConfig(GameTestHelper helper) {
         DivergentConfig config = SorceryConfig.DIVERGENT;
         List<ModConfigSpec.ConfigValue<? extends Number>> values = List.of(config.delaySeconds, config.stunSeconds,
-            config.impactsLag, config.impactsEcho, config.impactsRhythm, config.impactsMastery, config.lagMinFocus,
+            config.focusCellsLag, config.focusCellsEcho, config.focusCellsRhythm, config.focusCellsMastery, config.weaponHitCells,
             config.echoKills, config.rhythmKillsPerSpecial, config.rhythmKillSeconds, config.masteryCleanKills, config.combatMinutes);
         List<Number> usual = new ArrayList<>();
         values.forEach(value -> usual.add(value.get()));
         // Every number another one, and none of them the number the mod ships with.
-        List<Number> asked = List.of(2.5, 1.5, 5, 6, 7, 8, 0.75, 11, 12, 13.5, 14, 15);
+        List<Number> asked = List.of(2.5, 1.5, 5, 6, 7, 8, 3, 11, 12, 13.5, 14, 15);
         DivergentFistRules.Tuning tuning;
         try {
             for (int i = 0; i < values.size(); i++) {
@@ -128,7 +128,8 @@ public final class TechniqueGameTests {
         }
         helper.assertTrue(tuning.delaySeconds() == 2.5F, "divergent.impactDelaySeconds did not reach the fist's numbers: " + tuning.delaySeconds());
         helper.assertTrue(tuning.stunSeconds() == 1.5F, "divergent.impactStunSeconds did not reach the fist's numbers: " + tuning.stunSeconds());
-        helper.assertTrue(tuning.ladder().equals(new StyleLadderRules.Tuning(5, 6, 7, 8, 0.75F, 11, 12, 13.5F, 14, 15)),
+        helper.assertTrue(tuning.ladder().equals(new StyleLadderRules.Tuning(5, 6, 7, 8,
+                SorceryConfig.BALANCE.numbers().extraFocusCells(), 3, 11, 12, 13.5F, 14, 15)),
             "the numbers of the steps did not reach the ladder's rules: " + tuning.ladder());
         helper.assertTrue(tuning.profile().equals(SorceryConfig.BALANCE.profileNumbers(SorceryConfig.BALANCE.profile())),
             "the numbers of the balance profile in use did not reach the fist's numbers");
@@ -154,16 +155,16 @@ public final class TechniqueGameTests {
         helper.assertTrue(data.getStyleStep() == StyleStep.LAG, "a new Sorcerer does not start at Lag: " + data.getStyleStep());
         data.setCursedEnergy(ce.capacity());
 
-        // Half a Focus is below Lag's threshold: nothing fires, the punch gets nothing, and
+        // Less than one of Lag's two cells: nothing fires, the punch gets nothing, and
         // the Focus is kept, because a fist has no bonus left to burn it for.
-        data.setFocus(0.5F);
+        data.setFocus(0.45F);
         float addedBelow = FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
         DivergentFist.landed(player, zombie, 1.0F);
         helper.assertTrue(addedBelow == 0.0F, "a fist hit below the price added " + addedBelow + " damage");
-        helper.assertTrue(data.getFocus() == 0.5F, "a fist hit below the price took from the Focus: " + data.getFocus());
-        helper.assertTrue(DivergentFist.waiting(player) == 0, "half a Focus fired Divergent Fist at Lag");
+        helper.assertTrue(data.getFocus() == 0.45F, "a fist hit below the price took from the Focus: " + data.getFocus());
+        helper.assertTrue(DivergentFist.waiting(player) == 0, "less than a cell fired Divergent Fist at Lag");
 
-        // A full Focus in a sword: weapons never fire it, and the charge goes into the hit as before.
+        // A full Focus in a sword: weapons never fire it, and both cells go into the hit as before.
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         player.setItemInHand(InteractionHand.MAIN_HAND, sword);
         data.setFocus(1.0F);
@@ -179,7 +180,7 @@ public final class TechniqueGameTests {
         float added = FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
         helper.assertTrue(added == 0.0F,
             "the fist hit that fires Divergent Fist adds " + added + " damage; the charge belongs to the second impact");
-        helper.assertTrue(data.getFocus() == 0.0F, "Lag did not take the whole Focus");
+        helper.assertTrue(data.getFocus() == 0.5F, "a punch at Lag did not take one of the two cells: " + data.getFocus());
         DivergentFist.landed(player, zombie, 1.0F);
         helper.assertTrue(DivergentFist.waiting(player) == 1, "no second impact is on its way after a full-Focus fist hit");
 
@@ -603,8 +604,7 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * Echo: a punch takes only its share of the Focus, one full Focus divided by the impacts of
-     * the step (plan decision 2.2), and a second mob hit by the same swing takes nothing.
+     * Echo: a punch takes one of the four cells of the Focus, and a second mob hit by the same swing takes nothing.
      */
     @GameTest(template = "empty")
     public static void atEchoAPunchTakesOnlyItsShare(GameTestHelper helper) {
@@ -621,8 +621,8 @@ public final class TechniqueGameTests {
         data.setCursedEnergy(ce.capacity());
         data.setFocus(1.0F);
 
-        // Two impacts to a full Focus, as the game ships: half of it for one punch.
-        float left = 0.5F;
+        // Four cells to a full Focus, as the game ships.
+        float left = 0.75F;
         float added = FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
         helper.assertTrue(Math.abs(data.getFocus() - left) < 0.001F,
             "after one punch at Echo the Focus is " + data.getFocus() + ", expected " + left);

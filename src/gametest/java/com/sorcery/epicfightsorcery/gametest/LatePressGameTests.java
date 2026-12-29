@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
 import com.sorcery.epicfightsorcery.combat.special.ChaseState;
 import com.sorcery.epicfightsorcery.combat.special.LatePress;
 import com.sorcery.epicfightsorcery.combat.special.LeapsGoOn;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCard;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
@@ -80,7 +81,7 @@ public final class LatePressGameTests {
             FightingStyle style = move == SpecialMove.FLYING_KICK ? FightingStyle.DIVERGENT : FightingStyle.BRACED;
             FormFight late = fight(helper, style);
             pressesAt(late, move, EARLY);
-            late.isOver(move + ", pressed in the middle", late.impacts() == 1 && late.focus() < CLOSE, wrong);
+            late.isOver(move + ", pressed in the middle", late.impacts() == 1 && TestPlayers.paid(late.focus(), 1), wrong);
 
             FormFight tooLate = fight(helper, style);
             tooLate.starts(move).goesOn(FormFight.TICKS, tick -> {
@@ -94,13 +95,13 @@ public final class LatePressGameTests {
     }
 
     /**
-     * The Trickster's blow with his head: before it a third of the Focus, and until it lands the same.
+     * The Trickster's blow with his head: before it two cells of the Focus, and until it lands the same.
      */
     @GameTest(template = "empty")
     public static void aPressBeforeTheBlowHasTheUsualPrice(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        float share = SorceryConfig.SPECIAL.chaseLimits().focusShare();
         FormFight inTime = fight(helper, FightingStyle.FOLDING);
+        float share = TestPlayers.cells(inTime.player, SpecialCard.of(SpecialMove.CHASE_HEADBUTT).focusCells());
         FocusCharge.setKeyHeld(inTime.player, true);
         pressesAt(inTime, SpecialMove.CHASE_HEADBUTT, NEVER);
         inTime.isOver("pressed before it", Math.abs(inTime.focus() - (1.0F - share)) < CLOSE, wrong);
@@ -112,13 +113,13 @@ public final class LatePressGameTests {
         FormFight.done(helper, wrong);
     }
 
-    /** A leap that another one follows, one tap: before its blow it is for this leap and for the next one, each for its price; after it for the next one alone, for twice as much. */
+    /** A leap that another one follows, one tap: before its blow it is for this leap and for the next one, each for one cell; after it for the next one alone, for a cell more. */
     @GameTest(template = "empty")
     public static void aTapInALeapBringsTheNextOneToo(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        float share = SorceryConfig.SPECIAL.chaseLimits().focusShare();
         for (boolean afterTheHit : new boolean[] {false, true}) {
             FormFight fight = fight(helper, FightingStyle.FOLDING);
+            float share = TestPlayers.cells(fight.player, 1.0F);
             LeapsGoOn.switchForTest(fight.player, true);
             float[] atTheHit = {NEVER};
             boolean[] goesOn = {false};
@@ -140,7 +141,7 @@ public final class LatePressGameTests {
             });
             LeapsGoOn.switchForTest(fight.player, false);
             // What each blow fills comes on top.
-            float gains = 2.0F * SorceryConfig.ENERGY.focusGainTuning().blow();
+            float gains = 2.0F * TestPlayers.cells(fight.player, SorceryConfig.ENERGY.focusGainTuning().blow());
             boolean paid = fight.focus() >= 1.0F - 2.0F * share - CLOSE && fight.focus() <= 1.0F - 2.0F * share + gains + CLOSE;
             fight.isOver("after the hit " + afterTheHit + ", Focus at the hit " + atTheHit[0] + ", goes on " + goesOn[0],
                 goesOn[0] && paid && atTheHit[0] > 1.0F - 0.5F * share == afterTheHit, wrong);
@@ -212,7 +213,7 @@ public final class LatePressGameTests {
         for (SpecialMove move : new SpecialMove[] {SpecialMove.TWO_HAND_PUSH, SpecialMove.FLYING_KICK}) {
             FormFight inTime = fight(helper, FightingStyle.DIVERGENT);
             pressesAt(inTime, move, EARLY);
-            inTime.isOver(move + ", pressed at its start", inTime.focus() < CLOSE && FocusSignals.timesTooLate(inTime.player) == 0, wrong);
+            inTime.isOver(move + ", pressed at its start", TestPlayers.paid(inTime.focus(), move == SpecialMove.FLYING_KICK ? 1 : 2) && FocusSignals.timesTooLate(inTime.player) == 0, wrong);
 
             for (boolean held : new boolean[] {true, false}) {
                 FormFight late = fight(helper, FightingStyle.DIVERGENT);
@@ -278,7 +279,7 @@ public final class LatePressGameTests {
         List<String> wrong = new ArrayList<>();
         FormFight before = fight(helper, FightingStyle.STEP_IN, EntityType.IRON_GOLEM);
         pressesAt(before, SpecialMove.RISING_UPPERCUT, EARLY);
-        before.isOver("a golem, pressed before the blow", before.impacts() == 1 && before.focus() < CLOSE, wrong);
+        before.isOver("a golem, pressed before the blow", before.impacts() == 1 && TestPlayers.paid(before.focus(), 1), wrong);
 
         FormFight after = fight(helper, FightingStyle.STEP_IN, EntityType.IRON_GOLEM);
         after.starts(SpecialMove.RISING_UPPERCUT).goesOn(FormFight.TICKS, tick -> {
@@ -311,7 +312,8 @@ public final class LatePressGameTests {
                     FocusCharge.setKeyHeld(fight.player, true);
                 }
             });
-            boolean falls = fight.focus() < CLOSE;
+            // The two cells of the second heel, and one more because he had seen the first one land.
+            boolean falls = TestPlayers.paid(fight.focus(), 3);
             fight.isOver("pressed " + after + " ticks after the blow, the second heel falls " + falls, landedAt[0] != NEVER && falls == after < lateTicks, wrong);
         }
         SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.0);
@@ -325,7 +327,7 @@ public final class LatePressGameTests {
         for (boolean hadEnough : new boolean[] {false, true}) {
             FormFight fight = fight(helper, FightingStyle.DIVERGENT);
             FocusGain.forget(fight.player);
-            float needed = DivergentFistRules.focusNeeded(SorceryPlayers.get(fight.player).getStyleStep(), SorceryConfig.divergentTuning());
+            float needed = TestPlayers.cells(fight.player, 3.0F);
             float before = needed + (hadEnough ? 0.01F : -0.01F);
             SorceryPlayers.get(fight.player).setFocus(before);
             float[] atTheBlow = {NEVER};
@@ -345,9 +347,10 @@ public final class LatePressGameTests {
     @GameTest(template = "empty")
     public static void aTapThatBringsNoLeapIsGone(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        float share = SorceryConfig.SPECIAL.chaseLimits().focusShare();
         FormFight fight = fight(helper, FightingStyle.FOLDING);
-        SorceryPlayers.get(fight.player).setFocus(0.5F);
+        float share = TestPlayers.cells(fight.player, 1.0F);
+        float held = 1.5F * share;
+        SorceryPlayers.get(fight.player).setFocus(held);
         LeapsGoOn.switchForTest(fight.player, true);
         boolean[] goesOn = {false};
         fight.starts(SpecialMove.CHASE_FORWARD).goesOn(FormFight.TICKS, tick -> {
@@ -359,7 +362,7 @@ public final class LatePressGameTests {
         });
         LeapsGoOn.switchForTest(fight.player, false);
         boolean waits = FocusCharge.asksEnergy(fight.player);
-        fight.isOver("goes on " + goesOn[0] + ", the tap still waits " + waits, !goesOn[0] && !waits && Math.abs(fight.focus() - (0.5F - share)) < CLOSE, wrong);
+        fight.isOver("goes on " + goesOn[0] + ", the tap still waits " + waits, !goesOn[0] && !waits && Math.abs(fight.focus() - (held - share)) < CLOSE, wrong);
         FormFight.done(helper, wrong);
     }
 }

@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.combat.special.LeapsGoOn;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
@@ -133,6 +134,19 @@ final class TestPlayers {
     static void asShipped(ServerPlayer player) {
         SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(SorceryConfig.STRENGTHENED.focusWindUpSeconds.getDefault());
         LeapsGoOn.switchForTest(player, true);
+    }
+
+    /** So many cells of the Focus as the share of the bar they are for him at his step, which is what the player data holds. */
+    static float cells(ServerPlayer player, float cells) {
+        return cells / StyleLadderRules.cells(SorceryPlayers.get(player).getStyleStep(), SorceryConfig.divergentTuning().ladder());
+    }
+
+    /**
+     * Has a player with six cells, as from Mastery on, paid just so many of a full Focus? A test names the number itself instead of asking the card of the
+     * special, so that a price that changes by mistake is seen.
+     */
+    static boolean paid(float focusLeft, int cells) {
+        return Math.abs(focusLeft - (1.0F - cells / 6.0F)) < 0.005F;
     }
 
     /**

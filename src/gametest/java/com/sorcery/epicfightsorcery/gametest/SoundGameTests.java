@@ -263,18 +263,19 @@ public final class SoundGameTests {
         return heard(() -> patch.tryHurt(source, 3.0F));
     }
 
-    /** One drum for a whole Focus, a burst for a part of it. */
+    /** One drum for the three cells of a heavy special, a middle one for two, a short burst for the one cell of a punch. */
     @GameTest(template = "empty")
     public static void aSecondImpactSoundsLikeItsEnergy(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery_sound_impact");
         SorceryData data = SorceryPlayers.get(player);
         data.awaken();
-        assertImpact(helper, player, StyleStep.LAG, 1.0F, SorcerySounds.SECOND_IMPACT_WHOLE);
-        assertImpact(helper, player, StyleStep.ECHO, 0.5F, SorcerySounds.SECOND_IMPACT_HALF);
-        assertImpact(helper, player, StyleStep.RHYTHM, 1.0F / 3.0F, SorcerySounds.SECOND_IMPACT_PART);
-        assertImpact(helper, player, StyleStep.MASTERY, 0.25F, SorcerySounds.SECOND_IMPACT_PART);
+        assertImpact(helper, player, StyleStep.LAG, 1.0F / 2.0F, SorcerySounds.SECOND_IMPACT_PART);
+        assertImpact(helper, player, StyleStep.ECHO, 1.0F / 4.0F, SorcerySounds.SECOND_IMPACT_PART);
+        assertImpact(helper, player, StyleStep.MASTERY, 2.0F / 6.0F, SorcerySounds.SECOND_IMPACT_HALF);
+        assertImpact(helper, player, StyleStep.MASTERY, 3.0F / 6.0F, SorcerySounds.SECOND_IMPACT_WHOLE);
+        assertImpact(helper, player, StyleStep.MASTERY, 4.0F / 6.0F, SorcerySounds.SECOND_IMPACT_WHOLE);
         // The short one has the bowl of the Focus with it, the long ones are known without.
-        assertImpact(helper, player, StyleStep.MASTERY, 0.25F, SorcerySounds.SECOND_IMPACT_FOCUS);
+        assertImpact(helper, player, StyleStep.MASTERY, 1.0F / 6.0F, SorcerySounds.SECOND_IMPACT_FOCUS);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
         assertNotHeard(helper, heard(() -> DivergentFist.strike(player, zombie, StyleStep.LAG, 1.0F)), SorcerySounds.SECOND_IMPACT_FOCUS, "the second impact of a whole Focus");
         zombie.discard();

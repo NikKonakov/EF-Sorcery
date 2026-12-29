@@ -78,7 +78,7 @@ public final class EnergyKeyGameTests {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_key_special", FightingStyle.DIVERGENT);
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
         SorceryData data = SorceryPlayers.get(player);
-        // At Mastery a special with energy takes the whole Focus, and needs a quarter of it.
+        // At Mastery a special with energy takes two of the six cells, and with fewer one for its late impact.
         data.setStyleStep(StyleStep.MASTERY);
         data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
         List<String> wrong = new ArrayList<>();
@@ -87,11 +87,11 @@ public final class EnergyKeyGameTests {
         special(helper, patch, wrong, "a full Focus and no key", 1.0F, true, false, 1.0F, 1.0F, 0);
 
         FocusCharge.setKeyHeld(player, true);
-        special(helper, patch, wrong, "the key at the beginning, let go at once: each blow lands again", 1.0F, true, true, 0.0F, 0.0F, 3);
+        special(helper, patch, wrong, "the key at the beginning, let go at once: each blow lands again", 1.0F, true, true, 4.0F / 6.0F, 4.0F / 6.0F, 3);
 
         FocusCharge.setKeyHeld(player, true);
         // Nothing is taken. The special stays plain, and a plain special may fill the Focus like one blow.
-        float little = 0.2F;
+        float little = 0.1F;
         special(helper, patch, wrong, "the key and too little Focus", little, true, false, little,
             little + SorceryConfig.ENERGY.focusGainTuning().blow(), 0);
 
@@ -123,12 +123,12 @@ public final class EnergyKeyGameTests {
         helper.assertTrue(data.getFocus() == 1.0F, "ten minutes later the first Focus is " + data.getFocus());
         helper.assertTrue(!data.awaken(), "a Sorcerer became one a second time, which would give the first Focus again");
 
-        // The first blow with energy. A new Sorcerer is at Lag, where a punch takes the whole Focus.
+        // The first blow with energy. A new Sorcerer is at Lag, where the Focus has two cells and a punch takes one.
         Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
         FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
         // The punch has landed: only now is its second impact on its way, as in the game, where the hit follows the plan.
         DivergentFist.landed(player, zombie, 1.0F);
-        helper.assertTrue(data.getFocus() == 0.0F && DivergentFist.waiting(player) == 1,
+        helper.assertTrue(data.getFocus() == 0.5F && DivergentFist.waiting(player) == 1,
             "the blow with the first Focus left " + data.getFocus() + " and sent " + DivergentFist.waiting(player) + " impacts");
         helper.assertTrue(!data.hasFocusGift(), "the first Focus is still a gift after a blow took it");
 

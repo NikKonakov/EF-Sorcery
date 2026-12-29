@@ -22,9 +22,9 @@ public final class BalanceConfig {
      */
     private final Map<BalanceProfile, ProfileKeys> profileKeys = new EnumMap<>(BalanceProfile.class);
 
-    /** The six config values of one profile. */
-    private record ProfileKeys(ModConfigSpec.DoubleValue energyLag, ModConfigSpec.DoubleValue energyEcho,
-                               ModConfigSpec.DoubleValue energyRhythm, ModConfigSpec.DoubleValue energyMastery,
+    /** The config values of one profile that are no damage of a blow. */
+    private record ProfileKeys(ModConfigSpec.DoubleValue secondImpactPunchFactor, ModConfigSpec.DoubleValue timedHitEnergyFactor,
+                               ModConfigSpec.IntValue extraFocusCells, ModConfigSpec.DoubleValue focusGainFactor,
                                ModConfigSpec.DoubleValue ceGainOnHitDealt, ModConfigSpec.DoubleValue ceGainOnHitTaken) {}
 
     /**
@@ -46,27 +46,34 @@ public final class BalanceConfig {
         builder.pop();
 
         builder.comment("The numbers of each balance profile. Only the profile named by balance.profile is used.",
-            "energyDamage: the damage of the second impacts that one full Focus pays for, added up, before armor.",
-            "A step that splits a full Focus over several impacts splits this damage the same way.",
-            "The step is the Sorcerer's place on the style ladder (section steps).",
+            "steps: what a cell of the Focus is worth. economy: how many cells there are and how fast they fill.",
+            "How many cells each step has by itself is in the section steps of this file, beside the profiles.",
             "damage: the damage of every blow, for each fighting style. A change counts from the next hit.",
             "All of these are calculated first guesses; nobody has measured them in game.").translation(ConfigFile.MENU_NAME + "profiles").push("profile");
         for (BalanceProfile profile : BalanceProfile.values()) {
             BalanceProfile.Numbers defaults = profile.defaults();
             builder.push(profile.id());
-            profileKeys.put(profile, new ProfileKeys(
-                file.track(builder.comment("Energy damage per full Focus at the step Lag (one impact).")
-                    .defineInRange("energyDamageLag", defaults.energyLag(), 0.0, 1000.0)),
-                file.track(builder.comment("Energy damage per full Focus at the step Echo (two impacts).")
-                    .defineInRange("energyDamageEcho", defaults.energyEcho(), 0.0, 1000.0)),
-                file.track(builder.comment("Energy damage per full Focus at the step Rhythm (three impacts).")
-                    .defineInRange("energyDamageRhythm", defaults.energyRhythm(), 0.0, 1000.0)),
-                file.track(builder.comment("Energy damage per full Focus at the step Mastery (four impacts).")
-                    .defineInRange("energyDamageMastery", defaults.energyMastery(), 0.0, 1000.0)),
+            builder.comment("What the energy of one cell of the Focus is worth, counted in plain punches.").push("steps");
+            ModConfigSpec.DoubleValue secondImpact = file.track(builder
+                .comment("The second impact of one cell: 1.0 = as much as the punch itself, before armor and the fighting style.")
+                .defineInRange("secondImpactPunchFactor", asWritten(defaults.secondImpactPunchFactor()), 0.0, 20.0));
+            ModConfigSpec.DoubleValue timedHit = file.track(builder
+                .comment("The same cell in a timed hit, where the energy comes at once.")
+                .defineInRange("timedHitEnergyFactor", asWritten(defaults.timedHitEnergyFactor()), 0.0, 20.0));
+            builder.pop();
+            builder.comment("How much the Focus holds and how fast fighting fills it.").push("economy");
+            ModConfigSpec.IntValue extraCells = file.track(builder
+                .comment("Cells the Focus has on top of steps.focusCells<Step>. The sum is kept between 1 and 8.")
+                .defineInRange("extraFocusCells", defaults.extraFocusCells(), -8, 8));
+            ModConfigSpec.DoubleValue gain = file.track(builder
+                .comment("What every gain of the section focus.gain is multiplied by. 1.0 = as written there.")
+                .defineInRange("focusGainFactor", asWritten(defaults.focusGainFactor()), 0.0, 20.0));
+            builder.pop();
+            profileKeys.put(profile, new ProfileKeys(secondImpact, timedHit, extraCells, gain,
                 file.track(builder.comment("Cursed energy gained per point of damage a melee hit deals.")
-                    .defineInRange("ceGainOnHitDealt", defaults.ceGainOnHitDealt(), 0.0, 1000.0)),
+                    .defineInRange("ceGainOnHitDealt", asWritten(defaults.ceGainOnHitDealt()), 0.0, 1000.0)),
                 file.track(builder.comment("Cursed energy gained per point of damage taken. Keep it below ceGainOnHitDealt.")
-                    .defineInRange("ceGainOnHitTaken", defaults.ceGainOnHitTaken(), 0.0, 1000.0))));
+                    .defineInRange("ceGainOnHitTaken", asWritten(defaults.ceGainOnHitTaken()), 0.0, 1000.0))));
             damage(file, profile);
             builder.pop();
         }
@@ -85,12 +92,17 @@ public final class BalanceConfig {
     public BalanceProfile.Numbers profileNumbers(BalanceProfile profile) {
         ProfileKeys keys = profileKeys.get(profile);
         return new BalanceProfile.Numbers(
-            keys.energyLag().get().floatValue(),
-            keys.energyEcho().get().floatValue(),
-            keys.energyRhythm().get().floatValue(),
-            keys.energyMastery().get().floatValue(),
+            keys.secondImpactPunchFactor().get().floatValue(),
+            keys.timedHitEnergyFactor().get().floatValue(),
+            keys.extraFocusCells().get(),
+            keys.focusGainFactor().get().floatValue(),
             keys.ceGainOnHitDealt().get().floatValue(),
             keys.ceGainOnHitTaken().get().floatValue());
+    }
+
+    /** The numbers of the profile in use. Call it only while a world is running. */
+    public BalanceProfile.Numbers numbers() {
+        return profileNumbers(profile());
     }
 
     /**
@@ -122,7 +134,12 @@ public final class BalanceConfig {
 
     /** What one plain punch of this style takes from somebody without armor: a bare hand counts as 1 before the numbers of the profile. */
     public float plainPunch(FightingStyle style) {
-        return (1.0F + damage(DamageKey.FIST_BONUS)) * damage(DamageKey.FIST_MULTIPLIER) * damage(DamageKey.everyBlow(style));
+        return plainPunch() * damage(DamageKey.everyBlow(style));
+    }
+
+    /** The same before the fighting style: what the energy of the Focus is counted in, because the second impact has a number of its own for each style. */
+    public float plainPunch() {
+        return (1.0F + damage(DamageKey.FIST_BONUS)) * damage(DamageKey.FIST_MULTIPLIER);
     }
 
     /**
@@ -156,5 +173,10 @@ public final class BalanceConfig {
             values.put(key, file.track(builder.comment(key.comment(profile)).defineInRange(key.name(), profile.damage(key), key.least(), key.most())));
         }
         builder.pop();
+    }
+
+    /** 1.65F widened to a double is 1.649999976. The file shall say 1.65, as the profile does. */
+    private static double asWritten(float number) {
+        return Double.parseDouble(Float.toString(number));
     }
 }

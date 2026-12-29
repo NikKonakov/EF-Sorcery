@@ -185,7 +185,7 @@ public final class PressDecision {
             case WHAT_FOLLOWS -> mayTurn && isPaid && stock.isFullFor(moment.untilTheFollowUp);
         };
         if (isAFlash) {
-            // The push-off before a long rush costs its own share; the rush costs none then.
+            // The push-off before a long rush costs its own cells; the rush costs none then.
             return new Answer(Comes.BLACK_FLASH, Told.NOTHING, move.flash == Flash.WHAT_FOLLOWS ? stock.price : 0.0F, inTimeFor(facts, moment.untilItsBlow));
         }
         if (mayTurn && isPaid) {

@@ -81,25 +81,26 @@ public final class FocusGainGameTests {
     }
 
     /**
-     * The first check of the design: four blows, then a parry, then a blow give 6, 6, 6, 6, 30 and 12 percent.
+     * The first check of the design: four blows, then a parry, then a blow give 0.24 of a cell four times, then 1.2 and 0.48.
      * Whoever attacks and defends in turn gets double.
      */
     @GameTest(template = "empty")
     public static void fourBlowsAParryAndABlow(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_gain_series");
         SorceryData data = SorceryPlayers.get(player);
+        data.setStyleStep(StyleStep.MASTERY);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
         List<String> wrong = new ArrayList<>();
 
         for (int number = 1; number <= 4; number++) {
-            expect(wrong, "blow " + number, blow(player, zombie, ItemStack.EMPTY), 0.06F);
+            expect(wrong, "blow " + number, blow(player, zombie, ItemStack.EMPTY), 0.24F / 6.0F);
         }
         if (FocusGain.isMixing(player)) {
             wrong.add("he mixes attack and defence before he has defended once");
         }
-        expect(wrong, "the parry after them", FocusGain.parried(player, zombie), 0.30F);
-        expect(wrong, "the blow after the parry", blow(player, zombie, ItemStack.EMPTY), 0.12F);
-        expect(wrong, "all six together", data.getFocus(), 0.66F);
+        expect(wrong, "the parry after them", FocusGain.parried(player, zombie), 1.2F / 6.0F);
+        expect(wrong, "the blow after the parry", blow(player, zombie, ItemStack.EMPTY), 0.48F / 6.0F);
+        expect(wrong, "all six together", data.getFocus(), 2.64F / 6.0F);
         if (!FocusGain.isMixing(player)) {
             wrong.add("he does not mix attack and defence after a blow and a parry");
         }
@@ -125,7 +126,7 @@ public final class FocusGainGameTests {
         List<String> wrong = new ArrayList<>();
 
         // One swing meets three: the first fills, the others are the same blow.
-        expect(wrong, "the first enemy of a swing", blow(player, first, ItemStack.EMPTY), gains.blow());
+        expect(wrong, "the first enemy of a swing", blow(player, first, ItemStack.EMPTY), TestPlayers.cells(player, gains.blow()));
         expect(wrong, "the second enemy of the same swing", FocusGain.blowLanded(player, second, 3.0F, ItemStack.EMPTY), 0.0F);
         expect(wrong, "the third enemy of the same swing", FocusGain.blowLanded(player, third, 3.0F, ItemStack.EMPTY), 0.0F);
 
@@ -135,15 +136,15 @@ public final class FocusGainGameTests {
 
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         player.setItemInHand(InteractionHand.MAIN_HAND, sword);
-        expect(wrong, "a blow with a sword", blow(player, first, sword), gains.blow() * gains.weaponShare());
+        expect(wrong, "a blow with a sword", blow(player, first, sword), TestPlayers.cells(player, gains.blow() * gains.weaponShare()));
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
-        // A full Focus at Lag: the punch sends all of it into the second impact, and fills nothing.
+        // One cell at Lag: the punch sends all of it into the second impact, and fills nothing.
         data.setStyleStep(StyleStep.LAG);
-        data.setFocus(1.0F);
+        data.setFocus(0.5F);
         FocusCharge.spendOnHit(player, first, ItemStack.EMPTY);
         if (data.getFocus() != 0.0F) {
-            wrong.add("a punch at Lag with a full Focus left " + data.getFocus());
+            wrong.add("a punch at Lag with one cell left " + data.getFocus());
         }
         expect(wrong, "a punch that carried energy", blow(player, first, ItemStack.EMPTY), 0.0F);
 
@@ -183,7 +184,7 @@ public final class FocusGainGameTests {
         data.reset();
         expect(wrong, "a Human's blow on a zombie", blow(player, zombie, ItemStack.EMPTY), 0.0F);
         data.awaken();
-        expect(wrong, "a Sorcerer's blow on a zombie", blow(player, zombie, ItemStack.EMPTY), gains.blow());
+        expect(wrong, "a Sorcerer's blow on a zombie", blow(player, zombie, ItemStack.EMPTY), TestPlayers.cells(player, gains.blow()));
 
         // No zombie: one from a spawner may come as its Cursed twin instead. The same call a monster spawner makes for the mob it creates.
         Silverfish spawned = helper.spawn(EntityType.SILVERFISH, new BlockPos(1, 1, 1));
@@ -192,7 +193,7 @@ public final class FocusGainGameTests {
         try {
             for (boolean set : new boolean[] {true, false}) {
                 SorceryConfig.ENERGY.focusGainSpawnerMobs.set(set);
-                expect(wrong, "a mob out of a spawner, with its setting " + set, blow(player, spawned, ItemStack.EMPTY), set ? gains.blow() : 0.0F);
+                expect(wrong, "a mob out of a spawner, with its setting " + set, blow(player, spawned, ItemStack.EMPTY), set ? TestPlayers.cells(player, gains.blow()) : 0.0F);
             }
         } finally {
             SorceryConfig.ENERGY.focusGainSpawnerMobs.set(spawnersCount);
@@ -216,7 +217,7 @@ public final class FocusGainGameTests {
         ServerPlayer player = sorcerer(helper, "sorcery_gain_dodge");
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
         FocusGainRules.Tuning gains = SorceryConfig.ENERGY.focusGainTuning();
-        float alone = gains.dodge() * gains.defenceOnly();
+        float alone = TestPlayers.cells(player, gains.dodge() * gains.defenceOnly());
         List<String> wrong = new ArrayList<>();
 
         FocusGain.dodgeBegins(player);
@@ -243,7 +244,7 @@ public final class FocusGainGameTests {
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
         DamageSource hit = player.damageSources().mobAttack(zombie);
         FocusGainRules.Tuning gains = SorceryConfig.ENERGY.focusGainTuning();
-        float alone = gains.block() * gains.defenceOnly();
+        float alone = TestPlayers.cells(player, gains.block() * gains.defenceOnly());
         int window = (int) Math.round(SorceryConfig.GUARD.parryWindowSeconds.get() * 20.0);
         List<String> wrong = new ArrayList<>();
 

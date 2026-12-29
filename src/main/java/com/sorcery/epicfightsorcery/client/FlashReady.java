@@ -47,17 +47,22 @@ public final class FlashReady {
         return SorceryPlayers.view(player).flash().isLocked(player.level().getGameTime());
     }
 
-    /** Is there enough Focus for this special with energy? For the beads of its price. */
+    /** Is the whole price on its card there, and not only the one cell of a late second impact? For the beads of its price. */
     static boolean hasFocusFor(Player player, SpecialMove move) {
-        return PressFacts.beforeItBegins(SorceryPlayers.view(player), move, true, false).comes().isEnergy();
+        PressDecision.Comes comes = comesWithTheKeyOn(player, move);
+        return comes.isEnergy() && (comes != PressDecision.Comes.A_LATE_IMPACT || !SpecialCard.of(move).turnsWithFocus());
+    }
+
+    private static PressDecision.Comes comesWithTheKeyOn(Player player, SpecialMove move) {
+        return PressFacts.beforeItBegins(SorceryPlayers.view(player), move, true, false).comes();
     }
 
     /**
      * On the run in the Zone the special without Focus is another one ({@link ZoneMove}): then the screen shows that one in place of the usual
-     * one. Empty when it is not, and while a press gives the strengthened special ({@link #isStrengthenedNow}).
+     * one. Empty when it is not, and while a press gives the special of everywhere with energy, be it only its late second impact.
      */
     public static Optional<ResourceLocation> iconInTheZone(Player player, SpecialMove move) {
-        return ZoneForm.shownNow(player, move).filter(there -> !isStrengthenedNow(player, move)).map(SpecialIcons::of);
+        return ZoneForm.shownNow(player, move).filter(there -> !isKeyOn(player) || !comesWithTheKeyOn(player, move).isEnergy()).map(SpecialIcons::of);
     }
 
     /** The energy key is on and the Focus is enough: a press of the special key now gives the strengthened one. */

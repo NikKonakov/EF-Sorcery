@@ -16,7 +16,7 @@ package com.sorcery.epicfightsorcery.energy.focus;
  * @param fastRegenPerSecond         {@code ce.regenToReserve}: cursed energy per second, out of combat, below the reserve (the fast part)
  * @param capacity                   {@code ce.capacity}: the most cursed energy a Sorcerer can hold
  * @param reserve                    {@code ce.reserve}: the amount cursed energy comes back to fast, out of combat
- * @param focusLeakPerSecond        {@code focus.leakPerSecond}: share of a full Focus lost per second
+ * @param focusLeakCellsPerSecond   {@code focus.leakCellsPerSecond}: cells of the Focus lost per second
  * @param chargedHitDamage           {@code chargedHitDamage} of the balance profile ({@code core/config/DamageKey}): base of the damage a weapon hit adds when it spends a full Focus; a fist adds none
  */
 public record CeTuning(
@@ -29,7 +29,7 @@ public record CeTuning(
     float fastRegenPerSecond,
     float capacity,
     float reserve,
-    float focusLeakPerSecond,
+    float focusLeakCellsPerSecond,
     float chargedHitDamage) {
 
     /** Game ticks in one second. Per-second config values are divided by this for one tick. */

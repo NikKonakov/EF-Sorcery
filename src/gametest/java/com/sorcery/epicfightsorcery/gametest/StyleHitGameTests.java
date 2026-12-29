@@ -1029,7 +1029,7 @@ public final class StyleHitGameTests {
         helper.assertTrue(Math.abs(byItsNumber[0] - expected) < 0.002F, "the splash at 0.8 punches took " + byItsNumber[0] + ", expected " + expected);
         helper.assertTrue(push < 0.05, "the splash pushed the husk: " + push);
         helper.assertTrue(villagerLost == 0.0F, "the splash hurt a villager: " + villagerLost);
-        helper.assertTrue(Math.abs(focusAfterBoth - 0.5F) < 0.001F, "one swing at Echo left a Focus of " + focusAfterBoth);
+        helper.assertTrue(Math.abs(focusAfterBoth - 0.75F) < 0.001F, "one swing at Echo left a Focus of " + focusAfterBoth);
         helper.assertTrue(aloneLost > 0.0F && focusAfterSplash == 1.0F, "a splash alone took " + aloneLost + " and left a Focus of " + focusAfterSplash);
         helper.assertTrue(airLost == 0.0F, "a splash without a floor took " + airLost);
         helper.succeed();
@@ -1148,8 +1148,8 @@ public final class StyleHitGameTests {
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
         data.reset();
         helper.assertTrue(firstLost > 0.0F && secondLost > 0.0F, "the first lost " + firstLost + ", the second " + secondLost);
-        helper.assertTrue(Math.abs(focusLeft - 0.5F) < 0.001F, "the Focus left is " + focusLeft);
-        helper.assertTrue(lyingLost == 0.0F && standingLost > 0.0F && Math.abs(focusLeftThen - 0.5F) < 0.001F,
+        helper.assertTrue(Math.abs(focusLeft - 0.75F) < 0.001F, "the Focus left is " + focusLeft);
+        helper.assertTrue(lyingLost == 0.0F && standingLost > 0.0F && Math.abs(focusLeftThen - 0.75F) < 0.001F,
             "beside one on the floor, who lost " + lyingLost + ": the other lost " + standingLost + ", the Focus left is " + focusLeftThen);
         helper.succeed();
     }

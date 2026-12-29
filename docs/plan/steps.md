@@ -203,7 +203,7 @@ What each step of the plan asks for, and what the code does instead where the tw
 
 ## M8 Playtest and release
 
-**Not started in code.** Step `8.1` (Balance) is specified in full as a 5-commit plan in [balance.md](../topics/pages/balance.md) (questions 452 to 455), and step `8.4` has its first piece in the quality round, the consolidated Book-Style Special Seal for Black Flash ([camera-and-interfaces.md](../topics/pages/camera-and-interfaces.md), question 462).
+Step `8.1` (Balance) is specified in full as a 5-commit plan in [balance.md](../topics/pages/balance.md) (questions 452 to 455); its first commit is built. Step `8.4` has its first piece in the quality round, the consolidated Book-Style Special Seal for Black Flash ([camera-and-interfaces.md](../topics/pages/camera-and-interfaces.md), question 462).
 
 | Step | Goal | Code and APIs | Done when | Test on your PC |
 | --- | --- | --- | --- | --- |
@@ -211,6 +211,16 @@ What each step of the plan asks for, and what the code does instead where the tw
 | 8.2 Compatibility and servers | Works beside other addons and on a server | `./gradlew runServer`: client-only classes never load on the dedicated server; animation JSON ships in the jar. Test with Great Swordsman and one more Epic Fight addon | No crash; effects show for all players | Dedicated server plus 2 clients: Black Flash, Zone aura and the book work for both |
 | 8.3 Release files | v0.1 ready to upload | Version number, changelog, credits file, licence (copying Epic Fight code makes the mod GPL-3.0), screenshots. The lab clips are out since Dec 25 ([unused-moves](../archive/unused-moves/study-clips.md)); new ones lie in `src/gametest/`, which the jar does not hold (`docs/agents/codex-intake.md`, section 6) | Release jar builds and holds no `biped/lab` clip; files are ready | Install the jar in a clean modpack, play 15 minutes |
 | 8.4 Interface pass | Every element on the screen belongs to one set | Built already: the book's window (question 100), the looks of the energy bars and the combat icon (question 112), the colors and frames of `client/ui/UiTheme`. Left: the notice of a new step or feat (`client/feat/FeatToast` stands on vanilla's panel, `progress/feat/ProgressNotice` is plain text); the F7 screen and the test windows, if the author wants the book's frame there too (question 100); the book button in the inventory; and one home for the colors, because `client/book/BookColors` and `UiTheme` write the same violet, gold and text colors twice. Pictures of each new look first, he picks, then the code. No change to rules, numbers or keys | Every element listed here uses the picked look and takes its shared colors from one class. Nothing in the repo is copied or traced from Deepwoken, the anime or the manga. Text can be read at GUI scale 1 to 4 | Play 15 minutes as a Sorcerer: charge, fight, gain a step, open the book. Every element looks like part of one set. Repeat at GUI scale 2 and 4 |
+
+**What the balance overhaul has built so far** (step 8.1):
+
+| Commit | State | Gaps |
+| --- | --- | --- |
+| 1 Focus magazine | Built. The Focus has 2, 4, 4, 6 and 6 cells from Lag to Black Flash (`CANON` 2 more). A cell gives a second impact as strong as the plain punch, a Timed Hit 2.75 times the punch (`CANON` 3 times). Every special has its price in cells on its card. The display draws one cord for each cell | The prices the design does not name, and what a cell is worth in a special, are defaults: question [467](decisions/401-500.md) |
+| 2 Hybrid cursed energy | Not built | |
+| 3 Profiles and punch curve | Not built. The profiles hold only the four numbers the Focus needs | |
+| 4 Stamina and dodge | Not built | |
+| 5 Profile switcher and panel | Not built. The panel shows the Focus cells already | |
 
 **What the quality round has built so far** (stage C1 of the [plan](../topics/pages/plan.md), no number of the fight changed):
 

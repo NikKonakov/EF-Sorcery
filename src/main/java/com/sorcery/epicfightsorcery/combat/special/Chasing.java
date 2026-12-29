@@ -321,7 +321,7 @@ public final class Chasing {
 
     /** Server. Does the long rush follow the leap that has just begun, going by the Focus he has now? */
     static boolean rushFollows(ServerPlayer player, SpecialMove leap, boolean paid, boolean isLast) {
-        return ChaseRules.rushFollows(leap, paid, isLast, SorceryPlayers.get(player).getFocus(), SorceryConfig.SPECIAL.chaseLimits());
+        return ChaseRules.rushFollows(leap, paid, isLast, SorceryPlayers.get(player).getFocus(), SpecialCharge.ofTheNewPart(player, SpecialMove.CHASE_OFF, false));
     }
 
     /**
@@ -333,7 +333,7 @@ public final class Chasing {
         ChaseRules.Limits limits = SorceryConfig.SPECIAL.chaseLimits();
         ChaseState chase = of(player);
         chase.strikerId = OptionalInt.empty();
-        int together = ChaseRules.leapsIn(leap, paid, SorceryPlayers.get(player).getFocus(), limits);
+        int together = ChaseRules.leapsIn(leap, paid, SorceryPlayers.get(player).getFocus(), SpecialCharge.ofTheNewPart(player, SpecialMove.CHASE_OFF, false));
         int number = chase.leapBegins(leap, together, paid, now(player), limits);
         tellClient(player, chase);
         FightLog.note(player, number == 0 ? "This leap belongs to no chase: the last one ended a moment ago, or it would have to be paid."

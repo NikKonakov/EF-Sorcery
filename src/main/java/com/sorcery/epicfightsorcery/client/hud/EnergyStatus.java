@@ -116,7 +116,7 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
         float strength = CeModel.armorStrength(player.getArmorValue(), SorceryConfig.ceTuning());
         CeModel.Carrier carrier = FocusCharge.carrierOf(player.getMainHandItem());
         if (carrier != CeModel.Carrier.FIST) {
-            return FocusBlows.ofWeapon(view.focus(), strength, carrier,
+            return FocusBlows.ofWeapon(view.styleStep(), view.focus(), strength, carrier,
                 SorceryConfig.ceTuning(), SorceryConfig.weaponTuning(), SorceryConfig.divergentTuning());
         }
         // In the Zone an ordinary attack with energy is free, so one is always ready.

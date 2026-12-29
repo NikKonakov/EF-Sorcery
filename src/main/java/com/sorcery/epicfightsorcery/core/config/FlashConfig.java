@@ -219,7 +219,7 @@ public final class FlashConfig {
             .comment("What the damage of every bare-hand blow in battle mode is multiplied by. The second impact is not: it is worth its Focus.")
             .defineInRange("damageFactor", start(ZoneTuning.START.damageFactor()), 0.0, 100.0));
         strengthenedFree = file.track(builder
-            .comment("On: an ordinary attack with the energy key costs no Focus and works with an empty one. A special with it still takes the whole Focus.")
+            .comment("On: an ordinary attack with the energy key costs no Focus and works with an empty one. A special with it still takes its cells.")
             .define("strengthenedFree", true));
         nextFlashRestSeconds = file.track(builder
             .comment("In the Zone the gauge fills by itself: so many seconds after a Black Flash the next one is ready, and stays so until the Zone ends.",

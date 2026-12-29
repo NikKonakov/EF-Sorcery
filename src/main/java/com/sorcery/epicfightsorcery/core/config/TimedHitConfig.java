@@ -13,7 +13,6 @@ public final class TimedHitConfig {
     public final ModConfigSpec.DoubleValue earlySeconds;
     public final ModConfigSpec.DoubleValue lagSeconds;
     public final ModConfigSpec.DoubleValue missSeconds;
-    public final ModConfigSpec.DoubleValue damageTimes;
 
     TimedHitConfig(ConfigFile file) {
         ModConfigSpec.Builder builder = file.builder();
@@ -21,7 +20,7 @@ public final class TimedHitConfig {
         builder.comment("The timed hit of the step Mastery: a tap of the energy key as the fist touches the enemy.",
             "The energy lands with the fist: at once in place of a second later, stronger, and without the stun of the second impact.",
             "Ordinary attacks of the bare hands only. A tap outside the window is a press like any other, and holds the next taps off for a moment. A held key times nothing.",
-            "All numbers are first values; the balance comes later.").push("timedHit");
+            "What the energy is worth then is timedHitEnergyFactor in the section of the balance profile.").push("timedHit");
         enabled = file.track(builder.comment("The timed hit on or off. Off, the key works as before Mastery.").define("enabled", true));
         tapSeconds = file.track(builder
             .comment("Seconds after the touch in which a tap still counts, as the player sees it: 0.15 s are three game ticks.",
@@ -39,9 +38,6 @@ public final class TimedHitConfig {
             .comment("The pause after a miss: for this many seconds after a press of the energy key that timed nothing, no tap is a timed hit.",
                 "That press still does what a press does. Without the pause, mashing the key would time every blow. 0 = no pause.")
             .defineInRange("missSeconds", 0.5, 0.0, 5.0));
-        damageTimes = file.track(builder
-            .comment("The energy of a timed hit deals this many times the damage of the second impact it replaces. 1 = the same.")
-            .defineInRange("damageTimes", 1.5, 1.0, 10.0));
         builder.pop();
     }
 
@@ -50,7 +46,6 @@ public final class TimedHitConfig {
         return new TimedHitRules.Tuning(enabled.get(), tapSeconds.get().floatValue(),
             earlySeconds.get().floatValue(),
             lagSeconds.get().floatValue(),
-            missSeconds.get().floatValue(),
-            damageTimes.get().floatValue());
+            missSeconds.get().floatValue());
     }
 }

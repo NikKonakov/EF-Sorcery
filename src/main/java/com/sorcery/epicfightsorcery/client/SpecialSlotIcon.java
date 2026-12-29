@@ -164,7 +164,7 @@ public final class SpecialSlotIcon {
         if (!takesFocus && !aBlackFlash) {
             return List.of();
         }
-        int count = card.price() == SpecialCard.Price.THE_WHOLE_FOCUS ? SpecialSeal.BEADS : SpecialSeal.beadsFor(SpecialCharge.priceOfALeap(move == SpecialMove.CHASE_OFF, false));
+        int count = Math.min(card.focusCells(), SpecialSeal.BEADS);
         return SpecialSeal.beads(count, aBlackFlash ? SpecialSeal.Bead.FREE : FlashReady.hasFocusFor(player, move) ? SpecialSeal.Bead.ENOUGH : SpecialSeal.Bead.TOO_LITTLE);
     }
 

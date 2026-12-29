@@ -52,11 +52,11 @@ public final class FocusGainRules {
     /**
      * The numbers, copied out of the config ({@code SorceryConfig.ENERGY.focusGainTuning()}); a unit test builds one by hand.
      *
-     * @param blow        {@code focus.gain.blow}: the piece for a blow that lands
-     * @param parry       {@code focus.gain.parry}
-     * @param dodge       {@code focus.gain.dodge}: for a blow he slipped
-     * @param block       {@code focus.gain.block}: for the first blow on a raised guard
-     * @param weaponShare {@code focus.gain.weaponShare}: the part of {@code blow} a blow with a weapon gives
+     * @param blow        {@code focus.gain.blowCells}: the cells for a blow that lands
+     * @param parry       {@code focus.gain.parryCells}
+     * @param dodge       {@code focus.gain.dodgeCells}: for a blow he slipped
+     * @param block       {@code focus.gain.blockCells}: for the first blow on a raised guard
+     * @param weaponShare {@code focus.gain.weaponShare}: the part of {@code blowCells} a blow with a weapon gives
      * @param mixTicks    {@code focus.gain.mixSeconds} in game ticks
      * @param mixed       {@code focus.gain.mixed}: the factor after attack and defence
      * @param defenceOnly {@code focus.gain.defenceOnly}: the factor for a defence with no blow before it
@@ -77,7 +77,7 @@ public final class FocusGainRules {
     /**
      * What one action gives.
      *
-     * @param amount what the Focus grows by before it is capped at full; 0 when the action does not count
+     * @param amount how many cells the Focus grows by, before the factor of the balance profile; 0 when the action does not count
      * @param mix    what the last seconds did to it
      */
     public record Gain(float amount, Mix mix) {
@@ -169,9 +169,9 @@ public final class FocusGainRules {
         return new Gain(piece * factor, mix);
     }
 
-    /** The Focus after a gain: one full bar at most, so nobody can store it. */
-    public static float after(float focus, Gain gain) {
-        return Math.min(1.0F, clamp01(focus) + atLeastZero(gain.amount()));
+    /** The Focus after it grew by a share of the bar: one full bar at most, so nobody can store it. */
+    public static float after(float focus, float share) {
+        return Math.min(1.0F, clamp01(focus) + atLeastZero(share));
     }
 
     /** Did it happen at most {@code ticks} ago? Never for a clock that was set back. */

@@ -7,7 +7,7 @@ package com.sorcery.epicfightsorcery.client.hud;
  */
 final class BlowEffort {
 
-    /** Tunes the flame of the smallest piece; a whole Focus gives 1. */
+    /** Tunes the flame of the smallest piece; the whole bar gives 1. */
     static final float SMALLEST = 0.3F;
     /** Tunes how fast the flame rises, how long it stands, and how long until it is small again. */
     static final long RISE_MILLIS = 70L;

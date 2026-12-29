@@ -32,16 +32,16 @@ class SorceryConfigTest {
         keys.put("balance.profile", BalanceProfile.BALANCED);
         // One section per profile (docs/archive/divergent-fist-v0.1.md, section 5). The numbers are
         // the plan's, approved by the author, so they are checked.
-        keys.put("profile.balanced.energyDamageLag", 6.0);
-        keys.put("profile.balanced.energyDamageEcho", 9.0);
-        keys.put("profile.balanced.energyDamageRhythm", 10.0);
-        keys.put("profile.balanced.energyDamageMastery", 12.0);
+        keys.put("profile.balanced.steps.secondImpactPunchFactor", 1.0);
+        keys.put("profile.balanced.steps.timedHitEnergyFactor", 1.75);
+        keys.put("profile.balanced.economy.extraFocusCells", 0);
+        keys.put("profile.balanced.economy.focusGainFactor", 1.0);
         keys.put("profile.balanced.ceGainOnHitDealt", 0.5);
         keys.put("profile.balanced.ceGainOnHitTaken", 0.25);
-        keys.put("profile.canon.energyDamageLag", 10.0);
-        keys.put("profile.canon.energyDamageEcho", 14.0);
-        keys.put("profile.canon.energyDamageRhythm", 18.0);
-        keys.put("profile.canon.energyDamageMastery", 22.0);
+        keys.put("profile.canon.steps.secondImpactPunchFactor", 1.25);
+        keys.put("profile.canon.steps.timedHitEnergyFactor", 2.0);
+        keys.put("profile.canon.economy.extraFocusCells", 2);
+        keys.put("profile.canon.economy.focusGainFactor", 1.65);
         keys.put("profile.canon.ceGainOnHitDealt", 1.0);
         keys.put("profile.canon.ceGainOnHitTaken", 0.5);
         // All damage, in every profile. DamageKeyTest pins the start values.
@@ -60,19 +60,19 @@ class SorceryConfigTest {
         // Added by step 2.1 (CE maths). Not in the design doc's section 12 yet; first guesses.
         keys.put("ce.capacity", null);
         keys.put("ce.reserve", null);
-        keys.put("focus.leakPerSecond", null);
+        keys.put("focus.leakCellsPerSecond", 0.08);
         // The author's word: a charged Focus keeps its level for 20 seconds before it leaks.
         keys.put("focus.holdSeconds", 20.0);
         // Added by step 2.1 as well.
         // Added after the author's play-test of milestone M2: the stance on entering battle mode.
-        keys.put("focus.battleModeCharge", null);
+        keys.put("focus.battleModeCells", 1.0);
         keys.put("focus.battleModeWindupSeconds", null);
         keys.put("focus.battleModeSlow", null);
         // The author's idea: good fighting fills the Focus. The numbers are first guesses.
-        keys.put("focus.gain.blow", null);
-        keys.put("focus.gain.parry", null);
-        keys.put("focus.gain.dodge", null);
-        keys.put("focus.gain.block", null);
+        keys.put("focus.gain.blowCells", 0.24);
+        keys.put("focus.gain.parryCells", 0.6);
+        keys.put("focus.gain.dodgeCells", 0.48);
+        keys.put("focus.gain.blockCells", 0.16);
         keys.put("focus.gain.weaponShare", null);
         keys.put("focus.gain.mixSeconds", null);
         keys.put("focus.gain.mixed", null);
@@ -255,15 +255,14 @@ class SorceryConfigTest {
         keys.put("timedHit.earlySeconds", 0.05);
         keys.put("timedHit.lagSeconds", 0.15);
         keys.put("timedHit.missSeconds", 0.5);
-        keys.put("timedHit.damageTimes", 1.5);
         // The style ladder (build plan docs/archive/divergent-fist-v0.1.md, sections 5 and 8, which the author approved).
         // Not in the design doc. The defaults are the plan's
         // numbers, pinned here so that a change is a decision.
-        keys.put("steps.lagMinFocus", 0.9);
-        keys.put("steps.impactsLag", 1);
-        keys.put("steps.impactsEcho", 2);
-        keys.put("steps.impactsRhythm", 3);
-        keys.put("steps.impactsMastery", 4);
+        keys.put("steps.focusCellsLag", 2);
+        keys.put("steps.focusCellsEcho", 4);
+        keys.put("steps.focusCellsRhythm", 4);
+        keys.put("steps.focusCellsMastery", 6);
+        keys.put("steps.weaponHitCells", 2);
         // The author: the steps were over in five minutes. Echo asks for twice as many kills, and Rhythm
         // for kills with each special of the style instead of a clean series.
         keys.put("steps.echoKills", 10);
@@ -465,13 +464,12 @@ class SorceryConfigTest {
         // The Trickster's chase: first guesses of the clips' author, ChaseRulesTest has the rules.
         keys.put("special.chase.leaps", 3);
         keys.put("special.chase.leapsUncharged", 1);
-        keys.put("special.chase.focusShare", null);
         keys.put("special.chase.pauseSeconds", 2.0);
         keys.put("special.chase.catchUpBlocks", null);
         keys.put("special.chase.movementKeys", true);
         // What the specials become with Focus: first guesses.
         keys.put("strengthened.focusWindUpSeconds", 0.25);
-        keys.put("strengthened.lateCostsTimes", 2.0);
+        keys.put("strengthened.lateCostsCells", 1.0);
         keys.put("strengthened.slowFromSeconds", 0.7);
         keys.put("strengthened.startShare", 0.33);
         keys.put("strengthened.lateSeconds", 0.5);
@@ -603,22 +601,20 @@ class SorceryConfigTest {
         for (BalanceProfile profile : BalanceProfile.values()) {
             String section = "profile." + profile.id() + ".";
             BalanceProfile.Numbers numbers = profile.defaults();
-            assertEquals(numbers.energyLag(), defaultOf(section + "energyDamageLag"), 0.0001, profile.id());
-            assertEquals(numbers.energyEcho(), defaultOf(section + "energyDamageEcho"), 0.0001, profile.id());
-            assertEquals(numbers.energyRhythm(), defaultOf(section + "energyDamageRhythm"), 0.0001, profile.id());
-            assertEquals(numbers.energyMastery(), defaultOf(section + "energyDamageMastery"), 0.0001, profile.id());
+            assertEquals(numbers.secondImpactPunchFactor(), defaultOf(section + "steps.secondImpactPunchFactor"), 0.0001, profile.id());
+            assertEquals(numbers.timedHitEnergyFactor(), defaultOf(section + "steps.timedHitEnergyFactor"), 0.0001, profile.id());
+            assertEquals(numbers.extraFocusCells(), defaultOf(section + "economy.extraFocusCells"), 0.0001, profile.id());
+            assertEquals(numbers.focusGainFactor(), defaultOf(section + "economy.focusGainFactor"), 0.0001, profile.id());
             assertEquals(numbers.ceGainOnHitDealt(), defaultOf(section + "ceGainOnHitDealt"), 0.0001, profile.id());
             assertEquals(numbers.ceGainOnHitTaken(), defaultOf(section + "ceGainOnHitTaken"), 0.0001, profile.id());
         }
     }
 
     @Test
-    void theWeakestSecondImpactIsStillWorthMoreThanAPlainPunch() {
-        // The energy left the fist and travels in the second impact. It must stay the bigger part, or a
-        // full Focus is not worth earning: the smallest energy of one (Lag) is more than the punch it follows.
+    void aPunchWithEnergyIsWorthAtLeastTwoPunches() {
+        // The fist deals its own damage and the second impact at least as much again: that is what a cell buys.
         for (BalanceProfile profile : BalanceProfile.values()) {
-            double punch = (1.0 + profile.damage(DamageKey.FIST_BONUS)) * profile.damage(DamageKey.FIST_MULTIPLIER);
-            assertTrue(defaultOf("profile." + profile.id() + ".energyDamageLag") > punch, profile.id());
+            assertTrue(defaultOf("profile." + profile.id() + ".steps.secondImpactPunchFactor") >= 1.0, profile.id());
         }
     }
 
@@ -657,14 +653,13 @@ class SorceryConfigTest {
     }
 
     @Test
-    void eachStepOfTheStyleLadderHoldsOneMoreImpactThanTheStepBefore() {
-        // Plan decision 2.2: 1, 2, 3, 4 second impacts per full Focus.
-        assertEquals(1, SorceryConfig.DIVERGENT.impactsLag.getDefault().intValue());
-        assertEquals(2, SorceryConfig.DIVERGENT.impactsEcho.getDefault().intValue());
-        assertEquals(3, SorceryConfig.DIVERGENT.impactsRhythm.getDefault().intValue());
-        assertEquals(4, SorceryConfig.DIVERGENT.impactsMastery.getDefault().intValue());
-        // Lag fires from a Focus that leaked a little, and never from a half-full one.
-        assertTrue(SorceryConfig.DIVERGENT.lagMinFocus.getDefault() > 0.5 && SorceryConfig.DIVERGENT.lagMinFocus.getDefault() < 1.0);
+    void theFocusGrowsFromTwoToFourToSixCells() {
+        assertEquals(2, SorceryConfig.DIVERGENT.focusCellsLag.getDefault().intValue());
+        assertEquals(4, SorceryConfig.DIVERGENT.focusCellsEcho.getDefault().intValue());
+        assertEquals(4, SorceryConfig.DIVERGENT.focusCellsRhythm.getDefault().intValue());
+        assertEquals(6, SorceryConfig.DIVERGENT.focusCellsMastery.getDefault().intValue());
+        // A weapon in the hand can be charged from the first step on.
+        assertTrue(SorceryConfig.DIVERGENT.weaponHitCells.getDefault() <= SorceryConfig.DIVERGENT.focusCellsLag.getDefault());
     }
 
     @Test

@@ -67,7 +67,7 @@ public final class SorceryConfig {
      * game holds right now, so an edit of the config file shows up on the next call.
      */
     public static CeTuning ceTuning() {
-        BalanceProfile.Numbers inUse = BALANCE.profileNumbers(BALANCE.profile());
+        BalanceProfile.Numbers inUse = BALANCE.numbers();
         return new CeTuning(
             ENERGY.armorFreePoints.get(),
             ENERGY.armorFullPenaltyPoints.get(),
@@ -79,7 +79,7 @@ public final class SorceryConfig {
             ENERGY.regenToReserve.get().floatValue(),
             ENERGY.capacity.get().floatValue(),
             ENERGY.reserve.get().floatValue(),
-            ENERGY.focusLeakPerSecond.get().floatValue(),
+            ENERGY.focusLeakCellsPerSecond.get().floatValue(),
             BALANCE.damage(DamageKey.WEAPON_ENERGY));
     }
 
@@ -97,7 +97,8 @@ public final class SorceryConfig {
      */
     public static DivergentFistRules.Tuning divergentTuning() {
         return new DivergentFistRules.Tuning(
-            BALANCE.profileNumbers(BALANCE.profile()),
+            BALANCE.numbers(),
+            BALANCE.plainPunch(),
             DIVERGENT.delaySeconds.get().floatValue(),
             DIVERGENT.stunSeconds.get().floatValue(),
             DIVERGENT.styleLadderTuning());

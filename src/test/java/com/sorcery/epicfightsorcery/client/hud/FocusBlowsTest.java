@@ -18,10 +18,10 @@ import org.junit.jupiter.api.Test;
 /** The energy display promises what a hit then does: the same rules, asked before the hit. */
 class FocusBlowsTest {
 
-    /** The default config: 1, 2, 3 and 4 impacts per full Focus, and Lag fires from 90%. */
+    /** The default config: 2, 4, 4 and 6 cells in a full Focus, and 2 for a hit with a weapon. */
     private static final DivergentFistRules.Tuning TUNING = new DivergentFistRules.Tuning(
-        BalanceProfile.BALANCED.defaults(), 1.0F, 0.8F,
-        new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 20, 3, 1.5F, 10, 30));
+        BalanceProfile.BALANCED.defaults(), 3.75F, 1.0F, 0.8F,
+        new StyleLadderRules.Tuning(2, 4, 4, 6, 0, 2, 20, 3, 1.5F, 10, 30));
     private static final FightingStyleRules.Modifiers PLAIN = FightingStyleRules.Modifiers.PLAIN;
 
     private static FocusBlows fists(StyleStep step, float focus) {
@@ -29,46 +29,41 @@ class FocusBlowsTest {
     }
 
     @Test
-    void lagFiresFromNinetyPercentAndTakesEverything() {
-        FocusBlows notYet = fists(StyleStep.LAG, 0.89F);
+    void lagHasTwoCellsAndAPunchTakesOne() {
+        FocusBlows notYet = fists(StyleStep.LAG, 0.49F);
         assertEquals(0, notYet.ready());
         assertNull(notYet.next());
-        assertEquals("5.4", notYet.damageText(), "what the punch adds as soon as there are 90 percent");
-        assertArrayEquals(new float[] {0.9F}, notYet.marks());
+        assertEquals("3.8", notYet.damageText(), "what the punch adds as soon as a cell is full");
+        assertArrayEquals(new float[] {0.5F}, notYet.marks());
 
         FocusBlows ready = fists(StyleStep.LAG, 0.95F);
         assertEquals(1, ready.ready());
-        assertEquals(new FocusBlows.Share(0.0F, 0.95F), ready.next());
-        assertEquals("6", fists(StyleStep.LAG, 1.0F).damageText());
+        assertEquals(new FocusBlows.Share(0.0F, 0.5F), ready.next());
+        assertEquals(2, fists(StyleStep.LAG, 1.0F).ready());
     }
 
     @Test
-    void aHigherStepSplitsTheFocusAndThePunchTakesTheLastWholePart() {
+    void aHigherStepHasMoreCellsAndThePunchTakesTheLastFullOne() {
         FocusBlows echo = fists(StyleStep.ECHO, 0.85F);
-        assertEquals(2, echo.parts());
-        assertEquals(1, echo.ready());
-        assertEquals(new FocusBlows.Share(0.0F, 0.5F), echo.next());
-        assertEquals("4.5", echo.damageText());
+        assertEquals(4, echo.parts());
+        assertEquals(3, echo.ready());
+        assertEquals(new FocusBlows.Share(0.5F, 0.75F), echo.next());
+        assertArrayEquals(new float[] {0.25F, 0.5F, 0.75F}, echo.marks());
 
         FocusBlows mastery = fists(StyleStep.MASTERY, 1.0F);
-        assertEquals(4, mastery.ready());
-        assertEquals(new FocusBlows.Share(0.75F, 1.0F), mastery.next());
-        assertArrayEquals(new float[] {0.25F, 0.5F, 0.75F}, mastery.marks());
-        assertEquals("3", mastery.damageText());
+        assertEquals(6, mastery.ready());
+        assertEquals(new FocusBlows.Share(5.0F / 6.0F, 1.0F), mastery.next());
+        assertEquals(echo.damageText(), mastery.damageText(), "a longer magazine does not make the single blow weaker");
     }
 
     /** The value is shown always, without a dash. */
     @Test
     void theDamageIsThereWhateverTheFocusHolds() {
         for (StyleStep step : StyleStep.values()) {
-            if (step == StyleStep.LAG) {
-                continue;
-            }
             for (float focus = 0.0F; focus <= 1.0F; focus += 0.05F) {
                 assertEquals(fists(step, 1.0F).damageText(), fists(step, focus).damageText(), step + " at " + focus);
             }
         }
-        assertTrue(fists(StyleStep.LAG, 0.0F).damage() > 0.0F);
     }
 
     /** Plays a whole Focus through the rules of the real hit and compares the display before every punch. */
@@ -76,7 +71,7 @@ class FocusBlowsTest {
     void theDisplayCountsAsManyBlowsAsThereAre() {
         for (StyleStep step : StyleStep.values()) {
             float focus = 1.0F;
-            int parts = StyleLadderRules.impacts(step, TUNING.ladder());
+            int parts = StyleLadderRules.cells(step, TUNING.ladder());
             for (int left = parts; left > 0; left--) {
                 FocusBlows shown = fists(step, focus);
                 assertEquals(left, shown.ready(), step + " at " + focus);
@@ -90,45 +85,42 @@ class FocusBlowsTest {
     }
 
     @Test
-    void anOddConfigIsCountedByTheRulesToo() {
-        // Two impacts at Lag, and it fires from 30%: at 85% the second punch still has 35% to fire with.
-        DivergentFistRules.Tuning odd = new DivergentFistRules.Tuning(BalanceProfile.BALANCED.defaults(), 1.0F, 0.8F,
-            new StyleLadderRules.Tuning(2, 2, 3, 4, 0.3F, 20, 3, 1.5F, 10, 30));
-        assertEquals(2, FocusBlows.ofFists(StyleStep.LAG, 0.85F, 1.0F, PLAIN, odd).ready());
-        // The marked piece never reaches past what is in the Focus.
-        assertEquals(0.35F, FocusBlows.ofFists(StyleStep.LAG, 0.35F, 1.0F, PLAIN, odd).next().to(), 0.001F);
+    void theProfileWithMoreCellsShowsThem() {
+        DivergentFistRules.Tuning canon = new DivergentFistRules.Tuning(BalanceProfile.CANON.defaults(), 3.75F, 1.0F, 0.8F,
+            new StyleLadderRules.Tuning(2, 4, 4, 6, BalanceProfile.CANON.defaults().extraFocusCells(), 2, 20, 3, 1.5F, 10, 30));
+        FocusBlows full = FocusBlows.ofFists(StyleStep.MASTERY, 1.0F, 1.0F, PLAIN, canon);
+        assertEquals(8, full.parts());
+        assertEquals(8, full.ready());
+        assertEquals(7, full.marks().length);
+        assertEquals("4.7", full.damageText());
     }
 
     @Test
     void styleAndArmorAreInTheDamage() {
         FightingStyleRules.Modifiers strong = new FightingStyleRules.Modifiers(1.0F, 0.8F, 1.5F);
-        assertEquals("9", FocusBlows.ofFists(StyleStep.LAG, 1.0F, 1.0F, strong, TUNING).damageText());
-        assertEquals("1.8", FocusBlows.ofFists(StyleStep.LAG, 1.0F, 0.3F, PLAIN, TUNING).damageText());
+        assertEquals("5.6", FocusBlows.ofFists(StyleStep.LAG, 1.0F, 1.0F, strong, TUNING).damageText());
+        assertEquals("1.1", FocusBlows.ofFists(StyleStep.LAG, 1.0F, 0.3F, PLAIN, TUNING).damageText());
     }
 
     @Test
-    void aWeaponTakesTheWholeFocusFromAnAlmostFullOne() {
+    void aWeaponTakesTheTwoTopmostFullCells() {
         CeTuning ce = new CeTuning(7, 20, 0.7F, 0.5F, 0.25F, 1.0F, 3.0F, 100.0F, 30.0F, 0.02F, 6.0F);
         WeaponTuning weapon = new WeaponTuning(0.5F, 2);
-        FocusBlows blows = FocusBlows.ofWeapon(1.0F, 1.0F, CeModel.Carrier.WEAPON, ce, weapon, TUNING);
-        assertEquals(1, blows.parts());
-        assertEquals(1, blows.ready());
-        assertEquals(new FocusBlows.Share(0.0F, 1.0F), blows.next());
-        assertEquals("3", blows.damageText());
-        // One mark, where Lag has its own: the level from which the hit takes the Focus.
-        assertEquals(1, blows.marks().length);
-        assertEquals(DivergentFistRules.weaponFocusNeeded(TUNING), blows.marks()[0], 0.0001F);
+        FocusBlows full = FocusBlows.ofWeapon(StyleStep.ECHO, 1.0F, 1.0F, CeModel.Carrier.WEAPON, ce, weapon, TUNING);
+        assertEquals(4, full.parts());
+        assertEquals(2, full.ready());
+        assertEquals(new FocusBlows.Share(0.5F, 1.0F), full.next());
+        assertEquals("3", full.damageText());
 
-        // Less than that level is not ready.
-        FocusBlows little = FocusBlows.ofWeapon(0.4F, 1.0F, CeModel.Carrier.WEAPON, ce, weapon, TUNING);
+        FocusBlows three = FocusBlows.ofWeapon(StyleStep.ECHO, 0.8F, 1.0F, CeModel.Carrier.WEAPON, ce, weapon, TUNING);
+        assertEquals(1, three.ready());
+        assertEquals(new FocusBlows.Share(0.25F, 0.75F), three.next());
+        assertEquals("3", three.damageText(), "the bonus is the same whatever is in the bar");
+
+        FocusBlows little = FocusBlows.ofWeapon(StyleStep.ECHO, 0.4F, 1.0F, CeModel.Carrier.WEAPON, ce, weapon, TUNING);
         assertEquals(0, little.ready());
         assertNull(little.next());
-        assertEquals("2.7", little.damageText());
-
-        FocusBlows empty = FocusBlows.ofWeapon(0.0F, 1.0F, CeModel.Carrier.WEAPON, ce, weapon, TUNING);
-        assertEquals(0, empty.ready());
-        assertNull(empty.next());
-        assertTrue(empty.damage() > 0.0F);
+        assertEquals("3", little.damageText());
     }
 
     @Test

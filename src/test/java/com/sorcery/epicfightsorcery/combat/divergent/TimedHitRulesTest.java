@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class TimedHitRulesTest {
 
     /** The config's defaults: 0.15 s after the touch, one tick before it, up to 0.15 s for lag, half a second of pause after a miss, one and a half times the damage. */
-    private static final Tuning USUAL = new Tuning(true, 0.15F, 0.05F, 0.15F, 0.5F, 1.5F);
+    private static final Tuning USUAL = new Tuning(true, 0.15F, 0.05F, 0.15F, 0.5F);
 
     private static final long TOUCH = 1000L;
 
@@ -66,7 +66,7 @@ class TimedHitRulesTest {
 
     @Test
     void switchedOffNothingCanBeTimed() {
-        Tuning off = new Tuning(false, 0.15F, 0.05F, 0.15F, 0.5F, 1.5F);
+        Tuning off = new Tuning(false, 0.15F, 0.05F, 0.15F, 0.5F);
         assertFalse(TimedHitRules.canBeTimed(off, StyleStep.MASTERY, FIST, ORDINARY, MOB, 3.75F, LIVES));
     }
 
@@ -114,7 +114,7 @@ class TimedHitRulesTest {
         assertEquals(TOUCH + 6, TimedHitRules.closesAt(TOUCH, 150, USUAL));
         assertEquals(TOUCH + 6, TimedHitRules.closesAt(TOUCH, 2000, USUAL), "a ping of two seconds gets no more than one of 150 ms");
         assertEquals(TOUCH + 3, TimedHitRules.closesAt(TOUCH, -50, USUAL), "a ping the game reports below zero counts as none");
-        Tuning noLag = new Tuning(true, 0.15F, 0.05F, 0.0F, 0.5F, 1.5F);
+        Tuning noLag = new Tuning(true, 0.15F, 0.05F, 0.0F, 0.5F);
         assertEquals(TOUCH + 3, TimedHitRules.closesAt(TOUCH, 200, noLag), "with the setting at 0 the window never grows");
     }
 
@@ -132,7 +132,7 @@ class TimedHitRulesTest {
 
     @Test
     void aWindowOfNoLengthLeavesOnlyTheTickOfTheTouch() {
-        Tuning none = new Tuning(true, 0.0F, 0.0F, 0.0F, 0.5F, 1.5F);
+        Tuning none = new Tuning(true, 0.0F, 0.0F, 0.0F, 0.5F);
         long closes = TimedHitRules.closesAt(TOUCH, 100, none);
         assertEquals(TOUCH, closes);
         assertEquals(Tap.TIMED, TimedHitRules.judge(TOUCH, TOUCH, closes, none));
@@ -151,18 +151,6 @@ class TimedHitRulesTest {
         assertEquals(2L, TimedHitRules.ticksOff(closes + 2, TOUCH, closes, USUAL));
     }
 
-    @Test
-    void theEnergyOfATimedHitIsWorthOneAndAHalfTimesAsMuch() {
-        // Mastery in Balanced: a quarter of the Focus carries 3 damage a second later, 4.5 with the fist.
-        assertEquals(4.5F, TimedHitRules.damage(3.0F, USUAL), 1.0E-4F);
-        assertEquals(0.0F, TimedHitRules.damage(0.0F, USUAL), 1.0E-4F);
-    }
-
-    @Test
-    void aFactorBelowOneNeverMakesTheTimedHitWeakerThanTheLateOne() {
-        assertEquals(3.0F, TimedHitRules.damage(3.0F, new Tuning(true, 0.15F, 0.05F, 0.15F, 0.5F, 0.5F)), 1.0E-4F);
-    }
-
     // =====================================================================
     // The pause after a miss
     // =====================================================================
@@ -178,7 +166,7 @@ class TimedHitRulesTest {
 
     @Test
     void withThePauseAtZeroNothingIsHeldOff() {
-        Tuning noPause = new Tuning(true, 0.15F, 0.05F, 0.15F, 0.0F, 1.5F);
+        Tuning noPause = new Tuning(true, 0.15F, 0.05F, 0.15F, 0.0F);
         assertFalse(TimedHitRules.isHeldOff(0L, noPause));
         assertFalse(TimedHitRules.isHeldOff(3L, noPause));
     }
@@ -253,7 +241,7 @@ class TimedHitRulesTest {
     @Test
     void withoutThePauseMashingTimesEveryBlow() {
         // What the pause is for: four presses a second, and a miss that costs nothing.
-        Tuning noPause = new Tuning(true, 0.15F, 0.05F, 0.15F, 0.0F, 1.5F);
+        Tuning noPause = new Tuning(true, 0.15F, 0.05F, 0.15F, 0.0F);
         assertEquals(BLOWS, timedOutOfTwenty(TOUCH - 15, 5, noPause));
     }
 

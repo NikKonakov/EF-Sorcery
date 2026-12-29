@@ -126,7 +126,7 @@ public final class StrengthenedGameTests {
             if (!(ahead.getHealth() < 400.0F && beside.getHealth() < 400.0F) || fastest[is] > 0.15 || fastest[1 - is] < 0.3 || held[0]) {
                 wrong.add("looking to " + yaw + ": the one who is to stay goes " + fastest[is] + " blocks a tick, the other one " + fastest[1 - is]);
             }
-            if (SorceryPlayers.get(player).getFocus() > CLOSE || DivergentFist.waiting(player) != 0) {
+            if (!TestPlayers.paid(SorceryPlayers.get(player).getFocus(), 2) || DivergentFist.waiting(player) != 0) {
                 wrong.add("Focus " + SorceryPlayers.get(player).getFocus() + ", late impacts " + DivergentFist.waiting(player));
             }
             leave(player, ahead, beside);
@@ -143,7 +143,7 @@ public final class StrengthenedGameTests {
             ServerPlayer player = ready(helper, "sorcery_test_golem_form");
             Mob golem = tough(helper, EntityType.IRON_GOLEM, 1.3, 0.0);
             play(patchOf(helper, player), move, time -> { });
-            if (DivergentFist.waiting(player) != 1 || SorceryPlayers.get(player).getFocus() > CLOSE) {
+            if (DivergentFist.waiting(player) != 1 || !TestPlayers.paid(SorceryPlayers.get(player).getFocus(), 1)) {
                 wrong.add(move.id() + ": " + DivergentFist.waiting(player) + " late impacts, Focus " + SorceryPlayers.get(player).getFocus());
             }
             leave(player, golem);
@@ -189,11 +189,11 @@ public final class StrengthenedGameTests {
         helper.assertTrue(first[0] > 0 && afterFirst[1] < 400.0F && !fell[0], "the first heel: at tick " + first[0] + ", somebody fell " + fell[0]);
         helper.assertTrue(Math.abs(delay - SorceryConfig.DIVERGENT.delaySeconds.get() * 20.0) <= 2.0, "the second one came " + delay + " ticks later");
         helper.assertTrue(fell[1] && fell[2] && besideLost > 0.0F && Math.abs(besideLost - share * underLost) < 0.05F, "under it fell " + fell[1] + ", beside it " + fell[2] + " and lost " + besideLost + ", the one under it " + underLost);
-        helper.assertTrue(focus < CLOSE && impacts == 0, "Focus " + focus + ", late impacts on top " + impacts);
+        helper.assertTrue(TestPlayers.paid(focus, 2) && impacts == 0, "Focus " + focus + ", late impacts on top " + impacts);
         helper.succeed();
     }
 
-    /** With the key from the beginning three echoes for the whole Focus. */
+    /** With the key from the beginning three echoes for the two cells of the special. */
     @GameTest(template = "empty")
     public static void everyBlowOfReturnBlowLandsAgain(GameTestHelper helper) {
         ServerPlayer player = ready(helper, "sorcery_test_echoes");
@@ -209,7 +209,7 @@ public final class StrengthenedGameTests {
         float left = SorceryPlayers.get(player).getFocus();
         int echoes = DivergentFist.waiting(player);
         leave(player, husk);
-        helper.assertTrue(blows[0] == 3 && echoes == 3 && left <= CLOSE && !shown[0],
+        helper.assertTrue(blows[0] == 3 && echoes == 3 && TestPlayers.paid(left, 2) && !shown[0],
             blows[0] + " blows, " + echoes + " echoes, Focus left " + left + ", the ring says a press has counted " + shown[0]);
         helper.succeed();
     }
@@ -287,10 +287,8 @@ public final class StrengthenedGameTests {
         for (boolean toTheLeft : new boolean[] {false, true}) {
             for (boolean late : new boolean[] {false, true}) {
                 Away seen = backKick(helper, toTheLeft, 400.0F, late, false);
-                // Pressed late he keeps what the kick itself has filled.
-                float most = late ? 2.0F * SorceryConfig.ENERGY.focusGainTuning().blow() : 0.0F;
                 if (!seen.went() || !seen.firmInTheAir() || seen.lay() || !seen.mayBeThrown() || seen.gap() < 2.5 || seen.gap() > 5.0
-                        || seen.focus() > most + CLOSE || seen.impacts() != 0) {
+                        || !TestPlayers.paid(seen.focus(), late ? 3 : 2) || seen.impacts() != 0) {
                     wrong.add((toTheLeft ? "left" : "right") + ", late " + late + ": " + seen);
                 }
             }
@@ -308,7 +306,7 @@ public final class StrengthenedGameTests {
         Away among = backKick(helper, false, 1.0F, false, true);
         floor(helper, Blocks.AIR);
         helper.assertTrue(!alone.went() && alone.focus() > 1.0F - CLOSE && alone.impacts() == 0, "alone: " + alone);
-        helper.assertTrue(among.went() && among.focus() < CLOSE, "with another one: " + among);
+        helper.assertTrue(among.went() && TestPlayers.paid(among.focus(), 2), "with another one: " + among);
         helper.succeed();
     }
 
@@ -331,7 +329,7 @@ public final class StrengthenedGameTests {
         int impacts = DivergentFist.waiting(player);
         leave(player, under);
         helper.assertTrue(blows[0] == 2 && impacts == 0, blows[0] + " heels, " + impacts + " late impacts");
-        helper.assertTrue(focus <= 2.0F * SorceryConfig.ENERGY.focusGainTuning().blow() + CLOSE, "Focus left " + focus);
+        helper.assertTrue(TestPlayers.paid(focus, 3), "Focus left " + focus);
         helper.succeed();
     }
 
@@ -342,7 +340,7 @@ public final class StrengthenedGameTests {
         for (boolean pressed : new boolean[] {true, false}) {
             ServerPlayer player = ready(helper, "sorcery_test_push_late");
             FocusGain.blowIsOver(player);
-            float focus = pressed ? 1.0F : 0.2F;
+            float focus = pressed ? 1.0F : 0.1F;
             SorceryPlayers.get(player).setFocus(focus);
             if (pressed) {
                 TestPlayers.letTheEnergyKeyGo(player);
@@ -358,7 +356,7 @@ public final class StrengthenedGameTests {
                 fastest[0] = Math.max(fastest[0], speed(husk));
             });
             float left = SorceryPlayers.get(player).getFocus();
-            if (pressed ? fastest[0] > 0.15 || left > CLOSE : fastest[0] < 0.3 || left < 0.5F - CLOSE) {
+            if (pressed ? fastest[0] > 0.15 || !TestPlayers.paid(left, 2) : fastest[0] < 0.3 || left < 0.5F - CLOSE) {
                 wrong.add("pressed " + pressed + ": he goes " + fastest[0] + " blocks a tick, Focus left " + left);
             }
             leave(player, husk);
@@ -376,7 +374,7 @@ public final class StrengthenedGameTests {
         int impacts = DivergentFist.waiting(player);
         float focus = SorceryPlayers.get(player).getFocus();
         leave(player, husk);
-        helper.assertTrue(impacts == 1 && focus < CLOSE, impacts + " late impacts, Focus " + focus);
+        helper.assertTrue(impacts == 1 && TestPlayers.paid(focus, 1), impacts + " late impacts, Focus " + focus);
         helper.succeed();
     }
 
@@ -472,7 +470,7 @@ public final class StrengthenedGameTests {
         int impacts = DivergentFist.waiting(player);
         float focus = SorceryPlayers.get(player).getFocus();
         leave(player, husk);
-        helper.assertTrue(impacts == 1 && focus < CLOSE && fastest[0] > 0.3, impacts + " late impacts, Focus " + focus + ", he flies with " + fastest[0]);
+        helper.assertTrue(impacts == 1 && TestPlayers.paid(focus, 1) && fastest[0] > 0.3, impacts + " late impacts, Focus " + focus + ", he flies with " + fastest[0]);
         helper.succeed();
     }
 

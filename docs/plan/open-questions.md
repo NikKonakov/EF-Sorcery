@@ -32,6 +32,7 @@ The list was picked by reading all rows on Dec 29, 2026. A default that nobody o
 | Which of the 28 proposals that came with the new drawings of the specials should be built, and do they replace the forms with Focus he has picked? Today none is built | [439](decisions/401-500.md) |
 | Were these the right fifteen switches to take off F7? An agent picked the list | [465](decisions/401-500.md) |
 | The seal on the special's slot: do you see at a glance how full the gauge is and which keys give a Black Flash? Is a stamp of 8 pixels big enough? | [466](decisions/401-500.md) |
+| The cells of the Focus: are the five prices no document names right (2 each), and may a full Black Flash gauge ask for 1 cell only? | [467](decisions/401-500.md) |
 
 ## Choices an agent made for a skill of cursed energy
 

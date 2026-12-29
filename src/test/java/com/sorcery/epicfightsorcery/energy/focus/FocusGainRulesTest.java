@@ -103,10 +103,9 @@ class FocusGainRulesTest {
 
     @Test
     void theFocusNeverHoldsMoreThanOneBar() {
-        Gain parry = new Gain(0.30F, Mix.MIXED);
-        assertEquals(1.0F, FocusGainRules.after(0.9F, parry), CLOSE);
-        assertEquals(0.5F, FocusGainRules.after(0.2F, parry), CLOSE);
-        assertEquals(0.2F, FocusGainRules.after(0.2F, Gain.NOTHING), CLOSE);
+        assertEquals(1.0F, FocusGainRules.after(0.9F, 0.30F), CLOSE);
+        assertEquals(0.5F, FocusGainRules.after(0.2F, 0.30F), CLOSE);
+        assertEquals(0.2F, FocusGainRules.after(0.2F, Gain.NOTHING.amount()), CLOSE);
     }
 
     @Test
@@ -136,7 +135,7 @@ class FocusGainRulesTest {
         assertEquals(0.0F, FocusGainRules.gain(Action.PARRY, false, memory, 1001L, odd).amount(), CLOSE);
         memory.dodgeBegins();
         assertEquals(0.0F, FocusGainRules.gain(Action.DODGE, false, memory, 2000L, odd).amount(), CLOSE);
-        assertEquals(0.4F, FocusGainRules.after(0.4F, new Gain(Float.NaN, Mix.PLAIN)), CLOSE);
+        assertEquals(0.4F, FocusGainRules.after(0.4F, Float.NaN), CLOSE);
     }
 
     @Test

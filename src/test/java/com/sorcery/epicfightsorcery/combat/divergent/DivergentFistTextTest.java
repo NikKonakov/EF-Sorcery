@@ -16,15 +16,15 @@ import org.junit.jupiter.api.Test;
 /** The sentences the fight log's file gets about Divergent Fist say what a tester needs to know. */
 class DivergentFistTextTest {
 
-    private static final Tuning DEFAULTS = new Tuning(BalanceProfile.BALANCED.defaults(), 1.0F, 0.8F,
-        new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 5, 6, 3.0F, 1, 60));
+    private static final Tuning DEFAULTS = new Tuning(BalanceProfile.BALANCED.defaults(), 3.75F, 1.0F, 0.8F,
+        new StyleLadderRules.Tuning(2, 4, 4, 6, 0, 2, 5, 6, 3.0F, 1, 60));
 
     @Test
     void aFocusThatIsTooLowSaysHowMuchWasThereAndHowMuchIsNeeded() {
-        Plan plan = DivergentFistRules.planHit(StyleStep.LAG, 0.5F, true, true, false, DEFAULTS);
+        Plan plan = DivergentFistRules.planHit(StyleStep.LAG, 0.4F, true, true, false, DEFAULTS);
         assertEquals(
-            "Divergent Fist did not fire: the Focus was at 50%, the step lag needs 90%. The hit took nothing from the Focus.",
-            DivergentFistText.notFired(plan, StyleStep.LAG, 0.5F));
+            "Divergent Fist did not fire: the Focus was at 40%, the step lag needs 50%. The hit took nothing from the Focus.",
+            DivergentFistText.notFired(plan, StyleStep.LAG, 0.4F));
     }
 
     @Test

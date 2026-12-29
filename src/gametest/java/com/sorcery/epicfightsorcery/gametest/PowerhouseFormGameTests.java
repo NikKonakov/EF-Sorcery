@@ -70,14 +70,14 @@ public final class PowerhouseFormGameTests {
         fight.with(EntityType.HUSK, 3.0, 3.5);
         fight.starts(SpecialMove.DROPKICK).goesOn(TICKS, tick -> { });
         fight.isOver("one behind him", fight.losses.get(0).size() == 2 && fight.fell.get(0) && fight.losses.get(1).size() == 1 && fight.fell.get(1)
-            && fight.losses.get(2).isEmpty() && !fight.fell.get(2) && fight.focus() < CLOSE && fight.impacts() == 0, wrong);
+            && fight.losses.get(2).isEmpty() && !fight.fell.get(2) && TestPlayers.paid(fight.focus(), 2) && fight.impacts() == 0, wrong);
 
         // He stands a little aside, so he flies off slantwise and past the one straight ahead: the kick is as before.
         FormFight slant = fight(helper);
         slant.with(EntityType.HUSK, KICKED, 0.4);
         slant.with(EntityType.HUSK, 5.5, -0.6);
         slant.starts(SpecialMove.DROPKICK).goesOn(TICKS, tick -> { });
-        slant.isOver("one straight ahead, and he flies off slantwise", slant.losses.get(0).size() == 1 && slant.losses.get(1).isEmpty() && slant.focus() < CLOSE
+        slant.isOver("one straight ahead, and he flies off slantwise", slant.losses.get(0).size() == 1 && slant.losses.get(1).isEmpty() && TestPlayers.paid(slant.focus(), 1)
             && slant.impacts() == 1, wrong);
         FormFight.done(helper, wrong);
     }
@@ -97,7 +97,7 @@ public final class PowerhouseFormGameTests {
             seen[0] |= plays(fight.patch, SorcerySpecials.GROUND_WAVE);
             seen[1] |= plays(fight.patch, SorcerySpecials.GROUND_BLOW_MISS);
         });
-        fight.isOver("tears out a wave " + seen[0] + ", misses " + seen[1], seen[0] && !seen[1] && fight.losses.getFirst().size() == 1 && fight.focus() < CLOSE
+        fight.isOver("tears out a wave " + seen[0] + ", misses " + seen[1], seen[0] && !seen[1] && fight.losses.getFirst().size() == 1 && TestPlayers.paid(fight.focus(), 3)
             && fight.impacts() == 0, wrong);
         FormFight.done(helper, wrong);
     }
@@ -113,7 +113,7 @@ public final class PowerhouseFormGameTests {
                 fight.with(EntityType.HUSK, 4.0, 0.0);
             }
             fight.starts(SpecialMove.DROPKICK).goesOn(TICKS, tick -> { });
-            fight.isOver(type.toShortString(), fight.losses.getFirst().size() == 1 && fight.focus() < CLOSE && fight.impacts() == 1, wrong);
+            fight.isOver(type.toShortString(), fight.losses.getFirst().size() == 1 && TestPlayers.paid(fight.focus(), 1) && fight.impacts() == 1, wrong);
         }
         FormFight.done(helper, wrong);
     }
@@ -149,19 +149,20 @@ public final class PowerhouseFormGameTests {
             flew &= fight.fell.get(one) && Math.abs(fight.rose.get(one) - up) < 0.5 && !fight.losses.get(one).isEmpty();
         }
         fight.isOver("two round him", flew && fight.fell.get(0) && fight.rose.get(0) < 0.6 && fight.losses.get(3).isEmpty() && fight.rose.get(3) < 0.1
-            && fight.focus() < CLOSE && fight.impacts() == 0, wrong);
+            && TestPlayers.paid(fight.focus(), 3) && fight.impacts() == 0, wrong);
 
         // The splash kills the only one who could fly: the one under the elbow gets what it was for, as late as always.
+        // The floor did break, so the price stays that of the form.
         FormFight weak = fight(helper);
         weak.with(EntityType.HUSK, 0.7, 0.0);
         weak.with(EntityType.HUSK, 1.6, 1.8).setHealth(0.1F);
         drops(weak);
-        weak.isOver("a weak one beside him", weak.losses.get(0).size() == 1 && weak.focus() < CLOSE && weak.impacts() == 1, wrong);
+        weak.isOver("a weak one beside him", weak.losses.get(0).size() == 1 && TestPlayers.paid(weak.focus(), 3) && weak.impacts() == 1, wrong);
 
         FormFight alone = fight(helper);
         alone.with(EntityType.HUSK, 0.7, 0.0);
         drops(alone);
-        alone.isOver("nobody round him", alone.losses.getFirst().size() == 1 && alone.focus() < CLOSE && alone.impacts() == 1, wrong);
+        alone.isOver("nobody round him", alone.losses.getFirst().size() == 1 && TestPlayers.paid(alone.focus(), 1) && alone.impacts() == 1, wrong);
         FormFight.done(helper, wrong);
     }
 
@@ -169,7 +170,7 @@ public final class PowerhouseFormGameTests {
     // Side Sweep
     // =====================================================================
 
-    /** Nobody flies off: all three end in a heap in front of him, on their feet, the energy goes off there, and the next hit of the series finds the first one. */
+    /** Nobody flies off: all three end in a heap in front of him, on their feet, the energy goes off there, and the next hit of the series finds the first one, with a cell of its own. */
     @GameTest(template = "empty")
     public static void heRakesThemIntoAHeapAndTheSeriesGoesOn(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -209,7 +210,7 @@ public final class PowerhouseFormGameTests {
             }
             fight.isOver((left ? "left" : "right") + ": first [" + first + "], raked " + raked[0] + ", they stood at " + List.of(String.valueOf(ends[0]),
                 String.valueOf(ends[1]), String.valueOf(ends[2])) + ", Focus then " + focus[0] + ", next hit [" + second + "]", first.isEmpty() && together
-                && second.isEmpty() && focus[0] < CLOSE && fight.impacts() == 0, wrong);
+                && second.isEmpty() && TestPlayers.paid(focus[0], 2) && TestPlayers.paid(fight.focus(), 3) && fight.impacts() == 1, wrong);
         }
         FormFight.done(helper, wrong);
     }
@@ -229,7 +230,7 @@ public final class PowerhouseFormGameTests {
             Vec3 stands = mob.position().subtract(two.player.position());
             together &= stands.z > 0.8 && stands.horizontalDistance() < 2.2 && Math.abs(stands.x) < 1.2;
         }
-        two.isOver("two of them", together && two.losses.get(0).size() == 2 && two.losses.get(1).size() == 2 && two.focus() < CLOSE && two.impacts() == 0, wrong);
+        two.isOver("two of them", together && two.losses.get(0).size() == 2 && two.losses.get(1).size() == 2 && TestPlayers.paid(two.focus(), 2) && two.impacts() == 0, wrong);
 
         FormFight nobody = fight(helper);
         nobody.starts(SpecialMove.SIDE_SWEEP).goesOn(TICKS, tick -> { });
@@ -239,7 +240,7 @@ public final class PowerhouseFormGameTests {
         golem.with(EntityType.IRON_GOLEM, 1.2, -0.8);
         SpecialMoveGameTests.facesForTheSweep(golem.patch, false);
         golem.starts(SpecialMove.SIDE_SWEEP).goesOn(TICKS, tick -> { });
-        golem.isOver("a golem", golem.losses.getFirst().size() == 1 && golem.focus() < CLOSE && golem.impacts() == 1, wrong);
+        golem.isOver("a golem", golem.losses.getFirst().size() == 1 && TestPlayers.paid(golem.focus(), 1) && golem.impacts() == 1, wrong);
         FormFight.done(helper, wrong);
     }
 
@@ -286,7 +287,7 @@ public final class PowerhouseFormGameTests {
             boolean[] answered = {false};
             isShotAt(fight, shooter, 12, false, answered);
             fight.isOver("from " + away + ", answered " + answered[0], answered[0] == reaches && fight.losses.getFirst().size() == (reaches ? 1 : 0)
-                && fight.fell.getFirst() == reaches && beside.getHealth() == FormFight.HEALTH && Math.abs(fight.focus() - (reaches ? 0.0F : 1.0F)) < CLOSE && fight.impacts() == 0, wrong);
+                && fight.fell.getFirst() == reaches && beside.getHealth() == FormFight.HEALTH && TestPlayers.paid(fight.focus(), reaches ? 2 : 0) && fight.impacts() == 0, wrong);
         }
         FormFight gone = fight(helper);
         boolean[] answered = {false};
@@ -371,7 +372,7 @@ public final class PowerhouseFormGameTests {
         boolean withFocus = when != null;
         // The crack hurts once and is the energy itself; the fist hurts once, and its energy is still on its way.
         boolean right = began && answered[0] == (withFocus || !shot) && fight.losses.getFirst().size() == (answered[0] ? 1 : 0)
-            && fight.impacts() == (withFocus && !shot ? 1 : 0) && (withFocus ? fight.focus() < CLOSE : fight.focus() > 1.0F - CLOSE);
+            && fight.impacts() == (withFocus && !shot ? 1 : 0) && (withFocus ? TestPlayers.paid(fight.focus(), shot ? 2 : 1) : fight.focus() > 1.0F - CLOSE);
         fight.isOver((shot ? "a shot" : "a blow") + ", the key " + (withFocus ? when : "up") + ", began " + began + ", answered " + answered[0], right, wrong);
         TestPlayers.letTheEnergyKeyGo(fight.player);
     }
@@ -402,7 +403,7 @@ public final class PowerhouseFormGameTests {
         tooLate.isOver("a late press, free after " + free[0] + " ticks, usually after " + usually, Math.abs(free[0] - usually) <= 1 && tooLate.focus() > 1.0F - CLOSE, wrong);
         FormFight late = fight(helper);
         isShotAt(late, late.with(EntityType.HUSK, 6.0, 0.0), usually + 5, false, answered);
-        late.isOver("a shot at tick " + (usually + 5) + ", answered " + answered[0], answered[0] && late.losses.getFirst().size() == 1 && late.focus() < CLOSE, wrong);
+        late.isOver("a shot at tick " + (usually + 5) + ", answered " + answered[0], answered[0] && late.losses.getFirst().size() == 1 && TestPlayers.paid(late.focus(), 2), wrong);
         FormFight.done(helper, wrong);
     }
 
@@ -424,7 +425,7 @@ public final class PowerhouseFormGameTests {
         Mob walks = fight.with(EntityType.HUSK, 8.0, 0.0);
         int[] slow = {0, 0, 0};
         fight.starts(SpecialMove.HAMMER).goesOn(TICKS + 120, tick -> {
-            if (slow[2] == 0 && fight.focus() < CLOSE) {
+            if (slow[2] == 0 && TestPlayers.paid(fight.focus(), 2)) {
                 slow[2] = tick;
                 walks.setPos(RUNWAY.add(0.4, 0.0, 1.4));
             }
@@ -481,7 +482,7 @@ public final class PowerhouseFormGameTests {
                 }, () -> plays(fight.patch, SorceryStyleHits.of(FightingStyle.BRACED).combo().getFirst()));
             }
             fight.isOver("brace_answer, a shot " + shot + ", a Black Flash " + marked[0], marked[0] != shot && fight.losses.getFirst().size() == 1
-                && Math.abs(fight.focus() - (shot ? 0.0F : 1.0F)) < CLOSE && fight.impacts() == 0, wrong);
+                && TestPlayers.paid(fight.focus(), shot ? 2 : 0) && fight.impacts() == 0, wrong);
         }
         FormFight.done(helper, wrong);
     }

@@ -1874,7 +1874,7 @@ public final class SpecialMoveGameTests {
             far.discard();
             float focus = data.getFocus();
             int impacts = DivergentFist.waiting(player);
-            if (!waved[0] || losses.size() != (stopped ? 0 : 1) || !stopped && !(push > 0.1) || Math.abs(focus - (stopped ? 1.0F : 0.0F)) > 0.002F || impacts != 0) {
+            if (!waved[0] || losses.size() != (stopped ? 0 : 1) || !stopped && !(push > 0.1) || !TestPlayers.paid(focus, stopped ? 0 : 3) || impacts != 0) {
                 wrong.add("stopped at " + stopsAt + ": second movement " + waved[0] + ", the husk lost " + losses + ", push " + push + ", Focus " + focus
                     + ", late impacts " + impacts);
             }
@@ -2928,7 +2928,7 @@ public final class SpecialMoveGameTests {
     /**
      * The author's rule: every special with cursed energy belongs to Mastery, without exception. Before it a full
      * Focus and the energy key change nothing about the special of any style, and a press waits for the next blow. At Mastery
-     * the special takes all of the Focus, the Trickster's his third, and has its energy in a part of its own, so no late impact follows.
+     * the special takes its cells of the Focus and has its energy in a part of its own, so no late impact follows.
      */
     @GameTest(template = "empty")
     public static void onlyAtMasteryASpecialCarriesEnergy(GameTestHelper helper) {
@@ -2959,8 +2959,8 @@ public final class SpecialMoveGameTests {
                 DivergentFist.forgetAfterDeath(player);
                 zombie.discard();
                 boolean energy = step.isAtLeast(StyleStep.MASTERY);
-                float expected = !energy ? 1.0F : move.isLeap() ? 2.0F / 3.0F : 0.0F;
-                if (!hit || impacts != 0 || Math.abs(left - expected) > 0.002F || waits == energy) {
+                int cells = energy ? SpecialCard.of(move).focusCells() : 0;
+                if (!hit || impacts != 0 || !TestPlayers.paid(left, cells) || energy && cells == 0 || waits == energy) {
                     wrong.add(move.id() + " at " + step.id() + ": hit " + hit + ", impacts " + impacts + ", Focus left " + left + ", the press waits " + waits);
                 }
             }

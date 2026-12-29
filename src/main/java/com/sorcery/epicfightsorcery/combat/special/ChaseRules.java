@@ -66,12 +66,11 @@ public final class ChaseRules {
      *
      * @param leaps          leaps in one chase when each of them is paid, which needs the step {@code special.energyFrom}; the last of them lays the enemy down
      * @param leapsUncharged how many of them are plain: they need neither the energy key nor the Focus
-     * @param focusShare     the part of a full Focus each leap that lands takes, 0 to 1
      * @param pauseTicks     without a landed hit for this long a chase is over; and from the start
      *                       of its last leap it takes this long until a new one can begin
      * @param movementKeys   may a held movement key choose the leap after a combo hit?
      */
-    public record Limits(int leaps, int leapsUncharged, float focusShare, int pauseTicks, boolean movementKeys) {}
+    public record Limits(int leaps, int leapsUncharged, int pauseTicks, boolean movementKeys) {}
 
     /**
      * The leap that fits the hit that landed: after the enemy, or the blow that ends the series. The rows are in {@link FollowUps}.
@@ -144,30 +143,20 @@ public final class ChaseRules {
             || leap == SpecialMove.CHASE_STORM;
     }
 
-    /**
-     * What a leap takes from the Focus, 0 to 1. The one place for it: the server, the ring at the crosshair and the book's signs ask here
-     * ({@code SpecialCharge.priceOfALeap}).
-     *
-     * @param withTheRush the push off the enemy and the long rush out of it, which are two leaps: more than a full Focus, where one alone takes more than half
-     * @param times       how much dearer it is: 1, or more when he has called for it only after the blow before it had met somebody
-     */
-    public static float price(boolean withTheRush, float times, Limits limits) {
-        return withTheRush ? 2.0F * limits.focusShare() : Math.min(1.0F, limits.focusShare() * times);
-    }
-
     /** The leaps that this one is, with what follows it by itself: with Focus for both, the push off the enemy and the long rush are two. */
-    public static int leapsIn(SpecialMove leap, boolean paid, float focus, Limits limits) {
-        return rushFollows(leap, paid, false, focus, limits) ? 2 : 1;
+    public static int leapsIn(SpecialMove leap, boolean paid, float focus, float priceOfBoth) {
+        return rushFollows(leap, paid, false, focus, priceOfBoth) ? 2 : 1;
     }
 
     /**
-     * Does the long rush follow this push off the enemy? It costs a share of the Focus like every leap and counts as one, so
-     * the push-off has to be paid, the Focus has to hold both shares, and the chase one more leap.
+     * Does the long rush follow this push off the enemy? It costs a cell of the Focus like every leap and counts as one, so
+     * the push-off has to be paid, the Focus has to hold both cells, and the chase one more leap.
      *
      * @param paid   the push-off carries energy
      * @param isLast it is the last leap of its chase
+     * @param priceOfBoth what the push-off and the rush take together, as a share of the Focus
      */
-    public static boolean rushFollows(SpecialMove leap, boolean paid, boolean isLast, float focus, Limits limits) {
-        return leap == SpecialMove.CHASE_OFF && paid && !isLast && SpecialRules.holds(focus, price(true, 1.0F, limits));
+    public static boolean rushFollows(SpecialMove leap, boolean paid, boolean isLast, float focus, float priceOfBoth) {
+        return leap == SpecialMove.CHASE_OFF && paid && !isLast && SpecialRules.holds(focus, priceOfBoth);
     }
 }

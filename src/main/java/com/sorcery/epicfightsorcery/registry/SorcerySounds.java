@@ -92,7 +92,7 @@ public final class SorcerySounds {
     /** Any style on his back or his side: cloth and a body. */
     public static final DeferredHolder<SoundEvent, SoundEvent> LAND_BODY = sound("land.body");
 
-    /** The second impact of a whole Focus: one drum with a long tail. */
+    /** The second impact of three cells or more, as a heavy special has: one drum with a long tail. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SECOND_IMPACT_WHOLE = sound("second_impact.whole");
     /** The second impact of about half a Focus: a burst from inside. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SECOND_IMPACT_HALF = sound("second_impact.half");

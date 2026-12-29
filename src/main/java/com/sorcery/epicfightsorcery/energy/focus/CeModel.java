@@ -233,16 +233,20 @@ public final class CeModel {
     }
 
     /** One tick of a Focus that is not being charged: it leaks slowly and never drops below empty. */
-    public static float leakTick(float focus, CeTuning tuning) {
-        return leak(focus, 1, tuning);
+    public static float leakTick(float focus, int cells, CeTuning tuning) {
+        return leak(focus, 1, cells, tuning);
     }
 
-    /** The same leak over several ticks in one step. The game calls it once a second with {@code ticks = 20}. */
-    public static float leak(float focus, int ticks, CeTuning tuning) {
+    /**
+     * The same leak over several ticks in one step. The game calls it once a second with {@code ticks = 20}.
+     *
+     * @param cells how many cells a full Focus has at the player's step: the leak is given in cells, the Focus is a share
+     */
+    public static float leak(float focus, int ticks, int cells, CeTuning tuning) {
         if (ticks <= 0) {
             return focus;
         }
-        return Math.max(0.0F, focus - perTick(tuning.focusLeakPerSecond()) * ticks);
+        return Math.max(0.0F, focus - perTick(tuning.focusLeakCellsPerSecond()) * ticks / Math.max(1, cells));
     }
 
     /**
@@ -254,13 +258,14 @@ public final class CeModel {
      * @param ticksSinceCharged how many ticks ago the Focus last grew, counted at the end of this step
      * @param ticks             how many ticks this step covers; the game calls it once a second with 20
      * @param holdTicks         {@code focus.holdSeconds} in ticks; 0 or less means the leak starts at once
+     * @param cells             how many cells a full Focus has at the player's step
      */
-    public static float leakAfterHold(float focus, long ticksSinceCharged, int ticks, int holdTicks, CeTuning tuning) {
+    public static float leakAfterHold(float focus, long ticksSinceCharged, int ticks, int holdTicks, int cells, CeTuning tuning) {
         long afterHold = ticksSinceCharged - Math.max(0, holdTicks);
         if (afterHold <= 0L) {
             return focus;
         }
-        return leak(focus, (int) Math.min(ticks, afterHold), tuning);
+        return leak(focus, (int) Math.min(ticks, afterHold), cells, tuning);
     }
 
     /**

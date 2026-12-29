@@ -218,7 +218,7 @@ public final class ShotAnswerGameTests {
         for (double away : new double[] {4.0, 8.0, 11.0}) {
             Run run = new Run(helper, StyleStep.MASTERY).shooterAt(away, 0.0).play(0.5);
             check("from " + away, !run.wasHit && run.slipped && run.gone && run.lunged && run.came() > away + 3.2 && run.came() < away + 3.8
-                && run.taken() > 0.0F && run.shooter.getZ() - SpecialMoveGameTests.RUNWAY.z < away - 1.0 && run.focus() < 0.002F, run, wrong);
+                && run.taken() > 0.0F && run.shooter.getZ() - SpecialMoveGameTests.RUNWAY.z < away - 1.0 && TestPlayers.paid(run.focus(), 3), run, wrong);
         }
         succeed(helper, wrong);
     }
@@ -297,7 +297,7 @@ public final class ShotAnswerGameTests {
         Run run = new Run(helper, StyleStep.MASTERY).shooterAt(8.0, 0.0);
         run.shotAfter = 40;
         run.play(0.5);
-        check("a shot after two seconds", !run.wasHit && run.lunged && run.taken() > 0.0F && run.focus() < 0.002F, run, wrong);
+        check("a shot after two seconds", !run.wasHit && run.lunged && run.taken() > 0.0F && TestPlayers.paid(run.focus(), 3), run, wrong);
         succeed(helper, wrong);
     }
 
@@ -316,10 +316,10 @@ public final class ShotAnswerGameTests {
             && flash.shooter.getZ() - SpecialMoveGameTests.RUNWAY.z < 6.0 && Math.abs(Mth.wrapDegrees(flash.shooter.getYRot())) < 45.0F, flash, wrong);
         Run early = withAFullGauge(helper, StyleStep.MASTERY, 0);
         check("before the step, " + early.gaugeLeft + " left", early.lunged && !early.hooked && !early.wasABlackFlash && early.taken() > 0.0F
-            && early.gaugeLeft > 0.999F && early.focus() < 0.002F, early, wrong);
+            && early.gaugeLeft > 0.999F && TestPlayers.paid(early.focus(), 3), early, wrong);
         // Ten ticks are fewer than he needs until the fist is there: then it is the lunge, which costs its Focus.
         Run late = withAFullGauge(helper, StyleStep.BLACK_FLASH, FlashModel.lockTicks(SorceryConfig.FLASH.gaugeTuning()) - 10);
-        check("the lock nearly over", late.lunged && !late.hooked && !late.wasABlackFlash && late.taken() > 0.0F && late.focus() < 0.002F, late, wrong);
+        check("the lock nearly over", late.lunged && !late.hooked && !late.wasABlackFlash && late.taken() > 0.0F && TestPlayers.paid(late.focus(), 3), late, wrong);
         succeed(helper, wrong);
     }
 

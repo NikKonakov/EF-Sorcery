@@ -29,7 +29,7 @@ class CeModelTest {
             1.5F,   // CE per second out of combat, below the reserve: the fast part
             100.0F, // capacity
             30.0F,  // reserve
-            0.02F,  // Focus leak per second
+            0.02F,  // cells of the Focus that leak per second
             6.0F);  // damage a weapon hit with a full Focus adds, before the weapon's share
     }
 
@@ -334,7 +334,7 @@ class CeModelTest {
     @Test
     void oneTickLeaksATinyShareOfTheFocus() {
         // 0.02 per second is 0.001 per tick.
-        assertEquals(0.499F, CeModel.leakTick(0.5F, DEFAULTS), CLOSE);
+        assertEquals(0.499F, CeModel.leakTick(0.5F, 1, DEFAULTS), CLOSE);
     }
 
     @Test
@@ -342,7 +342,7 @@ class CeModelTest {
         float focus = 1.0F;
         int ticks = 0;
         while (focus > 0.0F && ticks < 100000) {
-            focus = CeModel.leakTick(focus, DEFAULTS);
+            focus = CeModel.leakTick(focus, 1, DEFAULTS);
             ticks++;
         }
         int seconds = ticks / CeTuning.TICKS_PER_SECOND;
@@ -351,14 +351,14 @@ class CeModelTest {
 
     @Test
     void theFocusNeverLeaksBelowEmpty() {
-        assertEquals(0.0F, CeModel.leakTick(0.0005F, DEFAULTS), 0.0F);
-        assertEquals(0.0F, CeModel.leakTick(0.0F, DEFAULTS), 0.0F);
+        assertEquals(0.0F, CeModel.leakTick(0.0005F, 1, DEFAULTS), 0.0F);
+        assertEquals(0.0F, CeModel.leakTick(0.0F, 1, DEFAULTS), 0.0F);
     }
 
     @Test
     void aLeakOfZeroKeepsTheFocusForGood() {
         CeTuning noLeak = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 1.5F, 100.0F, 30.0F, 0.0F, 6.0F);
-        assertEquals(0.5F, CeModel.leakTick(0.5F, noLeak), 0.0F);
+        assertEquals(0.5F, CeModel.leakTick(0.5F, 1, noLeak), 0.0F);
     }
 
     @Test
@@ -366,12 +366,19 @@ class CeModelTest {
         // The game leaks once a second and not every tick, to send fewer updates (step 2.6).
         float tickByTick = 0.5F;
         for (int tick = 0; tick < 20; tick++) {
-            tickByTick = CeModel.leakTick(tickByTick, DEFAULTS);
+            tickByTick = CeModel.leakTick(tickByTick, 1, DEFAULTS);
         }
-        assertEquals(0.48F, CeModel.leak(0.5F, 20, DEFAULTS), CLOSE);
-        assertEquals(tickByTick, CeModel.leak(0.5F, 20, DEFAULTS), CLOSE);
-        assertEquals(0.0F, CeModel.leak(0.01F, 20, DEFAULTS), 0.0F);
-        assertEquals(0.5F, CeModel.leak(0.5F, 0, DEFAULTS), 0.0F);
+        assertEquals(0.48F, CeModel.leak(0.5F, 20, 1, DEFAULTS), CLOSE);
+        assertEquals(tickByTick, CeModel.leak(0.5F, 20, 1, DEFAULTS), CLOSE);
+        assertEquals(0.0F, CeModel.leak(0.01F, 20, 1, DEFAULTS), 0.0F);
+        assertEquals(0.5F, CeModel.leak(0.5F, 0, 1, DEFAULTS), 0.0F);
+    }
+
+    @Test
+    void aCellLeaksAsFastAtEveryStep() {
+        // The leak is given in cells. Four cells share the bar, so the bar shrinks a quarter as fast.
+        assertEquals(0.5F - 0.02F / 4, CeModel.leak(0.5F, 20, 4, DEFAULTS), CLOSE);
+        assertEquals(0.5F - 0.02F / 6, CeModel.leak(0.5F, 20, 6, DEFAULTS), CLOSE);
     }
 
     // =====================================================================
@@ -384,30 +391,30 @@ class CeModelTest {
     @Test
     void forTwentySecondsAfterChargingTheFocusKeepsItsLevel() {
         // Charged 1 second ago, then 10 and 20 seconds ago: nothing is lost yet.
-        assertEquals(1.0F, CeModel.leakAfterHold(1.0F, 20, 20, HOLD, DEFAULTS), 0.0F);
-        assertEquals(1.0F, CeModel.leakAfterHold(1.0F, 200, 20, HOLD, DEFAULTS), 0.0F);
-        assertEquals(1.0F, CeModel.leakAfterHold(1.0F, HOLD, 20, HOLD, DEFAULTS), 0.0F);
+        assertEquals(1.0F, CeModel.leakAfterHold(1.0F, 20, 20, HOLD, 1, DEFAULTS), 0.0F);
+        assertEquals(1.0F, CeModel.leakAfterHold(1.0F, 200, 20, HOLD, 1, DEFAULTS), 0.0F);
+        assertEquals(1.0F, CeModel.leakAfterHold(1.0F, HOLD, 20, HOLD, 1, DEFAULTS), 0.0F);
     }
 
     @Test
     void afterTheHoldTheFocusLeaksAsBefore() {
         // 21 seconds after charging: the first second of leak, 2% of a full Focus.
-        assertEquals(0.98F, CeModel.leakAfterHold(1.0F, HOLD + 20, 20, HOLD, DEFAULTS), CLOSE);
+        assertEquals(0.98F, CeModel.leakAfterHold(1.0F, HOLD + 20, 20, HOLD, 1, DEFAULTS), CLOSE);
         // Much later the hold changes nothing any more.
-        assertEquals(CeModel.leak(0.5F, 20, DEFAULTS), CeModel.leakAfterHold(0.5F, 5000, 20, HOLD, DEFAULTS), 0.0F);
+        assertEquals(CeModel.leak(0.5F, 20, 1, DEFAULTS), CeModel.leakAfterHold(0.5F, 5000, 20, HOLD, 1, DEFAULTS), 0.0F);
     }
 
     @Test
     void aStepThatCrossesTheEndOfTheHoldLeaksOnlyForItsLaterPart() {
         // The step covers one second, and the hold ended half a second ago: 10 ticks of leak.
-        assertEquals(CeModel.leak(1.0F, 10, DEFAULTS), CeModel.leakAfterHold(1.0F, HOLD + 10, 20, HOLD, DEFAULTS), 0.0F);
+        assertEquals(CeModel.leak(1.0F, 10, 1, DEFAULTS), CeModel.leakAfterHold(1.0F, HOLD + 10, 20, HOLD, 1, DEFAULTS), 0.0F);
     }
 
     @Test
     void aHoldOfZeroIsTheOldRuleTheLeakStartsAtOnce() {
-        assertEquals(CeModel.leak(1.0F, 20, DEFAULTS), CeModel.leakAfterHold(1.0F, 20, 20, 0, DEFAULTS), 0.0F);
+        assertEquals(CeModel.leak(1.0F, 20, 1, DEFAULTS), CeModel.leakAfterHold(1.0F, 20, 20, 0, 1, DEFAULTS), 0.0F);
         // A negative hold from a broken config counts as none.
-        assertEquals(CeModel.leak(1.0F, 20, DEFAULTS), CeModel.leakAfterHold(1.0F, 20, 20, -5, DEFAULTS), 0.0F);
+        assertEquals(CeModel.leak(1.0F, 20, 1, DEFAULTS), CeModel.leakAfterHold(1.0F, 20, 20, -5, 1, DEFAULTS), 0.0F);
     }
 
     // =====================================================================

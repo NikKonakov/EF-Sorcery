@@ -8,7 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
  * Focus pressed when the special runs already, for whoever had no moment for it before: in the middle of a series the press before it is a timed hit.
  * Until when it counts goes by the kind of the move ({@link WhenFocusCounts}). One whose new part can still come gets it
  * ({@link StrengthenedForm#isInTime}); every other one, which has no new part or would have to look different from its first picture on, gets the late
- * second impact, before its blow only. What follows a blow is dearer when it is called after that blow ({@link #times}).
+ * second impact, before its blow only. What follows a blow is dearer when it is called after that blow ({@link #isLate}).
  * <p>
  * In a leap of the Trickster that another one follows, one press before its blow is for this leap and says that he goes on too ({@link LeapsGoOn});
  * after its blow it is for the next one alone. Server only.
@@ -53,20 +53,20 @@ public final class LatePress {
     }
 
     /**
-     * How many times the usual price it is: more for a press that came after the blow, because he knew then that it had met somebody. Only a leap of the
-     * Trickster has a price that can grow: every other special takes all of the Focus at this step. His push-off needs two leaps already; where only the rush
-     * out of it was called, that one costs more.
+     * Is what he pays for now called after a blow that had met somebody? He knew then that he would not miss, so it costs {@link #cellsMore} on top, in every
+     * style. The energy is worth no more for it ({@link #worth}).
      */
-    static float times(SpecialCast cast) {
-        return isLate(cast) ? howMuchMore() : 1.0F;
-    }
-
-    /** Has this leap the dearer price? */
     static boolean isLate(SpecialCast cast) {
-        return cast.move != null && cast.move.isLeap() && (cast.calledAfterTheHit || cast.rushIsLate);
+        return cast.energyCameAfterTheBlow || cast.calledAfterTheHit || cast.rushIsLate;
     }
 
-    static float howMuchMore() {
-        return SorceryConfig.STRENGTHENED.lateCostsTimes.get().floatValue();
+    /** What was paid, without what the late press costs more. The Focus may have been too small to hold all of the price, so it is a part of what was paid. */
+    static float worth(SpecialCast cast, float paid) {
+        int cells = SpecialCharge.cells(cast);
+        return isLate(cast) ? paid * cells / (cells + cellsMore()) : paid;
+    }
+
+    static float cellsMore() {
+        return SorceryConfig.STRENGTHENED.lateCostsCells.get().floatValue();
     }
 }

@@ -118,9 +118,10 @@ public final class PressFacts {
 
     private static Stock stock(ServerPlayer player, SpecialCast cast) {
         SorceryData data = SorceryPlayers.get(player);
-        float newPart = cast.form == null ? 0.0F : cast.form.needs(player, cast);
+        float newPart = cast.form == null ? 0.0F : cast.form.needs(player, cast, false);
+        float late = cast.form == null ? 0.0F : cast.form.needs(player, cast, true);
         // A lock that is over before the blow needs no word here: the energy is as well spent on the strengthened special that it is then.
         return new Stock(data.getStyleStep().isAtLeast(SorceryConfig.SPECIAL.energyFrom()), Math.max(0.0F, data.getFocus() - cast.focusGained), SpecialCharge.needed(player, cast),
-            newPart, newPart, FlashGauge.isLockedBeforeThisBlow(player) ? PressDecision.NEVER : 0);
+            newPart, late, FlashGauge.isLockedBeforeThisBlow(player) ? PressDecision.NEVER : 0);
     }
 }

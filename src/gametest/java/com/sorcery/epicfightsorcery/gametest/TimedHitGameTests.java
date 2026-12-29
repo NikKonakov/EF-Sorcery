@@ -5,6 +5,8 @@ import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
 import com.sorcery.epicfightsorcery.combat.divergent.TimedHit;
 import com.sorcery.epicfightsorcery.combat.divergent.TimedHitRules;
+import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
+import com.sorcery.epicfightsorcery.core.config.BalanceProfile;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.config.TimedHitConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
@@ -51,14 +53,20 @@ public final class TimedHitGameTests {
 
     private static final float SMALL = 1.0E-4F;
 
-    /** The part of a full Focus one punch takes at Mastery: a quarter, as the game ships. */
-    private static final float SHARE = 0.25F;
+    /** The part of a full Focus one punch takes at Mastery: one of six cells, as the game ships. */
+    private static final float SHARE = 1.0F / 6.0F;
 
     /** What the tests below stand on. With other settings they would check nothing, so they fail and do not pass. */
     private static void needsATimedHit(GameTestHelper helper) {
         TimedHitRules.Tuning tuning = SorceryConfig.TIMED_HIT.tuning();
-        helper.assertTrue(tuning.enabled() && tuning.damageTimes() > 1.0F, "the timed hit is off or worth nothing in the settings of this run");
-        helper.assertTrue(SorceryConfig.DIVERGENT.impactsMastery.get() == 4, "a punch at Mastery takes no quarter of the Focus in the settings of this run");
+        helper.assertTrue(tuning.enabled() && times() > 1.0F, "the timed hit is off or worth nothing in the settings of this run");
+        helper.assertTrue(StyleLadderRules.cells(StyleStep.MASTERY, SorceryConfig.divergentTuning().ladder()) == 6, "a punch at Mastery takes no sixth of the Focus in the settings of this run");
+    }
+
+    /** How much more a cell is worth at the right moment than in a second impact. */
+    private static float times() {
+        BalanceProfile.Numbers numbers = SorceryConfig.BALANCE.numbers();
+        return numbers.timedHitEnergyFactor() / numbers.secondImpactPunchFactor();
     }
 
     /** A Sorcerer at Mastery with a full Focus whose energy key nobody has touched. */
@@ -86,7 +94,7 @@ public final class TimedHitGameTests {
     public static void theNumbersOfTheTimedHitComeFromTheLoadedConfig(GameTestHelper helper) {
         TimedHitConfig config = SorceryConfig.TIMED_HIT;
         TimedHitRules.Tuning shipped = config.tuning();
-        TimedHitRules.Tuning asked = new TimedHitRules.Tuning(!shipped.enabled(), 0.3F, 0.1F, 0.25F, 0.7F, 2.5F);
+        TimedHitRules.Tuning asked = new TimedHitRules.Tuning(!shipped.enabled(), 0.3F, 0.1F, 0.25F, 0.7F);
         set(config, asked);
         TimedHitRules.Tuning read = config.tuning();
         set(config, shipped);
@@ -101,7 +109,6 @@ public final class TimedHitGameTests {
         config.earlySeconds.set((double) numbers.earlySeconds());
         config.lagSeconds.set((double) numbers.lagSeconds());
         config.missSeconds.set((double) numbers.missSeconds());
-        config.damageTimes.set((double) numbers.damageTimes());
     }
 
     /**
@@ -140,7 +147,7 @@ public final class TimedHitGameTests {
         float otherBefore = other.getHealth();
         DivergentFist.strike(player, other, StyleStep.MASTERY, SHARE);
         float late = otherBefore - other.getHealth();
-        float times = SorceryConfig.TIMED_HIT.damageTimes.get().floatValue();
+        float times = times();
         helper.assertTrue(late > 0.0F && Math.abs(taken - late * times) < 0.01F,
             "the timed hit took " + taken + ", the second impact " + late + ": that is not " + times + " times as much");
 

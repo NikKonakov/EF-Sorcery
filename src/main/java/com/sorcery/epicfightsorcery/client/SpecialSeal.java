@@ -70,7 +70,7 @@ final class SpecialSeal {
     private static final int[] GLOW = {0xE007050D, 0xC0D3122A, 0x80B00F24, 0x40D3122A};
     private static final int SIGN = SpecialWindow.SIZE - 2 * SpecialWindow.ICON;
 
-    /** So many beads are a whole Focus. */
+    /** There is room for so many. No special takes more cells. */
     static final int BEADS = 4;
     /** Tunes a bead and the gap between two. They hang on the lower edge of the sign and not on the rim: the bar of the energy lies over the last rows of the window. */
     private static final int BEAD = 4;
@@ -144,11 +144,7 @@ final class SpecialSeal {
         return isBitten ? SpecialFrame.whatTheBitesLeave(pieces) : pieces;
     }
 
-    /** How many beads a price is: every begun quarter of the Focus is one. @param price what it takes, 1 is a whole Focus */
-    static int beadsFor(float price) {
-        return Math.clamp((int) Math.ceil(price * BEADS - 0.001F), 0, BEADS);
-    }
-
+    /** One bead for each cell of the Focus that it takes. */
     static List<Piece> beads(int count, Bead bead) {
         int middle = switch (bead) {
             case TOO_LITTLE -> UiTheme.PAPER_DIM;

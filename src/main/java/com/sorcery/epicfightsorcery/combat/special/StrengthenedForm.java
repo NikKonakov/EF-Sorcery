@@ -82,9 +82,18 @@ abstract class StrengthenedForm {
         return on && !stepsBack;
     }
 
-    /** What the Focus has to hold, 0 to 1, for a press in the middle of the special to bring the new part. */
-    float needs(ServerPlayer player, SpecialCast cast) {
-        return SpecialCharge.needed(player, cast);
+    /** The cells of the Focus that the new part takes: what stands on the card of the move. A move that pays in several goes says what one of them costs. */
+    int cells(SpecialCast cast) {
+        return SpecialCard.of(cast.move).focusCells();
+    }
+
+    /**
+     * What the Focus has to hold, 0 to 1, for a press in the middle of the special to bring the new part.
+     *
+     * @param afterTheBlow the press comes when the blow has met somebody
+     */
+    float needs(ServerPlayer player, SpecialCast cast, boolean afterTheBlow) {
+        return SpecialCharge.ofTheNewPart(player, cast.move, afterTheBlow || LatePress.isLate(cast));
     }
 
     /** The special begins, and nothing of it is seen yet: a form that looks different from the first picture on takes over here. */
@@ -237,23 +246,18 @@ abstract class StrengthenedForm {
     }
 
     /**
-     * What this special takes from the Focus at this step, 0 to 1: the same as one with a late second impact, and nothing of what its own blow has
-     * filled. A leap of the Trickster has the price of every leap. 0 when the Focus holds too little by now.
+     * What this special takes from the Focus at this step, 0 to 1 ({@link SpecialCharge#needed}), and nothing of what its own blow has filled.
+     * 0 when the Focus holds too little by now.
      */
     static float price(ServerPlayer player, SpecialCast cast) {
-        SorceryData data = SorceryPlayers.get(player);
-        if (cast.move != null && cast.move.isLeap()) {
-            float share = SpecialCharge.needed(player, cast);
-            return SpecialRules.holds(Math.max(0.0F, data.getFocus() - cast.focusGained), share) ? share : 0.0F;
-        }
-        return DivergentFistRules.planSpecial(data.getStyleStep(), Math.max(0.0F, data.getFocus() - cast.focusGained), true, true,
-            SorceryConfig.divergentTuning()).focusSpent();
+        float price = SpecialCharge.needed(player, cast);
+        return SpecialRules.holds(Math.max(0.0F, SorceryPlayers.get(player).getFocus() - cast.focusGained), price) ? price : 0.0F;
     }
 
     /**
      * Takes so much of the Focus, now that the new part comes.
      *
-     * @return what the energy is worth: what was there to take, but without what a late press costs more ({@link LatePress#times})
+     * @return what the energy is worth: what was there to take, but without what a late press costs more ({@link LatePress#worth})
      */
     static float pays(ServerPlayer player, SpecialCast cast, float share) {
         float paid = FocusCharge.takes(player, share);
@@ -262,7 +266,7 @@ abstract class StrengthenedForm {
             cast.voiceHeard = true;
             EnergyVoice.goesIntoASpecial(player);
         }
-        return paid / LatePress.times(cast);
+        return LatePress.worth(cast, paid);
     }
 
     /** What was paid for did not come. */

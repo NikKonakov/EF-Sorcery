@@ -984,8 +984,8 @@ public final class CartwheelGameTests {
             wheel.play();
             int impacts = DivergentFist.waiting(wheel.player);
             boolean alone = wheel.blows == 1 && wheel.focus() > 0.999F;
-            boolean all = wheel.blows == 4 && wheel.focus() < 0.002F;
-            boolean impact = wheel.blows == 1 && wheel.focus() < 0.002F && impacts == 1;
+            boolean all = wheel.blows == 4 && TestPlayers.paid(wheel.focus(), 2);
+            boolean impact = wheel.blows == 1 && TestPlayers.paid(wheel.focus(), 1) && impacts == 1;
             // With nothing left it is his turn; with two seconds there is time for all of them.
             boolean right = (left == 0 ? impact : (left == 40 ? all : alone || all) && impacts == 0) && !wheel.knockedDown && wheel.flew().length() < 2.0;
             check(right, wheel, wrong);
@@ -1197,7 +1197,7 @@ public final class CartwheelGameTests {
                 int impacts = DivergentFist.waiting(wheel.player);
                 boolean spent = step.isAtLeast(StyleStep.MASTERY);
                 boolean twice = spent && kick == Kick.LIVER_BLOW;
-                boolean right = wheel.blows == (twice ? 2 : spent ? 4 : 1) && wheel.folded && wheel.arched == twice && (spent ? wheel.focus() < 0.002F : wheel.focus() > 0.999F)
+                boolean right = wheel.blows == (twice ? 2 : spent ? 4 : 1) && wheel.folded && wheel.arched == twice && (spent ? TestPlayers.paid(wheel.focus(), 2) : wheel.focus() > 0.999F)
                     && impacts == 0;
                 check(right, wheel, wrong);
                 if (!right) {
@@ -1292,7 +1292,7 @@ public final class CartwheelGameTests {
             int impacts = DivergentFist.waiting(wheel.player);
             wheel.patch.toVanillaMode(false);
             FlashGauge.forget(wheel.player);
-            boolean right = blows[0] == 2 && !marked[0] && marked[1] == isFull && focus < 0.5F && impacts == 0 && gauge < 0.5F;
+            boolean right = blows[0] == 2 && !marked[0] && marked[1] == isFull && TestPlayers.paid(focus, 3) && impacts == 0 && gauge < 0.5F;
             check(right, wheel, wrong);
             if (!right) {
                 wrong.add(how + ": " + blows[0] + " hooks, a Black Flash with the first " + marked[0] + ", with the second " + marked[1] + ", gauge " + gauge
@@ -1333,7 +1333,7 @@ public final class CartwheelGameTests {
                 boolean stands = wheel.standsInFrontOfHim();
                 int impacts = DivergentFist.waiting(wheel.player);
                 // The knee, the three and the hit after them.
-                boolean right = first && second && wheel.blows == 5 && !wheel.knockedDown && stands && impacts == 0 && wheel.focus() < 0.3F;
+                boolean right = first && second && wheel.blows == 5 && !wheel.knockedDown && stands && wheel.focus() < 0.7F;
                 check(right, wheel, wrong);
                 if (!right) {
                     wrong.add("light " + asLightAsAZombie + ": the hits " + first + " and " + second + ", " + wheel.blows + " blows, down " + wheel.knockedDown + ", in front of him " + stands

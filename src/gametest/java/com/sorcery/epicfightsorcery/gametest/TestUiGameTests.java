@@ -492,8 +492,8 @@ public final class TestUiGameTests {
         helper.assertTrue(value(before, "Focus", "Focus holds for") != null, "the Focus group does not say how long the Focus holds");
         helper.assertTrue("none".equals(value(before, "Divergent Fist", "Impacts on their way")), "an impact is on its way before any punch");
         helper.assertTrue("none yet".equals(value(before, "Divergent Fist", "Last impact")), "there is a last impact before any punch");
-        String price = value(before, "Divergent Fist", "Price of a punch");
-        helper.assertTrue(price != null && price.endsWith("% of the Focus"), "the Divergent Fist group does not show the price of a punch: " + price);
+        String price = value(before, "Divergent Fist", "Energy of one cell");
+        helper.assertTrue(price != null, "the Divergent Fist group does not show what a cell of the Focus is worth");
         // The step and the way to the next one have a group of their own (combat/fist/StyleLadder).
         String step = value(before, "Style ladder", "Step");
         helper.assertTrue(step != null && step.startsWith("lag, "), "the Style ladder group does not show the step a new Sorcerer is on: " + step);

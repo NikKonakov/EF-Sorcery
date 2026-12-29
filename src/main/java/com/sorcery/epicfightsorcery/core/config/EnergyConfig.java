@@ -24,9 +24,9 @@ public final class EnergyConfig {
     public final ModConfigSpec.DoubleValue reserve;
 
     // ---- focus ----
-    public final ModConfigSpec.DoubleValue focusLeakPerSecond;
+    public final ModConfigSpec.DoubleValue focusLeakCellsPerSecond;
     public final ModConfigSpec.DoubleValue focusHoldSeconds;
-    public final ModConfigSpec.DoubleValue focusBattleModeCharge;
+    public final ModConfigSpec.DoubleValue focusBattleModeCells;
     public final ModConfigSpec.DoubleValue focusBattleModeWindupSeconds;
     public final ModConfigSpec.DoubleValue focusBattleModeSlow;
     public final ModConfigSpec.DoubleValue focusGainBlow;
@@ -92,24 +92,24 @@ public final class EnergyConfig {
             "ceCostFull are gone.",
             "Until December 2026 it was called the Buffer and this section was named 'buffer'. An old 'buffer' section",
             "is not read: the game removes it from this file and the numbers here start from the defaults.").push("focus");
-        focusLeakPerSecond = file.track(builder
-            .comment("Share of a full Focus that leaks away per second. Slow by design. Playtest value: first guess.")
-            .defineInRange("leakPerSecond", 0.02, 0.0, 1.0));
+        focusLeakCellsPerSecond = file.track(builder
+            .comment("Cells of the Focus that leak away per second. Slow by design. Playtest value: first guess.")
+            .defineInRange("leakCellsPerSecond", 0.08, 0.0, 8.0));
         focusHoldSeconds = file.track(builder
-            .comment("Seconds the Focus keeps its level before it starts to leak (leakPerSecond). Counted from the last gain:",
+            .comment("Seconds the Focus keeps its level before it starts to leak (leakCellsPerSecond). Counted from the last gain:",
                 "a blow, parry, dodge or block that filled it (focus.gain), the battle-mode stance's charge or a command.",
                 "Spending a part of it does not start the time again. 0 = the leak starts at once, as it did until Dec 21.",
                 "The author's word of Dec 21: 'I charged it, and I have 20 seconds of grace'. It is the same for every",
                 "Sorcerer; whether it should belong to a technique stage instead is open (roadmap question 70).")
             .defineInRange("holdSeconds", 20.0, 0.0, 3600.0));
-        focusBattleModeCharge = file.track(builder
-            .comment("How full the Focus is made by the stance a Sorcerer takes on entering Epic Fight's battle mode, from 0 to 1.",
-                "0.25 = a quarter. It is given at the end of the stance's wind-up (battleModeWindupSeconds) and takes no",
+        focusBattleModeCells = file.track(builder
+            .comment("To how many cells the Focus is filled by the stance a Sorcerer takes on entering Epic Fight's battle mode.",
+                "1.0 = one punch with energy. It is given at the end of the stance's wind-up (battleModeWindupSeconds) and takes no",
                 "cursed energy. In one fight it is given once. With nothing to give the stance is only shown: half as long, half as",
                 "slow, in a fight not slow at all, and the next move ends it. It can be taken again and again by leaving and",
                 "entering battle mode. 0 switches the stance off.",
                 "Not in the design doc; asked for by the author after the first play-test. Playtest value: first guess.")
-            .defineInRange("battleModeCharge", 0.25, 0.0, 1.0));
+            .defineInRange("battleModeCells", 1.0, 0.0, 8.0));
         focusBattleModeWindupSeconds = file.track(builder
             .comment("Seconds the stance's wind-up lasts after a Sorcerer enters battle mode, before it charges the Focus.",
                 "For this time the Sorcerer is slowed by battleModeSlow. Losing health before the end cancels the stance,",
@@ -123,23 +123,24 @@ public final class EnergyConfig {
                 "1.0 holds the Sorcerer in place, 0 does not slow at all.",
                 "Not in the design doc; asked for by the author after the first play-test. Playtest value: first guess.")
             .defineInRange("battleModeSlow", 0.8, 0.0, 1.0));
-        builder.comment("Good fighting fills the Focus (the author's idea of Dec 24 and 25): every good action gives a piece of the bar.",
-            "All pieces are shares of a full Focus, 0 to 1. First guesses, not played yet.").push("gain");
+        builder.comment("Good fighting fills the Focus (the author's idea of Dec 24 and 25): every good action gives a part of a cell.",
+            "A cell fills as fast at every step of the style ladder. The balance profile multiplies all of them (economy.focusGainFactor).",
+            "First guesses, not played yet.").push("gain");
         focusGainBlow = file.track(builder
             .comment("A blow of his own that lands and takes health. Once for a swing, however many enemies it meets, and once",
-                "for a special. A blow that carried energy itself gives nothing. 0.06 = 6% of the bar.")
-            .defineInRange("blow", 0.06, 0.0, 1.0));
+                "for a special. A blow that carried energy itself gives nothing. 0.24 = about four blows for a cell.")
+            .defineInRange("blowCells", 0.24, 0.0, 8.0));
         focusGainParry = file.track(builder
             .comment("A parry of a real opponent's blow, an arrow too. The switch for it is guard.parry.chargesFocus.")
-            .defineInRange("parry", 0.15, 0.0, 1.0));
+            .defineInRange("parryCells", 0.60, 0.0, 8.0));
         focusGainDodge = file.track(builder
             .comment("A blow he slipped with a dash or a dodge: it would have hit the place he left. Once for each dodge.")
-            .defineInRange("dodge", 0.12, 0.0, 1.0));
+            .defineInRange("dodgeCells", 0.48, 0.0, 8.0));
         focusGainBlock = file.track(builder
             .comment("A blow stopped by the raised guard. Only the first blow after the guard went up counts.")
-            .defineInRange("block", 0.04, 0.0, 1.0));
+            .defineInRange("blockCells", 0.16, 0.0, 8.0));
         focusGainWeaponShare = file.track(builder
-            .comment("The part of 'blow' a blow with a weapon gives. 0.5 = half: the bare hand stays the best carrier.")
+            .comment("The part of 'blowCells' a blow with a weapon gives. 0.5 = half: the bare hand stays the best carrier.")
             .defineInRange("weaponShare", 0.5, 0.0, 1.0));
         focusGainMixSeconds = file.track(builder
             .comment("Seconds for which a blow remembers the last defence, and a defence the last blow. Whoever did both within",

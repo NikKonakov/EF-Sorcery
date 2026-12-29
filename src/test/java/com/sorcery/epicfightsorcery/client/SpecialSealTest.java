@@ -56,15 +56,6 @@ class SpecialSealTest {
     }
 
     @Test
-    void everyBegunQuarterOfTheFocusIsABead() {
-        assertEquals(0, SpecialSeal.beadsFor(0.0F));
-        assertEquals(1, SpecialSeal.beadsFor(0.25F));
-        assertEquals(2, SpecialSeal.beadsFor(0.3F));
-        assertEquals(4, SpecialSeal.beadsFor(1.0F));
-        assertEquals(4, SpecialSeal.beadsFor(2.0F), "a row never grows past a whole Focus");
-    }
-
-    @Test
     void theBeadsHangInTheMiddleOverTheEnergyBarAndTellTheirThreeStatesApart() {
         for (int count = 1; count <= SpecialSeal.BEADS; count++) {
             List<Piece> beads = SpecialSeal.beads(count, Bead.ENOUGH);

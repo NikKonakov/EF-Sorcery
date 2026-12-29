@@ -10,7 +10,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  */
 public final class StrengthenedConfig {
     public final ModConfigSpec.DoubleValue focusWindUpSeconds;
-    public final ModConfigSpec.DoubleValue lateCostsTimes;
+    public final ModConfigSpec.DoubleValue lateCostsCells;
     public final ModConfigSpec.DoubleValue lateSeconds;
     public final ModConfigSpec.DoubleValue slowFromSeconds;
     public final ModConfigSpec.DoubleValue startShare;
@@ -56,10 +56,10 @@ public final class StrengthenedConfig {
                 "only then, and one that looks different from the start waits for it. 0 = at once. A blow and the timed hit do not wait,",
                 "and with a full gauge the Focus is never later than the blow that is a Black Flash.")
             .defineInRange("focusWindUpSeconds", 0.25, 0.0, 1.0));
-        lateCostsTimes = file.track(builder
-            .comment("Focus pressed after the blow, for what follows it, costs so many times the usual price. So far only the Trickster's leaps have a price that",
-                "can grow: every other special takes all of the Focus.")
-            .defineInRange("lateCostsTimes", 2.0, 1.0, 3.0));
+        lateCostsCells = file.track(builder
+            .comment("Focus pressed after a blow has met somebody, for what follows it, costs so many cells more than before it, in every style. The energy is",
+                "worth no more for it: he pays for knowing that he has hit. 0 = the usual price.")
+            .defineInRange("lateCostsCells", 1.0, 0.0, 4.0));
         slowFromSeconds = file.track(builder
             .comment("Focus pressed when the special runs already. A move that is wound up for so many seconds is slow: it takes Focus only at its start. A shorter one,",
                 "and every one that comes in the middle of a series, takes it until its blow lands. Moves with a follow-up are neither.")

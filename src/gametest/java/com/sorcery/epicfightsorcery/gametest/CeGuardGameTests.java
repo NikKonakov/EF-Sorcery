@@ -144,7 +144,7 @@ public final class CeGuardGameTests {
         helper.assertTrue(!parried.resultType.dealtDamage(), "a parried hit got through");
         helper.assertTrue(lastVerdict(player) == Verdict.PARRIED, "a hit on the tick the guard went up was judged " + lastVerdict(player));
         FocusGainRules.Tuning gains = SorceryConfig.ENERGY.focusGainTuning();
-        helper.assertTrue(Math.abs(data.getFocus() - (0.5F + gains.parry() * gains.defenceOnly())) < 0.0001F && patch.getStamina() == stamina,
+        helper.assertTrue(Math.abs(data.getFocus() - (0.5F + TestPlayers.cells(player, gains.parry() * gains.defenceOnly()))) < 0.0001F && patch.getStamina() == stamina,
             "a parry cost stamina, or did not fill the Focus by its piece: Focus " + data.getFocus());
         helper.assertTrue(TrainingDummy.isStunned(zombie), "a parried zombie does not stagger");
         // With the Punish to come, the push waits for it (DefenseGameTests).
@@ -166,7 +166,7 @@ public final class CeGuardGameTests {
         helper.assertTrue(DefenseGameTests.wasShown(FxMoment.BLOW_BLOCKED, shownBefore), "a block was not shown");
         helper.assertTrue(lastVerdict(player) == Verdict.RAISED_TOO_EARLY, "a hit after the window was judged " + lastVerdict(player));
         // The Focus pays nothing and gets the small piece of a block; the stamina pays.
-        helper.assertTrue(Math.abs(data.getFocus() - (0.5F + gains.block() * gains.defenceOnly())) < 0.0001F,
+        helper.assertTrue(Math.abs(data.getFocus() - (0.5F + TestPlayers.cells(player, gains.block() * gains.defenceOnly()))) < 0.0001F,
             "after a plain block the Focus is " + data.getFocus());
         helper.assertTrue(patch.getStamina() < stamina, "a plain block cost no stamina");
         helper.assertTrue(TrainingDummy.isStunned(second), "after a plain block the attacker is not held");

@@ -124,18 +124,14 @@ public final class SpecialBlows {
         return !isStriking(player) || blow.givesEnergy();
     }
 
-    /**
-     * The part of a full Focus the blow that is landing takes, 0 to 1, for a leap of the Trickster's
-     * chase; 0 for every other special, whose price follows the style ladder.
-     */
-    public static float focusPart(ServerPlayer player) {
-        SpecialCast cast = SpecialMoves.castOf(player);
-        return isStriking(player) && cast.move != null && cast.move.isLeap() ? SpecialCharge.needed(player, cast) : 0.0F;
+    /** What the blow that is landing takes from the Focus for its energy, 0 to 1. Asked only while {@link #isStriking}. */
+    public static float price(ServerPlayer player) {
+        return SpecialCharge.needed(player, SpecialMoves.castOf(player));
     }
 
-    /** How many times the usual price that is, for the same energy: more after a late press ({@link LatePress}). */
-    public static float timesTheUsualPrice(ServerPlayer player) {
-        return isStriking(player) ? LatePress.times(SpecialMoves.castOf(player)) : 1.0F;
+    /** What the energy is worth that this blow has paid so much for: without what a late press costs more ({@link LatePress}). */
+    public static float worth(ServerPlayer player, float paid) {
+        return LatePress.worth(SpecialMoves.castOf(player), paid);
     }
 
     /** True while the blow that is landing is the last leap of a chase. {@code HitStop} asks: it weighs more. */

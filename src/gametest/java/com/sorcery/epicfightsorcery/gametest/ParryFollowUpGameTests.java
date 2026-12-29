@@ -163,13 +163,15 @@ public final class ParryFollowUpGameTests {
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
         DamageSource hit = player.damageSources().mobAttack(zombie);
         FocusGainRules.Tuning gains = SorceryConfig.ENERGY.focusGainTuning();
-        float alone = gains.parry() * gains.defenceOnly();
+        float cells = gains.parry() * gains.defenceOnly();
         List<String> wrong = new ArrayList<>();
 
         for (StyleStep step : StyleStep.values()) {
-            fills(helper, player, hit, wrong, step.id() + ", empty", step, 0.0F, 50.0F, alone, 50.0F);
+            SorceryPlayers.get(player).setStyleStep(step);
+            fills(helper, player, hit, wrong, step.id() + ", empty", step, 0.0F, 50.0F, TestPlayers.cells(player, cells), 50.0F);
         }
-        fills(helper, player, hit, wrong, "Mastery, 80%", StyleStep.MASTERY, 0.8F, 50.0F, 0.8F + alone, 50.0F);
+        float alone = cells / 2.0F; // Of the two cells at Lag.
+        fills(helper, player, hit, wrong, "Mastery, 80%", StyleStep.MASTERY, 0.8F, 50.0F, 0.8F + cells / 6.0F, 50.0F);
         fills(helper, player, hit, wrong, "nearly full", StyleStep.LAG, 0.99F, 50.0F, 1.0F, 50.0F);
         fills(helper, player, hit, wrong, "an empty pool", StyleStep.LAG, 0.0F, 0.0F, alone, 0.0F);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
@@ -180,7 +182,7 @@ public final class ParryFollowUpGameTests {
         if (!(FocusGain.blowLanded(player, zombie, 3.0F, ItemStack.EMPTY) > 0.0F)) {
             wrong.add("a blow that took health from a zombie filled nothing");
         }
-        fills(helper, player, hit, wrong, "after a blow of his own", StyleStep.LAG, 0.0F, 50.0F, gains.parry() * gains.mixed(), 50.0F);
+        fills(helper, player, hit, wrong, "after a blow of his own", StyleStep.LAG, 0.0F, 50.0F, gains.parry() * gains.mixed() / 2.0F, 50.0F);
 
         zombie.discard();
         leave(helper, player);
@@ -205,7 +207,7 @@ public final class ParryFollowUpGameTests {
         Arrow arrow = helper.spawn(EntityType.ARROW, new BlockPos(1, 2, 1));
         DamageSource blow = player.damageSources().mobAttack(zombie);
         FocusGainRules.Tuning gains = SorceryConfig.ENERGY.focusGainTuning();
-        float alone = gains.parry() * gains.defenceOnly();
+        float alone = gains.parry() * gains.defenceOnly() / 2.0F; // Of the two cells at Lag.
         List<String> wrong = new ArrayList<>();
 
         // The arrow's own owner counts: Epic Fight makes its own damage source for an arrow and does not hear the second argument.
@@ -229,7 +231,7 @@ public final class ParryFollowUpGameTests {
             SorceryConfig.GUARD.parryChargesFocus.set(switchBefore);
         }
         block(helper, player, blow);
-        float forABlock = gains.block() * gains.defenceOnly();
+        float forABlock = TestPlayers.cells(player, gains.block() * gains.defenceOnly());
         if (Math.abs(data.getFocus() - forABlock) > CLOSE || data.getCursedEnergy() != 50.0F) {
             wrong.add("a plain block: Focus " + data.getFocus() + " and not " + forABlock + ", pool " + data.getCursedEnergy());
         }

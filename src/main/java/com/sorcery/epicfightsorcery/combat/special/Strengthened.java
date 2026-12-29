@@ -47,7 +47,7 @@ public final class Strengthened {
     /** Another move in place of this one, from the first picture on: with Focus, and when it can do its work here. */
     static SpecialMove becomes(ServerPlayer player, SpecialMove move) {
         return move == SpecialMove.AIR_LARIAT && !isOffForTest(player, move) && FocusCharge.ticksUntilTheFocusComes(player) == 0
-            && SpecialCharge.carriesEnergy(player, move) && PowerhouseForms.jumpsOntoAHead(player)
+            && SpecialCharge.carriesEnergy(player, FocusCharge.asksEnergy(player), SpecialCharge.ofTheNewPart(player, SpecialMove.ELBOW_DROP, false)) && PowerhouseForms.jumpsOntoAHead(player)
             ? SpecialMove.ELBOW_DROP : move;
     }
 
@@ -80,8 +80,21 @@ public final class Strengthened {
         cast.form = cast.move == null ? null : ofTheZone(patch, cast).or(() -> isOffForTest(player, cast.move) ? Optional.empty() : withFocus(player, cast)).orElse(null);
         if (cast.form != null) {
             cast.form.on = cast.withEnergy;
-            cast.form.takesOver(patch, cast);
+            if (cast.withEnergy && isTooDear(player, cast)) {
+                cast.form.stepsBack = true;
+            } else {
+                cast.form.takesOver(patch, cast);
+            }
         }
+    }
+
+    /** The Focus has the one cell of a late second impact and not the cells of the new part: he is told so, and the special looks as it does without. */
+    private static boolean isTooDear(ServerPlayer player, SpecialCast cast) {
+        if (leavesItToTheBlackFlash(player, cast) || !SpecialCharge.tellsOfTooLittle(player, SpecialCharge.needed(player, cast), 0.0F)) {
+            return false;
+        }
+        cast.saidTooLittle = true;
+        return true;
     }
 
     /** The ordinary special is another one in the Zone. With Focus, and also when that is only on its way, it is the strengthened one of everywhere. */
@@ -274,7 +287,7 @@ public final class Strengthened {
             WhenFocusCounts.refuses(player, cast);
         } else if (answer.told() == Told.TOO_LITTLE_FOCUS) {
             if (LatePress.isRefused(player, cast)) {
-                float needed = cast.form == null || isBeforeItsBlow(cast, time) ? SpecialCharge.needed(player, cast) : cast.form.needs(player, cast);
+                float needed = cast.form == null || isBeforeItsBlow(cast, time) ? SpecialCharge.needed(player, cast) : cast.form.needs(player, cast, true);
                 cast.saidTooLittle |= SpecialCharge.tellsOfTooLittle(player, needed, cast.focusGained);
             }
         } else if (LatePress.isForTheNextLeapToo(player, cast)) {
@@ -317,7 +330,7 @@ public final class Strengthened {
             cast.form.stepsBack = true;
         }
         if (answer.told() == Told.TOO_LITTLE_FOCUS) {
-            cast.saidTooLittle |= SpecialCharge.tellsOfTooLittle(player, cast.form.needs(player, cast), cast.focusGained);
+            cast.saidTooLittle |= SpecialCharge.tellsOfTooLittle(player, cast.form.needs(player, cast, false), cast.focusGained);
         }
     }
 

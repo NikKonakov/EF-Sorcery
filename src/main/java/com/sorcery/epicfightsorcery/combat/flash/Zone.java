@@ -36,7 +36,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * <ul>
  *   <li>every blow of his bare hands in battle mode is a little harder ({@link #beforeHitDealt});</li>
  *   <li>a strengthened attack costs no Focus ({@link #strengthenedIsFree}, asked by {@code combat/divergent/DivergentFist}). A strengthened
- *       special still does: it takes the whole Focus for one big blow, and free it would be all he does;</li>
+ *       special still does: it takes two to four cells for one big blow, and free it would be all he does;</li>
  *   <li>the next Black Flash is ready again after a short rest, without a blow that fills the gauge ({@link FlashModel#rested}), up to
  *       a limit.</li>
  * </ul>

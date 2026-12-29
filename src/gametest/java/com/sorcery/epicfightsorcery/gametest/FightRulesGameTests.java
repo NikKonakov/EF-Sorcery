@@ -125,8 +125,8 @@ public final class FightRulesGameTests {
 
         helper.assertTrue(tuning.capacity() == SorceryConfig.ENERGY.capacity.get().floatValue(), "ce.capacity did not reach the CE numbers");
         helper.assertTrue(tuning.reserve() == SorceryConfig.ENERGY.reserve.get().floatValue(), "ce.reserve did not reach the CE numbers");
-        helper.assertTrue(tuning.focusLeakPerSecond() == SorceryConfig.ENERGY.focusLeakPerSecond.get().floatValue(),
-            "focus.leakPerSecond did not reach the CE numbers");
+        helper.assertTrue(tuning.focusLeakCellsPerSecond() == SorceryConfig.ENERGY.focusLeakCellsPerSecond.get().floatValue(),
+            "focus.leakCellsPerSecond did not reach the CE numbers");
         helper.succeed();
     }
 
@@ -355,7 +355,7 @@ public final class FightRulesGameTests {
         // A Focus left alone leaks.
         data.setFocus(1.0F);
         FocusCharge.leak(player, 20);
-        float afterLeak = Math.max(0.0F, 1.0F - tuning.focusLeakPerSecond());
+        float afterLeak = Math.max(0.0F, 1.0F - TestPlayers.cells(player, tuning.focusLeakCellsPerSecond()));
         helper.assertTrue(Math.abs(data.getFocus() - afterLeak) < 0.0001F,
             "after one second a full Focus is " + data.getFocus() + ", expected " + afterLeak);
 
@@ -495,7 +495,7 @@ public final class FightRulesGameTests {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-stance-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
-        float level = SorceryConfig.ENERGY.focusBattleModeCharge.get().floatValue();
+        float level = TestPlayers.cells(player, SorceryConfig.ENERGY.focusBattleModeCells.get().floatValue());
         int windupTicks = stanceTicks(data.getFightingStyle(), 1.0F);
 
         player.setHealth(player.getMaxHealth());
@@ -682,7 +682,7 @@ public final class FightRulesGameTests {
 
     /** These tests are about the stance as the mod ships it. With other values in the config file of the run they would check nothing, so they say so. */
     private static void theStanceIsOnAndSlows(GameTestHelper helper) {
-        helper.assertTrue(SorceryConfig.ENERGY.focusBattleModeCharge.get() == 0.25 && SorceryConfig.ENERGY.focusBattleModeWindupSeconds.get() == 1.5
+        helper.assertTrue(SorceryConfig.ENERGY.focusBattleModeCells.get() == 1.0 && SorceryConfig.ENERGY.focusBattleModeWindupSeconds.get() == 1.5
             && SorceryConfig.ENERGY.focusBattleModeSlow.get() > 0.0, "the config of this run has another stance than the one the mod ships");
     }
 

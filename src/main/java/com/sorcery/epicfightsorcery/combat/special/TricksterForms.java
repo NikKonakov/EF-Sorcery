@@ -288,10 +288,17 @@ final class TricksterForms {
             return true;
         }
 
+        /** The kick and the rush pay for themselves, each when it lands. */
         @Override
-        float needs(ServerPlayer player, SpecialCast cast) {
-            // The kick is over then: only the rush is left to pay for.
-            return SpecialCharge.priceOfALeap(!cast.touched, cast.touched);
+        int cells(SpecialCast cast) {
+            return SpecialCard.ONE_CELL;
+        }
+
+        @Override
+        float needs(ServerPlayer player, SpecialCast cast, boolean afterTheBlow) {
+            // After the kick only the rush is left to pay for.
+            return cast.touched ? SpecialCharge.priceOf(SorceryPlayers.get(player).getStyleStep(), cells(cast), true)
+                : SpecialCharge.ofTheNewPart(player, cast.move, LatePress.isLate(cast));
         }
 
         @Override
