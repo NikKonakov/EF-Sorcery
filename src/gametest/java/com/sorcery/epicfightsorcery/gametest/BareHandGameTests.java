@@ -32,6 +32,7 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -155,6 +156,23 @@ public final class BareHandGameTests {
         helper.assertTrue(SorceryConfig.styleModifiers(FightingStyle.STEP_IN).attackSpeed()
                 == SorceryConfig.STYLE.stepInAttackSpeed.get().floatValue(),
             "style.itadori.attackSpeed did not reach the style's numbers");
+
+        // Epic Fight is given the speed of the style: every swing asks for it like this.
+        ModConfigSpec.DoubleValue speed = SorceryConfig.STYLE.stepInAttackSpeed;
+        double shipped = speed.get();
+        try {
+            data.setFightingStyle(FightingStyle.STEP_IN);
+            speed.set(1.0);
+            float usual = patch.getAttackSpeed(InteractionHand.MAIN_HAND);
+            speed.set(1.5);
+            float faster = patch.getAttackSpeed(InteractionHand.MAIN_HAND);
+            data.setFightingStyle(FightingStyle.DIVERGENT);
+            float ofAnother = patch.getAttackSpeed(InteractionHand.MAIN_HAND);
+            helper.assertTrue(usual > 0.0F && Math.abs(faster - 1.5F * usual) < 0.001F && Math.abs(ofAnother - usual) < 0.001F,
+                "at half as fast again the hits of Brawler go at " + faster + " and those of the plain style at " + ofAnother + ", usual is " + usual);
+        } finally {
+            speed.set(shipped);
+        }
 
         // A Human has no style in use, whatever is saved.
         data.reset();
@@ -329,31 +347,30 @@ public final class BareHandGameTests {
             "a stun-immune zombie was stunned or pushed by the finisher");
         immune.discard();
 
-        if (configured.stuns() && configured.pushes()) {
-            // 3. The real road, last clip of the combo: Epic Fight's own stun is off, the style's stun and push are on.
-            Zombie finished = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
-            HurtableEntityPatch<?> finishedPatch = EpicFightCapabilities.getEntityPatch(finished, HurtableEntityPatch.class);
-            EpicFightDamageSource lastHit = patch.getDamageSource(lastClip, InteractionHand.MAIN_HAND);
-            float healthBefore = finished.getHealth();
-            finished.hurt(lastHit, 4.0F);
-            helper.assertTrue(finished.getHealth() < healthBefore, "the test hit took no health from the zombie");
-            float pushed = FightingStyleRules.pushStrength(configured.knockbackBlocks(), finishedPatch.getWeight())
-                * (float) (1.0 - finished.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
-            double speed = finished.getDeltaMovement().horizontalDistance();
-            helper.assertTrue(TrainingDummy.isStunned(finished), "the last hit of the Braced combo did not stun the zombie");
-            helper.assertTrue(Math.abs(speed - pushed) < 0.01,
-                "after the last hit of the Braced combo the zombie moves " + speed + " blocks a tick, expected " + pushed);
-            finished.discard();
+        helper.assertTrue(configured.stuns() && configured.pushes(), "the finisher of Braced must stun and push, the config says " + configured);
+        // 3. The real road, last clip of the combo: Epic Fight's own stun is off, the style's stun and push are on.
+        Zombie finished = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        HurtableEntityPatch<?> finishedPatch = EpicFightCapabilities.getEntityPatch(finished, HurtableEntityPatch.class);
+        EpicFightDamageSource lastHit = patch.getDamageSource(lastClip, InteractionHand.MAIN_HAND);
+        float healthBefore = finished.getHealth();
+        finished.hurt(lastHit, 4.0F);
+        helper.assertTrue(finished.getHealth() < healthBefore, "the test hit took no health from the zombie");
+        float pushed = FightingStyleRules.pushStrength(configured.knockbackBlocks(), finishedPatch.getWeight())
+            * (float) (1.0 - finished.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+        double speed = finished.getDeltaMovement().horizontalDistance();
+        helper.assertTrue(TrainingDummy.isStunned(finished), "the last hit of the Braced combo did not stun the zombie");
+        helper.assertTrue(Math.abs(speed - pushed) < 0.01,
+            "after the last hit of the Braced combo the zombie moves " + speed + " blocks a tick, expected " + pushed);
+        finished.discard();
 
-            // 4. The same damage with the first clip of the combo: no push of the style.
-            Zombie plain = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
-            EpicFightDamageSource firstHit = patch.getDamageSource(combo.get(0), InteractionHand.MAIN_HAND);
-            plain.hurt(firstHit, 4.0F);
-            double plainSpeed = plain.getDeltaMovement().horizontalDistance();
-            helper.assertTrue(Math.abs(plainSpeed - pushed) > 0.05,
-                "the first hit of the Braced combo pushed the zombie like the last one (" + plainSpeed + " blocks a tick)");
-            plain.discard();
-        }
+        // 4. The same damage with the first clip of the combo: no push of the style.
+        Zombie plain = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        EpicFightDamageSource firstHit = patch.getDamageSource(combo.get(0), InteractionHand.MAIN_HAND);
+        plain.hurt(firstHit, 4.0F);
+        double plainSpeed = plain.getDeltaMovement().horizontalDistance();
+        helper.assertTrue(Math.abs(plainSpeed - pushed) > 0.05,
+            "the first hit of the Braced combo pushed the zombie like the last one (" + plainSpeed + " blocks a tick)");
+        plain.discard();
 
         data.reset();
         helper.succeed();

@@ -2,7 +2,6 @@ package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.weapon.HeldKind;
-import com.sorcery.epicfightsorcery.combat.weapon.OwnWeapons;
 import com.sorcery.epicfightsorcery.combat.weapon.StyleWithWeapon;
 import com.sorcery.epicfightsorcery.combat.weapon.WeaponKind;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
@@ -11,6 +10,7 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -52,20 +52,22 @@ public final class WeaponSeriesGameTests {
     /** The fourth hit of the two daggers, counted from 0. */
     private static final int RUSH = 3;
 
-    private record Held(Item right, Item left, WeaponKind kind) {}
+    /** What he holds, what it counts as, and the style that has a series of its own with it; null: none has. */
+    private record Held(Item right, Item left, WeaponKind kind, @Nullable FightingStyle style) {}
 
+    /** Every kind of weapon with the style it belongs to, as roadmap question 383 has it. The Brawler's single dagger has no series yet. */
     private static List<Held> weapons() {
         return List.of(
-            new Held(Items.IRON_SWORD, Items.AIR, WeaponKind.SWORD),
-            new Held(EpicFightItems.IRON_DAGGER.get(), Items.AIR, WeaponKind.DAGGER),
-            new Held(EpicFightItems.IRON_DAGGER.get(), EpicFightItems.IRON_DAGGER.get(), WeaponKind.TWO_DAGGERS),
-            new Held(EpicFightItems.IRON_LONGSWORD.get(), Items.AIR, WeaponKind.LONG_BLADE),
-            new Held(EpicFightItems.IRON_TACHI.get(), Items.AIR, WeaponKind.LONG_BLADE),
-            new Held(EpicFightItems.IRON_GREATSWORD.get(), Items.AIR, WeaponKind.GREATSWORD),
-            new Held(Items.IRON_AXE, Items.AIR, WeaponKind.AXE),
-            new Held(Items.MACE, Items.AIR, WeaponKind.MACE),
-            new Held(EpicFightItems.IRON_SPEAR.get(), Items.AIR, WeaponKind.SPEAR),
-            new Held(Items.TRIDENT, Items.AIR, WeaponKind.SPEAR));
+            new Held(Items.IRON_SWORD, Items.AIR, WeaponKind.SWORD, FightingStyle.STEP_IN),
+            new Held(EpicFightItems.IRON_DAGGER.get(), Items.AIR, WeaponKind.DAGGER, null),
+            new Held(EpicFightItems.IRON_DAGGER.get(), EpicFightItems.IRON_DAGGER.get(), WeaponKind.TWO_DAGGERS, FightingStyle.FOLDING),
+            new Held(EpicFightItems.IRON_LONGSWORD.get(), Items.AIR, WeaponKind.LONG_BLADE, FightingStyle.FOLDING),
+            new Held(EpicFightItems.IRON_TACHI.get(), Items.AIR, WeaponKind.LONG_BLADE, FightingStyle.FOLDING),
+            new Held(EpicFightItems.IRON_GREATSWORD.get(), Items.AIR, WeaponKind.GREATSWORD, FightingStyle.BRACED),
+            new Held(Items.IRON_AXE, Items.AIR, WeaponKind.AXE, FightingStyle.BRACED),
+            new Held(Items.MACE, Items.AIR, WeaponKind.MACE, FightingStyle.BRACED),
+            new Held(EpicFightItems.IRON_SPEAR.get(), Items.AIR, WeaponKind.SPEAR, FightingStyle.FOLDING),
+            new Held(Items.TRIDENT, Items.AIR, WeaponKind.SPEAR, FightingStyle.FOLDING));
     }
 
     private static ServerPlayerPatch sorcerer(GameTestHelper helper, String name) {
@@ -117,8 +119,7 @@ public final class WeaponSeriesGameTests {
             }
             for (FightingStyle style : FightingStyle.values()) {
                 data.setFightingStyle(style);
-                // The Brawler's single dagger is his, but has no series yet.
-                boolean wanted = OwnWeapons.isOwn(style, held.kind()) && held.kind() != WeaponKind.DAGGER;
+                boolean wanted = style == held.style();
                 if (!(wanted ? fightsInHisSeries(patch, style, held.kind()) : fightsAsEpicFightHasIt(patch))) {
                     wrong.add(style.id() + " with " + held + ": his own series should be " + wanted);
                 }
@@ -133,9 +134,10 @@ public final class WeaponSeriesGameTests {
         helper.succeed();
     }
 
-    /** The author has not taken it yet: without the switch of the test menu nothing is changed. */
+    /** The author has not taken it yet: nobody has the switch of the test menu on by himself, and without it nothing is changed. */
     @GameTest(template = "empty")
     public static void withoutTheSwitchEveryWeaponIsEpicFights(GameTestHelper helper) {
+        helper.assertFalse(StyleWithWeapon.isOnForTest(TestPlayers.standIn(helper, "sorcery_test_weapons_untouched")), "the weapon styles are on although nobody asked for them");
         ServerPlayerPatch patch = sorcerer(helper, "sorcery_test_weapons_off");
         SorceryData data = SorceryPlayers.get(patch.getOriginal());
         data.setFightingStyle(FightingStyle.BRACED);
@@ -182,6 +184,7 @@ public final class WeaponSeriesGameTests {
     public static void theBlowBehindTheEnemyDoesNotFollowTheView(GameTestHelper helper) {
         ServerPlayerPatch patch = sorcerer(helper, "sorcery_test_blow_behind");
         AttackAnimation blow = SorceryWeaponHits.DAGGERS_BEHIND.get();
+        helper.assertTrue(blow.phases[0].contact > 0.0F, "the blow meets him before it has begun, so there is no way to look at");
         for (float second = 0.0F; second < blow.phases[0].contact; second += 0.05F) {
             helper.assertTrue(blow.getState(patch, second).turningLocked(), "at " + second + " s the body turns to where he looks");
         }
@@ -192,10 +195,13 @@ public final class WeaponSeriesGameTests {
     @GameTest(template = "empty")
     public static void everyHitWithAWeaponFitsIntoItsClip(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        for (FightingStyle style : FightingStyle.values()) {
-            for (WeaponKind kind : WeaponKind.values()) {
-                SorceryWeaponHits.of(style, kind).ifPresent(series -> series.combo().forEach(hit -> look(hit, wrong)));
+        for (Held held : weapons()) {
+            if (held.style() == null) {
+                continue;
             }
+            List<AnimationAccessor<ComboAttackAnimation>> hits = SorceryWeaponHits.of(held.style(), held.kind()).orElseThrow().combo();
+            helper.assertFalse(hits.isEmpty(), held + " has a series without a hit");
+            hits.forEach(hit -> look(hit, wrong));
         }
         look(SorceryWeaponHits.DAGGERS_BEHIND, wrong);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
