@@ -34,6 +34,7 @@ The list was picked by reading all rows on Dec 28, 2026. A default that nobody o
 | Should the strengthened counter answer a shot too? Not built | [200](decisions/101-200.md) |
 | Is the last blow of the answer stance a starter or an extender of a series? | [305](decisions/301-400.md) |
 | Should the empty hotbar slot switch battle mode on? Today it does not | [189](decisions/101-200.md) |
+| Should a player be protected against one stun after another from several strong enemies? Today only the dodge, the block and Break Free help | [426](decisions/401-500.md) |
 | CE Guard is there from the start, so its feat opens nothing. What should it open, or should it go? | [348](decisions/301-400.md) |
 
 ## Choices an agent made for a skill of cursed energy

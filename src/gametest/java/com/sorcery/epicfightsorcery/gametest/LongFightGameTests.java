@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.combat.flash.FlashMove;
 import com.sorcery.epicfightsorcery.combat.rules.HeldStill;
 import com.sorcery.epicfightsorcery.combat.special.ChaseRules;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPress;
 import com.sorcery.epicfightsorcery.combat.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.CeStep;
@@ -21,11 +22,13 @@ import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -78,13 +81,16 @@ public final class LongFightGameTests {
     /** Until the world out there is loaded: that takes real time, and in a second thousands of ticks go by. */
     private static final int WAKING_TICKS = 20000;
     private static final int ALL_TICKS = WAKING_TICKS + BEFORE_TICKS + FIGHT_TICKS + REST_TICKS + 100;
-    /** Nobody lies, reels or waits for the end of a move longer than this without a moment in between. */
+    /**
+     * Nobody lies, reels or waits for the end of a move longer than this without a moment in between. For the player it counts from the last blow that met him: two
+     * golems that take turns hold him for as long as they like, and that is the fight and not a lock that forgets to open.
+     */
     private static final int LONGEST_LOCK = 200;
     private static final int LONGEST_STUN = 300;
     private static final int ENEMIES = 3;
     /**
      * So often he sets out for a Black Flash: until he is in the Zone, or for half of that time, his gauge and his Focus stay full, he keeps the energy key down and
-     * he calls for more specials. With keys at random alone he would hardly ever have one.
+     * he takes the special that can be one as soon as a key gives it. With keys at random alone he would hardly ever have one. Before his first Zone he does not give up.
      */
     private static final int BLACK_FLASH_EVERY = 1200;
     private static final double CLOSE = 1.5;
@@ -129,6 +135,7 @@ public final class LongFightGameTests {
         private String moveBefore = "";
         private int tick;
         private int lockedFor;
+        private int hurtBefore;
         private int longestLock;
         private String longestLockIn = "";
         private int longestStun;
@@ -237,7 +244,7 @@ public final class LongFightGameTests {
             player.setHealth(player.getMaxHealth());
             player.getFoodData().setFoodLevel(20);
             int sinceHeSetOut = (tick - BEFORE_TICKS) % BLACK_FLASH_EVERY;
-            wantsABlackFlash = (wantsABlackFlash || sinceHeSetOut == 1) && sinceHeSetOut < BLACK_FLASH_EVERY / 2 && !wasInTheZone;
+            wantsABlackFlash = (wantsABlackFlash || sinceHeSetOut == 1) && (sinceHeSetOut < BLACK_FLASH_EVERY / 2 || zones == 0) && !wasInTheZone;
             if (wantsABlackFlash) {
                 SorceryData data = SorceryPlayers.get(player);
                 data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
@@ -315,8 +322,9 @@ public final class LongFightGameTests {
             }
             // Most of his specials follow a hit that has landed, or he would never see what a series opens.
             boolean hasJustHit = enemies.stream().anyMatch(enemy -> enemy.hurtTime > 0 && enemy.getLastHurtByMob() == player);
-            if (random.nextInt((hasJustHit ? 6 : 40) / (wantsABlackFlash ? 2 : 1)) == 0) {
-                ChaseRules.Held held = ChaseRules.Held.values()[random.nextInt(ChaseRules.Held.values().length)];
+            Optional<ChaseRules.Held> forABlackFlash = wantsABlackFlash ? keyForABlackFlash(patch) : Optional.empty();
+            if (random.nextInt(forABlackFlash.isPresent() ? 2 : hasJustHit ? 6 : 40) == 0) {
+                ChaseRules.Held held = forABlackFlash.orElse(ChaseRules.Held.values()[random.nextInt(ChaseRules.Held.values().length)]);
                 if (ChaseGameTests.press(patch, held)) {
                     pressed("special " + held);
                 }
@@ -324,6 +332,11 @@ public final class LongFightGameTests {
             if (random.nextInt(40) == 0) {
                 asks(patch.getSkill(SkillSlots.DODGE), patch, StyleDodgeSkill.arguments(random.nextBoolean(), player.getYRot(), 90.0F * (random.nextInt(3) - 1)), "dodge");
             }
+        }
+
+        /** The movement key with which the special would now be one that can be a Black Flash, or that goes over into one. */
+        private Optional<ChaseRules.Held> keyForABlackFlash(ServerPlayerPatch patch) {
+            return Arrays.stream(ChaseRules.Held.values()).filter(held -> SpecialPress.moveNow(patch, held).filter(move -> FlashMove.leadsToOne(move, style)).isPresent()).findFirst();
         }
 
         private void asks(SkillContainer skill, ServerPlayerPatch patch, CompoundTag arguments, String what) {
@@ -365,7 +378,9 @@ public final class LongFightGameTests {
             moveBefore = move;
 
             EntityState state = patch.getEntityState();
-            lockedFor = state.canBasicAttack() || state.canUseSkill() || patch.isHoldingAny() ? 0 : lockedFor + 1;
+            boolean isHitAnew = player.hurtTime > hurtBefore;
+            hurtBefore = player.hurtTime;
+            lockedFor = isHitAnew || state.canBasicAttack() || state.canUseSkill() || patch.isHoldingAny() ? 0 : lockedFor + 1;
             if (lockedFor > longestLock) {
                 longestLock = lockedFor;
                 longestLockIn = move + " " + patch.getAnimator().getPlayerFor(null).getAnimation().registryName();
