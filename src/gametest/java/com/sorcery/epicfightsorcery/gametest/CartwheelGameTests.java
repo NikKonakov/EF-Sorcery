@@ -821,6 +821,22 @@ public final class CartwheelGameTests {
         succeed(helper, wrong);
     }
 
+    /** In a game alone the player of the server and the one of the client have the same id, so they are equal. Each remembers his own way round all the same. */
+    @GameTest(template = "empty")
+    public static void whoGoesRoundIsNotTakenForAnotherWithHisId(GameTestHelper helper) {
+        floor(helper, Blocks.STONE, WIDE);
+        Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, false, 1.3).play();
+        ServerPlayer other = TestPlayers.standIn(helper, "sorcery_same_id");
+        int id = other.getId();
+        other.setId(wheel.player.getId());
+        boolean areEqual = other.equals(wheel.player);
+        boolean his = TurnRound.whereHeIs(wheel.player, 1.0F).isPresent();
+        boolean theOthers = TurnRound.whereHeIs(other, 1.0F).isPresent();
+        other.setId(id);
+        helper.assertTrue(areEqual && his && !theOthers, "equal " + areEqual + ", he goes round somebody " + his + ", the other does " + theOthers);
+        helper.succeed();
+    }
+
     /** A block stops it, and whoever is out of reach or behind him is not met; the Focus stays. He does not walk off an edge beside or before him. */
     @GameTest(template = "empty")
     public static void aBlockStopsTheLiverBlowAndNobodyThereIsAMiss(GameTestHelper helper) {

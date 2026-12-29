@@ -1,10 +1,8 @@
 package com.sorcery.epicfightsorcery.combat.special;
 
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.lang.ref.WeakReference;
-import java.util.Collections;
-import java.util.Map;
 import java.util.Optional;
-import java.util.WeakHashMap;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
@@ -100,10 +98,17 @@ public final class TurnRound {
      * @param place  null when there is nobody
      * @param turned null while it has not
      */
-    private record Round(WeakReference<LivingEntity> enemy, @Nullable Vec3 place, @Nullable Float turned) {}
+    public record Round(WeakReference<LivingEntity> enemy, @Nullable Vec3 place, @Nullable Float turned) {}
 
-    /** Both sides keep their own: in a game alone the server's player and the client's are two entities. */
-    private static final Map<LivingEntity, Round> ROUNDS = Collections.synchronizedMap(new WeakHashMap<>());
+    /** His round, or null. It is on the entity: as keys of a map the server's player and the client's, who have the same id, are one. */
+    @Nullable
+    private static Round roundOf(LivingEntity mover) {
+        return mover.getData(SorceryAttachments.TURN_ROUND).orElse(null);
+    }
+
+    private static void remember(LivingEntity mover, @Nullable Round round) {
+        mover.setData(SorceryAttachments.TURN_ROUND, Optional.ofNullable(round));
+    }
 
     /** In the first tick of the clip, not at the key: only then a dash faces the way it goes. */
     private static final float SETS_OUT = 0.02F;
@@ -112,13 +117,13 @@ public final class TurnRound {
     private static void setsOut(LivingEntityPatch<?> patch, ActionAnimation clip, float seconds, Predicate<LivingEntity> counts) {
         LivingEntity mover = patch.getOriginal();
         LivingEntity enemy = SpecialPaths.whomHeGoesRound(mover, SpecialPaths.onHisLine(mover, patch.getYRot(), clip, seconds), patch.getYRot(), counts).orElse(null);
-        ROUNDS.put(mover, new Round(new WeakReference<>(enemy), enemy == null ? null : enemy.position(), null));
+        remember(mover, new Round(new WeakReference<>(enemy), enemy == null ? null : enemy.position(), null));
     }
 
     /** For a clip that may also begin later than its first pictures: he looks for him then, too. */
     public static void maySetOutAt(ActionAnimation clip, float seconds) {
         clip.addEvents(AnimationEvent.InTimeEvent.create(seconds, (AnimationEvent.E0) (patch, self, params) -> {
-            if (!ROUNDS.containsKey(patch.getOriginal())) {
+            if (roundOf(patch.getOriginal()) == null) {
                 setsOut(patch, clip, seconds, other -> true);
             }
         }, AnimationEvent.Side.BOTH));
@@ -129,7 +134,7 @@ public final class TurnRound {
      * seen last: so body and view go on to the end of the way and stop there. Empty when there was nobody from the start.
      */
     public static Optional<Vec3> whereHeIs(LivingEntity mover, float partialTick) {
-        Round round = ROUNDS.get(mover);
+        Round round = roundOf(mover);
         if (round == null || round.place() == null) {
             return Optional.empty();
         }
@@ -138,7 +143,7 @@ public final class TurnRound {
             return Optional.of(round.place());
         }
         Vec3 place = enemy.getPosition(partialTick);
-        ROUNDS.put(mover, new Round(round.enemy(), place, round.turned()));
+        remember(mover, new Round(round.enemy(), place, round.turned()));
         return Optional.of(place);
     }
 
@@ -158,7 +163,7 @@ public final class TurnRound {
 
     /** How far his body has turned in the clip that plays. */
     private static float turned(LivingEntityPatch<?> patch, Turn turn) {
-        Round round = ROUNDS.get(patch.getOriginal());
+        Round round = roundOf(patch.getOriginal());
         return round == null || round.turned() == null ? turn.degrees() : round.turned();
     }
 
@@ -200,7 +205,7 @@ public final class TurnRound {
         if (turn.viewFrom() >= 0.0F) {
             // Whom he went round the last time is forgotten at once, also by a clip that asks for nobody.
             clip.addEvents(StaticAnimationProperty.ON_BEGIN_EVENTS, AnimationEvent.SimpleEvent.create(
-                (AnimationEvent.E0) (patch, self, params) -> ROUNDS.remove(patch.getOriginal()), AnimationEvent.Side.BOTH));
+                (AnimationEvent.E0) (patch, self, params) -> remember(patch.getOriginal(), null), AnimationEvent.Side.BOTH));
             if (turn.toHim()) {
                 clip.addEvents(AnimationEvent.InTimeEvent.create(SETS_OUT,
                     (AnimationEvent.E0) (patch, self, params) -> setsOut(patch, clip, SETS_OUT, counts), AnimationEvent.Side.BOTH));
@@ -209,7 +214,10 @@ public final class TurnRound {
         clip.addEvents(AnimationEvent.InTimeEvent.create(turn.bodyAt(), (AnimationEvent.E0) (patch, self, params) -> {
             if (patch instanceof PlayerPatch<?> player) {
                 float degrees = turnsBy(patch, turn);
-                ROUNDS.computeIfPresent(player.getOriginal(), (mover, round) -> new Round(round.enemy(), round.place(), degrees));
+                Round round = roundOf(player.getOriginal());
+                if (round != null) {
+                    remember(player.getOriginal(), new Round(round.enemy(), round.place(), degrees));
+                }
                 float yaw = Mth.wrapDegrees(player.getYRot() + degrees);
                 // Where the body faced a tick ago too, or it would be drawn spinning for one tick.
                 player.setYRotO(yaw);

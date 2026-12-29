@@ -26,6 +26,7 @@ import com.sorcery.epicfightsorcery.combat.special.ChaseState;
 import com.sorcery.epicfightsorcery.combat.special.FollowUpChoice;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCast;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCooldown;
+import com.sorcery.epicfightsorcery.combat.special.TurnRound;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
 import com.sorcery.epicfightsorcery.core.data.SorceryView;
 import com.sorcery.epicfightsorcery.dev.testui.Endless;
@@ -374,6 +375,13 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<BlowOutcome>> SPECIAL_OUTCOME =
         REGISTRY.register("special_outcome", () -> AttachmentType.builder(() -> BlowOutcome.MISSED).build());
+
+    /**
+     * {@code epicfight_sorcery:turn_round}: on both sides, whom somebody goes round in his special or his dodge, and how far his body has turned
+     * ({@code combat/special/TurnRound}). Each side works it out by itself, so nothing is sent. Unsaved.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<TurnRound.Round>>> TURN_ROUND =
+        REGISTRY.register("turn_round", () -> AttachmentType.builder(() -> Optional.<TurnRound.Round>empty()).build());
 
     /**
      * {@code epicfight_sorcery:sprint_left_out}: on both sides, how many seconds of its clip the player's hit out of a sprint
