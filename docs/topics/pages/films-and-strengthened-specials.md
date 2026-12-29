@@ -13,13 +13,12 @@ As of: December 29, 2026.
 
 ## 1. Start here
 
-**All 26 strengthened specials the author took are in PR 115. The follow-up against one enemy is taken, but not in code.**
+**All 26 first-wave strengthened specials are now in `main` (`cce6eb79` via #115). Targeted reworks for awkward or 1v1-blocked forms and new Zone exclusives are decided for the next PR (decisions [460 and 461](../../plan/decisions/401-500.md)).**
 
 | State | What |
 |---|---|
-| `main` | Nothing of this work yet. It comes with PR 115 |
-| PR 115 | 26 strengthened specials, the Focus rules, the Moves page with Focus, tiny mobs torn apart, the leap ring |
-| Design only | Follow-up against one enemy, partial reset, charged sprint, second Focus in the sprint |
+| `main` (with #115) | 26 strengthened specials, Focus rules, Moves page with Focus, tiny mobs torn apart, leap ring repair |
+| Design only | Follow-up against one enemy, partial reset (`hit 3`), 4-style special reworks (`Dive Whip`, `Crater Hammer` geyser, `Final Blow` tap/hold, `Flying Kick` vault, `Shoulder Shove` carry), 8 Zone variations & exclusives |
 
 - **Weak:** we have no word yet that the author has played these moves. They passed the automatic checks
 - [ ] Next: the author plays PR 115
@@ -58,6 +57,8 @@ As of: December 29, 2026.
 | **Follow-up against one enemy:** Focus on a group special, no group there. He stays on his feet, a small blow comes by itself, then hits 3 and 4 | Taken December 28 | Design (`ef-sorcery/findings/strengthened-specials.md`), last section |
 | **Slot line** "Alone: one more hit" | Taken December 28 | Sheet (`ef-sorcery/next-pr/strengthened-specials/second-impact-only/slot-line-ru.png`), notes (`ef-sorcery/next-pr/strengthened-specials/second-impact-only/README.md`) |
 | **Partial reset:** after an extender hit 3; one number per move, 1 = full, 3 = half | Taken December 28 | Special kinds (`ef-sorcery/findings/special-kinds.md`) (moveset's page) |
+| **Four-style special reworks (decision 460):** `Trickster` 45-degree `Dive Whip` (+ Focus head-ricochet), pull-in `Spinning Top` + jump cancel, 1v1 `Long Leap` back-vault; `Powerhouse` 1v1 reliability, `Crater Hammer` stone geyser, `Shoulder Shove` 3-block carry; `Brawler` `Final Blow` tap (`0.7 s`) / hold (`2.0 s`), `Chasing Kick` step clearance; `Base` `Flying Kick` double-foot vault & `Return Blow` guard-pierce | Taken December 28-29 | [moveset.md](moveset.md), row 460 |
+| **Fixed Focus cell prices (decision 453):** `1 / 2 / 3 / 4` cells + `+1` cell `LatePress` (`0` stamina) instead of whole-bar drain | Taken December 28 | [balance.md](balance.md) |
 | **Flying Kick with Focus always gets the follow-up** | My proposal, no answer in my notes | The same design section |
 | **Charged sprint of the Brawler**, two variants | Waits for the author's pick | Picture (`ef-sorcery/next-pr/strengthened-specials/brawler-charged-sprint/sprint-a-b.png`) |
 | **Second Focus in the Vanishing Sprint** | Kept as an idea for later | Film (`ef-sorcery/next-pr/strengthened-specials/brawler-sprint-second/sprint-now-second.gif`), future ideas (`ef-sorcery/future-ideas.md`), section 28 |

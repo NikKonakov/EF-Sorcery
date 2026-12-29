@@ -15,10 +15,6 @@ on:
   push:
     branches:
       - main
-      # GitHub starts a pull request's run only after it has merged the branch into main on trial.
-      # For a pull request of more than a thousand files that trial can stay undone, and then no
-      # run starts and nothing says so. A push needs no trial. This line goes with the branch.
-      - claude/energy-and-black-flash
 
 # The job only reads the repository.
 permissions:

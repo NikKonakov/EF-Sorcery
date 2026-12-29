@@ -13,13 +13,12 @@ As of: December 29, 2026.
 
 ## 1. Start here
 
-**The camera, the test menu and the signs are in PR 115. The new interface in the book's look is drawn and taken, with no code yet.**
+**The shoulder camera, test menu and signs from PR #115 are now in `main` (`cce6eb79`). Next come the book-styled interface and the consolidated "Book-Style Special Seal" for Black Flash (decision [462](../../plan/decisions/401-500.md)).**
 
 | State | What |
 |---|---|
-| `main` | Nothing of this work yet. It comes with PR 115 |
-| PR 115 | Shoulder camera, F7 menu, dummies, list of Black Flash moves, skill windows, three frames of the special's slot, the kept view and place of the camera |
-| Design only | The interface in the book's look, move prices, combat icons, page slide, stage 5 barrier |
+| `main` (with #115) | Shoulder camera, F7 menu, dummies, list of Black Flash moves, skill windows, three frames of the special's slot, kept view and place of the camera |
+| Design only | Interface in the book's look, single-hub **Book-Style Special Seal** (replaces `FlashMovesSign` text column in combat), move price beads, combat icons, page slide, stage 5 barrier |
 
 - **Weak:** The author has not played the two newest repairs of the camera, and there is no word from him yet on the other parts
 - [ ] Next: the author plays PR 115
@@ -63,6 +62,7 @@ The rules have unit tests. Whether it feels right only a restart of the game sho
 | **Interface in the book's look:** name plates, list, skill windows, F7 menu in the light look, small windows | Taken, numbers 2 to 10 without 7 | Rules (`ef-sorcery/camera/interfaces/book-style/book-1-style-ru.png`), fight screen (`ef-sorcery/camera/interfaces/book-style/book-2-fight-screen-ru.png`), `ef-sorcery/camera/interfaces/book-style/book-3-parts-ru.png`, test menu (`ef-sorcery/camera/interfaces/book-style/book-4-test-menu-ru.png`), small windows (`ef-sorcery/camera/interfaces/book-style/book-5-small-windows-ru.png`) |
 | **Divisions of the Focus:** thin cords, as many as the rule says | Taken, 16A | Sheet 6 (`ef-sorcery/camera/interfaces/book-style/book-6-focus-parts-ru.png`) |
 | **Price of a move:** name on a paper tag, beads at the slot, the same price white on the bars | Taken. Replaces the name plate and the meter of sheet 3 | Sheet 9b (`ef-sorcery/camera/interfaces/book-style/book-9b-price-beads-ru.png`) |
+| **One Book-Style Special Seal for Black Flash (decision 462):** removes the multi-line combat text list `FlashMovesSign` and constant corner/side bolts during gauge build; concentrates everything on `SpecialSlotIcon` — crimson-black ink fills the parchment border (`0..100%`), cracks open to count down the `8 s` lock (or `2.5 s` Zone cooldown), puts `2-4` tiny `8x8` directional key stamps (`[Stand]`, `[Side]`, `[Sneak]`, `[Run]`) on the top rim (crossed out after 2 uses in a Zone), and lights the center icon & bottom Focus beads crimson-black when a press now guarantees a free Black Flash | Taken Dec 28-29 | Row 462 (`client/SpecialSlotIcon`, `client/SpecialFrame`) |
 | **Combat icon:** talismans, horns, roof with an eye, skulls, each in four stages | Taken, all four to choose from, talismans first | Sheet 10 (`ef-sorcery/camera/interfaces/book-style/book-10-combat-icon-stages-ru.png`) |
 | **From the style's page to a step's page**, on the spiral of the book | Taken. The tree and some words are stand-ins | Sheet 11 (`ef-sorcery/camera/interfaces/book-style/book-11-funnel-to-step-page-ru.png`) |
 | **Page slide:** a flash and a shift, 0.3 seconds, one for every page | Taken | Film (`ef-sorcery/camera/interfaces/book-style/book-12-page-slide.gif`) |

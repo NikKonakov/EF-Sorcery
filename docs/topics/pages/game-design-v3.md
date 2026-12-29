@@ -1,6 +1,6 @@
 # Game Design, version 3
 
-As of: December 29, 2026. Read against the open pull request #115 at `57f99f3` and the eleven commits after it.
+As of: December 29, 2026. PR #115 is merged into `main` (`cce6eb79`), and decisions [452 to 463](../../plan/decisions/401-500.md) are incorporated.
 
 1. [Start here](#1-start-here): the game in one sentence
 2. [How to read the marks](#2-how-to-read-the-marks): built, next, later
@@ -50,9 +50,9 @@ Next steps:
 
 | Mark | Means |
 | --- | --- |
-| Built | In `main` or in pull request #115 |
+| Built | In `main` (including merged pull request #115, `cce6eb79`) |
 | Quality | Decided for the quality round after #115; changes nothing in play |
-| Next | Decided by the author on December 26 to 28, 2026, for the next pull request |
+| Next | Decided by the author on December 26 to 29, 2026, for the upcoming pull requests ([decisions 433 to 463](../../plan/decisions/401-500.md)) |
 | Decided | A principle or rule of the author that holds for all work |
 | Proposed | Suggested to the author, who did not object. Not his decision |
 | Concept | Kept as an idea; not in the build plan |
@@ -392,7 +392,7 @@ Put aside: Low Sweep. He has no stance that waits and no Rubble.
 | Seen by him | One black lightning round the screen, its corners as thick as the gauge is full | Built |
 | Time on the body | Four looks to choose: spikes (default), a ring of balls, tails that crumble, rings on the arms. The bolts of before can be chosen too | Built |
 | Music | A piece of its own in the Zone; a resource pack can replace it | Built. Fight music: Later |
-| Zone ender | A finish that opens only in the Zone and closes it | Concept |
+| Zone ender | *Zone Finale: Total Collapse* — burns remaining Zone seconds and back-spikes into one 20-block finishing Black Flash, alongside 7 other Zone variations & exclusives ([moveset.md](moveset.md), row 461) | Next |
 | The fourth form, a special in the Zone with Focus | Today the same as with Focus outside | Built. No new moves planned |
 
 ## 18. Skills of cursed energy
@@ -437,9 +437,9 @@ Not built:
 
 | Part | Today | Next |
 | --- | --- | --- |
-| Lines of growth | Three pages (style steps, energy stages, trials), but only the style steps open anything | One tree; the third line goes |
-| Trunk | Lag, Echo, Rhythm, Mastery, Black Flash | The same five with today's goals as stages 1 to 5 of cursed energy, each with a pick of an energy skill |
-| Reward he sees | One more strengthened attack per full Focus at each of the first four | Stays: Proposed |
+| Lines of growth | Three pages (style steps, energy stages, trials), but only the style steps open anything | Five-stage Trunk + 3-branch **Point Well** (`1 -> 3 -> 5 -> 8 -> 10` points across 24 nodes) with out-of-combat XP reshuffle (1st free) and **6 Exploration-Only Ancient Vows** ([progression.md](progression.md), rows 456 & 459) |
+| Trunk | Lag, Echo, Rhythm, Mastery, Black Flash | Same five stages; `1. Lag` starts with 3 `Base` specials (`Flying Kick`, `Axe Kick`, `Return Blow`) + free `Cursed Jump` & `CE Guard`, unlocking the remaining 3 `Base` specials at `2. Echo` |
+| Reward he sees | One more strengthened attack per full Focus at each of the first four | **Focus Magazine (`2 -> 4 -> 6` cells)** where 1 cell always gives `1x + 1x = 2x` (`2.75x` Timed Hit), plus fixed cell prices (`1..4`) for Focus specials, hybrid `CeCost(points, share)` and `15 -> 20` stamina with cheaper dodges ([balance.md](balance.md), rows 452 to 455) |
 | Energy skills | No conditions | A basic skill and a pick of two per branch; a ranged skill at stage 4; a unique one at the end |
 | Style | Chosen at Rhythm; a change costs a relic | Stays |
 | Stage 4 | A Cursed mob without losing health | Stays |
@@ -544,7 +544,7 @@ Not built:
 | --- | --- |
 | An ender that opens only in the Zone | Concept |
 | Redirect | Concept |
-| Styles with weapons | Later |
+| Styles with weapons | Redesigned roster (`Brawler`: Sword, Katana with `Execution`, Longsword; `Powerhouse`: Greatsword, Axe, Dual Axes, Mace; `Trickster`: Dagger, Two Daggers, Spear, Trident; `Base`/foreign: `Cursed Imbue` only) + 7 biomechanics laws ([weapons.md](weapons.md), row 463). Built after v0.1 | Later |
 | Innate techniques, three pools that beat each other, the technique page | Later |
 | The nature of cursed energy | Later |
 | Fight music | Later |

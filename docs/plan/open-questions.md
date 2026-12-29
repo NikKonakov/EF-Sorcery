@@ -2,13 +2,7 @@
 
 Each line is a question only the author can answer. Until he does, the code does what the row says, and nobody has to wait for it. The number leads to the row in [decisions/](decisions/README.md) with the whole story. An answer goes into the row, and the line here goes away.
 
-The list was picked by reading all rows on Dec 28, 2026. A default that nobody objected to and that hurts nobody is not repeated here.
-
-## Shape of v0.1
-
-| Question | Row |
-| --- | --- |
-| When are the three weapon styles switched on, does each weapon get a special of its own, and what does energy do in a weapon? | [383](decisions/301-400.md) |
+The list was picked by reading all rows on Dec 29, 2026. A default that nobody objected to and that hurts nobody is not repeated here.
 
 ## Answered by playing
 
@@ -28,7 +22,6 @@ The list was picked by reading all rows on Dec 28, 2026. A default that nobody o
 | Question | Row |
 | --- | --- |
 | What does "more defensive" mean for the Base style, and is a blow after a block stronger? | [74](decisions/001-100.md) |
-| Should the Focus have two ways to be spent, and should damage grow with all of the cursed energy? | [93](decisions/001-100.md) |
 | Should other blows that go through a block also leave the blocker standing? | [180](decisions/101-200.md) |
 | Does an enemy who dodges the ram count as met? Today he does | [193](decisions/101-200.md) |
 | Should the strengthened counter answer a shot too? Not built | [200](decisions/101-200.md) |

@@ -1,6 +1,6 @@
 # Moveset: styles against their descriptions, Zone specials, rules of the specials
 
-As of: December 29, 2026. Paths were read at `57f99f33`; older pages name the folders of `ee40dd22`.
+As of: December 29, 2026. PR #115 is merged into `main` (`cce6eb79`). Decisions [460 and 461](../../plan/decisions/401-500.md).
 
 ## Contents
 
@@ -14,14 +14,13 @@ As of: December 29, 2026. Paths were read at `57f99f33`; older pages name the fo
 
 ## 1. Start here
 
-**Nearly all code of this topic is in PR 115. The new rules of the specials are decided but not written in code.**
+**All code from PR #115 is now in `main` (`cce6eb79`). Next come the special-kind cleanup, targeted 4-style bare-hand special reworks, and eight new Zone variations & Zone-only exclusives.**
 
 | State | What |
 |---|---|
-| `main` | Nothing of this page |
-| PR 115 | Zone specials for four styles, stances, perfect dodge, Lariat, dash and dodges, new endings, nine redrawn moves |
+| `main` (with #115) | Zone specials for four styles, stances, perfect dodge, Lariat, dash and dodges, new endings, nine redrawn moves |
 | Kept aside | One test, two clips of a longer dash |
-| Design only | Three kinds of specials, half extenders, Base's extender, short block, cancel by the dodge key |
+| Design only | Three kinds of specials, half extenders, `Base` `Lag -> Echo` split, 4-style special reworks (row 460), 8 Zone variations & exclusives (row 461) |
 
 ## 2. In PR 115
 
@@ -68,6 +67,10 @@ As of: December 29, 2026. Paths were read at `57f99f33`; older pages name the fo
 | **Half extender for all:** after it come hits 3 and 4. One number per move: 1 = full, 3 = half | Taken |
 | After hit 4 a special may end the series, everywhere. An extender may follow the small Focus hit too | Taken |
 | Short hold of the block 0.4 s; long attacks can be cancelled in their first half | Taken with the first row; numbers are start values |
+| **`Base` split at `1. Lag` (row 456)** | Only `Flying Kick` (run), `Axe Kick` (air) and `Return Blow` (extender) at `Lag`; `Two-Hand Push`, `Back Kick` and `Answer Stance` unlock at `2. Echo` |
+| **4-style special reworks (row 460)** | `Trickster` air `Dive Whip` (45-degree diagonal dive + bounce, Focus head-ricochet), `Spinning Top` pull-in + jump cancel, `Long Leap` 1v1 back-vault; `Powerhouse` 1v1 Focus reliability, `Crater Hammer` stone geyser, `Shoulder Shove` battering carry; `Brawler` `Final Blow` tap (`0.7 s`) vs hold (`2.0 s`), `Chasing Kick` step clearance; `Base` `Flying Kick` double-foot vault & `Return Blow` guard-pierce |
+| **4 close-range Zone Special variations (row 461)** | `Brawler` *Zone Dempsey* (3-step weave), `Trickster` *Zone Mirror Ambush* (3 circling clones), `Powerhouse` *Zone Thunderclap* (guard-shattering vacuum clap), `Base` *Zone Counter-Step* (`0.15 s` freeze-slip `1.5x` counter) |
+| **4 Zone-only exclusive moves (row 461)** | *Black Comet* (air meteor fist), *Flash Pursuit* (`W + Special` overtakes a launched enemy mid-flight), *Zone Instinct* (`0.35 s` `Sneak + Special` reflex slip for all 4 styles), and *Zone Finale: Total Collapse* (burns remaining Zone seconds & back-spikes into one cataclysmic 20-block finishing Black Flash) |
 | Protection of a move as kind, from, to on its card | My proposal, asks for the gate's word |
 
 | Put off | Why |
