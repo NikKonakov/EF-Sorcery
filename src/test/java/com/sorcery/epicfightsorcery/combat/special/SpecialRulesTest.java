@@ -87,6 +87,7 @@ class SpecialRulesTest {
         assertTrue(SpecialRules.isPushed(0.0, 1.5, zombie, 1.8), "right beside him");
         assertFalse(SpecialRules.isPushed(0.0, 1.9, zombie, 1.8));
         assertFalse(SpecialRules.isPushed(-0.4, 0.0, zombie, 1.8), "at his back");
+        assertTrue(SpecialRules.isPushed(0.0, 0.0, zombie, 1.8), "on the very same spot");
         // Beside the line: one step when that is enough, and it brings him 0.6 nearer; else the bound of 2.76. Nobody stands in a gap between the two.
         for (double aside = 0.8; aside < 1.5; aside += 0.05) {
             for (double ahead = 0.8; ahead < 4.2; ahead += 0.05) {
@@ -412,6 +413,7 @@ double share = damage / (punchesPerSecond * seconds);
         assertEquals(3.2F, SpecialRules.wayOfASeries(1.2F, 0.4F, 1.2F, 2.0F, 1.0F, 5.0F, 0.95F), CLOSE);
         // Before the step he stands.
         assertEquals(-0.1F, SpecialRules.wayOfASeries(-0.1F, 0.4F, 1.2F, 2.0F, 0.0F, 3.0F, 0.95F), CLOSE);
+        assertEquals(1.0F, SpecialRules.wayOfASeries(0.5F, 0.4F, 0.4F, 0.5F, 1.0F, 3.0F, 0.95F), CLOSE, "a series whose clip goes no further after its first blow");
     }
 
     /** Only the last blow of a special kills. */
@@ -615,8 +617,34 @@ double share = damage / (punchesPerSecond * seconds);
         assertFalse(SpecialRules.tellsItIsNotReady(true, true, true, -1, pause), "a press while a special of his own still runs");
         assertFalse(SpecialRules.tellsItIsNotReady(true, false, false, -1, pause), "a press while a stun, a dodge or the picture of a Black Flash holds him");
         assertFalse(SpecialRules.tellsItIsNotReady(true, false, true, 9, pause), "a second press within the pause");
+        assertFalse(SpecialRules.tellsItIsNotReady(true, false, true, 0, pause), "a second press in the same tick");
         assertTrue(SpecialRules.tellsItIsNotReady(true, false, true, 10, pause), "a press when the pause is over");
         assertTrue(SpecialRules.tellsItIsNotReady(true, false, true, 3, 0), "no pause at all");
         assertTrue(SpecialRules.tellsItIsNotReady(true, false, true, -500, pause), "a new player object counts its ticks from the start again");
+    }
+
+    /** An enemy who died of a blow before the last would be gone before it: so all of them spare him, and the last one does not. */
+    @Test
+    void ofASpecialWithMoreBlowsOnlyTheLastKills() {
+        int withMore = 0;
+        for (SpecialMove move : SpecialMove.values()) {
+            int last = move.hits().size() - 1;
+            for (int blow = 0; blow <= last; blow++) {
+                assertEquals(blow < last, move.hits().get(blow).leavesHimAlive(), move.id() + ", blow " + (blow + 1));
+            }
+            withMore += last > 0 ? 1 : 0;
+        }
+        assertEquals(6, withMore, "Return Blow and its stance, the counter, the slide, the storm, the top");
+    }
+
+    /** His chest goes back, swings in further than it was, and is as drawn again after a third of a second. */
+    @Test
+    void whoeverHasHyperArmorGivesWithHisShoulders() {
+        assertEquals(0.0F, SpecialRules.shouldersGive(0.0F));
+        assertEquals(0.0F, SpecialRules.shouldersGive(-1.0F), "not struck yet");
+        assertTrue(SpecialRules.shouldersGive(0.05F) < -7.0F, "back at once");
+        assertTrue(SpecialRules.shouldersGive(0.17F) > 1.0F, "then forward");
+        assertEquals(0.0F, SpecialRules.shouldersGive(0.35F));
+        assertEquals(0.0F, SpecialRules.shouldersGive(0.40F), "it does not swing on");
     }
 }

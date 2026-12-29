@@ -9,8 +9,10 @@ import com.sorcery.epicfightsorcery.combat.special.ChaseRules.Held;
 import com.sorcery.epicfightsorcery.combat.special.ChaseRules.Limits;
 import com.sorcery.epicfightsorcery.combat.special.ChaseRules.Opening;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /** The Trickster's chase: which leap comes, and how long it goes on. Plain Java, no Minecraft needed. */
@@ -118,6 +120,7 @@ class ChaseRulesTest {
         assertEquals(Held.SNEAK, Held.of(true, false, true, false, true));
         assertEquals(Held.NONE, Held.read(-1));
         assertEquals(Held.NONE, Held.read(99));
+        assertEquals(Held.NONE, Held.read(Held.values().length), "the first number that stands for nothing");
         assertEquals(Held.SNEAK, Held.read(Held.SNEAK.ordinal()));
     }
 
@@ -568,5 +571,88 @@ class ChaseRulesTest {
         assertTrue(ChaseRules.laysDown(1, none));
         // Never more leaps without Focus than with it.
         assertFalse(ChaseRules.goesOn(2, false, new Limits(2, 5, 0.5F, 40, true)));
+    }
+
+    /** Three leaps are in the air or missed, none has ended the chase yet. The next blow finds no room in it, so it opens the first leap of a new one. */
+    @Test
+    void afterAsManyLeapsAsAChaseHasTheNextBlowOpensTheFirstOneAnew() {
+        assertEquals(SpecialMove.CHASE_FORWARD, threeLeaps(SpecialMove.CHASE_FORWARD, chase -> chase.hitLanded(Opening.COMBO, PAID, 1030L, LIMITS)).next());
+        assertEquals(SpecialMove.CHASE_FORWARD, threeLeaps(SpecialMove.CHASE_FORWARD, chase -> chase.enemyMissed(PAID, 1030L, LIMITS)).next());
+        assertEquals(SpecialMove.CHASE_ROUND,
+            threeLeaps(SpecialMove.CHASE_ROUND, chase -> chase.hitBlocked(PAID, 1030L, LIMITS)).choice().with(Held.LEFT));
+    }
+
+    private static ChaseState threeLeaps(SpecialMove third, Consumer<ChaseState> then) {
+        ChaseState chase = hitAt1000(PAID);
+        chase.leapBegins(SpecialMove.CHASE_STORM, PAID, 1005L, LIMITS);
+        chase.leapBegins(SpecialMove.CHASE_UP, PAID, 1015L, LIMITS);
+        assertEquals(3, chase.leapBegins(third, PAID, 1025L, LIMITS));
+        then.accept(chase);
+        assertTrue(chase.isWayOpen());
+        return chase;
+    }
+
+    /** Two seconds after its last leap a chase is forgotten, however he goes on: with a blow, with one that is blocked or missed, or with a leap. */
+    @Test
+    void whateverComesAfterThePauseBelongsToANewChase() {
+        for (Consumer<ChaseState> blow : List.<Consumer<ChaseState>>of(
+            chase -> chase.hitLanded(Opening.COMBO, PAID, 1046L, LIMITS),
+            chase -> chase.hitBlocked(PAID, 1046L, LIMITS),
+            chase -> chase.enemyMissed(PAID, 1046L, LIMITS))) {
+            ChaseState chase = hitAt1000(PLAIN);
+            chase.leapBegins(SpecialMove.CHASE_FORWARD, PLAIN, 1005L, LIMITS);
+            blow.accept(chase);
+            assertEquals(0, chase.leaps());
+            assertTrue(chase.canPayNext(), "what he can pay is asked with every blow");
+        }
+        // A leap that landed and ended its chase: the pause counts from its beginning.
+        for (int since : new int[] {40, 41}) {
+            ChaseState chase = hitAt1000(PAID);
+            chase.leapBegins(SpecialMove.CHASE_FORWARD, PAID, 1005L, LIMITS);
+            chase.leapLanded(STANDS, PAID, 1013L, LIMITS);
+            chase.end();
+            assertEquals(since == 40 ? 0 : 1, chase.leapBegins(SpecialMove.CHASE_START, PAID, 1005L + since, LIMITS), since + " ticks later");
+        }
+    }
+
+    @Test
+    void whetherTheNextLeapCanBePaidIsAskedAgainEachTime() {
+        ChaseState chase = hitAt1000(PLAIN);
+        assertFalse(chase.canPayNext());
+        chase.hitBlocked(PAID, 1000L, LIMITS);
+        assertTrue(chase.canPayNext(), "the same blow, blocked by somebody else");
+        chase.leapBegins(SpecialMove.CHASE_FORWARD, PLAIN, 1005L, LIMITS);
+        assertFalse(chase.canPayNext());
+    }
+
+    /** A kick that belongs to no chase lands: there is no leap after which another could follow. */
+    @Test
+    void aLandingWithoutALeapOpensNothing() {
+        ChaseState chase = new ChaseState();
+        chase.leapLanded(STANDS, PAID, 1000L, LIMITS);
+        assertFalse(chase.isWayOpen());
+    }
+
+    @Test
+    void theHeavyLeapsThrowHimAndTheOthersLeaveHimStanding() {
+        for (SpecialMove leap : new SpecialMove[] {SpecialMove.CHASE_HEADBUTT, SpecialMove.CHASE_STOMP, SpecialMove.CHASE_TOP}) {
+            assertFalse(ChaseRules.leavesHimStanding(leap), leap.id());
+        }
+        for (SpecialMove leap : new SpecialMove[] {SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_UP, SpecialMove.CHASE_STORM, SpecialMove.CHASE_ROUND}) {
+            assertTrue(ChaseRules.leavesHimStanding(leap), leap.id());
+        }
+    }
+
+    /** The client asks this for the sign of a leap that needs the key. */
+    @Test
+    void afterThePlainLeapHeIsPastThePlainOnesUntilTheChaseIsForgotten() {
+        ChaseState chase = hitAt1000(PLAIN);
+        assertFalse(chase.isPastThePlainOnes(1000L, LIMITS));
+        chase.leapBegins(SpecialMove.CHASE_FORWARD, PLAIN, 1005L, LIMITS);
+        assertTrue(chase.isPastThePlainOnes(1045L, LIMITS));
+        assertFalse(chase.isPastThePlainOnes(1046L, LIMITS), "forgotten");
+        chase.leapBegins(SpecialMove.CHASE_FORWARD, PLAIN, 1050L, LIMITS);
+        chase.end();
+        assertFalse(chase.isPastThePlainOnes(1051L, LIMITS), "over");
     }
 }

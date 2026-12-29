@@ -128,9 +128,11 @@ class LariatRulesTest {
     /** Whoever the arm would meet is among those who are asked at all, a wide body too. */
     @Test
     void nobodyInReachIsLeftOut() {
-        for (double half : new double[] {0.2, 0.3, 0.7, 1.02}) {
-            double middle = Math.hypot(1.3 + 1.5 + half, 1.4 + half);
-            assertTrue(middle - half <= LariatRules.furthest(1.5, 1.0), "half a body of " + half);
+        for (double times : new double[] {0.75, 1.0, 1.5}) { // the setting for the size of the hit boxes
+            for (double half : new double[] {0.2, 0.3, 0.7, 1.02}) {
+                double middle = Math.hypot(1.3 * times + 1.5 + half, 1.4 * times + half);
+                assertTrue(middle - half <= LariatRules.furthest(1.5, times), "half a body of " + half + ", hit boxes times " + times);
+            }
         }
     }
 
@@ -140,5 +142,13 @@ class LariatRulesTest {
         assertFalse(meets(0.8, 0.36, 0.7, 0.470F));
         assertTrue(LariatRules.meets(0.5, 1.1, 0.0, 0.6, 0.0, 0.3, LariatRules.LANDS, 1.0), "a silverfish");
         assertTrue(LariatRules.armHeight(0.460F) > LariatRules.armHeight(0.530F));
+    }
+
+    /** The clip draws him 1.06 blocks up at the throw, 0.90 at 0.400 s and 0.42 at 0.490 s: from the height he really has he loses the same share. */
+    @Test
+    void afterTheThrowHeSinksAsHeIsDrawn() {
+        assertEquals(-0.16, LariatRules.sinks(1.06, LariatRules.THROWS, 0.400F, 1.0), 0.001);
+        assertEquals(-0.24, LariatRules.sinks(0.90, 0.400F, 0.445F, 1.0), 0.001, "half way between two poses");
+        assertEquals(-0.12, LariatRules.sinks(0.45, 0.400F, 0.445F, 1.0), 0.001, "from half as high half as much");
     }
 }

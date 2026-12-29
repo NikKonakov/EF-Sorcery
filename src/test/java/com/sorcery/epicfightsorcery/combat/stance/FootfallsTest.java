@@ -177,4 +177,14 @@ class FootfallsTest {
             }
         }
     }
+
+    /** Played backward a sole comes down where the drawing lifts it. */
+    @Test
+    void backwardAFootIsHeardWhereItIsLifted() {
+        Footfalls falls = Footfalls.of("compact_b_walk");
+        float lifts = falls.lifts()[0];
+        assertEquals(1, falls.between(2.0F, lifts + 0.01F, lifts, true));
+        assertEquals(0, falls.between(2.0F, lifts, lifts, true));
+        assertEquals(0, falls.between(2.0F, lifts, lifts - 0.01F, true));
+    }
 }

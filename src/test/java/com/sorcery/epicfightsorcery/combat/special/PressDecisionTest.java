@@ -17,8 +17,11 @@ import com.sorcery.epicfightsorcery.combat.special.PressDecision.When;
 import com.sorcery.epicfightsorcery.combat.special.StrengthenedRules.Kind;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 /** What a press gives: the author's rules one by one, and what must hold in every combination of the facts. */
@@ -88,6 +91,7 @@ class PressDecisionTest {
     void aStanceTakesFocusAsLongAsHeWaits() {
         Move stance = new Move(Kind.WAITS, true, Flash.ITS_BLOW, false);
         assertEquals(Comes.STRENGTHENED, comes(stance, inIt(200), untilTheBlow(NEVER), RICH));
+        assertEquals(Comes.BLACK_FLASH, comes(stance, inIt(200), untilTheBlow(NEVER), RICH_AND_READY), "nobody knows when his blow comes, so the gauge has to be full now");
         assertEquals(Comes.BLACK_FLASH, comes(stance, Press.NONE, untilTheBlow(NEVER), POOR), "its answer needs no Focus for that");
     }
 
@@ -116,7 +120,10 @@ class PressDecisionTest {
     @Test
     void thePushOffNeedsTwoSharesForTheRush() {
         Move pushOff = new Move(Kind.WITH_A_FOLLOW_UP, true, Flash.WHAT_FOLLOWS, false);
-        assertEquals(Comes.BLACK_FLASH, comes(pushOff, BEFORE, untilTheBlow(7), new Stock(true, 0.7F, 0.33F, 0.66F, 0.66F, FULL)));
+        assertEquals(new Answer(Comes.BLACK_FLASH, Told.NOTHING, 0.33F, FOCUS_NEEDS),
+            PressDecision.of(new Facts(pushOff, BEFORE, untilTheBlow(7), new Stock(true, 0.7F, 0.33F, 0.66F, 0.66F, FULL))), "the push costs its share, the rush none");
+        assertEquals(new Answer(Comes.BLACK_FLASH, Told.NOTHING, 0.0F, FOCUS_NEEDS),
+            PressDecision.of(new Facts(pushOff, inIt(8), untilTheBlow(0), new Stock(true, 0.7F, 0.33F, 0.66F, 0.66F, FULL))), "called after the push, the rush alone");
         assertEquals(Comes.STRENGTHENED, comes(pushOff, BEFORE, untilTheBlow(7), new Stock(true, 0.7F, 0.33F, 0.66F, 0.66F, 0)));
         for (Press press : List.of(BEFORE, inIt(2))) {
             assertEquals(new Answer(Comes.A_LATE_IMPACT, Told.TOO_LITTLE_FOCUS, 0.33F, FOCUS_NEEDS),
@@ -141,6 +148,9 @@ class PressDecisionTest {
         Moment looksDifferentFromTheStart = new Moment(START, 10, 0, 30, LATE, true, true, false);
         assertEquals(Comes.STRENGTHENED, comes(plain(Kind.FAST), BEFORE, looksDifferentFromTheStart, RICH));
         assertEquals(Comes.A_LATE_IMPACT, comes(plain(Kind.FAST), inIt(1), looksDifferentFromTheStart, RICH));
+        Moment partsSoon = new Moment(START, 10, 3, 30, LATE, true, true, false);
+        assertEquals(new Answer(Comes.STRENGTHENED, Told.NOTHING, 0.4F, 0), PressDecision.of(new Facts(plain(Kind.FAST), inIt(1), partsSoon, RICH)),
+            "the Focus is there before the two moves part");
     }
 
     @Test
@@ -263,5 +273,12 @@ class PressDecisionTest {
             isTrue(answer.comes().isEnergy() || answer.told() == Told.TOO_LITTLE_FOCUS, "it comes, or he is told why not", facts, answer);
             isTrue(facts.stock().focus() < 0.33F || answer.comes().isEnergy(), "with enough Focus it comes", facts, answer);
         });
+    }
+
+    /** Without this the tests of every combination would look at nothing. */
+    @Test
+    void theEnergyIsInTheFourThatChangeTheSpecial() {
+        assertEquals(EnumSet.of(Comes.STRENGTHENED, Comes.A_LATE_IMPACT, Comes.THE_FOLLOW_UP_ALONE, Comes.BLACK_FLASH),
+            Arrays.stream(Comes.values()).filter(Comes::isEnergy).collect(Collectors.toCollection(() -> EnumSet.noneOf(Comes.class))));
     }
 }

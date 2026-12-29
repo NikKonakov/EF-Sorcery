@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** Until when a press of the energy key still strengthens a special that has landed, how Return Blow splits its price, and whom the burst of the Final Blow meets. */
@@ -54,7 +55,9 @@ class StrengthenedRulesTest {
     void aFollowUpAndAStanceHaveTheirOwnRule() {
         assertEquals(StrengthenedRules.Kind.WITH_A_FOLLOW_UP, StrengthenedRules.kindOf(SpecialMove.AXE_KICK, 1.5, 0.7));
         assertEquals(StrengthenedRules.Kind.WITH_A_FOLLOW_UP, StrengthenedRules.kindOf(SpecialMove.KNEE_UP, 0.3, 0.7), "three blows follow it");
-        assertEquals(StrengthenedRules.Kind.WAITS, StrengthenedRules.kindOf(SpecialMove.COUNTER_BARRAGE, 0.1, 0.7));
+        for (SpecialMove stance : List.of(SpecialMove.ANSWER_STANCE, SpecialMove.COUNTER_BARRAGE, SpecialMove.BRACE_ANSWER)) {
+            assertEquals(StrengthenedRules.Kind.WAITS, StrengthenedRules.kindOf(stance, 0.1, 0.7), stance.id());
+        }
         assertEquals(StrengthenedRules.Kind.WITH_A_FOLLOW_UP, StrengthenedRules.kindOf(SpecialMove.CHASE_UP, 0.5, 0.7), "the next leap");
         assertEquals(StrengthenedRules.Kind.FAST, StrengthenedRules.kindOf(SpecialMove.CHASE_HEADBUTT, 0.5, 0.7), "nothing comes after it");
     }

@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.combat.special;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.function.DoubleUnaryOperator;
@@ -100,5 +101,62 @@ class EyesOnHimTest {
             }
             assertEquals(0.0F, Mth.wrapDegrees(bearing - view), 20.0F, "with " + mouse + " degrees a second of his own");
         }
+    }
+
+    /** Seconds in which the view makes two thirds of its way: as long pictures as this make the numbers below easy to reckon. */
+    private static final float LONG = 0.09F;
+
+    /** To the left, with an enemy who already stands there. No limit to how quickly the view turns. */
+    private static EyesOnHim toTheLeft() {
+        return new EyesOnHim(-180.0F, 100_000.0F);
+    }
+
+    /** The way that is left is 90 degrees, then what is left of it. The hand turns 20 of them itself: the view has only the rest to go. */
+    @Test
+    void whatTheHandTurnsTowardsHimIsNotTurnedASecondTime() {
+        EyesOnHim eyes = toTheLeft();
+        float view = eyes.follow(0.0F, -90.0F, LONG, 1.0F);
+        assertEquals(-56.89F, view, 0.05F);
+        view -= 20.0F;
+        assertEquals(-8.29F, eyes.follow(view, -90.0F, LONG, 1.0F), 0.05F);
+        view -= 8.29F;
+        // Now it goes ten degrees past him. That much stays for a moment and fades, and then he is in the middle again.
+        assertEquals(1.91F, eyes.follow(-100.0F, -90.0F, LONG, 1.0F), 0.05F);
+        view = -98.09F;
+        for (int picture = 0; picture < 20; picture++) {
+            view += eyes.follow(view, -90.0F, LONG, 1.0F);
+        }
+        assertEquals(-90.0F, view, 0.1F);
+        assertFalse(eyes.hasLetGo());
+    }
+
+    /** However wildly he turns the way the move goes anyway, only an eighth of a circle past the enemy counts. */
+    @Test
+    void pastHimOnlyAnEighthOfACircleCounts() {
+        EyesOnHim eyes = toTheLeft();
+        eyes.follow(0.0F, 0.0F, LONG, 1.0F);
+        assertEquals(43.37F, eyes.follow(-100.0F, 0.0F, LONG, 1.0F), 0.05F);
+        assertFalse(eyes.hasLetGo());
+    }
+
+    @Test
+    void onceHeHasTurnedAwayTheViewStaysHis() {
+        EyesOnHim stays = toTheLeft();
+        stays.follow(0.0F, 0.0F, LONG, 1.0F);
+        stays.follow(44.0F, 0.0F, LONG, 1.0F);
+        assertFalse(stays.hasLetGo());
+
+        EyesOnHim leaves = toTheLeft();
+        leaves.follow(0.0F, 0.0F, LONG, 1.0F);
+        assertEquals(0.0F, leaves.follow(46.0F, 0.0F, LONG, 1.0F));
+        assertTrue(leaves.hasLetGo());
+        assertEquals(0.0F, leaves.follow(0.0F, -90.0F, LONG, 1.0F), "his hand has come back, and the view is still his");
+    }
+
+    @Test
+    void theViewTurnsNoQuickerThanItMayAndHurriesAtTheEnd() {
+        assertEquals(-9.0F, new EyesOnHim(-180.0F, 100.0F).follow(0.0F, -90.0F, LONG, 1.0F), 0.01F);
+        assertEquals(9.0F, new EyesOnHim(180.0F, 100.0F).follow(0.0F, 90.0F, LONG, 1.0F), 0.01F);
+        assertEquals(-87.54F, toTheLeft().follow(0.0F, -90.0F, LONG, 0.1F), 0.05F);
     }
 }

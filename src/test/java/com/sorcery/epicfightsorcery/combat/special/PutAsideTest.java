@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.core.config.DamageKey;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.progress.book.MovesPage;
 import java.util.Arrays;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** A move that is put aside is nowhere: no key, no line in the book, no number. Plain Java, no Minecraft needed. */
@@ -40,10 +41,9 @@ class PutAsideTest {
 
     @Test
     void noKeyGivesItAndTheBookDoesNotNameIt() {
-        for (SpecialMove move : SpecialMove.values()) {
-            if (!PutAside.is(move)) {
-                continue;
-            }
+        List<SpecialMove> aside = Arrays.stream(SpecialMove.values()).filter(PutAside::is).toList();
+        assertFalse(aside.isEmpty(), "nothing is put aside");
+        for (SpecialMove move : aside) {
             for (FightingStyle style : FightingStyle.values()) {
                 assertFalse(FollowUps.gives(style, move), move + " after a hit, " + style);
                 for (Situation situation : Situation.values()) {
