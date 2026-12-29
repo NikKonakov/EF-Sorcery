@@ -29,6 +29,8 @@ final class BlackFlashPicture implements DrawnEffect {
     /** A blow from above: the largest ring over the ground, the smallest at it. */
     private static final Ring[] DOWN = {new Ring(-0.75, 1.35, 0.15), new Ring(-0.15, 0.98, 0.135), new Ring(0.35, 0.62, 0.115)};
     private static final double POINTS_DOWN = -0.3;
+    /** The first ring opens this many seconds after the picture begins, and its sound with it. */
+    private static final float RINGS_BEGIN = 0.0F;
     private static final double OPENS = 0.055;
     private static final double NEXT_RING_AFTER = 0.018;
     private static final double WEARS_THIN = 0.55;
@@ -59,6 +61,7 @@ final class BlackFlashPicture implements DrawnEffect {
     private final double size;
     /** Where the fighter at this computer stands when he sees himself; else null. */
     @Nullable private final Vec3 himself;
+    private final SoundMoment.Once ringsAreHeard = SoundMoment.RINGS.once(RINGS_BEGIN);
     private final List<FlyingPiece> blocks = new ArrayList<>();
 
     /** @param himself his middle when the one who strikes sees himself from outside; else null */
@@ -80,6 +83,7 @@ final class BlackFlashPicture implements DrawnEffect {
 
     @Override
     public boolean draw(Brush brush, float seconds, float partialTick) {
+        ringsAreHeard.drawn(seconds, () -> Minecraft.getInstance().level, place);
         if (seconds < FLASH_LASTS) {
             double across = (1.6 + 0.8 * seconds / FLASH_LASTS) * size;
             // From behind him it would be hidden by his own back.
@@ -116,7 +120,7 @@ final class BlackFlashPicture implements DrawnEffect {
 
     /** @param runs 0 while the two are held, then to 1 while the ring runs off and breaks */
     private void ring(Brush brush, Ring ring, int which, float seconds, double runs) {
-        double opens = (seconds - which * NEXT_RING_AFTER) / OPENS;
+        double opens = (seconds - RINGS_BEGIN - which * NEXT_RING_AFTER) / OPENS;
         if (opens <= 0.0) {
             return;
         }

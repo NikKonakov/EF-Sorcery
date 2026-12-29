@@ -98,6 +98,9 @@ public final class SpecialCast {
     /** The sound of that impact has been played, and that of the first one it threw. */
     boolean weightHeard;
     boolean gustHeard;
+    /** Its Focus has been heard to go into it ({@link Strengthened#tick}), and to land with it ({@link LandingSound#focusLands}). */
+    boolean focusGoesInHeard;
+    boolean focusLandsHeard;
     /** The blow against the floor has happened. */
     boolean struckFloor;
     /** What this move has left at a place: waves that have left or will leave by themselves, a second blow on its way. They run on through the next special. */

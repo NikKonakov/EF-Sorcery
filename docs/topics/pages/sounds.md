@@ -4,9 +4,9 @@ As of: 2026-12-29 (read at PR 115 head `57f99f3`)
 
 1. [Start here](#1-start-here): state and next steps
 2. [In main](#2-in-main): the first set
-3. [In PR 115](#3-in-pr-115): new sounds and their switches
+3. [In PR 115](#3-in-pr-115): new sounds, the second set and their switches
 4. [Only local](#4-only-local): nothing
-5. [Only designed](#5-only-designed): the second set
+5. [Only designed](#5-only-designed): the finishing flash
 6. [How they were made](#6-how-they-were-made): method and its limits
 7. [Where the files are](#7-where-the-files-are): repository and working folder
 8. [Open](#8-open): what still needs an answer
@@ -15,13 +15,12 @@ Plain paths that begin with `ef-sorcery/` are in the project's working folder, n
 
 ## 1. Start here
 
-**Every finished sound is in `main` or in PR 115. Nothing waits to be pushed. A second set exists as files and a design only.**
+**Every finished sound is in `main` or in PR 115. The second set is built and plays by default. Only the three sounds of the finishing flash are missing.**
 
 - [ ] Listen in the game: no report yet of the PR 115 sounds judged there one by one
-- [ ] Listen to the second set, then take it or drop it
-- [ ] Next pull request: code for the second set, only if it is taken
+- [ ] Listen to the second set beside the first in the game, then keep it or drop it
 
-Default: keep the set that is in PR 115.
+Default: the second set.
 
 ## 2. In main
 
@@ -60,6 +59,27 @@ Default: keep the set that is in PR 115.
 | "Lit" and "out" | The skill key goes on and off | Energy on and off | `92f24f5` |
 | More bass the fuller the charge | The cursed jump takes off | Jump: bass by charge | `dffa51c` |
 
+### The second set
+
+**Eight sounds in the manner of the show, all made by a script and nothing copied. The set plays by default; "Sounds: set 2" off gives back the first set, and every moment has a switch of its own (F7, tab Effects, rows "Sounds"; or `/sorcery test show <word>`).** Why: [rows 442 and 443](../../plan/decisions/401-500.md).
+
+| Moment | What is heard | First set | Switch | Word |
+|---|---|---|---|---|
+| Each spark before the touch | A torn snap, higher each time | A dry tick | Sparks: tick | `sparktick` |
+| A Black Flash lands | A reversed breath, near silence, a crack, one very low blow, a crackle that breaks off, a dark tail | Thunder that breaks apart | Black Flash: hit | `flashhit` |
+| The rings open | Three dull snaps and a falling hum | Silence | Rings: sound | `ringssound` |
+| The enemy is thrown far | A low push and air torn open | Silence | Throw: sound | `throwsound` |
+| The Zone begins, for its own player | The world draws back, the heart beats once, clear air | Silence | Zone begins: sound | `zonebegins` |
+| The Zone ends, for its own player | The world rushes back and closes with a dull thump | Silence | Zone ends: sound | `zoneends` |
+| Focus goes into a special | The bowl backwards, then a short low thump | Silence | Focus goes in: sound | `focusgoesin` |
+| Its last blow lands | A bright tear and the bowl, over the blow | Silence | With Focus: hit | `focuslands` |
+
+- **The hit of the blow gives way.** Under a Black Flash of set 2 the blow's own hit and its weight are left out (`client/fx/BlowGivesWay`), or the near silence would not be one. Final Blow keeps its hit, which is lower than the Black Flash.
+- **Where a sound starts** is in one place, `client/fx/SoundMoment`: its table names who asks for each moment. The Zone begins when the picture moves again, so it follows the length of the stop that is set in F7.
+- **Silent on purpose:** the Zone after a portal, a death or joining a world in it. A Black Flash leaves the Focus for the next special, so neither sound of the Focus is heard with it.
+
+Weak sides: nobody has judged it by ear yet; it is longer and fuller than the first set, so it can tire in a long Zone; the crack of the hit comes 40 ms after the touch; for Final Blow the near silence is covered by its own hit.
+
 Three numbers are in the server config:
 
 | Setting | Default | What it does |
@@ -78,30 +98,13 @@ Three numbers are in the server config:
 
 ## 5. Only designed
 
-**The second set: eleven original sounds in the manner of anime, from the Black Flash on. Nothing is copied from a show, and nothing is in the mod.**
+**Three sounds of the finishing flash. They wait for the finishing flash itself, which is not built, so there is nothing to hang them on.**
 
-Weak sides first:
-
-- Nobody has judged it by ear yet, and it was never compared with a recording.
-- It is longer and fuller than the first set, so it can tire in a long Zone.
-- The breakthrough is only a little louder than the ordinary Black Flash hit.
-- Seven of the eleven sounds need new calls in the code. Three of those belong to the finishing flash, which is not built.
-
-| File (`set2_….ogg`) | Moment | Today |
-|---|---|---|
-| `spark` | Each spark before the touch | A dry tick |
-| `hit` | The Black Flash lands | Thunder that breaks apart |
-| `rings` | The rings open | Silent |
-| `throw` | The enemy flies off | Silent |
-| `gather` | The finishing flash builds up | Not built |
-| `breakthrough` | The finishing flash breaks through | Not built |
-| `strike` | Its bolts hit the ground | Not built |
-| `zone_begins` | The Zone starts | Silent |
-| `zone_ends` | The Zone ends | Silent |
-| `focus_called` | Focus goes into a special | The bowl |
-| `focus_lands` | The strengthened special lands | Its own hit, and the bowl |
-
-**Plan for the code:** one F7 switch, "Sounds: set 1 / set 2". The first set stays as it is. New sounds start where the picture changes phase, so they follow the lengths set in F7. The one exception is `gather`: it has a fixed length of 1.6 s and has to be fitted.
+| Sound | Moment |
+|---|---|
+| `gather` | The finishing flash builds up |
+| `breakthrough` | It breaks through |
+| `strike` | Its bolts hit the ground |
 
 ## 6. How they were made
 
@@ -123,7 +126,7 @@ Weak sides first:
 
 ## 7. Where the files are
 
-**The mod's sounds are in the repository. Scripts, other versions and the second set are in the working folder.**
+**The mod's sounds are in the repository, those of the second set in the folder `set2/`. Scripts and other versions are in the working folder.**
 
 In the repository, after the packages moved. Java paths start at `src/main/java/com/sorcery/epicfightsorcery/`.
 
@@ -133,9 +136,10 @@ In the repository, after the packages moved. Java paths start at `src/main/java/
 | Sound events | `registry/SorcerySounds.java` |
 | Voice of energy, sounds of blows | `effects/sound/` |
 | Switches | `client/fx/EffectSwitches.java`, `client/fx/SwitchedSounds.java` |
+| Moments of the two sets | `client/fx/SoundMoment.java`, `ZoneEdges.java`, `BlowGivesWay.java` |
 | Buttons in F7 | `client/testui/TestTools.java` |
-| Tests | `SoundFilesTest`, `SkillKeyHeardTest`, `SoundGameTests` |
-| Decisions | `docs/plan/decisions/301-400.md` |
+| Tests | `SoundFilesTest`, `SkillKeyHeardTest`, `SoundMomentTest`, `ZoneEdgesTest`, `BlowGivesWayTest`, `SoundGameTests` |
+| Decisions | `docs/plan/decisions/301-400.md`, `401-500.md` |
 
 In the working folder:
 
@@ -146,7 +150,7 @@ In the working folder:
 | Later sounds and second set: findings | `ef-sorcery/findings/sounds-rethought.md` |
 | Scripts, one per sound | `ef-sorcery/sounds/rethought/source/` |
 | All versions | `ef-sorcery/sounds/rethought/layers/` |
-| Second set | `ef-sorcery/sounds/rethought/layers/set2/` |
+| An earlier try at the second set, not the one in the mod | `ef-sorcery/sounds/rethought/layers/set2/` |
 | Measurements | `ef-sorcery/sounds/rethought/measured/` |
 | Listening page | `ef-sorcery/sounds/rethought/page/index.html` |
 
@@ -156,7 +160,7 @@ In the working folder:
 
 | Question | Default |
 |---|---|
-| Second set: the manner of a show, or close and dry as in ASMR? | The manner of a show, as made |
+| Second set: the manner of a show, or close and dry as in ASMR? | The manner of a show, as built |
 | Heartbeat in Final Blow: keep it? It was an agent's idea | Keep, it has its own switch |
 | Should the dash get more bass by charge too, like the jump? | No, only the jump has it |
 | Base and Brawler step aside from a parried arrow: the Trickster's air sound for them too? | No, only the Trickster |

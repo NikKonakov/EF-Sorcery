@@ -232,6 +232,9 @@ public final class SpecialBlows {
         if (share == 1.0F && BlackFlash.lands(patch, cast, event.getTarget(), now.hit(), blockBroken)) {
             return;
         }
+        if (share == 1.0F) {
+            LandingSound.focusLands(now.player(), cast, event.getTarget(), now.hit());
+        }
         if (now.hit().isHeavy()) {
             HeavyImpact.lands(patch, cast, event.getTarget(), now.hit(), !staggers && !falls && share == 1.0F);
         }

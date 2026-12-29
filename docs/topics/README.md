@@ -47,7 +47,7 @@ As of: December 29, 2026. PR 115 read at `57f99f33`.
 | [Book and style choice](pages/book-and-style-choice.md) | Pages, moves guide, trials | `main` |
 | [Camera and interfaces](pages/camera-and-interfaces.md) | Shoulder camera, F7 menu, look in the book's style | PR 115; new look designed |
 | [Effects](pages/effects.md) | Particles, light, cracks, trails | PR 115; next ones designed |
-| [Sounds](pages/sounds.md) | Own sounds for blows, energy, Zone | `main` and PR 115; a second set designed |
+| [Sounds](pages/sounds.md) | Own sounds for blows, energy, Zone | `main` and PR 115, the second set too |
 | [Item textures](pages/item-textures.md) | Book, relic, spawn eggs | `main` |
 | **Around the game** | | |
 | [Damage settings](pages/damage-settings.md) | Every damage number in one place | `main` |

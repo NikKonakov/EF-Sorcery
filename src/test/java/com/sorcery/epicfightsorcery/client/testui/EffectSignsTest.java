@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.client.fx.EffectSwitches;
+import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
 import com.sorcery.epicfightsorcery.client.ui.GridButtons;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** Which button of the test menu finds a sign: the tab it stands on decides, so a row that moves to another tab has to be known there. */
@@ -23,6 +25,14 @@ class EffectSignsTest {
     private static void assertHasSign(String tab, String words) throws ReflectiveOperationException {
         assertTrue(GridButtons.words(TestTools.grid()).get(tab).contains(words), "no button \"" + words + "\" on the tab " + tab);
         assertNotNull(EffectSigns.of(tab, words), words);
+    }
+
+    @Test
+    void theSecondSetOfSoundsHasItsSigns() throws ReflectiveOperationException {
+        for (ClientSwitch sound : List.of(EffectSwitches.SOUND_SET, EffectSwitches.RINGS_SOUND, EffectSwitches.THROW_SOUND, EffectSwitches.ZONE_BEGINS_SOUND,
+                EffectSwitches.ZONE_ENDS_SOUND, EffectSwitches.FOCUS_GOES_IN_SOUND, EffectSwitches.FOCUS_LANDS_SOUND)) {
+            assertHasSign("effects", sound.shownName());
+        }
     }
 
     @Test

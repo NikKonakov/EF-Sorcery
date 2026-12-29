@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
  * What is heard of cursed energy, and the moments of it that are seen: the way into the stance, its end, and the energy key. The
  * sounds are played here; what is seen is drawn by every client itself ({@code effects/moments/SpecialFx}, {@code client/fx/Aura}).
  * <p>
- * Each public method is one moment, called by {@link FocusCharge} or {@link FocusSignals}.
+ * Each public method is one moment, called by {@link FocusCharge} or {@link FocusSignals}, and {@link #focusGoesIn} by the special that takes it.
  */
 public final class ChargeEffects {
     private ChargeEffects() {}
@@ -77,6 +77,13 @@ public final class ChargeEffects {
         if (!hidden(player)) {
             sound(player, SorcerySounds.FOCUS_ON.get());
             SpecialFx.focusCalled(player);
+        }
+    }
+
+    /** A special has taken its Focus: heard by everybody near. What is seen of it follows from the player's shown energy ({@link FocusSignals}). */
+    public static void focusGoesIn(ServerPlayer player) {
+        if (!hidden(player)) {
+            sound(player, SorcerySounds.SET2_FOCUS_GOES_IN.get());
         }
     }
 

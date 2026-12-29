@@ -2,7 +2,9 @@ package com.sorcery.epicfightsorcery.combat.special;
 
 import com.sorcery.epicfightsorcery.effects.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.effects.sound.LaterSound;
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import java.util.Optional;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,6 +17,7 @@ import net.minecraft.world.entity.LivingEntity;
  *   <li>under a blow with weight a depth without a hit in it ({@link #lands}), once;</li>
  *   <li>a gust when whoever it throws tears off ({@link #tearsOff}), once: the freeze lasts longer than the hit, and then he flew in
  *       silence.</li>
+ *   <li>with Focus one sound more over its last blow ({@link #focusLands}), once. A Black Flash has its own in place of it.</li>
  * </ol>
  */
 final class LandingSound {
@@ -53,6 +56,17 @@ final class LandingSound {
         }
         if (hit == SpecialHit.CHASE_STORM_HEEL) {
             LaterSound.play(target.level(), target.position(), BlowSounds.stoneUnderAHeel(), SoundSource.BLOCKS, STONE_FOLLOWS);
+        }
+    }
+
+    /**
+     * Server. A whole blow has landed that was no Black Flash. The last one counts, because the earlier ones of a special only lead up to it; and
+     * when Focus is called after that, the first one of the new part.
+     */
+    static void focusLands(ServerPlayer player, SpecialCast cast, LivingEntity target, SpecialHit hit) {
+        if (!cast.focusLandsHeard && cast.lastBlowDone && hit.carriesFocus() && Strengthened.hasTheFocusInIt(player, cast)) {
+            cast.focusLandsHeard = true;
+            target.level().playSound(null, target.getX(), target.getY(), target.getZ(), SorcerySounds.SET2_FOCUS_LANDS.get(), player.getSoundSource(), 1.0F, 1.0F);
         }
     }
 

@@ -7,7 +7,6 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.core.data.FlashShown;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
-import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -227,7 +226,7 @@ final class BlackFlashSparks {
         LivingEntity viewer = Minecraft.getInstance().player;
         if (viewer != null && spark.fromTheEnd() < heard) {
             heard = spark.fromTheEnd();
-            viewer.level().playLocalSound(viewer.getX(), viewer.getY(), viewer.getZ(), SorcerySounds.FLASH_SPARK.get(), SoundSource.PLAYERS, 1.0F, spark.pitch(), false);
+            viewer.level().playLocalSound(viewer.getX(), viewer.getY(), viewer.getZ(), SoundMoment.SPARK.asked().get(), SoundSource.PLAYERS, 1.0F, spark.pitch(), false);
         }
     }
 

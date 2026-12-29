@@ -713,6 +713,104 @@ final class EffectSigns {
         "........ww..",
         "........ww..");
 
+    static final UiSign SOUND_SET = sign(
+        ".rrrrrr.....",
+        "rr....rr....",
+        "......rr....",
+        ".....rr.....",
+        "...rrr......",
+        "..rr........",
+        ".rr......www",
+        "rrrrrrrr.w.w",
+        ".........w..",
+        ".........w..",
+        "........ww..",
+        "........ww..");
+
+    static final UiSign RINGS_SOUND = sign(
+        "...rrrrr....",
+        "..r.....r...",
+        ".r..kkk..r..",
+        "r..k...k..r.",
+        "r.k..r..k.r.",
+        "r.k.rwr.k.r.",
+        "r.k..r..kwww",
+        "r..k...k.w.w",
+        ".r..kkk..w..",
+        "..r......w..",
+        "...rrrr.ww..",
+        "........ww..");
+
+    static final UiSign THROW_SOUND = sign(
+        ".........gg.",
+        ".........gg.",
+        "......ggggg.",
+        "rr...g.gg...",
+        "..rr...gg...",
+        "....rr.g.g..",
+        "rr....g..www",
+        "..rrr....w.w",
+        ".....r...w..",
+        "rrr......w..",
+        "...rr...ww..",
+        "........ww..");
+
+    static final UiSign ZONE_BEGINS_SOUND = sign(
+        "..rr...rr...",
+        ".rrrr.rrrr..",
+        "rrrrrrrrrrr.",
+        "rrrrrrrrrrr.",
+        ".rrrrrrrrr..",
+        "..rrrrrrr...",
+        "...rrrrr.www",
+        "....rrr..w.w",
+        ".....r...w..",
+        ".........w..",
+        "........ww..",
+        "........ww..");
+
+    static final UiSign ZONE_ENDS_SOUND = sign(
+        "..gg...gg...",
+        ".g..g.g..g..",
+        "g....g....g.",
+        "g.........g.",
+        ".g.......g..",
+        "..g.....g...",
+        "...g...g.www",
+        "....g.g..w.w",
+        ".....g...w..",
+        ".........w..",
+        "........ww..",
+        "........ww..");
+
+    static final UiSign FOCUS_GOES_IN_SOUND = sign(
+        "b....b....b.",
+        ".b...b...b..",
+        "..b..b..b...",
+        "............",
+        "....bwb.....",
+        "bbb.www.bbb.",
+        "....bwb..www",
+        ".........w.w",
+        "..b..b...w..",
+        ".b...b...w..",
+        "b....b..ww..",
+        "........ww..");
+
+    static final UiSign FOCUS_LANDS_SOUND = sign(
+        ".....b......",
+        ".b...b...b..",
+        "..b..b..b...",
+        "...bbwbb....",
+        "....www.....",
+        "bbbwwwwwbbb.",
+        "....www..www",
+        "...bbwb..w.w",
+        "..b..b...w..",
+        ".b...b...w..",
+        ".....b..ww..",
+        "........ww..");
+
     static final UiSign CATCH_SOUND = sign(
         ".gggggg.....",
         ".gwwwwg.....",
@@ -1078,6 +1176,13 @@ final class EffectSigns {
         signs.put(EffectSwitches.FLASH_SPARKS.shownName(), FLASH_SPARKS);
         signs.put(EffectSwitches.FLASH_SIDES.shownName(), FLASH_SIDES);
         signs.put(EffectSwitches.FLASH_HIT.shownName(), FLASH_HIT);
+        signs.put(EffectSwitches.SOUND_SET.shownName(), SOUND_SET);
+        signs.put(EffectSwitches.RINGS_SOUND.shownName(), RINGS_SOUND);
+        signs.put(EffectSwitches.THROW_SOUND.shownName(), THROW_SOUND);
+        signs.put(EffectSwitches.ZONE_BEGINS_SOUND.shownName(), ZONE_BEGINS_SOUND);
+        signs.put(EffectSwitches.ZONE_ENDS_SOUND.shownName(), ZONE_ENDS_SOUND);
+        signs.put(EffectSwitches.FOCUS_GOES_IN_SOUND.shownName(), FOCUS_GOES_IN_SOUND);
+        signs.put(EffectSwitches.FOCUS_LANDS_SOUND.shownName(), FOCUS_LANDS_SOUND);
         signs.put(EffectSwitches.CATCH_SOUND.shownName(), CATCH_SOUND);
         signs.put(EffectSwitches.PARRY_SLIP.shownName(), PARRY_SLIP);
         signs.put(EffectSwitches.PLAIN_BLOCK.shownName(), PLAIN_BLOCK);

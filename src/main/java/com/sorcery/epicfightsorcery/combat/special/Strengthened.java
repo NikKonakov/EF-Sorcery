@@ -12,6 +12,7 @@ import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanel;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanelSources;
 import com.sorcery.epicfightsorcery.dev.testui.Testers;
+import com.sorcery.epicfightsorcery.energy.focus.ChargeEffects;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCue;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
@@ -121,6 +122,11 @@ public final class Strengthened {
      */
     static boolean leavesItToTheBlackFlash(ServerPlayer player, SpecialCast cast) {
         return cast.flash != null || !isOffForTest(player) && hasEnergyForABlackFlash(player, cast) && wouldBeABlackFlash(player, cast);
+    }
+
+    /** It has its Focus, whether that came before it or in the middle of it, and does not keep it for the next one. */
+    static boolean hasTheFocusInIt(ServerPlayer player, SpecialCast cast) {
+        return cast.withEnergy && !leavesItToTheBlackFlash(player, cast);
     }
 
     /** It has its energy, or its blow is a Black Flash without any: a press can bring it nothing more, but for what comes beside a Black Flash. */
@@ -250,6 +256,10 @@ public final class Strengthened {
         }
         if (cast.form != null) {
             cast.form.tick(patch, cast, time);
+        }
+        if (hasTheFocusInIt(player, cast) && !cast.focusGoesInHeard) {
+            cast.focusGoesInHeard = true;
+            ChargeEffects.focusGoesIn(player);
         }
     }
 

@@ -73,6 +73,7 @@ public final class SpecialFxClient {
             EnergyWall.onClientTick();
             ZoneWings.onClientTick();
             PickedSign.onClientTick();
+            ZoneEdges.onClientTick();
         });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             SteadyLook.forgetAll();
@@ -88,6 +89,7 @@ public final class SpecialFxClient {
             EnergyWall.forgetAll();
             Afterimage.forgetAll();
             ZoneWings.forgetAll();
+            ZoneEdges.forgetAll();
             PickedSign.forgetAll();
             RubbleEnergy.forgetAll();
             TornMob.forgetAll();
@@ -117,7 +119,13 @@ public final class SpecialFxClient {
             case FLOOR_CRACKED -> cracksUnderAFoot(level, payload);
             case FLOOR_BURSTS -> FlyingStones.at(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach(), payload.seed());
             case ENERGY_GATHERED -> Aura.gathers(payload.playerId());
-            case FLASH_THROWS -> BlackFlashTrail.of(level.getEntity(payload.playerId()), struck(level, payload));
+            case FLASH_THROWS -> {
+                LivingEntity thrown = struck(level, payload);
+                BlackFlashTrail.of(level.getEntity(payload.playerId()), thrown);
+                if (thrown != null) {
+                    SoundMoment.THROW.playAt(level, thrown.position());
+                }
+            }
             case FLASH_STAYS_IN -> BlackFlashStaysIn.in(struck(level, payload), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()));
             case FLASH_GOES_THROUGH -> BlackFlashTrail.through(struck(level, payload), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.reach());
             case FLASH_BREAKS_GROUND -> BlackFlashEnd.breaksTheGround(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach());

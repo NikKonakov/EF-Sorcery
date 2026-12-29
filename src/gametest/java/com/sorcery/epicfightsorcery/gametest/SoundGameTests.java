@@ -5,6 +5,7 @@ import com.sorcery.epicfightsorcery.combat.defense.DefenseMove;
 import com.sorcery.epicfightsorcery.combat.defense.DefenseStep;
 import com.sorcery.epicfightsorcery.combat.defense.GuardZone;
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
+import com.sorcery.epicfightsorcery.combat.flash.FlashGauge;
 import com.sorcery.epicfightsorcery.combat.guard.SorcererSkills;
 import com.sorcery.epicfightsorcery.combat.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.combat.rules.FloorWave;
@@ -510,6 +511,69 @@ public final class SoundGameTests {
         keyIsOff(player);
         data.reset();
         SorcererSkills.settle(player);
+        helper.succeed();
+    }
+
+    private static long times(List<SoundEvent> sounds, Supplier<SoundEvent> wanted) {
+        return sounds.stream().filter(sound -> sound == wanted.get()).count();
+    }
+
+    /** Both moments of the Focus in one special, as "it goes in, it lands". */
+    private static String focusIn(List<SoundEvent> sounds) {
+        return times(sounds, SorcerySounds.SET2_FOCUS_GOES_IN) + ", " + times(sounds, SorcerySounds.SET2_FOCUS_LANDS);
+    }
+
+    /** With Focus a special is heard to take it, once, and its last blow is heard to land, once, however many blows and people there are. */
+    @GameTest(template = "empty")
+    public static void aSpecialWithFocusIsHeardToTakeItAndToLand(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (SpecialMove move : List.of(SpecialMove.AXE_KICK, SpecialMove.RETURN_BLOW, SpecialMove.TWO_HAND_PUSH)) {
+            for (String focus : List.of("none", "from the start", "called in the middle", "and nobody there")) {
+                ServerPlayer player = StrengthenedGameTests.ready(helper, "sorcery_sound_focus", FightingStyle.DIVERGENT);
+                if (focus.equals("none") || focus.equals("called in the middle")) {
+                    TestPlayers.letTheEnergyKeyGo(player);
+                    FocusCharge.setKeyHeld(player, false);
+                }
+                Mob[] mobs = focus.equals("and nobody there") ? new Mob[0]
+                    : new Mob[] {StrengthenedGameTests.tough(helper, EntityType.HUSK, 1.2, 0.0), StrengthenedGameTests.tough(helper, EntityType.HUSK, 1.2, 0.8)};
+                int[] tick = {0};
+                List<SoundEvent> sounds = heard(() -> SpecialMoveGameTests.play(SpecialMoveGameTests.patchOf(helper, player), move, time -> {
+                    if (++tick[0] == 2 && focus.equals("called in the middle")) {
+                        FocusCharge.setKeyHeld(player, true);
+                    }
+                }));
+                String wanted = switch (focus) {
+                    case "none" -> "0, 0";
+                    case "and nobody there" -> "1, 0";
+                    default -> "1, 1";
+                };
+                if (!focusIn(sounds).equals(wanted)) {
+                    wrong.add(move.id() + ", Focus " + focus + ": " + focusIn(sounds) + " and not " + wanted);
+                } else if (wanted.equals("1, 1") && sounds.indexOf(SorcerySounds.SET2_FOCUS_GOES_IN.get()) > sounds.indexOf(SorcerySounds.SET2_FOCUS_LANDS.get())) {
+                    wrong.add(move.id() + ", Focus " + focus + ": it landed before the Focus was in it");
+                }
+                StrengthenedGameTests.leave(player, mobs);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** The Focus stays for the next special, so nothing is heard of it: a Black Flash has its own sound, once. */
+    @GameTest(template = "empty")
+    public static void aBlackFlashIsHeardOnceAndWithoutTheFocus(GameTestHelper helper) {
+        ServerPlayer player = StrengthenedGameTests.ready(helper, "sorcery_sound_flash", FightingStyle.STEP_IN);
+        SorceryPlayers.get(player).setStyleStep(StyleStep.BLACK_FLASH);
+        FlashGauge.forget(player);
+        SorceryPlayers.get(player).setFlow(1.0F);
+        FlashGauge.tick(player);
+        FlashGauge.tick(player);
+        Mob husk = StrengthenedGameTests.tough(helper, EntityType.HUSK, 1.0, 0.0);
+        List<SoundEvent> sounds = heard(() -> SpecialMoveGameTests.play(SpecialMoveGameTests.patchOf(helper, player), SpecialMove.FINAL_BLOW, time -> { }));
+        FlashGauge.forget(player);
+        StrengthenedGameTests.leave(player, husk);
+        helper.assertTrue(times(sounds, SorcerySounds.FLASH_HIT) == 1, "it was heard " + times(sounds, SorcerySounds.FLASH_HIT) + " times");
+        helper.assertTrue(focusIn(sounds).equals("0, 0"), "the Focus was heard: " + focusIn(sounds));
         helper.succeed();
     }
 

@@ -439,7 +439,7 @@ The step in a walk and run of the styles is played by the client. `FootfallsTest
 
 The sound of a perfect dodge is played by the client too, with the picture, so no test hears it. `aBlowOfBattleModeMakesTheDodgePerfect` in `gametest/DefenseGameTests.java` proves the message both hang on.
 
-The switches of the sounds in the test menu work in the client (`client/fx/SwitchedSounds`), so no test tries them either: the server tests hear every sound as with all switches on. Nor does a test hear the knock of a refused energy key, the full gauge of Black Flash, or the glass of a guard that breaks: the first two go to one player alone and not through the event the tests listen to, and no test listens when a guard breaks.
+The switches of the sounds in the test menu work in the client (`client/fx/SwitchedSounds`): the server tests hear every sound as with all switches on and as the first set asks for it. What a switch puts in its place is worked out by `SwitchedSounds.heardAs`, and the unit test `SoundMomentTest` tries that for the two sets; that the game then plays it, no test hears. Nor does a test hear the knock of a refused energy key, the full gauge of Black Flash, or the glass of a guard that breaks: the first two go to one player alone and not through the event the tests listen to, and no test listens when a guard breaks.
 
 The unit test `SoundFilesTest` reads the files: mono, a subtitle for every event, no file that nothing plays.
 

@@ -170,6 +170,24 @@ public final class SorcerySounds {
      */
     public static final DeferredHolder<SoundEvent, SoundEvent> FLASH_SPARK = sound("flash.spark");
 
+    // The second set, in the manner of the show. The client puts it in the place of the first one, or into its silence (client/fx/SoundMoment).
+    /** A spark before a Black Flash: a torn snap. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SET2_SPARK = sound("set2.spark");
+    /** A Black Flash lands: a breath in reverse, a moment of near silence, then a dry crack, one very low blow and a crackle that breaks off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SET2_HIT = sound("set2.hit");
+    /** Its rings snap open, one after the other. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SET2_RINGS = sound("set2.rings");
+    /** Whoever it has struck tears off. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SET2_THROW = sound("set2.throw");
+    /** The world draws back, a heart beats once, and the air is cold and clear. For the player in the Zone alone. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SET2_ZONE_BEGINS = sound("set2.zone_begins");
+    /** The world comes back. For him alone. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SET2_ZONE_ENDS = sound("set2.zone_ends");
+    /** A special has its Focus: the energy is pulled in and closes. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SET2_FOCUS_GOES_IN = sound("set2.focus_goes_in");
+    /** The last blow of a special with Focus lands: over the blow's own sound. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SET2_FOCUS_LANDS = sound("set2.focus_lands");
+
     // The music of the Zone after a Black Flash: client/ZoneMusic. The mod's own piece; a resource pack may put another in its place (docs/content/zone-music.md).
     /** Once, when the Zone begins. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ZONE_MUSIC_START = sound("music.zone.start");

@@ -1231,5 +1231,13 @@
   "subtitles.epicfight_sorcery.energy.key_off": "Cursed energy goes out",
   "subtitles.epicfight_sorcery.flash.hit": "Black Flash lands",
   "subtitles.epicfight_sorcery.flash.spark": "Sparks strike",
-  "subtitles.epicfight_sorcery.flash.ready": "Black Flash is ready"
+  "subtitles.epicfight_sorcery.flash.ready": "Black Flash is ready",
+  "subtitles.epicfight_sorcery.set2.spark": "Sparks strike",
+  "subtitles.epicfight_sorcery.set2.hit": "Black Flash lands",
+  "subtitles.epicfight_sorcery.set2.rings": "Black Flash breaks open",
+  "subtitles.epicfight_sorcery.set2.throw": "Somebody is hurled away",
+  "subtitles.epicfight_sorcery.set2.zone_begins": "The Zone begins",
+  "subtitles.epicfight_sorcery.set2.zone_ends": "The Zone ends",
+  "subtitles.epicfight_sorcery.set2.focus_goes_in": "Focus goes into a special",
+  "subtitles.epicfight_sorcery.set2.focus_lands": "A strengthened special lands"
 }

@@ -5,13 +5,16 @@ import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import yesman.epicfight.registry.entries.EpicFightSounds;
 
@@ -19,6 +22,8 @@ import yesman.epicfight.registry.entries.EpicFightSounds;
  * The sounds of the mod that the test menu can switch ({@link EffectSwitches}, the rows "Sounds"). The server plays a sound for
  * everybody and knows nothing of a switch in one player's game, so the switch works here, as this game is about to play the sound:
  * with its switch off, a sound that has no other in its place is left out, and one that has is played as that other one.
+ * <p>
+ * The moments that differ between the two sets of sounds are in {@link SoundMoment}: there a sound may be replaced with every switch on.
  * <p>
  * So a switch changes only what this player hears, of his own moves and of everybody else's.
  */
@@ -30,6 +35,7 @@ final class SwitchedSounds {
 
     /** By the id of the sound. The ids are known before the game has filled its registries. */
     private static final Map<ResourceLocation, Rule> RULES = new HashMap<>();
+    private static final BlowGivesWay<SoundInstance> BLOWS = new BlowGivesWay<>();
 
     static {
         added(EffectSwitches.DODGE_SOUND, SorcerySounds.DODGE_PERFECT.getId());
@@ -46,8 +52,6 @@ final class SwitchedSounds {
         replaces(EffectSwitches.GUARD_GLASS, SorcerySounds.BLOCK_BROKEN.getId(), () -> EpicFightSounds.NEUTRALIZE_MOBS.get().getLocation());
         added(EffectSwitches.FINAL_CHARGE, SorcerySounds.WINDUP_FINAL_CHARGE.getId());
         added(EffectSwitches.FINAL_HEART, SorcerySounds.WINDUP_FINAL_HEART.getId());
-        added(EffectSwitches.FLASH_HIT, SorcerySounds.FLASH_HIT.getId());
-        added(EffectSwitches.SPARK_TICK, SorcerySounds.FLASH_SPARK.getId());
         added(EffectSwitches.REFUSED, SorcerySounds.FOCUS_REFUSED.getId());
         added(EffectSwitches.SPECIAL_NOT_READY, SorcerySounds.SPECIAL_NOT_READY.getId());
         added(EffectSwitches.JUMP_LOW, SorcerySounds.ENERGY_JUMP_LOW.getId());
@@ -74,10 +78,39 @@ final class SwitchedSounds {
     /** NeoForge's event for every sound this game is about to play. Registered by {@link SpecialFxClient}. */
     static void onSound(PlaySoundEvent event) {
         SoundInstance sound = event.getSound();
-        Rule rule = sound == null ? null : RULES.get(sound.getLocation());
-        if (rule != null && !rule.asked().isOn()) {
-            event.setSound(rule.inItsPlace() == null ? null : as(sound, rule.inItsPlace().get()));
+        if (sound == null) {
+            return;
         }
+        ResourceLocation heard = heardAs(sound.getLocation(), ClientSwitch::isOn);
+        if (!sound.getLocation().equals(heard)) {
+            event.setSound(heard == null ? null : as(sound, heard));
+        }
+        if (event.getSound() != null && heard != null) {
+            givesWay(event, heard, new Vec3(sound.getX(), sound.getY(), sound.getZ()));
+        }
+    }
+
+    /** The blow under a Black Flash of the second set: {@link BlowGivesWay}. */
+    private static void givesWay(PlaySoundEvent event, ResourceLocation heard, Vec3 place) {
+        if (heard.equals(SorcerySounds.SET2_HIT.getId())) {
+            BLOWS.flashLands(Util.getMillis(), place).forEach(event.getEngine()::stop);
+        } else if (BlowGivesWay.isABlow(heard) && BLOWS.isLeftOut(event.getSound(), Util.getMillis(), place)) {
+            event.setSound(null);
+        }
+    }
+
+    /** What is played when this sound is asked for: itself, another one, or nothing (null). */
+    @Nullable
+    static ResourceLocation heardAs(ResourceLocation sound, Predicate<ClientSwitch> isOn) {
+        SoundMoment moment = SoundMoment.of(sound);
+        if (moment != null) {
+            return moment.heard(isOn.test(moment.ownSwitch), isOn.test(EffectSwitches.SOUND_SET));
+        }
+        Rule rule = RULES.get(sound);
+        if (rule == null || isOn.test(rule.asked())) {
+            return sound;
+        }
+        return rule.inItsPlace() == null ? null : rule.inItsPlace().get();
     }
 
     /** The other sound at the same place, as loud and as high. Null when the game knows nothing of the sound it was asked for. */

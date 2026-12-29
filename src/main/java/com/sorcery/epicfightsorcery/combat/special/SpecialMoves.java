@@ -388,6 +388,8 @@ public final class SpecialMoves {
         cast.sentAway.addAll(before.sentAway);
         cast.torn.addAll(before.torn);
         cast.nextOfTheSeries = before.nextOfTheSeries;
+        cast.focusGoesInHeard = before.focusGoesInHeard;
+        cast.focusLandsHeard = before.focusLandsHeard;
         return cast;
     }
 
