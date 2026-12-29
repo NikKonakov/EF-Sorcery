@@ -74,6 +74,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 └── registry/                    # animations, movesets, item presets, skills and their slots, attachments, items, the creative tab, entities, particles, tags
 src/test/java/                   # unit tests, run by ./gradlew build
 src/gametest/java/               # tests that run inside a dedicated server (./gradlew runGameTestServer); not in the built jar
+src/gametest/resources/          # what only the development runs load: the test room and the studies of new moves (biped/lab)
 src/main/resources/
 ├── META-INF/neoforge.mods.toml  # mod metadata and dependencies
 └── assets/epicfight_sorcery/    # animations, sounds, textures, models and texts

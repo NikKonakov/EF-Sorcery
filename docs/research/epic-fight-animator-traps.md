@@ -123,7 +123,7 @@ The author's screenshot of the cross shows rows 1, 5 and 6 at work: a Sorcerer h
 
 - **What happens:** Epic Fight allows one animation builder per mod id. A second class cannot register clips of its own.
 - **Read in:** `AnimationRegistryEvent.newBuilder`.
-- **Avoid:** every clip is registered in `registry/SorceryAnimations.build`, new ones at the end. What moves with a clip is in `docs/agents/agent-coordination.md`, section 3.
+- **Avoid:** every clip is registered in `registry/SorceryAnimations.build`, new ones at the end. The one exception is `gametest/StudyClips`, for drawings the built jar must not hold: it adds a second builder to the list `getBuilders()` returns, at the last priority, so no other clip gets another number. What moves with a clip is in `docs/agents/agent-coordination.md`, section 3.
 
 ### 3.11 The guard has rules of its own
 

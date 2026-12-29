@@ -33,7 +33,7 @@ This file is for the presentation agent (Codex), which makes animation clips out
 |---|---|---|---|
 | 1. Codex pushes a branch (suggested, not decided) | Codex gets write access to this repo and pushes `codex/<area>-<nn>`. A gameplay agent checks it and brings it in as one commit on the open pull request's branch | No hand copying. One branch per area | Another vendor's agent can then write to the repo. The author decides this, and first turns on "require a pull request and a green Build" for `main` |
 | 2. Archive in the project chat (in use) | Codex packs an archive. The author drops it in the project chat. A gameplay agent checks it and brings it in as one commit on the open pull request's branch | Works today. Used for Motion Studies 01 | The chat may refuse archives, audio and video. Then send the files inside one by one |
-| 3. Archive on the author's PC | The author saves the archive in a folder next to the repo. An agent session on that PC checks it and pushes the branch | Works for audio too | Not tried yet. Needs working `git push` on the PC |
+| 3. Archive on the author's PC | The author saves the archive in a folder next to the repo. An agent session on that PC checks it and pushes the branch | Works for audio too. Used for `animations-04` | Needs working `git push` on the PC |
 
 In every option the same rules hold:
 
@@ -87,7 +87,7 @@ Before packing, Codex runs `python3 tools/clean_animations.py` on its clips. The
 |---|---|---|
 | Any file name | Only `a-z 0-9 _ . -`. Minecraft refuses anything else | `braced_sweep.json` |
 | Character names | Not in ids or file names. Use a style name | `loose`, `planted`, `compact` |
-| Clip folder | `biped/lab` = not reviewed, plays only by command. `biped/combat` = combo, dash, air. `biped/skill` = skill moves. `biped/living` = idle and movement | `biped/lab/step_in_cross` |
+| Clip folder | `biped/lab` = not reviewed, plays only by command; it goes to `src/gametest/resources/` (section 6). `biped/combat` = combo, dash, air. `biped/skill` = skill moves. `biped/living` = idle and movement | `biped/lab/planted_crossbar` |
 | Clip name | `<style>_<move>`. Combo hits are `<style>_auto_1` to `_auto_4`, then `<style>_dash`, `<style>_air` | `divergent_fist_auto_1` |
 | Clip content | The 20 biped joints by their exact names, `Root` first, times in seconds and ascending, scale 1. Epic Fight's own clips and edits of them stay out | section 5 |
 | Clip format | Matrix format only, for now. The attributes format would be better for shipping, but `tools/clean_animations.py` and the CI step that runs it stop on it. It becomes allowed once the cleaner reads it | no `"format"` key |
@@ -138,8 +138,9 @@ The paths under `animmodels/` and `registry/SorceryAnimations.java` change only 
 |---|---|
 | Add new files at the paths of section 3 | Change the numbers inside a delivered file. Only the text layout changes, through `tools/clean_animations.py` |
 | Append a registration block for the new clips at the end of `SorceryAnimations.java` | Change the registration of a clip it did not bring in |
+| Put a `biped/lab` clip under `src/gametest/resources/` and register it in `gametest/StudyClips`: the development runs load that source folder and the built jar is made without it | Put a `biped/lab` clip under `src/main/` |
 | Add the new entries to `sounds.json`, a registry class for new sounds or particles, and the text keys the manifest lists | Wire a delivered file into a moveset, a skill or an item preset |
-| Add a row to the intake log in section 8 | Edit `docs/content/animations.md`, `docs/research/` or the tools of the presentation side |
+| Add a row to the intake log in section 8, and the entry of each new clip in `docs/content/animations.md` | Change the entry of a clip it did not bring in, `docs/research/` or the tools of the presentation side |
 
 Who sets a hit window: the manifest's timing row comes from the presentation side. The numbers in the registration are written by the gameplay side, which owns timings. Without a timing row, as in delivery 01, they are the gameplay side's first guess from step 6, marked as a guess in the code and in the log.
 
@@ -152,14 +153,18 @@ Who sets a hit window: the manifest's timing row comes from the presentation sid
 | Who may change a delivered file once it is in `main`? | The presentation side, through a new delivery. The gameplay side changes only registration numbers |
 | How do the author's in-game notes reach Codex? | As a list by clip id. The author passes it to the chat that made the clip |
 | How does a fix come back? | As a new delivery that starts from the file in `main` and marks it `replaces` |
-| How does a clip leave `biped/lab`? | The author says so after the in-game test. One commit per clip or per combo: it moves the file to `combat` or `skill`, gives it its final id, confirms density and size, and records the agreed hit window |
-| What happens to lab clips at release? | The release jar holds no `biped/lab` clip and `SorceryAnimations` no `LAB_` accessor (roadmap step 8.3) |
+| How does a clip leave `biped/lab`? | The author says so after the in-game test. One commit per clip or per combo: it moves the file to `combat` or `skill` under `src/main/`, takes its line out of `gametest/StudyClips`, gives it its final id, confirms density and size, and records the agreed hit window |
+| What happens to lab clips at release? | Nothing: they are in `src/gametest/`, which no jar holds |
 
 ## 8. Intake log
 
 | Delivery | Received | What came in | Where it is now |
 |---|---|---|---|
 | Motion Studies 01 | 2026-12-19, option 2 | Three lab clips: `folding_reach`, `braced_sweep`, `step_in_cross`. It came before this document, without a manifest, and is over the limits for density and size | Out of the mod since Dec 25, in [unused-moves](../archive/unused-moves/study-clips.md). Hashes, origin statement and measurements: [motion-studies-01.md](../archive/motion-studies-01.md) |
+| Motion Studies 02 | 2026-12-28, option 3 | New versions of the 24 ordinary hits, with the same times, way and striking limb: guard, counterweight, head and the way back. With a manifest; hashes, origin and measurements in order | In `biped/combat`, no file as it came: 23 are joined with EF-Polish-05 ([which side a joint took](../content/animations.md#clips-joined-from-two-deliveries)), `chase_b_auto_3` is that delivery's own. 17 were good as they came, [what changed](../content/animations.md#the-ordinary-hits-of-the-four-fighting-styles). Seven were not: **in all six of Brawler** the free glove, put at the chin, goes into the head, 0.11 to 0.17 blocks deep, so their arms are those of EF-Polish-05; **in `chase_b_auto_3`** the fist goes 0.15 blocks into the floor after the blow |
+| EF-Specials-03 (special attacks) | 2026-12-28, option 3 | 50 clips that replace clips of the special moves, with the same times, and `Moves.md`, a list of 28 proposals for rules | In `biped/skill`: 17 byte for byte, 33 joined with EF-Polish-05 ([which side a joint took](../content/animations.md#clips-joined-from-two-deliveries)). Not good as they came, so their arms are those of EF-Polish-05: `planted_b_ground_blow` (the forearms go through each other in the wind-up) and `compact_b_final_blow_impact` (the left forearm sinks into the chest while he charges). What changed: [animations.md](../content/animations.md), "Specials that go deeper into the wind-up". The proposals are not built: roadmap question 439 |
+| `animations-04`, studies of new moves | 2026-12-28, option 3 | Six lab clips: `compact_angle_entry`, `planted_drive`, `planted_crossbar`, `chase_false_line`, `chase_over_line`, `divergent_fist_closed_landing`. Drawn from scratch, by its manifest; byte for byte as delivered | In the development run only, played by command. What each one is and a recommendation: [animations.md](../content/animations.md#studies-to-watch-six-possible-new-moves). Waits for the author's choice |
+| EF-Polish-05 (clean hands, planted feet, even recovery) | 2026-12-28, option 3 | 81 clips that replace clips of all four styles, drawn from the repo's older clips: 57 of them are also in Motion Studies 02 or EF-Specials-03, whose changes they do not contain | **56 joined** with 02 or 03 and so new clip work, not a plain intake; which, and which side a joint took: [animations.md](../content/animations.md#clips-joined-from-two-deliveries). **9 byte for byte:** `chase_b_auto_3`, `chase_b_ground_stomp_miss`, `chase_b_rush_miss`, `loose_b_parry_l`, `compact_b_knee_blows`, `compact_b_sprint_start`, `compact_b_sprint_behind`, `planted_b_knock_l`, `planted_b_knock_r`. **16 left out,** the clips of before are in the game. All 12 walks, runs and sneaks (`compact_b`, `divergent_fist_b`, `loose_b`, `planted_b`): in the walks the sole on the floor slides 0.5 to 0.7 blocks in each step, before about 0.1, in the sneaks 0.14 to 0.32, before 0.05 to 0.09, and in most of the runs a little more than before. `planted_b_brace`, `_short_entry` and `_answer_miss`: the stamp of roadmap question 374 is nearly gone (the foot rises 0.1 blocks, before 0.34), and the standing foot slips. `compact_b_sprint_stop`: the hands jerk more than before |
 
 ## 9. Details and sources
 

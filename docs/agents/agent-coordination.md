@@ -93,7 +93,7 @@ When a clip changes, these move with it:
 3. Its sound, when a step or a landing moved (`effects/sound/FootSounds`)
 4. The clip check of the gate, over every clip in play
 
-New clips are registered after the old ones. The order of registration gives a clip its number.
+New clips are registered after the old ones. The order of registration gives a clip its number. Drawings nobody has chosen yet (`biped/lab`) lie in `src/gametest/resources/` and are registered by `gametest/StudyClips`, behind all others.
 
 ## 4. Rules for an effect
 
@@ -108,7 +108,7 @@ New clips are registered after the old ones. The order of registration gives a c
 
 ## 5. Codex
 
-**Codex has pushed nothing itself. What it makes comes as one archive and is brought in by [codex-intake.md](codex-intake.md).** Three of its motion studies are in the repository, out of the game, in `docs/archive/unused-moves/clips/lab/`.
+**Codex has pushed nothing itself. What it makes comes as one archive and is brought in by [codex-intake.md](codex-intake.md).** Three of its motion studies are in the repository, out of the game, in `docs/archive/unused-moves/clips/lab/`; six more can be watched in the development run (`docs/content/animations.md`, "Studies to watch").
 
 - Codex makes animation clips and nothing else.
 - An intake adds files and registrations at the end. It changes no clip and no registration that is there.

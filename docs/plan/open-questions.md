@@ -20,6 +20,7 @@ The list was picked by reading all rows on Dec 28, 2026. A default that nobody o
 | Is a stagger of two seconds after the broken block right against a player? | [192](decisions/101-200.md) |
 | Should the cursed jump go farther? | [385](decisions/301-400.md) |
 | Are the marks on the combat icon the right ones? | [103](decisions/101-200.md) |
+| Which of the six studies from Codex becomes a move? The agent's pick: the Brawler's duck with two punches first, then the Powerhouse's lariat from standing | [animations.md](../content/animations.md#studies-to-watch-six-possible-new-moves) |
 
 ## Rules of the fight
 
@@ -34,6 +35,7 @@ The list was picked by reading all rows on Dec 28, 2026. A default that nobody o
 | Should the empty hotbar slot switch battle mode on? Today it does not | [189](decisions/101-200.md) |
 | Should a player be protected against one stun after another from several strong enemies? Today only the dodge, the block and Break Free help | [426](decisions/401-500.md) |
 | CE Guard is there from the start, so its feat opens nothing. What should it open, or should it go? | [348](decisions/301-400.md) |
+| Which of the 28 proposals that came with the new drawings of the specials should be built, and do they replace the forms with Focus he has picked? Today none is built | [439](decisions/401-500.md) |
 
 ## Choices an agent made for a skill of cursed energy
 
