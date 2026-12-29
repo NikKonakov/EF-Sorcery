@@ -133,6 +133,12 @@ tasks.matching { it.name == "runGameTestServer" }.configureEach {
 tasks.matching { it.name == "runClientCheck" }.configureEach {
     doFirst {
         delete(layout.projectDirectory.file("run/client-check/config/epicfight_sorcery-server.toml"))
+        // Silent, so that it disturbs nobody at the computer. Before every start, because the game writes the file anew when it closes.
+        // Only the main volume: the game still looks up every sound and warns of a missing one.
+        val options = layout.projectDirectory.file("run/client-check/options.txt").asFile
+        val others = if (options.exists()) options.readLines().filterNot { it.startsWith("soundCategory_master:") } else emptyList()
+        options.parentFile.mkdirs()
+        options.writeText((others + "soundCategory_master:0.0").joinToString("\n", postfix = "\n"))
     }
 }
 
