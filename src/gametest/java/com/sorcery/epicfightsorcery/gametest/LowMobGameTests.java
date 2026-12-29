@@ -66,6 +66,8 @@ public final class LowMobGameTests {
     private static final double HALF_A_PLAYER = 0.3;
     /** The Base style's hit in the air met a zombie two blocks away: so far it is from him to the near side of that body. */
     private static final double REACHED_BEFORE = 1.7;
+    /** From him to the slime under the table: nearer than the edge of the table, so that he looks in under it. */
+    private static final double UNDER_THE_TABLE = 0.6;
     /** Into the air he goes so high; a jump is 1.25. */
     private static final double IN_A_JUMP = 1.0;
     /** The specials whose place is in the air. The elbow drop has rules of its own there ({@code AirDropGameTests}). */
@@ -247,18 +249,24 @@ public final class LowMobGameTests {
         double height = counted.getBoundingBox().getYsize();
         boolean onTheFloor = meets(patch, jab, counted);
         double after = counted.getBoundingBox().getYsize();
-        // Under a table a block above the floor: the slime is below it, the fist above it.
-        setTo(helper, under.above(), Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
-        boolean underATable = meets(patch, jab, Low.SMALL_SLIME.put(helper, place));
-        setTo(helper, under.above(), Blocks.AIR);
         setTo(helper, under, Blocks.AIR);
         setTo(helper, under.below(), Blocks.STONE);
         boolean belowTheEdge = meets(patch, jab, Low.SMALL_SLIME.put(helper, place.subtract(0.0, 1.0, 0.0)));
         setTo(helper, under.below(), Blocks.AIR);
-        SpecialMoveGameTests.runway(helper, Blocks.AIR, 0, null);
         leave(player);
-        helper.assertTrue(onTheFloor && !underATable && !belowTheEdge && height == after,
-            "on the floor " + onTheFloor + ", under a table " + underATable + ", below the edge " + belowTheEdge + ", its body was " + height + " high and is " + after);
+        // Under a low table, and so near that he sees it: only the board over the slime keeps the fist off.
+        ServerPlayer base = sorcerer(helper, "sorcery_test_low_table", FightingStyle.DIVERGENT);
+        ServerPlayerPatch hisPatch = patchOf(helper, base);
+        Move first = ofAHit(FightingStyle.DIVERGENT, "hit 1", false, SorceryStyleHits.of(FightingStyle.DIVERGENT).combo().getFirst());
+        Vec3 near = RUNWAY.add(0.0, 0.0, UNDER_THE_TABLE);
+        boolean withoutATable = meets(hisPatch, first, Low.SMALL_SLIME.put(helper, near));
+        setTo(helper, BlockPos.containing(near), Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+        boolean underATable = meets(hisPatch, first, Low.SMALL_SLIME.put(helper, near));
+        setTo(helper, BlockPos.containing(near), Blocks.AIR);
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, 0, null);
+        leave(base);
+        helper.assertTrue(onTheFloor && withoutATable && !underATable && !belowTheEdge && height == after,
+            "on the floor " + onTheFloor + ", without a table " + withoutATable + ", under it " + underATable + ", below the edge " + belowTheEdge + ", its body was " + height + " high and is " + after);
         helper.succeed();
     }
 
