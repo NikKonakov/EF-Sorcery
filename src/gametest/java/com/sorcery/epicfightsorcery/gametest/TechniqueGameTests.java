@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.combat.rules.Stuns;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.SpecialRules;
 import com.sorcery.epicfightsorcery.core.config.BalanceProfile;
+import com.sorcery.epicfightsorcery.core.config.DivergentConfig;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
@@ -59,6 +60,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
@@ -86,11 +90,10 @@ public final class TechniqueGameTests {
     private TechniqueGameTests() {
     }
 
-    /** What one second impact of a full Focus deals at a step with the loaded config: no armor on the Sorcerer, default style. */
-    private static float fullImpact(StyleStep step) {
-        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
-        float spent = DivergentFistRules.planHit(step, 1.0F, true, true, false, tuning).focusSpent();
-        return DivergentFistRules.impactDamage(step, spent, 1.0F, tuning);
+    /** Sets a number of the config; the list it comes from holds whole and decimal ones. */
+    @SuppressWarnings("unchecked")
+    private static void setNumber(ModConfigSpec.ConfigValue<? extends Number> value, Number number) {
+        ((ModConfigSpec.ConfigValue<Number>) value).set(number);
     }
 
     /** Opens a real fight between the stand-in player and a mob, as a mob's attack does in a game. */
@@ -103,32 +106,32 @@ public final class TechniqueGameTests {
     /** The numbers of Divergent Fist and of the style ladder reach the rules from the config the server has loaded. */
     @GameTest(template = "empty")
     public static void theFistNumbersComeFromTheLoadedConfig(GameTestHelper helper) {
-        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
-        StyleLadderRules.Tuning ladder = tuning.ladder();
-        helper.assertTrue(ladder.equals(SorceryConfig.DIVERGENT.styleLadderTuning()),
-            "Divergent Fist and the style ladder read two different sets of step numbers");
-        helper.assertTrue(ladder.lagMinFocus() == SorceryConfig.DIVERGENT.lagMinFocus.get().floatValue(),
-            "steps.lagMinFocus did not reach the ladder's numbers");
-        helper.assertTrue(ladder.impactsLag() == SorceryConfig.DIVERGENT.impactsLag.get()
-                && ladder.impactsEcho() == SorceryConfig.DIVERGENT.impactsEcho.get()
-                && ladder.impactsRhythm() == SorceryConfig.DIVERGENT.impactsRhythm.get()
-                && ladder.impactsMastery() == SorceryConfig.DIVERGENT.impactsMastery.get(),
-            "the impacts per step did not reach the ladder's numbers");
-        helper.assertTrue(ladder.echoKills() == SorceryConfig.DIVERGENT.echoKills.get()
-                && ladder.killsPerSpecial() == SorceryConfig.DIVERGENT.rhythmKillsPerSpecial.get()
-                && ladder.specialKillSeconds() == SorceryConfig.DIVERGENT.rhythmKillSeconds.get().floatValue()
-                && ladder.masteryCleanKills() == SorceryConfig.DIVERGENT.masteryCleanKills.get()
-                && ladder.combatMinutes() == SorceryConfig.DIVERGENT.combatMinutes.get(),
-            "the goals of the steps did not reach the ladder's numbers");
+        DivergentConfig config = SorceryConfig.DIVERGENT;
+        List<ModConfigSpec.ConfigValue<? extends Number>> values = List.of(config.delaySeconds, config.stunSeconds,
+            config.impactsLag, config.impactsEcho, config.impactsRhythm, config.impactsMastery, config.lagMinFocus,
+            config.echoKills, config.rhythmKillsPerSpecial, config.rhythmKillSeconds, config.masteryCleanKills, config.combatMinutes);
+        List<Number> usual = new ArrayList<>();
+        values.forEach(value -> usual.add(value.get()));
+        // Every number another one, and none of them the number the mod ships with.
+        List<Number> asked = List.of(2.5, 1.5, 5, 6, 7, 8, 0.75, 11, 12, 13.5, 14, 15);
+        DivergentFistRules.Tuning tuning;
+        try {
+            for (int i = 0; i < values.size(); i++) {
+                helper.assertTrue(!asked.get(i).equals(usual.get(i)), "the settings of this run already say " + asked.get(i));
+                setNumber(values.get(i), asked.get(i));
+            }
+            tuning = SorceryConfig.divergentTuning();
+        } finally {
+            for (int i = 0; i < values.size(); i++) {
+                setNumber(values.get(i), usual.get(i));
+            }
+        }
+        helper.assertTrue(tuning.delaySeconds() == 2.5F, "divergent.impactDelaySeconds did not reach the fist's numbers: " + tuning.delaySeconds());
+        helper.assertTrue(tuning.stunSeconds() == 1.5F, "divergent.impactStunSeconds did not reach the fist's numbers: " + tuning.stunSeconds());
+        helper.assertTrue(tuning.ladder().equals(new StyleLadderRules.Tuning(5, 6, 7, 8, 0.75F, 11, 12, 13.5F, 14, 15)),
+            "the numbers of the steps did not reach the ladder's rules: " + tuning.ladder());
         helper.assertTrue(tuning.profile().equals(SorceryConfig.BALANCE.profileNumbers(SorceryConfig.BALANCE.profile())),
             "the numbers of the balance profile in use did not reach the fist's numbers");
-        helper.assertTrue(SorceryConfig.ceTuning().gainPerDamageDealt() == tuning.profile().ceGainOnHitDealt()
-                && SorceryConfig.ceTuning().gainPerDamageTaken() == tuning.profile().ceGainOnHitTaken(),
-            "the cursed energy gains of the balance profile in use did not reach the CE numbers");
-        helper.assertTrue(tuning.stunSeconds() == SorceryConfig.DIVERGENT.stunSeconds.get().floatValue(),
-            "divergent.impactStunSeconds did not reach the fist's numbers");
-        helper.assertTrue(tuning.delaySeconds() == SorceryConfig.DIVERGENT.delaySeconds.get().floatValue(),
-            "divergent.impactDelaySeconds did not reach the fist's numbers");
         helper.succeed();
     }
 
@@ -144,7 +147,6 @@ public final class TechniqueGameTests {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-spark-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning ce = SorceryConfig.ceTuning();
-        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
 
         data.awaken();
@@ -154,14 +156,12 @@ public final class TechniqueGameTests {
 
         // Half a Focus is below Lag's threshold: nothing fires, the punch gets nothing, and
         // the Focus is kept, because a fist has no bonus left to burn it for.
-        if (DivergentFistRules.focusNeeded(StyleStep.LAG, tuning) > 0.5F) {
-            data.setFocus(0.5F);
-            float addedBelow = FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
-            DivergentFist.landed(player, zombie, 1.0F);
-            helper.assertTrue(addedBelow == 0.0F, "a fist hit below the price added " + addedBelow + " damage");
-            helper.assertTrue(data.getFocus() == 0.5F, "a fist hit below the price took from the Focus: " + data.getFocus());
-            helper.assertTrue(DivergentFist.waiting(player) == 0, "half a Focus fired Divergent Fist at Lag");
-        }
+        data.setFocus(0.5F);
+        float addedBelow = FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
+        DivergentFist.landed(player, zombie, 1.0F);
+        helper.assertTrue(addedBelow == 0.0F, "a fist hit below the price added " + addedBelow + " damage");
+        helper.assertTrue(data.getFocus() == 0.5F, "a fist hit below the price took from the Focus: " + data.getFocus());
+        helper.assertTrue(DivergentFist.waiting(player) == 0, "half a Focus fired Divergent Fist at Lag");
 
         // A full Focus in a sword: weapons never fire it, and the charge goes into the hit as before.
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
@@ -171,9 +171,7 @@ public final class TechniqueGameTests {
         DivergentFist.landed(player, zombie, 1.0F);
         helper.assertTrue(DivergentFist.waiting(player) == 0, "a sword fired Divergent Fist");
         helper.assertTrue(data.getFocus() == 0.0F, "a charged sword hit left something in the Focus");
-        if (ce.chargedHitDamage() > 0.0F && SorceryConfig.weaponTuning().efficiency() > 0.0F) {
-            helper.assertTrue(addedBySword > 0.0F, "a charged sword hit added no damage");
-        }
+        helper.assertTrue(addedBySword > 0.0F, "a charged sword hit added no damage");
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
         // A full Focus in a fist.
@@ -187,14 +185,13 @@ public final class TechniqueGameTests {
 
         // The second impact waits for its tick, then takes health.
         long now = player.level().getGameTime();
-        int delay = DivergentFistRules.delayTicks(tuning);
+        // One second, as the game ships.
+        int delay = 20;
         helper.assertTrue(DivergentFist.runDue(player, now + delay - 1) == 0, "the second impact came a tick early");
         float healthBefore = zombie.getHealth();
         helper.assertTrue(DivergentFist.runDue(player, now + delay) == 1, "the second impact did not come when it was due");
-        if (fullImpact(StyleStep.LAG) > 0.0F) {
-            helper.assertTrue(zombie.getHealth() < healthBefore,
-                "the second impact took no health: the zombie has " + zombie.getHealth() + " of " + healthBefore);
-        }
+        helper.assertTrue(zombie.getHealth() < healthBefore,
+            "the second impact took no health: the zombie has " + zombie.getHealth() + " of " + healthBefore);
         helper.assertTrue(DivergentFist.waiting(player) == 0, "a delivered impact is still waiting");
 
         zombie.discard();
@@ -222,15 +219,19 @@ public final class TechniqueGameTests {
         DivergentFist.landed(player, zombie, 0.0F);
         helper.assertTrue(DivergentFist.waiting(player) == 0, "a fist hit that dealt no damage brought a second impact");
 
-        if (fullImpact(StyleStep.LAG) > 0.0F) {
-            // Resistance V takes all of a hit away. Minecraft still says the hit was accepted.
-            zombie.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 200, 4));
-            float healthBefore = zombie.getHealth();
-            DivergentFist.Impact impact = DivergentFist.strike(player, zombie, StyleStep.LAG, 1.0F);
-            helper.assertTrue(zombie.getHealth() == healthBefore, "full resistance let the second impact through");
-            helper.assertTrue(!impact.landed(), "a second impact that took no health counts as landed");
-            helper.assertTrue(!impact.stunned(), "a second impact that took no health stunned the target");
-        }
+        // The same impact on somebody who resists nothing: what follows is the resistance's doing.
+        Zombie plain = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        DivergentFist.Impact felt = DivergentFist.strike(player, plain, StyleStep.LAG, 1.0F);
+        helper.assertTrue(felt.landed() && felt.stunned() && plain.getHealth() < plain.getMaxHealth(), "a plain zombie felt nothing of a second impact");
+        plain.discard();
+
+        // Resistance V takes all of a hit away. Minecraft still says the hit was accepted.
+        zombie.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 200, 4));
+        float healthBefore = zombie.getHealth();
+        DivergentFist.Impact impact = DivergentFist.strike(player, zombie, StyleStep.LAG, 1.0F);
+        helper.assertTrue(zombie.getHealth() == healthBefore, "full resistance let the second impact through");
+        helper.assertTrue(!impact.landed(), "a second impact that took no health counts as landed");
+        helper.assertTrue(!impact.stunned(), "a second impact that took no health stunned the target");
 
         zombie.discard();
         data.reset();
@@ -260,28 +261,22 @@ public final class TechniqueGameTests {
         float charged = data.getFocus();
         helper.assertTrue(charged > 0.0F, "a blow that landed added nothing to the Focus");
 
-        if (hold >= 40) {
-            FocusCharge.leakAfterHold(player, 20, now + 20);
-            helper.assertTrue(data.getFocus() == charged, "the Focus leaked one second after charging: " + data.getFocus());
-            FocusCharge.leakAfterHold(player, 20, now + hold);
-            helper.assertTrue(data.getFocus() == charged, "the Focus leaked before its hold of " + hold + " ticks was over");
-            helper.assertTrue(FocusCharge.holdSecondsLeft(player) > 0.0F, "the hold shows as over right after charging");
-        }
-        if (ce.focusLeakPerSecond() > 0.0F) {
-            // One second after the hold has ended: one second of leak.
-            FocusCharge.leakAfterHold(player, 20, now + hold + 20);
-            helper.assertTrue(data.getFocus() < charged, "the Focus did not leak after its hold was over");
-        }
+        FocusCharge.leakAfterHold(player, 20, now + 20);
+        helper.assertTrue(data.getFocus() == charged, "the Focus leaked one second after charging: " + data.getFocus());
+        FocusCharge.leakAfterHold(player, 20, now + hold);
+        helper.assertTrue(data.getFocus() == charged, "the Focus leaked before its hold of " + hold + " ticks was over");
+        helper.assertTrue(FocusCharge.holdSecondsLeft(player) > 0.0F, "the hold shows as over right after charging");
+        // One second after the hold has ended: one second of leak.
+        FocusCharge.leakAfterHold(player, 20, now + hold + 20);
+        helper.assertTrue(data.getFocus() < charged, "the Focus did not leak after its hold was over");
 
         // The next gain starts the hold again.
         data.setFocus(0.5F);
         FocusGain.blowIsOver(player);
         FocusGain.blowLanded(player, filler, 3.0F, ItemStack.EMPTY);
         float again = data.getFocus();
-        if (hold >= 40 && again > 0.5F) {
-            FocusCharge.leakAfterHold(player, 20, player.level().getGameTime() + 20);
-            helper.assertTrue(data.getFocus() == again, "the next gain did not start the hold again");
-        }
+        FocusCharge.leakAfterHold(player, 20, player.level().getGameTime() + 20);
+        helper.assertTrue(data.getFocus() == again, "the next gain did not start the hold again");
         filler.discard();
 
         data.reset();
@@ -289,37 +284,27 @@ public final class TechniqueGameTests {
     }
 
     /**
-     * What Divergent Fist is for: the second impact comes
-     * clearly after the punch, takes health and stuns. Here a second impact that takes health
-     * from a real zombie puts it into Epic Fight's "hurt" state, which is the stun.
+     * What Divergent Fist is for: the second impact takes health and stuns. Here a second
+     * impact that takes health from a real zombie puts it into Epic Fight's "hurt" state,
+     * which is the stun.
      */
     @GameTest(template = "empty")
     public static void aSecondImpactThatTakesHealthStunsTheTarget(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-stun-test");
         SorceryData data = SorceryPlayers.get(player);
-        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
 
         data.awaken();
         data.setStyleStep(StyleStep.LAG);
 
-        // The wait between the punch and the impact is the configured seconds, 20 ticks to a second.
-        int expectedDelay = Math.max(1, Math.round(SorceryConfig.DIVERGENT.delaySeconds.get().floatValue() * 20.0F));
-        helper.assertTrue(DivergentFistRules.delayTicks(tuning) == expectedDelay,
-            "the second impact waits " + DivergentFistRules.delayTicks(tuning) + " ticks, expected " + expectedDelay);
-
         helper.assertTrue(!TrainingDummy.isStunned(zombie), "the zombie is stunned before anything hit it");
         float healthBefore = zombie.getHealth();
         DivergentFist.Impact impact = DivergentFist.strike(player, zombie, StyleStep.LAG, 1.0F);
-        if (fullImpact(StyleStep.LAG) > 0.0F) {
-            helper.assertTrue(impact.landed(), "a second impact with damage did not land on a plain zombie");
-            helper.assertTrue(zombie.getHealth() < healthBefore, "the second impact took no health");
-            if (tuning.stunSeconds() > 0.0F) {
-                helper.assertTrue(impact.stunned(), "a second impact that took health did not stun the zombie");
-                helper.assertTrue(TrainingDummy.isStunned(zombie),
-                    "Epic Fight does not hold the zombie in a hit animation right after the second impact");
-            }
-        }
+        helper.assertTrue(impact.landed(), "a second impact with damage did not land on a plain zombie");
+        helper.assertTrue(zombie.getHealth() < healthBefore, "the second impact took no health");
+        helper.assertTrue(impact.stunned(), "a second impact that took health did not stun the zombie");
+        helper.assertTrue(TrainingDummy.isStunned(zombie),
+            "Epic Fight does not hold the zombie in a hit animation right after the second impact");
 
         zombie.discard();
         data.reset();
@@ -356,13 +341,11 @@ public final class TechniqueGameTests {
         helper.assertTrue(Stuns.isKnockedDown(zombie), "the blocked plain hit got the zombie up");
 
         DivergentFist.Impact impact = DivergentFist.strike(player, zombie, StyleStep.LAG, 1.0F);
-        if (fullImpact(StyleStep.LAG) > 0.0F) {
-            helper.assertTrue(impact.landed(), "the second impact did not land on a knocked-down zombie");
-            helper.assertTrue(zombie.getHealth() < healthBefore, "the second impact took no health from a knocked-down zombie");
-            helper.assertTrue(!impact.stunned(), "the second impact stunned a zombie that already lay on the ground");
-            helper.assertTrue(zombie.isAlive() && Stuns.isKnockedDown(zombie),
-                "the second impact got the knocked-down zombie up, or killed it");
-        }
+        helper.assertTrue(impact.landed(), "the second impact did not land on a knocked-down zombie");
+        helper.assertTrue(zombie.getHealth() < healthBefore, "the second impact took no health from a knocked-down zombie");
+        helper.assertTrue(!impact.stunned(), "the second impact stunned a zombie that already lay on the ground");
+        helper.assertTrue(zombie.isAlive() && Stuns.isKnockedDown(zombie),
+            "the second impact got the knocked-down zombie up, or killed it");
 
         zombie.discard();
         data.reset();
@@ -378,7 +361,6 @@ public final class TechniqueGameTests {
     public static void theTrainingDummyTakesHitsStandsStillAndNeverDies(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-dummy-test");
         SorceryData data = SorceryPlayers.get(player);
-        DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
         // absoluteVec turns a position inside the test's own little structure into a world position.
         Vec3 feet = helper.absoluteVec(new Vec3(1.5, 1.0, 1.5));
         Husk dummy = TrainingDummy.spawn(helper.getLevel(), feet, 0.0F);
@@ -389,12 +371,8 @@ public final class TechniqueGameTests {
         data.setStyleStep(StyleStep.LAG);
         float full = dummy.getMaxHealth();
         DivergentFist.Impact impact = DivergentFist.strike(player, dummy, StyleStep.LAG, 1.0F);
-        if (fullImpact(StyleStep.LAG) > 0.0F) {
-            helper.assertTrue(impact.landed() && dummy.getHealth() < full, "the second impact did not take health from the dummy");
-            if (tuning.stunSeconds() > 0.0F) {
-                helper.assertTrue(impact.stunned() && TrainingDummy.isStunned(dummy), "the second impact did not stun the dummy");
-            }
-        }
+        helper.assertTrue(impact.landed() && dummy.getHealth() < full, "the second impact did not take health from the dummy");
+        helper.assertTrue(impact.stunned() && TrainingDummy.isStunned(dummy), "the second impact did not stun the dummy");
         // More damage than a zombie's whole health, twice: a dummy must outlive any combo.
         dummy.invulnerableTime = 0;
         dummy.hurt(helper.getLevel().damageSources().generic(), 30.0F);
@@ -557,25 +535,23 @@ public final class TechniqueGameTests {
         helper.assertTrue(FeatGrants.mayEarn(player) && FeatGrants.counts(player, dummy),
             "the player's hit on a mortal dummy did not open a real fight (creative mode or peaceful?)");
 
-        if (fullImpact(StyleStep.LAG) >= 2.0F) {
-            int before = data.getStyleCount();
-            dummy.setHealth(1.0F);
-            dummy.invulnerableTime = 0;
-            DivergentFist.Impact impact = DivergentFist.strike(player, dummy, StyleStep.LAG, 1.0F);
-            helper.assertTrue(impact.killed() && !dummy.isAlive(), "the second impact did not kill a mortal dummy with 1 health");
-            helper.assertTrue(data.getStyleCount() == before + 1 || data.getStyleStep() == StyleStep.ECHO,
-                "the kill of a mortal dummy did not count toward Echo: count " + data.getStyleCount());
+        int before = data.getStyleCount();
+        dummy.setHealth(1.0F);
+        dummy.invulnerableTime = 0;
+        DivergentFist.Impact impact = DivergentFist.strike(player, dummy, StyleStep.LAG, 1.0F);
+        helper.assertTrue(impact.killed() && !dummy.isAlive(), "the second impact did not kill a mortal dummy with 1 health");
+        helper.assertTrue(data.getStyleCount() == before + 1 || data.getStyleStep() == StyleStep.ECHO,
+            "the kill of a mortal dummy did not count toward Echo: count " + data.getStyleCount());
 
-            helper.assertTrue(TrainingDummy.respawnsWaiting() >= 1, "a dead mortal dummy is not due to come back");
-            helper.assertTrue(TrainingDummy.runRespawns(server, server.getTickCount() + TrainingDummy.RESPAWN_TICKS - 1L) == 0,
-                "the mortal dummy came back a tick early");
-            helper.assertTrue(TrainingDummy.runRespawns(server, server.getTickCount() + (long) TrainingDummy.RESPAWN_TICKS) >= 1,
-                "the mortal dummy did not come back after its second and a half");
-            List<Husk> back = level.getEntitiesOfClass(Husk.class, around, husk -> husk.isAlive() && TrainingDummy.isMortal(husk));
-            helper.assertTrue(back.size() == 1, back.size() + " living mortal dummies stand at the place of the dead one");
-            helper.assertTrue(back.get(0).getHealth() == back.get(0).getMaxHealth() && back.get(0).position().distanceTo(feet) < 0.01,
-                "the new mortal dummy is not at full health at the old place");
-        }
+        helper.assertTrue(TrainingDummy.respawnsWaiting() >= 1, "a dead mortal dummy is not due to come back");
+        helper.assertTrue(TrainingDummy.runRespawns(server, server.getTickCount() + TrainingDummy.RESPAWN_TICKS - 1L) == 0,
+            "the mortal dummy came back a tick early");
+        helper.assertTrue(TrainingDummy.runRespawns(server, server.getTickCount() + (long) TrainingDummy.RESPAWN_TICKS) >= 1,
+            "the mortal dummy did not come back after its second and a half");
+        List<Husk> back = level.getEntitiesOfClass(Husk.class, around, husk -> husk.isAlive() && TrainingDummy.isMortal(husk));
+        helper.assertTrue(back.size() == 1, back.size() + " living mortal dummies stand at the place of the dead one");
+        helper.assertTrue(back.get(0).getHealth() == back.get(0).getMaxHealth() && back.get(0).position().distanceTo(feet) < 0.01,
+            "the new mortal dummy is not at full health at the old place");
 
         TrainingDummy.removeNear(level, feet, 4.0);
         helper.assertTrue(level.getEntitiesOfClass(Husk.class, around, TrainingDummy::isDummy).stream().noneMatch(Husk::isAlive),
@@ -590,14 +566,12 @@ public final class TechniqueGameTests {
      * author's word) brings its own target dummy. The mod is not compiled against,
      * so the test finds the dummy's entity type by the mod's namespace. It proves that the mod
      * loads next to Epic Fight on a server and that a second impact counts as landed on its
-     * dummy, which shows damage instead of dying. Without the mod there is nothing to test.
+     * dummy, which shows damage instead of dying. The build brings the mod along
+     * ({@code build.gradle.kts}), so a run without it fails here.
      */
     @GameTest(template = "empty")
     public static void theSecondImpactLandsOnTheTargetDummyOfTheDevMod(GameTestHelper helper) {
-        if (!ModList.get().isLoaded("dummmmmmy")) {
-            helper.succeed();
-            return;
-        }
+        helper.assertTrue(ModList.get().isLoaded("dummmmmmy"), "the mod with the target dummy is not in this run, so this test proves nothing");
         LivingEntity dummy = null;
         for (ResourceLocation id : BuiltInRegistries.ENTITY_TYPE.keySet()) {
             if (id.getNamespace().equals("dummmmmmy") && dummy == null) {
@@ -619,10 +593,8 @@ public final class TechniqueGameTests {
         data.awaken();
         data.setStyleStep(StyleStep.LAG);
         DivergentFist.Impact impact = DivergentFist.strike(player, dummy, StyleStep.LAG, 1.0F);
-        if (fullImpact(StyleStep.LAG) > 0.0F) {
-            helper.assertTrue(impact.landed() && impact.damage() > 0.0F,
-                "a second impact on the mod's target dummy did not count as landed: damage " + impact.damage());
-        }
+        helper.assertTrue(impact.landed() && impact.damage() > 0.0F,
+            "a second impact on the mod's target dummy did not count as landed: damage " + impact.damage());
         helper.assertTrue(dummy.isAlive(), "the second impact killed the mod's target dummy");
 
         dummy.discard();
@@ -649,9 +621,9 @@ public final class TechniqueGameTests {
         data.setCursedEnergy(ce.capacity());
         data.setFocus(1.0F);
 
-        float price = StyleLadderRules.share(StyleStep.ECHO, tuning.ladder());
+        // Two impacts to a full Focus, as the game ships: half of it for one punch.
+        float left = 0.5F;
         float added = FocusCharge.spendOnHit(player, zombie, ItemStack.EMPTY);
-        float left = price >= 1.0F ? 0.0F : 1.0F - price;
         helper.assertTrue(Math.abs(data.getFocus() - left) < 0.001F,
             "after one punch at Echo the Focus is " + data.getFocus() + ", expected " + left);
         helper.assertTrue(added == 0.0F,
@@ -691,12 +663,6 @@ public final class TechniqueGameTests {
         data.awaken();
         data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
         int goal = StyleLadderRules.goal(StyleStep.LAG, ladder, 0);
-        if (!(fullImpact(StyleStep.LAG) >= 2.0F)) {
-            // An edited config in which the second impact cannot kill a mob with 1 health: nothing to show.
-            data.reset();
-            helper.succeed();
-            return;
-        }
 
         // A kill of a mob that never attacked: no real fight, nothing counted.
         Zombie bystander = helper.spawn(EntityType.ZOMBIE, middle);
@@ -938,12 +904,6 @@ public final class TechniqueGameTests {
         data.awaken();
         StyleLadder.set(player, StyleStep.RHYTHM);
         data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
-        if (!(DivergentFistRules.impactDamage(StyleStep.RHYTHM, 1.0F, 1.0F, SorceryConfig.divergentTuning()) >= 2.0F)) {
-            // An edited config in which the second impact cannot kill a mob with 1 health: nothing to show.
-            data.reset();
-            helper.succeed();
-            return;
-        }
         data.setStyleCount(StyleLadderRules.goal(StyleStep.RHYTHM, ladder, 0) - 1);
         int before = data.getStyleCount();
 
@@ -999,15 +959,15 @@ public final class TechniqueGameTests {
 
         data.awaken();
         int minutes = StyleLadderRules.combatMinutesGoal(StyleStep.LAG, ladder);
-        if (minutes <= 0) {
-            // An edited config with the second way switched off: the gate stays shut whatever the clock says.
-            data.setStyleCombatTicks(StyleStep.LAG, 100000 * 60 * 20);
-            helper.assertTrue(!StyleLadder.checkGate(player), "the second way opened a step although it is switched off");
-            data.reset();
-            helper.succeed();
-            return;
-        }
+        helper.assertTrue(minutes == 60, "the second way asks for " + minutes + " minutes of real combat, not for the hour the game ships with");
         int ticks = minutes * 60 * 20;
+
+        // Switched off, the second way opens nothing, whatever the clock says.
+        data.setStyleCombatTicks(StyleStep.LAG, ticks);
+        SorceryConfig.DIVERGENT.combatMinutes.set(0);
+        boolean opened = StyleLadder.checkGate(player);
+        SorceryConfig.DIVERGENT.combatMinutes.set(minutes);
+        helper.assertTrue(!opened && data.getStyleStep() == StyleStep.LAG, "the second way opened a step although it is switched off");
 
         // Minutes fought at another step do not count for this one.
         data.setStyleCombatTicks(StyleStep.ECHO, ticks);
@@ -1058,10 +1018,8 @@ public final class TechniqueGameTests {
 
         float healthBefore = zombie.getHealth();
         DivergentFist.Impact impact = DivergentFist.strike(player, zombie, StyleStep.LAG, 1.0F);
-        if (fullImpact(StyleStep.LAG) > 0.0F) {
-            helper.assertTrue(impact.landed() && zombie.getHealth() < healthBefore,
-                "the second impact took no health, so this test proves nothing");
-        }
+        helper.assertTrue(impact.landed() && zombie.getHealth() < healthBefore,
+            "the second impact took no health, so this test proves nothing");
         helper.assertTrue(data.getCursedEnergy() == 10.0F,
             "the second impact changed the cursed energy from 10 to " + data.getCursedEnergy());
 
@@ -1152,27 +1110,25 @@ public final class TechniqueGameTests {
      * two entities with the same id are equal, so a map keyed by the player hands the new
      * player the dead one's entry. The game's respawn is not played here. A second stand-in
      * player gets the first one's id, which is what the respawn does; the test first shows the
-     * trap, then that {@code forgetAfterDeath} with the dead player closes it.
+     * trap, then that the event of a respawn closes it. As in the game the new player still has an
+     * id of its own while that event runs.
      */
     @GameTest(template = "empty")
     public static void aDeathForgetsTheSecondImpactOnItsWay(GameTestHelper helper) {
         ServerPlayer dead = TestPlayers.standIn(helper, "sorcery-impact-death-test");
         ServerPlayer respawned = TestPlayers.standIn(helper, "sorcery-impact-respawn-test");
         SorceryData data = SorceryPlayers.get(dead);
-        SorceryData respawnedData = SorceryPlayers.get(respawned);
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
         data.awaken();
         data.setStyleStep(StyleStep.LAG);
         data.setCursedEnergy(SorceryConfig.ceTuning().capacity());
-        respawnedData.awaken();
 
         data.setFocus(1.0F);
         FocusCharge.spendOnHit(dead, zombie, ItemStack.EMPTY);
         DivergentFist.landed(dead, zombie, 3.0F);
         helper.assertTrue(DivergentFist.waiting(dead) == 1, "a full-Focus fist hit at Lag scheduled no second impact");
         float healthBefore = zombie.getHealth();
-        float respawnedFocusBefore = respawnedData.getFocus();
 
         int ownId = respawned.getId();
         respawned.setId(dead.getId());
@@ -1180,13 +1136,16 @@ public final class TechniqueGameTests {
             helper.assertTrue(DivergentFist.waiting(respawned) == 1,
                 "a player with the dead player's id is not handed its waiting impact: the trap this test is about has changed");
 
-            DivergentFist.forgetAfterDeath(dead);
+            respawned.setId(ownId);
+            NeoForge.EVENT_BUS.post(new PlayerEvent.Clone(respawned, dead, true));
+            respawned.setId(dead.getId());
             helper.assertTrue(DivergentFist.waiting(respawned) == 0, "a second impact is still waiting for the respawned player");
             long due = helper.getLevel().getGameTime() + DivergentFistRules.delayTicks(tuning);
             helper.assertTrue(DivergentFist.runDue(respawned, due) == 0, "a second impact fell due for the respawned player");
             helper.assertTrue(zombie.getHealth() == healthBefore, "a second impact hit the zombie after the player's death");
-            helper.assertTrue(respawnedData.getFocus() == respawnedFocusBefore,
-                "the respawned player got Focus from the dead player's punch: " + respawnedData.getFocus());
+            // Asked anew: the respawn hands the new player a data object of its own.
+            float focus = SorceryPlayers.get(respawned).getFocus();
+            helper.assertTrue(focus == 0.0F, "the respawned player got Focus from the dead player's punch: " + focus);
         } finally {
             // The stand-in players are shared by the server's tests; this one gets its own id back.
             respawned.setId(ownId);
@@ -1194,7 +1153,7 @@ public final class TechniqueGameTests {
 
         zombie.discard();
         data.reset();
-        respawnedData.reset();
+        SorceryPlayers.get(respawned).reset();
         helper.succeed();
     }
 
@@ -1270,7 +1229,7 @@ public final class TechniqueGameTests {
         server.getCommands().performPrefixedCommand(operator, "sorcery energy focus 10");
         server.getCommands().performPrefixedCommand(operator, "sorcery feats grant ce_rush");
         helper.assertTrue(data.getFightingStyle() == FightingStyle.BRACED && Math.abs(data.getFocus() - 0.5F) < 0.001F,
-            "a command of the scheme of 2026-12-22 still does something");
+            "a command of the second scheme still does something");
         server.getCommands().performPrefixedCommand(operator, "sorcery set ce 99");
         server.getCommands().performPrefixedCommand(operator, "sorcery set stage control");
         server.getCommands().performPrefixedCommand(operator, "sorcery cestep unlock ce_rush");
@@ -1384,7 +1343,6 @@ public final class TechniqueGameTests {
 
             server.getCommands().performPrefixedCommand(operator, "sorcery config profile balanced");
             helper.assertTrue(SorceryConfig.BALANCE.profile() == BalanceProfile.BALANCED, "an operator could not set the profile balanced");
-            float balancedImpact = fullImpact(StyleStep.LAG);
             float balancedGain = SorceryConfig.ceTuning().gainPerDamageDealt();
             zombie.setHealth(zombie.getMaxHealth());
             DivergentFist.strike(player, zombie, StyleStep.LAG, 1.0F);
@@ -1399,20 +1357,15 @@ public final class TechniqueGameTests {
             helper.assertTrue(SorceryConfig.BALANCE.profile() == BalanceProfile.CANON, "an operator could not set the profile canon");
             helper.assertTrue(SorceryConfig.divergentTuning().profile().equals(SorceryConfig.BALANCE.profileNumbers(BalanceProfile.CANON)),
                 "the second impact does not use Canon's numbers right after the switch");
-            float canonImpact = fullImpact(StyleStep.LAG);
             zombie.setHealth(zombie.getMaxHealth());
             DivergentFist.strike(player, zombie, StyleStep.LAG, 1.0F);
             float lostInCanon = zombie.getMaxHealth() - zombie.getHealth();
 
-            // With the default numbers Canon hits harder and pays more; an edited config may not differ.
-            if (canonImpact > balancedImpact) {
-                helper.assertTrue(lostInCanon > lostInBalanced,
-                    "after the switch to Canon the impact took " + lostInCanon + " health, in Balanced " + lostInBalanced);
-            }
-            if (SorceryConfig.BALANCE.profileNumbers(BalanceProfile.CANON).ceGainOnHitDealt() != balancedGain) {
-                helper.assertTrue(SorceryConfig.ceTuning().gainPerDamageDealt() != balancedGain,
-                    "the cursed energy for a hit did not change with the profile");
-            }
+            // Canon hits harder and pays more.
+            helper.assertTrue(lostInCanon > lostInBalanced,
+                "after the switch to Canon the impact took " + lostInCanon + " health, in Balanced " + lostInBalanced);
+            helper.assertTrue(SorceryConfig.ceTuning().gainPerDamageDealt() > balancedGain,
+                "the cursed energy for a hit did not grow with the profile");
         } finally {
             SorceryConfig.BALANCE.useProfile(before);
             SorceryConfig.BALANCE.saveProfile();
