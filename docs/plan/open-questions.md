@@ -8,8 +8,6 @@ The list was picked by reading all rows on Dec 28, 2026. A default that nobody o
 
 | Question | Row |
 | --- | --- |
-| Is CE Rush (step 6.2) still wanted, now that the energy skills of [#115](https://github.com/NikKonakov/EF-Sorcery/pull/115) exist? It is not started | [steps.md, M6](steps.md#m6-ce-moves-and-the-technique-ladder) |
-| The steps 6.3 to 6.5 (Control, Mastery, Maximum) are left for a later release. Does that stay so? | [95](decisions/001-100.md) |
 | When are the three weapon styles switched on, does each weapon get a special of its own, and what does energy do in a weapon? | [383](decisions/301-400.md) |
 
 ## Answered by playing
