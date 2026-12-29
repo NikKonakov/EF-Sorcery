@@ -100,6 +100,8 @@ public final class CursedRunGameTests {
         for (FightingStyle style : FightingStyle.values()) {
             ServerPlayerPatch patch = runner(helper, style);
             ServerPlayer player = patch.getOriginal();
+            // The Powerhouse is the slowest in the cursed sprint too.
+            double set = (style == FightingStyle.BRACED ? SorceryConfig.ENERGY_SKILLS.cursedRunSpeedBraced : SorceryConfig.ENERGY_SKILLS.cursedRunSpeed).get();
             double plain = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
             ticks(player, 5);
             boolean notWithoutTheKey = !CursedRun.isRunning(player);
@@ -133,9 +135,9 @@ public final class CursedRunGameTests {
             boolean restsNow = !CursedRun.isRunning(player);
             ticks(player, 1);
             boolean rested = CursedRun.isRunning(player);
-            if (!notWithoutTheKey || !begins || Math.abs(faster - CursedRun.timesAsFast(style)) > CLOSE || !stillRuns || Math.abs(paid - price) > 0.01F || !over
+            if (!notWithoutTheKey || !begins || Math.abs(faster - set) > CLOSE || !stillRuns || Math.abs(paid - price) > 0.01F || !over
                     || !notWithTheSamePress || !again || !goesOn || !endsWithTheRun || !restsNow || !rested) {
-                wrong.add(style.id() + ": not without the key " + notWithoutTheKey + ", begins " + begins + ", faster by " + faster + ", still runs " + stillRuns
+                wrong.add(style.id() + ": not without the key " + notWithoutTheKey + ", begins " + begins + ", faster by " + faster + " of " + set + ", still runs " + stillRuns
                     + ", paid " + paid + " of " + price + ", over at the end of its way " + over + ", not with the same press " + notWithTheSamePress + ", again " + again
                     + ", goes on without the key " + goesOn + ", ends with the run " + endsWithTheRun + ", rests " + restsNow + ", is rested " + rested);
             }

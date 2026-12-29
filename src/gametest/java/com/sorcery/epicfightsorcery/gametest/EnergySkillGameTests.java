@@ -39,7 +39,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -64,6 +64,7 @@ import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.gameasset.Animations;
@@ -81,6 +82,8 @@ public final class EnergySkillGameTests {
     private EnergySkillGameTests() {}
 
     private static final float CLOSE = 0.01F;
+    /** The one case of its test in which he does get borrowed time. */
+    private static final String GIVES_TIME = "the blow of one who lives, with a full bar";
 
     private static float energy(ServerPlayer player) {
         return SorceryPlayers.get(player).getCursedEnergy();
@@ -284,34 +287,39 @@ public final class EnergySkillGameTests {
         });
     }
 
-    /** Less than a second of time in the bar, nobody alive behind the blow, a fall, a shot, an explosion, a Human: the blow kills as ever and nothing runs down. */
+    /** Less than a second of time in the bar, nobody alive behind the blow, a fall, a shot, an explosion, a Human: the blow kills as ever and nothing runs down. The blow of one who lives, with a full bar, does give him time. */
     @GameTest(template = "empty")
     public static void onlyABlowOfSomebodyAliveGivesTime(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
-        Mob gone = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 2.4);
-        gone.setHealth(0.0F);
-        record Case(String what, float bar, boolean human, Function<ServerPlayer, DamageSource> blow) {}
+        record Case(String what, float bar, boolean human, BiFunction<Mob, Mob, DamageSource> blow) {}
         for (Case one : List.of(
-                new Case("half a second of time in the bar", EnergySkill.BORROWED_TIME.price() / 2.0F, false, player -> player.damageSources().mobAttack(zombie)),
-                new Case("the one who struck is dead", 1.0F, false, player -> player.damageSources().mobAttack(gone)),
-                new Case("a fall", 1.0F, false, player -> player.damageSources().fall()),
-                new Case("a shot of his", 1.0F, false, player -> player.damageSources().mobProjectile(gone, zombie)),
-                new Case("he blew up", 1.0F, false, player -> player.damageSources().explosion(zombie, zombie)),
-                new Case("a Human", 1.0F, true, player -> player.damageSources().mobAttack(zombie)))) {
+                // Nothing speaks against this one: without it all the others could get no time for a reason of their own.
+                new Case(GIVES_TIME, 1.0F, false, (zombie, gone) -> zombie.damageSources().mobAttack(zombie)),
+                new Case("half a second of time in the bar", EnergySkill.BORROWED_TIME.price() / 2.0F, false, (zombie, gone) -> zombie.damageSources().mobAttack(zombie)),
+                new Case("the one who struck is dead", 1.0F, false, (zombie, gone) -> zombie.damageSources().mobAttack(gone)),
+                new Case("a fall", 1.0F, false, (zombie, gone) -> zombie.damageSources().fall()),
+                new Case("a shot of his", 1.0F, false, (zombie, gone) -> zombie.damageSources().mobProjectile(gone, zombie)),
+                new Case("he blew up", 1.0F, false, (zombie, gone) -> zombie.damageSources().explosion(zombie, zombie)),
+                new Case("a Human", 1.0F, true, (zombie, gone) -> zombie.damageSources().mobAttack(zombie)))) {
             ServerPlayerPatch patch = mortal(helper, one.bar());
             ServerPlayer player = patch.getOriginal();
+            // After him: whoever makes a fighter clears the place first.
+            Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
+            Mob gone = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 2.4);
+            gone.setHealth(0.0F);
             if (one.human()) {
                 SorceryPlayers.get(player).setPath(SorceryPath.HUMAN);
             }
             float before = energy(player);
-            if (BorrowedTime.borrows(player, one.blow().apply(player)) || BorrowedTime.debtOf(player).runs() || energy(player) != before) {
-                wrong.add(one.what() + ": he got borrowed time, energy " + before + " and then " + energy(player));
+            boolean borrowed = BorrowedTime.borrows(player, one.blow().apply(zombie, gone));
+            boolean expected = one.what().equals(GIVES_TIME);
+            if (borrowed != expected || BorrowedTime.debtOf(player).runs() != expected || energy(player) != before) {
+                wrong.add(one.what() + ": he got borrowed time " + borrowed + ", energy " + before + " and then " + energy(player));
             }
+            zombie.discard();
+            gone.discard();
             rise(patch);
         }
-        zombie.discard();
-        gone.discard();
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
@@ -502,13 +510,14 @@ public final class EnergySkillGameTests {
         DefenseGameTests.leave(patch);
     }
 
-    /** Every stun of the list lets go for a third of the bar: he stands in his own dodge, or kips up, with all his stamina, and steady. */
+    /** Every stun of the list that is long enough lets go for a third of the bar: he stands in his own dodge, or kips up, with all his stamina, and steady. */
     @GameTest(template = "empty")
     public static void theDodgeKeyBreaksEveryStun(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float price = EnergySkill.BREAK_FREE.price() * SorceryConfig.ceTuning().capacity();
-        for (AnimationAccessor<? extends StaticAnimation> stun : List.<AnimationAccessor<? extends StaticAnimation>>of(Animations.BIPED_HIT_LONG,
-                Animations.BIPED_COMMON_NEUTRALIZED, SorcerySpecials.STAGGERED, Animations.BIPED_KNOCKDOWN, SorcerySpecials.THROWN)) {
+        for (AnimationAccessor<? extends StaticAnimation> stun : List.<AnimationAccessor<? extends StaticAnimation>>of(
+                Animations.BIPED_HIT_LONG, Animations.BIPED_COMMON_NEUTRALIZED, Animations.GREATSWORD_GUARD_BREAK, Animations.BIPED_KNOCKDOWN, SorcerySpecials.THROWN,
+                SorcerySpecials.THROWN_AFTER, SorcerySpecials.STAGGERED, SorcerySpecials.STAGGERED_NEAR, SorcerySpecials.BOUNCED)) {
             for (FightingStyle style : FightingStyle.values()) {
                 ServerPlayerPatch patch = heldBy(helper, style, 1.0F, stun);
                 ServerPlayer player = patch.getOriginal();
@@ -600,7 +609,7 @@ public final class EnergySkillGameTests {
 
     /**
      * The two skills that pay by themselves are off in the game until a player can choose his skills, and so is the Redirect, which is kept
-     * as an idea: a Sorcerer has none of them, a blow that would kill him gives him no time, and a blow of his marks nobody for the wall. The five other skills he asks
+     * as an idea: a Sorcerer has none of them, a blow that would kill him gives him no time, and a blow of his marks nobody for the wall. The other skills he asks
      * for with a key are his. A tester has the three for as long as he tries them, and with test mode off he has them no more.
      */
     @GameTest(template = "empty")
@@ -797,7 +806,7 @@ public final class EnergySkillGameTests {
         helper.succeed();
     }
 
-    /** No stun, a flinch that is over at once, too little energy, a clip that is no stun of the list, in the air, a Human: nothing happens and nothing is paid. */
+    /** No stun, one in its last tick, too little energy, a clip that is no stun of the list, in the air, a Human: nothing happens and nothing is paid. */
     @GameTest(template = "empty")
     public static void whatCannotBeBrokenCostsNothing(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -806,12 +815,37 @@ public final class EnergySkillGameTests {
         refuses(helper, wrong, "the death of a heavy blow", 1.0F, SorcerySpecials.DIES_THROWN, patch -> { });
         refuses(helper, wrong, "in the air", 1.0F, Animations.BIPED_HIT_LONG, patch -> patch.getOriginal().setOnGround(false));
         refuses(helper, wrong, "a Human", 1.0F, Animations.BIPED_HIT_LONG, patch -> SorceryPlayers.get(patch.getOriginal()).setPath(SorceryPath.HUMAN));
-        refuses(helper, wrong, "nearly over", 1.0F, Animations.BIPED_HIT_LONG, patch -> {
-            for (int tick = 0; tick < 13; tick++) {
+        refuses(helper, wrong, "one tick before its end", 1.0F, Animations.BIPED_HIT_LONG, patch -> {
+            for (int tick = 0; tick < 40 && ticksLeft(patch) > 1; tick++) {
                 patch.preTick();
+            }
+            if (ticksLeft(patch) != 1 || !SpecialMoveGameTests.plays(patch, Animations.BIPED_HIT_LONG)) {
+                wrong.add("the stun was not in its last tick");
             }
         });
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static int ticksLeft(ServerPlayerPatch patch) {
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        return Math.round((playing.getAnimation().get().getTotalTime() - playing.getElapsedTime()) * 20.0F);
+    }
+
+    /** What his own game asks before it sends the key: 0.4 s of the stun must be left, so that a flinch does not eat a third of the bar. */
+    @GameTest(template = "empty")
+    public static void aStunNearlyOverIsNotWorthThePrice(GameTestHelper helper) {
+        int least = Math.round(SorceryConfig.ENERGY_SKILLS.breakFreeMinStunSeconds.get().floatValue() * 20.0F);
+        ServerPlayerPatch patch = heldBy(helper, FightingStyle.STEP_IN, 1.0F, Animations.BIPED_HIT_LONG);
+        List<Integer> breakable = new ArrayList<>();
+        List<Integer> tooShort = new ArrayList<>();
+        for (int tick = 0; tick < 40 && SpecialMoveGameTests.plays(patch, Animations.BIPED_HIT_LONG); tick++) {
+            (BreakFree.canBeBroken(patch) ? breakable : tooShort).add(ticksLeft(patch));
+            patch.preTick();
+        }
+        leave(patch);
+        helper.assertTrue(!breakable.isEmpty() && breakable.getLast() == least && !tooShort.isEmpty() && tooShort.getFirst() == least - 1,
+            "at least " + least + " ticks must be left; he can break it with " + breakable + " left and not with " + tooShort);
         helper.succeed();
     }
 
