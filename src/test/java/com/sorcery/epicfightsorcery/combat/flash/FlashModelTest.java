@@ -93,6 +93,7 @@ class FlashModelTest {
     @Test
     void aSpecialIsWorthTwoHitsAndATimedHitThree() {
         float hit = FlashModel.gain(Feed.HIT, false, false, false, T);
+        assertEquals(1.0F / 12.0F, hit, CLOSE, "twelve different hits fill it");
         assertEquals(2 * hit, FlashModel.gain(Feed.SPECIAL, false, false, false, T), CLOSE);
         assertEquals(3 * hit, FlashModel.gain(Feed.TIMED_HIT, false, false, false, T), CLOSE);
         assertEquals(2 * hit, FlashModel.gain(Feed.DEFENCE, false, false, false, T), CLOSE);
@@ -106,7 +107,7 @@ class FlashModelTest {
 
     @Test
     void aParryIsNeverTheSameAgain() {
-        assertEquals(FlashModel.gain(Feed.DEFENCE, false, false, false, T), FlashModel.gain(Feed.DEFENCE, true, false, false, T), CLOSE);
+        assertEquals(2.0F / 12.0F, FlashModel.gain(Feed.DEFENCE, true, false, false, T), CLOSE, "whole, and no third of it as for the same blow again");
     }
 
     @Test
@@ -260,5 +261,12 @@ class FlashModelTest {
         assertEquals(0.48F, FlashModel.clipStands(0.45F, 0.50F, 0.48F));
         assertEquals(0.48F, FlashModel.clipStands(0.48F, 0.53F, 0.48F));
         assertEquals(0.60F, FlashModel.clipStands(0.60F, 0.65F, 0.48F), "a tap that came late");
+    }
+
+    /** The last bolts are whole when the gauge is, and small again only at the thirds below it. */
+    @Test
+    void nothingIsMoreThanFull() {
+        assertEquals(1.0F, FlashModel.withinStage(1.4F), 0.0F);
+        assertEquals(0.0F, FlashModel.withinStage(Float.NaN), 0.0F, "a broken value shows nothing");
     }
 }

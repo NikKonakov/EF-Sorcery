@@ -102,4 +102,16 @@ class ZoneModelTest {
         assertEquals(0.5F, ZoneModel.left(left - 110, whole), CLOSE);
         assertEquals(100, ZoneModel.whole(100, 60), "a Zone that only got shorter keeps its measure");
     }
+
+    /** The share of the config: half of it is half as long, twice as much twice as long. */
+    @Test
+    void theSleepIsTheShareOfTheZoneThatIsSet() {
+        assertEquals(100, ZoneModel.sleepTicks(200, sleeping(0.5F)));
+        assertEquals(400, ZoneModel.sleepTicks(200, sleeping(2.0F)));
+        assertEquals(0, ZoneModel.sleepTicks(200, sleeping(0.0F)), "0 switches the sleep off");
+    }
+
+    private static ZoneTuning sleeping(float share) {
+        return new ZoneTuning(7.0F, 10.0F, 14.0F, 0.5F, 1.0F, 4, 1.2F, 1.0F, share);
+    }
 }

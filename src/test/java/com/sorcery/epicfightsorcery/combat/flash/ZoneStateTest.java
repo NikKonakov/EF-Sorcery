@@ -170,6 +170,7 @@ class ZoneStateTest {
         int left = zone.ticksLeft();
         for (int tick = 0; tick < 10; tick++) {
             assertEquals(10 - tick, zone.standsTicks());
+            assertEquals(10 - tick + left, zone.ticksUntilItEnds());
             assertEquals(Turn.NOTHING, zone.tick(T));
             assertEquals(left, zone.ticksLeft());
         }
@@ -233,5 +234,40 @@ class ZoneStateTest {
         coming.flashLanded(Optional.empty(), 16, T);
         coming.breaksOff(T);
         assertTrue(coming.isAtRest());
+    }
+
+    /** The fight log and the screen say "a second lost" only when one was. */
+    @Test
+    void aBlowThatTakesNothingFromItIsNotNamedAsOne() {
+        ZoneState zone = begun(Optional.empty());
+        assertTrue(zone.blowTaken(T));
+        int left = zone.ticksLeft();
+        ZoneTuning free = new ZoneTuning(7.0F, 10.0F, 14.0F, 0.5F, 1.0F, 4, 1.2F, 0.0F, 1.0F);
+        assertFalse(zone.blowTaken(free), "the setting 0: blows cost it nothing");
+        assertEquals(left, zone.ticksLeft());
+        for (int blow = 0; blow < 9; blow++) {
+            zone.blowTaken(T);
+        }
+        assertFalse(zone.blowTaken(T), "it has only its last tick, and keeps that");
+    }
+
+    /** Only with nothing to count down does the server stop asking it every tick. */
+    @Test
+    void whileSomethingRunsItIsNotAtRest() {
+        ZoneState zone = new ZoneState();
+        assertTrue(zone.isAtRest());
+        zone.flashLanded(Optional.empty(), FREEZE, T);
+        assertFalse(zone.isAtRest(), "it is coming");
+        for (int tick = 0; tick < FREEZE; tick++) {
+            zone.tick(T);
+        }
+        assertTrue(zone.isIn() && !zone.isAtRest());
+        zone.breaksOff(T);
+        zone = begun(Optional.empty());
+        zone.tick(T);
+        zone.breaksOff(T);
+        assertFalse(zone.isAtRest(), "the gauge sleeps");
+        zone.tick(T);
+        assertTrue(zone.isAtRest());
     }
 }

@@ -383,4 +383,41 @@ class FlashStateTest {
         assertEquals(0L, FlashView.of(8.0F * PIECE, 0, 160, 5L).lockedUntil());
         assertEquals(Stage.NOTHING, FlashView.NONE.stage(0L));
     }
+
+    /** A second and a half, the last tick of it included. */
+    @Test
+    void theSeriesWaitsForItsSpecialToTheLastTickOfItsTime() {
+        for (int ticks : new int[] {30, 31}) {
+            FlashState state = new FlashState();
+            state.feed(Feed.HIT, "jab", T);
+            letPass(state, ticks);
+            assertEquals(ticks == 30, state.feed(Feed.SPECIAL, "liver blow", T).chained(), ticks + " ticks later");
+        }
+    }
+
+    /** A timed hit is an ordinary attack too. */
+    @Test
+    void aTimedHitOpensTheChainAsAnyOrdinaryAttackDoes() {
+        FlashState state = new FlashState();
+        state.feed(Feed.TIMED_HIT, "jab", T);
+        assertTrue(state.feed(Feed.SPECIAL, "liver blow", T).chained());
+        assertTrue(state.feed(Feed.TIMED_HIT, "jab", T).repeated(), "and it is remembered as the blow it was");
+    }
+
+    /** What it had rested in one Zone is no start for the next. */
+    @Test
+    void everyZoneBeginsItsRestAnew() {
+        FlashState state = new FlashState();
+        int rest = Math.round(T.zoneRestSeconds() * SECOND);
+        state.zoneIs(true, false, false, Refill.BY_TIME);
+        letPass(state, rest - 1);
+        assertFalse(state.isLocked());
+        state.zoneIs(false, false, false, Refill.BY_BLOWS);
+        state.gaugeIs(FlashModel.whenTheZoneEnds());
+        state.zoneIs(true, false, false, Refill.BY_TIME);
+        letPass(state, rest - 1);
+        assertFalse(state.isLocked(), "ready after one tick: the rest of the last Zone was still counted");
+        letPass(state, 1);
+        assertTrue(state.isLocked());
+    }
 }

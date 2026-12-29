@@ -73,6 +73,7 @@ class ZoneViewTest {
         coming.flashLanded(Optional.empty(), 16, T);
         assertEquals(ZoneView.NONE, ZoneView.of(coming, NOW), "it begins when the picture moves again");
         assertFalse(ZoneView.NONE.isOn());
+        assertFalse(ZoneView.of(begun(), NOW).isEndless(), "only a tester's Zone has no end");
         assertEquals(0.0F, ZoneView.NONE.secondsLeft(NOW), 0.0F);
         assertEquals(0.0F, ZoneView.NONE.left(NOW), 0.0F);
     }

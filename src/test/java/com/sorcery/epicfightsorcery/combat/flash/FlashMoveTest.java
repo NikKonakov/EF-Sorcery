@@ -124,6 +124,7 @@ class FlashMoveTest {
     void onlyTheHookAtAShooterThrowsHimAndBreaksTheGround() {
         for (FlashMove move : FlashMove.values()) {
             assertEquals(move == FlashMove.COUNTER_SHOT, FlashStrike.breaksTheGround(move) && FlashStrike.throwsFar(move.type()), move.name());
+            assertEquals(move == FlashMove.COUNTER_SHOT || move.type() == Type.STARTER, FlashStrike.breaksTheGround(move), move.name() + ": the ground");
         }
     }
 

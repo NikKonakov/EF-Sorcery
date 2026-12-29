@@ -5,20 +5,19 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.core.config.DamageKey;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** The Black Flash itself, one rule per test, with the first values. */
 class FlashStrikeTest {
     private static final float CLOSE = 0.0001F;
     private static final StrikeTuning T = StrikeTuning.START;
-    /**
-     * One ordinary hit of each style before armor, with the start values of the balanced profile: the numbers the bars of the
-     * style window are made from ({@code progress/book/StyleStrengths}). Written here because that class needs the running config.
-     */
-    private static final Map<FightingStyle, Float> PUNCH = Map.of(
-        FightingStyle.DIVERGENT, 3.6F, FightingStyle.STEP_IN, 3.4F, FightingStyle.BRACED, 4.7F, FightingStyle.FOLDING, 3.2F);
+
+    /** One plain punch of a style before armor, with the numbers a new config file starts with. */
+    private static float punchOf(FightingStyle style) {
+        return (float) ((1.0 + DamageKey.FIST_BONUS.usual()) * DamageKey.FIST_MULTIPLIER.usual() * DamageKey.everyBlow(style).usual());
+    }
 
     @Test
     void theEnergyIsWorthFivePlainPunches() {
@@ -34,7 +33,7 @@ class FlashStrikeTest {
     @Test
     void aZombieDiesOfABlackFlashWithEveryDeliveringMoveOfEveryStyle() {
         for (FlashMove move : FlashMove.values()) {
-            float punch = PUNCH.get(move.style());
+            float punch = punchOf(move.style());
             float damage = (float) move.blow().defaultDamage() * punch + FlashStrike.extraDamage(punch, move.type(), T);
             assertTrue(damage > 20.0F, move.name() + ": a zombie has 20 health, the blow does " + damage);
         }
@@ -42,7 +41,7 @@ class FlashStrikeTest {
 
     @Test
     void finalBlowWithABlackFlashTakesAboutHalfOfAnIronGolem() {
-        float punch = PUNCH.get(FightingStyle.STEP_IN);
+        float punch = punchOf(FightingStyle.STEP_IN);
         float damage = (float) SpecialHit.FINAL_BLOW.defaultDamage() * punch + FlashStrike.extraDamage(punch, FlashMove.Type.ENDER, T);
         assertTrue(damage > 40.0F && damage < 60.0F, "an iron golem has 100 health, the blow does " + damage);
     }

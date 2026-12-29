@@ -127,6 +127,7 @@ class FirstFlashTest {
         tries = tries.with("timed hit", 1000, T);
         assertEquals(0.01F, tries.chance(T), CLOSE);
         assertEquals(400, tries.since(1400));
+        assertEquals(0, tries.since(1000), "two blows of one tick");
         assertEquals(Integer.MAX_VALUE, tries.since(200), "a test command has set the clock back");
         tries = tries.with("timed hit", 1600, T);
         assertEquals(0.0133F, tries.chance(T), CLOSE);

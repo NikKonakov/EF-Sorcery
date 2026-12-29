@@ -73,7 +73,9 @@ class FlashForesightTest {
     @Test
     void thePushOffIsPromisedForTheLongRushThatFollowsIt() {
         assertTrue(isPromised(SpecialMove.CHASE_OFF, FightingStyle.FOLDING, 60));
-        assertFalse(isPromised(SpecialMove.CHASE_OFF, FightingStyle.FOLDING, 30), "the flip and the rush take longer than the kick");
+        // 0.30 + 0.08 seconds of the kick, 0.46 in the air, 0.80 + 0.16 of the rush: 36 ticks.
+        assertTrue(isPromised(SpecialMove.CHASE_OFF, FightingStyle.FOLDING, 37));
+        assertFalse(isPromised(SpecialMove.CHASE_OFF, FightingStyle.FOLDING, 35), "the flip and the rush take longer than the kick");
         assertFalse(isPromised(SpecialMove.CHASE_OFF, FightingStyle.STEP_IN, 160), "not his move");
     }
 
