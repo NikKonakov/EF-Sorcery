@@ -23,12 +23,15 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.Silverfish;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -86,18 +89,17 @@ public final class FocusGainGameTests {
         ServerPlayer player = sorcerer(helper, "sorcery_gain_series");
         SorceryData data = SorceryPlayers.get(player);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
-        FocusGainRules.Tuning gains = SorceryConfig.ENERGY.focusGainTuning();
         List<String> wrong = new ArrayList<>();
 
         for (int number = 1; number <= 4; number++) {
-            expect(wrong, "blow " + number, blow(player, zombie, ItemStack.EMPTY), gains.blow());
+            expect(wrong, "blow " + number, blow(player, zombie, ItemStack.EMPTY), 0.06F);
         }
         if (FocusGain.isMixing(player)) {
             wrong.add("he mixes attack and defence before he has defended once");
         }
-        expect(wrong, "the parry after them", FocusGain.parried(player, zombie), gains.parry() * gains.mixed());
-        expect(wrong, "the blow after the parry", blow(player, zombie, ItemStack.EMPTY), gains.blow() * gains.mixed());
-        expect(wrong, "all six together", data.getFocus(), 4.0F * gains.blow() + (gains.parry() + gains.blow()) * gains.mixed());
+        expect(wrong, "the parry after them", FocusGain.parried(player, zombie), 0.30F);
+        expect(wrong, "the blow after the parry", blow(player, zombie, ItemStack.EMPTY), 0.12F);
+        expect(wrong, "all six together", data.getFocus(), 0.66F);
         if (!FocusGain.isMixing(player)) {
             wrong.add("he does not mix attack and defence after a blow and a parry");
         }
@@ -182,6 +184,20 @@ public final class FocusGainGameTests {
         expect(wrong, "a Human's blow on a zombie", blow(player, zombie, ItemStack.EMPTY), 0.0F);
         data.awaken();
         expect(wrong, "a Sorcerer's blow on a zombie", blow(player, zombie, ItemStack.EMPTY), gains.blow());
+
+        // No zombie: one from a spawner may come as its Cursed twin instead. The same call a monster spawner makes for the mob it creates.
+        Silverfish spawned = helper.spawn(EntityType.SILVERFISH, new BlockPos(1, 1, 1));
+        EventHooks.finalizeMobSpawn(spawned, helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(spawned.blockPosition()), MobSpawnType.SPAWNER, null);
+        boolean spawnersCount = SorceryConfig.ENERGY.focusGainSpawnerMobs.get();
+        try {
+            for (boolean set : new boolean[] {true, false}) {
+                SorceryConfig.ENERGY.focusGainSpawnerMobs.set(set);
+                expect(wrong, "a mob out of a spawner, with its setting " + set, blow(player, spawned, ItemStack.EMPTY), set ? gains.blow() : 0.0F);
+            }
+        } finally {
+            SorceryConfig.ENERGY.focusGainSpawnerMobs.set(spawnersCount);
+        }
+        spawned.discard();
 
         cow.discard();
         villager.discard();

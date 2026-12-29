@@ -146,14 +146,10 @@ public final class CeGuardGameTests {
         FocusGainRules.Tuning gains = SorceryConfig.ENERGY.focusGainTuning();
         helper.assertTrue(Math.abs(data.getFocus() - (0.5F + gains.parry() * gains.defenceOnly())) < 0.0001F && patch.getStamina() == stamina,
             "a parry cost stamina, or did not fill the Focus by its piece: Focus " + data.getFocus());
-        if (SorceryConfig.GUARD.parryStunSeconds.get() > 0.0) {
-            helper.assertTrue(TrainingDummy.isStunned(zombie), "a parried zombie does not stagger");
-        }
+        helper.assertTrue(TrainingDummy.isStunned(zombie), "a parried zombie does not stagger");
         // With the Punish to come, the push waits for it (DefenseGameTests).
-        boolean punishes = player.getData(SorceryAttachments.DEFENSE_STATE).parried().isPresent();
-        if (SorceryConfig.GUARD.parryPushBlocks.get() > 0.0 && !punishes) {
-            helper.assertTrue(zombie.getDeltaMovement().z > 0.0, "a parried zombie is not pushed away: " + zombie.getDeltaMovement());
-        }
+        helper.assertTrue(player.getData(SorceryAttachments.DEFENSE_STATE).parried().isEmpty(), "without the Punish of his style the push waits for it");
+        helper.assertTrue(zombie.getDeltaMovement().z > 0.0, "a parried zombie is not pushed away: " + zombie.getDeltaMovement());
         zombie.discard();
 
         // The same block again, one tick after its window.
@@ -173,8 +169,7 @@ public final class CeGuardGameTests {
         helper.assertTrue(Math.abs(data.getFocus() - (0.5F + gains.block() * gains.defenceOnly())) < 0.0001F,
             "after a plain block the Focus is " + data.getFocus());
         helper.assertTrue(patch.getStamina() < stamina, "a plain block cost no stamina");
-        helper.assertTrue(TrainingDummy.isStunned(second) == SorceryConfig.DIVERGENT.holdAfterBlockSeconds.get() > 0.0,
-            "after a plain block the attacker is " + (TrainingDummy.isStunned(second) ? "" : "not ") + "held");
+        helper.assertTrue(TrainingDummy.isStunned(second), "after a plain block the attacker is not held");
         helper.assertTrue(second.getDeltaMovement().horizontalDistance() == 0.0, "a plain block pushed the attacker");
 
         // Raised again at once: still a block, not a parry.
