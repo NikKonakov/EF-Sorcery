@@ -524,7 +524,7 @@ Options that are not set up, because each is the author's decision:
 |---|---|
 | `.github/workflows/build.yml` | The workflow: jobs `build`, `static-checks`, `server-start`, `client-start` |
 | `tools/ci/check_repo.py` | The 16 rules. One function per rule, named `check_<rule>` |
-| `tools/ci/test_check_repo.py` | 52 tests that break a small fake mod once per rule and expect the rule to notice |
+| `tools/ci/test_check_repo.py` | 66 tests that break a small fake mod, at least once per rule, and expect the rule to notice |
 | `tools/ci/test_summary.py` | Writes the unit test table on the Summary page |
 | `tools/ci/check_server_log.py` | Reads the server log: at least one GameTest ran, names each failed GameTest, no error about the mod |
 | `tools/ci/test_check_server_log.py` | 7 tests of that reader, on log lines copied from real runs |
@@ -532,7 +532,7 @@ Options that are not set up, because each is the author's decision:
 
 **Limits**
 
-- `static-checks` reads files; it does not run the game. It knows the usual patterns of this repository (`DeferredRegister`, `nextAccessor`, `fromNamespaceAndPath`). An id that the code builds from parts at run time is not followed. The unit tests `BookLangTest` and `DataFilesTest` cover the book's keys and the Cursed mobs' files; a run-time key that neither test lists is checked by nobody.
+- `static-checks` reads files; it does not run the game. It knows the usual patterns of this repository (`DeferredRegister`, also through a method that hands the name on, `nextAccessor` with a name in quotes or a constant ending in `_FILE`, and a whole texture name `"textures/….png"`). An id that the code builds from parts at run time is not followed. The unit tests `BookLangTest` and `DataFilesTest` cover the book's keys and the Cursed mobs' files; a run-time key that neither test lists is checked by nobody.
 - `server-start` uses NeoForge's game test server. It needs no EULA file and stops by itself. It loads the same dev-only mods as `runServer`.
 - It has a folder of its own, `run/game-tests`, and `build.gradle.kts` turns the loader's file watcher off there (`disableConfigWatcher` in `fml.toml`). The watcher reads a config file again in another thread after each write, and a test that had just written a setting could find the one from before: one red run on Dec 27, in a commit that changed no setting.
 - A check proves that something is not broken in a known way. It does not prove that a feature works.

@@ -273,6 +273,8 @@ class Repo:
         Reads the usual NeoForge pattern, one registry per field:
             REGISTRY = DeferredRegister.createItems(MOD_ID);
             REGISTRY.register("cursed_relic", ...);
+        or a method of the same file that hands its name on, as SorcerySounds has it:
+            sound("hit.quick_light");  ...  return REGISTRY.register(name, ...);
         """
         kinds = {}
         declaration = re.compile(
@@ -280,7 +282,10 @@ class Repo:
         for java in self.java:
             for field, call, registry in declaration.findall(java.code_with_strings):
                 kind = {"createItems": "item", "createBlocks": "block"}.get(call, registry.lower())
-                use = re.compile(r"\b%s\s*\.\s*register\w*\s*\(\s*\"(%s)\"" % (re.escape(field), ID_PATH))
+                calls = [r"%s\s*\.\s*register\w*" % re.escape(field)]
+                calls += [helper for helper, name in re.findall(r"\b(\w+)\s*\(\s*(?:final\s+)?String\s+(\w+)[^()]*\)\s*\{", java.code)
+                          if re.search(r"\b%s\s*\.\s*register\w*\s*\(\s*%s\b" % (re.escape(field), name), java.code)]
+                use = re.compile(r"\b(?:%s)\s*\(\s*\"(%s)\"" % ("|".join(calls), ID_PATH))
                 for name in use.findall(java.code_with_strings):
                     kinds.setdefault(kind, {})[name] = (java.path, java.line_of('"%s"' % name))
         return kinds
@@ -353,7 +358,7 @@ def check_file_names(repo, report):
 
 
 def check_lang(repo, report):
-    """Every text key the code or a registered item or mob needs is in en_us.json.
+    """Every text key the code or a registered item, mob or effect needs is in en_us.json.
 
     A missing key does not break anything; the player just sees
     "item.epicfight_sorcery.cursed_relic" instead of a name.
@@ -377,7 +382,7 @@ def check_lang(repo, report):
             elif key_start.fullmatch(value) and not any(k.startswith(value) for k in lang):
                 report.error(java.path, 'no key in en_us.json starts with "%s"' % value, line)
 
-    for kind, prefix in (("item", "item"), ("block", "block"), ("entity_type", "entity")):
+    for kind, prefix in (("item", "item"), ("block", "block"), ("entity_type", "entity"), ("mob_effect", "effect")):
         for name, (path, line) in sorted(repo.registered().get(kind, {}).items()):
             key = "%s.%s.%s" % (prefix, repo.mod_id, name)
             if key not in lang:
@@ -442,10 +447,11 @@ def check_textures(repo, report):
         elif f.endswith(".png") and png_size(repo.root / f) is None:
             report.error(f, "is not a PNG image")
 
-    in_code = re.compile(r"fromNamespaceAndPath\s*\(\s*(?:[\w.]*MOD_?ID|\"%s\")\s*,\s*\"(textures/[^\"]+)\"" % re.escape(repo.mod_id))
+    # A whole file name is ours however it is handed on, unless the call before it gives it to the game or to another mod.
+    in_code = re.compile(r"(withDefaultNamespace\s*\(\s*|fromNamespaceAndPath\s*\(\s*\"(?!%s\")[^\"]*\"\s*,\s*)?\"(textures/[^\"]+\.png)\"" % re.escape(repo.mod_id))
     for java in repo.java:
-        for texture in in_code.findall(java.code_with_strings):
-            if not repo.asset(texture):
+        for not_ours, texture in in_code.findall(java.code_with_strings):
+            if not not_ours and not repo.asset(texture):
                 report.error(java.path, 'uses the texture "%s", which does not exist' % texture, java.line_of(texture))
 
 
@@ -454,10 +460,16 @@ def check_animations(repo, report):
 
     Epic Fight loads clips when the game starts, after the build. A clip that
     is missing or has an unsorted "time" list plays wrong or not at all.
+
+    A name in quotes and a constant ending in _FILE are files of ours. A constant ending in _ID is
+    Epic Fight's own clip under a new name, and a name built from parts is read by the game only.
     """
     folder = "animmodels/animations/"
     for java in repo.java:
-        for clip in re.findall(r"nextAccessor\s*\(\s*\"([^\"]+)\"", java.code_with_strings):
+        files = dict(re.findall(r"\b(\w+_FILE)\s*=\s*\"([^\"]+)\"", java.code_with_strings))
+        clips = re.findall(r"nextAccessor\s*\(\s*\"([^\"]+)\"", java.code_with_strings)
+        clips += [files[name] for name in re.findall(r"nextAccessor\s*\(\s*(\w+)\s*,", java.code) if name in files]
+        for clip in clips:
             if not repo.asset(folder + clip + ".json"):
                 report.error(java.path, 'registers the clip "%s", but assets/%s/%s%s.json does not exist'
                              % (clip, repo.mod_id, folder, clip), java.line_of('"%s"' % clip))
