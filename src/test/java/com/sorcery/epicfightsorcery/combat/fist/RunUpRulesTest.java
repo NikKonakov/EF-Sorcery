@@ -174,4 +174,41 @@ class RunUpRulesTest {
         assertEquals(0.095F, RunUpRules.onTheFoot(0.10F, 0.35F, 0.51F, 0.35F, 0.1F), 1.0E-4F);
         assertEquals(0.0F, RunUpRules.onTheFoot(0.35F, 0.35F, 0.0F, 0.35F, 1.0F), 1.0E-4F, "with nobody's room he ends where he began, and not behind it");
     }
+
+    /** With little room he slows down in the middle, but he keeps walking there: never slower than 1.3 blocks a second, and never back. */
+    @Test
+    void withLittleRoomHeIsSlowInTheMiddleAndNeverGoesBack() {
+        for (float speed : new float[] {SPRINT, 10.0F}) {
+            float even = 1.6F;
+            float seconds = 0.6F;
+            assertEquals(1.3F, RunUpRules.next(speed, even * seconds, seconds, seconds / 2.0F).speed(), 0.001F, "half way, from " + speed);
+        }
+    }
+
+    /** The last piece may be longer than the time that is left: he stands at the enemy and not in him. */
+    @Test
+    void aPieceLongerThanTheTimeLeftEndsAtTheEnemy() {
+        RunUpRules.Step last = RunUpRules.next(SPRINT, 0.2F, 0.03F, TICK);
+        assertEquals(0.2F, last.blocks(), 0.0001F);
+        assertEquals(RunUpRules.HITS_WITH, last.speed(), 0.0001F);
+        assertEquals(new RunUpRules.Step(0.2F, 4.0F), RunUpRules.next(4.0F, 0.2F, 0.0F, TICK), "no time is left: what is missing at once, at the speed he has");
+        assertEquals(new RunUpRules.Step(0.2F, 4.0F), RunUpRules.quickens(4.0F, 0.2F, 0.0F, TICK), "and the same with long strides");
+    }
+
+    /** Floor and air together are the room, however fast he comes and however little it is. */
+    @Test
+    void theRunOnTheFloorAndTheFlightAreTheRoomTogether() {
+        for (float speed : new float[] {2.0F, SPRINT, 9.0F}) {
+            for (float room : new float[] {0.15F, 0.8F, 2.0F}) {
+                float floor = 0.3F;
+                float air = 0.4F;
+                if (speed == 2.0F && room == 2.0F) {
+                    continue; // further than he gets from so slow a start
+                }
+                RunUpRules.Step takesOff = RunUpRules.leaps(speed, room, floor, air, floor);
+                assertEquals(room, takesOff.blocks() + takesOff.speed() * air, 0.001F, speed + " blocks a second, " + room + " blocks");
+            }
+        }
+        assertEquals(3.0F, RunUpRules.leaps(3.0F, 0.5F, 0.0F, 0.0F, TICK).speed(), 0.0001F, "in the air with no time left the speed stays");
+    }
 }

@@ -190,4 +190,39 @@ class BlowPauseRulesTest {
         }
         assertEquals(0.0F, rules.letsGo(0.470F));
     }
+
+    /**
+     * The clock adds up ticks, and the sum may be a hair short of the moment it stands for. That hair must not cost him another tick: not at the
+     * moment he is free, and not at the one in which the pause or the endlag is over.
+     */
+    @Test
+    void aHairOfRoundingCostsNoTick() {
+        float hair = 0.00001F;
+        BlowPauseRules air = airHit(0.5F);
+        float free = air.free();
+        float goesOn = air.stands() + air.seconds() / BlowPauseRules.SLOWER;
+        assertTrue(air.isStandingFree(free - hair));
+        assertTrue(air.hasBegun(free - hair));
+        assertTrue(air.holdsTheLegs(free - hair));
+        for (float moment : new float[] {goesOn - hair, goesOn}) {
+            assertTrue(air.isOver(moment));
+            assertFalse(air.isStanding(moment));
+            assertFalse(air.holdsTheLegs(moment));
+        }
+        float early = goesOn - 10.0F * hair;
+        assertTrue(air.isStanding(early) && air.holdsTheLegs(early) && !air.isOver(early));
+        float endlagOver = 0.44F + 0.5F / BlowPauseRules.SLOWER;
+        assertFalse(BlowPauseRules.isInEndlag(endlagOver - hair, 0.44F, 0.5F));
+        assertTrue(BlowPauseRules.isInEndlag(endlagOver - 10.0F * hair, 0.44F, 0.5F));
+    }
+
+    /** The clock stops at the pose when a tick would carry it to or past it, and never when the clip has no pause. */
+    @Test
+    void theClockStopsAtThePoseItReaches() {
+        BlowPauseRules hit = punch(0.5F);
+        assertEquals(hit.stands(), hit.tick(0.22F, 0.27F, false));
+        assertEquals(hit.stands(), hit.tick(0.21F, hit.stands(), false));
+        assertEquals(0.25F, hit.tick(0.20F, 0.25F, false));
+        assertEquals(0.27F, punch(0.0F).tick(0.22F, 0.27F, false), "a pause of no length");
+    }
 }

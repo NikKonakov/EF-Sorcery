@@ -24,8 +24,8 @@ class RunAimRulesTest {
     /** Ninety degrees are forty-five to each side. */
     @Test
     void onlyWhoIsInFrontIsAimedAt() {
-        assertTrue(RunAimRules.isInFront(44.0F, CONE));
-        assertTrue(RunAimRules.isInFront(-44.0F, CONE));
+        assertTrue(RunAimRules.isInFront(45.0F, CONE), "the edge belongs to it");
+        assertTrue(RunAimRules.isInFront(-45.0F, CONE));
         assertFalse(RunAimRules.isInFront(46.0F, CONE));
         assertFalse(RunAimRules.isInFront(-46.0F, CONE));
         assertFalse(RunAimRules.isInFront(0.0F, 0.0), "the setting 0 turns it off");

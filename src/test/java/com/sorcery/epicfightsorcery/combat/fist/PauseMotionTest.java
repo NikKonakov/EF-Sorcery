@@ -123,4 +123,23 @@ class PauseMotionTest {
         assertEquals(FightingStyle.DIVERGENT, PauseMotion.styleOf("biped/combat/divergent_fist_b_series_1"));
         assertEquals(FightingStyle.DIVERGENT, PauseMotion.styleOf("a_new_name"));
     }
+
+    /** The tests above allow no jump and no movement at the ends. This one asks for the movement: a man who stands like a picture is what the pause is not. */
+    @Test
+    void everyPartOfHimMovesInThePause() {
+        for (FightingStyle style : FightingStyle.values()) {
+            PauseMotion motion = PauseMotion.of(style);
+            float foot = 0.0F;
+            float lean = 0.0F;
+            for (float stood = 0.0F; stood < BlowPauseRules.LONGEST; stood += PICTURE) {
+                foot = Math.max(foot, motion.foot(stood));
+                lean = Math.max(lean, motion.lean(stood));
+            }
+            assertTrue(foot > 0.9F && foot <= 1.0001F, style + " lifts a foot for the small step: " + foot);
+            assertTrue(lean > 0.5F, style + " leans on into the blow by " + lean);
+            assertTrue(motion.step(PAUSE + 0.1F) > 0.05F, style + " steps");
+            assertTrue(motion.freeArm(PAUSE + 0.2F) > motion.struckArm(PAUSE + 0.2F), style + " takes the free arm back first");
+            assertTrue(motion.struckArm(PAUSE + 0.2F) > 0.0F, style + " and the fist only a little");
+        }
+    }
 }

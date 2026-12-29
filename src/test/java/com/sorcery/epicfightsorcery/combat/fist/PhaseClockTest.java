@@ -368,4 +368,65 @@ class PhaseClockTest {
         // With no way back he would be free in the pose, and a miss would punish nobody.
         assertThrows(IllegalArgumentException.class, () -> new Moments(BLENDS, 0.1F, 0.2F, 0.3F, 0.5F, 0.5F));
     }
+
+    /** A clip that may be loaded in no picture but its first: then the whole wind-up is slowed down, and it still lasts as long as the config says. */
+    @Test
+    void aWindUpWithoutALoadedPictureStillHasItsSeconds() {
+        Moments drawn = new Moments(RUNS, 0.040F, 0.200F, 0.500F, 0.650F, 0.800F);
+        PhaseClock clock = new PhaseClock(drawn, new Lengths(0.90F, 0.50F, 0.40F, 0.60F, 1.10F), BlowOutcome.HIT, PAUSE);
+        assertEquals(0.90F, clock.secondsUntil(0.200F), 0.001F);
+    }
+
+    /** What is left of the clip when he is free again plays as it is drawn, however slow the way back before it was. */
+    @Test
+    void theRestOfTheClipRunsAtItsOwnSpeed() {
+        for (Clip clip : CLIPS) {
+            PhaseClock missed = new PhaseClock(clip.drawn, PROPOSED, BlowOutcome.MISSED, PAUSE);
+            assertEquals(clip.length - clip.drawn.next(), missed.secondsBetween(clip.drawn.next(), clip.length), 0.001F, clip.name);
+            assertEquals(1.0F, missed.speed(clip.drawn.next(), TICK), 0.001F, clip.name);
+        }
+    }
+
+    /** Whoever staggers on needs the whole endlag for it, neither stands nor is held in a pose, and is back on his feet when the endlag is over. */
+    @Test
+    void theStaggerLastsAsLongAsTheEndlag() {
+        Moments stagger = new Moments(Start.AT_ONCE, 0.0F, 0.0F, 0.200F, 0.880F, 0.900F, true);
+        PhaseClock clock = new PhaseClock(stagger, new Lengths(0.0F, 0.2F, 0.3F, 0.6F, 1.6F), BlowOutcome.MISSED, PAUSE);
+        assertEquals(1.6F, clock.endlag(), 0.001F);
+        assertEquals(1.6F, clock.secondsBetween(0.200F, 0.900F), 0.001F);
+        assertEquals(0.0F, clock.standSeconds());
+        assertEquals(0.0F, clock.heldFor());
+        assertEquals(0.7F, clock.after(BlowOutcome.BLOCKED).endlag(), 0.001F, "never faster than it is drawn");
+        assertTrue(clock.after(BlowOutcome.HIT).standSeconds() >= PhaseClock.SHORTEST_POSE, "after a hit he stands like everybody");
+    }
+
+    /** A short impact creeps by a tenth of itself, so what is drawn after the contact is as slow as in a long one. */
+    @Test
+    void aShortImpactCreepsByATenthOfItself() {
+        PhaseClock light = new PhaseClock(HEAVY, HEAVY_LENGTHS, BlowOutcome.HIT, PAUSE).withImpact(0.20F);
+        assertEquals(HEAVY.closes() + 0.020F, light.goesOnAt(), 0.0005F);
+        assertEquals(0.20F, light.secondsBetween(HEAVY.closes(), light.goesOnAt()), 0.001F);
+    }
+
+    /** The pose lies between the way to it and the way back. It belongs to the seconds that begin with it, not to those that end there. */
+    @Test
+    void thePoseCountsFromTheMomentHeStands() {
+        PhaseClock clock = new PhaseClock(HEAVY, HEAVY_LENGTHS, BlowOutcome.HIT, PAUSE);
+        float back = HEAVY.next() - HEAVY.stands();
+        assertEquals(HEAVY.stands() - HEAVY.closes(), clock.secondsBetween(HEAVY.closes(), HEAVY.stands()), 0.001F);
+        assertEquals(clock.standSeconds() + back, clock.secondsBetween(HEAVY.stands(), HEAVY.next()), 0.001F);
+        assertEquals(back / 2.0F, clock.secondsBetween(HEAVY.stands() + back / 2.0F, HEAVY.next()), 0.001F);
+    }
+
+    /** Until the attack is over the clip answers for itself, and nothing that comes "so long after the attack" has come yet. */
+    @Test
+    void duringTheAttackNothingAfterItHasBegun() {
+        PhaseClock clock = new PhaseClock(HEAVY, HEAVY_LENGTHS, BlowOutcome.HIT, PAUSE);
+        float during = HEAVY.closes() - 0.05F;
+        assertEquals(during, clock.askedAt(during, HEAVY.next()));
+        assertFalse(clock.isPast(during, 0.0F));
+        assertTrue(clock.isPast(HEAVY.closes(), 0.0F));
+        float after = (HEAVY.stands() - HEAVY.closes()) / 2.0F;
+        assertTrue(clock.isPast(HEAVY.closes() + after, after), "to the moment, whatever the clock's sum is rounded to");
+    }
 }
