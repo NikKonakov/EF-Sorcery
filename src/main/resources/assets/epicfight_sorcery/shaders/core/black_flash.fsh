@@ -3,13 +3,6 @@
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
 
-// From a place in the picture and its distance to a place in the world, seen from the camera.
-uniform mat4 ToWorld;
-// The boxes of the two fighters, seen from the camera: what stands in them is a figure, all else is the world.
-uniform vec3 OneLow;
-uniform vec3 OneHigh;
-uniform vec3 OtherLow;
-uniform vec3 OtherHigh;
 // Where the blow has met him in the picture.
 uniform vec2 Center;
 // 0 = black figures on paper, 1 = pale figures on black, 2 and more = the grey world, one more for each new picture.
@@ -20,47 +13,37 @@ uniform float World;
 uniform float Back;
 // How strong the lines are that run toward the place of the blow.
 uniform float Lines;
+// How far the picture is torn round the place of the blow: 1 = as the blow lands, 0 = whole.
+uniform float Torn;
 
 in vec2 texCoord0;
 
 out vec4 fragColor;
 
-bool isIn(vec3 place, vec3 low, vec3 high) {
-    return all(greaterThan(place, low)) && all(lessThan(place, high));
-}
-
-// 0 = the world, 1 = the one who is struck, 2 = the one who strikes.
-int figureAt(vec2 at) {
-    float far = texture(Sampler1, at).r;
-    if (far >= 1.0) {
-        return 0;
-    }
-    vec4 place = ToWorld * vec4(vec3(at, far) * 2.0 - 1.0, 1.0);
-    vec3 here = place.xyz / place.w;
-    bool one = isIn(here, OneLow, OneHigh);
-    bool other = isIn(here, OtherLow, OtherHigh);
-    if (one && other) {
-        // The boxes reach into each other: he belongs to the nearer middle.
-        vec2 toOne = here.xz - 0.5 * (OneLow.xz + OneHigh.xz);
-        vec2 toOther = here.xz - 0.5 * (OtherLow.xz + OtherHigh.xz);
-        return dot(toOther, toOther) < dot(toOne, toOne) ? 2 : 1;
-    }
-    return other ? 2 : one ? 1 : 0;
-}
-
-bool isFigure(vec2 at) {
-    return figureAt(at) > 0;
-}
+#moj_import <epicfight_sorcery:figures.glsl>
 
 float mixed(float number) {
     return fract(sin(number * 12.9898 + floor(Look) * 78.233) * 43758.5453);
 }
 
+// Where this pixel takes its picture from. Hard pieces round the place of the blow are pushed out or in, each by its own share.
+vec2 tornFrom(vec2 at, vec2 wide) {
+    vec2 away = (at - Center) * wide;
+    float far = length(away);
+    if (Torn <= 0.0 || far > 0.5 || far < 0.001) {
+        return at;
+    }
+    float piece = floor((atan(away.y, away.x) + 3.14159) * 3.5) + 40.0 * floor(far * 9.0 + 0.5 * fract(atan(away.y, away.x) * 3.5));
+    float pushed = (fract(sin(piece * 91.7 + floor(Torn * 10.0)) * 9631.17) - 0.35) * 0.075 * Torn * (1.0 - smoothstep(0.12, 0.5, far));
+    return clamp(at - away / far * pushed / wide, vec2(0.001), vec2(0.999));
+}
+
 void main() {
     vec2 size = vec2(textureSize(Sampler0, 0));
-    vec3 color = texture(Sampler0, texCoord0).rgb;
+    vec2 from = tornFrom(texCoord0, vec2(size.x / size.y, 1.0));
+    vec3 color = texture(Sampler0, from).rgb;
     float grey = (color.r + color.g + color.b) / 3.0;
-    int who = figureAt(texCoord0);
+    int who = figureAt(from);
     bool figure = who > 0;
     vec3 shown;
     vec3 edge;
@@ -93,8 +76,8 @@ void main() {
         }
         // A bright edge round the two, as wide as a pixel of the effects.
         vec2 step = vec2(max(2.0, size.y / 300.0)) / size;
-        bool beside = isFigure(texCoord0 + vec2(step.x, 0.0)) || isFigure(texCoord0 - vec2(step.x, 0.0))
-            || isFigure(texCoord0 + vec2(0.0, step.y)) || isFigure(texCoord0 - vec2(0.0, step.y));
+        bool beside = isFigure(from + vec2(step.x, 0.0)) || isFigure(from - vec2(step.x, 0.0))
+            || isFigure(from + vec2(0.0, step.y)) || isFigure(from - vec2(0.0, step.y));
         if (beside) {
             shown = mix(edge, shown, Back);
         }

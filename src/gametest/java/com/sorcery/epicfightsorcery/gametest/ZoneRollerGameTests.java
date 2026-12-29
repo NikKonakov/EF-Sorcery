@@ -12,10 +12,15 @@ import com.sorcery.epicfightsorcery.combat.special.ZoneRollerRules;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.effects.moments.FxMoment;
+import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
+import com.sorcery.epicfightsorcery.effects.moments.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -56,6 +61,8 @@ public final class ZoneRollerGameTests {
         private final List<Double> pushedTo = new ArrayList<>();
         private double ranTo;
         private float turned;
+        /** Whom the blow has thrown beside the one the Black Flash met: their trails. Two in one tick are seen as one. */
+        private final Set<Integer> moreTrails = new HashSet<>();
 
         private Try(GameTestHelper helper) {
             super(helper, "sorcery_test_zone_roller", FightingStyle.BRACED, List.of(SorcerySpecials.ZONE_ROLLER, SorcerySpecials.ZONE_ROLLER_BLOW));
@@ -68,6 +75,10 @@ public final class ZoneRollerGameTests {
 
         @Override
         void sees(int tick) {
+            SpecialFxPayload sent = SpecialFx.lastSent();
+            if (strikesAt != NEVER && sent != null && sent.moment() == FxMoment.FLASH_THROWS && sent.blow() == 1) {
+                moreTrails.addAll(sent.targets());
+            }
             standsAt = plays(fight.patch, SorcerySpecials.ZONE_ROLLER) && standsAt == NEVER ? tick : standsAt;
             if (isIn(SorcerySpecials.ZONE_ROLLER) && time() >= ZoneRollerRules.SETS_OUT && runsAt == NEVER) {
                 runsAt = tick;
@@ -100,8 +111,8 @@ public final class ZoneRollerGameTests {
         }
 
         private void ends(String what, boolean right, List<String> wrong) {
-            ends(what, String.format(Locale.ROOT, "stands at tick %d, runs at %d, strikes at %d at %.2f blocks, kicks %s; Zone %d at the run; hurts on the way %s; pushed to %s; turned %.1f",
-                standsAt, runsAt, strikesAt, ranTo, kicks, zoneAtTheRun, hurtOnTheWay, pushedTo, turned), right, wrong);
+            ends(what, String.format(Locale.ROOT, "stands at tick %d, runs at %d, strikes at %d at %.2f blocks, kicks %s; Zone %d at the run; hurts on the way %s; pushed to %s; turned %.1f; more trails %s",
+                standsAt, runsAt, strikesAt, ranTo, kicks, zoneAtTheRun, hurtOnTheWay, pushedTo, turned, moreTrails), right, wrong);
         }
     }
 
@@ -110,7 +121,10 @@ public final class ZoneRollerGameTests {
         BlockPos.betweenClosed(start.offset(-4, 0, ahead), start.offset(4, 3, ahead)).forEach(at -> helper.getLevel().setBlockAndUpdate(at, block.defaultBlockState()));
     }
 
-    /** The whole move into one and into three: nobody is hurt on the way, all of them are ahead of him at its end, and one blow throws them. */
+    /**
+     * The whole move into one and into three: nobody is hurt on the way, all of them are ahead of him at its end, and one blow throws them. Whoever flies
+     * beside the one the Black Flash has met leaves a trail too, and a single enemy only the one trail of {@code BlackFlash}.
+     */
     @GameTest(template = "empty")
     public static void everybodyHeMeetsGoesAlongAndIsThrown(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -127,7 +141,7 @@ public final class ZoneRollerGameTests {
                 all &= one.hasHit(which) && one.fight.fell.get(which) && !one.pushedTo.isEmpty() && one.pushedTo.get(which) > one.ranTo + 0.6;
             }
             one.ends(ahead.length + " of them, the first " + ahead[0] + " blocks ahead", one.ranToTheEnd() && all && one.zoneAtThePress - one.zoneAtTheRun <= 1
-                && one.flashes == 2 && one.zoneAtTheEnd > one.zoneAtThePress && one.fight.focus() >= focus, wrong);
+                && one.flashes == 2 && one.zoneAtTheEnd > one.zoneAtThePress && one.fight.focus() >= focus && one.moreTrails.isEmpty() == (ahead.length == 1), wrong);
         }
         FormFight.done(helper, wrong);
     }

@@ -365,10 +365,10 @@ Put aside: Low Sweep. He has no stance that waits and no Rubble.
 | Delivering | 16 specials (the tables above), with the energy key and enough Focus; the Focus stays. The stances need no Focus. Also the last hit of a series with a timed tap | Built |
 | The blow | Five plain punches of damage more (times 1.5 for an ender); the picture stands 1.4 s; the enemy flies, stays or the ground cracks, by the kind of move | Built |
 | The mark | About 10 s the struck one is a third slower and hits a third softer | Built |
-| Phases | 0 the impact frame; 1 struck, the bolts go and grow; 2 the throw, and only now the rings | Next |
-| Lightning at the hit | Goes through the enemy too; part of it returns to the striker | Next |
-| Trail | Thin and black, behind the enemy at every Black Flash that throws. Where the move throws nobody: no trail, no rings, the lightning goes into the ground. Weak side: from behind the trail is hardly seen | Next |
-| Ordinary Black Flash | Black lightning out of the enemy's back, white arcs back to the striker | Next |
+| Phases | 0 the hard pictures; 1 struck, the bolts go through; 2 the rings, then the throw. That the bolts grow belongs to the finishing one | Built |
+| Lightning at the hit | Goes through the enemy too; part of it returns to the striker | Built |
+| Trail | Thin and black, behind the enemy at every Black Flash that throws. Where the move throws nobody: no trail, no rings, the lightning goes into the ground. Weak side: from behind the trail is hardly seen | Built |
+| Ordinary Black Flash | Black lightning out of the enemy's back, white arcs back to the striker | Built |
 | Throw | How far the enemy flies follows the setting | Next |
 | Impact frames | For one attack per style: Final Blow, Flying Kick, Dropkick, Headbutt | Next |
 | Finishing Black Flash | A net of bolts grows without pulsing, a breakthrough, a throw of about 20 blocks, and from the trail bolts down into the ground. Only some specials. Weak side: before the breakthrough the net nearly hides the enemy | Next |

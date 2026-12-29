@@ -13,14 +13,22 @@ import org.joml.Vector3f;
 
 /**
  * A Black Flash has landed. Three rings of black and red blocks snap open round the line of the blow and stand across it, so how
- * they are tilted shows the angle of the blow. Bolts break out of the
- * fist for as long as the two are held, some the way of the blow and some to all sides of the view; then the rings run off along the
- * line and break.
+ * they are tilted shows the angle of the blow. When the two are let go the rings run off along the line and break. The bolts are
+ * {@link FlashThrough}, or those of this class, which break out of the fist for as long as the two are held, some the way of the blow and some to
+ * all sides of the view.
  * <p>
  * The dark picture is {@link BlackFlashView}, the way the fist came {@link BlackFlashStreak}, what stays on the enemy
  * {@link BlackFlashMark}, and how it ends {@link BlackFlashEnd}: that depends on the move.
  */
 final class BlackFlashPicture implements DrawnEffect {
+
+    /**
+     * Which parts of it are drawn.
+     *
+     * @param ownBolts whether the bolts are those of this class
+     * @param ringsAt  seconds after the blow at which the rings open; below 0 = there are none
+     */
+    record Parts(boolean ownBolts, double ringsAt) {}
 
     /** @param along blocks from the blow to it, along the line; below 0 it stands on his side */
     private record Ring(double along, double radius, double thick) {}
@@ -29,8 +37,6 @@ final class BlackFlashPicture implements DrawnEffect {
     /** A blow from above: the largest ring over the ground, the smallest at it. */
     private static final Ring[] DOWN = {new Ring(-0.75, 1.35, 0.15), new Ring(-0.15, 0.98, 0.135), new Ring(0.35, 0.62, 0.115)};
     private static final double POINTS_DOWN = -0.3;
-    /** The first ring opens this many seconds after the picture begins, and its sound with it. */
-    private static final float RINGS_BEGIN = 0.0F;
     private static final double OPENS = 0.055;
     private static final double NEXT_RING_AFTER = 0.018;
     private static final double WEARS_THIN = 0.55;
@@ -56,16 +62,20 @@ final class BlackFlashPicture implements DrawnEffect {
     private final Vec3 way;
     private final Vec3 aside;
     private final Vec3 upwards;
+    private final Parts parts;
     private final double hold;
     private final boolean down;
     private final double size;
     /** Where the fighter at this computer stands when he sees himself; else null. */
     @Nullable private final Vec3 himself;
-    private final SoundMoment.Once ringsAreHeard = SoundMoment.RINGS.once(RINGS_BEGIN);
+    /** Null when there are no rings. */
+    @Nullable private final SoundMoment.Once ringsAreHeard;
     private final List<FlyingPiece> blocks = new ArrayList<>();
 
     /** @param himself his middle when the one who strikes sees himself from outside; else null */
-    BlackFlashPicture(Vec3 place, Vec3 way, float hold, @Nullable Vec3 himself) {
+    BlackFlashPicture(Vec3 place, Vec3 way, float hold, @Nullable Vec3 himself, Parts parts) {
+        this.parts = parts;
+        this.ringsAreHeard = parts.ringsAt() < 0.0 ? null : SoundMoment.RINGS.once((float) parts.ringsAt());
         this.himself = himself;
         this.place = place;
         this.way = way;
@@ -83,14 +93,16 @@ final class BlackFlashPicture implements DrawnEffect {
 
     @Override
     public boolean draw(Brush brush, float seconds, float partialTick) {
-        ringsAreHeard.drawn(seconds, () -> Minecraft.getInstance().level, place);
-        if (seconds < FLASH_LASTS) {
+        if (ringsAreHeard != null) {
+            ringsAreHeard.drawn(seconds, () -> Minecraft.getInstance().level, place);
+        }
+        if (parts.ownBolts() && seconds < FLASH_LASTS) {
             double across = (1.6 + 0.8 * seconds / FLASH_LASTS) * size;
             // From behind him it would be hidden by his own back.
             Vec3 seen = himself != null && brush.isBefore(himself, place, HIS_BODY) ? place.add(brush.besides(himself, place, BESIDE_HIM)) : place;
             brush.picture(EffectSheet.hit(FightingStyle.DIVERGENT, false, (int) (seconds / FLASH_LASTS * EffectSheet.HIT_PICTURES)), brush.nearer(seen, 0.5 * size), across, across, null, 0.0);
         }
-        if (seconds < hold) {
+        if (parts.ownBolts() && seconds < hold) {
             // Fewer and thinner toward the end.
             double fades = 1.0 - 0.75 * Math.max(0.0, seconds / hold - 0.35) / 0.65;
             double grows = Math.min(1.0, seconds / 0.10 + 0.80) * size;
@@ -101,13 +113,13 @@ final class BlackFlashPicture implements DrawnEffect {
             Lightning.overTheView(brush, place, way, Math.max(3, count + 1) + (first ? 1 : 0), 3.1 * grows, (first ? 0.155 : 0.115) * fades * size, Lightning.now(seconds, 2));
         }
         double runs = Math.max(0.0, seconds - hold) / RUNS_OFF;
-        if (runs < 1.0) {
+        if (runs < 1.0 && parts.ringsAt() >= 0.0) {
             Ring[] rings = down ? DOWN : AHEAD;
             for (int i = 0; i < rings.length; i++) {
-                ring(brush, rings[i], i, seconds, runs);
+                ring(brush, rings[i], i, (float) (seconds - parts.ringsAt()), runs);
             }
         }
-        boolean goesOn = runs < 1.0;
+        boolean goesOn = runs < 1.0; // While the two are held the rings may still have to come.
         for (FlyingPiece block : blocks) {
             if (seconds < block.seconds()) {
                 goesOn = true;
@@ -118,9 +130,9 @@ final class BlackFlashPicture implements DrawnEffect {
         return goesOn;
     }
 
-    /** @param runs 0 while the two are held, then to 1 while the ring runs off and breaks */
+    /** @param seconds since the rings open @param runs 0 while the two are held, then to 1 while the ring runs off and breaks */
     private void ring(Brush brush, Ring ring, int which, float seconds, double runs) {
-        double opens = (seconds - RINGS_BEGIN - which * NEXT_RING_AFTER) / OPENS;
+        double opens = (seconds - which * NEXT_RING_AFTER) / OPENS;
         if (opens <= 0.0) {
             return;
         }

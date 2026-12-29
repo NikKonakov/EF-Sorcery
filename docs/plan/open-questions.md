@@ -57,4 +57,5 @@ The list was picked by reading all rows on Dec 28, 2026. A default that nobody o
 | The second set of sounds plays by default now: does it stay, or does it tire in a long Zone? And its hit of a Black Flash: A (in the mod), B or C? | [442, 443](decisions/401-500.md) |
 | The sounds of the parry, the broken guard and the sprint rush | [155](decisions/101-200.md) |
 | The music of the Zone: is "Still Point" the right one of the three pieces, and is it loud enough? Should an ordinary fight get music later? Today it has none | [440](decisions/401-500.md) |
+| Black Flash through the enemy: strong enough, and still readable from behind? May the later ones in a Zone be smaller? | [446](decisions/401-500.md) |
 | Should the F7 screen get the frame of the book? | [100](decisions/001-100.md) |

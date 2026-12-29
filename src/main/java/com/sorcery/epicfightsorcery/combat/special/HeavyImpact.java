@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.combat.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.combat.rules.KillingBlow;
 import com.sorcery.epicfightsorcery.combat.rules.WhipAnimation;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -16,6 +17,7 @@ import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -227,6 +229,7 @@ public final class HeavyImpact {
                 LandingSound.tearsOff(cast, target, 0.0F);
                 KillingBlow.throwDead(patch.getOriginal(), target, struck.pushedFrom(), SorceryConfig.SPECIAL.push(struck.hit()), SorceryConfig.SPECIAL.lift(struck.hit()),
                     struck.hit().whenItKills());
+                leavesATrail(patch, cast, target);
                 continue;
             }
             if (struck.hit().leavesHimStanding()) {
@@ -242,7 +245,16 @@ public final class HeavyImpact {
                 } else {
                     SpecialEffects.throwAway(target, thrown, struck.hit(), SorceryConfig.SPECIAL.push(struck.hit()), struck.pushedFrom(), false);
                 }
+                leavesATrail(patch, cast, target);
             }
+        }
+    }
+
+    /** The blow was a Black Flash for another one: everybody it throws leaves a trail. {@link BlackFlash} sees to the one it was. */
+    private static void leavesATrail(ServerPlayerPatch patch, SpecialCast cast, LivingEntity thrown) {
+        boolean staysThere = thrown instanceof Mob mob && mob.isNoAi() || BlackFlash.isTooHeavy(thrown) || SpecialProtection.cannotBeBrokenOff(thrown);
+        if (cast.flash != null && !staysThere) {
+            SpecialFx.flashThrowsAnother(patch.getOriginal(), thrown);
         }
     }
 

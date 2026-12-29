@@ -5,7 +5,7 @@ As of: December 29, 2026. PR 115 read at `531dd9ef` (one commit after `16000ff7`
 1. [Start here](#1-start-here): what is where, in short
 2. [In PR 115](#2-in-pr-115): finished code
 3. [Local only](#3-local-only): nothing
-4. [Design only](#4-design-only): taken looks, no code
+4. [Design only](#4-design-only): taken looks, and which of them has code by now
 5. [Not taken](#5-not-taken): do not draw these again
 6. [How it was made](#6-how-it-was-made): the way of work
 7. [Where the files are](#7-where-the-files-are): films, pictures, sources
@@ -13,7 +13,7 @@ As of: December 29, 2026. PR 115 read at `531dd9ef` (one commit after `16000ff7`
 
 ## 1. Start here
 
-**All effects that were coded are in PR 115. No change is only local. Five looks for the next PR are drawn and taken, with no code yet.**
+**All effects that were coded are in PR 115. No change is only local. Five looks were drawn and taken; the ordinary Black Flash is coded since.**
 
 | State | What |
 |---|---|
@@ -41,7 +41,7 @@ As of: December 29, 2026. PR 115 read at `531dd9ef` (one commit after `16000ff7`
 | **Guard** | A wall of energy, a plain block, a plain parry, broken pieces | `EnergyWall`, `BlockedBlow`, `ParriedBlow` |
 | **Timed hit** | A lock closes round the fist and its glass breaks | `TimedHitPicture` |
 | **Perfect dodge, vanishing** | A white figure that stays; an afterimage that falls apart | `DodgeCast`, `Afterimage` |
-| **Black Flash** | Sparks and hard pictures before it, dark picture, rings, bolts, trail, broken floor | `BlackFlashPicture`, `BlackFlashView`, `BlackFlashTrail`, `BlackFlashSparks` |
+| **Black Flash** | Sparks and hard pictures before it, dark picture, a star and bolts straight through the enemy and back, late rings, a trail behind everyone who is thrown, broken floor. A blow that throws nobody sends its bolts into the ground | `BlackFlashPicture`, `FlashThrough`, `BlackFlashView`, `BlackFlashTrail`, `BlackFlashSparks`; numbers in `FlashLook`, times in `combat/flash/FlashPhases` |
 | **Zone** | A wire along the edge of the screen, bolts on the back, one for each second | `ZoneWire`, `ZoneWings` |
 | **Edge of the screen** | Heartbeat at low health, fading colours, side of a blow, energy, new step | `ScreenEdge`, `LowHealthSign`, `NewStepArrows` |
 | **Mobs** | Red blocks on Cursed mobs; a tiny mob is torn by a strengthened last blow | `CurseOnMob`, `TornMob` |
@@ -66,14 +66,14 @@ As of: December 29, 2026. PR 115 read at `531dd9ef` (one commit after `16000ff7`
 
 ## 4. Design only
 
-**All five are taken by the author and belong to the next PR. They are drawings, not pictures from the game.**
+**All five are taken by the author. The pictures named here are drawings, not pictures from the game. The ordinary Black Flash is built (row 446 of the decisions).**
 
 | Look | What it is | Known weak sides | Film or sheet |
 |---|---|---|---|
 | **Zone on the screen** | One black lightning for the wire, the gauge and the slot. The thicker the corners, the fuller the gauge | Covers the corners at a full gauge; at night only its red lines are seen | `ef-sorcery/vfx/effects/zone-interface/zone-2-black-lightning-ru.png` |
 | **Zone on the body** | The player chooses in the settings: spikes (default), balls on a ring, tails that fall apart, rings on the arms | Others see the choice only if it is sent once | `ef-sorcery/vfx/effects/zone-on-the-body/zone-left-to-choose-ru.gif` |
 | **Timed hit** | Blue fire goes straight through the enemy. The glass may stay as a second choice | Stands in a wall behind him; in first person he hides most of it | `ef-sorcery/vfx/effects/timed-hit-without-glass/timed-hit-in-motion-ru.gif` |
-| **Ordinary Black Flash** | Bolts go through the enemy, a part comes back to the player, a trail follows everyone who is thrown | From behind the trail is hardly seen | `ef-sorcery/vfx/effects/black-flash-finisher/ordinary-flash-2-through-and-back-ru.gif` |
+| **Ordinary Black Flash, built** | Bolts go through the enemy, a part comes back to the player, a trail follows everyone who is thrown | From behind the trail is hardly seen | `ef-sorcery/vfx/effects/black-flash-finisher/ordinary-flash-2-through-and-back-ru.gif` |
 | **Finishing Black Flash** | Bolts grow without a break, break through once, five rings, a throw of 20 blocks, bolts from the trail into the ground | Just before the breakthrough the bolts nearly hide the enemy, at night they fill the screen; a third hard picture | `ef-sorcery/vfx/effects/black-flash-finisher/finishing-flash-3-through-and-back-ru.gif` |
 
 **Both Black Flashes have three phases, one after the other:**
@@ -85,7 +85,9 @@ As of: December 29, 2026. PR 115 read at `531dd9ef` (one commit after `16000ff7`
 | 2 | Rings, then the throw | Rings 1.0 s, throw 1.4 s | Rings 1.6 s, throw 2.0 s |
 
 - **A blow that throws nobody:** no rings and no trail, the bolts run into the ground
-- **For the code:** one table of numbers for times, counts and sizes, and one F7 switch for each new part
+- **The times follow the length that is set.** With another freeze than 1.4 s every phase is longer or shorter by the same share. `combat/flash/FlashPhases` says which phase it is; sounds can ask it too
+- **For the code:** one table of numbers for counts and sizes (`client/fx/FlashLook`), and one F7 switch for each new part, on the tab with the effects. All of them off is the picture from before
+- **For the finishing one:** it needs new rules first (who gets it, 2.0 s, a throw of 20 blocks). `FlashThrough` and `FlashLook` can carry its bolts
 - **The rule behind it** (length, throw, who gets it) is on the page `black-flash.md` beside this one
 
 ## 5. Not taken
@@ -127,5 +129,5 @@ As of: December 29, 2026. PR 115 read at `531dd9ef` (one commit after `16000ff7`
 | The energy wall covers the shoulder of a near enemy. Three ways are drawn, my pick is the wall with gaps: `ef-sorcery/vfx/effects/draft-2/34-energy-wall-less-hidden.png` | The author |
 | Heel sparks of the jump's charge look pale: more violet, a little higher? | The author |
 | The Brawler's raspberry is mixed in the game. It can become plain picture files, and the switch goes | The author's word after playing |
-| Four Black Flashes in one Zone may fill the picture. Never drawn together | The film or the game, next PR |
-| Code of the five looks | The branch of the next PR |
+| Four Black Flashes in one Zone may fill the picture. Each one that comes within 8 s of the last is drawn smaller, down to 0.6. Drawn, never seen in a fight | The author, in the game |
+| Code of the finishing Black Flash | Its rules |

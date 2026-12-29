@@ -1,16 +1,26 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
+import com.sorcery.epicfightsorcery.combat.flash.FlashMove;
+import com.sorcery.epicfightsorcery.combat.flash.FlashPhases;
+import com.sorcery.epicfightsorcery.combat.flash.FlashStrike;
 import com.sorcery.epicfightsorcery.combat.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.combat.hitstop.HitStopPayload;
+import com.sorcery.epicfightsorcery.combat.special.BlackFlash;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.api.animation.AnimationManager;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
@@ -20,7 +30,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * Finds out where a blow of the bare hands has landed and which way it went, and lets {@link HitPicture} draw it there, or
- * {@link TimedHitPicture} when the timing was right, or {@link BlackFlashPicture}.
+ * {@link TimedHitPicture} when the timing was right, or {@link BlackFlashPicture} and {@link FlashThrough}.
  * {@code client/hitstop/HitStopClient} calls it in the very frame in which the blow has arrived and the fighters are held.
  */
 public final class StyleHits {
@@ -40,6 +50,9 @@ public final class StyleHits {
     private static final double MIDDLE_OF_HIM = 0.6;
     /** The second impact breaks out of his back, so many blocks behind his middle. */
     private static final double OUT_OF_HIS_BACK = 0.35;
+    /** The bolts of a Black Flash leave his back so many blocks behind his skin. */
+    private static final double BEHIND_HIS_SKIN = 0.1;
+    private static final FlashSeries SERIES = new FlashSeries();
 
     /**
      * The blow of this message has arrived.
@@ -88,7 +101,7 @@ public final class StyleHits {
             BlackFlashView.begins(attacker, target, place, held, partialTick);
         }
         if (rings) {
-            DrawnEffects.start(new BlackFlashPicture(place, way, held, seenFromBehind(attacker, partialTick)), partialTick);
+            blackFlash(blow, held, attacker, target, place, way, partialTick);
             if (came.size() > 1 && !(attacker instanceof LivingEntity himself && LimbPlace.isHisOwnView(himself))) {
                 DrawnEffects.start(new BlackFlashStreak(came, held), partialTick);
             }
@@ -96,6 +109,35 @@ public final class StyleHits {
         } else if (aBlow) {
             DrawnEffects.start(timed ? new TimedHitPicture(place, way, held) : new HitPicture(style, blow.look(), place, way, seenFromBehind(attacker, partialTick)), partialTick);
         }
+    }
+
+    /** The bolts and rings of a Black Flash. Which of them there are depends on whether it throws him. */
+    private static void blackFlash(HitStopPayload blow, float held, Entity attacker, Entity target, Vec3 place, Vec3 way, float partialTick) {
+        boolean throwsHim = blowOf(blow.from()).flatMap(FlashMove::of).filter(move -> FlashStrike.throwsFar(move.type())).isPresent() && flies(target);
+        boolean through = EffectSwitches.FLASH_THROUGH.isOn();
+        boolean intoTheGround = !throwsHim && EffectSwitches.FLASH_GROUND.isOn();
+        double ringsAt = intoTheGround ? -1.0 : EffectSwitches.FLASH_RINGS.isOn() ? FlashPhases.ringsAt(held) : 0.0;
+        DrawnEffects.start(new BlackFlashPicture(place, way, held, seenFromBehind(attacker, partialTick), new BlackFlashPicture.Parts(!through, ringsAt)), partialTick);
+        double share = FlashLook.share(SERIES.another(attacker.getId(), BlackFlashView.now(partialTick)));
+        if (through) {
+            // A blow from above or below goes through his height and not through his width.
+            double deep = Math.min(target.getBbWidth() + BEHIND_HIS_SKIN, target.getBbHeight() * 0.5 / Math.max(0.01, Math.abs(way.y)));
+            DrawnEffects.start(new FlashThrough(place, way, deep, held, seenFromBehind(attacker, partialTick), intoTheGround ? target.level() : null, share), partialTick);
+        }
+    }
+
+    /**
+     * Does a Black Flash that throws far throw this one? The server decides it and tells it only when he flies, more than a second later. A player whom
+     * his own move protects is not known here: then the rings come and he stays. A body that nothing moves counts as thrown, for the energy goes on behind it.
+     */
+    private static boolean flies(Entity target) {
+        return target instanceof Mob mob && mob.isNoAi() || target instanceof LivingEntity living && !BlackFlash.isTooHeavy(living);
+    }
+
+    /** Which blow of a special it is; empty for an ordinary hit. The clip is asked and not the fighter: he may be in another one by now. */
+    private static Optional<SpecialHit> blowOf(HitStopPayload.From from) {
+        AnimationAccessor<?> clip = from.isAtOnce() ? null : AnimationManager.byId(from.clip());
+        return clip != null && clip.get() instanceof SpecialAnimation special ? Optional.of(special.hitOf(special.getPhaseByTime(from.seconds()))) : Optional.empty();
     }
 
     /** The middle of the player at this computer when he is the one who strikes and sees himself; else null. */

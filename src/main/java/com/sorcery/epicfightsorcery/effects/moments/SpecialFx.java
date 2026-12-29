@@ -85,6 +85,11 @@ public final class SpecialFx {
         aboutAnother(player, struck, FxMoment.FLASH_THROWS, 0);
     }
 
+    /** Server. The blow of a Black Flash has thrown somebody else too: he leaves a thinner trail. The number of the blow, 1, tells the two apart. */
+    public static void flashThrowsAnother(ServerPlayer player, Entity thrown) {
+        aboutOthers(player, List.of(thrown), FxMoment.FLASH_THROWS, Vec3.ZERO, 1, 0.0F, 0);
+    }
+
     /** Server. The hold is over and the struck enemy is too heavy to fly. @param way of the blow, one block long and level */
     public static void flashStaysIn(ServerPlayer player, Entity struck, Vec3 way) {
         aboutOthers(player, List.of(struck), FxMoment.FLASH_STAYS_IN, way, 0, 0.0F, 0);

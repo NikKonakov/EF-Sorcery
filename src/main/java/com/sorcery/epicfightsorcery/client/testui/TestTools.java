@@ -245,6 +245,8 @@ final class TestTools {
             .row("Yourself", List.of(EffectSwitches.HEART.button(), EffectSwitches.COLORS.button(), EffectSwitches.SIDE.button(), EffectSwitches.PUSH.button()))
             .row("Black Flash", List.of(EffectSwitches.FLASH.button(), EffectSwitches.FLASH_VIEW.button(), EffectSwitches.FLASH_SPARKS.button(), EffectSwitches.ZONE_WINGS.button()))
             .row("", List.of(EffectSwitches.FLASH_GAUGE.button(), EffectSwitches.FLASH_SIDES.button(), EffectSwitches.ZONE_WIRE.button(), EffectSwitches.PICKED.button()))
+            .row("", List.of(EffectSwitches.FLASH_THROUGH.button(), EffectSwitches.FLASH_RINGS.button(), EffectSwitches.FLASH_GROUND.button()))
+            .row("", List.of(EffectSwitches.FLASH_TRAILS.button(), EffectSwitches.FLASH_TORN.button()))
             .row(EffectSwitches.SPARKS_COUNT.dial())
             .row(EffectSwitches.SPARKS_BEFORE.dial())
             .row(EffectSwitches.SPARKS_LAST.dial())

@@ -22,8 +22,8 @@ import net.neoforged.neoforge.registries.DeferredHolder;
  *   <tr><td>{@link #SPARK}</td><td>{@link BlackFlashSparks}, as each spark is painted</td></tr>
  *   <tr><td>{@link #HIT}</td><td>the server, {@code combat/special/BlackFlash}; for an ordinary attack {@code client/hitstop/HitStopClient}.
  *       In the second set the blow under it gives way: {@link BlowGivesWay}</td></tr>
- *   <tr><td>{@link #RINGS}</td><td>{@link BlackFlashPicture}, as the first ring opens</td></tr>
- *   <tr><td>{@link #THROW}</td><td>{@link SpecialFxClient}, as his flight is drawn</td></tr>
+ *   <tr><td>{@link #RINGS}</td><td>{@link BlackFlashPicture}, as the first ring opens; a Black Flash without rings has no such sound</td></tr>
+ *   <tr><td>{@link #THROW}</td><td>{@link SpecialFxClient}, as the flight of the one it met is drawn, once however many it throws</td></tr>
  *   <tr><td>{@link #ZONE_BEGINS}, {@link #ZONE_ENDS}</td><td>{@link ZoneEdges}, for the player in it alone</td></tr>
  *   <tr><td>{@link #FOCUS_GOES_IN}</td><td>the server, {@code combat/special/Strengthened}</td></tr>
  *   <tr><td>{@link #FOCUS_LANDS}</td><td>the server, {@code combat/special/LandingSound}</td></tr>

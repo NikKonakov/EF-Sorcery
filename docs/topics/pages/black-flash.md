@@ -12,7 +12,7 @@ As of: December 29, 2026.
 
 ## 1. Start here
 
-**Black Flash and the Zone are in PR 115. The next version of the Black Flash is designed but not coded.**
+**Black Flash and the Zone are in PR 115. Of the next version the look of the ordinary Black Flash is coded, its new rules are not.**
 
 - [ ] The author plays PR 115 (default next step)
 - [ ] The new design begins when the branch of the next PR stands
@@ -48,12 +48,12 @@ Nothing of this page is in `main` yet.
 
 ## 4. Only designed
 
-**All of this is for the next PR. There is no code for it.**
+**All of this is for the next PR. There is no code for it, except where a row says so.**
 
 | Design | The author's word | Page |
 |---|---|---|
-| **The throw follows the setting,** with a trail behind every thrown enemy | Taken Dec 28 | Sections 2 to 5 (`ef-sorcery/findings/effects-follow-the-move.md`) |
-| **The look:** lightning through the enemy and partly back, then the throw with rings | Taken, with the films | Section 4 (`ef-sorcery/findings/effects-follow-the-move.md`) |
+| **The throw follows the setting.** The trail behind every thrown enemy is built (row 446) | Taken Dec 28 | Sections 2 to 5 (`ef-sorcery/findings/effects-follow-the-move.md`) |
+| **The look:** lightning through the enemy and partly back, then the throw with rings. Built (row 446) | Taken, with the films | Section 4 (`ef-sorcery/findings/effects-follow-the-move.md`) |
 | **Impact frames** for one strong blow in each style | Taken | Section 6 (`ef-sorcery/findings/effects-follow-the-move.md`) |
 | **Finishing Black Flash:** grows, breaks through, throws 20 blocks | Look taken | Section 7 (`ef-sorcery/findings/effects-follow-the-move.md`) |
 | **A struck player** has no energy skills and no Focus for 5 s. Each further one starts the 5 s anew | Taken | Section 8 (`ef-sorcery/findings/effects-follow-the-move.md`) |

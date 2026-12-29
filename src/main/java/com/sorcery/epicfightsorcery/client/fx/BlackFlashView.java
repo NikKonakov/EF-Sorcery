@@ -184,7 +184,7 @@ public final class BlackFlashView {
             if (before != null) {
                 boolean grey = before.look() == BlackFlashSparks.Look.GREY;
                 show(shader, event, partialTick, before.fighter(), before.enemy(), before.place(), before.look() == BlackFlashSparks.Look.PAPER ? 0.0 : grey ? 2.0 : 1.0,
-                    true, before.back(), grey ? 0.0 : LINES_AT_FIRST);
+                    true, before.back(), grey ? 0.0 : LINES_AT_FIRST, 0.0);
             }
             if (before != null || flash == null) {
                 return;
@@ -199,7 +199,8 @@ public final class BlackFlashView {
         double afterThem = hasHardPictures ? seconds - 2.0 * each : seconds;
         double look = calm ? 2.0 : afterThem < 0.0 ? seconds / each : 2.0 + Math.min(afterThem, FLICKERS_FOR) / FLICKER;
         show(shader, event, partialTick, flash.attacker(), flash.target(), flash.place(), look, flash.his(),
-            Mth.clamp((seconds - flash.hold() * BACK_FROM) / COMES_BACK, 0.0, 1.0), LINES_AT_FIRST * Mth.clamp(1.0 - afterThem / LINES_FOR, 0.0, 1.0));
+            Mth.clamp((seconds - flash.hold() * BACK_FROM) / COMES_BACK, 0.0, 1.0), LINES_AT_FIRST * Mth.clamp(1.0 - afterThem / LINES_FOR, 0.0, 1.0),
+            calm || !flash.his() || !EffectSwitches.FLASH_TORN.isOn() ? 0.0 : FlashLook.torn(seconds));
     }
 
     /**
@@ -211,15 +212,12 @@ public final class BlackFlashView {
         // Waits for the graphics card before and after, or the time in the log would leave out its part.
         GL11.glFinish();
         long began = Util.getNanos();
-        // A box that ends before it begins: nothing stands in it.
-        for (String fighter : new String[] {"One", "Other"}) {
-            set(shader.safeGetUniform(fighter + "Low"), 1.0, 1.0, 1.0);
-            set(shader.safeGetUniform(fighter + "High"), -1.0, -1.0, -1.0);
-        }
+        nobodyIn(shader);
         shader.safeGetUniform("Look").set(2.0F);
         shader.safeGetUniform("World").set(0.0F);
         shader.safeGetUniform("Back").set(1.0F);
         shader.safeGetUniform("Lines").set(0.0F);
+        shader.safeGetUniform("Torn").set(0.0F);
         PictureShader.change(shader, true);
         GL11.glFinish();
         hasDrawn = true;
@@ -231,11 +229,34 @@ public final class BlackFlashView {
         return hasDrawn;
     }
 
-    /** @param look which picture it is, as in the shader; the last three are its {@code World}, {@code Back} and {@code Lines} */
-    private static void show(ShaderInstance shader, RenderLevelStageEvent event, float partialTick, Entity attacker, Entity target, Vec3 place, double look, boolean world, double back, double lines) {
+    /** @param look which picture it is, as in the shader; the others are its {@code World}, {@code Back}, {@code Lines} and {@code Torn} */
+    private static void show(ShaderInstance shader, RenderLevelStageEvent event, float partialTick, Entity attacker, Entity target, Vec3 place, double look, boolean world, double back, double lines, double torn) {
         greyNow = world && back < HARDLY_GREY;
         onPaperNow = world && look < 1.0;
         onBlackNow = world && look >= 1.0 && look < 2.0;
+        placeOf(shader, event, partialTick, attacker, target, place);
+        shader.safeGetUniform("Look").set((float) look);
+        shader.safeGetUniform("World").set(world ? 1.0F : 0.0F);
+        shader.safeGetUniform("Back").set((float) back);
+        shader.safeGetUniform("Lines").set((float) lines);
+        shader.safeGetUniform("Torn").set((float) torn);
+        PictureShader.change(shader, true);
+    }
+
+    /** For a shader that finds figures ({@code shaders/include/figures.glsl}): boxes that end before they begin, so nothing stands in them. */
+    static void nobodyIn(ShaderInstance shader) {
+        for (String fighter : new String[] {"One", "Other"}) {
+            set(shader.safeGetUniform(fighter + "Low"), 1.0, 1.0, 1.0);
+            set(shader.safeGetUniform(fighter + "High"), -1.0, -1.0, -1.0);
+        }
+    }
+
+    /**
+     * Tells such a shader where the two fighters stand, and where in the picture the blow is.
+     *
+     * @return how far before the eyes the blow is, in blocks
+     */
+    static double placeOf(ShaderInstance shader, RenderLevelStageEvent event, float partialTick, Entity attacker, Entity target, Vec3 place) {
         Vec3 eye = event.getCamera().getPosition();
         Matrix4f toPicture = new Matrix4f(event.getProjectionMatrix()).mul(event.getModelViewMatrix());
         Vector4f center = toPicture.transform(new Vector4f((float) (place.x - eye.x), (float) (place.y - eye.y), (float) (place.z - eye.z), 1.0F));
@@ -243,11 +264,7 @@ public final class BlackFlashView {
         shader.safeGetUniform("ToWorld").set(toPicture.invert(new Matrix4f()));
         box(target, eye, partialTick, "OneLow", "OneHigh", shader);
         box(attacker, eye, partialTick, "OtherLow", "OtherHigh", shader);
-        shader.safeGetUniform("Look").set((float) look);
-        shader.safeGetUniform("World").set(world ? 1.0F : 0.0F);
-        shader.safeGetUniform("Back").set((float) back);
-        shader.safeGetUniform("Lines").set((float) lines);
-        PictureShader.change(shader, true);
+        return center.w;
     }
 
     private static void box(Entity fighter, Vec3 eye, float partialTick, String low, String high, ShaderInstance shader) {
@@ -256,7 +273,7 @@ public final class BlackFlashView {
         set(shader.safeGetUniform(high), body.maxX + REACHES_OUT, body.maxY + REACHES_OUT, body.maxZ + REACHES_OUT);
     }
 
-    private static void set(AbstractUniform uniform, double x, double y, double z) {
+    static void set(AbstractUniform uniform, double x, double y, double z) {
         uniform.set((float) x, (float) y, (float) z);
     }
 }

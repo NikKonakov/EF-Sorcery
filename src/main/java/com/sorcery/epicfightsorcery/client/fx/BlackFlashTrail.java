@@ -50,13 +50,16 @@ final class BlackFlashTrail implements DrawnEffect {
     private final Runner runner;
     private final Vec3 way;
     private final Vec3 aside;
+    /** At most so many clots. */
+    private final int most;
     private final RandomSource random = RandomSource.create();
     private final List<Clot> clots = new ArrayList<>();
     private final FloorSplit floor = new FloorSplit();
     private Vec3 last;
     @Nullable private Vec3 lastSplit;
 
-    private BlackFlashTrail(Level level, Vec3 from, Vec3 way, Runner runner) {
+    private BlackFlashTrail(Level level, Vec3 from, Vec3 way, int most, Runner runner) {
+        this.most = most;
         this.level = level;
         this.runner = runner;
         this.way = way;
@@ -64,14 +67,18 @@ final class BlackFlashTrail implements DrawnEffect {
         this.last = from;
     }
 
-    /** At nobody when the client does not know the two. */
-    static void of(@Nullable Entity fighter, @Nullable LivingEntity body) {
-        if (fighter == null || body == null || !EffectSwitches.FLASH.isOn()) {
+    /**
+     * At nobody when the client does not know the two.
+     *
+     * @param another he was not struck by the Black Flash itself, but thrown by the same blow: his trail is thinner
+     */
+    static void of(@Nullable Entity fighter, @Nullable LivingEntity body, boolean another) {
+        if (fighter == null || body == null || !EffectSwitches.FLASH.isOn() || another && !EffectSwitches.FLASH_TRAILS.isOn()) {
             return;
         }
         Vec3 out = body.position().subtract(fighter.position()).multiply(1.0, 0.0, 1.0);
         Vec3 way = out.length() < 0.1 ? Vec3.directionFromRotation(0.0F, fighter.getYRot()) : out.normalize();
-        DrawnEffects.start(new BlackFlashTrail(body.level(), middle(body, 1.0F), way,
+        DrawnEffects.start(new BlackFlashTrail(body.level(), middle(body, 1.0F), way, another ? FlashLook.TRAIL_OF_OTHERS : MOST,
             (seconds, partialTick) -> seconds < GROWS_FOR && !body.isRemoved() && body.level() == Minecraft.getInstance().level ? middle(body, partialTick) : null), 0.0F);
     }
 
@@ -87,7 +94,7 @@ final class BlackFlashTrail implements DrawnEffect {
         }
         Vec3 from = middle(body, 1.0F);
         double free = body.level().clip(new ClipContext(from, from.add(way.scale(reach)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, body)).getLocation().distanceTo(from);
-        DrawnEffects.start(new BlackFlashTrail(body.level(), from, way, (seconds, partialTick) -> {
+        DrawnEffects.start(new BlackFlashTrail(body.level(), from, way, MOST, (seconds, partialTick) -> {
             double left = Math.max(0.0, 1.0 - seconds / THROUGH_IN);
             return seconds < GROWS_FOR ? from.add(way.scale(free * (1.0 - left * left))).add(0.0, ARC * Math.sin(Math.PI * (1.0 - left * left)), 0.0) : null;
         }), 0.0F);
@@ -121,7 +128,7 @@ final class BlackFlashTrail implements DrawnEffect {
 
     private void goesOnTo(Vec3 now, double seconds) {
         double gone = now.distanceTo(last);
-        for (double at = APART; at <= gone && gone < TELEPORTED && clots.size() < MOST; at += APART) {
+        for (double at = APART; at <= gone && gone < TELEPORTED && clots.size() < most; at += APART) {
             Vec3 place = last.lerp(now, at / gone);
             double angle = clots.size() * 2.4;
             Vec3 round = aside.scale(Math.cos(angle)).add(0.0, Math.sin(angle), 0.0);

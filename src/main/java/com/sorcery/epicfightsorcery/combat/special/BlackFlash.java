@@ -231,8 +231,8 @@ public final class BlackFlash {
         return !Zone.isFull(player) && FlashGauge.staysLockedFor(player, ticks);
     }
 
-    /** Too heavy for a fist: a boss, a ravager, a golem. */
-    static boolean isTooHeavy(LivingEntity target) {
+    /** Too heavy for a fist: a boss, a ravager, a golem. Both sides know it, so {@code client/fx/StyleHits} asks here too. */
+    public static boolean isTooHeavy(LivingEntity target) {
         return target.getType().is(Tags.EntityTypes.BOSSES) || target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= DOES_NOT_FLY;
     }
 

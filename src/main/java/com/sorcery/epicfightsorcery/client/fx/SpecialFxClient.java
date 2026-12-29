@@ -121,8 +121,8 @@ public final class SpecialFxClient {
             case ENERGY_GATHERED -> Aura.gathers(payload.playerId());
             case FLASH_THROWS -> {
                 LivingEntity thrown = struck(level, payload);
-                BlackFlashTrail.of(level.getEntity(payload.playerId()), thrown);
-                if (thrown != null) {
+                BlackFlashTrail.of(level.getEntity(payload.playerId()), thrown, payload.blow() > 0);
+                if (thrown != null && payload.blow() == 0) { // Once for the blow, however many it throws.
                     SoundMoment.THROW.playAt(level, thrown.position());
                 }
             }
