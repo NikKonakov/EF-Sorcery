@@ -184,6 +184,10 @@ public final class JumpAtEnemyGameTests {
         helper.getLevel().setBlockAndUpdate(overHisHead, Blocks.GLASS.defaultBlockState());
         expect(wrong, "with glass over his own head", player, highest, enemy, false);
         helper.getLevel().setBlockAndUpdate(overHisHead, Blocks.AIR.defaultBlockState());
+        BlockPos between = BlockPos.containing(player.getEyePosition().lerp(enemy.getEyePosition(), 0.5));
+        helper.getLevel().setBlockAndUpdate(between, Blocks.STONE.defaultBlockState());
+        expect(wrong, "behind a block", player, highest, enemy, false);
+        helper.getLevel().setBlockAndUpdate(between, Blocks.AIR.defaultBlockState());
         enemy.discard();
         enemy = above(helper, player, AWAY, 0.5);
         expect(wrong, "half a block up", player, highest, enemy, false);
