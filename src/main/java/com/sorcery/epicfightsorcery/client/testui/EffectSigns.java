@@ -995,6 +995,20 @@ final class EffectSigns {
         "rrr.rrrr.rrr",
         "............");
 
+    static final UiSign ONE_LIGHTNING = sign(
+        "rrrrrrrrrrrr",
+        "rwwr....rwwr",
+        "rwr......rwr",
+        "rr........rr",
+        "r..........r",
+        "r..........r",
+        "r..........r",
+        "r..........r",
+        "rr........rr",
+        "rwr......rwr",
+        "rwwr....rwwr",
+        "rrrrrrrrrrrr");
+
     static final UiSign SPECIAL_NOT_READY = sign(
         "...g........",
         "...g........",
@@ -1195,6 +1209,7 @@ final class EffectSigns {
         signs.put(EffectSwitches.AIR_PUSHES.shownName(), AIR_PUSHES);
         signs.put(EffectSwitches.JUMP_AIM.shownName(), JUMP_AIM);
         signs.put(EffectSwitches.ZONE_WIRE.shownName(), ZONE_WIRE);
+        signs.put(EffectSwitches.ONE_LIGHTNING.shownName(), ONE_LIGHTNING);
         signs.put(EffectSwitches.SPECIAL_NOT_READY.shownName(), SPECIAL_NOT_READY);
         signs.put(EffectSwitches.SPARK_TICK.shownName(), SPARK_TICK);
         signs.put(EffectSwitches.ENERGY_KEY_SOUND.shownName(), ENERGY_KEY_SOUND);

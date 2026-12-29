@@ -389,7 +389,7 @@ Put aside: Low Sweep. He has no stance that waits and no Rubble.
 | Losing it | A blow taken costs 1 s; it ends on time, on death, on leaving battle mode | Built |
 | After it | The gauge takes nothing for as long as the Zone has lasted | Built |
 | Seen by others | Bolts stand out of his back, one per second left | Built |
-| Seen by him | A wire of lightning round the screen | Built. Next: look 2, the black lightning |
+| Seen by him | One black lightning round the screen, its corners as thick as the gauge is full | Built |
 | Time on the body | Four looks to choose: spikes (default), a ring of balls, tails that crumble, rings on the arms | Next |
 | Music | A piece of its own in the Zone; a resource pack can replace it | Built. Fight music: Later |
 | Zone ender | A finish that opens only in the Zone and closes it | Concept |

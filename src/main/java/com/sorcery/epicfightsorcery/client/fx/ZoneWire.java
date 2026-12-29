@@ -78,7 +78,7 @@ final class ZoneWire {
 
         private double bend(int which, int bends) {
             double turned = 2.0 * Math.PI * which / bends;
-            double jump = calm ? 0.0 : (chance(which, (int) (seconds * JUMPS_A_SECOND)) - 0.5) * JUMPS;
+            double jump = calm ? 0.0 : (SteadyChance.of(which, (int) (seconds * JUMPS_A_SECOND)) - 0.5) * JUMPS;
             return MIDDLE + 1.9 * Math.sin(turned * Math.round(bends / SHORT_WAVE) - seconds * 9.0) + 1.2 * Math.sin(turned * Math.round(bends / LONG_WAVE) + seconds * 5.0) + jump;
         }
 
@@ -90,21 +90,13 @@ final class ZoneWire {
                 return true;
             }
             double broken = BROKEN_LAST + (BROKEN_FIRST - BROKEN_LAST) * secondsLeft / BREAKS_BELOW;
-            return chance(along / PIECE + 7919, calm ? 0 : (int) (seconds * JUMPS_A_SECOND)) >= broken;
+            return SteadyChance.of(along / PIECE + 7919, calm ? 0 : (int) (seconds * JUMPS_A_SECOND)) >= broken;
         }
 
         boolean isBright(int along) {
             double light = seconds / ONCE_ROUND * round;
             double behind = Math.abs(along - light) % (round / 2.0);
             return Math.min(behind, round / 2.0 - behind) < BRIGHT;
-        }
-
-        /** Always the same for the same two numbers, 0 to 1. */
-        private static double chance(int which, int turn) {
-            int mixed = which * 73856093 ^ (turn + 1) * 19349663;
-            mixed = (mixed ^ mixed >>> 15) * 0x2C1B3C6D;
-            mixed = (mixed ^ mixed >>> 12) * 0x297A2D39;
-            return ((mixed ^ mixed >>> 15) & 0xFFFF) / 65536.0;
         }
     }
 

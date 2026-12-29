@@ -25,8 +25,9 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * How the gauge of Black Flash looks: black and red bolts in the corners of the player's own picture, which grow with it, and
- * bolts on the fists that everybody sees. There is no bar and no number. In the Zone the edge belongs to the wire that says so
- * ({@link ZoneWire}), and the gauge keeps only its bolts from the sides: in the corners the two would tangle.
+ * bolts on the fists that everybody sees. There is no bar and no number. The corners belong to one lightning that says the Zone too
+ * ({@link EdgeLightning}). With that one switched off they have bolts of their own; in the Zone the edge then belongs to the wire
+ * ({@link ZoneWire}) and the gauge keeps only its bolts from the sides, since in the corners the two would tangle.
  * <p>
  * The corners show what his own game is told ({@code combat/flash/FlashView}); on the fists there is only what everybody is told
  * ({@code core/data/FlashShown}).
@@ -49,12 +50,23 @@ public final class FlashSigns {
         NeoForge.EVENT_BUS.addListener(FlashSigns::onClientTick);
     }
 
-    /** Draws the bolts in the corners for this player's own gauge. @param isDark a Black Flash is coming, and its sparks have the picture to themselves */
+    /** What the one lightning at the edge shows of this player's own gauge. */
+    static EdgeLightning.Gauge inTheCorners(LocalPlayer player) {
+        FlashView gauge = SorceryPlayers.view(player).flash();
+        long now = player.level().getGameTime();
+        return EffectSwitches.FLASH_GAUGE.isOn() ? EdgeLightning.Gauge.of(stage(gauge, now), gauge.withinStage(), gauge.lockLeft(now)) : EdgeLightning.Gauge.NONE;
+    }
+
+    /** Between the end of the lock and the server's word of it the gauge still reads full. */
+    private static FlashModel.Stage stage(FlashView gauge, long now) {
+        return gauge.lockedUntil() > 0L ? FlashModel.Stage.LOCKED : gauge.stage(now);
+    }
+
+    /** Draws the bolts for this player's own gauge: in the corners, unless the one lightning is there, and from the sides. @param isDark a Black Flash is coming, and its sparks have the picture to themselves */
     static void corners(ScreenEdge edge, LocalPlayer player, double seconds, boolean isDark) {
         FlashView gauge = SorceryPlayers.view(player).flash();
         long now = player.level().getGameTime();
-        // Between the end of the lock and the server's word of it the gauge still reads full.
-        FlashModel.Stage stage = gauge.lockedUntil() > 0L ? FlashModel.Stage.LOCKED : gauge.stage(now);
+        FlashModel.Stage stage = stage(gauge, now);
         if (stage == FlashModel.Stage.NOTHING || stage == FlashModel.Stage.ASLEEP) {
             return;
         }
@@ -62,7 +74,7 @@ public final class FlashSigns {
         // White flashes, more than three a second at a full gauge: not for somebody who has turned lightning flashes off in the game.
         boolean strikesFromTheSides = EffectSwitches.FLASH_SIDES.isOn() && BlackFlashView.showsHardPictures();
         boolean wireHasTheEdge = EffectSwitches.ZONE_WIRE.isOn() && secondsOfTheZone(player, 0.0F) > 0.0;
-        if (EffectSwitches.FLASH_GAUGE.isOn() && !(strikesFromTheSides && wireHasTheEdge)) {
+        if (EffectSwitches.FLASH_GAUGE.isOn() && !EffectSwitches.ONE_LIGHTNING.isOn() && !(strikesFromTheSides && wireHasTheEdge)) {
             edge.bolts(stage, share, seconds);
         }
         if (strikesFromTheSides && !isDark) {

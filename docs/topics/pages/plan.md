@@ -187,7 +187,8 @@ That the tree comes first is decided. The order of the other six is proposed.
 | Each move gives a Black Flash at most twice in one Zone, then it is crossed out in the list | | Decided |
 | Every further Black Flash prolongs the Zone by three quarters of its length. "A repeated move adds half" is dropped | A new move adds a little less than today | Decided |
 | A struck player has no energy skills and no Focus for 5 s; every further flash starts the 5 s anew. Mobs keep today's mark | Two moves can keep a player without energy for about half a minute | Decided |
-| Zone on the screen: black lightning at the edge. Time of the Zone on the body: four looks to choose | | Decided |
+| Zone on the screen: black lightning at the edge | | Built |
+| Time of the Zone on the body: four looks to choose | | Decided |
 | Timed hit: flame goes through the enemy, in place of the glass | | Decided |
 | A finish that opens only in the Zone | | Concept, not planned |
 

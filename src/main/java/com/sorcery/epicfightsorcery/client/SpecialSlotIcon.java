@@ -38,7 +38,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * A special that would be a Black Flash if he pressed now stands in a frame of black and red.
  * <p>
  * The frame also says which special a press gives: it burns in the colour of the Focus for the strengthened one, and it is bitten
- * for the Zone special ({@link SpecialFrame}).
+ * for the Zone special ({@link SpecialFrame}). Round the last two runs the black lightning of the edge of the screen: thin for the
+ * Zone, thick with white in it for a Black Flash ({@link SlotLightning}).
  * <p>
  * In the state after a Black Flash the special on the run shows what the Zone makes of it, unless the energy key is on ({@link FlashReady#iconInTheZone}).
  * <p>
@@ -71,6 +72,8 @@ public final class SpecialSlotIcon {
     private static final int FLASH_RED = SpecialFrame.FLASH_RED;
     /** For how many ticks the fire of the frame keeps one of its pictures. */
     private static final int FIRE_BEAT = 3;
+    /** The same for the lightning round it: about as often as the one at the edge of the screen. */
+    private static final int LIGHTNING_BEAT = 2;
 
     /** The server has begun a special of the player on this screen. */
     public static void begun(SkillContainer slot) {
@@ -119,9 +122,14 @@ public final class SpecialSlotIcon {
         // A move that cannot come or rests behind its chains has neither fire nor bites: they would promise it.
         SpecialFrame.Look look = works && !waits && shown.isPresent() ? lookOf(player, shown.get(), aBlackFlash) : SpecialFrame.Look.ORDINARY;
         List<Cooling> others = cooling.stream().filter(one -> !onSlot.filter(one::equals).isPresent()).toList();
-        drawWindow(graphics, style, SpecialWindow.stateOf(since, works), look == SpecialFrame.Look.BITTEN ? Optional.of(aBlackFlash) : Optional.empty(), icon, works, waits,
-            x - SIGN_OVER, y - SIGN_OVER);
-        if (look == SpecialFrame.Look.BITTEN) {
+        boolean lightning = EffectSwitches.ONE_LIGHTNING.isOn() && (look == SpecialFrame.Look.BITTEN || aBlackFlash);
+        drawWindow(graphics, style, SpecialWindow.stateOf(since, works), look == SpecialFrame.Look.BITTEN ? Optional.of(aBlackFlash && !lightning) : Optional.empty(), icon,
+            works, waits, x - SIGN_OVER, y - SIGN_OVER);
+        if (lightning) {
+            boolean calm = Minecraft.getInstance().options.hideLightningFlash().get();
+            int beat = calm ? 0 : Math.floorMod(player.tickCount / LIGHTNING_BEAT, SlotLightning.BEATS);
+            drawPieces(graphics, SlotLightning.pieces(aBlackFlash, SpecialCooldownView.windowsOver(others, y - SIGN_OVER), beat), x - SIGN_OVER, y - SIGN_OVER);
+        } else if (look == SpecialFrame.Look.BITTEN) {
             // The rings are in the bitten picture already, with the bites through them.
             drawPieces(graphics, SpecialFrame.bits(), x - SIGN_OVER, y - SIGN_OVER);
         } else if (aBlackFlash) {

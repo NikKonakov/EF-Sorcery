@@ -47,6 +47,7 @@ public final class ScreenSigns {
     private static final ScreenEdge EDGE = new ScreenEdge();
     private static final LowHealthSign HEART = new LowHealthSign();
     private static final ZoneWire WIRE = new ZoneWire();
+    private static final EdgeLightning LIGHTNING = new EdgeLightning();
     /** Counts on in every tick that is not paused. */
     private static long ticks;
     /** When each sign began, in ticks. */
@@ -169,8 +170,15 @@ public final class ScreenSigns {
         }
         if (known != null) {
             boolean isDark = BlackFlashSparks.isDark(partialTick);
-            if (EffectSwitches.ZONE_WIRE.isOn() && !isDark && !BlackFlashView.isGrey()) {
-                WIRE.draw(EDGE, FlashSigns.secondsOfTheZone(known, partialTick), seconds, !BlackFlashView.showsHardPictures());
+            if (!isDark && !BlackFlashView.isGrey()) {
+                double zone = EffectSwitches.ZONE_WIRE.isOn() ? FlashSigns.secondsOfTheZone(known, partialTick) : 0.0;
+                boolean calm = !BlackFlashView.showsHardPictures();
+                if (EffectSwitches.ONE_LIGHTNING.isOn()) {
+                    EdgeLightning.Gauge gauge = FlashSigns.inTheCorners(known);
+                    LIGHTNING.draw(EDGE, zone, gauge, seconds, calm);
+                } else {
+                    WIRE.draw(EDGE, zone, seconds, calm);
+                }
             }
             FlashSigns.corners(EDGE, known, seconds, isDark);
             BlackFlashSparks.overThePicture(EDGE, partialTick);
