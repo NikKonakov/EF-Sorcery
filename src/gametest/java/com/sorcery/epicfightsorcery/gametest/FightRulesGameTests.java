@@ -328,10 +328,9 @@ public final class FightRulesGameTests {
     }
 
     /**
-     * The Focus in a running server (step 2.6): holding the Charge key fills it from the
-     * cursed energy pool, a Human cannot charge, a Focus left alone leaks, a fist hit that
-     * fires no technique keeps it (plan decision 1.12), and one weapon hit spends all of it for
-     * the added damage the config gives.
+     * The Focus in a running server (step 2.6): the energy key is remembered while it is held, a Focus left
+     * alone leaks, a fist hit that fires no technique keeps it (plan decision 1.12), and one weapon hit
+     * spends all of it for the added damage the config gives.
      * <p>
      * No key is pressed and no punch is thrown: the test calls the same methods the key packet,
      * the player tick and Epic Fight's hook call. That the key reaches the server and that the
@@ -394,7 +393,7 @@ public final class FightRulesGameTests {
      * stand-in player holds.
      */
     @GameTest(template = "empty")
-    public static void aChargedWeaponHitIsWeakerAndCostsMoreThanAFist(GameTestHelper helper) {
+    public static void aWeaponCarriesLessEnergyThanAFistAndWearsByIt(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-weapon-test");
         SorceryData data = SorceryPlayers.get(player);
         CeTuning tuning = SorceryConfig.ceTuning();
@@ -438,12 +437,8 @@ public final class FightRulesGameTests {
         float expectedWithSword = tuning.chargedHitDamage() * weapon.efficiency();
         helper.assertTrue(Math.abs(withSword - expectedWithSword) < 0.001F,
             "a charged sword hit adds " + withSword + " damage, expected " + expectedWithSword + " as before");
-        // Holds with the default numbers (3.6 against 6); an edited config may turn it round.
-        if (weapon.efficiency() < 1.0F && tuning.chargedHitDamage() > 0.0F && fist >= tuning.chargedHitDamage()) {
-            helper.assertTrue(withSword < fist,
-                "a charged sword hit adds " + withSword + " damage, not less than the second impact of a fist (" + fist + ")");
-        }
-        helper.assertTrue(withSword >= 0.0F, "a charged sword hit is weaker than an ordinary hit");
+        helper.assertTrue(withSword > 0.0F && withSword < fist,
+            "a charged sword hit adds " + withSword + " damage, which must be more than nothing and less than the second impact of a fist (" + fist + ")");
         // The Focus has no price, so nothing is owed.
         helper.assertTrue(swordPaid == 0.0F, "a sword hit with the Focus took " + swordPaid + " cursed energy");
         helper.assertTrue(sword.getDamageValue() == weapon.extraDurabilityLoss(),
@@ -459,15 +454,12 @@ public final class FightRulesGameTests {
         helper.assertTrue(unbreakablePaid == 0.0F, "an unbreakable sword hit with the Focus took " + unbreakablePaid + " cursed energy");
 
         // With less than an almost full Focus a weapon takes nothing: never "a bit".
-        float needed = DivergentFistRules.weaponFocusNeeded(SorceryConfig.divergentTuning());
-        if (needed > 0.5F) {
-            player.setItemInHand(InteractionHand.MAIN_HAND, sword);
-            data.setFocus(0.5F);
-            int wearAtHalf = sword.getDamageValue();
-            helper.assertTrue(FocusCharge.spendOnHit(player, sword) == 0.0F && data.getFocus() == 0.5F && sword.getDamageValue() == wearAtHalf,
-                "a sword hit took from half a Focus: " + data.getFocus() + " left");
-            data.setFocus(0.0F);
-        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, sword);
+        data.setFocus(0.5F);
+        int wearAtHalf = sword.getDamageValue();
+        helper.assertTrue(FocusCharge.spendOnHit(player, sword) == 0.0F && data.getFocus() == 0.5F && sword.getDamageValue() == wearAtHalf,
+            "a sword hit took from half a Focus: " + data.getFocus() + " left");
+        data.setFocus(0.0F);
         helper.assertTrue(unbreakable.getDamageValue() == 0, "an unbreakable sword lost durability");
 
         // An uncharged sword hit costs nothing and wears nothing extra.
@@ -505,7 +497,7 @@ public final class FightRulesGameTests {
         CeTuning tuning = SorceryConfig.ceTuning();
         float level = SorceryConfig.ENERGY.focusBattleModeCharge.get().floatValue();
         int windupTicks = stanceTicks(data.getFightingStyle(), 1.0F);
-        boolean slows = SorceryConfig.ENERGY.focusBattleModeSlow.get() > 0.0;
+
         player.setHealth(player.getMaxHealth());
 
         helper.assertTrue(!FocusCharge.beginStance(player) && !FocusCharge.isInStanceWindup(player),
@@ -514,16 +506,11 @@ public final class FightRulesGameTests {
 
         data.awaken();
         data.setCursedEnergy(tuning.capacity());
-        if (!(level > 0.0F) || windupTicks < 2) {
-            // The config switched the stance off or made it instant: nothing more to check here.
-            data.reset();
-            helper.succeed();
-            return;
-        }
+        theStanceIsOnAndSlows(helper);
 
         helper.assertTrue(FocusCharge.beginStance(player) && FocusCharge.isInStanceWindup(player),
             "a Sorcerer could not take the stance");
-        helper.assertTrue(isSlowedByStance(player) == slows, "the stance's slow-down is " + isSlowedByStance(player));
+        helper.assertTrue(isSlowedByStance(player), "the stance does not slow him");
 
         // Until the last tick of the wind-up nothing is charged.
         for (int tick = 1; tick < windupTicks; tick++) {
@@ -542,7 +529,7 @@ public final class FightRulesGameTests {
 
         // With the charge still there it is only shown: half the time, and nothing is given.
         data.setFocus(level);
-        helper.assertTrue(FocusCharge.beginStance(player) && isSlowedByStance(player) == slows,
+        helper.assertTrue(FocusCharge.beginStance(player) && isSlowedByStance(player),
             "a Sorcerer whose Focus holds the level already did not take the stance again");
         int shown = 1;
         while (shown <= windupTicks && FocusCharge.tickStance(player) == StanceWindup.Step.WINDING) {
@@ -586,12 +573,7 @@ public final class FightRulesGameTests {
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
         data.awaken();
         int windupTicks = (int) Math.round(SorceryConfig.ENERGY.focusBattleModeWindupSeconds.get() * CeTuning.TICKS_PER_SECOND);
-        if (!(SorceryConfig.ENERGY.focusBattleModeCharge.get() > 0.0) || windupTicks < 4) {
-            // The config switched the stance off or made it instant: nothing to check here.
-            data.reset();
-            helper.succeed();
-            return;
-        }
+        theStanceIsOnAndSlows(helper);
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         helper.assertTrue(patch != null, "Epic Fight made no player object for the stand-in player");
         patch.playAnimationInstantly(Animations.BIPED_IDLE);
@@ -652,12 +634,7 @@ public final class FightRulesGameTests {
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
         data.awaken();
         data.setFightingStyle(FightingStyle.STEP_IN);
-        if (!FocusCharge.beginStance(player) || stanceTicks(FightingStyle.STEP_IN, 1.0F) == 0) {
-            // The config switched the stance off or made it instant: nothing to check here.
-            data.reset();
-            helper.succeed();
-            return;
-        }
+        theStanceIsOnAndSlows(helper);
 
         int[] drawn = new int[3];
         for (int time = 0; time < 200; time++) {
@@ -701,6 +678,12 @@ public final class FightRulesGameTests {
     static int stanceTicks(FightingStyle style, float share) {
         int ticks = (int) Math.round(SorceryConfig.ENERGY.focusBattleModeWindupSeconds.get() * CeTuning.TICKS_PER_SECOND);
         return ticks <= 0 ? 0 : Math.max(Math.round(ticks * share), SorceryEntries.ticks(style, 1));
+    }
+
+    /** These tests are about the stance as the mod ships it. With other values in the config file of the run they would check nothing, so they say so. */
+    private static void theStanceIsOnAndSlows(GameTestHelper helper) {
+        helper.assertTrue(SorceryConfig.ENERGY.focusBattleModeCharge.get() == 0.25 && SorceryConfig.ENERGY.focusBattleModeWindupSeconds.get() == 1.5
+            && SorceryConfig.ENERGY.focusBattleModeSlow.get() > 0.0, "the config of this run has another stance than the one the mod ships");
     }
 
     private static boolean isSlowedByStance(ServerPlayer player) {
@@ -755,19 +738,13 @@ public final class FightRulesGameTests {
     public static void inOneFightTheStanceChargesOnce(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-stance-once-test");
         SorceryData data = SorceryPlayers.get(player);
-        float level = SorceryConfig.ENERGY.focusBattleModeCharge.get().floatValue();
         int windupTicks = stanceTicks(data.getFightingStyle(), 1.0F);
         player.setHealth(player.getMaxHealth());
         // The game keeps a stand-in player between tests, and with it what its last stance remembers.
         player.setData(SorceryAttachments.STANCE_WINDUP, new StanceWindup());
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
         data.awaken();
-        if (!(level > 0.0F)) {
-            // The config switched the stance off: nothing to check here.
-            data.reset();
-            helper.succeed();
-            return;
-        }
+        theStanceIsOnAndSlows(helper);
 
         player.getData(SorceryAttachments.COMBAT_STATE).opponentAttacked(UUID.randomUUID());
         helper.assertTrue(CombatTracker.isInCombat(player), "an attack did not start a fight");
@@ -822,7 +799,7 @@ public final class FightRulesGameTests {
         float expected = (1.0F + bonus) * multiplier;
         helper.assertTrue(Math.abs(fist - expected) < 0.0001F,
             "a Sorcerer's fist of 1 deals " + fist + " damage, expected " + expected);
-        helper.assertTrue(fist >= 1.0F, "Reinforcement made a fist weaker");
+        helper.assertTrue(fist > 1.0F, "a Sorcerer's fist hits no harder than a Human's: " + fist);
 
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         helper.assertTrue(Reinforcement.fistModifier(player) == null, "Reinforcement was applied to a sword");
