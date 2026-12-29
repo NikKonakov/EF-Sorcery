@@ -56,7 +56,7 @@ Next steps:
 | --- | --- | --- |
 | A. Fighting styles | Styles, specials, defence, the book | In `main` |
 | B. Energy and Black Flash | Energy skills, strengthened specials, Black Flash, Zone, effects | In `main` ([#115](https://github.com/NikKonakov/EF-Sorcery/pull/115), `cce6eb79`) |
-| C1. Quality round | A pull request of its own. One place for each special, old rules removed, the interface in one look + single-hub **Book-Style Special Seal** ([camera-and-interfaces.md](camera-and-interfaces.md), row 462) | Next up |
+| C1. Quality round | A pull request of its own. One place for each special, old rules removed, the interface in one look + single-hub **Book-Style Special Seal** ([camera-and-interfaces.md](camera-and-interfaces.md), row 462) | Cards, the clean-up and the seal are written ([steps](../../plan/steps.md), step 8.4); not played |
 | C2. Growth and the new rules | Point Well (`1 -> 3 -> 5 -> 8 -> 10` pts) & XP reshuffle ([progression.md](progression.md)), `Base` `Lag` split, `Cursed Mend` (4 forms), `Reflex Circle`, `Cursed Bolt` (`Binding Chains`), skill variations & 11 new skills ([energy-skills.md](energy-skills.md)), 4-style special reworks & 8 Zone exclusives ([moveset.md](moveset.md)) | Designed (rows 456 to 461), no code |
 | D. World and body | Cursed mobs, body growth, and 6 Exploration-Only Ancient Vows ([progression.md](progression.md), row 459) | Vows designed; mobs designed |
 | E. Balance | `2 -> 4 -> 6` Focus magazine, hybrid `CeCost`, stamina & dodge relief, 5-stage punch curve, `BALANCED` & `CANON` (`flasher`) profiles ([balance.md](balance.md), rows 452 to 455) | Designed in 5 commits, ready to code |
@@ -89,7 +89,7 @@ Next steps:
 | Old fight rules | The rules behind the fifteen old switches of F7 are deleted, with their switches. Looks, effects and sounds keep theirs. Weak side: old and new can no longer be compared in one build | Decided |
 | Leftovers of the first design | The saved value Spark and the unused settings of the old ladder (Spark, Control, Mastery, Maximum) are deleted. If innate techniques need them later, they are written again | Decided |
 | Interface pieces | Each is described once and put into the look of the book | Decided |
-| Price of a move | Beads at the slot, and a white piece on the bars | Decided |
+| Price of a move | Beads at the slot (built), and a white piece on the bars (not begun) | Decided |
 | F7, tab "Specials" | One row for each special, one cell for each form: try it or switch it off | Decided |
 | Builder of the interface | It is the order in the code and in F7, not a screen for the player | Decided |
 | Worth of a plain punch | One function with the stage as input; all five stages at 1.0 for now | Proposed |

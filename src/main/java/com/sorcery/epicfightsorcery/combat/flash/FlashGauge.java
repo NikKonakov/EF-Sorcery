@@ -190,8 +190,8 @@ public final class FlashGauge {
         }
         return switch (his.stage(player.level().getGameTime())) {
             case LOCKED -> FlashShown.ALWAYS;
-            case ALL_CORNERS -> FlashShown.NOW_AND_THEN;
-            case NOTHING, LOWER_CORNERS, ASLEEP -> FlashShown.NONE;
+            case NEARLY_FULL -> FlashShown.NOW_AND_THEN;
+            case NOTHING, ASLEEP -> FlashShown.NONE;
         };
     }
 

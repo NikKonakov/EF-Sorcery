@@ -16,7 +16,6 @@ public final class SorceryHudClient {
     public SorceryHudClient(IEventBus modEventBus) {
         CeHud.register();
         CombatIndicator.register();
-        FlashMovesSign.register();
         SkillRestsSign.register();
         // No parts of the interface that can be moved: they belong to the crosshair.
         modEventBus.addListener(ZoneArrows::registerLayer);

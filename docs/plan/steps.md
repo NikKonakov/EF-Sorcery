@@ -203,7 +203,7 @@ What each step of the plan asks for, and what the code does instead where the tw
 
 ## M8 Playtest and release
 
-**Not started in code.** Step `8.1` (Balance) is specified in full as a 5-commit plan in [balance.md](../topics/pages/balance.md) (questions 452 to 455), and step `8.4` includes the consolidated Book-Style Special Seal for Black Flash ([camera-and-interfaces.md](../topics/pages/camera-and-interfaces.md), question 462).
+**Not started in code.** Step `8.1` (Balance) is specified in full as a 5-commit plan in [balance.md](../topics/pages/balance.md) (questions 452 to 455), and step `8.4` has its first piece in the quality round, the consolidated Book-Style Special Seal for Black Flash ([camera-and-interfaces.md](../topics/pages/camera-and-interfaces.md), question 462).
 
 | Step | Goal | Code and APIs | Done when | Test on your PC |
 | --- | --- | --- | --- | --- |
@@ -218,6 +218,7 @@ What each step of the plan asks for, and what the code does instead where the tw
 | --- | --- | --- |
 | One card for each special | Written: `combat/special/SpecialCard`, read by the server, the slot, the book and F7 (tab Specials) | The stage is not on the card, and forms drawn by a class of their own keep their protection there (question 464) |
 | What the first design and the old rules left behind | Taken out: the saved value Spark, the unused settings of the old ladder, and fifteen switches of F7 with the old rules behind them (list: question 465). Eleven clips went to the [archive](../archive/unused-moves/run-endings-before.md) | `TechniqueStage` and its saved kills stay: old saves have them, and question 435 names only Spark and the settings |
+| One seal for the Black Flash | Written, not played: the slot of the special shows the gauge as ink in its border, the keys as stamps, the price as beads, and glows when a press is one. The list at the right, the lightning round the slot and the bolts at the edge while the gauge fills are gone | A move used twice in a Zone is crossed out and still works: the rule itself comes with stage C2. The rest of the interface in the book's look is not begun (question 466) |
 
 - **Step 8.4 comes before 8.3,** because the release screenshots show the finished interface. It has the number 8.4 so that references to 8.1 to 8.3 in other files stay right.
 - **Traps for 8.4:** thin ornament does not survive the pixels of Minecraft's interface, so lines are 1 or 2 pixels wide. A font file may only be added if its licence allows shipping it in a mod. Epic Fight's own display and the vanilla hotbar keep their look, so the mod's set has to stand beside them.

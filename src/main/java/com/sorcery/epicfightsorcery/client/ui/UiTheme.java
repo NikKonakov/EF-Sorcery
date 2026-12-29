@@ -57,6 +57,11 @@ public final class UiTheme {
     /** Tunes a warning: an enemy that attacks, a test switch that must not be forgotten. */
     public static final int RED = 0xFFE0566A;
 
+    /** Tunes what lies on the screen as if it were cut out of the book: its paper, the same paper in the shade, and the ink on it. */
+    public static final int PAPER = 0xFFF0E2BC;
+    public static final int PAPER_DIM = 0xFF7D7059;
+    public static final int INK = 0xFF17101C;
+
     /** Tunes cursed energy wherever it is shown. */
     public static final int CURSED_ENERGY = 0xFF7A4DE0;
     /** Tunes the Focus wherever it is shown, and a completely full Focus. */

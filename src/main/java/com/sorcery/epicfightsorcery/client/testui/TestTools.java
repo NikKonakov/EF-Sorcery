@@ -3,13 +3,13 @@ package com.sorcery.epicfightsorcery.client.testui;
 import com.sorcery.epicfightsorcery.client.BrawlerColour;
 import com.sorcery.epicfightsorcery.client.ShoulderCamera;
 import com.sorcery.epicfightsorcery.client.ShoulderView;
+import com.sorcery.epicfightsorcery.client.SpecialSlotIcon;
 import com.sorcery.epicfightsorcery.client.StanceEntries;
 import com.sorcery.epicfightsorcery.client.StillInTheStance;
 import com.sorcery.epicfightsorcery.client.ZoneMusic;
 import com.sorcery.epicfightsorcery.client.book.SorceryBookScreen;
 import com.sorcery.epicfightsorcery.client.dig.BattleDig;
 import com.sorcery.epicfightsorcery.client.fx.EffectSwitches;
-import com.sorcery.epicfightsorcery.client.hud.FlashMovesSign;
 import com.sorcery.epicfightsorcery.client.hud.FocusCueSign;
 import com.sorcery.epicfightsorcery.client.hud.JumpChargeSign;
 import com.sorcery.epicfightsorcery.client.hud.SkillRestsSign;
@@ -223,7 +223,7 @@ final class TestTools {
             .row(cameraDial("Above", "How far above your eyes the camera stands. A low ceiling pulls a high camera in", "above",
                 new UiDial.Range(ShoulderView.ABOVE_MIN, ShoulderView.ABOVE_MAX, ShoulderView.ABOVE_STEP, ShoulderView.SHOULDER.above()),
                 ShoulderCamera::above, ShoulderCamera::above))
-            .row("Shown", List.of(HIT_BOXES.button(), ZoneArrows.SHOWN.button(), FocusCueSign.SHOWN.button(), FocusCueSign.TOO_LITTLE.button(), FlashMovesSign.SHOWN.button(), BALANCE.button()))
+            .row("Shown", List.of(HIT_BOXES.button(), ZoneArrows.SHOWN.button(), FocusCueSign.SHOWN.button(), FocusCueSign.TOO_LITTLE.button(), SpecialSlotIcon.STAMPS.button(), BALANCE.button()))
             .row("", List.of(JumpChargeSign.SHOWN.button(), SkillRestsSign.SHOWN.button()))
             .tab("effects", "Effects")
             .row("All", List.of(
@@ -241,7 +241,7 @@ final class TestTools {
             .row("", List.of(EffectSwitches.PIERCE.button(), EffectSwitches.RICOCHET.button(), EffectSwitches.RUBBLE.button(), EffectSwitches.AFTERIMAGE.button()))
             .row("Yourself", List.of(EffectSwitches.HEART.button(), EffectSwitches.COLORS.button(), EffectSwitches.SIDE.button(), EffectSwitches.PUSH.button()))
             .row("Black Flash", List.of(EffectSwitches.FLASH.button(), EffectSwitches.FLASH_VIEW.button(), EffectSwitches.FLASH_SPARKS.button(), EffectSwitches.ZONE_WINGS.button()))
-            .row("", List.of(EffectSwitches.FLASH_GAUGE.button(), EffectSwitches.FLASH_SIDES.button(), EffectSwitches.ZONE_WIRE.button(), EffectSwitches.PICKED.button()))
+            .row("", List.of(EffectSwitches.FLASH_GAUGE.button(), EffectSwitches.ZONE_WIRE.button(), EffectSwitches.PICKED.button()))
             .row("", List.of(EffectSwitches.FLASH_THROUGH.button(), EffectSwitches.FLASH_RINGS.button(), EffectSwitches.FLASH_GROUND.button()))
             .row("", List.of(EffectSwitches.FLASH_TRAILS.button(), EffectSwitches.FLASH_TORN.button(), EffectSwitches.IMPACT_FRAMES.button()))
             .row("", List.of(EffectSwitches.ONE_LIGHTNING.button()))

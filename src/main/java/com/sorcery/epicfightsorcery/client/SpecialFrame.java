@@ -9,8 +9,8 @@ import java.util.List;
  * black and red bits of the Black Flash have eaten the frame".
  * <p>
  * They differ in outline and not in colour alone, since the slot is small and the author plays in the third person: a whole
- * square, a square with flames on it, a square with bites out of it. The rings round a special that would be a Black Flash are
- * black and red too and mean something else; the bites go through them, so the two never close each other.
+ * square, a square with flames on it, a square with bites out of it. A full gauge of Black Flash breaks the window open with the same
+ * bites ({@link SpecialSeal}); the bits that drift off it, and its own sign, belong to the Zone special alone.
  * <p>
  * Everything here is plain numbers, so {@code SpecialFrameTest} checks it without the game. {@link SpecialSlotIcon} draws.
  */
@@ -39,7 +39,7 @@ final class SpecialFrame {
     /** One filled piece. From the upper left corner of the window; above it y is below 0. */
     record Piece(int x, int y, int width, int height, int colour) {
 
-        private static Piece dot(int x, int y, int colour) {
+        static Piece dot(int x, int y, int colour) {
             return new Piece(x, y, 1, 1, colour);
         }
     }
@@ -49,7 +49,7 @@ final class SpecialFrame {
     private static final int FOCUS_BRIGHT = 0xFF2FD0F5;
     private static final int FOCUS_MID = 0xFF1B62C8;
     private static final int FOCUS_DEEP = 0xFF123C86;
-    /** The colours of the Black Flash, the same as the rings have. */
+    /** The colours of the Black Flash. */
     static final int FLASH_BLACK = 0xFF07050D;
     static final int FLASH_RED = 0xFFD3122A;
 
@@ -84,8 +84,9 @@ final class SpecialFrame {
      * @param windowsOver how many small windows of moves that rest stand over the slot ({@link SpecialCooldownView}); under
      *                    them a flame is only as high as the gap, so that it never runs into them
      * @param beat        which picture of the fire, from 0 to {@link #BEATS} - 1
+     * @param isBitten    the window under it is broken open: the lines of the frame stop at the bites
      */
-    static List<Piece> burning(int windowsOver, int beat) {
+    static List<Piece> burning(int windowsOver, int beat, boolean isBitten) {
         List<Piece> pieces = new ArrayList<>();
         int far = SpecialWindow.SIZE - 1 - LINE;
         int length = LINE_TO - LINE_FROM + 1;
@@ -97,6 +98,9 @@ final class SpecialFrame {
         pieces.add(new Piece(LINE + 1, LINE_FROM, 1, length, FOCUS_MID));
         pieces.add(new Piece(far, LINE_FROM, 1, length, FOCUS_BRIGHT));
         pieces.add(new Piece(far - 1, LINE_FROM, 1, length, FOCUS_MID));
+        if (isBitten) {
+            pieces = whatTheBitesLeave(pieces);
+        }
         for (int i = 0; i < FLAMES.length; i++) {
             // Each flame breathes by a pixel, and not all at once.
             int high = FLAMES[i][1] + (beat + i) % BEATS - 1;
@@ -122,6 +126,21 @@ final class SpecialFrame {
             }
         }
         return pieces;
+    }
+
+    /** The same pieces without their pixels that lie in a bite or on its edge. */
+    static List<Piece> whatTheBitesLeave(List<Piece> whole) {
+        List<Piece> left = new ArrayList<>();
+        for (Piece piece : whole) {
+            for (int x = piece.x(); x < piece.x() + piece.width(); x++) {
+                for (int y = piece.y(); y < piece.y() + piece.height(); y++) {
+                    if (biteAt(x, y) == Bite.WHOLE) {
+                        left.add(Piece.dot(x, y, piece.colour()));
+                    }
+                }
+            }
+        }
+        return left;
     }
 
     /** White at the foot of a high flame, then bright, darker at its edge and towards its tip. */
@@ -166,14 +185,5 @@ final class SpecialFrame {
             pieces.add(Piece.dot(bit[0], bit[1] + 2, FLASH_RED));
         }
         return pieces;
-    }
-
-    /**
-     * The colour of the rings round a special that would be a Black Flash, at this pixel of the window, or 0 where none runs:
-     * black, red, black, the outermost on the window's edge. The same rings {@link SpecialSlotIcon} draws round a whole window.
-     */
-    static int ringAt(int x, int y) {
-        int fromEdge = Math.min(Math.min(x, y), Math.min(SpecialWindow.SIZE - 1 - x, SpecialWindow.SIZE - 1 - y));
-        return fromEdge < 0 || fromEdge >= LINE ? 0 : fromEdge == 1 ? FLASH_RED : FLASH_BLACK;
     }
 }

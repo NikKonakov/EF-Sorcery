@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.core.network;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.flash.FlashMove;
 import com.sorcery.epicfightsorcery.combat.flash.FlashView;
 import com.sorcery.epicfightsorcery.combat.flash.ZoneLook;
 import com.sorcery.epicfightsorcery.combat.flash.ZoneView;
@@ -81,6 +82,9 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             buffer.writeVarLong(flash.lockedUntil());
             buffer.writeVarInt(flash.lockTicks());
             buffer.writeBoolean(flash.asleep());
+            EnumSet<FlashMove> usedUp = EnumSet.noneOf(FlashMove.class);
+            usedUp.addAll(flash.usedUp());
+            buffer.writeEnumSet(usedUp, FlashMove.class);
         }
         buffer.writeBoolean(view.progress().isPresent());
         if (view.progress().isPresent()) {
@@ -123,7 +127,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         Optional<SorceryView.Own> own = buffer.readBoolean()
             // Java works arguments out from left to right, so they are read in the order they were written.
             ? Optional.of(new SorceryView.Own(buffer.readFloat(), buffer.readFloat(), buffer.readBoolean(),
-                new FlashView(buffer.readFloat(), buffer.readVarLong(), buffer.readVarInt(), buffer.readBoolean())))
+                new FlashView(buffer.readFloat(), buffer.readVarLong(), buffer.readVarInt(), buffer.readBoolean(), buffer.readEnumSet(FlashMove.class))))
             : Optional.empty();
         Optional<SorceryView.Progress> progress = Optional.empty();
         if (buffer.readBoolean()) {

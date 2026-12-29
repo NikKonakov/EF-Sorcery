@@ -827,6 +827,8 @@ final class ClientCheckStory {
         check.until("the dark picture was drawn once before the first Black Flash", 1, BlackFlashView::isReady);
         check.command("sorcery test gauge");
         meets();
+        check.pause(SECOND);
+        check.picture("gauge-is-full");
         check.hold(ChargeKey.CHARGE);
         special("black-flash", 6 * SECOND);
         check.letGo(ChargeKey.CHARGE);
@@ -842,7 +844,7 @@ final class ClientCheckStory {
         blackFlashThrows();
         meets();
         blackFlashAtOneWhoStays("black-flash-goes-through");
-        // The gauge sleeps now, and only the wire at the edge and the bolts on his back say that the Zone goes on.
+        // The gauge sleeps now, and only the edge of the screen and what he wears on his back say that the Zone goes on.
         check.pause(SECOND);
         check.pictures("zone-without-a-gauge");
         // One Zone holds four of them: the fifth needs a new one.
@@ -854,7 +856,7 @@ final class ClientCheckStory {
         blackFlashAtAShooter();
         zoneGlide();
         check.command("sorcery test gauge");
-        // In the Zone the next Black Flash is ready by itself after a rest: then the list of the moves that would be one stands over the special's icon.
+        // In the Zone the next Black Flash is ready by itself after a rest: then the special's slot is broken open and the stamps of its keys are bright.
         nextBlackFlashIsReady();
         check.pause(5);
         check.picture("flash-moves");

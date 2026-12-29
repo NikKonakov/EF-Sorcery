@@ -13,7 +13,10 @@ import com.sorcery.epicfightsorcery.dev.testui.TestPanelSources;
 import com.sorcery.epicfightsorcery.energy.focus.CeModel;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.IEventBus;
@@ -118,7 +121,7 @@ public final class Zone {
         ZoneState zone = stateOf(player);
         long now = player.level().getGameTime();
         if (zone.isEndless()) {
-            return new FlashView(gauge, ZoneView.NEVER, zone.whole(), false);
+            return new FlashView(gauge, ZoneView.NEVER, zone.whole(), false, Set.of());
         }
         return zone.isIn() ? FlashView.of(gauge, zone.ticksUntilItEnds(), zone.whole(), now)
             : FlashView.of(gauge, state.lockTicksLeft(), FlashModel.lockTicks(SorceryConfig.FLASH.gaugeTuning()), now);
@@ -126,7 +129,8 @@ public final class Zone {
 
     /** The same picture for his own game, with the sleep after the Zone in it. This only reads. */
     static FlashView view(ServerPlayer player, FlashView gauge) {
-        return stateOf(player).isAsleep() ? gauge.fallsAsleep() : gauge;
+        FlashView told = gauge.with(stateOf(player).usedUp());
+        return stateOf(player).isAsleep() ? told.fallsAsleep() : told;
     }
 
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
@@ -317,6 +321,7 @@ public final class Zone {
         panel.section("Zone")
             .fightRow("Zone", isOffForTest(player) ? "off" : zone.isEndless() ? "without end, for a test" : zone.isIn() ? seconds(zone.ticksLeft()) + " s left" + (zone.standsTicks() > 0 ? ", the clock stands" : "") : zone.isComing() ? "begins" : "not in it")
             .row("Black Flashes in it", zone.flashes() + " of " + SorceryConfig.FLASH.zoneTuning().maxFlashes())
+            .row("Flashed twice in it", zone.usedUp().isEmpty() ? "none" : zone.usedUp().stream().map(move -> move.name().toLowerCase(Locale.ROOT).replace('_', ' ')).collect(Collectors.joining(", ")))
             .row("The gauge sleeps", zone.isAsleep() ? seconds(zone.sleepTicksLeft()) + " s left" : "no");
     }
 }

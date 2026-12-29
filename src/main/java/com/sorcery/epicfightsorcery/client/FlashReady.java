@@ -5,7 +5,6 @@ import com.sorcery.epicfightsorcery.combat.special.PressDecision;
 import com.sorcery.epicfightsorcery.combat.special.PressFacts;
 import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCard;
-import com.sorcery.epicfightsorcery.combat.special.SpecialCharge;
 import com.sorcery.epicfightsorcery.combat.special.SpecialForms;
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
 import com.sorcery.epicfightsorcery.combat.special.SpecialIcons;
@@ -18,7 +17,6 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.List;
 import java.util.Optional;
-import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
@@ -31,9 +29,27 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 public final class FlashReady {
     private FlashReady() {}
 
-    /** Is there enough Focus for a Black Flash with this move? @param move null for the last hit of a series */
-    public static boolean hasFocusFor(Player player, @Nullable SpecialMove move) {
-        return move == null ? SpecialCharge.holdsForTheLastHit(SorceryPlayers.view(player)) : isABlackFlash(player, move, true);
+    /** With the energy key on, would this special be a Black Flash at this moment? The stamps of the slot ask ({@link SealStamps}). */
+    static boolean isReady(PlayerPatch<?> patch, SealStamps.Way way, FightingStyle style) {
+        Player player = patch.getOriginal();
+        return way.zone().isPresent() ? iconInTheZone(player, way.move()).isPresent() && isLocked(player)
+            : isABlackFlash(player, way.move(), true) && isPromised(patch, way.move(), style);
+    }
+
+    /** Would a press of the special key be one now? The energy key is on or this one needs none, and his gauge is still full when the blow lands. */
+    static boolean comesNow(PlayerPatch<?> patch, SpecialMove move, FightingStyle style) {
+        Player player = patch.getOriginal();
+        // A Zone special comes only when the Zone lasts until its blow, and the gauge stays full for as long as the Zone lasts.
+        return iconInTheZone(player, move).isPresent() ? isLocked(player) : isABlackFlash(player, move, isKeyOn(player)) && isPromised(patch, move, style);
+    }
+
+    private static boolean isLocked(Player player) {
+        return SorceryPlayers.view(player).flash().isLocked(player.level().getGameTime());
+    }
+
+    /** Is there enough Focus for this special with energy? For the beads of its price. */
+    static boolean hasFocusFor(Player player, SpecialMove move) {
+        return PressFacts.beforeItBegins(SorceryPlayers.view(player), move, true, false).comes().isEnergy();
     }
 
     /**
@@ -46,21 +62,14 @@ public final class FlashReady {
 
     /** The energy key is on and the Focus is enough: a press of the special key now gives the strengthened one. */
     public static boolean isStrengthenedNow(Player player, SpecialMove move) {
-        return isKeyOn(player) && PressFacts.beforeItBegins(SorceryPlayers.view(player), move, true, false).comes().isEnergy();
-    }
-
-    /** There is enough Focus for it, and the energy key is on, or it needs none: a press of the special key now would bring it. */
-    static boolean comesNow(Player player, SpecialMove move) {
-        return iconInTheZone(player, move).isPresent() || isABlackFlash(player, move, isKeyOn(player));
+        return isKeyOn(player) && hasFocusFor(player, move);
     }
 
     /**
-     * With its energy, would this one be a Black Flash? His gauge is full, and still will be when the blow lands ({@link FlashForesight#isPromised}). The frame of
-     * the special's slot and the list of his moves ask this one question, so they cannot say two things.
-     *
-     * @param move null for the last hit of a series
+     * With its energy, would this one be a Black Flash? His gauge is full, and still will be when the blow lands ({@link FlashForesight#isPromised}). The glow of
+     * the slot and its stamps ask this one question, so they cannot say two things.
      */
-    public static boolean isPromised(PlayerPatch<?> patch, @Nullable SpecialMove move, FightingStyle style) {
+    private static boolean isPromised(PlayerPatch<?> patch, SpecialMove move, FightingStyle style) {
         Player player = patch.getOriginal();
         if (isTakenAwayForATest(player, move)) {
             return false;
@@ -71,8 +80,8 @@ public final class FlashReady {
     }
 
     /** A tester has switched this special's cell "Black Flash" off (F7, tab Specials): then the gauge waits for another blow. */
-    private static boolean isTakenAwayForATest(Player player, @Nullable SpecialMove move) {
-        return move != null && SpecialForms.isOff(player, move, SpecialCard.Form.BLACK_FLASH);
+    private static boolean isTakenAwayForATest(Player player, SpecialMove move) {
+        return SpecialForms.isOff(player, move, SpecialCard.Form.BLACK_FLASH);
     }
 
     private static boolean isKeyOn(Player player) {

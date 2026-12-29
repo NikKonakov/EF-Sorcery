@@ -4,7 +4,6 @@ import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.core.data.SorceryView;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.focus.FocusSignals;
@@ -64,11 +63,6 @@ public final class SpecialCharge {
     /** The same for a special that has begun: a leap that he has called late costs more. A leap takes just that. */
     static float needed(ServerPlayer player, SpecialCast cast) {
         return cast.move.isLeap() ? priceOfALeap(false, LatePress.isLate(cast)) : neededForABlow(SorceryPlayers.get(player).getStyleStep());
-    }
-
-    /** On both sides, for what the screen says: does the Focus hold what the last hit of a series needs to be a Black Flash? Its energy is timed; in the Zone that is free. */
-    public static boolean holdsForTheLastHit(SorceryView view) {
-        return view.inZone() && SorceryConfig.FLASH.strengthenedFree.get() || SpecialRules.holds(view.focus(), neededForABlow(view.styleStep()));
     }
 
     /** What a special with energy takes that has not begun yet. Any side may ask. @param withTheRush of the Push Off, with all that Focus makes of it */

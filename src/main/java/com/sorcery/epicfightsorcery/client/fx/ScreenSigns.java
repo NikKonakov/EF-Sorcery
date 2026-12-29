@@ -173,14 +173,16 @@ public final class ScreenSigns {
             if (!isDark && !BlackFlashView.isGrey()) {
                 double zone = EffectSwitches.ZONE_WIRE.isOn() ? FlashSigns.secondsOfTheZone(known, partialTick) : 0.0;
                 boolean calm = !BlackFlashView.showsHardPictures();
+                double ink = FlashSigns.inTheCorners(known, partialTick);
                 if (EffectSwitches.ONE_LIGHTNING.isOn()) {
-                    EdgeLightning.Gauge gauge = FlashSigns.inTheCorners(known);
-                    LIGHTNING.draw(EDGE, zone, gauge, seconds, calm);
+                    LIGHTNING.draw(EDGE, zone, ink, seconds, calm);
                 } else {
                     WIRE.draw(EDGE, zone, seconds, calm);
+                    if (ink > 0.0) {
+                        EDGE.bolts(ink, seconds);
+                    }
                 }
             }
-            FlashSigns.corners(EDGE, known, seconds, isDark);
             BlackFlashSparks.overThePicture(EDGE, partialTick);
         }
         double side = share(now, sideFrom, SIDE_LASTS);

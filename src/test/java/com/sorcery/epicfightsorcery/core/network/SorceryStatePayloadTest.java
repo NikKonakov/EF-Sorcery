@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.combat.flash.FlashMove;
 import com.sorcery.epicfightsorcery.combat.flash.FlashView;
 import com.sorcery.epicfightsorcery.combat.flash.ZoneLook;
 import com.sorcery.epicfightsorcery.combat.flash.ZoneView;
@@ -17,6 +18,7 @@ import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.core.data.TechniqueStage;
 import io.netty.buffer.Unpooled;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
@@ -130,7 +132,7 @@ class SorceryStatePayloadTest {
     @Test
     void theGaugeOfBlackFlashArrivesWithItsLockAndOnlyAtHisOwnClient() {
         // Locked until tick 1160 of the level, by a lock of 160 ticks: the values differ so that a swap of two would show.
-        FlashView flash = new FlashView(1.0F, 1160L, 160, true);
+        FlashView flash = new FlashView(1.0F, 1160L, 160, true, Set.of(FlashMove.LIVER_BLOW, FlashMove.ZONE_GLIDE));
         SorceryView view = mixedData().toUpdate().withFlash(flash, FlashShown.ALWAYS, new ZoneView(1250L, 1110L, 140, ZoneLook.RINGS));
 
         assertEquals(flash, throughTheWire(new SorceryStatePayload(7, view)).view().flash());

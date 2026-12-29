@@ -699,20 +699,6 @@ final class EffectSigns {
         ".w....w.....",
         ".....wyw....");
 
-    static final UiSign FLASH_SIDES = sign(
-        "gggggggggggg",
-        "g..........g",
-        "gr........rg",
-        "g.r......r.g",
-        "g..rr..rr..g",
-        "g.r......r.g",
-        "gr........rg",
-        "g.r......r.g",
-        "g..r....r..g",
-        "g..........g",
-        "g..........g",
-        "gggggggggggg");
-
     static final UiSign FLASH_HIT = sign(
         ".....rrrr...",
         "....rkkr....",
@@ -1423,7 +1409,6 @@ final class EffectSigns {
         signs.put(EffectSwitches.FOCUS_FLARE.shownName(), FOCUS_FLARE);
         signs.put(EffectSwitches.AFTERIMAGE.shownName(), AFTERIMAGE);
         signs.put(EffectSwitches.FLASH_SPARKS.shownName(), FLASH_SPARKS);
-        signs.put(EffectSwitches.FLASH_SIDES.shownName(), FLASH_SIDES);
         signs.put(EffectSwitches.FLASH_HIT.shownName(), FLASH_HIT);
         signs.put(EffectSwitches.SOUND_SET.shownName(), SOUND_SET);
         signs.put(EffectSwitches.RINGS_SOUND.shownName(), RINGS_SOUND);

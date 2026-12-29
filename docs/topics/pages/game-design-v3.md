@@ -160,7 +160,7 @@ Directions change a special: none, left or right, back, sneak (section 10 to 13)
 | Cursed energy, spent | The skill key (section 18) | Built |
 | Real fight | A hostile mob that fights him. Never players, dummies, spawner mobs, creative or peaceful. Test mode lifts this | Built |
 | Focus, dials | Two dials in F7: how many divisions, and how many blows fill one | Next |
-| Price of a move | Shown as beads at the slot and as a white piece on the two bars. Weak side: two places at once add motion in a fight | Next |
+| Price of a move | Shown as beads at the slot and as a white piece on the two bars. Weak side: two places at once add motion in a fight | Beads built, bars next |
 | Specials that spend Focus | A strengthened one twice as much | Balance stage |
 
 ## 8. Strengthened attack and the steps
@@ -361,7 +361,7 @@ Put aside: Low Sweep. He has no stance that waits and no Rubble.
 | The first one | At Mastery, by chance: 1%, plus 1% for each try that failed; a try is a timed hit or a delivering special on a real enemy, at most one per 30 s of fight; the 40th is certain | Built |
 | The gauge | 12 pieces: ordinary hit 1, special 2, a special out of the series one piece more, parry or dodged blow 2, timed hit 3, answer to a shot 4. A blow repeated among the last six gives a third | Built |
 | Losing it | A blow taken costs by its share of health; after 3 s without action it drains in 20 s | Built |
-| Full | Locked for 8 s, safe from blows too; half is left if it goes unused. Lightning in the corners of the screen, a list of the moves that would deliver | Built |
+| Full | Locked for 8 s, safe from blows too; half is left if it goes unused. The special's slot breaks open, its ink shows the time left and stamps show the keys that deliver | Built |
 | Delivering | 16 specials (the tables above), with the energy key and enough Focus; the Focus stays. The stances need no Focus. Also the last hit of a series with a timed tap | Built |
 | The blow | Five plain punches of damage more (times 1.5 for an ender); the picture stands 1.4 s; the enemy flies, stays or the ground cracks, by the kind of move | Built |
 | The mark | About 10 s the struck one is a third slower and hits a third softer | Built |
@@ -389,7 +389,7 @@ Put aside: Low Sweep. He has no stance that waits and no Rubble.
 | Losing it | A blow taken costs 1 s; it ends on time, on death, on leaving battle mode | Built |
 | After it | The gauge takes nothing for as long as the Zone has lasted | Built |
 | Seen by others | Bolts stand out of his back, one per second left | Built |
-| Seen by him | One black lightning round the screen, its corners as thick as the gauge is full | Built |
+| Seen by him | One black lightning round the screen, thick for half a second when the gauge gets full; the gauge is ink at the special's slot | Built |
 | Time on the body | Four looks to choose: spikes (default), a ring of balls, tails that crumble, rings on the arms. The bolts of before can be chosen too | Built |
 | Music | A piece of its own in the Zone; a resource pack can replace it | Built. Fight music: Later |
 | Zone ender | *Zone Finale: Total Collapse* — burns remaining Zone seconds and back-spikes into one 20-block finishing Black Flash, alongside 7 other Zone variations & exclusives ([moveset.md](moveset.md), row 461) | Next |
@@ -492,12 +492,12 @@ Not built:
 | Stamina bar | With a mark at the price of one dodge; guard sign | Built |
 | Special's slot | The icon of the special the key would give; a frame that says ordinary, strengthened or Zone | Built |
 | Skill row | Windows of the skills and their rests | Built |
-| Black Flash | Lightning in the screen's corners; the list of delivering moves | Built |
+| Black Flash | One seal at the special's slot: ink for the gauge, stamps for the keys, a glow when a press is one | Built |
 | Combat icon | A sign above the crosshair in battle mode | Built. Next: four looks, talismans as default, four stages each |
 | Screen-edge signs | Low health, the direction of a hit, a full Focus | Built |
 | Empty slot | A tenth cell beside the hotbar | Built |
 | One style for everything | Fitted to the book; the book itself stays untouched | Next |
-| Name of the move and what it takes | Beads at the slot, the same price lit on the bars | Next |
+| Name of the move and what it takes | Beads at the slot, the same price lit on the bars | Beads built, the rest next |
 | Built from numbers | A change is a number in the code, not a new drawing | Next |
 | Signs | Read in third person; one sign for each fact; plain, not ornate | Decided |
 

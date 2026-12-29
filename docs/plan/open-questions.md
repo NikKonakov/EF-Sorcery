@@ -31,6 +31,7 @@ The list was picked by reading all rows on Dec 29, 2026. A default that nobody o
 | CE Guard is there from the start, so its feat opens nothing. What should it open, or should it go? | [348](decisions/301-400.md) |
 | Which of the 28 proposals that came with the new drawings of the specials should be built, and do they replace the forms with Focus he has picked? Today none is built | [439](decisions/401-500.md) |
 | Were these the right fifteen switches to take off F7? An agent picked the list | [465](decisions/401-500.md) |
+| The seal on the special's slot: do you see at a glance how full the gauge is and which keys give a Black Flash? Is a stamp of 8 pixels big enough? | [466](decisions/401-500.md) |
 
 ## Choices an agent made for a skill of cursed energy
 
@@ -55,6 +56,6 @@ The list was picked by reading all rows on Dec 29, 2026. A default that nobody o
 | The music of the Zone: is "Still Point" the right one of the three pieces, and is it loud enough? Should an ordinary fight get music later? Today it has none | [440](decisions/401-500.md) |
 | Black Flash through the enemy: strong enough, and still readable from behind? May the later ones in a Zone be smaller? | [446](decisions/401-500.md) |
 | Impact frames: round the blow as built, or over the whole screen? Is 0.07 s seen, and does it tire at the Headbutt? | [447](decisions/401-500.md) |
-| The Zone on the body: spikes, balls on a ring, tails, rings on the arms or the bolts of before? And do the corners of the lightning disturb with a full gauge? | [448](decisions/401-500.md) |
+| The Zone on the body: spikes, balls on a ring, tails, rings on the arms or the bolts of before? | [448](decisions/401-500.md) |
 | The timed hit: blue fire as built, or the glass? | [449](decisions/401-500.md) |
 | Should the F7 screen get the frame of the book? | [100](decisions/001-100.md) |

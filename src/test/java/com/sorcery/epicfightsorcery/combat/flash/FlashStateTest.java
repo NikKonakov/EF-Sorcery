@@ -366,20 +366,20 @@ class FlashStateTest {
     }
 
     @Test
-    void theBoltsOfALockDrawBackAsItRunsOut() {
+    void theLockIsToldAsTheShareThatIsLeft() {
         FlashView view = FlashView.of(1.0F, 160, 160, 1000L);
         assertEquals(Stage.LOCKED, view.stage(1000L));
         assertEquals(1.0F, view.lockLeft(1000L), CLOSE);
         assertEquals(0.5F, view.lockLeft(1080L), CLOSE);
         assertEquals(0.0F, view.lockLeft(1160L), 0.0F);
-        assertEquals(Stage.ALL_CORNERS, view.stage(1160L), "until the server says what is left, a lock that is over shows a plain full gauge");
+        assertEquals(Stage.NEARLY_FULL, view.stage(1160L), "until the server says what is left, a lock that is over shows a plain full gauge");
     }
 
     @Test
-    void theCornersFollowTheThirdsOfTheGauge() {
+    void aGaugeThatIsNotLockedShowsFromTwoThirdsOn() {
         assertEquals(Stage.NOTHING, FlashView.of(3.0F * PIECE, 0, 160, 5L).stage(5L));
-        assertEquals(Stage.LOWER_CORNERS, FlashView.of(4.0F * PIECE, 0, 160, 5L).stage(5L));
-        assertEquals(Stage.ALL_CORNERS, FlashView.of(8.0F * PIECE, 0, 160, 5L).stage(5L));
+        assertEquals(Stage.NOTHING, FlashView.of(4.0F * PIECE, 0, 160, 5L).stage(5L));
+        assertEquals(Stage.NEARLY_FULL, FlashView.of(8.0F * PIECE, 0, 160, 5L).stage(5L));
         assertEquals(0L, FlashView.of(8.0F * PIECE, 0, 160, 5L).lockedUntil());
         assertEquals(Stage.NOTHING, FlashView.NONE.stage(0L));
     }

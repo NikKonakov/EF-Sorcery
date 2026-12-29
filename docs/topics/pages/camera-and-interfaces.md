@@ -13,12 +13,13 @@ As of: December 29, 2026.
 
 ## 1. Start here
 
-**The shoulder camera, test menu and signs from PR #115 are now in `main` (`cce6eb79`). Next come the book-styled interface and the consolidated "Book-Style Special Seal" for Black Flash (decision [462](../../plan/decisions/401-500.md)).**
+**The shoulder camera, test menu and signs from PR #115 are now in `main` (`cce6eb79`). The "Book-Style Special Seal" for Black Flash (decision [462](../../plan/decisions/401-500.md)) is in the quality round. Next comes the rest of the interface in the look of the book.**
 
 | State | What |
 |---|---|
 | `main` (with #115) | Shoulder camera, F7 menu, dummies, list of Black Flash moves, skill windows, three frames of the special's slot, kept view and place of the camera |
-| Design only | Interface in the book's look, single-hub **Book-Style Special Seal** (replaces `FlashMovesSign` text column in combat), move price beads, combat icons, page slide, stage 5 barrier |
+| Quality round | **Book-Style Special Seal** in place of the list of Black Flash moves, with the price beads at the slot |
+| Design only | Interface in the book's look, the price on the bars, combat icons, page slide, stage 5 barrier |
 
 - **Weak:** The author has not played the two newest repairs of the camera, and there is no word from him yet on the other parts
 - [ ] Next: the author plays PR 115
@@ -35,9 +36,10 @@ As of: December 29, 2026.
 | **Frames with the menu open** | The buttons are measured once for a layout, not in every frame | `client/ui/ButtonGrid` |
 | **Settings that stay** | What a tester switched is still so after leaving the world or dying | `dev/testui/KeptSwitches` |
 | **Dummies** | One that can be thrown, one that shoots, a word over a stunned one, back at its place after 5 seconds | `dev/dummy/TrainingDummy` |
-| **List of Black Flash moves** | With a full gauge: a narrow list at the right with the moves that would be one | `client/hud/FlashMovesSign` |
+| **List of Black Flash moves** | Replaced in the quality round by the stamps on the slot | `client/SealStamps` |
 | **Skill windows** | A small window for each energy skill that rests | `client/hud/SkillRestsSign` |
-| **Three frames of the special's slot** | Ordinary, burning (with Focus), bitten (Black Flash) | `client/SpecialFrame`, `client/SpecialSlotIcon` |
+| **Three frames of the special's slot** | Ordinary, burning (with Focus), bitten (Zone special, or a full gauge of Black Flash) | `client/SpecialFrame`, `client/SpecialSlotIcon` |
+| **Special Seal** (quality round) | Ink in the border for the gauge, stamps for the keys, beads for the price, a glow when a press is a Black Flash | `client/SpecialSeal`, `client/SealStamps` |
 | **Switches for testing** | "No cooldowns" also for dash and dodge, "Attack zone now", "Endless Zone" | `dev/testui/TestSwitch`, `dev/testui/RestsOffForTest` |
 
 - Record of the patches: menu and dummies (`ef-sorcery/camera/patches-pr115/`), `ef-sorcery/camera/special-frames/patches/`, `ef-sorcery/camera/menu-signs/patches/`, skill windows (`ef-sorcery/camera/skill-icons/patches/`)
@@ -61,8 +63,8 @@ The rules have unit tests. Whether it feels right only a restart of the game sho
 |---|---|---|
 | **Interface in the book's look:** name plates, list, skill windows, F7 menu in the light look, small windows | Taken, numbers 2 to 10 without 7 | Rules (`ef-sorcery/camera/interfaces/book-style/book-1-style-ru.png`), fight screen (`ef-sorcery/camera/interfaces/book-style/book-2-fight-screen-ru.png`), `ef-sorcery/camera/interfaces/book-style/book-3-parts-ru.png`, test menu (`ef-sorcery/camera/interfaces/book-style/book-4-test-menu-ru.png`), small windows (`ef-sorcery/camera/interfaces/book-style/book-5-small-windows-ru.png`) |
 | **Divisions of the Focus:** thin cords, as many as the rule says | Taken, 16A | Sheet 6 (`ef-sorcery/camera/interfaces/book-style/book-6-focus-parts-ru.png`) |
-| **Price of a move:** name on a paper tag, beads at the slot, the same price white on the bars | Taken. Replaces the name plate and the meter of sheet 3 | Sheet 9b (`ef-sorcery/camera/interfaces/book-style/book-9b-price-beads-ru.png`) |
-| **One Book-Style Special Seal for Black Flash (decision 462):** removes the multi-line combat text list `FlashMovesSign` and constant corner/side bolts during gauge build; concentrates everything on `SpecialSlotIcon` — crimson-black ink fills the parchment border (`0..100%`), cracks open to count down the `8 s` lock (or `2.5 s` Zone cooldown), puts `2-4` tiny `8x8` directional key stamps (`[Stand]`, `[Side]`, `[Sneak]`, `[Run]`) on the top rim (crossed out after 2 uses in a Zone), and lights the center icon & bottom Focus beads crimson-black when a press now guarantees a free Black Flash | Taken Dec 28-29 | Row 462 (`client/SpecialSlotIcon`, `client/SpecialFrame`) |
+| **Price of a move:** name on a paper tag, beads at the slot, the same price white on the bars | Beads at the slot are built, the tag and the bars are not. Replaces the name plate and the meter of sheet 3 | Sheet 9b (`ef-sorcery/camera/interfaces/book-style/book-9b-price-beads-ru.png`) |
+| **One Book-Style Special Seal for Black Flash (decision 462):** removes the multi-line combat text list `FlashMovesSign` and constant corner/side bolts during gauge build; concentrates everything on `SpecialSlotIcon` — crimson-black ink fills the parchment border (`0..100%`), cracks open to count down the `8 s` lock (or `2.5 s` Zone cooldown), puts `2-4` tiny `8x8` directional key stamps (`[Stand]`, `[Side]`, `[Sneak]`, `[Run]`) on the top rim (crossed out after 2 uses in a Zone), and lights the center icon & bottom Focus beads crimson-black when a press now guarantees a free Black Flash | Built, not played | Rows 462 and 466 (`client/SpecialSeal`, `client/SealStamps`, `client/SpecialSlotIcon`, `client/SpecialFrame`) |
 | **Combat icon:** talismans, horns, roof with an eye, skulls, each in four stages | Taken, all four to choose from, talismans first | Sheet 10 (`ef-sorcery/camera/interfaces/book-style/book-10-combat-icon-stages-ru.png`) |
 | **From the style's page to a step's page**, on the spiral of the book | Taken. The tree and some words are stand-ins | Sheet 11 (`ef-sorcery/camera/interfaces/book-style/book-11-funnel-to-step-page-ru.png`) |
 | **Page slide:** a flash and a shift, 0.3 seconds, one for every page | Taken | Film (`ef-sorcery/camera/interfaces/book-style/book-12-page-slide.gif`) |
