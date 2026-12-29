@@ -113,7 +113,8 @@ class GuardDebugTextTest {
     void aBlockSaysWhyItWasNoParryOnlyWhenThatHelps() {
         assertEquals("0.30 s too early", GuardDebugText.noParry(check(ParryTimer.Verdict.RAISED_TOO_EARLY, 13, 5)));
         assertEquals("0.05 s too early", GuardDebugText.noParry(check(ParryTimer.Verdict.RAISED_TOO_EARLY, 8, 0)));
-        assertEquals("", GuardDebugText.noParry(check(ParryTimer.Verdict.RAISED_TOO_EARLY, 60, 52)), "a guard held on purpose");
+        assertEquals("1.00 s too early", GuardDebugText.noParry(check(ParryTimer.Verdict.RAISED_TOO_EARLY, 27, 19)));
+        assertEquals("", GuardDebugText.noParry(check(ParryTimer.Verdict.RAISED_TOO_EARLY, 28, 20)), "a guard held on purpose");
         assertEquals("raised again too soon", GuardDebugText.noParry(check(ParryTimer.Verdict.TAPPED, 2, 0)));
         assertEquals("not pressed again", GuardDebugText.noParry(check(ParryTimer.Verdict.KEPT_HELD, 2, 0)));
         assertEquals("one per block", GuardDebugText.noParry(check(ParryTimer.Verdict.ALREADY_PARRIED, 4, 0)));

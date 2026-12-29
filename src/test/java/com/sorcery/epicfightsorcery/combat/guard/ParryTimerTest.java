@@ -65,6 +65,7 @@ class ParryTimerTest {
     @Test
     void theWaitIsOverWhenItsTimeHasPassed() {
         timer.raised(100, REST, true);
+        assertEquals(REST, timer.restLeft(100, REST), "in the tick of the press itself");
         assertEquals(1, timer.restLeft(115, REST));
         assertEquals(0, timer.restLeft(116, REST));
         assertTrue(timer.raised(116, REST, true));

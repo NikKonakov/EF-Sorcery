@@ -170,4 +170,10 @@ class SkillSlotRulesTest {
         assertTrue(rules.refuses("dodge", OWN_DASH, ROLL));
         assertEquals(before, rules.asHuman(Map.of("dodge", OWN_DASH), rules.remember(before, Map.of()), skill -> true));
     }
+
+    /** An old save does not say what was lent. The guard of the mod is no Human's all the same. */
+    @Test
+    void theSkillOfALockedSlotGoesAlsoWhenNobodyNotedThatItWasLent() {
+        assertEquals(Set.of(CE_GUARD), RULES.forgottenByAHuman(wereEquipped(Map.of())));
+    }
 }

@@ -424,4 +424,87 @@ class DefenseRulesTest {
             assertEquals(move, SideDodges.wayOf(FightingStyle.FOLDING, move, 1, false));
         }
     }
+
+    /** The dash has the price of the dash, and every way to dodge that of a dodge: the rock pays 3 for the one and 4 for the other. */
+    @Test
+    void theDashAndTheDodgesHaveTheirOwnPriceAndProtection() {
+        DefenseNumbers rock = DefenseNumbers.defaultsOf(FightingStyle.BRACED);
+        assertEquals(3.0F, rock.stamina(DefenseMove.DASH));
+        assertEquals(0.0F, rock.protectedSeconds(DefenseMove.DASH), "nothing but the distance protects him");
+        for (DefenseMove dodge : new DefenseMove[] {DefenseMove.LEFT, DefenseMove.RIGHT, DefenseMove.BACK, DefenseMove.SLANT_LEFT, DefenseMove.SLANT_RIGHT}) {
+            assertEquals(4.0F, rock.stamina(dodge), dodge + " costs");
+            assertEquals(0.41F, rock.protectedSeconds(dodge), dodge + " protects");
+        }
+    }
+
+    /** Eight ways of 45 degrees, each up to the middle between two: what lies on the middle belongs to the wider one. */
+    @Test
+    void aWayHalfBetweenTwoIsTheWiderOne() {
+        assertEquals(DefenseMove.DASH, DefenseMove.of(false, 22.4F));
+        assertEquals(DefenseMove.SLANT_RIGHT, DefenseMove.of(false, 22.5F));
+        assertEquals(DefenseMove.SLANT_LEFT, DefenseMove.of(false, -22.5F));
+        assertEquals(DefenseMove.SLANT_RIGHT, DefenseMove.of(false, 67.4F));
+        assertEquals(DefenseMove.RIGHT, DefenseMove.of(false, 67.5F));
+        assertEquals(DefenseMove.LEFT, DefenseMove.of(false, -67.5F));
+    }
+
+    @Test
+    void aPressInTheTickInWhichTheTimeIsOverIsTooLate() {
+        DefenseState state = new DefenseState();
+        state.open(100, 6, Opening.BLOCK);
+        state.pressed(105);
+        assertEquals(Optional.of(Opening.BLOCK), state.answeredByThePress());
+        state.pressed(106);
+        assertEquals(Optional.empty(), state.answeredByThePress());
+        assertFalse(state.isOpen(106), "and the sign is gone in the same tick");
+    }
+
+    /** With the answers switched off in the config a blocked blow neither opens one nor takes the running one away. */
+    @Test
+    void aBlowThatOpensNothingLeavesTheAnswerBeforeItAlone() {
+        DefenseState state = new DefenseState();
+        state.open(100, 20, Opening.PARRY);
+        state.open(105, 0, Opening.BLOCK);
+        assertEquals(Optional.of(Opening.PARRY), state.opening(105));
+        assertEquals(15, state.counterTicksLeft(105));
+    }
+
+    /** The server ends a rest early, after a perfect dodge or in the Zone, and his client has to stop to show it. */
+    @Test
+    void hisClientStopsTheRestWhenTheServerSaysSo() {
+        DefenseState client = new DefenseState();
+        client.hears(500, 0, 0, 40);
+        assertFalse(client.mayZone(510));
+        client.hears(510, 0, 8, 0);
+        assertTrue(client.mayZone(510));
+        assertEquals(8, client.zoneTicksLeft(510));
+    }
+
+    @Test
+    void whatHasEndedToTheTickNeitherRestsNorStandsThere() {
+        ZoneReady over = ZoneReady.of(0, 0.4F, 0, 3.0F, 0.0F);
+        assertFalse(over.isThere());
+        assertFalse(over.rests());
+        ZoneReady betweenTicks = ZoneReady.of(0, 0.4F, 0, 3.0F, 0.5F);
+        assertEquals(0.0, betweenTicks.left(), 0.001, "no time is left, and none is owed");
+        assertEquals(8.0, betweenTicks.since(), 0.001);
+    }
+
+    /** The arm goes to the side the shot comes from; one from straight ahead is met by the other arm than the last. */
+    @Test
+    void aShotIsMetOnItsOwnSideAndTheNextOneFromAheadOnTheOther() {
+        DefenseState state = new DefenseState();
+        state.meetsAShot(0.51);
+        assertTrue(state.isShotOnTheRight());
+        state.meetsAShot(0.9);
+        assertTrue(state.isShotOnTheRight(), "two from the right are both met on the right");
+        state.meetsAShot(0.5);
+        assertFalse(state.isShotOnTheRight());
+        state.meetsAShot(0.0);
+        assertTrue(state.isShotOnTheRight());
+        state.meetsAShot(-0.51);
+        assertFalse(state.isShotOnTheRight());
+        state.meetsAShot(-0.9);
+        assertFalse(state.isShotOnTheRight());
+    }
 }
