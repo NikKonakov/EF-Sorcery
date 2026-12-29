@@ -209,6 +209,9 @@ public final class TurnRound {
             if (turn.toHim()) {
                 clip.addEvents(AnimationEvent.InTimeEvent.create(SETS_OUT,
                     (AnimationEvent.E0) (patch, self, params) -> setsOut(patch, clip, SETS_OUT, counts), AnimationEvent.Side.BOTH));
+                // Seen in every tick up to the turn, or whoever is gone by then would be looked at where he stood at the start.
+                clip.addEvents(AnimationEvent.InPeriodEvent.create(SETS_OUT, turn.bodyAt(),
+                    (AnimationEvent.E0) (patch, self, params) -> whereHeIs(patch.getOriginal(), 1.0F), AnimationEvent.Side.BOTH));
             }
         }
         clip.addEvents(AnimationEvent.InTimeEvent.create(turn.bodyAt(), (AnimationEvent.E0) (patch, self, params) -> {

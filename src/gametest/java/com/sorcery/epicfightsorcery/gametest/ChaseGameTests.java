@@ -1638,15 +1638,17 @@ public final class ChaseGameTests {
         helper.succeed();
     }
 
-    /** Whoever is gone after the kick is still looked at where he stood: the turn ends there, and not a part of it later. */
+    /** Whoever is gone after the kick is still looked at where he stood last: the turn ends there, and not a part of it later. */
     @GameTest(template = "empty")
     public static void roundOneWhoDisappearsHeTurnsAsFarAsTheWayGoes(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, null);
         for (boolean left : new boolean[] {false, true}) {
-            WentRound seen = goesRound(helper, left, ROUND_FROM, 0.0, true);
-            if (!seen.endsBehindHim() || seen.looksPastAtTheEnd() > 5.0) {
-                wrong.add((left ? "left" : "right") + ": " + seen);
+            for (double moves : new double[] {0.0, -0.4, 0.4}) {
+                WentRound seen = goesRound(helper, left, ROUND_FROM, moves, true);
+                if (!seen.endsBehindHim() || seen.looksPastAtTheEnd() > 5.0) {
+                    wrong.add((left ? "left" : "right") + ", he moves " + moves + ": " + seen);
+                }
             }
         }
         SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, null);
@@ -1681,13 +1683,15 @@ public final class ChaseGameTests {
         double beside = 0.0;
         double looksPast = 180.0;
         SpecialMoves.start(patch, SpecialMove.CHASE_ROUND, left);
+        boolean hasMoved = false;
         for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && plays(patch, clip); tick++) {
             boolean goes = playing.getAnimation().get() == clip.get() && playing.getElapsedTime() > FoldingSpecials.ROUND_KICK_ARRIVES + 0.05F;
             husk.setPos(goes ? place.add(moves, 0.0, 0.0) : place);
             husk.setDeltaMovement(Vec3.ZERO);
-            if (goes && gone && !husk.isRemoved()) {
+            if (hasMoved && gone && !husk.isRemoved()) {
                 husk.discard();
             }
+            hasMoved = goes;
             float yaw = patch.getYRot();
             patch.preTick();
             if (Math.abs(Mth.wrapDegrees(patch.getYRot() - yaw)) > 45.0F && !turned) {
