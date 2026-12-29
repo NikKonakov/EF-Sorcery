@@ -114,7 +114,7 @@ What each step of the plan asks for, and what the code does instead where the tw
 
 ## M4 Black Flash and Zone
 
-**In the open pull request [#115](https://github.com/NikKonakov/EF-Sorcery/pull/115), but for step 4.5.** The author reworked the milestone on Dec 26, so the briefs are the plan of before.
+**In main** ([#115](https://github.com/NikKonakov/EF-Sorcery/pull/115), `cce6eb79`), **except for step 4.5.** The author reworked the milestone on Dec 26, so the briefs are the plan of before.
 
 | Step | Goal | Code and APIs | Done when | Test on your PC |
 | --- | --- | --- | --- | --- |
@@ -162,7 +162,7 @@ What each step of the plan asks for, and what the code does instead where the tw
 
 ## M6 CE moves and the technique ladder
 
-**6.1 is in main. 6.2 is not started and comes with the next pull request in another form (question 434). 6.3 to 6.5 wait for a later release** (question 95), because the fists follow the style ladder now. The energy skills that came in their place, not a step of this plan, are in #115.
+**6.1 is in main. 6.2 is not started and comes with the next pull request in another form (question 434). 6.3 to 6.5 wait for a later release** (question 95), because the fists follow the style ladder now. The energy skills that came in their place, not a step of this plan, are in `main` through [#115](https://github.com/NikKonakov/EF-Sorcery/pull/115) (`cce6eb79`), and their Point Well tree, variations and new skills are specified in [energy-skills.md](../topics/pages/energy-skills.md) (questions 456 to 459).
 
 | Step | Goal | Code and APIs | Done when | Test on your PC |
 | --- | --- | --- | --- | --- |
@@ -203,7 +203,7 @@ What each step of the plan asks for, and what the code does instead where the tw
 
 ## M8 Playtest and release
 
-**Not started.**
+**Not started in code.** Step `8.1` (Balance) is specified in full as a 5-commit plan in [balance.md](../topics/pages/balance.md) (questions 452 to 455), and step `8.4` includes the consolidated Book-Style Special Seal for Black Flash ([camera-and-interfaces.md](../topics/pages/camera-and-interfaces.md), question 462).
 
 | Step | Goal | Code and APIs | Done when | Test on your PC |
 | --- | --- | --- | --- | --- |

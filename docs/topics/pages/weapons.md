@@ -1,93 +1,77 @@
 # Weapons for the fighting styles
 
-As of: 2026-12-29
+As of: December 29, 2026. PR #115 is merged into `main` (`cce6eb79`). Decision [463](../../plan/decisions/401-500.md).
 
-1. [Start here](#1-start-here): the state in one line
-2. [In PR 115](#2-in-pr-115): seven series, switched off
-3. [Only as patches](#3-only-as-patches): the one dagger and its wound
-4. [Only drawn or designed](#4-only-drawn-or-designed): specials, energy, wear, tooltip
-5. [How it was made](#5-how-it-was-made): drawing, checks, code
-6. [Where the files are](#6-where-the-files-are): films, scripts, notes
-7. [Open](#7-open): first steps after the release
+1. [Start here](#1-start-here): state and post-release timing
+2. [What stands in main](#2-what-stands-in-main): seven disabled prototype series
+3. [Approved redesign](#3-approved-redesign): style roster, `Cursed Imbue`, and Katana `Execution`
+4. [Choreography and specials by style](#4-choreography-and-specials-by-style): all weapons
+5. [Seven biomechanics laws](#5-seven-biomechanics-laws): mandatory rules for redrawn clips
+6. [Where the files are](#6-where-the-files-are): code and external drafts
 
 ## 1. Start here
 
-**On hold until after the release, by the author's decision of Dec 27. Seven weapon series are in PR 115 and switched off; nothing has to be done now.**
+**On hold until after the `v0.1` release. Seven early weapon series sit in `main` (switched off behind F7 > More > "Weapon styles"), and the author has approved a full redesign of both the weapon roster and the animation rules (decision 463) because the early procedural clips felt stiff, froze mid-swing, and mixed filler punches/kicks into blade combos.**
 
-- [ ] To look at them: F7, tab More, row "Weapons", "Weapon styles" on, as a Sorcerer in third person
+- **Core balance rule:** Bare fists remain a Sorcerer's strongest carrier for Focus, Black Flash and the full special kit; a style weapon trades raw fist ceiling for reach, sweep arc, and one signature weapon special.
 
-The idea: each style has its own weapons and fights with them in its own way. With any other weapon it fights as Epic Fight has it. The fists stay the strongest, a weapon gives reach.
+## 2. What stands in main
 
-## 2. In PR 115
+Classes: `combat/weapon/OwnWeapons`, `WeaponKind`, `HeldKind`, `StyleWithWeapon`, `RushBehind`, `registry/SorceryWeaponHits`, `mixin/WeaponCapabilityMixin`. With the F7 switch off, every weapon plays plain Epic Fight (verified by GameTest).
 
-**A ground series and a stance for each weapon below. All checks were green at `0d737c9`; no word on them from the game yet.**
+**Why the first seven series are scheduled for a full redraw:**
+1. *Mid-swing statue freezes:* Blades stopped dead on the contact frame without follow-through so the next clip could start from a still pose, making heavy steel feel weightless.
+2. *Filler punches and kicks:* `Brawler`'s 3-hit sword combo punched on hit 1, slashed once on hit 2, and kicked on hit 3.
+3. *Broken edge alignment & stiff torsos:* Arms swung from the shoulder without hip/step lead, and `tool_R` twisted flat or backwards on recovery.
+4. *Mismatched roster:* `Katana` and `Longsword` (`LONG_BLADE`) were assigned to `Trickster` instead of `Brawler`, `Dual Axes` did not exist, and `Trident` shared `Spear` with no hook identity.
 
-| Style | Weapon | Series |
-|---|---|---|
-| Brawler | one-handed sword | left straight, cut in reverse grip, kick out of the same turn |
-| Powerhouse | greatsword | two heavy swings, the blade drags him along |
-| Powerhouse | axe | down from the right shoulder, two-handed to the side, uppercut |
-| Powerhouse | mace | two-handed to the side, poke with the butt, blow from above |
-| Trickster | spear, trident | thrust, slash, deep thrust, slash from above |
-| Trickster | long blade | cut upward, cut from the upper left, thrust and kick |
-| Trickster | two daggers | right, left, kick, then a rush behind the enemy if the kick landed |
-| Base | none of its own | Epic Fight's own moves with every weapon |
+## 3. Approved redesign
 
-- **Unchanged:** the weapon's damage, speed, reach, sounds and block, and Epic Fight's hits out of a run and in the air
-- **With the switch off** every weapon fights as Epic Fight has it. A server test holds that
-- **Weak sides:** the axe turns in the hand on the way back, the greatsword is slow, he walks with Epic Fight's own walk
+### A. Foreign weapons and `Base` (`DIVERGENT`)
+- **`Base` (and any style holding a non-matching "foreign" weapon):** Uses Epic Fight's standard moveset with a Sorcerer penalty (**`-25%` damage, `-15%` attack speed, `3x` durability loss per hit** — raw unattuned energy strains unfamiliar steel), and Epic Fight's native weapon innate skill is locked.
+- **Sole available special — `Cursed Imbue`:** Wiping the free hand along the flat of the blade (or spraying dense cursed-energy mist over the weapon) for `2` Focus cells (or `25 CE`), lasting `10 s`. While imbued, the damage and speed penalties are completely lifted and hits deal bonus cursed energy & guard damage.
 
-## 3. Only as patches
+### B. New `OwnWeapons` & `HeldKind` roster (`1.5x` wear, no speed/damage penalty)
+- **`Brawler` (`STEP_IN` — explosive, hip-driven close blade combat):** `SWORD`, `KATANA` (`UCHIGATANA` and `TACHI` split out of `LONG_BLADE`), `LONGSWORD`.
+- **`Powerhouse` (`BRACED` — crushing momentum and heavy iron):** `GREATSWORD`, `AXE`, `DUAL_AXES` (mainhand + offhand axes in `HeldKind`, mirroring `TWO_DAGGERS`), `MACE`.
+- **`Trickster` (`FOLDING` — deceptive reach and fast light blades):** `DAGGER`, `TWO_DAGGERS`, `SPEAR`, `TRIDENT` (split from `SPEAR` for prong-catch mechanics).
 
-**Two commits are not in PR 115 and have never been built. Both sit on `0d737c9`.**
+## 4. Choreography and specials by style
 
-| Patch | What it does | On `113ce73` |
-|---|---|---|
-| `ef-sorcery/all-work/patches/weapons/0001-Brawler-with-one-dagger-a-series-of-his-own.patch` | straight, dagger in from above, tears it out. The author liked the film | Trial pick stops only at the old `docs/animations.md` |
-| `ef-sorcery/all-work/patches/weapons/0002-The-one-dagger-opens-a-wound-that-bleeds.patch` | the last hit opens a wound: a slow loss of health that never kills, none on creatures without blood, two switches in F7 | Stops in about 15 files, because the packages moved. Needs the next free network version |
+### `Brawler`
+1. **`Katana` (`Uchigatana / Tachi`):**
+   - *4-hit series:* Whip-fast hip-driven cuts spraying a dense violet-blue trail of cursed energy off the blade edge.
+   - *Signature special — **`Execution`** (inspired by Yuta / Phantom Parade choreography, rendered with dense cursed-energy spray and zero gore):*
+     - *With Focus:* **3 rapid-fire slashes** in close -> **explosive straight-backed, upright-posture dash past the enemy with the katana drawn behind the back** -> delayed cross-slice burst behind the foe dealing **massive guard/shield-shattering damage** and a dark violet-crimson energy splash.
+     - *Ordinary (no Focus):* Single upright dash-through slice with katana held behind the back for heavy guard damage.
+2. **`One-Handed Sword` (`Sword`):** 4 advancing slashes (diagonal down, rising return, hilt check into spin cut, two-handed driving thrust). *Special:* **`Gutter Thrust`** — low spark-scraping rush along the floor into a rising guard-break slash.
+3. **`Longsword`:** 3-4 athletic two-handed leverage figure-eights ending in an overhead cleave. *Special:* **`Pommel Shatter`** — shoulder & pommel bash to crack a shield open into a wide two-handed follow-up slash.
 
-## 4. Only drawn or designed
+### `Powerhouse`
+1. **`Greatsword`:** 3 heavy pendulum swings where the blade's momentum pulls the torso (overhead slam into the floor -> ripping upward drag through a crowd -> full `360`-degree horizontal sweep). *Special:* **`Dragging Plow`** — buries the blade in the ground and charges `5` blocks with hyper-armor, launching everyone in the furrow upward.
+2. **`One-Handed Axe` (`Axe`):** 3 brutal edge-aligned chops (collarbone chop -> left palm bracing the poll for a horizontal guard-split -> two-handed overhead cleave). *Special:* **`Returning Cleaver`** — Kratos-style cursed axe throw that embeds in the target with a stun and yanks back into the hand on command, knocking foes down on the return path.
+3. **`Dual Axes`:** 4 relentless berserker chops (right diagonal -> left cross -> simultaneous twin-axe rib "scissors" -> short hop into double overhead ground slam). *Special:* **`Crossed Cleave`** — crosses both axes to parry an incoming strike during wind-up, then rips outward in an X-blast that shatters shields.
+4. **`Mace`:** 3 compact high-hitstop crushes (rib-shifting side smash -> haft/head gut check -> two-handed crater slam). *Special:* **`Crater Slam`** — `2.5`-block leap (amplifying 1.21.1 Mace fall scaling) into a seismic shockwave.
 
-**There is no code for any of this.**
+### `Trickster`
+1. **`One Dagger` (`Dagger`):** 4 reverse-grip evasive slashes ending in a downward stab & side rip (inflicting a cursed bleed DoT). *Special:* **`Hamstring Slip`** — sliding step behind the enemy's back with a knee cut (`3 s` slow).
+2. **`Two Daggers` (`Dual Daggers`):** 4 continuous twin-blade slashes ending in a shoulder-vault back-slice (no clumsy bare-foot kick). *Special:* **`Twin Throw & Blink`** — hurls both daggers to pin the target, dashing straight through with Focus to rip them back out.
+3. **`Spear`:** 4 acrobatic shaft-sliding strikes (one-handed billiard max-range thrust -> butt-end & blade low sweep -> double rapid chest poke -> overhead helicopter sweep). *Special:* **`Pole Vault Kick`** — plants the spear to vault forward into a double drop-kick and springs back out to safe spear reach.
+4. **`Trident`:** 3-4 prong-catching strikes whose final twist **hooks and pulls the enemy a step closer** (or strips a shield). *Special:* **`Skewer & Hurl`** — impales one target on the prongs and hurls them overhead behind the Trickster (or slams them into the floor).
 
-| Part | State |
-|---|---|
-| Specials the author keeps: greatsword's push, long blade's trip, two daggers' throw | Films |
-| Specials to draw anew: Brawler dagger and sword, Powerhouse axe (thrown and fetched, Kratos as the reference) and mace, Trickster spear | His wishes are read and written down, not confirmed. New films not drawn |
-| Special key outside a series fills any weapon with energy; inside a series it gives the weapon's special | His rule. The move is not drawn |
-| Wear: 1.5 times with an own weapon, 3 times with a foreign one, on each landed hit | Decided |
-| A foreign weapon is weaker and slower, energy lifts a part of that | Idea taken, numbers are start values for the balance stage |
-| Tooltip: "your equipped style supports this weapon", difference and penalties | Wish. The code has no penalties yet, so there is nothing true to show about them |
+## 5. Seven biomechanics laws
 
-## 5. How it was made
+Every redrawn weapon clip must pass these seven rules before any Java wiring:
 
-**Drawn first, shown as films, corrected to his remarks, coded last.**
-
-- **Drawing:** the weapon is drawn first and the body works against its weight; each hit starts where the one before ended
-- **Checks:** the clip check for joints, feet, balance and grip, then critics who looked at the frames of the films. Some last repairs were seen by the author of the drawing only
-- **Code:** a mixin on Epic Fight's weapon gives the style's series and stance in place of its own. Classes: `StyleWithWeapon`, `OwnWeapons`, `HeldKind`, `RushBehind`, `SorceryWeaponHits`, `WeaponCapabilityMixin`
-- **Limit:** the game cannot be built in the workspace. Builds and server tests ran on GitHub
+1. **Full Follow-Through (No Statue Freezes):** Never stop a weapon on the contact frame; slice completely through into a natural overshoot + weight-settle pose, chaining hit `N+1` smoothly along a figure-8 or pendulum arc.
+2. **The Weapon Strikes (90-100% Real Weapon Hits):** Do not pad blade combos with bare punches and kicks.
+3. **Strict Edge Alignment (`tool_R` / `tool_L`):** Cutting edges must stay aligned with the velocity vector through contact and keep ergonomic wrist rotation during recovery back to stance.
+4. **Ground-Up Kinematic Chain:** Foot step (`root motion`) -> Pelvis/Hip rotation -> Torso twist -> Shoulder -> Elbow -> Wrist whip. Heavy weapons visibly pull the torso; light blades snap from compact hip turns.
+5. **Consistent Grips Across All States:** Idle stance, ground series, sprint hit, air hit, and weapon special must share matching hand placement so two-handed grips never snap or clip through the chest.
+6. **Cursed-Energy Aesthetics (No Gore):** Slash bursts (such as Katana `Execution`) use dense violet-blue or black-crimson cursed-energy spray, matching `AGENTS.md` and decision 422.
+7. **One Weapon at a Time, 3-Angle Film First:** Render front `3/4`, side-profile (with blade arc trail), and top-down footwork GIFs for one weapon at a time (`Brawler` Katana and Sword first) and wait for the author's approval before coding the next.
 
 ## 6. Where the files are
 
-**Everything is in the channel's folder under `ef-sorcery/`; it is not in the repository.**
-
-| What | Where |
-|---|---|
-| Design, all decisions, where to pick it up (section 19) | `next-pr/weapons/README.md` |
-| What was found out about Epic Fight and drawing | `findings/weapons.md` |
-| Films of the series as the game plays them | `next-pr/weapons/in-game/` |
-| Films of the eight first specials | `next-pr/weapons/specials/` |
-| Older films, by style and weapon | `next-pr/weapons/kinds/` |
-| Drawing scripts, clip checks, helpers | `next-pr/weapons/source/` |
-
-## 7. Open
-
-**First steps after the release, in this order.**
-
-- [ ] Ask the author which weapon animations he wants redone: he named none
-- [ ] Get his yes to the reading of the five new specials, then draw them
-- [ ] Draw the move that fills a weapon with energy
-- [ ] Code: specials, wear, penalties; then the tooltip
-- [ ] Fit the two patches to the new packages
-- [ ] Balance: a weapon must stay below the fists
+- In this repository: `combat/weapon/`, `registry/SorceryWeaponHits.java`, `mixin/WeaponCapabilityMixin.java`
+- External working drafts and earlier films: `ef-sorcery/next-pr/weapons/` and `ef-sorcery/findings/weapons.md`

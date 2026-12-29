@@ -12,12 +12,10 @@ As of: December 29, 2026.
 
 ## 1. Start here
 
-**Black Flash and the Zone are in PR 115. Of the next version the look of the ordinary Black Flash is coded, its new rules are not.**
+**Black Flash and the Zone are now in `main` (`cce6eb79` via #115), including the ordinary Black Flash look and impact frames. Next come the finishing Black Flash, eight new Zone variations & Zone-only exclusives (decision [461](../../plan/decisions/401-500.md)), and the consolidated "Book-Style Special Seal" HUD (decision [462](../../plan/decisions/401-500.md)).**
 
-- [ ] The author plays PR 115 (default next step)
-- [ ] The new design begins when the branch of the next PR stands
-
-Nothing of this page is in `main` yet.
+- [ ] The author plays `main` after #115
+- [ ] The new Zone moves and Special Seal HUD begin on the next PR branch
 
 ## 2. In PR 115
 
@@ -58,6 +56,9 @@ Nothing of this page is in `main` yet.
 | **Finishing Black Flash:** grows, breaks through, throws 20 blocks | Look taken | Section 7 (`ef-sorcery/findings/effects-follow-the-move.md`) |
 | **A struck player** has no energy skills and no Focus for 5 s. Each further one starts the 5 s anew | Taken | Section 8 (`ef-sorcery/findings/effects-follow-the-move.md`) |
 | **Each move twice in a Zone,** then crossed out. Each further one adds three quarters of its Zone | Taken | Section 9 (`ef-sorcery/findings/effects-follow-the-move.md`) |
+| **Eight Zone variations & exclusives (decision 461):** close-range run variations (*Zone Dempsey*, *Zone Mirror Ambush*, *Zone Thunderclap*, *Zone Counter-Step*) + Zone-only moves (*Black Comet* air meteor, *Flash Pursuit* mid-flight overtake, *Zone Instinct* `0.35 s` slip counter, and *Zone Finale: Total Collapse* burning remaining Zone seconds & back-spikes into one 20-block finishing Black Flash) | Taken Dec 29 | [moveset.md](moveset.md), row 461 |
+| **One Book-Style Special Seal HUD (decision 462):** removes combat `FlashMovesSign` text list and gauge-build corner strobes; moves gauge fill, `8 s` / `2.5 s` timer, `8x8` directional key stamps and Focus beads onto `SpecialSlotIcon` | Taken Dec 28-29 | [camera-and-interfaces.md](camera-and-interfaces.md), row 462 |
+| **Stamina & CE in Black Flash (decisions 454, 455):** Black Flash refills `100%` stamina + `+25%` (`+50%` `CANON`) `CE` on Zone entry, and halves all stamina costs (`0.5x`) while in the Zone | Taken Dec 28 | [balance.md](balance.md) |
 | **How the Focus runs down:** still, then slowly, then faster | Not asked yet | `ef-sorcery/next-pr/focus-dials/focus-decay.md` |
 
 ## 5. How it was made

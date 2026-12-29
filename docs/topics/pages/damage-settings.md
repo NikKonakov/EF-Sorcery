@@ -11,10 +11,10 @@ As of: December 29, 2026. PR 115 read at `57f99f33`.
 
 ## 1. Start here
 
-**Every damage number stands in the settings, once for each balance profile. It is in `main`.**
+**Every damage number stands in the settings, once for each balance profile. It is in `main`. The full balance specification (`2 -> 4 -> 6` Focus magazine, hybrid CE, stamina & dodge relief, and `BALANCED` / `CANON` profiles) is in [balance.md](balance.md) (decisions 452 to 455).**
 
-- **Weak:** the numbers are start values. Balance is a stage of its own, later
-- [ ] Next: nothing until the balance stage
+- **Weak:** the numbers in code today are start values until [balance.md](balance.md) is built
+- [ ] Next: implement the 5 commits of [balance.md](balance.md)
 
 ## 2. What was done
 

@@ -1,6 +1,6 @@
 # The plan after pull request 115
 
-As of: December 29, 2026. Read against the open pull request #115 at `57f99f3` and the eleven commits after it.
+As of: December 29, 2026. PR #115 is merged into `main` (`cce6eb79`), and decisions [452 to 463](../../plan/decisions/401-500.md) are incorporated.
 
 1. [Start here](#1-start-here): the order in one line
 2. [Weak sides first](#2-weak-sides-first): what may go wrong
@@ -55,11 +55,11 @@ Next steps:
 | Stage | Holds | State |
 | --- | --- | --- |
 | A. Fighting styles | Styles, specials, defence, the book | In `main` |
-| B. Energy and Black Flash | Energy skills, strengthened specials, Black Flash, Zone, effects | #115, only polished from here on |
-| C1. Quality round | A pull request of its own. One place for each special, old rules removed, the interface in one look | Not started; the packages are sorted already in #115 |
-| C2. Growth and the new rules | One pull request in seven packages (section 6) | Designed, no code |
-| D. World and body | Mobs, the player's growth, the body's growth | Not designed |
-| E. Balance | Every number measured; only the Balanced profile | Not started |
+| B. Energy and Black Flash | Energy skills, strengthened specials, Black Flash, Zone, effects | In `main` ([#115](https://github.com/NikKonakov/EF-Sorcery/pull/115), `cce6eb79`) |
+| C1. Quality round | A pull request of its own. One place for each special, old rules removed, the interface in one look + single-hub **Book-Style Special Seal** ([camera-and-interfaces.md](camera-and-interfaces.md), row 462) | Next up |
+| C2. Growth and the new rules | Point Well (`1 -> 3 -> 5 -> 8 -> 10` pts) & XP reshuffle ([progression.md](progression.md)), `Base` `Lag` split, `Cursed Mend` (4 forms), `Reflex Circle`, `Cursed Bolt` (`Binding Chains`), skill variations & 11 new skills ([energy-skills.md](energy-skills.md)), 4-style special reworks & 8 Zone exclusives ([moveset.md](moveset.md)) | Designed (rows 456 to 461), no code |
+| D. World and body | Cursed mobs, body growth, and 6 Exploration-Only Ancient Vows ([progression.md](progression.md), row 459) | Vows designed; mobs designed |
+| E. Balance | `2 -> 4 -> 6` Focus magazine, hybrid `CeCost`, stamina & dodge relief, 5-stage punch curve, `BALANCED` & `CANON` (`flasher`) profiles ([balance.md](balance.md), rows 452 to 455) | Designed in 5 commits, ready to code |
 | F. Release | Checks beside other mods, license, release files, page | Not started |
 
 ## 4. Pull request 115

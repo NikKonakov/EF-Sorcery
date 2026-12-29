@@ -10,7 +10,7 @@ The author is a junior developer who builds this mod with AI agents and is learn
 
 **The author's rule of Dec 25: there is one pull request with functionality at a time. Several agents work in parallel and put their changes onto its branch as commits. Nobody opens a pull request or keeps a branch of their own, however small the feature.** His reason: many small pull requests clutter the Git history and make it hard to read.
 
-**Which one is open:** cursed energy, energy skills, strengthened specials, Black Flash and effects: [#115](https://github.com/NikKonakov/EF-Sorcery/pull/115), branch `claude/energy-and-black-flash`. The lead agent joins it: it calls the others one after another, each on a green run, and until it has called you, keep your commits local.
+**Which one is open:** [#115](https://github.com/NikKonakov/EF-Sorcery/pull/115) (`claude/energy-and-black-flash`: cursed energy, energy skills, strengthened specials, Black Flash and effects) was merged into `main` (`cce6eb79`). No functional pull request is open yet: keep commits local until the lead agent opens the next branch (`docs/topics/pages/plan.md`).
 
 - **A feature arrives as one finished commit** with a clear English message that says what the player gets. No merge commits.
 - **Before a push:** `git pull --rebase`, then the static checks (`python3 tools/ci/check_repo.py`).

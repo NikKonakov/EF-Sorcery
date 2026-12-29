@@ -1,6 +1,6 @@
 # All the work, by topic
 
-As of: December 29, 2026. PR 115 read at `57f99f33`.
+As of: December 29, 2026. PR #115 is merged into `main` (`cce6eb79`).
 
 1. [Start here](#1-start-here): where everything is
 2. [Topics](#2-topics): one page each
@@ -10,16 +10,15 @@ As of: December 29, 2026. PR 115 read at `57f99f33`.
 
 ## 1. Start here
 
-**Nearly all finished code is in the repository: the base in `main`, the newest part in PR 115. The next PR exists only as a design.**
+**All finished code through [#115](https://github.com/NikKonakov/EF-Sorcery/pull/115) is now in `main` (`cce6eb79`). The next stages exist as full designs.**
 
 | Where | What is there |
 |---|---|
-| `main` | Four fighting styles, specials, block and dodge, second impact, energy, book, awakening, simple cursed mobs |
-| [PR 115](https://github.com/NikKonakov/EF-Sorcery/pull/115) | Black Flash and Zone, energy skills, specials with Focus, effects, sounds, shoulder camera, redrawn walks and runs |
-| Only designed | Skill tree, new rules of the specials, healing, look of the interface, new cursed mobs, throws of the Black Flash |
+| `main` (including [#115](https://github.com/NikKonakov/EF-Sorcery/pull/115)) | Four fighting styles, specials, Focus-strengthened specials, Black Flash and Zone, eleven energy skills, block and dodge, second impact, energy, book, awakening, simple cursed mobs, effects, sounds, shoulder camera |
+| Designed (`decisions/401-500.md`, rows 452 to 463) | Point Well skill tree & XP reshuffle, 6 Ancient Exploration Vows, Cursed Mend (4 forms), Reflex Circle, Cursed Bolt with Binding Chains, skill variations & 11 new CE skills, special & Zone exclusives, single-hub Special Seal UI, Balance Overhaul (`2 -> 4 -> 6` Focus, hybrid CE, stamina), Style Weapons (`Execution` Katana & 7 biomechanics laws) |
 
 - [ ] First: open one page in the table below, the topic you want to know about
-- [ ] Then: play PR 115. Its newest commits (camera, ring in a leap, Breaking free, closed Epic Fight skills) have not been played yet
+- [ ] Then: play `main` after [#115](https://github.com/NikKonakov/EF-Sorcery/pull/115) before opening the Quality PR branch
 
 ## 2. Topics
 
@@ -51,6 +50,7 @@ As of: December 29, 2026. PR 115 read at `57f99f33`.
 | [Item textures](pages/item-textures.md) | Book, relic, spawn eggs | `main` |
 | **Around the game** | | |
 | [Damage settings](pages/damage-settings.md) | Every damage number in one place | `main` |
+| [Balance overhaul](pages/balance.md) | Focus magazine `2 -> 4 -> 6`, hybrid CE, stamina, `BALANCED` / `CANON` profiles | Designed (rows 452 to 455) |
 | [Commands and test tools](pages/commands-and-test-tools.md) | `/sorcery`, F7, dummies | `main` and PR 115 |
 | [Integrations](pages/integrations.md) | Other mods, Configured | Studied and designed |
 | [Checks and code order](pages/gate.md) | The gate, quality rounds, structure | `main` and PR 115 |

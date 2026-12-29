@@ -1,172 +1,94 @@
-# Skills of cursed energy: all the work
+# Skills of cursed energy: built skills, variations and new designs
 
-As of: December 29, 2026. PR 115 read at `531dd9ef`.
+As of: December 29, 2026. PR #115 is merged into `main` (`cce6eb79`). Decisions [454, 457 and 458](../../plan/decisions/401-500.md).
 
-1. [Start here](#1-start-here): what is where, in short
-2. [In PR 115](#2-in-pr-115): the skills one can play
-3. [Repairs from play](#3-repairs-from-play): what changed after the author tried them
-4. [Design for the next pull request](#4-design-for-the-next-pull-request): decided, no code
-5. [Set aside](#5-set-aside): kept as ideas
-6. [Films and drawings](#6-films-and-drawings): what exists to look at
-7. [How it was made](#7-how-it-was-made): the way of work
-8. [Open](#8-open): what waits
-9. [Sources](#9-sources): pages with the details
+1. [Start here](#1-start-here): state in short
+2. [In main today](#2-in-main-today): the eleven skills from PR #115
+3. [Core reworks](#3-core-reworks): split dashes, Reflex Circle, Cursed Mend and Cursed Bolt
+4. [Critique fixes and variations](#4-critique-fixes-and-variations): upgrading the PR #115 skills
+5. [Eleven new skills](#5-eleven-new-skills): survival gap-fillers and sandbox physics
+6. [Where the code is](#6-where-the-code-is): packages and tests
 
-Paths that begin with `findings/`, `energy-skills/`, `next-pr/` or `docs-drafts/` lie in the project's own folder and not in this repository. Paths of code are those of this repository.
+Related: [Progression](progression.md) · [Balance overhaul](balance.md)
 
 ## 1. Start here
 
-**All written skills are in PR 115. Nothing is local, so there is no patch. The next step, from the higher jump to healing, is design only.**
+**The skill key (`MB5`), `CE Guard`, and eleven cursed-energy skills are in `main` through [#115](https://github.com/NikKonakov/EF-Sorcery/pull/115). The next design splits `QuickLegs` into three nodes, adds `Reflex Circle`, `Cursed Mend` (4 forms) and `Cursed Bolt` (`Binding Chains`), fixes low-impact edge cases on existing skills via switchable Variations, and adds eleven sandbox/combat skills.**
 
 | State | What |
 |---|---|
-| `main` | None of these skills yet. They come with PR 115 |
-| PR 115 | The skill key, block with energy, eleven skills (three of them off), their page in the book, icons, test switches |
-| Local only | Nothing |
-| Design only | Cursed jump by the look, healing, variations, cursed bullet, Traces, Simple Domain, Flow control, closed Epic Fight skills |
+| `main` (#115) | Skill key (`MB5`), `CE Guard`, 11 skills (`Rebound`, `Borrowed Time`, `Redirect` off by default), book page, cooldown icons, F7 switches |
+| Designed (rows 454, 457, 458) | Hybrid `CeCost` prices, 3 split ground-movement nodes, `Reflex Circle`, `Cursed Mend` (4 forms), `Cursed Bolt` (3 forms incl. `Binding Chains`), variations for all existing skills, 11 new skills |
 
-- **Weak:** `531dd9ef` changed four of these skills. It is built and its tests are green at `57f99f33`, but nobody has played it
-- [ ] Next: the author plays PR 115
+## 2. In main today
 
-## 2. In PR 115
+One key (`MB5`) lights cursed energy; ordinary combat keys then trigger the skill. In `main` today every enabled skill is active for all Sorcerers:
 
-**One key lights the energy, the ordinary keys then do the stronger thing. Every price is a share of the energy bar and a number in the settings.**
+- `CE Guard` (`MB5 + Block`), `Outburst` (`MB5 + Block Zone`), `Thorns` (`MB5 + Block`), `Break Free` (`Dodge` in stun/knockdown), `Quick Legs` (cursed dash, side dodges, cursed sprint), `Cursed Jump` (with `Air Pushes` and `Jump at Enemy`), `Pierce` (`MB5 + Attack`), `Ricochet` (`MB5 + Arrow Parry`), `Rubble` + `Big Chunk` (`MB5 + Standing Special`), and off-by-default `Rebound`, `Borrowed Time`, `Redirect`.
 
-The skill key is mouse button 5. The Focus key, mouse button 4, is another thing.
+## 3. Core reworks
 
-| Skill | What the player does and gets | Price | Default |
-|---|---|---|---|
-| **Block with energy** | Skill key while blocking: energy pays for the blow, stamina only for the rest | As much as the stamina it saves | On |
-| **Outburst** | The sweep out of the block reaches 4 blocks all round and throws everybody down. Rests 10 s | 45 % | On |
-| **Thorns** | In the block a quarter of each blow goes back, after a parry half | 3 % a blow | On |
-| **Breaking free** | Dodge key in a stun or on the floor: back on his feet. Rests 30 s | A third | On |
-| **Cursed dash and dodges** | The dash goes 1.6 times as far; dodges aside are over sooner | 15 % | On |
-| **Cursed sprint** | Skill key held on the run: faster for 16 blocks. Rests 8 s | 15 % | On |
-| **Cursed jump** | Jump key held with the skill key: 3 to 6 blocks up. A fall from its own height does not hurt | Up to a quarter | On |
-| **Two pushes off the air** | Jump again in the air: 1.2 blocks more each | A tenth each | On |
-| **Jump at an enemy** | Charged jump while looking at one who stands higher, up to 6 blocks away: he lands there with a blow | As the jump | On |
-| **Pierce** | An ordinary hit scratches up to three enemies beside the target, a fifth of the blow each | 1 % for each point of damage | On |
-| **Ricochet** | Parried arrow: it flies into the nearest enemy in front | A tenth | On |
-| **Rubble** | Special from standing: he tears out a block and throws it. Not for the Trickster | A third | On |
-| **Rubble, big chunk** | The same with a slab | Half | Only by the test menu |
-| **Rebound** | A thrown enemy comes back off a wall | A fifth | Off |
-| **Borrowed Time** | A deadly blow leaves him standing; he pays it back with blows before the bar runs out | The bar is the clock, 10 s at most | Off |
-| **Redirect** | A parry leads the blow into the enemy beside | A quarter | Off, an idea |
+### A. Splitting `QuickLegs` into three distinct tree nodes
+`QuickLegs.java` and `CursedRun.java` already separate their internal checks; in the Point Well they become three independent nodes:
+1. **`Cursed Sprint`** (`Run + MB5`, `15 CE`, `8 s` rest): `16`-block burst across open ground; ends on taking damage.
+2. **`Cursed Dash Forward`** (`W + Alt + MB5`, `15 CE`): `1.6x` distance and `1.4x` speed aggressive gap-closer.
+3. **`Cursed Side Dodges`** (`A/D + Alt + MB5`, `10 CE`): `1.7x` faster side/slant slips for instant counter-punishes, priced lower so `Brawler` and `Trickster` double-slips stay affordable.
 
-- **Why off:** Rebound and Borrowed Time pay by themselves. Energy must not leave without the player's decision, so they wait until skills can be chosen.
-- **Rules for all:** a skill that was started goes on when the key comes up; one class says whom a blow or a skill may meet; one list holds all rests between two uses.
-- **To try one:** F7, tab Skills. Each skill has a switch there, and its numbers are in F7 Config.
+### B. `Reflex Circle` / `Warding Ring` (replaces "Simple Domain")
+Because `v0.1` has no barrier Domain Expansions (and avoids copied anime names), the floor-ring technique gets a clear combat role of its own (`30 CE`, `5-6 s`, `2.5-3` block glowing violet circle):
+1. **360-degree auto-intercept:** Automatically parries the first melee strike or projectile that crosses the ring perimeter — **including blind-spot attacks from behind**.
+2. **Contour cleanse:** Suppresses and clears negative effects while standing inside (witch/cave-spider poison, wither-skeleton wither, Cursed mob debuffs).
 
-Where the code is, below `src/main/java/com/sorcery/epicfightsorcery/`:
+### C. `Cursed Mend` (Healing) and its four forms
+- **Input & combat exit:** Started standing (`MB5 + MB4 + Special`, then hold `MB5` alone). Entering the **concentration wind-up pose** immediately puts the player into an **out-of-combat state**: combat stance drops, `Focus` and `Black Flash` gauge begin to decay, and passive `CE` refill pauses while spending.
+- **Activation bar:** No HP is restored until a visible white concentration bar reaches `100%`. Releasing early or taking any hit cancels the wind-up or ongoing mend.
+- **Four switchable forms (base + 3 variations in the book):**
+  1. **Standard (base):** `~1.5 s` wind-up; slow walk in a white aura restoring `~2.0 HP/s` at `~12 CE/s`.
+  2. **Surge (fast, expensive):** `~0.7 s` wind-up; emergency `~5.0 HP/s` burst burning `~25 CE/s`.
+  3. **Lingering (slow, cheap):** `~2.0 s` wind-up; flat `~25 CE` upfront grants autonomous `~0.75 HP/s` over `12 s` (`9 HP` total, hands free; cancelled on the first hit taken).
+  4. **Mend Ally:** `~1.5 s` wind-up; channels healing into an allied player or pet within `4` blocks ahead.
 
-| Part | Files |
-|---|---|
-| List of the skills: name, switch, price | `energy/skills/EnergySkill` |
-| All numbers | `core/config/EnergySkillsConfig`, block: `core/config/GuardConfig` |
-| One file or more for each skill | `energy/skills/`; plain rules without the game in the files ending in `Rules` and `State` |
-| The skill key | `energy/skills/SkillKey` and its neighbours |
-| Whom a blow may meet | `combat/rules/BlowTargets` |
-| Page in the book | `progress/book/EnergyPage`, `client/book/EnergyView` |
-| Windows with the rests | `client/hud/SkillWindow` |
-| Clips | Resources, `animmodels/animations/biped/skill/energy_b_*.json`, twelve |
-| Tests | Plain ones: `src/test/`, the same packages. In the game: `src/gametest/`, `EnergySkillGameTests`, `CursedJumpGameTests`, `CursedRunGameTests`, `RicochetGameTests`, `RubbleGameTests`, `AirPushGameTests`, `JumpAtEnemyGameTests`, `BlowTargetGameTests` |
+### D. `Cursed Bolt` — one ranged node, three tactical forms
+Built strictly in the mod's raw cursed-energy visual language (dark violet floor seal + jagged black-violet energy tethers rather than metallic portals):
+1. **Base — `Snap Bolt` (`10 CE`, `0.25 s` cast, `18` blocks):** Deals only `1-2 HP`, **guaranteed to interrupt enemy actions** (skeleton bow draw, witch potion, pillager/evoker cast) with a `0.5 s` stumble.
+2. **Variation A — `Binding Chains` (`25 CE`, `0.6 s` charge, `12 s` rest):** On hit, a dark violet seal erupts under the enemy's feet and wraps them in **jagged cursed-energy chains**, rooting and silencing attacks for `2.5 s`. The first heavy bare-hand blow shatters the chains for **`+25%` bonus damage**.
+3. **Variation B — `Tether Pull` (`20 CE`):** Turning the bolt into a cursed whip that **yanks the struck enemy straight into melee range** *(or pulls the Sorcerer toward an unmovable golem)*.
 
-## 3. Repairs from play
+## 4. Critique fixes and variations
 
-**The author played on December 27; most of the second half of this work answers what he saw.**
+Code review of `energy/skills/` identified low-impact or punishing edge cases in PR #115's skills. Each gets a baseline fix plus switchable book Variations:
 
-| What he met | What it is now |
-|---|---|
-| Arrows too easy to parry | The parry window for arrows is half as long as for blows; with the skill key as long |
-| Energy did not pay for the block | It does |
-| No quick dash once the sprint was on | Dash, dodges and sprint work together; the sprint starts after a quarter of a second of held key |
-| Sprint ended by time | It ends by distance |
-| No cursed dodge forward and aside | It is there, in all styles |
-| Small and big jump looked alike | 3 blocks at once, 6 at full charge |
-| A slime filled the debt of Borrowed Time in a moment | One enemy adds one blow a second at most |
-| No sign when a skill comes back | An icon for each skill that rests |
-
-After `ee40dd22`, in `531dd9ef` (another agent's work; all checks green at `57f99f33`):
-
-- Rebound: an arrow, a trident or thorns no longer send an enemy back off a wall.
-- Borrowed Time: the debt ends also when the one it is owed to is a player.
-- Cursed sprint: a later blow with the same clip pierces again.
-- Ricochet: the hit of a returned trident counts as the player's.
-
-## 4. Design for the next pull request
-
-**Decided by the author on December 28, no code. The tree of growth comes first, these follow it.**
-
-| Design | What is decided | Page |
+| Skill | Baseline fix | Switchable Variations |
 |---|---|---|
-| **Cursed jump** | For everybody. Stage 2: up only. Stage 3: a level look flies about 9 blocks ahead, a look up flies 6 up. Stage 4: the two pushes | `findings/cursed-jump-variants.md` |
-| **Its leaves** | 8 blocks behind stage 3, a third push behind stage 4 (proposal) | The same |
-| **Movement pick** | Cursed dash forward or cursed sprint. The dodge aside is for everybody | `findings/epic-fight-books-and-the-fall.md` |
-| **Other picks** | Thorns or Breaking free; Ricochet or Simple Domain; Rubble or cursed bullet; Borrowed Time or Rebound | `findings/progression.md` |
-| **Changing a pick or a variation** | Costs experience, outside a fight | The same |
-| **Healing** | Skill key, Focus key and special together; a bar fills; then only the skill key. He walks slower in a white aura, and a blow ends it. May begin in a fight; the Focus drains. Healing others: later | `findings/healing-and-variations.md` |
-| **Variations of a skill** | A second form beside the tree's pick, first Rubble's big chunk | The same |
-| **Closed Epic Fight skills** | Meteor Slam, Revelation, Demolition Leap and Phantom Ascent are not for a Sorcerer | `findings/epic-fight-books-and-the-fall.md` |
-| **Traces, Simple Domain, Flow control** | Taken, one form of each | `findings/energy-skills-original.md`, section 35 |
-| **Block with energy** | Once raised it stays up at least 0.8 s | `findings/epic-fight-books-and-the-fall.md`, section 9 |
+| **`Thorns`** | Allow parries to land killing blows + add micro-flinch (removes the "invisible `0.8 HP` prick that pauses CE regen" feel) | • **Stored Pulse:** stores blocked damage and releases it as one stunning frontal blast on guard release / `Punish`.<br>• **Shock Slow:** `0` damage, chills attacker's swing & walk speed by `-35%` for `3 s`. |
+| **`Pierce`** | Add `0.25 s` micro-flinch to splashed side enemies so they cannot swing uninterrupted through your wave | • **Crushing Touch:** single-target focus — `3x` guard/shield damage and `50%` armor ignore (`12 CE`).<br>• **Phantom Reach:** narrow `+2.5`-block forward air-fist projection. |
+| **`Ricochet`** | Do **not** strip `Focus` gain on parry; reflect blaze/ghast fireballs & spit; prioritize **the shooter** over nearby zombies | • **Arrow Catch:** holds the shot in an orb at the shoulder (`5 s`); next punch fires it as a guard-piercing `2.5x` spear.<br>• **Scatter Deflect:** splits the shot into a 3-needle cone.<br>• **Redirect:** melee parry diverts the blow into an adjacent mob so the two quarrel for `4 s`. |
+| **`Rubble`** | Allow yaw tracking before release; if a hit interrupts the `4 s` lift, drop the stone onto the attacker's feet with a stun instead of deleting `30 CE` for nothing | • **Big Chunk:** hyper-armor during final throw phase + `1.5x` damage (`30 + 15% CE`).<br>• **Shrapnel Kick:** fast `1.0 s` heel kick spraying 3 stone shards.<br>• **Raised Slab:** plants a `4 s` arrow-blocking stone cover that a punch launches forward. |
+| **`Outburst`** | Widen post-block input window (`0.4 s -> 0.6 s`) and add energy damage (`25 + 20% CE`) | • **Implosion:** vacuum-pulls all surrounding enemies into one stunned heap in front of your fists.<br>• **Instant Pulse:** usable from block at any time without waiting for a blocked hit (`3` blocks, `14 s` rest). |
+| **`Break Free`** | Allow mid-air recovery (`Air Recovery`) as well as ground stuns (`20 + 10% CE`) | • **Blast Escape:** shockwave knocks surrounding crowding mobs back `2.5` blocks (`40 s` rest).<br>• **Phantom Slip:** `0.8 s` entity-collision phasing to slip out of `1x1` corner body-blocks. |
+| **`Rebound`** | Trigger only when `MB5` is active (stops involuntary `20 CE` drains in narrow mine tunnels) | • **Phantom Wall:** projects a flat mid-air violet seal behind a launched enemy so they bounce back **even in open fields**.<br>• **Wall Crush:** pins the enemy into the wall for `2x` impact damage and a `2.0 s` stun. |
+| **`Borrowed Time`** | Trigger on **live shooters' arrows/tridents** as well as melee blows (lets you sprint/jump to the archer and earn your life back) | • **Any Blood Pays:** triggers on blasts/magic too; `5` hits on *any* nearby enemy clear the debt.<br>• **Debtor's Fury:** clock runs twice as fast (`5 s`), granting infinite stamina and `+40%` damage while owing. |
 
-- The closed skills are the exception in this list: their code is in PR 115 (row 431), made with the check of the whole pull request and not with this work.
-- **One clip, many distances:** the jump's own clip was tried in drawings. It looks right up to about 10 blocks, so a new height is a new number and no new drawing.
-- **Weak side of the jump by look:** in a fight one looks level, so the usual jump flies past the enemy. A word over the charge bar says so before the key is let go.
+## 5. Eleven new skills
 
-## 5. Set aside
+All eleven use existing combat inputs (`MB5` + action or passive trigger) with zero extra keybinds:
 
-| Idea | State | Where |
+| Skill | Input & cost | Gameplay role in Minecraft + Epic Fight |
 |---|---|---|
-| Nature of energy: stone, wind, fire, electric | After the release | `findings/energy-nature.md` |
-| Redirect | In the code, switched off | `docs/archive/unused-moves/redirect.md` |
-| Raw energy as a shot; Flow control as a plain discount | Not taken | `findings/energy-skills-original.md`, sections 34 and 35 |
-| First set of nine skills of December 25, with three old patches | Replaced by today's skills | `energy-skills/README.md`, `energy-skills/patches/` |
+| **`Cursed Shroud`** | `MB5 + Sneak` (`0.8 s`, `25 CE`, `15 s` rest) | `100%` knockback immunity and **`-75%` damage from creeper blasts, magic & AoE** (protects leather-armored Sorcerers where block fails), converting absorbed damage into `Focus` |
+| **`Heavy Ground`** | Landing with `MB5` (`20 CE`) | Leaves a `3.5`-block violet mire for `4 s`: enemies inside move `-50%` slower and **cannot jump** (shuts down leaping spiders and baby-zombie swarms) |
+| **`Energy Surge`** | Quick `MB5 + MB4` (`4 s` rest) | Base: melts `25 CE -> +1 Focus cell`. *Variation:* burns `Focus cells -> CE` for emergency `Cursed Mend` or `Break Free` |
+| **`Cursed Sense`** | Non-attack pulse (`10 CE`) | `3 s` silhouette pulse (`24` blocks) revealing cave ambushes through walls + directional trace toward the nearest **Cursed mob** (`64` blocks) for the stage-4 trial |
+| **`Afterimage Feint`** | `MB5 + S + Alt` (`20 CE`, `12 s` rest) | Leaves a `2 s` violet decoy (reusing `client/fx/Afterimage`); mobs target it, and striking it bursts a `0.6 s` flinch |
+| **`Living Bomb`** | Launching a target carrying `Second Impact` (`15 CE`) | Kicking/pushing a marked mob into a pack makes its delayed `Second Impact` detonate as a **group AoE stun wave** |
+| **`Surface Stride`** | Sprinting across fluid with `MB5` (`2.5 CE/s`) | Condenses footing (`client/fx/LitSoles`): run and **perform full ground combos & specials on water**, plus one burn-free hop off lava |
+| **`Wall Vault`** | `MB5 + Jump` mid-air beside a wall (`10 CE`) | Kicks off vertical cave/fortress walls upward or behind a foe; attacking mid-vault delivers a diagonal knockdown strike |
+| **`Sky Hang`** | Airborne punches with `MB5` (`8 CE`/hit, max `3`) | Suspends fall gravity for `0.5 s` on both fighter and launched foe, enabling true air-juggle strings into an air special slam |
+| **`Cursed Presence`** | Standing aura burst (`20 CE`, `20 s` rest) | `5`-block pressure wave (0 damage): **extinguishes a hissing creeper's fuse** and forces low-tier mobs to stumble back for `1.5 s` |
+| **`Risk Vow`** | Tree passive (2 variations) | *No-Guard Vow:* disables block for `+35%` Black Flash, Focus & CE gain on dodges/hits. *Brink Vow:* below `35%` HP, `MB5` skills cost `-50% CE` with `+15%` attack speed |
 
-## 6. Films and drawings
+## 6. Where the code is
 
-**They show the plan, drawn outside the game. Where the code was repaired later, the game differs.**
-
-| What | Where |
-|---|---|
-| Redirect, Rebound, Borrowed Time, Rubble, Pierce, Ricochet, first cursed jump | `energy-skills/original/`, numbered 1 to 9 |
-| Cursed jump by the look, newest | `energy-skills/jump-variants/jump-by-look-ru.gif` |
-| One clip on ten distances | `energy-skills/jump-variants/one-clip-many-distances.png` |
-| Three clips redrawn, before and after | `energy-skills/clip-repairs-dec28/` |
-| Energy page of the book | `energy-skills/page/one-screen.png` |
-| Scripts that draw them | The `drawing/` folder beside each |
-
-## 7. How it was made
-
-1. **Idea with its weak sides first,** compared with Epic Fight's own skills so that none does the same.
-2. **A film** before any code when the look matters. One critic reads it.
-3. **The author's yes.**
-4. **Code in small parts:** plain rules with plain tests, then the part that touches the game with tests in the game. Every number is a setting, every skill has a switch.
-5. **A critic on the code,** repairs, then the push into the shared pull request. This work could not be compiled where it was written, so the automatic checks are its first build.
-
-The old patches in `energy-skills/build/` are only a record. The commits are in PR 115, the first ones joined into one commit.
-
-## 8. Open
-
-For the author:
-
-- [ ] Healing: first the main form alone, or all forms at once
-- [ ] A variation beside the pick, or in its place
-- [ ] How fast the Focus drains outside a fight (best seen in the game)
-- [ ] Whether a push off the air stops the fall. He can try it: F7, Skills, "Push stops fall"
-- [ ] Cursed bullet: whether to film it
-- [ ] Whether a skill book opens a stronger form at once
-
-For whoever works on the code:
-
-- [ ] With Epic Fight's shoulder camera the jump at an enemy goes by where the body looks, not the camera (read, not tried). One repair for both jumps, in the next pull request
-- [ ] All prices are first guesses, for the balance stage
-- [ ] Nobody has tried these skills with two players
-
-## 9. Sources
-
-- The whole history with every decision: `findings/energy-skills-original.md`
-- First comparison with Epic Fight's skills: `findings/energy-skills.md`, `findings/energy-uses.md`
-- Critics: `findings/energy-skills-critic.md`, `energy-skills/original/films-critic.md`
-- Decisions in the repository: `docs/plan/decisions/301-400.md`, `docs/plan/decisions/401-500.md`
-- All pages of design: `findings/README.md`
+- Registry & ownership check: `energy/skills/EnergySkill` (`has(player)` is the single door for the Point Well)
+- Config & tuning: `core/config/EnergySkillsConfig`, `core/config/GuardConfig`, `energy/focus/CeModel`
+- Reusable visuals already in `main`: `client/fx/Afterimage`, `client/fx/LitSoles`, `client/fx/ChargedLegs`, `client/hud/SkillRestsSign`
