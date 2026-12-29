@@ -122,11 +122,14 @@ dependencies {
 // test that writes a setting could then find the one from before. The test server does without that.
 tasks.matching { it.name == "runGameTestServer" }.configureEach {
     val loaderSettings = gameTestFolder.file("config/fml.toml").asFile
+    // The world is saved when the server stops, with every block and mob a red or stopped test left in it, and the next run would find them there.
+    val worldOfTheRunBefore = gameTestFolder.dir("world").asFile
     doFirst {
         // A settings file keeps the numbers it was written with, and the tests are to see those of the code.
         delete(gameTestFolder.file("config/epicfight_sorcery-server.toml"))
         loaderSettings.parentFile.mkdirs()
         loaderSettings.writeText("disableConfigWatcher = true\n")
+        worldOfTheRunBefore.deleteRecursively()
     }
 }
 // The game that plays by itself begins with the numbers of the code as well.
