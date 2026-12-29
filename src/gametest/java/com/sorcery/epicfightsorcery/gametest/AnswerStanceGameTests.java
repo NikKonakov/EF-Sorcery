@@ -202,6 +202,29 @@ public final class AnswerStanceGameTests {
         helper.succeed();
     }
 
+    /** Counted from the key: he is ready after two tenths of a second, and for a whole second. A tick to each side of that is left open. */
+    @GameTest(template = "empty")
+    public static void heCatchesFromTwoTenthsOfASecondOnForASecond(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (int after : new int[] {2, 5, 14, 24, 27}) {
+            ServerPlayerPatch patch = base(helper, "sorcery_test_answer_ready");
+            Mob zombie = tough(helper, NEAR);
+            waits(patch, SpecialMove.ANSWER_STANCE, 0.0F);
+            for (int tick = 0; tick < after; tick++) {
+                tick(patch);
+            }
+            boolean hurt = hits(patch, zombie);
+            boolean ready = after > 4 && after < 26;
+            if (hurt == ready || catches(patch) != ready) {
+                wrong.add("a blow " + after + " ticks after the key: hit him " + hurt + ", he catches it " + catches(patch));
+            }
+            zombie.discard();
+            leave(patch);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
     /** He catches one blow. While he gives under it every other one hits him, from the front as from behind. */
     @GameTest(template = "empty")
     public static void heCatchesOneBlowAndNoOther(GameTestHelper helper) {
