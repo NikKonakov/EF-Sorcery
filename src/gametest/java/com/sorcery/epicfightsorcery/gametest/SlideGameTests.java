@@ -171,6 +171,9 @@ public final class SlideGameTests {
         Slide killed = new Slide(helper, EntityType.HUSK, new Vec3(0.0, 0.0, 5.0));
         killed.enemy.setHealth(6.0F);
         checkTheKick("killed by the kick", killed.play(), wrong);
+        if (!killed.enemy.isDeadOrDying()) {
+            wrong.add("the one with little health does not die of the kick: " + killed);
+        }
 
         // Somebody else has held him up to the limit, and now it is his turn.
         Slide hisTurn = new Slide(helper, EntityType.HUSK, new Vec3(0.0, 0.0, 5.0));

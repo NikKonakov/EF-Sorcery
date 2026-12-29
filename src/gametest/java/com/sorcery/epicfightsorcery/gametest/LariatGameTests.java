@@ -237,7 +237,7 @@ public final class LariatGameTests {
         done(helper, wrong);
     }
 
-    /** Out of a jump the key gives the lariat, and after half a second of falling the elbow. */
+    /** Out of a jump the key gives the lariat, and from four blocks of fall on the elbow. */
     @GameTest(template = "empty")
     public static void afterALongFallTheKeyGivesTheElbow(GameTestHelper helper) {
         ServerPlayer player = sorcerer(helper, "sorcery_test_lariat_key", FightingStyle.BRACED);

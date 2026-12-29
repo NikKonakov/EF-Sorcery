@@ -172,15 +172,16 @@ public final class SeriesSpecialGameTests {
     @GameTest(template = "empty")
     public static void withTheSwitchOffTheSeriesGoesOnWhereItWas(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
+        List<Case> cases = cases();
         floor(helper, Blocks.STONE);
-        for (Case one : cases()) {
+        for (Case one : cases) {
             Seen seen = play(helper, one, false);
-            if (!seen.opened || seen.next != WITHOUT) {
+            if (!seen.opened || seen.landed == NEVER || seen.next != WITHOUT) {
                 wrong.add(one + ": " + seen);
             }
         }
         floor(helper, Blocks.AIR);
-        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.assertTrue(!cases.isEmpty() && wrong.isEmpty(), cases.size() + " cases; " + String.join("; ", wrong));
         helper.succeed();
     }
 
